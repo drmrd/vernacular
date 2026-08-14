@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chord deliverability: manual check</title>
+    <style>
+      body {
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        max-width: 720px;
+        margin: 24px auto;
+        padding: 0 16px;
+        color: #23272b;
+      }
+      p.lede {
+        color: #555;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 16px;
+      }
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 6px 8px;
+        text-align: left;
+        font-size: 14px;
+      }
+      th {
+        background: #f0efec;
+      }
+      code {
+        background: #f0efec;
+        padding: 1px 4px;
+        border-radius: 2px;
+      }
+      #readout {
+        position: sticky;
+        top: 0;
+        background: #fffbe0;
+        border: 2px solid #a6402f;
+        padding: 12px;
+        font-size: 20px;
+        font-family: ui-monospace, monospace;
+        margin-bottom: 12px;
+      }
+      #readout.idle {
+        background: #f0efec;
+        border-color: #ccc;
+        color: #777;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Keyboard chord deliverability: manual check</h1>
+    <p class="lede">
+      Companion to <code>audit.spec.ts</code> for issue #498 (Phase 1, Spike 4 of the Arris
+      migration plan). The automated Playwright harness cannot observe real browser-chrome-level
+      keyboard interception&mdash;its synthetic key dispatch is injected directly into the page's
+      render process and bypasses the browser UI's own accelerator table, so it reports every chord
+      below as "reached" even for <code>Cmd/Ctrl+Shift+N</code>, which the keyboard spec's own text
+      documents as browser-reserved (new incognito window). Real hardware key presses in a real
+      browser window go through the actual OS &rarr; browser &rarr; page pipeline and are the only
+      reliable way to settle this. Open this file directly in each browser you have (<code
+        >open spikes/keyboard-chord-deliverability/manual-check.html</code
+      >
+      or drag it into a tab), then physically press each combo below on your keyboard and record
+      what happens in the table: did the yellow banner show the chord (received by the page), or did
+      the browser do something else (a new tab opened, an address bar focused, a dialog appeared,
+      nothing visibly happened)?
+    </p>
+    <div id="readout" class="idle">Press a chord below&hellip;</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Chord (Mac)</th>
+          <th>Chord (Windows/Linux)</th>
+          <th>What it means in the keyboard spec</th>
+          <th>Browser</th>
+          <th>Reached the page?</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <script>
+      const CHORDS = [
+        ['Cmd+Shift+.', 'Ctrl+Shift+.', 'Focus-mode toggle'],
+        ['Cmd+Shift+L', 'Ctrl+Shift+L', 'Library panel toggle'],
+        ['Cmd+Shift+\\', 'Ctrl+Shift+\\', 'Swap to previous scope'],
+        ['Cmd+Shift+=', 'Ctrl+Shift+=', 'Add floor'],
+        ['Cmd+Shift+D', 'Ctrl+Shift+D', 'Duplicate (objects)'],
+        ['Cmd+Shift+F', 'Ctrl+Shift+F', 'Focus the finish panel'],
+        ['Cmd+Shift+/', 'Ctrl+Shift+/', "Jump to a term's definition"],
+        ['Cmd+Shift+O', 'Ctrl+Shift+O', 'Recents'],
+        ['Cmd+Shift+E', 'Ctrl+Shift+E', 'Export'],
+        ['Cmd+Shift+Z', 'Ctrl+Shift+Z', 'Redo'],
+        ['Cmd+Shift+A', 'Ctrl+Shift+A', 'Select similar (near-neighbor, already assumed reserved)'],
+        ['Cmd+Shift+N', 'Ctrl+Shift+N', 'Add-floor neighbor (already assumed reserved, incognito)'],
+        ['Cmd+N', 'Ctrl+N', 'Create project (assumed reserved: new window/tab)'],
+        ['Cmd+D', 'Ctrl+D', 'Duplicate-floor neighbor (assumed reserved: bookmark)'],
+        ['Cmd+P', 'Ctrl+P', 'Export print alias (deliberate; browser print dialog expected)'],
+        ['Cmd+K', 'Ctrl+K', 'Command deck alias (assumed reserved: address bar / search)'],
+        ['Cmd+1', 'Ctrl+1', 'Tab-switch neighbor (assumed reserved: switch to tab 1)'],
+        ['Cmd+Z', 'Ctrl+Z', 'Undo (assumed safe)'],
+        ['Cmd+A', 'Ctrl+A', 'Select all (assumed safe)'],
+        ['Cmd+S', 'Ctrl+S', 'Save the project, spec claims "never borrowed"'],
+      ]
+      const rowsEl = document.getElementById('rows')
+      for (const [mac, winLinux, meaning] of CHORDS) {
+        const tr = document.createElement('tr')
+        const browserCell =
+          '<select><option>chrome</option><option>firefox</option><option>safari</option><option>edge</option><option>other</option></select>'
+        const reachedCell =
+          '<select><option value="">-</option><option value="yes">yes, page received it</option><option value="no">no, browser/OS took it</option></select>'
+        tr.innerHTML =
+          '<td><code>' +
+          mac +
+          '</code></td>' +
+          '<td><code>' +
+          winLinux +
+          '</code></td>' +
+          '<td>' +
+          meaning +
+          '</td>' +
+          '<td>' +
+          browserCell +
+          '</td>' +
+          '<td>' +
+          reachedCell +
+          '</td>' +
+          '<td><input type="text" size="24" placeholder="e.g. opened incognito window" /></td>'
+        rowsEl.appendChild(tr)
+      }
+
+      const readout = document.getElementById('readout')
+      window.addEventListener(
+        'keydown',
+        (event) => {
+          const parts = []
+          if (event.metaKey) parts.push('Cmd')
+          if (event.ctrlKey) parts.push('Ctrl')
+          if (event.altKey) parts.push('Alt')
+          if (event.shiftKey) parts.push('Shift')
+          const key = event.key.length === 1 ? event.key.toUpperCase() : event.key
+          if (!['Meta', 'Control', 'Alt', 'Shift'].includes(event.key)) parts.push(key)
+          readout.textContent = 'Page received: ' + parts.join('+') + '  (code: ' + event.code + ')'
+          readout.classList.remove('idle')
+          event.preventDefault()
+        },
+        true,
+      )
+    </script>
+  </body>
+</html>
