@@ -4,6 +4,7 @@ import { type EntityScreenPosition } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
 import { CameraControlsHint } from './camera-controls-hint'
 import { effectiveLightingMode } from './effective-lighting-mode'
+import { FadeTryOutPanel } from './fade-try-out-panel'
 import { entityLabels } from './entity-labels'
 import { useCatalogNames } from './use-catalog-names'
 import type { FramedScene } from './framed-scene'
@@ -171,6 +172,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
         enabled={nav.mode === 'orbit' && nav.revealInterior}
         roomPolygons={roomPolygons}
         buildingTopWorld={buildingTopWorld}
+        bounds={bounds}
       />
       <SceneCameraRig nav={nav} framed={framed} opening={opening} />
       <AmbientOcclusionRenderTakeover
@@ -361,6 +363,8 @@ export function WebGPUSceneView() {
           opening={doorway?.opening ?? null}
         />
         <SceneProxyOverlay proxies={proxies} selectedIds={selectedIds} onSelect={onSelect} />
+        {/* Renders nothing unless the page was opened with ?fade-try-out=1 (issue #744). */}
+        <FadeTryOutPanel />
       </ScenePaneShell>
       <FurnitureModelSignals root={framed.root} version={modelsVersion} />
     </div>

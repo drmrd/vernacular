@@ -49,6 +49,7 @@ export {
 export type { ActiveFloorProviderProps } from './react/active-floor-provider'
 export { ActiveFloorProvider } from './react/active-floor-provider'
 export { useSceneGraph } from './react/use-scene-graph'
+export { fadeTryOutRequested } from './react/fade-try-out-store'
 export type { UseAutosaveOptions } from './react/use-autosave'
 export { useAutosave } from './react/use-autosave'
 export { SceneCanvas } from './react/scene-canvas'

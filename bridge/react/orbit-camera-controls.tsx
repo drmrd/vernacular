@@ -2,6 +2,7 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import type { Vector3 } from '../../core'
 import { createOrbitController, type OrbitController } from '../../engine'
+import { fadeTryOut } from './fade-try-out-store'
 import { cameraPositionOf } from './scene-camera-seed'
 
 interface OrbitCameraControlsProps {
@@ -43,12 +44,16 @@ export function OrbitCameraControls({
   useEffect(() => {
     const controller = createOrbitController(camera, domElement)
     controllerRef.current = controller
+    // The fade-by-distance try-out (issue #744) reads the live orbit target, which a pan moves.
+    const tryOut = fadeTryOut()
+    if (tryOut !== null) tryOut.orbit = controller
     domElement.addEventListener('pointerdown', onUserControl)
     return () => {
       domElement.removeEventListener('pointerdown', onUserControl)
       onLeaveRef.current(cameraPositionOf(camera))
       controller.dispose()
       controllerRef.current = null
+      if (tryOut !== null && tryOut.orbit === controller) tryOut.orbit = null
     }
   }, [camera, domElement, onUserControl])
 

@@ -3,6 +3,7 @@ import {
   ActiveFloorProvider,
   EditorSessionProvider,
   SceneHarnessView,
+  fadeTryOutRequested,
   SelectionProvider,
   type EditorSession,
 } from '../bridge'
@@ -14,6 +15,7 @@ import {
   initialToolForProject,
 } from '../editor'
 import { AssetProviders } from './asset-providers'
+import { FADE_TRY_OUT_PROJECT_ID, resolveFadeTryOutStore } from './fade-try-out-house'
 import {
   DESIGN_LANGUAGE_PREVIEW_PARAM,
   NotificationProvider,
@@ -119,6 +121,16 @@ export function App(props: AppProps) {
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
       />
+    )
+  }
+  if (fadeTryOutRequested()) {
+    // The fade-by-distance try-out (issue #744, a local spike): `?fade-try-out=1` opens the
+    // sample house from a store held in memory, with no remembered id, recent list, or
+    // crash-recovery snapshots, so the try-out never reads or writes a stored project.
+    return (
+      <NotificationProvider>
+        <AppWorkspace resolveStore={resolveFadeTryOutStore} projectId={FADE_TRY_OUT_PROJECT_ID} />
+      </NotificationProvider>
     )
   }
   // The notification provider wraps AppWorkspace (not a tree inside EditorWorkspace) so every emit

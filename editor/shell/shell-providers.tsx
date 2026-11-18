@@ -6,6 +6,7 @@ import {
   createSceneSessionStore,
   createSurfaceSelectionStore,
   EnvironmentSessionProvider,
+  fadeTryOutRequested,
   PerceivedColorProvider,
   SceneSessionProvider,
   SurfaceSelectionProvider,
@@ -111,6 +112,7 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
  * must not re-render this whole provider pyramid just to recompute a value the
  * viewport only ever consumes on its first render.
  */
+// The fade-by-distance try-out (issue #744, `?fade-try-out=1`) opens on the 3D view.
 export function ShellProviders({ onSave, children }: ProviderLayerProps) {
   const snapPreferences = useMemo(() => createSnapPreferencesStore(), [])
   const session = useEditorSession()
@@ -132,7 +134,7 @@ export function ShellProviders({ onSave, children }: ProviderLayerProps) {
   return (
     <CommandPaletteProvider>
       <SnapPreferencesProvider store={snapPreferences}>
-        <ViewModeProvider>
+        <ViewModeProvider initial={fadeTryOutRequested() ? 'preview' : 'plan'}>
           <ViewOverlayProvider>
             <ViewportProvider initialContent={initialContent}>
               <PointerReadoutProvider>
