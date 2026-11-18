@@ -1,6 +1,11 @@
 import * as THREE from 'three'
 
-import { FURNITURE_NODE_PREFIX, type ExteriorWall, type JunctionFadeGroup } from '../../core'
+import {
+  FURNITURE_NODE_PREFIX,
+  type Bounds3,
+  type ExteriorWall,
+  type JunctionFadeGroup,
+} from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
@@ -15,9 +20,15 @@ interface WorldXZ {
 }
 
 /** An exterior run's fade geometry: the world point and outward normal that decide its own fade. */
-interface WallFacing {
+export interface WallFacing {
   point: WorldXZ
   outwardNormal: WorldXZ
+  /**
+   * The world box over the run's meshes, which the fade by distance (issue #744) measures
+   * to. Every enrolled facing carries it; it is optional only so a hand-built facing can
+   * leave it out, which the fade by distance reads as infinitely far.
+   */
+  bounds?: Bounds3
 }
 
 /** The appearance a faded material is restored to: what it looked like before any fade. */
@@ -28,7 +39,7 @@ interface FadeBaseline {
 }
 
 /** A material paired with the appearance it had before any fade, so the fade can be reversed. */
-interface FadeMaterial {
+export interface FadeMaterial {
   material: THREE.Material
   baseline: FadeBaseline
   /** True => `updateNearWallTransparency` holds it at baseline, never dropping it to the fade opacity. */
@@ -94,6 +105,11 @@ export interface NearWallTarget {
    * ordinary walls and unconditional-hold fills.
    */
   incidentFacings?: WallFacing[]
+  /**
+   * The world box over the run's own meshes, set on ordinary wall targets only, for the
+   * fade by distance (issue #744). Junction fills leave it absent.
+   */
+  runBounds?: Bounds3
 }
 
 /**
@@ -241,6 +257,10 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null
   return {
     point: { x: center.x, z: center.z },
     outwardNormal: { x: wall.outwardNormal.x, z: -wall.outwardNormal.y },
+    bounds: {
+      min: { x: bounds.min.x, y: bounds.min.y, z: bounds.min.z },
+      max: { x: bounds.max.x, y: bounds.max.y, z: bounds.max.z },
+    },
   }
 }
 
@@ -294,7 +314,12 @@ function buildWallTarget(
       privatizeEntityMaterials(root, furnitureEntityId(furnitureId)),
     ),
   )
-  return { materials, point: facing.point, outwardNormal: facing.outwardNormal }
+  return {
+    materials,
+    point: facing.point,
+    outwardNormal: facing.outwardNormal,
+    ...(facing.bounds === undefined ? {} : { runBounds: facing.bounds }),
+  }
 }
 
 /**
@@ -339,7 +364,7 @@ export function prepareNearWallTransparency(
  * incident run facing, so its fade is decided by whether the camera is outside every one
  * of those runs rather than by the target's own `outwardNormal`.
  */
-function hasConditionalFade(
+export function hasConditionalFade(
   target: NearWallTarget,
 ): target is NearWallTarget & { incidentFacings: WallFacing[] } {
   return target.incidentFacings !== undefined && target.incidentFacings.length > 0

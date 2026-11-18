@@ -10,6 +10,8 @@ import type { Vector3 } from '../../core'
  */
 export interface OrbitController {
   setTarget(target: Vector3): void
+  /** The live orbit target, which a pan moves. The returned point is the controls' own. */
+  target(): Vector3
   setEnabled(enabled: boolean): void
   update(): void
   dispose(): void
@@ -29,6 +31,9 @@ export function createOrbitController(camera: Camera, domElement: HTMLElement): 
     setTarget(target) {
       controls.target.set(target.x, target.y, target.z)
       controls.update()
+    },
+    target() {
+      return controls.target
     },
     setEnabled(enabled) {
       controls.enabled = enabled

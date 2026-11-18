@@ -39,6 +39,12 @@ export {
   restoreUnenrolledNearWallTargets,
   updateNearWallTransparency,
 } from './scene/near-wall-transparency'
+export type { DistanceFadeInputs, DistanceFadeReadout } from './scene/near-wall-distance-fade'
+export {
+  createDistanceFadeReadout,
+  readNearWallDistanceFade,
+  updateNearWallTransparencyByDistance,
+} from './scene/near-wall-distance-fade'
 export type { NearWallEnrollmentEntities } from './scene/near-wall-transparency-enrollment'
 export { enrollNearWallTargets } from './scene/near-wall-transparency-enrollment'
 export type { LightingProvider } from './lighting/lighting-provider'

@@ -19,7 +19,7 @@ export function markFadedForPicking(material: THREE.Material, faded: boolean): v
 }
 
 /** True when the near-wall fade has faded `material` and not yet restored it. */
-function isMaterialFaded(material: THREE.Material): boolean {
+export function isMaterialFaded(material: THREE.Material): boolean {
   return material.userData[FADED_FOR_PICKING] === material.uuid
 }
 

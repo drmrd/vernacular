@@ -401,6 +401,25 @@ export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
 export type { Vector3, Bounds3 } from './scene/vector3'
 export { planToWorld } from './scene/plan-to-world'
 export { cameraOutsideBuilding } from './scene/camera-outside-building'
+export type {
+  DistanceFadeGeometry,
+  DistanceFadeRule,
+  DistanceFadeView,
+  FadeCombination,
+  FadeMeasure,
+  FadeScale,
+  FadeShape,
+} from './scene/fade-by-distance'
+export {
+  CLICK_THROUGH_AMOUNT,
+  boundsDiagonalMm,
+  clickPassesThrough,
+  describeDistanceFadeRule,
+  distanceToBoundsMm,
+  fadeAmount,
+  measuredDistanceMm,
+  opacityAtAmount,
+} from './scene/fade-by-distance'
 export type { CameraPose, CameraViewport } from './scene/camera-framing'
 export {
   cameraDepthRange,
