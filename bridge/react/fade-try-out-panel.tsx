@@ -65,7 +65,7 @@ const PANEL_STYLE: CSSProperties = {
   top: 8,
   right: 8,
   zIndex: 10,
-  width: 340,
+  width: 320,
   maxWidth: 'calc(100% - 16px)',
   maxHeight: 'calc(100% - 16px)',
   overflowY: 'auto',
@@ -204,7 +204,10 @@ function SettingsLine({ state }: { state: TryOutRuleState }) {
 function Explanations() {
   const clickOpacity = opacityAtAmount(CLICK_THROUGH_AMOUNT, 1).toFixed(OPACITY_DIGITS)
   return (
-    <>
+    <details>
+      <summary style={{ cursor: 'pointer' }}>
+        Notes: clicks, what fades along, Reveal interior
+      </summary>
       <Note title="Clicks">
         A click passes through a run once it is at least half faded (opacity {clickOpacity} or
         less), and selects what is behind it. A less faded run takes the click itself.
@@ -221,7 +224,26 @@ function Explanations() {
         Walk mode never fades a wall. A camera preset only moves the camera; the rule above then
         applies.
       </Note>
-    </>
+    </details>
+  )
+}
+
+// The readout and the settings line stay in view while the controls below them scroll.
+const STICKY_STYLE: CSSProperties = {
+  position: 'sticky',
+  top: -6,
+  zIndex: 1,
+  background: 'rgba(255, 255, 255, 0.98)',
+  paddingTop: 2,
+  borderBottom: '1px solid #ccc',
+}
+
+function StickyHeader({ tryOut, state }: { tryOut: FadeTryOutState; state: TryOutRuleState }) {
+  return (
+    <div style={STICKY_STYLE}>
+      <Readout tryOut={tryOut} state={state} />
+      <SettingsLine state={state} />
+    </div>
   )
 }
 
@@ -236,8 +258,7 @@ function FadeTryOutControls({ tryOut }: { tryOut: FadeTryOutState }) {
       onPointerDown={(event) => event.stopPropagation()}
     >
       <summary style={{ fontWeight: 700, cursor: 'pointer' }}>Fade try-out (issue #744)</summary>
-      <Readout tryOut={tryOut} state={state} />
-      <SettingsLine state={state} />
+      <StickyHeader tryOut={tryOut} state={state} />
       <ChoiceGroup
         legend="Combine with direction (question 3)"
         name="fade-combination"
