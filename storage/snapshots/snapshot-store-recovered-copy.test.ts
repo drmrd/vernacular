@@ -180,6 +180,15 @@ describe('SnapshotStore recovered copy beside leftover and foreign files', () =>
     )
   })
 
+  it('a failed write whose cleanup also fails still rejects with the write error', async () => {
+    const directory = new FirstRecoveredWriteFails(new InMemoryDirectory())
+    directory.removeFile = () => Promise.reject(new Error('the file cannot be removed'))
+    const store = new SnapshotStore(directory, { now: clockReturning(3) })
+    await store.writeSnapshot(projectNamed('A'))
+
+    await expect(store.setAsideRecoveredCopy()).rejects.toThrow('full')
+  })
+
   it.each(['recovered-3.json', 'recovered-9.json'])(
     'does not count an empty %s left by a stopped write as a copy',
     async (leftover) => {
