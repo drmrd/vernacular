@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, type Project } from '../../core'
 import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
-import { WriteLoggingDirectory } from '../documents/document-store-test-kit'
+import { PassThroughDirectory, WriteLoggingDirectory } from '../documents/document-store-test-kit'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
 import { SnapshotStore } from './snapshot-store'
 
@@ -36,6 +36,23 @@ function clockReturning(...timestamps: number[]): () => number {
 async function recoveredNamesIn(directory: InMemoryDirectory): Promise<string[]> {
   const names = await directory.list(AUTOSAVE_DIRECTORY)
   return names.filter((name) => name.startsWith('recovered-'))
+}
+
+/**
+ * Fails the first write of a recovered copy the way the file system backend can: the file is
+ * created empty, and then the write throws.
+ */
+class FirstRecoveredWriteFails extends PassThroughDirectory {
+  private failed = false
+
+  override async writeFile(path: string, bytes: Uint8Array): Promise<void> {
+    if (this.failed || !path.startsWith(autosavePath('recovered-'))) {
+      return super.writeFile(path, bytes)
+    }
+    this.failed = true
+    await super.writeFile(path, new Uint8Array())
+    throw new DOMException('full', 'QuotaExceededError')
+  }
 }
 
 describe('SnapshotStore recovered copy', () => {
@@ -141,5 +158,57 @@ describe('SnapshotStore recovered copy', () => {
     await store.setAsideRecoveredCopy()
 
     expect(await recoveredNamesIn(directory)).toEqual(['recovered-9.json'])
+  })
+})
+
+describe('SnapshotStore recovered copy beside leftover and foreign files', () => {
+  it('a failed write leaves no recovered copy behind, and a later call writes it', async () => {
+    const inner = new InMemoryDirectory()
+    const store = new SnapshotStore(new FirstRecoveredWriteFails(inner), {
+      now: clockReturning(3),
+    })
+    await store.writeSnapshot(projectNamed('A'))
+
+    await expect(store.setAsideRecoveredCopy()).rejects.toThrow('full')
+
+    expect(await recoveredNamesIn(inner)).toEqual([])
+
+    await store.setAsideRecoveredCopy()
+
+    expect(await inner.readFile(autosavePath('recovered-3.json'))).toEqual(
+      await inner.readFile(autosavePath('snapshot-3.json')),
+    )
+  })
+
+  it.each(['recovered-3.json', 'recovered-9.json'])(
+    'does not count an empty %s left by a stopped write as a copy',
+    async (leftover) => {
+      const directory = new InMemoryDirectory()
+      await directory.writeFile(autosavePath(leftover), new Uint8Array())
+      await directory.writeFile(autosavePath('snapshot-3.json'), Uint8Array.of(3))
+      const store = new SnapshotStore(directory)
+
+      await store.setAsideRecoveredCopy()
+
+      expect(await directory.readFile(autosavePath('recovered-3.json'))).toEqual(Uint8Array.of(3))
+    },
+  )
+
+  it.each([
+    'recovered-.json',
+    'recovered-0x1f.json',
+    'recovered-1e3.json',
+    'recovered-9.text',
+    'unrelated-9.json',
+  ])('does not take the foreign file %s for a recovered copy', async (foreign) => {
+    const directory = new InMemoryDirectory()
+    await directory.writeFile(autosavePath(foreign), Uint8Array.of(9))
+    await directory.writeFile(autosavePath('snapshot-0.json'), Uint8Array.of(3))
+    const store = new SnapshotStore(directory)
+
+    await store.setAsideRecoveredCopy()
+
+    expect(await directory.readFile(autosavePath('recovered-0.json'))).toEqual(Uint8Array.of(3))
+    expect(await directory.readFile(autosavePath(foreign))).toEqual(Uint8Array.of(9))
   })
 })
