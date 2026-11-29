@@ -72,7 +72,7 @@ export class SnapshotStore {
   }
 
   async restore(): Promise<Project | undefined> {
-    const bytes = await this.newestSnapshotBytes()
+    const bytes = await this.bytesToRestore()
     // A snapshot is a stored project document, so read it the way a project load does: through the
     // codec, which migrates an older snapshot forward rather than trusting its raw shape.
     return bytes === undefined ? undefined : openDecodedDocument(bytes, this.codec).project
@@ -80,7 +80,7 @@ export class SnapshotStore {
 
   /** The codec's verdict on what restore reads, or undefined when there is nothing to read. */
   async restoreDecoded(): Promise<DecodeResult | undefined> {
-    const bytes = await this.newestSnapshotBytes()
+    const bytes = await this.bytesToRestore()
     return bytes === undefined ? undefined : decodeDocument(bytes, this.codec)
   }
 
@@ -110,15 +110,16 @@ export class SnapshotStore {
     }
   }
 
+  /** Removes every recovered copy, not only the newest. */
   async removeRecoveredCopy(): Promise<void> {
     await removeRecoveredCopies(this.directory, AUTOSAVE_DIRECTORY)
   }
 
   /** The recovered copy comes before every rolling snapshot, even a newer one. */
-  private async newestSnapshotBytes(): Promise<Uint8Array | undefined> {
+  private async bytesToRestore(): Promise<Uint8Array | undefined> {
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
     if (recovered !== undefined) {
-      return recovered
+      return recovered.bytes
     }
     const [newest] = await this.rollingNamesNewestFirst()
     return newest === undefined

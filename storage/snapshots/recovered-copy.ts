@@ -9,25 +9,36 @@ interface TimestampedSnapshot {
   timestamp: number
 }
 
+interface RecoveredCopy {
+  timestamp: number
+  bytes: Uint8Array
+}
+
 /** The timestamp in a name of the form `recovered-<digits>.json`, or undefined for any other. */
 export function recoveredTimestampOf(name: string): number | undefined {
   const digits = RECOVERED_NAME.exec(name)?.[1]
   return digits === undefined ? undefined : Number(digits)
 }
 
-/** The bytes of the newest recovered copy that is not empty, or undefined when there is none. */
+/**
+ * The newest recovered copy that is not empty, or undefined when there is none. An empty file is
+ * what a stopped write leaves, so it does not count as a copy. Files older than `minTimestamp`
+ * are never read, so an unreadable one cannot fail the call.
+ */
 export async function readNewestRecoveredCopy(
   directory: DirectoryPort,
   autosaveDirectory: string,
-): Promise<Uint8Array | undefined> {
+  minTimestamp = -Infinity,
+): Promise<RecoveredCopy | undefined> {
   const names = await directory.list(autosaveDirectory)
   const newestFirst = names
     .filter(isRecoveredCopyName)
+    .filter((name) => recoveredTimestampOf(name)! >= minTimestamp)
     .sort((left, right) => recoveredTimestampOf(right)! - recoveredTimestampOf(left)!)
   for (const name of newestFirst) {
     const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
     if (bytes?.length) {
-      return bytes
+      return { timestamp: recoveredTimestampOf(name)!, bytes }
     }
   }
   return undefined
@@ -57,7 +68,8 @@ export async function writeRecoveredCopy(
   autosaveDirectory: string,
   snapshot: TimestampedSnapshot,
 ): Promise<void> {
-  if (await hasCopyAsNewAs(directory, autosaveDirectory, snapshot.timestamp)) {
+  const asNew = await readNewestRecoveredCopy(directory, autosaveDirectory, snapshot.timestamp)
+  if (asNew !== undefined) {
     return
   }
   const bytes = await directory.readFile(snapshot.path)
@@ -68,24 +80,6 @@ export async function writeRecoveredCopy(
       bytes,
     )
   }
-}
-
-/** An empty file is what a stopped write leaves, so it does not count as a copy. */
-async function hasCopyAsNewAs(
-  directory: DirectoryPort,
-  autosaveDirectory: string,
-  timestamp: number,
-): Promise<boolean> {
-  const names = await directory.list(autosaveDirectory)
-  for (const name of names) {
-    if ((recoveredTimestampOf(name) ?? -Infinity) >= timestamp) {
-      const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
-      if (bytes?.length) {
-        return true
-      }
-    }
-  }
-  return false
 }
 
 async function writeOrRemove(
