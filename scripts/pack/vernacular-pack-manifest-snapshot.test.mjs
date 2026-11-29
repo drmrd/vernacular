@@ -27,23 +27,18 @@ function afterReplacingManifest(publishPack, replaceManifest) {
 }
 
 function cliDeps(replaceManifest) {
-  const deps = {
-    readManifest: cli.readManifestFromDisk,
+  return {
     createReader: cli.createNodePackReader,
-    publishPack: afterReplacingManifest(publishPackToDisk, replaceManifest),
-    log: vi.fn(),
-    error: vi.fn(),
-  }
-  if (typeof cli.readPackPublicationFromDisk === 'function') {
-    deps.readPackPublication = async (packDir) => {
+    readPackPublication: async (packDir) => {
       const publication = await cli.readPackPublicationFromDisk(packDir)
       return {
         manifest: publication.manifest,
         publishPack: afterReplacingManifest(publication.publishPack, replaceManifest),
       }
-    }
+    },
+    log: vi.fn(),
+    error: vi.fn(),
   }
-  return deps
 }
 
 async function snapshotStore(storeDir) {
@@ -122,4 +117,21 @@ it('publishes only the reviewed manifest when a pack rebuild replaces it', async
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+it('refuses to publish through a separate publisher when no publication reader is supplied', async () => {
+  const publishPack = vi.fn(async () => {})
+  const deps = {
+    readManifest: cli.readManifestFromDisk,
+    createReader: cli.createNodePackReader,
+    publishPack,
+    log: vi.fn(),
+    error: vi.fn(),
+  }
+
+  const status = await cli.runPackCli(['publish', FURNITURE_PACK, '--store', 'unused-store'], deps)
+
+  expect(publishPack).not.toHaveBeenCalled()
+  expect(typeof status).toBe('number')
+  expect(status).not.toBe(0)
 })
