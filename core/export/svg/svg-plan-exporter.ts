@@ -1,9 +1,10 @@
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
 import { polygonCentroid } from '../../geometry/polygon'
-import { dot, subtract, unit } from '../../geometry/vector'
+import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
+import { pathEnd, pathStart, tangentAlong, wallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
@@ -141,14 +142,17 @@ function wallCenterlineRun(
   wall: WallSceneNode,
   openings: readonly OpeningSceneNode[],
 ): WallFaceRun {
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
   return {
-    start: wall.start,
-    end: wall.end,
+    start,
+    end,
     corners: {
-      aPlus: wall.start,
-      aMinus: wall.start,
-      bPlus: wall.end,
-      bMinus: wall.end,
+      aPlus: start,
+      aMinus: start,
+      bPlus: end,
+      bMinus: end,
     },
     gaps: wallOpeningGaps(wall, openings),
   }
@@ -160,7 +164,7 @@ function wallOpeningGaps(
   openings: readonly OpeningSceneNode[],
 ): WallFaceGap[] {
   const hostId = rawWallId(wall)
-  const axis = unit(subtract(wall.end, wall.start))
+  const axis = tangentAlong(wallPath(wall), 0)
   return openings
     .filter((opening) => opening.hostWallId === hostId)
     .map((opening) => wallOpeningGap(wall, axis, opening))
@@ -169,9 +173,10 @@ function wallOpeningGaps(
 /** One opening's clear span on `wall`'s axis, from its near jamb to its far jamb. */
 function wallOpeningGap(wall: WallSceneNode, axis: Point, opening: OpeningSceneNode): WallFaceGap {
   const [nearJamb, farJamb] = openingJambPoints(opening)
+  const start = pathStart(wallPath(wall))
   return {
-    from: dot(subtract(nearJamb, wall.start), axis),
-    to: dot(subtract(farJamb, wall.start), axis),
+    from: dot(subtract(nearJamb, start), axis),
+    to: dot(subtract(farJamb, start), axis),
   }
 }
 
@@ -204,7 +209,8 @@ function wallStrokeLine(wall: WallSceneNode, stretch: WallFaceStretch, view: Svg
  * is the right test and no epsilon is needed.
  */
 function isUncutStretch(wall: WallSceneNode, from: Point, to: Point): boolean {
-  return pointsEqual(from, wall.start) && pointsEqual(to, wall.end)
+  const path = wallPath(wall)
+  return pointsEqual(from, pathStart(path)) && pointsEqual(to, pathEnd(path))
 }
 
 /** Exact coordinate equality. */
