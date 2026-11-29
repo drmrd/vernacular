@@ -13,6 +13,8 @@ import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-ow
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
 const FADED_OPACITY = 0.1
+/** A material faded further than this amount lets a click pass through it. */
+const PICK_THROUGH_AMOUNT = 0.5
 
 /** A horizontal point and outward normal in world space (plan y maps to world -Z). */
 interface WorldXZ {
@@ -402,10 +404,10 @@ function setDrawFlags(
 
 /**
  * The one place a fade material's opacity state is written: the opacity `amount` of the way
- * from the captured baseline to the faded opacity, with the faded draw and picking flags for
- * any amount above 0 and the baseline flags at 0. The draw flags go through
- * {@link setDrawFlags}, which marks the material for a rebuild when they change; the opacity
- * alone needs no rebuild.
+ * from the captured baseline to the faded opacity, with the faded draw flags for any amount
+ * above 0, the baseline flags at 0, and the picking mark for an amount above
+ * {@link PICK_THROUGH_AMOUNT}. The draw flags go through {@link setDrawFlags}, which marks the
+ * material for a rebuild when they change; the opacity alone needs no rebuild.
  */
 function applyFadeState({ material, baseline }: FadeMaterial, amount: number): void {
   const faded = amount > 0
@@ -414,7 +416,7 @@ function applyFadeState({ material, baseline }: FadeMaterial, amount: number): v
     depthWrite: faded ? false : baseline.depthWrite,
   })
   material.opacity = THREE.MathUtils.lerp(baseline.opacity, FADED_OPACITY, amount)
-  markFadedForPicking(material, faded)
+  markFadedForPicking(material, amount > PICK_THROUGH_AMOUNT)
 }
 
 /**
