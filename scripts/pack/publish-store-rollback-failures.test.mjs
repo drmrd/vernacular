@@ -169,12 +169,19 @@ it.each([
   ['an Error ending in a period', 'lock', new Error('disk full.'), Error],
   ['an Error', 'file and lock', new Error('disk full'), Error],
   ['a frozen Error', 'file', Object.freeze(new Error('disk full')), AggregateError],
+  [
+    'a non-extensible Error',
+    'file',
+    Object.preventExtensions(new Error('disk full')),
+    AggregateError,
+  ],
   ['a primitive string ending in a period', 'lock', 'disk full.', AggregateError],
   ['a DOMException', 'file and lock', new DOMException('disk full', 'AbortError'), AggregateError],
 ])(
   'reports the failure text of %s, then the paths left behind when %s removal fails',
   async (_kind, removals, original, thrownType) => {
     const createdPaths = CREATED_NAMES.map((name) => join(storeDir, name))
+    const originalMessage = original.message
     failDoomedWrite(original)
     const stuckPaths = strandPaths(removals, createdPaths)
 
@@ -185,6 +192,10 @@ it.each([
     const [before, leftBehind] = thrown.message.split('disk full. Left behind: ')
     expect(leftBehind, thrown.message).toBeDefined()
     if (thrownType === Error) expect(before).toBe('')
+    if (thrownType === AggregateError) expect(thrown.errors[0]).toBe(original)
+    if (thrownType === AggregateError && original instanceof Error) {
+      expect(original.message).toBe(originalMessage)
+    }
     expect(stuckPaths()).toHaveLength(removals.split(' and ').length)
     for (const path of stuckPaths()) expect(leftBehind).toContain(path)
   },
