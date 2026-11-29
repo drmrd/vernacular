@@ -1,15 +1,21 @@
 import { describe, expect, it } from 'vitest'
+import { LEGACY_JUNCTION_MERGE_MM } from '../../geometry/tolerance'
 import {
+  LENGTH_TOLERANCE_MM,
+  buildWallGraph,
   colorFromHex,
   createEmptyProject,
   createFloor,
   createOpening,
   createWall,
+  deriveRooms,
+  distance,
   solidTreatment,
   surfaceKey,
 } from '../../index'
 import type { Project, ProjectShape, Wall } from '../../index'
 import { exactJunctions } from './exact-junctions'
+import { legacyWallGraph } from './legacy-wall-graph'
 
 function projectWithWalls(walls: Wall[]): Project {
   const project = createEmptyProject({
@@ -52,6 +58,49 @@ describe('walls too short for the old graph to join', () => {
     expect(project.floors[0]?.openings).toEqual([door])
     expect(project.paint).toEqual(original.paint)
     expect(report.wallsSetToNoLength).toBe(2)
+  })
+})
+
+// Each corner after the first pairs an exact end, seen first, with an end 0.4 mm off it.
+function rectangleWithOpenCorners(): Wall[] {
+  return [
+    createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'a' }),
+    createWall({ x: 4000.24, y: 0.32 }, { x: 4000, y: 3000 }, { id: 'b' }),
+    createWall({ x: 3999.68, y: 3000.24 }, { x: 0, y: 3000 }, { id: 'c' }),
+    createWall({ x: -0.32, y: 2999.76 }, { x: 0.4, y: 0 }, { id: 'd' }),
+  ]
+}
+
+describe('wall ends the old graph joined into one junction', () => {
+  it('keeps the rooms of a corner whose ends were 0.4 mm apart', () => {
+    const before = rectangleWithOpenCorners()
+    const [a, b, c, d] = before as [Wall, Wall, Wall, Wall]
+
+    const after = migrated(projectWithWalls(before)).project.floors[0]!.walls
+
+    expect(after).toEqual([
+      a,
+      { ...b, start: a.end },
+      { ...c, start: b.end },
+      { ...d, start: c.end, end: a.start },
+    ])
+    after.forEach((wall, index) => {
+      expect(distance(wall.start, before[index]!.start)).toBeLessThanOrEqual(
+        LEGACY_JUNCTION_MERGE_MM,
+      )
+      expect(distance(wall.end, before[index]!.end)).toBeLessThanOrEqual(LEGACY_JUNCTION_MERGE_MM)
+    })
+    expect(buildWallGraph(after, { tolerance: LENGTH_TOLERANCE_MM })).toEqual(
+      legacyWallGraph(before),
+    )
+    expect(deriveRooms(after).map((room) => room.wallIds)).toEqual([['a', 'b', 'c', 'd']])
+  })
+
+  it('counts the ends it moved onto a junction and the largest move', () => {
+    const { report } = migrated(projectWithWalls(rectangleWithOpenCorners()))
+
+    expect(report.endsMoved).toBe(4)
+    expect(report.largestMoveMm).toBeCloseTo(0.4, 9)
   })
 })
 
