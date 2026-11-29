@@ -37,6 +37,17 @@ describe('SceneNavToolbar reveal-interior states', () => {
     ])
   })
 
+  it('names the group by its visible Reveal interior caption', () => {
+    render(<SceneNavToolbar {...baseProps} />)
+
+    const group = screen.getByRole('group', { name: 'Reveal interior' })
+    const caption = screen.getByText('Reveal interior')
+
+    expect(caption).toBeVisible()
+    expect(group).toHaveAttribute('aria-labelledby', caption.id)
+    expect(group).not.toHaveAttribute('aria-label')
+  })
+
   it('marks When close pressed by default and the other two unpressed', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
