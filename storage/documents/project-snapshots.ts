@@ -11,8 +11,15 @@ export interface ProjectSnapshots {
   isRecoverable(): Promise<boolean>
   /** The codec's verdict on the newest snapshot; undefined when none exists. */
   restore(): Promise<DecodeResult | undefined>
-  /** Moves each rolling snapshot that does not decode to the backups; resolves with the count. */
+  /**
+   * Moves each rolling snapshot or recovered copy that does not decode to the backups; resolves
+   * with the count.
+   */
   setAsideRefused(): Promise<number>
+  /** Copies the newest rolling snapshot to a recovered copy, which prune leaves. */
+  setAsideRecoveredCopy(): Promise<void>
+  /** Removes every recovered copy. */
+  removeRecoveredCopy(): Promise<void>
 }
 
 /**
@@ -31,5 +38,7 @@ export function createProjectSnapshots(
     isRecoverable: () => store.isRecoverable(),
     restore: () => store.restoreDecoded(),
     setAsideRefused: () => store.setAsideRefused(),
+    setAsideRecoveredCopy: () => store.setAsideRecoveredCopy(),
+    removeRecoveredCopy: () => store.removeRecoveredCopy(),
   }
 }
