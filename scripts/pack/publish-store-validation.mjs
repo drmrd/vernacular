@@ -81,11 +81,25 @@ function* licensedFiles(manifest) {
   }
 }
 
+/** @param {ReadablePackManifest} manifest */
+function checkSharedFileLicenses(manifest) {
+  /** @type {Map<string, string>} */
+  const licenses = new Map()
+  for (const { contentHash, name, license } of licensedFiles(manifest)) {
+    const first = licenses.get(contentHash) ?? license
+    if (license !== first) {
+      throw new Error(`${name}: one file cannot have both license ${first} and ${license}`)
+    }
+    licenses.set(contentHash, first)
+  }
+}
+
 /**
  * @param {AsyncIterable<ReadablePackManifest>} history
  * @param {ReadablePackManifest} manifest
  */
 export async function checkPublishedLicenses(history, manifest) {
+  checkSharedFileLicenses(manifest)
   /** @type {Map<string, Set<string>>} */
   const licenses = new Map()
   for await (const published of history) {
