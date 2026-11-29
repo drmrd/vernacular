@@ -1,0 +1,96 @@
+// @vitest-environment node
+import { rmSync } from 'node:fs'
+import { mkdtemp, readdir, rm, unlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { withStoreWriter } from './publish-store-disk.mjs'
+
+vi.mock('node:fs', async (importOriginal) => {
+  const real = await importOriginal()
+  return { ...real, rmSync: vi.fn(real.rmSync) }
+})
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const real = await importOriginal()
+  return { ...real, unlink: vi.fn(real.unlink), writeFile: vi.fn(real.writeFile) }
+})
+
+const realFs = await vi.importActual('node:fs')
+const realPromises = await vi.importActual('node:fs/promises')
+const CREATED_NAMES = ['first', 'second', 'third']
+const BYTES = new Uint8Array([1])
+const DOOMED_BYTES = new Uint8Array([0])
+
+let storeDir
+
+beforeEach(async () => {
+  storeDir = await mkdtemp(join(tmpdir(), 'vernacular-publish-rollback-failures-'))
+})
+
+afterEach(async () => {
+  vi.mocked(rmSync).mockImplementation(realFs.rmSync)
+  vi.mocked(unlink).mockImplementation(realPromises.unlink)
+  vi.mocked(writeFile).mockImplementation(realPromises.writeFile)
+  await rm(storeDir, { recursive: true, force: true })
+})
+
+function systemError(code) {
+  return Object.assign(new Error(`${code}: injected failure`), { code })
+}
+
+function failDoomedWrite(failure) {
+  vi.mocked(writeFile).mockImplementation(async (path, ...rest) => {
+    if (rest[0] === DOOMED_BYTES) throw failure
+    return realPromises.writeFile(path, ...rest)
+  })
+}
+
+/** Fails the first created file that rollback tries to remove, whatever the order. */
+function failFirstRemoval(createdPaths, failure) {
+  const stuck = []
+  vi.mocked(unlink).mockImplementation(async (path) => {
+    if (stuck.length === 0 && createdPaths.includes(path)) stuck.push(path)
+    if (stuck.includes(path)) throw failure
+    return realPromises.unlink(path)
+  })
+  return stuck
+}
+
+function publishThenFail(createdPaths) {
+  return withStoreWriter(storeDir, async (io) => {
+    for (const path of createdPaths) await io.writeFile(path, BYTES)
+    await io.writeFile(join(storeDir, 'doomed'), DOOMED_BYTES)
+  }).catch((error) => error)
+}
+
+it('removes every other new file and throws the original error when one removal fails', async () => {
+  const createdPaths = CREATED_NAMES.map((name) => join(storeDir, name))
+  const writeError = systemError('EIO')
+  const removalError = systemError('EACCES')
+  failDoomedWrite(writeError)
+  const stuck = failFirstRemoval(createdPaths, removalError)
+
+  const thrown = await publishThenFail(createdPaths)
+
+  expect(thrown).toBe(writeError)
+  expect(thrown.rollbackErrors).toHaveLength(1)
+  expect(thrown.rollbackErrors[0]).toBe(removalError)
+  expect(stuck).toHaveLength(1)
+  const remaining = (await readdir(storeDir)).filter((name) => CREATED_NAMES.includes(name))
+  expect(remaining.map((name) => join(storeDir, name))).toEqual(stuck)
+})
+
+it('throws the original error when removing the lock after a failed publish also fails', async () => {
+  const writeError = systemError('EIO')
+  const lockError = systemError('EACCES')
+  failDoomedWrite(writeError)
+  vi.mocked(rmSync).mockImplementation(() => {
+    throw lockError
+  })
+
+  const thrown = await publishThenFail([])
+
+  expect(thrown).toBe(writeError)
+  expect(thrown.rollbackErrors).toHaveLength(1)
+  expect(thrown.rollbackErrors[0]).toBe(lockError)
+})
