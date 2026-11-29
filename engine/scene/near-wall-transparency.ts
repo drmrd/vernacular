@@ -1,8 +1,15 @@
 import * as THREE from 'three'
 
 import { FURNITURE_NODE_PREFIX, type ExteriorWall, type JunctionFadeGroup } from '../../core'
+import type { RunRectangle } from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
+import {
+  facingTargetFadeAmount,
+  runRectangle,
+  type DistanceScale,
+  type FadeCamera,
+} from './near-wall-distance-fade'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
@@ -81,8 +88,8 @@ function privatizeMaterial(material: THREE.Material): FadeMaterial {
   return { material: clone, baseline }
 }
 
-/** An exterior run's own materials plus the world geometry that decides its fade by its own facing. */
-export interface WallFadeTarget {
+/** An exterior run's own materials plus the world geometry that decides its fade. */
+export interface WallFadeTarget extends RunRectangle {
   kind: 'wall'
   materials: FadeMaterial[]
   point: WorldXZ
@@ -308,7 +315,7 @@ function buildWallTarget(
       privatizeEntityMaterials(root, furnitureEntityId(furnitureId)),
     ),
   )
-  return { kind: 'wall', materials, point: facing.point, outwardNormal: facing.outwardNormal }
+  return { kind: 'wall', materials, ...facing, ...runRectangle(wall.line, meshes) }
 }
 
 /**
@@ -391,34 +398,40 @@ function setDrawFlags(
 }
 
 /**
- * The one place a fade material's opacity state is written: the faded values together
- * with the picking flag when `fade` is true, the captured baseline with the flag cleared
- * otherwise. The draw flags go through {@link setDrawFlags}, which marks the material for
- * a rebuild when they change; the opacity alone needs no rebuild.
+ * The one place a fade material's opacity state is written: the opacity `amount` of the way
+ * from the captured baseline to the faded opacity, with the faded draw and picking flags for
+ * any amount above 0 and the baseline flags at 0. The draw flags go through
+ * {@link setDrawFlags}, which marks the material for a rebuild when they change; the opacity
+ * alone needs no rebuild.
  */
-function applyFadeState({ material, baseline }: FadeMaterial, fade: boolean): void {
+function applyFadeState({ material, baseline }: FadeMaterial, amount: number): void {
+  const faded = amount > 0
   setDrawFlags(material, {
-    transparent: fade ? true : baseline.transparent,
-    depthWrite: fade ? false : baseline.depthWrite,
+    transparent: faded ? true : baseline.transparent,
+    depthWrite: faded ? false : baseline.depthWrite,
   })
-  material.opacity = fade ? FADED_OPACITY : baseline.opacity
-  markFadedForPicking(material, fade)
+  material.opacity = THREE.MathUtils.lerp(baseline.opacity, FADED_OPACITY, amount)
+  markFadedForPicking(material, faded)
 }
 
 /**
  * Fades each target's materials when the camera looks at the wall from outside,
- * and restores full opacity otherwise. A material whose `transparent` or `depthWrite` this
- * call changes is marked `needsUpdate`, so the renderer builds its shader again; a call that
- * changes neither leaves its version alone.
+ * and restores full opacity otherwise. With a distance `scale`, a wall fades only as far as
+ * the camera's distance to its run allows; without one it fades fully at any distance. A
+ * material whose `transparent` or `depthWrite` this call changes is marked `needsUpdate`, so
+ * the renderer builds its shader again; a call that changes neither leaves its version alone.
  */
 export function updateNearWallTransparency(
   targets: NearWallTarget[],
-  cameraPosition: WorldXZ,
+  cameraPosition: FadeCamera,
+  scale?: DistanceScale,
 ): void {
   for (const target of targets) {
-    const faded = shouldFade(target, cameraPosition)
+    const amount = shouldFade(target, cameraPosition)
+      ? facingTargetFadeAmount(target, cameraPosition, scale)
+      : 0
     for (const record of target.materials) {
-      applyFadeState(record, faded && record.holdOpaque !== true)
+      applyFadeState(record, record.holdOpaque === true ? 0 : amount)
     }
   }
 }
@@ -435,7 +448,7 @@ export function updateNearWallTransparency(
 export function restoreNearWallTransparency(targets: NearWallTarget[]): void {
   for (const target of targets) {
     for (const record of target.materials) {
-      applyFadeState(record, false)
+      applyFadeState(record, 0)
     }
   }
 }
