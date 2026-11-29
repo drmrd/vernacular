@@ -1,0 +1,86 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { render, screen, cleanup, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { SceneNavToolbar } from './scene-nav-toolbar'
+
+afterEach(cleanup)
+
+const baseProps = {
+  mode: 'orbit' as const,
+  onModeChange: vi.fn(),
+  onReset: vi.fn(),
+  colorTemperatureK: 6500,
+  onColorTemperatureChange: vi.fn(),
+}
+
+const REVEAL_REASON =
+  'Thins the walls between the orbit camera and the rooms. Walk mode is already inside them.'
+
+function revealButtons(): HTMLElement[] {
+  return within(screen.getByRole('group', { name: 'Reveal interior' })).getAllByRole('button')
+}
+
+function revealButton(name: string): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Reveal interior' })).getByRole('button', {
+    name,
+  })
+}
+
+describe('SceneNavToolbar reveal-interior states', () => {
+  it('renders a Reveal interior group of three buttons, Off, When close, and Always', () => {
+    render(<SceneNavToolbar {...baseProps} />)
+
+    expect(revealButtons()).toEqual([
+      revealButton('Off'),
+      revealButton('When close'),
+      revealButton('Always'),
+    ])
+  })
+
+  it('marks When close pressed by default and the other two unpressed', () => {
+    render(<SceneNavToolbar {...baseProps} />)
+
+    expect(revealButton('When close')).toHaveAttribute('aria-pressed', 'true')
+    expect(revealButton('Off')).toHaveAttribute('aria-pressed', 'false')
+    expect(revealButton('Always')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('reports the chosen state on a click without pressing it itself', async () => {
+    const onRevealInteriorChange = vi.fn()
+    render(
+      <SceneNavToolbar
+        {...baseProps}
+        revealInterior="off"
+        onRevealInteriorChange={onRevealInteriorChange}
+      />,
+    )
+
+    await userEvent.click(revealButton('Always'))
+    await userEvent.click(revealButton('When close'))
+
+    expect(onRevealInteriorChange.mock.calls).toEqual([['always'], ['when-close']])
+    expect(revealButton('Off')).toHaveAttribute('aria-pressed', 'true')
+    expect(revealButton('Always')).toHaveAttribute('aria-pressed', 'false')
+    expect(revealButton('When close')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('marks all three inert in walk mode with the orbit-only reason', async () => {
+    const onRevealInteriorChange = vi.fn()
+    render(
+      <SceneNavToolbar
+        {...baseProps}
+        mode="walk"
+        onRevealInteriorChange={onRevealInteriorChange}
+      />,
+    )
+
+    const buttons = revealButtons()
+    expect(buttons).toHaveLength(3)
+    for (const button of buttons) {
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button).toHaveAccessibleDescription(REVEAL_REASON)
+      await userEvent.click(button)
+    }
+    expect(onRevealInteriorChange).not.toHaveBeenCalled()
+  })
+})

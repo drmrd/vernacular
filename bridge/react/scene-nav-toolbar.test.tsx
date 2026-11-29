@@ -367,52 +367,53 @@ describe('SceneNavToolbar styling hooks', () => {
 })
 
 describe('SceneNavToolbar reveal-interior toggle', () => {
+  const group = () => screen.getByRole('group', { name: 'Reveal interior' })
+  const state = (name: string) => within(group()).getByRole('button', { name })
+
   it('renders a reveal-interior toggle pressed by default so near walls fade while orbiting', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
-    expect(screen.getByRole('button', { name: 'Reveal interior' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    expect(within(group()).getAllByRole('button')).toHaveLength(3)
+    expect(state('When close')).toHaveAttribute('aria-pressed', 'true')
+    expect(state('Off')).toHaveAttribute('aria-pressed', 'false')
+    expect(state('Always')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('marks the reveal-interior toggle unpressed when the fade is turned off', () => {
-    render(<SceneNavToolbar {...baseProps} revealInterior={false} />)
+    render(<SceneNavToolbar {...baseProps} revealInterior="off" />)
 
-    expect(screen.getByRole('button', { name: 'Reveal interior' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
+    expect(state('When close')).toHaveAttribute('aria-pressed', 'false')
+    expect(state('Off')).toHaveAttribute('aria-pressed', 'true')
+    expect(state('Always')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('reports a toggle when clicked without flipping its own pressed state', async () => {
-    const onToggleRevealInterior = vi.fn()
+    const onChange = vi.fn()
     render(
       <SceneNavToolbar
         {...baseProps}
-        revealInterior
-        onToggleRevealInterior={onToggleRevealInterior}
+        revealInterior="when-close"
+        onRevealInteriorChange={onChange}
       />,
     )
 
-    const toggle = screen.getByRole('button', { name: 'Reveal interior' })
-    await userEvent.click(toggle)
+    await userEvent.click(state('Off'))
 
-    expect(onToggleRevealInterior).toHaveBeenCalledTimes(1)
-    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('off')
+    expect(state('Off')).toHaveAttribute('aria-pressed', 'false')
+    expect(state('When close')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('places the reveal-interior toggle in the primary cluster and styles it as a toolbar button', () => {
-    const { container } = render(
-      <SceneNavToolbar {...baseProps} onToggleRevealInterior={vi.fn()} />,
-    )
+    const { container } = render(<SceneNavToolbar {...baseProps} />)
 
-    const toggle = screen.getByRole('button', { name: 'Reveal interior' })
-    expect(toggle).toHaveClass('scene-nav-toolbar__btn')
+    expect(state('Off')).toHaveClass('scene-nav-toolbar__mode')
+    expect(state('When close')).toHaveClass('scene-nav-toolbar__mode')
+    expect(state('Always')).toHaveClass('scene-nav-toolbar__mode')
 
     const primary = container.querySelector('.scene-nav-toolbar__primary')
     expect(primary).not.toBeNull()
-    expect(primary).toContainElement(toggle)
+    expect(primary).toContainElement(group())
   })
 })
 

@@ -62,13 +62,16 @@ describe('SceneNavToolbar walk-mode camera controls', () => {
 
 describe('SceneNavToolbar walk-mode orbit-only toggles', () => {
   it.each([
-    ['Select', SELECT_REASON],
-    ['Reveal interior', REVEAL_REASON],
-  ])('keeps %s focusable and describes why walk mode makes it unavailable', (name, reason) => {
-    render(<SceneNavToolbar {...baseProps} mode="walk" />)
+    ['Select', SELECT_REASON, ['Select']],
+    ['Reveal interior', REVEAL_REASON, ['Off', 'When close', 'Always']],
+  ])(
+    'keeps %s focusable and describes why walk mode makes it unavailable',
+    (_control, reason, buttonNames) => {
+      render(<SceneNavToolbar {...baseProps} mode="walk" />)
 
-    expectUnavailableWithReason(name, reason)
-  })
+      buttonNames.forEach((name) => expectUnavailableWithReason(name, reason))
+    },
+  )
 })
 
 describe('SceneNavToolbar Doorway preset without a door', () => {

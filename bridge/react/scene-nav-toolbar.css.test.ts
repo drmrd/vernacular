@@ -94,13 +94,14 @@ const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
  * Every rule in the stylesheet, in source order.
  *
  * This is a reader, not a parser. It assumes what this stylesheet actually contains:
- * mostly single selectors, no ids, no pseudo-elements, and no at-rules. A grouped
- * selector or an id would be read or scored wrongly and nothing here would say so.
- * Whitespace inside a selector collapses to one space, so a selector that prettier
- * splits over two lines still reads as one.
+ * mostly single selectors, no ids, and no pseudo-elements. A grouped selector or an
+ * id would be read or scored wrongly and nothing here would say so. An at-rule's
+ * wrapper is skipped, so a rule inside one reads as unconditional unless the caller
+ * passes only that at-rule's contents. Whitespace inside a selector collapses to one
+ * space, so a selector that prettier splits over two lines still reads as one.
  */
-function allRules(): { selector: string; body: string }[] {
-  return [...withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+function allRules(source = withoutComments): { selector: string; body: string }[] {
+  return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selector: (match[1] ?? '').replace(/\s+/g, ' ').trim(),
     body: match[2] ?? '',
   }))
@@ -201,5 +202,29 @@ describe('an Arris toggle that is pressed and hovered at once', () => {
     ).toBe('var(--color-surface-active)')
     expect(winning(PRESSED_AND_HOVERED, 'border-color')).toBe('var(--color-indicator)')
     expect(winning(PRESSED_AND_HOVERED, 'color')).toBe('var(--color-on-surface-active)')
+  })
+})
+
+const FORCED_COLORS_BLOCK = /@media\s*\(forced-colors:\s*active\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g
+const SYSTEM_COLOR = /\b(?:Highlight|SelectedItem|CanvasText|ButtonText)\b/
+
+describe('the 3D navigation toolbar in forced colors', () => {
+  it('shows the pressed reveal-interior state in forced colors', () => {
+    const forced = [...withoutComments.matchAll(FORCED_COLORS_BLOCK)]
+      .map((match) => match[1] ?? '')
+      .join('\n')
+    const pressed = allRules(forced).filter((rule) =>
+      rule.selector.split(/\s*,\s*/).includes(".scene-nav-toolbar__mode[aria-pressed='true']"),
+    )
+    const marks = pressed.flatMap((rule) =>
+      ['border', 'border-color', 'background', 'background-color'].map(
+        (property) => declaredValue(rule.body, property) ?? '',
+      ),
+    )
+
+    expect(
+      marks.filter((value) => SYSTEM_COLOR.test(value)),
+      'forced colors replace author colors, so the pressed segment needs a system color',
+    ).not.toEqual([])
   })
 })
