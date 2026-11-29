@@ -95,14 +95,12 @@ function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
   painter.ctx.stroke()
 }
 
-/** The wall's endpoints offset perpendicular toward `side` by half the resolved assembly thickness. */
-function offsetBand(wall: WallSceneNode, side: 'left' | 'right'): { from: Point; to: Point } {
-  const path = wallPath(wall)
+/** The path's endpoints offset perpendicular by `reach`: positive toward the left face. */
+function offsetBand(path: ReturnType<typeof wallPath>, reach: number): { from: Point; to: Point } {
   const start = pathStart(path)
   const end = pathEnd(path)
   const direction = unitDirection(start, end)
   const perpendicular = { x: -direction.y, y: direction.x }
-  const reach = (side === 'left' ? 1 : -1) * effectiveWallThickness(wall) * HALF
   const offset = { x: perpendicular.x * reach, y: perpendicular.y * reach }
   return {
     from: { x: start.x + offset.x, y: start.y + offset.y },
@@ -125,9 +123,10 @@ function bandStretches(
   wall: SurfacePaintWall,
   openings: readonly OpeningSceneNode[],
 ): WallFaceStretch[] {
-  const left = offsetBand(wall, 'left')
-  const right = offsetBand(wall, 'right')
   const path = wallPath(wall)
+  const halfThickness = effectiveWallThickness(wall) * HALF
+  const left = offsetBand(path, halfThickness)
+  const right = offsetBand(path, -halfThickness)
   const start = pathStart(path)
   const end = pathEnd(path)
   const centerline = {
