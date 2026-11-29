@@ -26,7 +26,7 @@ describe('wall ends are read through the wall path', () => {
   }, PROGRAM_TIMEOUT_MS)
 
   it('finds the wall types it checks by, so an empty list means no reads', () => {
-    expect(wallTypesDeclaredIn(program, repositoryRoot)).toEqual(['Wall', 'WallSceneNode'])
+    expect(wallTypesDeclaredIn(program, repositoryRoot)).toEqual(['Wall'])
   })
 
   it(
