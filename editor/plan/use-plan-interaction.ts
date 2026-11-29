@@ -223,10 +223,10 @@ interface SegmentStepBackDeps {
  * segment added. A segment that added no wall steps back with nothing to undo, and
  * an anchor-only run (one corner, no segment) just cancels.
  *
- * A run stepping back over a wall but no longer owns the newest change does
- * nothing at all. Stepping the corner back there would leave the run drawing from a
- * corner whose wall is still standing, so the next click would fork a segment off a
- * stale anchor instead of continuing the run.
+ * When the corner's segment added a wall and the run no longer owns the newest
+ * change, Backspace does nothing. Stepping the corner back there would leave the run
+ * drawing from a corner whose wall is still standing, so the next click would fork a
+ * segment off a stale anchor instead of continuing the run.
  */
 function useSegmentStepBack(deps: SegmentStepBackDeps) {
   const { session, setToolState, run, history, addedWallAt } = deps
@@ -237,7 +237,7 @@ function useSegmentStepBack(deps: SegmentStepBackDeps) {
         return
       }
       session.undo()
-      // The segment this run drew before it, if any, is now the newest change.
+      // Claims whatever change is newest after the undo, without checking this run made it.
       history.markCommitted()
     }
     setToolState((current) => backspaceWallTool(current))
@@ -313,13 +313,14 @@ function useWallClick(deps: WallClickDeps): WallGesture['onPointerDown'] {
 }
 
 /**
- * Owns a wall run's whole commit lifecycle: a click drops a corner and commits the
- * segment behind it, Backspace steps that segment back, and Enter or a double-click
- * ends the run and clears the cursor and snap indicator. Keeping the commit and the
- * step-back in one hook is what lets the run know whether it still owns the newest
- * entry in history. The latest tool state is read through a ref that is updated
- * every render, so `finish` reads the current run without listing `toolState` in its
- * deps and without re-subscribing the keyboard effect on every dropped corner.
+ * Owns a wall run's whole commit lifecycle: a click drops a corner and adds the
+ * part of the segment behind it that no wall covers yet, Backspace steps that
+ * segment back, and Enter or a double-click ends the run and clears the cursor and
+ * snap indicator. Keeping the commit and the step-back in one hook is what lets the
+ * run know whether it still owns the newest entry in history. The latest tool state
+ * is read through a ref that is updated every render, so `finish` reads the current
+ * run without listing `toolState` in its deps and without re-subscribing the
+ * keyboard effect on every dropped corner.
  */
 function useWallGesture({
   session,
