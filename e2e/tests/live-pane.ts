@@ -25,6 +25,18 @@ export function inspectorOf(page: Page): Locator {
   return page.getByRole('complementary', { name: /inspector/i })
 }
 
+/** Chooses a state of the Reveal interior control and waits until it shows as pressed. */
+export async function chooseRevealInterior(
+  page: Page,
+  state: 'Off' | 'When close' | 'Always',
+): Promise<void> {
+  const button = page
+    .getByRole('group', { name: 'Reveal interior' })
+    .getByRole('button', { name: state })
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+}
+
 // The 3D pane holds two status-role nodes (the color-temperature readout and the selection
 // live region), so scope to the selection one by its vocabulary, as scene-selection.spec.ts does.
 export function selectionStatusOf(page: Page): Locator {

@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import { guardLiveSceneSupport } from './live-webgpu'
-import { selectionStatusOf, waitForLiveViewReady } from './live-pane'
+import { chooseRevealInterior, selectionStatusOf, waitForLiveViewReady } from './live-pane'
 import { SCENE_FAILURE_COPY, sceneFailureAnnouncement } from '../../editor/shell/scene-failure-copy'
 
 // Issue #733: the live three-dimensional pane shows a drawn wall, also when the scene view
@@ -14,7 +14,7 @@ import { SCENE_FAILURE_COPY, sceneFailureAnnouncement } from '../../editor/shell
 // WebGPU module before it builds a renderer, and that module carries both the WebGPU backend and
 // three's own WebGL 2 fallback. Holding that chunk's response holds the start-up open on either
 // backend, with no product change and no fixed sleep: the test decides
-// when the start-up may finish. The first test presses a scene toolbar toggle twice inside
+// when the start-up may finish. The first test changes a scene toolbar control twice inside
 // that window; the second test holds the same window and presses nothing, which proves that
 // the held start-up alone is harmless.
 //
@@ -144,14 +144,12 @@ async function settledDrawnPixels(canvas: Locator): Promise<Buffer> {
   return last
 }
 
-// Presses the Reveal interior toggle twice. Each press changes scene-view state, so the scene
-// view renders again; the second press restores the default, so the drawn scene is unchanged.
+// Chooses Always in the Reveal interior control, then When close again. Each choice changes
+// scene-view state, so the scene view renders again; the second restores the default, so the
+// drawn scene is unchanged.
 async function renderSceneViewTwice(page: Page): Promise<void> {
-  const toggle = page.getByRole('button', { name: 'Reveal interior' })
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
-  await toggle.click()
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await chooseRevealInterior(page, 'Always')
+  await chooseRevealInterior(page, 'When close')
 }
 
 // Opens the split view while the renderer start-up is held, runs duringStartUp inside that
