@@ -1,6 +1,12 @@
-import { mkdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises'
+import { rmSync } from 'node:fs'
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { constants } from 'node:os'
 import { dirname, join } from 'node:path'
 import { CATALOG_FILE } from '../../core/assets/store-paths.ts'
+
+/** @type {readonly NodeJS.Signals[]} */
+const INTERRUPT_SIGNALS = ['SIGINT', 'SIGTERM']
+const SIGNAL_EXIT_CODE_BASE = 128
 
 /** @param {string} path */
 async function readStoredFile(path) {
@@ -27,6 +33,26 @@ async function lockStore(storeDir, lockDir) {
 }
 
 /**
+ * Call this only after this run acquired the lock.
+ *
+ * @param {string} lockDir
+ * @returns {() => void} releases the lock
+ */
+function releaseOnInterrupt(lockDir) {
+  function release() {
+    rmSync(lockDir, { recursive: true, force: true })
+    for (const signal of INTERRUPT_SIGNALS) process.removeListener(signal, interrupt)
+  }
+  /** @param {NodeJS.Signals} signal */
+  function interrupt(signal) {
+    release()
+    process.exit(SIGNAL_EXIT_CODE_BASE + constants.signals[signal])
+  }
+  for (const signal of INTERRUPT_SIGNALS) process.on(signal, interrupt)
+  return release
+}
+
+/**
  * @param {string} storeDir
  * @param {(io: import('./publish-store.mjs').PublishFiles) => Promise<void>} publish
  */
@@ -36,6 +62,7 @@ export async function withStoreWriter(storeDir, publish) {
   const catalog = join(storeDir, CATALOG_FILE)
   const created = []
   await lockStore(storeDir, lockDir)
+  const release = releaseOnInterrupt(lockDir)
   try {
     await publish({
       readFile: readStoredFile,
@@ -51,6 +78,6 @@ export async function withStoreWriter(storeDir, publish) {
     for (const path of created) await unlink(path)
     throw cause
   } finally {
-    await rm(lockDir, { recursive: true, force: true })
+    release()
   }
 }

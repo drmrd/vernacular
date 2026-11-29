@@ -143,14 +143,19 @@ function createWritePlan(io, previous) {
     writes,
     /** @param {string} path @param {string} [context] */
     read: (path, context) => readRequiredFile(io, path, context),
-    /** @param {string} path @param {Buffer} bytes */
-    async check(path, bytes) {
+    /**
+     * @param {string} path
+     * @param {Buffer} bytes
+     * @param {boolean} [mayReplace] true for text of a version the catalog never released
+     */
+    async check(path, bytes, mayReplace) {
       const stored = await io.readFile(path)
       if (stored === undefined) {
         if (previous) throw new Error(`${path}: published file is missing`)
         writes.set(path, bytes)
       } else if (!bytes.equals(stored)) {
-        throw new Error(`${path}: stored file differs from source bytes`)
+        if (!mayReplace) throw new Error(`${path}: stored file differs from source bytes`)
+        writes.set(path, bytes)
       }
     },
   }
@@ -223,7 +228,7 @@ export async function publishPack(request, io, reviewedBytes) {
   const texts = await readTexts(request, io, manifest)
   const storedManifestPath = join(storeDir, manifestPath(digest))
   await files.check(storedManifestPath, bytes)
-  for (const [path, text] of texts) await files.check(path, text)
+  for (const [path, text] of texts) await files.check(path, text, !previous)
   if (previous) {
     checkManifestEntry(previous, incoming, storedManifestPath)
     if (previous.byteLength !== byteLength) throw new Error(`${catalogPath}: byteLength differs`)
