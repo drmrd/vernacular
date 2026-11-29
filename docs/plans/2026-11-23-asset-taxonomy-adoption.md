@@ -447,7 +447,6 @@ None of these has cycles here. Each gets an issue when the work starts. The one-
 Each goes to the `1.0` milestone unless the owner rules that it blocks the beta. These are filed, all in `1.0`: the skip rule of investigation C (#1125), the media types per kind and the other proposed kinds (#1126 to #1140), the wording of these documents (#1141), publish requires `sourceUrl` (#1142), and a redo that throws loses its command (#1143). These are still to file:
 
 - One issue for each investigation, A to I.
-- The starter pack's next version writes `FFE.seating` and a period id that the period registry holds.
 - Design specification section 4.4 and the stale statement about meters.
 - Each row of "Deferred work and what it waits for" that has no issue yet.
 - ADR-0229 gets a note that sharded blobs and file extensions were considered and not taken, in the first pull request of either plan that edits it.

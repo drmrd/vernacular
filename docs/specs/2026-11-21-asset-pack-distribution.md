@@ -220,7 +220,7 @@ The manifest is that of ADR-0219, with four optional fields on each asset: `byte
   "attribution": "The Vernacular Contributors",
   "copyright": "Copyright 2026 The Vernacular Contributors",
   "sourceUrl": "https://example.org/vernacular/example-armchair",
-  "eras": ["mid-century"],
+  "eras": ["postwar"],
   "categories": ["seating"],
   "dimensions": { "width": 760, "depth": 820, "height": 900 }
 }
@@ -457,7 +457,7 @@ This plan also writes a short deployment guide under `docs/`. It covers the stor
 
 ### Publishing and mirroring
 
-- The pack tool gains a publish step. It validates each pack, copies each file the manifest names to its hash path, writes the manifest under its hash, and adds the entry to `catalog.json`, all in a local directory. Anyone can run it to build a store of their own.
+- The pack tool gains a publish step. It validates each pack, copies each file the manifest names to its hash path, writes the manifest under its hash, and adds the entry to `catalog.json`, all in a local directory. It refuses an era value, on the pack or on an asset, that is not a period registry id. The one exception is the released manifest of starter pack 1.0.0, matched by its sha256. Anyone can run it to build a store of their own.
 - The upload order is blobs, then manifests, then `catalog.json`, so a catalog never names a file that is not there yet.
 - The pack tool also gains a mirror command. It reads a store's catalog, manifests, and blobs, checks every hash, and writes a complete copy.
 - The source files of every first-party catalog asset are public in a repository, under the asset's license. Source files are the modeling file, the original textures, and any generator input. The served files are public there too, so the library does not depend on one host. This plan builds no such repository: the starter set already lives in this one, and the first catalog pack beyond it waits for the follow-up below.
