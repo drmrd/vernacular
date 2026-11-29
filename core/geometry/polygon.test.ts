@@ -77,6 +77,14 @@ function expectCornersCloseTo(actual: readonly Point[], expected: readonly Point
   })
 }
 
+const exactlyStraightRing: Point[] = [
+  { x: 0, y: 0 },
+  { x: 2000, y: 0 },
+  { x: 4000, y: 0 },
+  { x: 4000, y: 3000 },
+  { x: 0, y: 3000 },
+]
+
 describe('insetPolygon', () => {
   const counterClockwiseRectangle: Point[] = [
     { x: 0, y: 0 },
@@ -169,6 +177,32 @@ describe('insetPolygon', () => {
 
     expectCornersCloseTo(inset, hexagon)
   })
+
+  it('steps between the two faces at an exactly straight joint of two different offsets', () => {
+    const inset = insetPolygon(exactlyStraightRing, [150, 225, 50, 50, 50])
+
+    expect(inset).toEqual([
+      { x: 50, y: 150 },
+      { x: 2000, y: 150 },
+      { x: 2000, y: 225 },
+      { x: 3950, y: 225 },
+      { x: 3950, y: 2950 },
+      { x: 50, y: 2950 },
+    ])
+    expect(polygonArea(inset)).toBe(10_773_750)
+  })
+
+  it('keeps one corner at an exactly straight joint of equal offsets', () => {
+    const inset = insetPolygon(exactlyStraightRing, [150, 150, 50, 50, 50])
+
+    expect(inset).toEqual([
+      { x: 50, y: 150 },
+      { x: 2000, y: 150 },
+      { x: 3950, y: 150 },
+      { x: 3950, y: 2950 },
+      { x: 50, y: 2950 },
+    ])
+  })
 })
 
 describe('outsetPolygon', () => {
@@ -252,6 +286,19 @@ describe('outsetPolygon', () => {
       { x: 1057.735027, y: 100 },
       { x: 615.470054, y: 866.025404 },
       ...hexagon.slice(2),
+    ])
+  })
+
+  it('steps between the two outer faces at an exactly straight joint of two different offsets', () => {
+    const outset = outsetPolygon(exactlyStraightRing, [150, 225, 50, 50, 50])
+
+    expect(outset).toEqual([
+      { x: -50, y: -150 },
+      { x: 2000, y: -150 },
+      { x: 2000, y: -225 },
+      { x: 4050, y: -225 },
+      { x: 4050, y: 3050 },
+      { x: -50, y: 3050 },
     ])
   })
 
