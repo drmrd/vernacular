@@ -153,3 +153,39 @@ it.each([
     expect(signalListenerCounts()).toEqual(baseline)
   },
 )
+
+/** Makes the named removals fail and returns the paths they leave on disk. */
+function strandPaths(kinds, createdPaths) {
+  const stuck = kinds.includes('file') ? failFirstRemoval(createdPaths, systemError('EACCES')) : []
+  if (!kinds.includes('lock')) return () => stuck
+  vi.mocked(rmSync).mockImplementation(() => {
+    throw systemError('EPERM')
+  })
+  return () => [...stuck, join(storeDir, '.publish-lock')]
+}
+
+it.each([
+  ['an Error', 'file', new Error('disk full'), Error],
+  ['an Error ending in a period', 'lock', new Error('disk full.'), Error],
+  ['an Error', 'file and lock', new Error('disk full'), Error],
+  ['a frozen Error', 'file', Object.freeze(new Error('disk full')), AggregateError],
+  ['a primitive string ending in a period', 'lock', 'disk full.', AggregateError],
+  ['a DOMException', 'file and lock', new DOMException('disk full', 'AbortError'), AggregateError],
+])(
+  'reports the failure text of %s, then the paths left behind when %s removal fails',
+  async (_kind, removals, original, thrownType) => {
+    const createdPaths = CREATED_NAMES.map((name) => join(storeDir, name))
+    failDoomedWrite(original)
+    const stuckPaths = strandPaths(removals, createdPaths)
+
+    const thrown = await publishThenFail(createdPaths)
+
+    expect(thrown).toBeInstanceOf(thrownType)
+    expect(thrown === original).toBe(thrownType === Error)
+    const [before, leftBehind] = thrown.message.split('disk full. Left behind: ')
+    expect(leftBehind, thrown.message).toBeDefined()
+    if (thrownType === Error) expect(before).toBe('')
+    expect(stuckPaths()).toHaveLength(removals.split(' and ').length)
+    for (const path of stuckPaths()) expect(leftBehind).toContain(path)
+  },
+)
