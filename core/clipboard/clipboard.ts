@@ -1,4 +1,5 @@
 import { translatePoint } from '../geometry/point'
+import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import type { Dimension, Floor, Opening, Point, Wall } from '../model/types'
 
 export interface ClipboardSnapshot {
@@ -92,11 +93,12 @@ function cloneWalls(
   const cloned = walls.map((wall) => {
     const id = mint()
     idByOldWallId.set(wall.id, id)
+    const path = wallPath(wall)
     return {
       ...wall,
       id,
-      start: translatePoint(wall.start, offset),
-      end: translatePoint(wall.end, offset),
+      start: translatePoint(pathStart(path), offset),
+      end: translatePoint(pathEnd(path), offset),
     }
   })
   return [cloned, idByOldWallId]

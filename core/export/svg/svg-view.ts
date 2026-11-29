@@ -1,4 +1,5 @@
 import { dimensionGeometry } from '../../geometry/dimension'
+import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
 import type { SceneGraph } from '../../scene/scene-graph'
@@ -31,7 +32,8 @@ export interface SvgViewOptions {
 function pointsFromGraph(graph: SceneGraph): Point[] {
   const points: Point[] = []
   for (const wall of graph.walls) {
-    points.push(wall.start, wall.end)
+    const path = wallPath(wall)
+    points.push(pathStart(path), pathEnd(path))
   }
   for (const room of graph.rooms) {
     points.push(...room.polygon)

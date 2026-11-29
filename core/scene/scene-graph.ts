@@ -1,4 +1,5 @@
 import { dimensionLength } from '../geometry/dimension'
+import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
 import { effectiveWallThickness } from './construction-profile'
@@ -210,12 +211,13 @@ export function deriveFloorNode(floor: Floor): SceneNode {
 }
 
 export function deriveWallNode(floor: Floor, wall: Wall): WallSceneNode {
+  const path = wallPath(wall)
   return {
     id: `${WALL_NODE_PREFIX}${wall.id}`,
     kind: 'wall',
     floorId: floor.id,
-    start: wall.start,
-    end: wall.end,
+    start: pathStart(path),
+    end: pathEnd(path),
     thickness: wall.thickness,
     height: floor.defaultCeilingHeight,
     ...(wall.constructionProfile === undefined
