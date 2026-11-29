@@ -17,6 +17,8 @@ const NEXT_VERSION = '1.1.0'
 const WRONG_HISTORY_VERSION = '0.9.0'
 const MALFORMED_JSON = Buffer.from('{"incomplete":')
 const NARROWER_LICENSE = 'CC-BY-4.0'
+const UNKNOWN_KEY = 'curator'
+const UNKNOWN_VALUE = { contact: 'Sam Lee', topics: ['hardware'] }
 
 function jsonBytes(value) {
   return Buffer.from(JSON.stringify(value))
@@ -125,6 +127,21 @@ describe('publishPack catalog history', () => {
       store.files.delete(join(STORE_DIR, 'manifests', 'sha256', `${manifest.sha256}.json`))
       await expectUnwritten(store, { name: 'Refused Library', reason: /manifest|missing/i })
     }
+  })
+
+  it('keeps an unknown top-level catalog key through a rename and a new version', async () => {
+    const store = await firstPublication('Example Library')
+    const seeded = { ...storedCatalog(store), [UNKNOWN_KEY]: UNKNOWN_VALUE }
+    store.files.set(CATALOG_PATH, jsonBytes(seeded))
+
+    await store.publish(undefined, 'Renamed Library')
+
+    expect(storedCatalog(store)).toEqual({ ...seeded, name: 'Renamed Library' })
+
+    await store.publish(jsonBytes({ ...store.manifest, version: NEXT_VERSION }))
+
+    expect(storedCatalog(store)[UNKNOWN_KEY]).toEqual(UNKNOWN_VALUE)
+    expect(storedCatalog(store).packs).toHaveLength(seeded.packs.length + 1)
   })
 
   it('identifies malformed source manifest JSON before writing', async () => {
