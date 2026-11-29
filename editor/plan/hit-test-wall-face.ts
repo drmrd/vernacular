@@ -36,8 +36,9 @@ interface FaceProjection {
 function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
   const path = wallPath(wall)
   const start = pathStart(path)
-  const dx = pathEnd(path).x - start.x
-  const dy = pathEnd(path).y - start.y
+  const end = pathEnd(path)
+  const dx = end.x - start.x
+  const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
   if (lengthSquared === 0) {
     return { signed: Infinity, along: -1 }

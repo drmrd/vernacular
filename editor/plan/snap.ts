@@ -44,10 +44,10 @@ interface Candidate {
 
 type WallEnds = [start: Point, end: Point]
 
-/** Copies of the wall's ends: a snapped point can be stored, so it must not be the path's own. */
+/** The path's own end points: copy one before returning it, because a snapped point can be stored. */
 function wallEnds(wall: WallSceneNode): WallEnds {
   const path = wallPath(wall)
-  return [{ ...pathStart(path) }, { ...pathEnd(path) }]
+  return [pathStart(path), pathEnd(path)]
 }
 
 function midpointOf(wall: WallSceneNode): Point {
@@ -251,7 +251,7 @@ function nearestFeature(
     for (const point of pointsOf(wall)) {
       const distanceMm = distance(cursor, point)
       if (distanceMm <= context.toleranceMm && (best === null || distanceMm < best.distanceMm)) {
-        best = { point, referenceId: wall.id, distanceMm }
+        best = { point: { ...point }, referenceId: wall.id, distanceMm }
       }
     }
   }
