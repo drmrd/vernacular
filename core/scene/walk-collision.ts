@@ -1,4 +1,5 @@
 import { WALK_CONTACT_MM } from '../geometry/tolerance'
+import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kind'
 import { effectiveWallThickness } from './construction-profile'
@@ -161,9 +162,10 @@ function planPointToPlanar(point: Point): PlanarPoint {
  * rather than a thinner raw thickness the renderer never draws.
  */
 function wallToSegment(wall: WallSceneNode): WallSegment {
+  const path = wallPath(wall)
   return {
-    start: planPointToPlanar(wall.start),
-    end: planPointToPlanar(wall.end),
+    start: planPointToPlanar(pathStart(path)),
+    end: planPointToPlanar(pathEnd(path)),
     thickness: effectiveWallThickness(wall),
   }
 }

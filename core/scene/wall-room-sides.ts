@@ -2,7 +2,16 @@ import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
 import { ROOM_RING_TOLERANCE_MM } from '../geometry/tolerance'
 import { polygonArea } from '../geometry/polygon'
-import { dot, leftNormal, leftPerp, shift, subtract, unit } from '../geometry/vector'
+import { dot, leftPerp, subtract } from '../geometry/vector'
+import {
+  normalAlong,
+  pathEnd,
+  pathLength,
+  pathStart,
+  pointAlong,
+  tangentAlong,
+  wallPath,
+} from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import type { RoomSceneNode, WallSceneNode } from './scene-graph'
 
@@ -134,15 +143,19 @@ function sidesAmong(place: WallPlace, rings: readonly PreparedRing[]): WallRoomS
  * The distance of `point` from the wall's start, in mm, measured along the wall's direction; the
  * wall must have a length.
  */
-export function distanceAlongWall(wall: { start: Point; end: Point }, point: Point): number {
-  return dot(subtract(point, wall.start), unit(subtract(wall.end, wall.start)))
+export function distanceAlongWall(wall: WallSceneNode, point: Point): number {
+  const path = wallPath(wall)
+  return dot(subtract(point, pathStart(path)), tangentAlong(path, 0))
 }
 
 /** The distances along the wall at which a room ring corner lies on the wall's centerline. */
 function cornerCutsMm(wall: WallSceneNode, rings: readonly PreparedRing[]): number[] {
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
   return rings
     .flatMap((ring) => [...ring.points])
-    .filter((corner) => pointOnSegment(corner, wall.start, wall.end, ROOM_RING_TOLERANCE_MM))
+    .filter((corner) => pointOnSegment(corner, start, end, ROOM_RING_TOLERANCE_MM))
     .map((corner) => distanceAlongWall(wall, corner))
 }
 
@@ -173,17 +186,17 @@ function boundariesMm(cuts: readonly number[], lengthMm: number): number[] {
  * boundary's end.
  */
 export function wallStretches(wall: WallSceneNode, rooms: readonly RoomSceneNode[]): WallStretch[] {
-  const lengthMm = distance(wall.start, wall.end)
+  const path = wallPath(wall)
+  const lengthMm = pathLength(path)
   if (lengthMm <= ROOM_RING_TOLERANCE_MM) return []
-  const direction = unit(subtract(wall.end, wall.start))
-  const normal = leftNormal(wall.start, wall.end)
+  const normal = normalAlong(path, 0)
   const rings = floorRings(rooms, wall.floorId)
   const boundaries = boundariesMm(cornerCutsMm(wall, rings), lengthMm)
   const stretches: WallStretch[] = []
   for (let index = 1; index < boundaries.length; index += 1) {
     const fromMm = boundaries[index - 1] as number
     const toMm = boundaries[index] as number
-    const middle = shift(wall.start, direction, (fromMm + toMm) * MIDDLE_FRACTION)
+    const middle = pointAlong(path, (fromMm + toMm) * MIDDLE_FRACTION)
     const sides = sidesAmong({ point: middle, normal, floorId: wall.floorId }, rings)
     const previous = stretches[stretches.length - 1]
     if (previous?.sides === sides) previous.toMm = toMm
