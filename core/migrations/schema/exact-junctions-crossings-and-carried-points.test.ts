@@ -243,6 +243,23 @@ describe('openings that cannot be clamped inside the wall they sit on', () => {
   })
 })
 
+describe('openings whose position would be negative', () => {
+  it.each([
+    // The start moves 0.4 mm toward the end, which is more than the position.
+    { kind: 'already reaches past a start that moves inward by more than its position', at: 0.2 },
+    { kind: 'is stored with a negative position', at: -50 },
+  ])('puts an opening that $kind at position 0, and counts it', ({ at }) => {
+    const host = createWall({ x: 9000, y: 2999.6 }, { x: 9000, y: 6000 }, { id: 'host' })
+    const { original, window } = projectWithOpening(host, 450)
+    original.floors[0]!.openings = [{ ...window, position: at }]
+
+    const { project, report } = migrated(original)
+
+    expect(project.floors[0]!.openings).toEqual([{ ...window, position: 0 }])
+    expect(report.openingsClamped).toBe(1)
+  })
+})
+
 describe('dimensions on a moved end that another wall also touches', () => {
   // The host's start, 0.5 mm from the anchor's end, moves onto it.
   const oldPoint = { x: 9000.3, y: 3000.4 }
