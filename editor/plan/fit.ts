@@ -1,4 +1,4 @@
-import type { Point } from '../../core'
+import { pathEnd, pathStart, wallPath, type Point, type Wall } from '../../core'
 
 import { clampScale, MAX_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
 
@@ -35,15 +35,19 @@ export function computeFitViewport(
   }
 }
 
+/** What a wall contributes to the framed content: the ends of its path. */
+export type FramedWall = Pick<Wall, 'start' | 'end'>
+
 /** Every point that bounds a floor's drawn content: the wall endpoints and the room polygons. */
 export function planContentPoints(
-  walls: readonly { start: Point; end: Point }[],
+  walls: readonly FramedWall[],
   rooms: readonly { polygon: readonly Point[] }[],
 ): Point[] {
-  return [
-    ...walls.flatMap((wall) => [wall.start, wall.end]),
-    ...rooms.flatMap((room) => room.polygon),
-  ]
+  const wallEnds = walls.flatMap((wall) => {
+    const path = wallPath(wall)
+    return [pathStart(path), pathEnd(path)]
+  })
+  return [...wallEnds, ...rooms.flatMap((room) => room.polygon)]
 }
 
 /** The bounding size of the drawn plan in world millimeters. */
@@ -58,7 +62,7 @@ export interface PlanExtent {
  * the readout on an empty plan rather than reporting a zero size.
  */
 export function planExtent(
-  walls: readonly { start: Point; end: Point }[],
+  walls: readonly FramedWall[],
   rooms: readonly { polygon: readonly Point[] }[],
 ): PlanExtent | null {
   const bounds = contentBounds(planContentPoints(walls, rooms))

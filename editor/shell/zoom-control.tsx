@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { CornersOut, MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor-icons/react'
-import { pathEnd, pathStart, sceneGraphForFloor, wallPath, type WallSceneNode } from '../../core'
+import { sceneGraphForFloor } from '../../core'
 import { useActiveFloorId, useSceneGraph } from '../../bridge'
 import { IconButton } from '../design-system'
 import { computeFitViewport, contentBounds, planContentPoints } from '../plan/fit'
@@ -14,11 +14,6 @@ const stageCenter = (size: ViewportSize) => ({
 
 // Each button press scales by this factor; zooming out is its reciprocal.
 const ZOOM_STEP = 1.25
-
-function wallSegment(wall: WallSceneNode) {
-  const path = wallPath(wall)
-  return { start: pathStart(path), end: pathEnd(path) }
-}
 
 /**
  * The header zoom control: zoom out, a live percent readout (click to reset to 100%),
@@ -43,7 +38,7 @@ export function ZoomControl() {
     )
 
   const fitToContent = () => {
-    const bounds = contentBounds(planContentPoints(graph.walls.map(wallSegment), graph.rooms))
+    const bounds = contentBounds(planContentPoints(graph.walls, graph.rooms))
     if (bounds) {
       setViewport(computeFitViewport(bounds, stageSize))
     }
