@@ -102,6 +102,30 @@ describe('wall ends the old graph joined into one junction', () => {
     expect(report.endsMoved).toBe(4)
     expect(report.largestMoveMm).toBeCloseTo(0.4, 9)
   })
+
+  it('counts the end of a wall set to no length among the ends moved and in the largest move', () => {
+    const short = createWall({ x: 8000, y: 0 }, { x: 8000.48, y: 0.64 }, { id: 'short' })
+
+    const { report } = migrated(projectWithWalls([...rectangleWithOpenCorners(), short]))
+
+    expect(report.endsMoved).toBe(5)
+    expect(report.largestMoveMm).toBeCloseTo(0.8, 9)
+  })
+
+  it.each([
+    ['a text coordinate', { x: 'nope', y: 0 }],
+    ['a missing coordinate', { x: 9000 }],
+  ])('leaves the end of a wall with %s out of the moves it reports', (_flaw, end) => {
+    const malformed = {
+      ...createWall({ x: 8000, y: 0 }, { x: 9000, y: 0 }, { id: 'malformed' }),
+      end: end as unknown as Wall['end'],
+    }
+
+    const { report } = migrated(projectWithWalls([...rectangleWithOpenCorners(), malformed]))
+
+    expect(report.endsMoved).toBe(4)
+    expect(report.largestMoveMm).toBeCloseTo(0.4, 9)
+  })
 })
 
 describe('a document the migration has nothing to change in', () => {
@@ -122,6 +146,16 @@ describe('a document the migration has nothing to change in', () => {
 
     expect(second.report.wallsSetToNoLength).toBe(0)
     expect(second.project).toStrictEqual(first.project)
+  })
+
+  it('reports no moved end on a second run over a result with moved ends', () => {
+    const short = createWall({ x: 8000, y: 0 }, { x: 8000.5, y: 0 }, { id: 'short' })
+    const first = migrated(projectWithWalls([...rectangleWithOpenCorners(), short]))
+
+    const second = migrated(first.project)
+
+    expect(second.report.endsMoved).toBe(0)
+    expect(second.report.largestMoveMm).toBe(0)
   })
 
   it.each([
