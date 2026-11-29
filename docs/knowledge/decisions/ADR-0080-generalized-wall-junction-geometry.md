@@ -10,6 +10,7 @@ related:
     decisions/ADR-0063-three-dimensional-opening-voids,
     decisions/ADR-0045-three-dimensional-render-harness-and-conventions,
     decisions/ADR-0097-evaluate-doubly-connected-edge-list-for-plan-geometry,
+    decisions/ADR-0039-dimensions-and-thickness-aware-area,
   ]
 sourceFiles:
   [
@@ -17,10 +18,11 @@ sourceFiles:
     docs/plans/2026-06-14-three-dimensional-wall-junction-geometry.md,
     core/topology/wall-footprint.ts,
     core/geometry/segment.ts,
+    core/geometry/polygon.ts,
     engine/scene/wall-prism.ts,
   ]
 status: current
-updated: 2026-06-14
+updated: 2026-11-29
 ---
 
 # ADR-0080: Generalized wall-junction geometry
@@ -181,3 +183,19 @@ these junctions need and stays deferred.
 - [[ADR-0045-three-dimensional-render-harness-and-conventions]]: the coordinate,
   datum, and winding conventions, and the pixel-approximate visual tier.
 - Issue #180: the true-bevel follow-on this slice defers.
+
+## Amendment 2026-11-29: the room inset shares the miter limit
+
+The room outline now uses the `MITER_LIMIT` of this record too (issue #1165).
+`insetPolygon` in `core/geometry/polygon.ts` builds `Room.clearPolygon` and,
+through `outsetPolygon`, the outer outline. It now imports the constant from
+`core/topology/wall-footprint.ts`. Where the edges turn by less than a right
+angle, a miter farther from the vertex than `MITER_LIMIT` times the larger of
+the two offsets becomes a bevel between the two face points. An exactly straight
+joint of different offsets steps the same way, and bevel points that coincide
+merge into one. The inset differs from the wall footprint in two places. It
+measures the limit against the larger offset, because the outset passes 0 on
+shared edges. It also keeps the miter at a corner that turns by a right angle or
+more, where a bevel would fold the ring. The amendment of
+[[ADR-0039-dimensions-and-thickness-aware-area]] gives the full rule and the
+change in room area.

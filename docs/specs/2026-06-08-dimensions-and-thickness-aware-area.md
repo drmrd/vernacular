@@ -99,6 +99,10 @@ common line. The winding is normalized first (the shoelace sign), so a clockwise
 input is handled. Degenerate results (crossed offset edges) are returned
 best-effort.
 
+> Amended on 2026-11-29 (issue #1165). A corner past the miter limit, or an
+> exactly straight joint of different offsets, now becomes a bevel between the
+> two faces. See the amendment in ADR-0039.
+
 `core/topology/rooms.ts` threads per-edge wall thickness through face tracing.
 Each face is an ordered loop of half-edges, and every half-edge already carries
 its `wallId`; mapping `wallId` to the wall's `thickness` gives, per polygon edge,

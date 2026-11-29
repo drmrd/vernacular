@@ -33,6 +33,7 @@ related:
     decisions/ADR-0036-room-metadata-overrides-and-labels,
     decisions/ADR-0037-image-underlay-and-calibration,
     decisions/ADR-0038-openings-doors-and-windows,
+    decisions/ADR-0080-generalized-wall-junction-geometry,
   ]
 sourceFiles:
   [
@@ -40,10 +41,11 @@ sourceFiles:
     docs/specs/2026-06-08-dimensions-and-thickness-aware-area.md,
     core/geometry/polygon.ts,
     core/topology/rooms.ts,
+    core/topology/wall-footprint.ts,
     core/model/types.ts,
   ]
 status: current
-updated: 2026-06-08
+updated: 2026-11-29
 ---
 
 # ADR-0039: Thickness-aware clear-area inset and dimensions as a per-floor annotation entity
@@ -78,7 +80,8 @@ array, even though the deliverable calls for persisted dimensions.
 after normalizing the winding (shoelace sign), each directed edge is shifted
 inward along its interior-side unit normal by its offset, and each inset corner
 is the intersection of the two adjacent shifted edge lines (parallel edges keep
-the corner on the common line). `core/topology/rooms.ts` threads each face edge's
+the corner on the common line; see the amendment of 2026-11-29 for the miter
+limit and the bevel that replace this rule). `core/topology/rooms.ts` threads each face edge's
 host-wall half-thickness (mapping the half-edge `wallId` to the wall `thickness`)
 into `insetPolygon` to build `Room.clearPolygon`, and sets `Room.area` to the
 clear-area shoelace area. The centerline `polygon` is retained unchanged (the
@@ -150,3 +153,39 @@ becomes 4.
   deferral.
 - ADR-0026 (face-enumeration room derivation the inset extends), ADR-0005,
   ADR-0018, ADR-0021, ADR-0029, ADR-0032, ADR-0036, ADR-0037.
+
+## Amendment 2026-11-29: a miter limit and a bevel for the room inset
+
+Two statements above no longer hold in full: that each inset corner is the
+crossing of the two shifted edge lines, and that parallel edges keep the corner
+on the common line. A vertex can now give two corners (issue #1165). Two nearly
+parallel edges with different offsets cross about the offset difference divided
+by the sine of the turn away from the vertex. A joint that was straight up to
+rounding put a clear corner 75 km past the room. `insetPolygon` now applies the
+miter limit of [[ADR-0080-generalized-wall-junction-geometry]]:
+
+- Where the edges turn by a right angle or more, nothing changes: the corner is
+  the miter, or the current edge's shifted point when the lines are parallel.
+- Where they turn by less than a right angle, a miter within `MITER_LIMIT` times
+  the larger of the two offsets stays. A miter past that limit becomes a bevel:
+  the vertex's face point on the previous shifted line, then the face point on
+  the current one. An exactly straight joint has no miter and takes the bevel
+  too.
+- Bevel points that coincide merge into one corner. Equal offsets at a straight
+  joint, and zero offsets, therefore still give one corner per vertex.
+
+The limit uses the larger offset, not the smaller one that `wallFootprints`
+uses. `outsetPolygon` passes offset 0 on shared edges, so a limit built on the
+smaller offset would be 0 and would bevel every corner between a perimeter edge
+and a shared one. A corner that turns by a right angle or more keeps its miter
+even past the limit, because a bevel there lies inside the walls and folds the
+ring into a bow-tie.
+
+At an exactly straight joint between walls of different thickness, the clear
+outline now steps between the two faces instead of slanting across the change.
+The owner chose this in issue #1165. The derived area of every such room changes
+(by 0.7 percent in the plan of the issue), and its clear ring gains vertices.
+The change also removes a jump in area between a straight joint and one bent by
+a micrometer. No consumer pairs `clearPolygon` or `outerPolygon` indices with
+edges, so the extra vertices break nothing. `core/geometry/polygon.ts` now
+imports `MITER_LIMIT` from `core/topology/wall-footprint.ts`.
