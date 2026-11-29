@@ -13,3 +13,4 @@
 
 - Record file sizes and copyright notices for both assets, plus the chair thumbnail hash and
   file size.
+- Tag the chair with the `postwar` period and the `FFE.seating` category.

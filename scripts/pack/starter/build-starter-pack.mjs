@@ -46,9 +46,9 @@ const CHAIR = {
   name: 'Example chair',
   kind: 'furniture',
   mediaType: 'model/gltf-binary',
-  eras: ['mid-century'],
+  eras: ['postwar'],
   styles: ['mid-century-modern'],
-  categories: ['seating'],
+  categories: ['FFE.seating'],
   dimensions: { width: 500, depth: 520, height: 800 },
 }
 
@@ -83,6 +83,7 @@ const CHANGELOG = [
   '',
   '- Record file sizes and copyright notices for both assets, plus the chair thumbnail hash and',
   '  file size.',
+  '- Tag the chair with the `postwar` period and the `FFE.seating` category.',
   '',
 ].join('\n')
 
@@ -163,7 +164,7 @@ function manifest({ chairHash, grassHash, grassByteLength, grassImage }) {
     formatVersion: FORMAT_VERSION,
     license: LICENSE,
     attribution: ATTRIBUTION,
-    eras: [...CHAIR.eras, ...GRASS.eras],
+    eras: [...new Set([...CHAIR.eras, ...GRASS.eras])],
     styles: CHAIR.styles,
     categories: [...CHAIR.categories, ...GRASS.categories],
     assets: [chairEntry(chairHash), grassEntry(grassHash, grassByteLength, grassImage)],

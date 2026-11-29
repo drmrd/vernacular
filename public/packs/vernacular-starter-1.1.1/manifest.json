@@ -5,14 +5,13 @@
   "license": "CC-BY-4.0",
   "attribution": "The Vernacular Contributors",
   "eras": [
-    "mid-century",
+    "postwar",
     "colonial",
     "early-republic",
     "antebellum",
     "victorian",
     "edwardian",
     "interwar",
-    "postwar",
     "contemporary",
     "unknown"
   ],
@@ -20,7 +19,7 @@
     "mid-century-modern"
   ],
   "categories": [
-    "seating",
+    "FFE.seating",
     "ground-cover"
   ],
   "assets": [
@@ -38,13 +37,13 @@
       "attribution": "The Vernacular Contributors",
       "copyright": "Copyright 2026 The Vernacular Contributors",
       "eras": [
-        "mid-century"
+        "postwar"
       ],
       "styles": [
         "mid-century-modern"
       ],
       "categories": [
-        "seating"
+        "FFE.seating"
       ],
       "dimensions": {
         "width": 500,
