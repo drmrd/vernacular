@@ -17,7 +17,8 @@ const COPY_KEPT_SENTENCE =
   "A recovery copy could not be read. It is kept with the project's backups."
 const CHECK_FAILED_MESSAGE = 'checking for a recovered copy failed'
 const RESTORE_BUTTON = { name: /restore/i }
-const SNAPSHOT_PREFIX = 'snapshot-'
+/** The name prefixes of the rolling snapshots and of the recovered copy. */
+const COPY_PREFIXES = ['snapshot-', 'recovered-']
 
 afterEach(() => {
   cleanup()
@@ -61,7 +62,9 @@ function failChecksOnDemand(store: DocumentStore): FailingChecks {
 
 async function makeEachCopyUnreadable(ports: TestPorts): Promise<void> {
   const folder = autosaveFolderOf(START_ID)
-  const copies = (await ports.root.list(folder)).filter((name) => name.startsWith(SNAPSHOT_PREFIX))
+  const copies = (await ports.root.list(folder)).filter((name) =>
+    COPY_PREFIXES.some((prefix) => name.startsWith(prefix)),
+  )
   await Promise.all(copies.map((name) => ports.root.writeFile(`${folder}/${name}`, refusedBytes())))
 }
 
