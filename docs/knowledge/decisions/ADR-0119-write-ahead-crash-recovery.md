@@ -10,6 +10,7 @@ related:
     decisions/ADR-0104-unsaved-changes-guard-and-dirty-state-model,
     decisions/ADR-0022-storage-capability-detection,
     decisions/ADR-0182-migration-backups-in-their-own-directory,
+    decisions/ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered,
   ]
 sourceFiles:
   [
@@ -25,7 +26,7 @@ sourceFiles:
     app/use-project-actions.ts,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-11-29
 ---
 
 # ADR-0119: Write-ahead crash recovery
@@ -50,10 +51,9 @@ updated: 2026-11-18
 > handle writes a snapshot first, whichever step asks for it: the timer, Save, a flush when the
 > page hides, a close, or a switch to another project (`session/autosave/autosave-write.ts`). A
 > prune that fails goes to the console and does not fail the write. A failed removal of an old
-> rolling snapshot, when the series passes its cap, does not fail it either. One limit is
-> unchanged: a save that succeeds before the user answers the recovery prompt prunes the
-> snapshot, after an edit or after a Save with no edit, so the recovered copy is gone and Restore
-> finds nothing. A prune that fails at every
+> rolling snapshot, when the series passes its cap, does not fail it either. ADR-0240 removes the
+> limit that a save before the user answers the recovery prompt pruned the crash copy: the open
+> sets the crash copy aside, and only the user's answer removes it. A prune that fails at every
 > write leaves the prompt showing at each start, for a state the store already holds.
 
 Accepted, landed. Autosave now writes a recovery snapshot, saves the canonical project, then prunes the

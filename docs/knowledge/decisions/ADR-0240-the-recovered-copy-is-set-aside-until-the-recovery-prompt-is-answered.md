@@ -1,0 +1,95 @@
+---
+slug: decisions/ADR-0240-the-recovered-copy-is-set-aside-until-the-recovery-prompt-is-answered
+title: 'ADR-0240: The recovered copy is set aside until the user answers the recovery prompt'
+type: decision
+tags: [storage, session, autosave, crash-recovery]
+related:
+  [
+    decisions/ADR-0119-write-ahead-crash-recovery,
+    decisions/ADR-0182-migration-backups-in-their-own-directory,
+    decisions/ADR-0189-one-writer-and-second-tab-sees-projects-page,
+    decisions/ADR-0212-one-owner-holds-the-open-project,
+  ]
+sourceFiles:
+  [
+    storage/snapshots/snapshot-store.ts,
+    storage/snapshots/recovered-copy.ts,
+    storage/documents/project-snapshots.ts,
+    storage/documents/document-backups.ts,
+    session/handle/open-document-handle.ts,
+    session/handle/set-aside-recovered-copy.ts,
+    session/flows/restore-snapshot.ts,
+    app/use-workspace-state.ts,
+  ]
+status: current
+updated: 2026-11-29
+---
+
+# ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
+
+## Status
+
+Current. The owner decided on 19 November 2026 that the crash copy stays aside until the user
+answers the recovery prompt, and later chose to move an older recovered copy to the backups when
+a second crash comes before an answer. Landed with the branch `fix/keep-crash-copy-until-answered`.
+
+## Context
+
+A crash leaves its unsaved work in the newest rolling snapshot of the project, and the next open
+offers it through the recovery prompt. Every save that succeeds prunes the rolling snapshots, and
+editing and autosave go on while the prompt waits. A save before the answer therefore removed the
+crash copy, and Restore then found nothing. ADR-0119 recorded this as a known limit.
+
+## Decision
+
+The crash copy is kept in a file of its own until the user answers.
+
+- The open first moves each recovery copy that does not decode to the backups. When that move
+  did not fail, and the open was not asked to leave its snapshots, the open copies the newest
+  rolling snapshot, byte for byte, to `.house-autosave/recovered-<ms>.json`, where `<ms>` is the
+  timestamp of that snapshot. When a non-empty recovered copy at least as new is already there,
+  nothing is written, so a reload or a second open sets nothing new aside.
+- Prune and the rolling cap remove only `session-start.json` and `snapshot-*.json`, so no write or
+  prune of the handle covers or removes the recovered copy.
+- Restore reads the newest non-empty recovered copy first, even when a rolling snapshot is newer,
+  and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
+- Restore removes the recovered copy once the restored document is stored. A save that fails keeps
+  it, and a removal that fails goes to the console and leaves the restored handle in place.
+  "Delete recovered copy" removes the copy and then prunes. When the removal rejects, nothing is
+  pruned, the prompt stays, and the error is logged.
+- An open whose set-aside fails, for example on a full store, still opens. It logs the fault once,
+  and its handle leaves the rolling snapshots alone for that session, so the crash copy stays the
+  newest snapshot. A write that fails takes its partial file with it when it can.
+- A second crash before an answer leaves a newer rolling snapshot. The next set-aside writes it as
+  the new recovered copy and then moves each older non-empty recovered copy to the backups under
+  the kind `earlier-recovered-copy`. The backup is written before the older copy is removed, so a
+  fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
+  again at the next set-aside, when the newer copy is already there, and again at the answer, which
+  moves every older copy before it removes the newest one. An older recovered copy is never
+  deleted unless its bytes are in the backups.
+
+Two other designs were set aside. Holding every save until the answer leaves edits unsaved in the
+meantime. Reporting an empty Restore still loses the copy. Keeping the copy in `.house-backups`
+under a new kind was also set aside, because backups are never removed and the answer must
+remove this copy.
+
+## Consequences
+
+- The copy survives a save, a reload, or a close before the answer, and the next start offers it
+  again.
+- With the Web Locks API, a second tab cannot open the project and leaves the autosave folder as
+  it was. Without that API, both tabs see one recovered copy. An answer in one tab can remove a
+  copy that the other tab set aside, so the other tab's Restore can then find nothing. This is the
+  limit of spec section 5.4, point 6, and it stays.
+- A recovered copy that no longer decodes, such as one from a newer build, moves to the backups as
+  a `refused-snapshot` like any refused recovery copy.
+- An empty `recovered-*.json`, which a stopped write leaves behind, does not count as a copy.
+  Reads, the answer, and the move of older copies pass over it, and none of them removes it. The
+  move of refused copies at a later open treats it like any file that does not decode.
+- Builds from version 0.3.4 on prune only their own snapshot files and match only `snapshot-*`
+  names for recovery, so after a downgrade to one of them the recovered copy is ignored and kept,
+  and a later upgrade offers it again. An older build prunes every file in `.house-autosave/` and
+  removes the copy.
+- The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
+  document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
+  rolling snapshots.

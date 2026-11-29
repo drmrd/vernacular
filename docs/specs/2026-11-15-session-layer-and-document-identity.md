@@ -260,7 +260,7 @@ Design:
 5. After each successful write the handle updates the project's record in the index, with the preview (section 5.5). A failure there does not fail the save.
 6. The lock is taken in the open step and released in the close step, through one port in `storage/`. The browser releases it when the tab ends, so a tab that crashed does not leave a project stuck. In a browser with no lock API the port says so, the handle opens the project, and the application cannot tell that a second tab has it.
 7. The adapter in `app/` asks the handle to flush when the page is hidden. The prompt before unload stays for a write that is still pending at that moment.
-8. Recovery snapshots belong to the handle's id. The prompt that offers to restore unsaved changes works as it does now, for each project.
+8. Recovery snapshots belong to the handle's id. The prompt that offers to restore unsaved changes works as it does now, for each project. When an open finds a recovery snapshot, it copies the newest readable one, byte for byte, to a recovered copy before the prompt shows. No write or prune of the handle covers or removes that copy. Only the user's answer does: Restore removes it once the restored document is stored, and "Delete recovered copy" removes it before the prune. Until then editing and saving go on as usual, and a later start offers the same copy again. An open that cannot write the copy still opens, and its handle leaves the rolling snapshots alone for that session. When a second crash comes before an answer, the older recovered copy moves to the project's backups as `earlier-recovered-copy`. It is removed only once its bytes are in the backups, and a move that fails is tried again at the next set-aside or answer. Without the lock API, two tabs share one recovered copy, so an answer in one tab can remove a copy that the other tab set aside (ADR-0240).
 9. The undo history ends when the handle closes (ADR-0176).
 10. A save that wrote the second document file, or an open that read it, raises one notice per handle: "A newer version of Vernacular saved this project's plan file, and this version cannot read it. Your changes are saved in a second plan file. You can choose between the two plan files on the Projects page." While saves go to the second file, the save status reads "Saved in a second plan file". A save that replaced a stored file it could not read raises one notice per handle: "The stored plan file could not be read. A copy of it is kept with the project's backups." Both notices show as warning toasts, and the save status of the second plan file uses the icon of "All changes saved".
 
@@ -273,6 +273,7 @@ Done when:
 - An edit followed at once by a close is in the store afterward.
 - A close whose write fails leaves the handle open and returns the failure.
 - Two saves that overlap leave the last state in the store. The test uses a slow store.
+- A save that succeeds while the recovery prompt is open leaves the recovered copy, and Restore then restores it.
 - A test that imports only from `core/`, `storage/`, and `session/` opens a document, edits it, undoes the edit, saves, and exports an archive. This is the umbrella's sixth condition.
 
 ### 5.5 Project identity and the project index
