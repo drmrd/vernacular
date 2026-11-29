@@ -1,5 +1,5 @@
 import { negate } from '../geometry/vector'
-import { normalAlong } from '../geometry/wall-path'
+import { normalAlong, pathEnd, pathStart, subPath } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import {
   WALL_NODE_PREFIX,
@@ -22,6 +22,8 @@ export interface ExteriorWall {
   fromMm: number
   /** Where the run ends, in mm along the wall from its start. */
   toMm: number
+  /** The run's segment of the wall's centerline in plan space, from `fromMm` to `toMm`. */
+  line: { from: Point; to: Point }
   /** The unit normal of the wall that points away from the side with the room. */
   outwardNormal: Point
   /** Ids of the openings hosted on this wall whose center lies on this run. */
@@ -51,6 +53,12 @@ function exteriorStretches(wall: WallSceneNode, rooms: RoomSceneNode[]): WallStr
 function outwardNormalOf(wall: WallSceneNode, stretch: WallStretch): Point {
   const normal = normalAlong(wall.path, 0)
   return stretch.sides === 'positive' ? negate(normal) : normal
+}
+
+/** The segment of the wall's centerline that `stretch` covers. */
+function lineOf(wall: WallSceneNode, stretch: WallStretch): ExteriorWall['line'] {
+  const path = subPath(wall.path, stretch.fromMm, stretch.toMm)
+  return { from: pathStart(path), to: pathEnd(path) }
 }
 
 /** The openings hosted on `wall`, each with the distance along the wall of its center. */
@@ -107,6 +115,7 @@ export function exteriorWalls(
         wallId: wall.id,
         fromMm: stretch.fromMm,
         toMm: stretch.toMm,
+        line: lineOf(wall, stretch),
         outwardNormal: outwardNormalOf(wall, stretch),
         openingIds: onRun.map((opening) => opening.id),
       }
