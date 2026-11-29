@@ -14,12 +14,9 @@ import {
   updateNearWallTransparency,
   type NearWallTarget,
 } from '../../engine'
-import type { SceneSessionState } from '../scene-session/scene-session-store'
+import type { RevealInteriorMode, SceneSessionState } from '../scene-session/scene-session-store'
 
-/** When the near walls fade: never, by the camera's distance, or at any distance (ADR-0220). */
-export type RevealInteriorMode = 'off' | 'when-close' | 'always'
-
-const DIAGONALS_PER_RADIUS = 2
+const RADII_PER_DIAGONAL = 2
 
 /**
  * The slice of the framed scene the fade decision reads: the room outlines and the
@@ -80,8 +77,7 @@ export function NearWallFade({
     } else if (mode === 'always') {
       updateNearWallTransparency(targets, camera.position)
     } else {
-      const diagonal =
-        framingBounds === null ? 0 : boundsRadius(framingBounds) * DIAGONALS_PER_RADIUS
+      const diagonal = framingBounds === null ? 0 : boundsRadius(framingBounds) * RADII_PER_DIAGONAL
       updateNearWallTransparency(targets, camera.position, { diagonal })
     }
   })

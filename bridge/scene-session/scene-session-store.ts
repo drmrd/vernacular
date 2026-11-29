@@ -12,6 +12,9 @@ export interface SavedCamera {
   orbitTarget: Vector3
 }
 
+/** When the near walls fade: never, by the camera's distance, or at any distance (ADR-0220). */
+export type RevealInteriorMode = 'off' | 'when-close' | 'always'
+
 /**
  * Session state for the 3D preview, owned by the bridge rather than by the preview itself.
  *
