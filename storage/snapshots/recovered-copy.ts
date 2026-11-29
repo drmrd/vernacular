@@ -1,3 +1,5 @@
+import { decodeDocument } from '../../core'
+import { storedVersionOf, writeBackup } from '../documents/document-backups'
 import type { DirectoryPort } from '../fs/directory-port'
 
 const RECOVERED_PREFIX = 'recovered-'
@@ -61,7 +63,7 @@ export function isRecoveredCopyName(name: string): boolean {
 /**
  * Copies the snapshot's bytes, as stored, to a recovered copy that carries the same timestamp.
  * Writes nothing when a recovered copy at least as new is already there. A write that fails
- * takes its leftover file with it.
+ * takes its leftover file with it. Earlier recovered copies move to the backups after the write.
  */
 export async function writeRecoveredCopy(
   directory: DirectoryPort,
@@ -74,11 +76,30 @@ export async function writeRecoveredCopy(
   }
   const bytes = await directory.readFile(snapshot.path)
   if (bytes !== undefined) {
-    await writeOrRemove(
-      directory,
-      `${autosaveDirectory}/${RECOVERED_PREFIX}${snapshot.timestamp}${RECOVERED_SUFFIX}`,
-      bytes,
-    )
+    const name = `${RECOVERED_PREFIX}${snapshot.timestamp}${RECOVERED_SUFFIX}`
+    await writeOrRemove(directory, `${autosaveDirectory}/${name}`, bytes)
+    await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, name)
+  }
+}
+
+/**
+ * Each backup is written before its copy is removed, so a fault leaves the bytes in two places
+ * and never in none. An empty file holds nothing to back up, so it stays.
+ */
+async function moveOtherRecoveredCopiesToBackups(
+  directory: DirectoryPort,
+  autosaveDirectory: string,
+  keptName: string,
+): Promise<void> {
+  const names = await directory.list(autosaveDirectory)
+  for (const name of names.filter(isRecoveredCopyName).filter((other) => other !== keptName)) {
+    const path = `${autosaveDirectory}/${name}`
+    const bytes = await directory.readFile(path)
+    if (bytes?.length) {
+      const version = storedVersionOf(decodeDocument(bytes))
+      await writeBackup(directory, 'earlier-recovered-copy', { version, bytes })
+      await directory.removeFile(path)
+    }
   }
 }
 
