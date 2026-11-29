@@ -10,8 +10,8 @@ import {
 import { loadPackSupplies } from './pack-supplies'
 import { PUBLIC_DIRECTORY, servePublicFiles } from './serve-public-files-test-support'
 
-const CURRENT_PACK_URL = '/packs/vernacular-starter-1.1.0'
-const CURRENT_PACK_SCOPE = 'pack:vernacular-starter@1.1.0'
+const CURRENT_PACK_URL = '/packs/vernacular-starter-1.1.1'
+const CURRENT_PACK_SCOPE = 'pack:vernacular-starter@1.1.1'
 const GRASS_TILE_SIZE_MM = 2000
 const PREVIOUS_PACK_SCOPE = 'pack:vernacular-starter@1.0.0'
 const PREVIOUS_PACK_DIRECTORY = 'packs/vernacular-starter-1.0.0'
@@ -19,6 +19,11 @@ const PREVIOUS_CHAIR_HASH = '8a8a0cafbecb2446278c8b61e275c1ac78373a7ccd59ddd5ac7
 const PREVIOUS_CHAIR_REFERENCE: AssetReference = {
   scope: PREVIOUS_PACK_SCOPE,
   contentHash: PREVIOUS_CHAIR_HASH,
+}
+const RELEASED_PACK_SCOPE = 'pack:vernacular-starter@1.1.0'
+const RELEASED_CHAIR_REFERENCE: AssetReference = {
+  scope: RELEASED_PACK_SCOPE,
+  contentHash: 'a85d7326ae9ea5891e0d21444ab54a11173f10d3e67dced1d3bda7e03cdd0c72',
 }
 
 interface ManifestAsset {
@@ -36,7 +41,7 @@ function currentModelHashes(): string[] {
 }
 
 describe('the application starter pack sources', () => {
-  it("the application's library reads starter pack 1.1.0", async () => {
+  it("the application's library reads starter pack 1.1.1", async () => {
     const fetchSpy = servePublicFiles()
     const registry = new AssetRegistry(createStarterPackSources(fetchSpy))
 
@@ -64,6 +69,22 @@ describe('the application starter pack sources', () => {
       resolvedScope: PREVIOUS_PACK_SCOPE,
       bytes: expectedBytes,
     })
+  })
+
+  it('a reference to the chair of starter pack 1.1.0 still resolves', async () => {
+    const registry = new AssetRegistry(createStarterPackSources(servePublicFiles()))
+
+    const resolution = await registry.resolve(RELEASED_CHAIR_REFERENCE)
+
+    expect(resolution).toMatchObject({ outcome: 'resolved' })
+  })
+
+  it('the catalog includes the chair of starter pack 1.1.0', async () => {
+    const registry = new AssetRegistry(createStarterPackSources(servePublicFiles()))
+
+    const items = await registry.catalog()
+
+    expect(items.map((item) => item.reference)).toContainEqual(RELEASED_CHAIR_REFERENCE)
   })
 
   it('the catalog includes the chair of starter pack 1.0.0', async () => {

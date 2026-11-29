@@ -9,21 +9,28 @@ import {
 } from '../storage'
 
 // The bundled starter pack versions, served as static files from the public directory.
-const CURRENT_STARTER_PACK_URL = '/packs/vernacular-starter-1.1.0'
-const PREVIOUS_STARTER_PACK_URL = '/packs/vernacular-starter-1.0.0'
+const CURRENT_STARTER_PACK_URL = '/packs/vernacular-starter-1.1.1'
+// Newest first.
+const PREVIOUS_STARTER_PACK_URLS = [
+  '/packs/vernacular-starter-1.1.0',
+  '/packs/vernacular-starter-1.0.0',
+]
 
 /**
  * The starter pack sources: the newest version first, listed by the library, then the
- * previous version, which is in the catalog but not in the library list, so it still
- * resolves old references.
+ * previous versions, which are in the catalog but not in the library list, so they still
+ * resolve old references.
  */
 export function createStarterPackSources(fetchFn: typeof fetch): ScopedAssetSource[] {
   const current = new PackSource(createFetchPackReader(CURRENT_STARTER_PACK_URL, fetchFn))
-  const previous = new PackSource(createFetchPackReader(PREVIOUS_STARTER_PACK_URL, fetchFn))
-  return [
-    { kind: 'pack', source: current },
-    { kind: 'pack', source: previous, listed: false },
-  ]
+  const previous = PREVIOUS_STARTER_PACK_URLS.map(
+    (url): ScopedAssetSource => ({
+      kind: 'pack',
+      source: new PackSource(createFetchPackReader(url, fetchFn)),
+      listed: false,
+    }),
+  )
+  return [{ kind: 'pack', source: current }, ...previous]
 }
 
 /** The registry of the render harness: the starter packs only, with no user source. */
@@ -39,8 +46,8 @@ export interface AssetLibrary {
 /**
  * Assembles the in-app asset library at boot: a user source backed by the project
  * content cache and an IndexedDB metadata index, plus the bundled starter packs read
- * over fetch. The library lists only the newest starter pack version; the older version
- * stays in the catalog, unlisted, so references that name it still resolve. The user
+ * over fetch. The library lists only the newest starter pack version; the older versions
+ * stay in the catalog, unlisted, so references that name them still resolve. The user
  * source takes precedence over the packs, so a user's own import of an asset shadows a
  * pack asset with the same hash. The user source is returned alongside the registry so
  * the import action can store new GLBs into it.

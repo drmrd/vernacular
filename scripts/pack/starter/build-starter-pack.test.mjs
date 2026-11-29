@@ -163,7 +163,7 @@ describe('the starter pack build', () => {
     })
   })
 
-  it('replaces the chair with a new one that keeps the old chair description', async () => {
+  it('replaces the chair, keeping its description under current era and category ids', async () => {
     const oldChair = assetOfKind(await readManifestFromDisk(OLD_PACK_DIR), 'furniture')
     const chair = assetOfKind(manifest, 'furniture')
     const chairBytes = built.get(`assets/${chair.contentHash}.glb`)
@@ -171,12 +171,13 @@ describe('the starter pack build', () => {
     expect(chair).toMatchObject({
       name: oldChair.name,
       styles: oldChair.styles,
-      eras: oldChair.eras,
-      categories: oldChair.categories,
+      eras: ['postwar'],
+      categories: ['FFE.seating'],
       dimensions: oldChair.dimensions,
       license: LICENSE_ID,
       attribution: ATTRIBUTION,
     })
+    expect(manifest.categories).toEqual(['FFE.seating', 'ground-cover'])
     expect(oldChair.contentHash).toBe(OLD_CHAIR_HASH)
     expect(chair.contentHash).not.toBe(OLD_CHAIR_HASH)
     expect(chairBytes, 'chair bytes in the build').toBeDefined()

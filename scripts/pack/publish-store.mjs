@@ -14,6 +14,7 @@ import {
 } from '../../core/assets/store-paths.ts'
 
 import {
+  checkEraPeriodIds,
   checkManifestEntry,
   checkPublishedLicenses,
   publishedEntry,
@@ -229,6 +230,7 @@ export async function publishPack(request, io, reviewedBytes) {
   const packs = catalog?.packs ?? []
   const previous = publishedEntry(packs, incoming)
   checkDeclarations(manifest)
+  checkEraPeriodIds(incoming)
   const files = createWritePlan(io, previous)
   const byteLength = await checkBlobs(request, files, manifest)
   const texts = await readTexts(request, io, manifest)

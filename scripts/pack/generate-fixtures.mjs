@@ -55,7 +55,7 @@ async function writeWellFormedPack(sink) {
       version: '1.0.0',
       license: 'CC0-1.0',
       attribution: 'Vernacular project',
-      eras: ['mid-century'],
+      eras: ['postwar'],
       styles: ['mid-century-modern'],
       categories: ['seating'],
       assets: [
@@ -65,7 +65,7 @@ async function writeWellFormedPack(sink) {
           kind: 'furniture',
           license: 'CC0-1.0',
           attribution: 'Vernacular project',
-          eras: ['mid-century'],
+          eras: ['postwar'],
           styles: ['mid-century-modern'],
           categories: ['seating'],
           dimensions: { width: 500, depth: 520, height: 800 },

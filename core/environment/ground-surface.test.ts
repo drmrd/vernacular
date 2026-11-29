@@ -7,7 +7,7 @@ import {
 } from './ground-surface'
 import { linearLuminance } from '../color/contrast'
 import { srgbToLinear } from '../color/oklab'
-import starterPackManifest from '../../public/packs/vernacular-starter-1.1.0/manifest.json' with { type: 'json' }
+import starterPackManifest from '../../public/packs/vernacular-starter-1.1.1/manifest.json' with { type: 'json' }
 
 // The lawn color is one fact stated twice: as the hex the engine paints the ground plane with,
 // and as the linear-light color the sky dome multiplies its light by.
@@ -56,7 +56,7 @@ describe('the ground surface', () => {
       (asset) => asset.contentHash === GROUND_GRASS_REFERENCE.contentHash,
     )
 
-    expect(GROUND_GRASS_REFERENCE.scope).toBe('pack:vernacular-starter@1.1.0')
+    expect(GROUND_GRASS_REFERENCE.scope).toBe('pack:vernacular-starter@1.1.1')
     expect(namedAssets).toHaveLength(1)
     expect(namedAssets[0]).toMatchObject({
       kind: 'texture',

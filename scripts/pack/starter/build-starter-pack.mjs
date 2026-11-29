@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { builtinPeriods } from '../../../core/registries/periods.ts'
 import { encodePng } from '../png-encoder.mjs'
 import { generateGrassTile } from './grass-tile.mjs'
 
@@ -26,18 +27,7 @@ const OUTPUT_DIRECTORY = fileURLToPath(
   new URL(`../../../public/packs/${PACK_ID}-${PACK_VERSION}/`, import.meta.url),
 )
 
-// Every period id of core/registries/periods.ts, written out so plain `node` can run this file.
-const PERIOD_IDS = [
-  'colonial',
-  'early-republic',
-  'antebellum',
-  'victorian',
-  'edwardian',
-  'interwar',
-  'postwar',
-  'contemporary',
-  'unknown',
-]
+const PERIOD_IDS = Object.keys(builtinPeriods.entries)
 
 const encodeText = (text) => new TextEncoder().encode(text)
 
@@ -46,9 +36,9 @@ const CHAIR = {
   name: 'Example chair',
   kind: 'furniture',
   mediaType: 'model/gltf-binary',
-  eras: ['mid-century'],
+  eras: ['postwar'],
   styles: ['mid-century-modern'],
-  categories: ['seating'],
+  categories: ['FFE.seating'],
   dimensions: { width: 500, depth: 520, height: 800 },
 }
 
@@ -83,6 +73,7 @@ const CHANGELOG = [
   '',
   '- Record file sizes and copyright notices for both assets, plus the chair thumbnail hash and',
   '  file size.',
+  '- Tag the chair with the `postwar` period and the `FFE.seating` category.',
   '',
 ].join('\n')
 
@@ -163,7 +154,7 @@ function manifest({ chairHash, grassHash, grassByteLength, grassImage }) {
     formatVersion: FORMAT_VERSION,
     license: LICENSE,
     attribution: ATTRIBUTION,
-    eras: [...CHAIR.eras, ...GRASS.eras],
+    eras: [...new Set([...CHAIR.eras, ...GRASS.eras])],
     styles: CHAIR.styles,
     categories: [...CHAIR.categories, ...GRASS.categories],
     assets: [chairEntry(chairHash), grassEntry(grassHash, grassByteLength, grassImage)],

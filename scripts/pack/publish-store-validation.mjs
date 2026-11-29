@@ -1,5 +1,6 @@
 import { isAllowedLicenseMove } from '../../core/assets/license-moves.ts'
 import { namedFiles } from '../../core/assets/pack-manifest-shape.ts'
+import { builtinPeriods } from '../../core/registries/periods.ts'
 
 /** @typedef {import('../../core/assets/catalog.ts').CatalogPackEntry} CatalogPackEntry */
 /** @typedef {import('../../core/assets/pack-manifest-shape.ts').ReadablePackManifest} ReadablePackManifest */
@@ -8,6 +9,24 @@ const RESERVED_COMPONENT = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\
 // Some file systems ignore default-ignorable characters, so a name can map onto a listed folder.
 const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point}]|[. ]$/u
 const MAX_COMPONENT_BYTES = 255
+// The released vernacular-starter 1.0.0 manifest predates the period ids. Stores address
+// manifests by hash, so its bytes cannot be corrected and must stay publishable.
+// Released starter 1.1.0 is deliberately not exempt: publication already refuses it for
+// lacking byteLength.
+const RELEASED_MANIFEST_WITH_UNKNOWN_ERAS =
+  '36275a9822b56a305e4fe4127b751ca382328ff29f4290edb00be28fc2af4b37'
+
+/** @param {{ manifest: ReadablePackManifest, digest: string }} incoming */
+export function checkEraPeriodIds({ manifest, digest }) {
+  if (digest === RELEASED_MANIFEST_WITH_UNKNOWN_ERAS) return
+  for (const { eras } of [manifest, ...manifest.assets]) {
+    for (const era of eras) {
+      if (!Object.hasOwn(builtinPeriods.entries, era)) {
+        throw new Error(`era ${JSON.stringify(era)} is not a period id`)
+      }
+    }
+  }
+}
 
 /** @param {{packId: string, version: string}} scope */
 function textDirectoryKey({ packId, version }) {

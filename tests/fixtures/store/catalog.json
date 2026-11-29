@@ -8,8 +8,8 @@
       "version": "1.0.0",
       "formatVersion": 2,
       "manifest": {
-        "sha256": "a8adaa6685ce891195dd0064c493b3cdfe524c2821dd80f85f24eeb6a04fccf8",
-        "byteLength": 2329
+        "sha256": "5eacb02387c5f12021e20a96f1524ac5434a5c97433ccbe80a1c826ed2e03f89",
+        "byteLength": 2313
       },
       "byteLength": 6052,
       "itemCount": 3
@@ -19,8 +19,8 @@
       "version": "1.1.1",
       "formatVersion": 2,
       "manifest": {
-        "sha256": "c7b98ecab5bfe986b32e84e07d1b8972031c571521f8f77b11fe965d0f2f3fa3",
-        "byteLength": 2034
+        "sha256": "fec307f02b5a0cb0bdb5cd26c18ef8e364b40e180f23609f8b7fa1056b3a8322",
+        "byteLength": 2019
       },
       "byteLength": 787131,
       "itemCount": 2

@@ -22,7 +22,7 @@ import { drawnSceneCanvas } from './scene-helpers'
 // exercises.
 
 const GRASS_IMAGE_URL = new RegExp(
-  `/packs/vernacular-starter-1\\.1\\.0/assets/${GROUND_GRASS_REFERENCE.contentHash}\\.png$`,
+  `/packs/vernacular-starter-1\\.1\\.1/assets/${GROUND_GRASS_REFERENCE.contentHash}\\.png$`,
 )
 
 const MARKER_ATTRIBUTE = 'data-live-view-ready'

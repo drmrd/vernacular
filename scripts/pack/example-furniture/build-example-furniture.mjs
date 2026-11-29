@@ -5,7 +5,7 @@ const PACK_ID = 'example-furniture'
 const VERSION = '1.0.0'
 const FORMAT_VERSION = 2
 const ATTRIBUTION = 'Jane Roe'
-const ERAS = ['mid-century']
+const ERAS = ['postwar']
 
 export const EXAMPLE_FURNITURE_DIRECTORY = `${PACK_ID}-${VERSION}`
 

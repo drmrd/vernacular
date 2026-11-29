@@ -19,7 +19,7 @@ vi.mock('../bridge', async (importOriginal) => {
 
 const HARNESS_SEARCH = '?fixture=scene-harness'
 const GRASS_TILE_SIZE_MM = 2000
-const GRASS_PNG_URL = `/packs/vernacular-starter-1.1.0/assets/${GROUND_GRASS_REFERENCE.contentHash}.png`
+const GRASS_PNG_URL = `/packs/vernacular-starter-1.1.1/assets/${GROUND_GRASS_REFERENCE.contentHash}.png`
 
 function lastSeenRegistry(): AssetRegistry {
   const registry = seenRegistries.at(-1)

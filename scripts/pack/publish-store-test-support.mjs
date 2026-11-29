@@ -59,7 +59,7 @@ export function swatchFixture(fixture, model) {
     mediaType: 'image/webp',
     license: 'CC-BY-4.0',
     attribution: 'Sam Lee',
-    eras: ['mid-century'],
+    eras: ['postwar'],
     categories: ['swatches'],
     image: { width: WEBP_SIDE, height: WEBP_SIDE },
     tileSize: { width: TILE_SIDE, height: TILE_SIDE },

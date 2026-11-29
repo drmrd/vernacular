@@ -26,7 +26,7 @@ sourceFiles:
     core/environment/ground-surface.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-11-29
 ---
 
 # ADR-0131: Ground plane sits at the zero-elevation grade datum
@@ -142,7 +142,7 @@ plane grows with the building. Without one, the plane keeps the flat `GROUND_SUR
 `groundPlaneDrawsWith` tells whether a plane already draws a given appearance, so a refresh keeps a
 plane that matches.
 
-The texture is the grass of starter pack 1.1.0, which `GROUND_GRASS_REFERENCE` in
+The texture is the grass of starter pack 1.1.1, which `GROUND_GRASS_REFERENCE` in
 `core/environment/ground-surface.ts` names. `useGroundGrass` (`bridge/react/use-ground-grass.ts`)
 loads it through `useGroundTexture` and the view's asset registry, and
 [[ADR-0238-a-texture-cache-lives-for-one-effect-run-of-one-view]] records how that hook's cache

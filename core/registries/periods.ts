@@ -1,4 +1,4 @@
-import { createRegistry, type Registry, type RegistryEntry } from './registry'
+import { createRegistry, type Registry, type RegistryEntry } from './registry.ts'
 
 /**
  * A chronological period a project, floor, or room can be tagged with. The
