@@ -46,14 +46,24 @@ export async function readNewestRecoveredCopy(
   return undefined
 }
 
+/**
+ * Removes the newest recovered copy, the one the answer was given for. Every earlier copy moves to
+ * the backups first, so a fault there rejects and keeps both that copy and the newest one.
+ */
 export async function removeRecoveredCopies(
   directory: DirectoryPort,
   autosaveDirectory: string,
 ): Promise<void> {
-  const names = await directory.list(autosaveDirectory)
-  for (const name of names.filter(isRecoveredCopyName)) {
-    await directory.removeFile(`${autosaveDirectory}/${name}`)
+  const answered = await readNewestRecoveredCopy(directory, autosaveDirectory)
+  const answeredName = answered === undefined ? undefined : recoveredNameOf(answered.timestamp)
+  await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, answeredName)
+  if (answeredName !== undefined) {
+    await directory.removeFile(`${autosaveDirectory}/${answeredName}`)
   }
+}
+
+function recoveredNameOf(timestamp: number): string {
+  return `${RECOVERED_PREFIX}${timestamp}${RECOVERED_SUFFIX}`
 }
 
 export function isRecoveredCopyName(name: string): boolean {
@@ -63,7 +73,8 @@ export function isRecoveredCopyName(name: string): boolean {
 /**
  * Copies the snapshot's bytes, as stored, to a recovered copy that carries the same timestamp.
  * Writes nothing when a recovered copy at least as new is already there. A write that fails
- * takes its leftover file with it. Earlier recovered copies move to the backups after the write.
+ * takes its leftover file with it. Earlier recovered copies move to the backups after the write,
+ * or, when nothing is written, behind the copy already there, so a move that failed is retried.
  */
 export async function writeRecoveredCopy(
   directory: DirectoryPort,
@@ -72,11 +83,13 @@ export async function writeRecoveredCopy(
 ): Promise<void> {
   const asNew = await readNewestRecoveredCopy(directory, autosaveDirectory, snapshot.timestamp)
   if (asNew !== undefined) {
+    const keptName = recoveredNameOf(asNew.timestamp)
+    await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, keptName)
     return
   }
   const bytes = await directory.readFile(snapshot.path)
   if (bytes !== undefined) {
-    const name = `${RECOVERED_PREFIX}${snapshot.timestamp}${RECOVERED_SUFFIX}`
+    const name = recoveredNameOf(snapshot.timestamp)
     await writeOrRemove(directory, `${autosaveDirectory}/${name}`, bytes)
     await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, name)
   }
@@ -89,7 +102,7 @@ export async function writeRecoveredCopy(
 async function moveOtherRecoveredCopiesToBackups(
   directory: DirectoryPort,
   autosaveDirectory: string,
-  keptName: string,
+  keptName: string | undefined,
 ): Promise<void> {
   const names = await directory.list(autosaveDirectory)
   for (const name of names.filter(isRecoveredCopyName).filter((other) => other !== keptName)) {
