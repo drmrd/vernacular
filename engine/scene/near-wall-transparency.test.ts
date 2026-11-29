@@ -465,12 +465,11 @@ describe('updateNearWallTransparency', () => {
 
   it('keeps the junction fill solid whether the bar or the leg is the faded incident wall', () => {
     const graph = tJunctionGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
 
     // The hold-opaque fill records, enrolled via the prefix-robust selector join.
     const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const prepared = prepareNearWallTransparency(
-      root,
+      buildScene(graph, new NeutralMaterialProvider()),
       exteriorWalls(graph.walls, graph.rooms),
       fadeGroups,
     )
@@ -484,9 +483,7 @@ describe('updateNearWallTransparency', () => {
     /** Asserts every hold-opaque fill material reads its recorded solid baseline. */
     const expectFillSolid = (label: string): void => {
       fillRecords.forEach((record, index) => {
-        const baseline = fillBaselines[index]
-        expect(baseline, label).toBeDefined()
-        const solid = baseline as FadeMaterialBaseline
+        const solid = fillBaselines[index] as FadeMaterialBaseline
         expect(record.material.opacity, label).toBe(solid.opacity)
         expect(record.material.transparent, label).toBe(solid.transparent)
         expect(record.material.depthWrite, label).toBe(solid.depthWrite)
@@ -503,6 +500,9 @@ describe('updateNearWallTransparency', () => {
       kind: 'wall',
       point,
       outwardNormal,
+      line: { from: point, to: point },
+      yMin: 0,
+      yMax: WALL_HEIGHT_MM,
       materials: [...fillRecords],
     })
 
