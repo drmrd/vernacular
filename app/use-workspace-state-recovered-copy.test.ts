@@ -104,6 +104,21 @@ describe('useWorkspaceState discard of a set-aside recovered copy', () => {
     expect(prune).not.toHaveBeenCalled()
   })
 
+  it('a discard whose prune rejects after the removal keeps the prompt and logs the error', async () => {
+    const offered = await offeredRecovery()
+    const failure = new Error('the snapshots cannot be pruned')
+    vi.spyOn(offered.handle.snapshots, 'prune').mockRejectedValue(failure)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+    await answerDiscard(offered, true)
+
+    await waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith('discard snapshots failed', failure),
+    )
+    expect(await recoveredNames(offered.ports)).toEqual([])
+    expect(offered.result.current.recovery).not.toBeNull()
+  })
+
   it('a declined discard keeps the recovered copy', async () => {
     const offered = await offeredRecovery()
 
