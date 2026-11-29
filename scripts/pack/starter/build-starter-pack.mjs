@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { builtinPeriods } from '../../../core/registries/periods.ts'
 import { encodePng } from '../png-encoder.mjs'
 import { generateGrassTile } from './grass-tile.mjs'
 
@@ -26,18 +27,7 @@ const OUTPUT_DIRECTORY = fileURLToPath(
   new URL(`../../../public/packs/${PACK_ID}-${PACK_VERSION}/`, import.meta.url),
 )
 
-// Every period id of core/registries/periods.ts, written out so plain `node` can run this file.
-const PERIOD_IDS = [
-  'colonial',
-  'early-republic',
-  'antebellum',
-  'victorian',
-  'edwardian',
-  'interwar',
-  'postwar',
-  'contemporary',
-  'unknown',
-]
+const PERIOD_IDS = Object.keys(builtinPeriods.entries)
 
 const encodeText = (text) => new TextEncoder().encode(text)
 

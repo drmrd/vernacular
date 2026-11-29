@@ -11,6 +11,8 @@ const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point
 const MAX_COMPONENT_BYTES = 255
 // The released vernacular-starter 1.0.0 manifest predates the period ids. Stores address
 // manifests by hash, so its bytes cannot be corrected and must stay publishable.
+// Released starter 1.1.0 is deliberately not exempt: publication already refuses it for
+// lacking byteLength.
 const RELEASED_MANIFEST_WITH_UNKNOWN_ERAS =
   '36275a9822b56a305e4fe4127b751ca382328ff29f4290edb00be28fc2af4b37'
 
