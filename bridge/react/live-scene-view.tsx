@@ -140,7 +140,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
       <SceneProxyProjector root={root} onPositions={onProxyPositions} />
       <NearWallFade
         targets={nearWallTargets}
-        mode={nearWallFadeMode(nav.mode, nav.revealInterior ? 'always' : 'off')}
+        mode={nearWallFadeMode(nav.mode, nav.revealInterior)}
         framingBounds={framed.framingBounds}
         roomPolygons={roomPolygons}
         buildingTopWorld={buildingTopWorld}

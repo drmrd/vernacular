@@ -30,7 +30,7 @@ export type RevealInteriorMode = 'off' | 'when-close' | 'always'
 export interface SceneSessionState {
   cameraMode: 'orbit' | 'walk'
   selectionEnabled: boolean
-  revealInterior: boolean
+  revealInterior: RevealInteriorMode
   presetPose: CameraPose | null
   colorTemperatureK: number
   scope: 'floor' | 'building'
@@ -60,7 +60,7 @@ const NO_OPEN_DOORS: OpenParts = new Map()
 export const DEFAULT_SCENE_SESSION_STATE: SceneSessionState = Object.freeze({
   cameraMode: 'orbit',
   selectionEnabled: true,
-  revealInterior: true,
+  revealInterior: 'when-close',
   presetPose: null,
   colorTemperatureK: DEFAULT_COLOR_TEMPERATURE_K,
   scope: 'floor',

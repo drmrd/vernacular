@@ -83,13 +83,13 @@ export function useSceneNavigation() {
 
 type SceneSessionWriters = ReturnType<typeof useSceneSessionWriters>
 
-/** The display options the session holds, each paired with the writer that flips it. */
+/** The display options the session holds, each paired with the writer that changes it. */
 function sessionToggles(session: SceneSessionState, writers: SceneSessionWriters) {
   return {
     selectionEnabled: session.selectionEnabled,
     toggleSelection: writers.toggleSelection,
     revealInterior: session.revealInterior,
-    toggleRevealInterior: writers.toggleRevealInterior,
+    setRevealInterior: writers.setRevealInterior,
     aimGuide: session.aimGuide,
     toggleAimGuide: writers.toggleAimGuide,
   }
@@ -104,7 +104,7 @@ function useSceneSessionWriters(store: SceneSessionStore) {
     () => ({
       setMode: sceneSessionSetter(store, 'cameraMode'),
       toggleSelection: sceneSessionToggle(store, 'selectionEnabled'),
-      toggleRevealInterior: sceneSessionToggle(store, 'revealInterior'),
+      setRevealInterior: sceneSessionSetter(store, 'revealInterior'),
       notePresetApplied: sceneSessionSetter(store, 'presetPose'),
       noteWalkPose: sceneSessionSetter(store, 'walkPose'),
       noteOpenDoors: sceneSessionSetter(store, 'openDoorIds'),
