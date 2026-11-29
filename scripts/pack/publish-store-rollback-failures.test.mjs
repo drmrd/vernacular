@@ -94,3 +94,27 @@ it('throws the original error when removing the lock after a failed publish also
   expect(thrown.rollbackErrors).toHaveLength(1)
   expect(thrown.rollbackErrors[0]).toBe(lockError)
 })
+
+it.each([
+  ['a frozen error', Object.freeze(systemError('EIO'))],
+  ['a primitive string', 'injected failure'],
+  ['a DOMException', new DOMException('injected failure', 'AbortError')],
+])(
+  'wraps %s in an AggregateError naming the left-behind path when rollback fails',
+  async (_kind, original) => {
+    const createdPaths = CREATED_NAMES.map((name) => join(storeDir, name))
+    const removalError = systemError('EACCES')
+    failDoomedWrite(original)
+    const stuck = failFirstRemoval(createdPaths, removalError)
+
+    const thrown = await publishThenFail(createdPaths)
+
+    expect(thrown).toBeInstanceOf(AggregateError)
+    expect(thrown.cause).toBe(original)
+    expect(thrown.errors).toHaveLength([original, removalError].length)
+    expect(thrown.errors[0]).toBe(original)
+    expect(thrown.errors[1]).toBe(removalError)
+    expect(stuck).toHaveLength(1)
+    expect(thrown.message).toContain(stuck[0])
+  },
+)
