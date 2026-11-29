@@ -79,6 +79,14 @@ describe('the application starter pack sources', () => {
     expect(resolution).toMatchObject({ outcome: 'resolved' })
   })
 
+  it('the catalog includes the chair of starter pack 1.1.0', async () => {
+    const registry = new AssetRegistry(createStarterPackSources(servePublicFiles()))
+
+    const items = await registry.catalog()
+
+    expect(items.map((item) => item.reference)).toContainEqual(RELEASED_CHAIR_REFERENCE)
+  })
+
   it('the catalog includes the chair of starter pack 1.0.0', async () => {
     const registry = new AssetRegistry(createStarterPackSources(servePublicFiles()))
 
