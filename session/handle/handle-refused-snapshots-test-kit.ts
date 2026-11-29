@@ -161,6 +161,8 @@ export function logSnapshotCalls(
       isRecoverable: () => real.isRecoverable(),
       restore: () => real.restore(),
       setAsideRefused: setAside ?? (() => real.setAsideRefused()),
+      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
+      removeRecoveredCopy: () => real.removeRecoveredCopy(),
     }
   }
   return log

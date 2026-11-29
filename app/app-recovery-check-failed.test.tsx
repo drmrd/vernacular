@@ -46,6 +46,8 @@ function failChecksOnDemand(store: DocumentStore): FailingChecks {
       isRecoverable: () => (failing ? Promise.reject(error) : real.isRecoverable()),
       restore: () => real.restore(),
       setAsideRefused: () => real.setAsideRefused(),
+      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
+      removeRecoveredCopy: () => real.removeRecoveredCopy(),
     }
   }
   return {
