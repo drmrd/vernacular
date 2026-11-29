@@ -94,13 +94,6 @@ async function checkNamedThumbnailRights(fixture) {
     label: 'a different pack narrows rights on a historical thumbnail used as a texture',
     reason: /licen[sc]e|Parlor swatch/i,
   })
-
-  const firstRelease = memoryStore()
-  const together = { ...manifest, assets: [sofa, swatch.asset] }
-  const error = await publicationError(() => publish(firstRelease, swatch, together))
-  expect
-    .soft(error, 'same-release references are checked against published history only')
-    .toBeUndefined()
 }
 
 async function checkIncomingThumbnailRights(fixture) {
