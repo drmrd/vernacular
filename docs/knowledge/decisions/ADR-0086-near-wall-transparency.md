@@ -11,6 +11,7 @@ related:
     decisions/ADR-0084-discoverable-camera-controls,
     decisions/ADR-0217-a-moved-mesh-reaches-the-gpu,
     decisions/ADR-0218-exterior-walls-follow-the-rooms-along-the-wall,
+    decisions/ADR-0220-wall-fade-by-camera-distance,
   ]
 sourceFiles:
   [
@@ -30,7 +31,7 @@ sourceFiles:
     e2e/tests/journeys/walk-view-after-rebuild.spec.ts,
   ]
 status: current
-updated: 2026-11-19
+updated: 2026-11-29
 ---
 
 # ADR-0086: Near-wall transparency in the three-dimensional preview
@@ -104,7 +105,9 @@ camera is grounded (issue #256).
   interior walls on the shared, cached materials.
 - **A smooth opacity ramp by angle or distance.** A gradual fade reads more softly than a
   binary solid-or-transparent switch, but it adds tuning with no clear target, so the
-  binary fade at one fixed transparency ships first.
+  binary fade at one fixed transparency ships first. Since 2026-11-23 a ramp by distance is
+  decided (see the note of that date and
+  [[ADR-0220-wall-fade-by-camera-distance]]).
 
 ## Consequences
 
@@ -232,3 +235,22 @@ issue, with no rebuild before the North preset. The fourth presses North in the 
 materials are the ones that the step-by-step builds made. With the mark taken out, that case gives a
 mean channel difference of 5.348 and a changed fraction of 0.076. With the mark it gives 0.000 and
 0.000.
+
+## Note 2026-11-23: the fade depends on the camera's distance
+
+The owner decided on 23 November 2026 that a run fades only when the camera is also close to it.
+[[ADR-0220-wall-fade-by-camera-distance]] has the rule. In short:
+
+- The direction test above stays. A run fades only when it faces the camera and the camera is
+  within 0.35 diagonals of the framed box from the run's own line. It is fully faded at 0.20, and
+  the opacity follows a straight ramp between. The direction test is still horizontal, but the
+  distance is measured in three dimensions, so the camera height now matters.
+- The fully faded opacity stays 0.1, and the outside gate and the walk-mode restore stay.
+- The draw flags still change only when a run starts or stops fading. Inside the ramp only the
+  opacity changes, so the rule of the 2026-11-19 note holds.
+- "Reveal interior" gets three states: Off, When close (the default), and Always. Always is the rule
+  of this record at any distance.
+
+The paths in the consequences above predate a rename. The fade is wired in
+`bridge/react/live-scene-view.tsx`, and the toolbar control is drawn by `ToolbarButton` in
+`bridge/react/toolbar-button.tsx`.

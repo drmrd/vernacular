@@ -135,13 +135,14 @@ The owner did not take these, apart from call 19, which his answer 9 settled, an
 
 ### 4.3 Open questions for the owner
 
-The document is written on the recommended answer of each question still open. The first option is the recommended one. Questions 3 and 4 were settled on 19 November, and question 2 on 22 November. They stay in the list so that the numbers of the others do not change.
+The document is written on the recommended answer of each question still open. The first option is the recommended one. Questions 3 and 4 were settled on 19 November, question 2 on 22 November, and question 5 on 23 November. They stay in the list so that the numbers of the others do not change.
 
 1. Answer 3 says "the shaded side". For a house whose north is set, which side is that? Under answer 5 such a house opens at a time chosen for its front, and a fixed side is then often in the sun. For example, an east front with north up opens at 10:00 on 20 March, and the plan-left side (south) then takes the sun at a cosine of +0.56. (a) The side that the light the project opened in leaves in more shade, chosen once at open (call 7). (b) Always plan-left of the front, which is shaded only under sample daylight with an implied north. It changes the side input of the entry pose.
 2. Settled on 22 November (answer 11), on option (a). The light on screen does not follow a change of the site or the entrance while the user has not touched the light. (a) No. It is seeded once when the project opens, and only the controls change it (call 9). A new location shows its chosen time at the next open. (b) Yes, until the user first moves a light control. It changes one test of the opening time and adds one behavior.
 3. Settled on 19 November (answer 9). With no hinged door in an outside wall of the ground floor, a ground-floor sliding door beats a hinged door upstairs: the floor ranks first.
 4. Settled on 19 November (answer 10). The guess and the mark land before the view from the front, each when it is built and reviewed.
 5. For the design of #744: the entry view needs the front wall solid at the entry distance for a house of any size. That rules out a fixed distance in millimetres. (a) Accept it as a fixed constraint of #744, which then measures relative to the model or the orbit target (call 26). (b) Leave it open, and accept that answer 4 may reopen when #744 is designed.
+   Settled on 23 November on option (a), when the owner decided #744 (ADR-0220). The fade measures the camera's distance to each run as a fraction of the diagonal of the framed box, and it starts at 0.35 diagonals. Every view that stands at the fit distance, the entry view among them, is at least 0.40 diagonals from each run inside the box, so the front wall stays solid there. Answer 4 does not reopen.
 6. A file with several marks. It can come from an edit outside Vernacular, or from a build older than the mark: such a build keeps the unknown field, and its paste copies it. (a) No report yet. The first marked door in document order wins everywhere, the next edit of the mark heals the file, and a check that counts marks is ready for the load checks of the command layer. (b) A notice when the project opens, which edits the document handle of the session layer.
    Settled on 21 November on option (a), by the builder, since the issue left the choice open (ADR-0204, extension of 21 November). The owner can still overrule it.
 7. Which later items of section 9 get an issue now? (a) All five, in the `1.0` milestone, since none blocks the beta. (b) Only some, or later.
@@ -566,7 +567,7 @@ Later work. Each needs an issue (open question 7).
 
 ## 10. Risks
 
-- The view from the front waits for #744, whose design is not approved yet. If that design is late, the view from the front and the daylight default wait with it.
+- The view from the front waits for #744. Its design was decided on 23 November (ADR-0220), so it now waits only for the build. If the build is late, the view from the front and the daylight default wait with it.
 - The view from the front also lands after the entrance mark (answer 10). If the mark is late, the view from the front waits for it even with #744 on `main`.
 - If #744 chooses a rule that fades the front wall at the entry distance, the entry view does not meet its constraint. Answer 4 is then open again.
 - The guess is not measured on drawn plans. It can still pick the wrong door, and then the sample sun lights the wrong side too. The mark is the remedy.
