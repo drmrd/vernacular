@@ -42,10 +42,8 @@ export function SceneViewToolbar({
       colorCheck={viewEnvironment.environment.colorCheck}
       selectionEnabled={nav.selectionEnabled}
       onToggleSelection={nav.toggleSelection}
-      revealInterior={nav.revealInterior !== 'off'}
-      onToggleRevealInterior={() =>
-        nav.setRevealInterior(nav.revealInterior === 'off' ? 'when-close' : 'off')
-      }
+      revealInterior={nav.revealInterior}
+      onRevealInteriorChange={nav.setRevealInterior}
       onReset={nav.resetView}
       colorTemperatureK={viewEnvironment.colorTemperatureK}
       onColorTemperatureChange={viewEnvironment.setColorTemperatureK}

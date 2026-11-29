@@ -1,8 +1,9 @@
 import type { CameraPreset, LightingMode } from '../../core'
 
+import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import { EnvironmentControls } from './environment-controls'
 import { SceneDisplayOptions } from './scene-display-options'
-import { ModeToggle, ScopeToggle } from './scene-nav-segmented-toggles'
+import { ModeToggle, RevealInteriorToggle, ScopeToggle } from './scene-nav-segmented-toggles'
 import { SceneObjectControls } from './scene-object-controls'
 import { ToolbarButton } from './toolbar-button'
 import type { SceneScope } from './view-scene-graph'
@@ -44,8 +45,8 @@ interface SceneNavToolbarProps {
   colorCheck?: boolean
   selectionEnabled?: boolean
   onToggleSelection?: () => void
-  revealInterior?: boolean
-  onToggleRevealInterior?: () => void
+  revealInterior?: RevealInteriorMode
+  onRevealInteriorChange?: (state: RevealInteriorMode) => void
   onPreset?: (preset: PresetChoice) => void
   doorway?: DoorwayChoice | null
   scope?: SceneScope
@@ -191,14 +192,14 @@ interface PrimaryClusterProps {
   onModeChange: (mode: NavMode) => void
   selectionEnabled: boolean
   onToggleSelection: () => void
-  revealInterior: boolean
-  onToggleRevealInterior: () => void
+  revealInterior: RevealInteriorMode
+  onRevealInteriorChange: (state: RevealInteriorMode) => void
   onReset: () => void
 }
 
 /**
  * The primary navigation tier: the view-scope toggle and its underground control, the
- * orbit/walk camera modes, click-to-select, the reveal-interior toggle (which sits between
+ * orbit/walk camera modes, click-to-select, the reveal-interior states (which sit between
  * select and reset), and the reset action, gathered into one tight cluster so they read as
  * the dominant controls.
  */
@@ -227,12 +228,9 @@ function PrimaryCluster(props: PrimaryClusterProps) {
         onActivate={props.onToggleSelection}
         unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.select : undefined}
       />
-      {/* The near-wall fade defaults on because that is the expected-always-on state; a pressed
-          toggle reflects whether it is currently on. */}
-      <ToolbarButton
-        label="Reveal interior"
-        pressed={props.revealInterior}
-        onActivate={props.onToggleRevealInterior}
+      <RevealInteriorToggle
+        revealInterior={props.revealInterior}
+        onRevealInteriorChange={props.onRevealInteriorChange}
         unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.revealInterior : undefined}
       />
       <ResetViewButton mode={props.mode} onReset={props.onReset} />
@@ -249,7 +247,7 @@ type DefaultedToolbarProps = Required<
     | 'selectionEnabled'
     | 'onToggleSelection'
     | 'revealInterior'
-    | 'onToggleRevealInterior'
+    | 'onRevealInteriorChange'
     | 'scope'
     | 'onScopeChange'
     | 'showUnderground'
@@ -267,8 +265,8 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
   colorCheck: false,
   selectionEnabled: true,
   onToggleSelection: () => {},
-  revealInterior: true,
-  onToggleRevealInterior: () => {},
+  revealInterior: 'when-close',
+  onRevealInteriorChange: () => {},
   scope: 'floor',
   onScopeChange: () => {},
   showUnderground: true,
@@ -292,7 +290,7 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         selectionEnabled={props.selectionEnabled}
         onToggleSelection={props.onToggleSelection}
         revealInterior={props.revealInterior}
-        onToggleRevealInterior={props.onToggleRevealInterior}
+        onRevealInteriorChange={props.onRevealInteriorChange}
         onReset={props.onReset}
       />
       <CameraPresetButtons onPreset={props.onPreset} doorway={props.doorway} mode={props.mode} />

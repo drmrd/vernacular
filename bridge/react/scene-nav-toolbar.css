@@ -49,8 +49,8 @@
   gap: var(--space-2);
 }
 
-/* The orbit and walk modes read as one segmented control: two abutting pills inside
-   a single bordered frame, like the unit toggle in the 2D shell. */
+/* Each segmented control reads as one: abutting pills inside a single bordered frame,
+   like the unit toggle in the 2D shell. */
 .scene-nav-toolbar__modes {
   display: inline-flex;
   padding: 2px;
@@ -76,7 +76,8 @@
     color var(--motion-duration);
 }
 
-.scene-nav-toolbar__mode:hover {
+/* :where() adds no specificity, so the pressed rule below still wins under the pointer. */
+.scene-nav-toolbar__mode:hover:where(:not([aria-disabled='true'])) {
   color: var(--color-text);
 }
 
@@ -95,6 +96,18 @@
 .scene-nav-toolbar__mode:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 1px;
+}
+
+/* Forced colors replace author colors, which would leave the pressed segment looking like
+   its neighbors. Opting out of the adjustment keeps the label legible on the system fill. */
+@media (forced-colors: active) {
+  .scene-nav-toolbar__mode[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+    color: HighlightText;
+    outline-color: CanvasText;
+  }
 }
 
 /* The secondary-tier groups each sit as one wrapping cluster of buttons: the camera
@@ -148,7 +161,8 @@
   outline-offset: 1px;
 }
 
-.scene-nav-toolbar__btn[aria-disabled='true'] {
+.scene-nav-toolbar__btn[aria-disabled='true'],
+.scene-nav-toolbar__mode[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
 }
