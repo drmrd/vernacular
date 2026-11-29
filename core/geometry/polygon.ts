@@ -1,9 +1,13 @@
 import type { Point } from '../model/types'
+import { MITER_LIMIT } from '../topology/wall-footprint'
+import { distance } from './point'
 import {
   CROSS_PRODUCT_PARALLEL_LIMIT,
   DEGENERATE_SQUARED_LENGTH_MM2,
+  pointsCoincide,
   SNAP_UNITS_PER_MM,
 } from './tolerance'
+import { dot, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
 const MINIMUM_POLYGON_VERTICES = 3
@@ -12,6 +16,11 @@ const MINIMUM_POLYGON_VERTICES = 3
 interface Line {
   point: Point
   dir: Point
+}
+
+/** An edge's line after it moved `offset` along the inward normal. */
+interface ShiftedLine extends Line {
+  offset: number
 }
 
 /**
@@ -105,7 +114,7 @@ function shiftedEdgeLine(
   polygon: Point[],
   edgeOffsets: number[],
   context: { index: number; inwardSign: number },
-): Line {
+): ShiftedLine {
   const { index, inwardSign } = context
   const count = polygon.length
   // insetPolygon only calls this with count >= MINIMUM_POLYGON_VERTICES, so the
@@ -130,7 +139,30 @@ function shiftedEdgeLine(
   return {
     point: { x: start.x + offset * inwardX, y: start.y + offset * inwardY },
     dir: { x: dx, y: dy },
+    offset,
   }
+}
+
+/** The point of `line` closest to `point`. */
+function footOnLine(point: Point, line: Line): Point {
+  const direction = unit(line.dir)
+  return shift(line.point, direction, dot(subtract(point, line.point), direction))
+}
+
+/**
+ * The inset corners at `vertex`: the miter, or a two-point bevel when the edges
+ * turn by less than a right angle and the miter is missing or lies farther than
+ * `MITER_LIMIT` times the larger offset; bevel points that coincide merge into
+ * one corner. Parallel lines that turn further keep the corner on `current`.
+ */
+function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedLine): Point[] {
+  const miter = intersectLines(previous, current)
+  const turnsForward = dot(previous.dir, current.dir) > 0
+  if (!turnsForward) return [miter ?? current.point]
+  const reach = MITER_LIMIT * Math.max(Math.abs(previous.offset), Math.abs(current.offset))
+  if (miter !== null && distance(vertex, miter) <= reach) return [miter]
+  const foot = footOnLine(vertex, previous)
+  return pointsCoincide(foot, current.point) ? [current.point] : [foot, current.point]
 }
 
 /** Clears the IEEE-754 dust left by `intersectLines`; see `SNAP_UNITS_PER_MM`. */
@@ -145,10 +177,11 @@ function snapPolygon(polygon: readonly Point[]): Point[] {
 
 /**
  * Each edge `i` (vertex `i` -> vertex `i+1`) is shifted inward by
- * `edgeOffsets[i]`; corners are the intersections of adjacent shifted-edge lines.
+ * `edgeOffsets[i]`; corners are the intersections of adjacent shifted-edge lines,
+ * beveled where a near-straight joint would put one far away (see
+ * `cornersAtVertex`), so the result can have more vertices than the input.
  * The winding is normalized via the shoelace sign so a clockwise input insets
- * inward too, with offsets staying aligned to edge indices. Parallel adjacent
- * edges keep the corner on their common shifted line. Best-effort on
+ * inward too, with offsets staying aligned to edge indices. Best-effort on
  * self-intersection from over-inset.
  */
 export function insetPolygon(polygon: Point[], edgeOffsets: number[]): Point[] {
@@ -160,9 +193,9 @@ export function insetPolygon(polygon: Point[], edgeOffsets: number[]): Point[] {
     shiftedEdgeLine(polygon, edgeOffsets, { index, inwardSign }),
   )
 
-  const corners = lines.map((current, index) => {
+  const corners = lines.flatMap((current, index) => {
     const previous = lines[(index + count - 1) % count]!
-    return intersectLines(previous, current) ?? current.point
+    return cornersAtVertex(polygon[index]!, previous, current)
   })
   return snapPolygon(corners)
 }

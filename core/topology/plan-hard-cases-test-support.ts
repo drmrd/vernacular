@@ -14,17 +14,12 @@ const BRICK_THICKNESS_MM = 230
 const THICK_THICKNESS_MM = 300
 const MASSIVE_THICKNESS_MM = 450
 
-/** The thicknesses of a free-standing loop, thin enough that its inset never collapses. */
-export const THIN_WALL_THICKNESSES_MM: readonly number[] = [
+/** The wall thicknesses the generators draw from, in millimeters. Zero is a wall without thickness. */
+const WALL_THICKNESSES_MM: readonly number[] = [
   0,
   PARTITION_THICKNESS_MM,
   FOUR_AND_A_HALF_INCH_THICKNESS_MM,
   STUD_THICKNESS_MM,
-]
-
-/** The wall thicknesses the generators draw from, in millimeters. Zero is a wall without thickness. */
-export const WALL_THICKNESSES_MM: readonly number[] = [
-  ...THIN_WALL_THICKNESSES_MM,
   BRICK_THICKNESS_MM,
   THICK_THICKNESS_MM,
   MASSIVE_THICKNESS_MM,
@@ -90,20 +85,6 @@ export function cyclic<T>(items: readonly T[], index: number): T {
   const item = items[((index % items.length) + items.length) % items.length]
   if (item === undefined) throw new RangeError('the list is empty')
   return item
-}
-
-/** The smallest turn, in radians, between a corner's incoming and outgoing side in a closed ring. */
-export function sharpestTurn(corners: readonly { x: number; y: number }[]): number {
-  const turns = corners.map((corner, k) => {
-    const before = cyclic(corners, k - 1)
-    const after = cyclic(corners, k + 1)
-    const inX = corner.x - before.x
-    const inY = corner.y - before.y
-    const outX = after.x - corner.x
-    const outY = after.y - corner.y
-    return Math.atan2(Math.abs(inX * outY - inY * outX), inX * outX + inY * outY)
-  })
-  return Math.min(...turns)
 }
 
 /** The kinds of awkward input the derivation must still return for. */
