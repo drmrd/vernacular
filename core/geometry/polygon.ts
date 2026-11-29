@@ -4,6 +4,7 @@ import { distance } from './point'
 import {
   CROSS_PRODUCT_PARALLEL_LIMIT,
   DEGENERATE_SQUARED_LENGTH_MM2,
+  pointsCoincide,
   SNAP_UNITS_PER_MM,
 } from './tolerance'
 import { dot, shift, subtract, unit } from './vector'
@@ -151,7 +152,8 @@ function footOnLine(point: Point, line: Line): Point {
 /**
  * The inset corners at `vertex`: the miter, or a two-point bevel when the edges
  * turn by less than a right angle and the miter lies farther than `MITER_LIMIT`
- * times the larger offset. Parallel lines keep the corner on `current`.
+ * times the larger offset; bevel points that coincide merge into one corner.
+ * Parallel lines keep the corner on `current`.
  */
 function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedLine): Point[] {
   const miter = intersectLines(previous, current)
@@ -160,7 +162,8 @@ function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedL
   const reach = MITER_LIMIT * Math.max(Math.abs(previous.offset), Math.abs(current.offset))
   const turnsForward = dot(previous.dir, current.dir) > 0
   if (!turnsForward || distance(vertex, miter) <= reach) return [miter]
-  return [footOnLine(vertex, previous), current.point]
+  const foot = footOnLine(vertex, previous)
+  return pointsCoincide(foot, current.point) ? [current.point] : [foot, current.point]
 }
 
 /** Clears the IEEE-754 dust left by `intersectLines`; see `SNAP_UNITS_PER_MM`. */
