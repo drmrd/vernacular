@@ -155,7 +155,7 @@ async function readPackForCommand({ packDir, request }, deps) {
       const publisher = await deps.readPackPublication(packDir)
       return { manifest: publisher.manifest, publisher }
     }
-    return { manifest: await deps.readManifest(packDir), publisher: deps }
+    return { manifest: await deps.readManifest(packDir) }
   } catch (cause) {
     deps.error(`Could not read manifest in ${packDir}: ${String(cause)}`)
   }
