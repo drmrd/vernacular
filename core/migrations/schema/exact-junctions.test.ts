@@ -113,6 +113,23 @@ describe('wall ends the old graph joined into one junction', () => {
   })
 
   it.each([
+    ['x', { x: 4000.4, y: 0 }],
+    ['y', { x: 4000, y: 0.4 }],
+  ])(
+    'moves an end that differs from its junction only in %s, and returns the wall with no moved end as it was',
+    (_axis, nearEnd) => {
+      const anchor = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'anchor' })
+      const near = createWall({ x: 4000, y: 3000 }, nearEnd, { id: 'near' })
+
+      const result = exactJunctions(projectWithWalls([anchor, near]) as unknown as ProjectShape)
+      const walls = (result.project as unknown as Project).floors[0]!.walls
+
+      expect(walls[0]).toBe(anchor)
+      expect(walls[1]).toEqual({ ...near, end: anchor.end })
+    },
+  )
+
+  it.each([
     ['a text coordinate', { x: 'nope', y: 0 }],
     ['a missing coordinate', { x: 9000 }],
   ])('leaves the end of a wall with %s out of the moves it reports', (_flaw, end) => {
