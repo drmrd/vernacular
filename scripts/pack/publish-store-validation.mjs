@@ -5,7 +5,8 @@ import { namedFiles } from '../../core/assets/pack-manifest-shape.ts'
 /** @typedef {import('../../core/assets/pack-manifest-shape.ts').ReadablePackManifest} ReadablePackManifest */
 
 const RESERVED_COMPONENT = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu
-const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}]|[. ]$/u
+// Some file systems ignore default-ignorable characters, so a name can map onto a listed folder.
+const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point}]|[. ]$/u
 const MAX_COMPONENT_BYTES = 255
 
 /** @param {{packId: string, version: string}} scope */
