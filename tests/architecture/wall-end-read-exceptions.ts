@@ -4,13 +4,6 @@
 export const WALL_END_READ_EXCEPTIONS: readonly string[] = [
   'core/clipboard/clipboard.ts',
   'core/commands/handlers/transform-commands.ts',
-  'core/scene/exterior-walls.ts',
-  'core/scene/front-direction.ts',
-  'core/scene/junction-fade.ts',
-  'core/scene/scene-graph.ts',
-  'core/scene/walk-collision.ts',
-  'core/scene/wall-attached-furniture.ts',
-  'core/scene/wall-room-sides.ts',
   'editor/plan/draw-plan.ts',
   'editor/plan/draw-surface-paint.ts',
   'editor/plan/hit-test-wall-face.ts',
