@@ -62,6 +62,14 @@ describe('pointInPolygon', () => {
   })
 })
 
+function expectCornersCloseTo(actual: readonly Point[], expected: readonly Point[]): void {
+  expect(actual).toHaveLength(expected.length)
+  expected.forEach((corner, index) => {
+    expect(actual[index]?.x, `x of corner ${index}`).toBeCloseTo(corner.x, 3)
+    expect(actual[index]?.y, `y of corner ${index}`).toBeCloseTo(corner.y, 3)
+  })
+}
+
 describe('insetPolygon', () => {
   const counterClockwiseRectangle: Point[] = [
     { x: 0, y: 0 },
@@ -110,6 +118,42 @@ describe('insetPolygon', () => {
       { x: 950, y: 500 },
       { x: 50, y: 500 },
     ])
+  })
+
+  it('bevels a near-straight joint of two different offsets instead of a far corner', () => {
+    const nearlyStraightRing: Point[] = [
+      { x: 0, y: 0 },
+      { x: 2000, y: 0.001 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: 3000 },
+      { x: 0, y: 3000 },
+    ]
+
+    const inset = insetPolygon(nearlyStraightRing, [150, 225, 50, 50, 50])
+
+    expectCornersCloseTo(inset, [
+      { x: 50, y: 150.000025 },
+      { x: 1999.999925, y: 150.001 },
+      { x: 2000.000113, y: 225.001 },
+      { x: 3950, y: 225.000025 },
+      { x: 3950, y: 2950 },
+      { x: 50, y: 2950 },
+    ])
+  })
+
+  it('keeps the miter at an acute corner even past the miter limit', () => {
+    const apexAngle = (10 * Math.PI) / 180
+    const acuteTriangle: Point[] = [
+      { x: 0, y: 0 },
+      { x: 6000, y: 0 },
+      { x: 6000 * Math.cos(apexAngle), y: 6000 * Math.sin(apexAngle) },
+    ]
+
+    const inset = insetPolygon(acuteTriangle, [100, 100, 100])
+
+    expect(inset).toHaveLength(3)
+    expect(inset[0]?.x).toBeCloseTo(100 / Math.tan(apexAngle / 2), 3)
+    expect(inset[0]?.y).toBeCloseTo(100, 3)
   })
 })
 

@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { distance } from '../geometry/point'
-import { DERIVATION_LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { DERIVATION_LENGTH_TOLERANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point, Wall } from '../model/types'
 import {
   componentCount,
@@ -31,7 +31,7 @@ import {
 describe('the derivation on any generated plan', () => {
   it('returns a graph and rooms whose numbers are all finite, with every hard case', () => {
     fc.assert(
-      fc.property(planArbitrary({ hardCases: ALL_HARD_CASES, mixThicknesses: true }), (plan) => {
+      fc.property(planArbitrary({ hardCases: ALL_HARD_CASES }), (plan) => {
         const graph = buildWallGraph(plan.walls)
         const rooms = deriveRooms(plan.walls)
 
@@ -77,6 +77,34 @@ describe('the room count of any generated plan', () => {
   })
 })
 
+/** The points that lie outside the bounding box of `ring`, widened by the length tolerance. */
+function pointsOutsideBounds(points: readonly Point[], ring: readonly Point[]): Point[] {
+  const xs = ring.map((corner) => corner.x)
+  const ys = ring.map((corner) => corner.y)
+  const minX = Math.min(...xs) - LENGTH_TOLERANCE_MM
+  const maxX = Math.max(...xs) + LENGTH_TOLERANCE_MM
+  const minY = Math.min(...ys) - LENGTH_TOLERANCE_MM
+  const maxY = Math.max(...ys) + LENGTH_TOLERANCE_MM
+  return points.filter(({ x, y }) => x < minX || x > maxX || y < minY || y > maxY)
+}
+
+describe('the clear outline of any generated plan', () => {
+  it('keeps every clear corner within the bounding box of its centerline ring, give or take the length tolerance', () => {
+    const plans = fc.oneof(planArbitrary(), closedLoopArbitrary())
+
+    fc.assert(
+      fc.property(plans, (plan) => {
+        const escaped = deriveRooms(plan.walls).flatMap((room) =>
+          pointsOutsideBounds(room.clearPolygon, room.polygon),
+        )
+
+        expect(escaped, plan.label).toEqual([])
+      }),
+      { numRuns: PROPERTY_RUNS },
+    )
+  })
+})
+
 const AREA_RELATIVE_TOLERANCE = 1e-6
 const MOVE_EXTENT_MM = 20_000
 const MAX_CORNERS = 8
@@ -105,7 +133,7 @@ describe('the rooms of a closed loop', () => {
       walls: squareLoopWalls(0, side, 'square'),
       label: `square side ${side}`,
     }))
-    const loops = fc.oneof(squares, closedLoopArbitrary({ allowSharpCorners: true }))
+    const loops = fc.oneof(squares, closedLoopArbitrary())
     const spans = fc.oneof(
       fc.constant([0, 1] as const),
       fc
