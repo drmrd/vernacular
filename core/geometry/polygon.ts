@@ -151,17 +151,16 @@ function footOnLine(point: Point, line: Line): Point {
 
 /**
  * The inset corners at `vertex`: the miter, or a two-point bevel when the edges
- * turn by less than a right angle and the miter lies farther than `MITER_LIMIT`
- * times the larger offset; bevel points that coincide merge into one corner.
- * Parallel lines keep the corner on `current`.
+ * turn by less than a right angle and the miter is missing or lies farther than
+ * `MITER_LIMIT` times the larger offset; bevel points that coincide merge into
+ * one corner. Parallel lines that turn further keep the corner on `current`.
  */
 function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedLine): Point[] {
   const miter = intersectLines(previous, current)
-  if (miter === null) return [current.point]
-
-  const reach = MITER_LIMIT * Math.max(Math.abs(previous.offset), Math.abs(current.offset))
   const turnsForward = dot(previous.dir, current.dir) > 0
-  if (!turnsForward || distance(vertex, miter) <= reach) return [miter]
+  if (!turnsForward) return [miter ?? current.point]
+  const reach = MITER_LIMIT * Math.max(Math.abs(previous.offset), Math.abs(current.offset))
+  if (miter !== null && distance(vertex, miter) <= reach) return [miter]
   const foot = footOnLine(vertex, previous)
   return pointsCoincide(foot, current.point) ? [current.point] : [foot, current.point]
 }
