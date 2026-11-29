@@ -36,6 +36,7 @@ import { useDiscardPrompt } from './use-discard-prompt'
 import type { RunFlow } from './use-open-project'
 import { requestedDesignLanguage, searchParam } from './url-seams'
 import { useWorkspaceState } from './use-workspace-state'
+import './boot-loading.css'
 
 export type { BuiltSessionPorts } from './create-session-ports'
 
@@ -203,9 +204,11 @@ function useStorageCapabilities(): StorageCapabilities | null {
 // The pre-shell placeholder while the ports or the project are still resolving.
 function bootLoadingView() {
   return (
-    <main aria-label="Loading">
-      <p role="status">Loading project...</p>
-    </main>
+    <ThemeProvider designLanguage={requestedDesignLanguage()}>
+      <main className="boot-loading" aria-label="Loading">
+        <p role="status">Loading project...</p>
+      </main>
+    </ThemeProvider>
   )
 }
 
