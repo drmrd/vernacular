@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import type { NavMode } from './scene-nav-toolbar'
 import { ToolbarButton } from './toolbar-button'
@@ -79,8 +81,12 @@ export function RevealInteriorToggle({
   onRevealInteriorChange,
   unavailableReason,
 }: RevealInteriorToggleProps) {
+  const captionId = useId()
   return (
-    <div role="group" aria-label="Reveal interior" className="scene-nav-toolbar__modes">
+    <div role="group" aria-labelledby={captionId} className="scene-nav-toolbar__modes">
+      <span id={captionId} className="scene-nav-toolbar__caption">
+        Reveal interior
+      </span>
       {REVEAL_INTERIOR_BUTTONS.map(({ label, state }) => (
         <ToolbarButton
           key={state}
