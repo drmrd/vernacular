@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CURRENT_SCHEMA_VERSION } from '../../core'
-import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
 import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosave/create-autosave'
 import { gateSaves, settle } from '../autosave/save-gate-test-kit'
@@ -10,28 +9,28 @@ import {
   createTestPorts,
   failureOf,
   handleOf,
-  placeDocument,
   rename,
   settlementOf,
   storedName,
   workspaceRequest,
 } from './handle-test-kit'
-import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
 import {
+  AUTOSAVE_PATH,
   PROJECT_ID,
   READABLE_NAME,
-  autosaveFolderOf,
+  RECOVERED_PREFIX,
+  autosaveNames,
+  logSnapshotCalls,
   namesIn,
+  onlyRollingCopy,
   openLeavingSnapshots,
   openProject,
+  portsAfterACrash,
+  portsWithStoredProject,
   rejectSetAside,
-  writeReadableCopy,
 } from './handle-refused-snapshots-test-kit'
 
-const AUTOSAVE_PATH = autosaveFolderOf(PROJECT_ID)
-const ROLLING_PREFIX = 'snapshot-'
-const RECOVERED_PREFIX = 'recovered-'
 const OLDEST_FIXTURE_VERSION = 8
 const EARLIER_BUILD_COPY_NAME = 'snapshot-7.json'
 const EDITED_NAME = 'Edited before the answer'
@@ -45,36 +44,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
 })
-
-/** Ports with a stored sound document of the project `a` and nothing to recover. */
-async function portsWithStoredProject(): Promise<TestPorts> {
-  const ports = createTestPorts()
-  await placeDocument(ports, PROJECT_ID, currentBytes())
-  return ports
-}
-
-/** Ports with a stored project and the recovery snapshot that a crash left behind. */
-async function portsAfterACrash(): Promise<TestPorts> {
-  const ports = await portsWithStoredProject()
-  await writeReadableCopy(ports)
-  return ports
-}
-
-async function autosaveNames(ports: TestPorts, prefix: string): Promise<string[]> {
-  const names = await namesIn(ports.root, AUTOSAVE_PATH)
-  return names.filter((name) => name.startsWith(prefix))
-}
-
-/** The one rolling snapshot of the project: its name, its time, and its bytes. */
-async function onlyRollingCopy(ports: TestPorts) {
-  const [name, ...others] = await autosaveNames(ports, ROLLING_PREFIX)
-  if (name === undefined || others.length > 0) throw new Error('Expected one rolling snapshot')
-  return {
-    name,
-    recoveredName: name.replace(ROLLING_PREFIX, RECOVERED_PREFIX),
-    bytes: await ports.root.readFile(`${AUTOSAVE_PATH}/${name}`),
-  }
-}
 
 async function restoredName(handle: DocumentHandle): Promise<string> {
   return handleOf(await restoreSnapshot(handle)).session.getProject().meta.name
@@ -125,6 +94,16 @@ describe('a write before the recovery prompt is answered', () => {
     expect(await handle.save()).toEqual({ ok: true })
 
     expect(await restoredName(handle)).toBe(READABLE_NAME)
+  })
+
+  it('a save after the crash copy is set aside writes and prunes the snapshots as usual', async () => {
+    const ports = await portsAfterACrash()
+    const snapshotCalls = logSnapshotCalls(ports.workspace)
+    const handle = await openProject(ports)
+
+    await handle.save()
+
+    expect(snapshotCalls).toEqual([`writeSnapshot:${PROJECT_ID}`, `prune:${PROJECT_ID}`])
   })
 
   it('an edit and its autosave before the answer leave the crash copy for restore', async () => {
