@@ -21,7 +21,10 @@ export interface ProjectSnapshots {
   setAsideRefused(): Promise<number>
   /** Copies the newest rolling snapshot to a recovered copy, which prune leaves. */
   setAsideRecoveredCopy(): Promise<void>
-  /** Removes every recovered copy. */
+  /**
+   * Removes the newest recovered copy that is not empty, after moving the other non-empty ones to
+   * the backups. A move that fails rejects and keeps both that copy and the newest one.
+   */
   removeRecoveredCopy(): Promise<void>
 }
 

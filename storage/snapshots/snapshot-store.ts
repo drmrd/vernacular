@@ -110,7 +110,10 @@ export class SnapshotStore {
     }
   }
 
-  /** Removes the newest recovered copy after it moves every earlier one to the backups. */
+  /**
+   * Removes the newest recovered copy that is not empty, after it moves every earlier non-empty one
+   * to the backups.
+   */
   async removeRecoveredCopy(): Promise<void> {
     await removeAnsweredRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
   }
