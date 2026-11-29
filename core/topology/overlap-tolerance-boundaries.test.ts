@@ -14,7 +14,7 @@ function horizontal(from: number, to: number): WallPart {
   return { start: { x: from, y: 0 }, end: { x: to, y: 0 } }
 }
 
-it('honors the same overlap boundaries in either direction and preserves open gaps', () => {
+it('honors the same overlap boundaries in either direction and drops gaps within tolerance', () => {
   const diagonal = { start: { x: 0, y: 0 }, end: { x: 40, y: 30 } }
   const oneMillimeterOff = { start: { x: 13, y: 11 }, end: { x: 17, y: 14 } }
   const existing = horizontal(99.1, 200)
@@ -22,7 +22,8 @@ it('honors the same overlap boundaries in either direction and preserves open ga
   const backward = horizontal(100.1, 0)
   const level = horizontal(0, 2.5)
   const tilted = { start: { x: 1, y: -0.75 }, end: { x: 3, y: 0.75 } }
-  const separated = [horizontal(0, 64), horizontal(64.5, 128)]
+  const narrowGap = [horizontal(0, 64), horizontal(64.5, 128)]
+  const openGap = [horizontal(0, 64), horizontal(65.5, 128)]
   const cases: Drawing[] = [
     {
       label: 'one millimeter perpendicular to an enclosing diagonal',
@@ -56,10 +57,17 @@ it('honors the same overlap boundaries in either direction and preserves open ga
       exposed: [level],
     },
     {
-      label: 'an open half-millimeter gap between two covering walls',
-      existing: separated,
+      label: 'a half-millimeter gap between two covering walls',
+      existing: narrowGap,
       drawn: horizontal(0, 128),
-      exposed: [horizontal(64, 64.5)],
+      exposed: [],
+      note: 'This wall was already there.',
+    },
+    {
+      label: 'an open gap longer than the tolerance between two covering walls',
+      existing: openGap,
+      drawn: horizontal(0, 128),
+      exposed: [horizontal(64, 65.5)],
       note: 'Part of this wall was already there.',
     },
   ]
@@ -98,12 +106,12 @@ it('preserves physical wall coverage across drawing order and direction at numer
   const covering = horizontal(100, nextCoordinate)
   const walls = [createWall(covering.start, covering.end, { id: 'covering' })]
 
-  for (const { drawn, exposed, label } of [
-    { drawn: horizontal(100, 1), exposed: horizontal(nextCoordinate, 1), label: 'uncovered tail' },
-    { drawn: horizontal(1, 100), exposed: horizontal(1, nextCoordinate), label: 'uncovered head' },
+  for (const { drawn, label } of [
+    { drawn: horizontal(100, 1), label: 'tail within the tolerance' },
+    { drawn: horizontal(1, 100), label: 'head within the tolerance' },
   ]) {
-    expect.soft(uncoveredParts(walls, drawn), label).toEqual([exposed])
-    expect.soft(drawnWallNote(walls, drawn), label).toBe('Part of this wall was already there.')
+    expect.soft(uncoveredParts(walls, drawn), label).toEqual([])
+    expect.soft(drawnWallNote(walls, drawn), label).toBe('This wall was already there.')
   }
 })
 

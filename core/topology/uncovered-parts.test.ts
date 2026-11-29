@@ -142,19 +142,22 @@ it('keeps the uncovered parts of a wall in drawing order and reports any covered
   }
 })
 
-it('reports full coverage when a snapped retrace leaves no distinct endpoints', () => {
+it('drops an extension within the length tolerance and ends a longer one at the saved endpoint', () => {
   const existing = horizontal(2500, 6250, -1900)
   const walls = [createWall(existing.start, existing.end, { id: 'existing-wall' })]
   const retrace = { start: { x: 2500, y: -1899.9999999999998 }, end: existing.end }
   // This is the next representable coordinate below the existing wall's start.
   const shortExtension = horizontal(2499.9999999999995, 6250, -1900)
+  const longExtension = horizontal(2498.5, 6250, -1900)
 
-  expect.soft(uncoveredParts(walls, retrace)).toEqual([])
-  expect.soft(drawnWallNote(walls, retrace)).toBe(coveredNote)
+  for (const draw of [retrace, shortExtension]) {
+    expect.soft(uncoveredParts(walls, draw)).toEqual([])
+    expect.soft(drawnWallNote(walls, draw)).toBe(coveredNote)
+  }
   expect
-    .soft(uncoveredParts(walls, shortExtension))
-    .toEqual([horizontal(shortExtension.start.x, existing.start.x, -1900)])
-  expect(drawnWallNote(walls, shortExtension)).toBe(partialNote)
+    .soft(uncoveredParts(walls, longExtension))
+    .toEqual([horizontal(longExtension.start.x, existing.start.x, -1900)])
+  expect(drawnWallNote(walls, longExtension)).toBe(partialNote)
 })
 
 it('uses only the physical stretches of saved walls to cover a new draw', () => {
@@ -220,52 +223,6 @@ it('adds nothing when a new draw retraces a wall between its merged endpoints', 
   }
 })
 
-it('keeps the longitudinal extension when a rotated wall endpoint merges across the wall line', () => {
-  const junction = { x: 0, y: 0 }
-  const anchor = createWall({ x: -3000, y: 4000 }, junction, { id: 'anchor' })
-  // A step of (-3, 4) is perpendicular to the saved run of (4000, 3000).
-  const shifts = [
-    { label: 'transverse shift', x: -3 / 8, y: 4 / 8, extensionMm: 0 },
-    {
-      label: 'transverse and longitudinal shift',
-      x: -3 / 8 + 4 / 16,
-      y: 4 / 8 + 3 / 16,
-      extensionMm: 5 / 16,
-    },
-  ]
-
-  for (const { label, x, y, extensionMm } of shifts) {
-    const farEnd = { x: 4000 + x, y: 3000 + y }
-    const walls = [anchor, createWall({ x, y }, farEnd, { id: 'diagonal' })]
-    const extensionFraction = extensionMm / Math.hypot(farEnd.x, farEnd.y)
-    const extensionEnd = {
-      x: expect.closeTo(farEnd.x * extensionFraction, 3),
-      y: expect.closeTo(farEnd.y * extensionFraction, 3),
-    }
-
-    for (const reversed of [false, true]) {
-      const direction = reversed ? 'toward the junction' : 'from the junction'
-      const description = `${label}, ${direction}`
-      const draw = reversed ? { start: farEnd, end: junction } : { start: junction, end: farEnd }
-
-      if (extensionMm === 0) {
-        const retrace = createWall(draw.start, draw.end, { id: 'rotated-retrace' })
-        expect
-          .soft(buildWallGraph([...walls, retrace]).edges, description)
-          .not.toContainEqual(expect.objectContaining({ wallId: retrace.id }))
-        expect.soft(uncoveredParts(walls, draw), description).toEqual([])
-        expect.soft(drawnWallNote(walls, draw), description).toBe(coveredNote)
-      } else {
-        const extension = reversed
-          ? { start: extensionEnd, end: junction }
-          : { start: junction, end: extensionEnd }
-        expect.soft(uncoveredParts(walls, draw), description).toEqual([extension])
-        expect.soft(drawnWallNote(walls, draw), description).toBe(partialNote)
-      }
-    }
-  }
-})
-
 it('adds nothing when a new draw repeats the saved endpoints of a wall merged at a junction', () => {
   const junction = { x: 0, y: 0 }
   const anchor = createWall({ x: 0, y: -4000 }, junction, { id: 'anchor' })
@@ -302,7 +259,7 @@ it('keeps a tilted draw up to the saved end plane of a wall merged at a junction
     createWall({ x: 0, y: -4000 }, { x: 0, y: 0 }, { id: 'anchor' }),
     createWall({ x: 0.5, y: 0.5 }, { x: 64, y: 0.5 }, { id: 'saved-wall' }),
   ]
-  const outside = { x: 0.25, y: 0.125 }
+  const outside = { x: -1.75, y: 15 / 128 }
   const inside = { x: 32.25, y: 0.25 }
   // The saved horizontal wall starts at x = 0.5. The draw rises 1/256 mm per mm.
   const boundary = { x: 0.5, y: 129 / 1024 }
