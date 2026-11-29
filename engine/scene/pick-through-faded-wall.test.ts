@@ -16,7 +16,7 @@ import {
   updateNearWallTransparency,
   type NearWallTarget,
 } from './near-wall-transparency'
-import { pickScene } from './pick-scene'
+import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 
 // A click goes through a faded wall: the wall nearest to the camera is drawn at about 10
@@ -242,5 +242,60 @@ describe('a near wall whose fade is removed again', () => {
       entityId: NEAR_WALL,
     })
     expect(pickBoth(onFloor(), room)).toEqual({ surface: NEAR_OUTER_FACE, entityId: NEAR_WALL })
+  })
+})
+
+// With this diagonal, a camera level with the near wall stands standoff / 10000 diagonals from
+// it, and the fade ramps from 3500 mm (amount 0) to 2000 mm (amount 1).
+const FADE_SCALE = { diagonal: 10000 }
+const HALFWAY_STANDOFF = 2750
+const JUST_PAST_HALFWAY_STANDOFF = 2735
+const RAMP_START_STANDOFF = 3425
+const OPACITY_DIGITS = 6
+
+const nearWallOpacities = ({ root }: Room): number[] => {
+  const opacities: number[] = []
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh) || object.userData.entityId !== NEAR_WALL) return
+    const materials: THREE.Material[] = [object.material].flat()
+    opacities.push(...materials.map((material) => material.opacity))
+  })
+  return opacities
+}
+
+/** Fades by distance from `standoff` outside the near wall, then clicks the far wall from there. */
+const clickFarWallOnRamp = (standoff: number, drawnOpacity: number) => {
+  const room = roomWith()
+  const camera = new THREE.PerspectiveCamera(50, 1, 1, 100000)
+  camera.position.copy(worldAt({ x: MIDDLE, y: -standoff }, EYE_HEIGHT))
+  camera.lookAt(worldAt({ x: MIDDLE, y: FAR_FACE_PLAN_Y }, FAR_FACE_AIM_HEIGHT))
+  camera.updateMatrixWorld(true)
+  updateNearWallTransparency(room.targets, camera.position, FADE_SCALE)
+
+  const opacities = nearWallOpacities(room)
+  expect(opacities.length).toBeGreaterThan(0)
+  for (const opacity of opacities) expect(opacity).toBeCloseTo(drawnOpacity, OPACITY_DIGITS)
+
+  room.root.updateMatrixWorld(true)
+  const ndc = { x: 0, y: 0 }
+  return pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root: room.root, ndc })
+}
+
+describe('a click at a near wall part way along the distance ramp', () => {
+  const takenByNearWall = { surface: NEAR_OUTER_FACE, entityId: NEAR_WALL }
+
+  it('takes the click on a wall at the halfway point of the ramp', () => {
+    expect(clickFarWallOnRamp(HALFWAY_STANDOFF, 0.55)).toEqual(takenByNearWall)
+  })
+
+  it('passes the click through a wall just past the halfway point', () => {
+    expect(clickFarWallOnRamp(JUST_PAST_HALFWAY_STANDOFF, 0.541)).toEqual({
+      surface: FAR_FACE,
+      entityId: FAR_WALL,
+    })
+  })
+
+  it('takes the click on a wall at the start of the ramp', () => {
+    expect(clickFarWallOnRamp(RAMP_START_STANDOFF, 0.955)).toEqual(takenByNearWall)
   })
 })

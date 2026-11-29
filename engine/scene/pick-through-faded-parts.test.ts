@@ -20,6 +20,7 @@ import {
   updateNearWallTransparency,
   type ConditionalFillFadeTarget,
 } from './near-wall-transparency'
+import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 
@@ -85,6 +86,13 @@ const graphOf = (parts: Partial<SceneGraph>): SceneGraph => ({
   ...parts,
 })
 
+const squareWalls = [
+  wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
+  wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
+  wallBetween(FAR_WALL, { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
+  wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
+]
+
 const pickBoth = (raycaster: THREE.Raycaster, root: THREE.Group) => {
   root.updateMatrixWorld(true)
   return pickScene(raycaster, root)
@@ -99,12 +107,6 @@ const throughWardrobeOntoFarWall = () => {
 describe('a click through furniture that fades with its exterior wall', () => {
   // A closed room with a wardrobe flush against the inside of the near wall (plan y = 0).
   const wardrobeRoom = (furnitureFades = true) => {
-    const walls = [
-      wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
-      wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
-      wallBetween(FAR_WALL, { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
-      wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
-    ]
     const furniture: SceneGraph['furniture'] = [
       {
         id: 'furniture:wardrobe',
@@ -121,7 +123,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
         assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
       },
     ]
-    const graph = graphOf({ walls, rooms: [roomNode('room:r1', square)], furniture })
+    const graph = graphOf({ walls: squareWalls, rooms: [roomNode('room:r1', square)], furniture })
     const root = buildScene(graph, new NeutralMaterialProvider())
     const targets = prepareNearWallTransparency(
       root,
@@ -152,6 +154,46 @@ describe('a click through furniture that fades with its exterior wall', () => {
       surface: null,
       entityId: 'wardrobe',
     })
+  })
+})
+
+describe('a click through an opening on the distance ramp', () => {
+  // With this diagonal, a camera 2735 mm outside the near wall is at fade amount 0.51.
+  const FADE_SCALE = { diagonal: 10000 }
+  const JUST_PAST_HALFWAY_STANDOFF = 2735
+  const WINDOW_AIM_HEIGHT = 1200
+  const windowInNearWall: SceneGraph['openings'][number] = {
+    id: 'opening:window',
+    kind: 'opening',
+    floorId: FLOOR_ID,
+    type: 'double-hung-window',
+    hostWallId: 'near',
+    center: { x: MIDDLE, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: 900,
+    height: 1200,
+    sillHeight: 900,
+    hostThickness: WALL_THICKNESS,
+    orientation: { hinge: 'start', facing: 'positive' },
+  }
+
+  it('passes the click through an opening of a wall past the halfway point', () => {
+    const graph = graphOf({
+      walls: squareWalls,
+      rooms: [roomNode('room:r1', square)],
+      openings: [windowInNearWall],
+    })
+    const root = buildScene(graph, new NeutralMaterialProvider())
+    const targets = enrollNearWallTargets(root, graph)
+    const eye = worldAt({ x: MIDDLE, y: -JUST_PAST_HALFWAY_STANDOFF }, EYE_HEIGHT)
+    const aim = worldAt({ x: MIDDLE, y: 0 }, WINDOW_AIM_HEIGHT)
+    const throughWindow = new THREE.Raycaster(eye.clone(), aim.sub(eye).normalize())
+    expect(pickBoth(throughWindow, root)).toEqual({ surface: null, entityId: 'opening:window' })
+
+    updateNearWallTransparency(targets, eye, FADE_SCALE)
+
+    expect(pickBoth(throughWindow, root)).toEqual({ surface: FAR_FACE, entityId: FAR_WALL })
   })
 })
 
