@@ -74,7 +74,7 @@ async function prepareRestore(current: DocumentHandle): Promise<Prepared> {
  * The restored document is saved at once; the result holds the new handle whatever that save's
  * outcome. Only a save that succeeds removes the recovered copy, and a removal that fails is only
  * logged. The new handle reuses the snapshots object of the current one, so the restore asks the
- * store for nothing after the hand-over. A failure leaves the current handle open, with one
+ * store for no new one after the hand-over. A failure leaves the current handle open, with one
  * exception: when the restore overlaps a close of the same handle, the result is flush-failed
  * although the handle is closed. The promise never rejects.
  */
@@ -111,7 +111,7 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
   }
   const saved = await handle.save()
   if (saved.ok) {
-    await callGuardedAsync(() => current.snapshots.removeRecoveredCopy())
+    await callGuardedAsync(() => handle.snapshots.removeRecoveredCopy())
   }
   return { ok: true, handle }
 }

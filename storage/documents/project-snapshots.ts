@@ -9,7 +9,10 @@ export interface ProjectSnapshots {
   /** Removes the snapshot files and nothing else. */
   prune(): Promise<void>
   isRecoverable(): Promise<boolean>
-  /** The codec's verdict on the newest snapshot; undefined when none exists. */
+  /**
+   * The codec's verdict on the recovered copy, or else the newest rolling snapshot; undefined when
+   * neither exists.
+   */
   restore(): Promise<DecodeResult | undefined>
   /**
    * Moves each rolling snapshot or recovered copy that does not decode to the backups; resolves
@@ -24,7 +27,7 @@ export interface ProjectSnapshots {
 
 /**
  * The snapshots of the project whose directory is `directory`. The snapshot store encodes and
- * decodes through the codec itself; this wrapper hands its newest snapshot back as the codec's
+ * decodes through the codec itself; this wrapper hands what restore reads back as the codec's
  * verdict, the shape that the document store gives for a document.
  */
 export function createProjectSnapshots(
