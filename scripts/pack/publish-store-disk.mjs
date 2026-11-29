@@ -59,15 +59,16 @@ function releaseOnInterrupt(lockDir) {
 /**
  * @param {unknown} publishError
  * @param {unknown[]} rollbackErrors
- * @param {string} note
- * @returns {boolean} false, with the value unchanged, if it cannot take both annotations
+ * @param {string} message
+ * @returns {boolean} false if the value cannot take both annotations; its message is then unchanged
  */
-function annotate(publishError, rollbackErrors, note) {
-  // Checked before the message changes, so that adding rollbackErrors cannot fail afterwards.
-  if (!(publishError instanceof Error) || !Object.isExtensible(publishError)) return false
-  if (!Reflect.set(publishError, 'message', publishError.message + note)) return false
-  Reflect.set(publishError, 'rollbackErrors', rollbackErrors)
-  return true
+function annotate(publishError, rollbackErrors, message) {
+  if (!(publishError instanceof Error)) return false
+  const originalMessage = publishError.message
+  if (!Reflect.set(publishError, 'message', message)) return false
+  const attached = Reflect.set(publishError, 'rollbackErrors', rollbackErrors)
+  if (!attached) Reflect.set(publishError, 'message', originalMessage)
+  return attached
 }
 
 /**
@@ -89,11 +90,10 @@ async function rollBack(publishError, removals) {
     }
   }
   if (rollbackErrors.length === 0) return publishError
-  const note = ` Left behind: ${leftBehind.join(', ')}`
-  if (annotate(publishError, rollbackErrors, note)) return publishError
-  return new AggregateError([publishError, ...rollbackErrors], `Publish failed.${note}`, {
-    cause: publishError,
-  })
+  const reason = publishError instanceof Error ? publishError.message : String(publishError)
+  const message = `${reason.replace(/\.$/, '')}. Left behind: ${leftBehind.join(', ')}`
+  if (annotate(publishError, rollbackErrors, message)) return publishError
+  return new AggregateError([publishError, ...rollbackErrors], message, { cause: publishError })
 }
 
 /**
