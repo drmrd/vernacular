@@ -43,7 +43,8 @@ export function distanceToRunRectangle(camera: Vector3, run: RunRectangle): numb
   const alongX = to.x - from.x
   const alongZ = to.z - from.z
   const projection = (camera.x - from.x) * alongX + (camera.z - from.z) * alongZ
-  const fraction = clampToUnit(projection / (alongX * alongX + alongZ * alongZ))
+  const lengthSquared = alongX * alongX + alongZ * alongZ
+  const fraction = lengthSquared === 0 ? 0 : clampToUnit(projection / lengthSquared)
   const heightGap = Math.max(run.yMin - camera.y, camera.y - run.yMax, 0)
   return Math.hypot(
     camera.x - (from.x + alongX * fraction),
