@@ -1,5 +1,6 @@
 import { registerWallStretches, type WallCoverage } from './register-wall-stretches'
 import { overlappingBounds } from './overlapping-endpoints'
+import { distance } from '../geometry/point'
 import { onOneLine } from '../geometry/tolerance'
 import { dot, leftPerp, negate, shift, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
@@ -109,7 +110,7 @@ function findDrawnWallCoverage(
   }
   if (compare(drawn.end, coveredEnd) > 0) parts.push({ start: coveredEnd, end: drawn.end })
   return {
-    parts: parts.filter(({ start, end }) => start.x !== end.x || start.y !== end.y),
+    parts: parts.filter(({ start, end }) => distance(start, end) > tolerance),
     hasCoverage: true,
   }
 }

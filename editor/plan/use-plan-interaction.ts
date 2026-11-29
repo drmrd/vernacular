@@ -58,24 +58,26 @@ function drawFloorId(context: PointerContext): string | undefined {
   return context.activeFloorId ?? context.session.getProject().floors[0]?.id
 }
 
-/** The next wall-tool state after a click, and whether that click committed a segment. */
+/** The next wall-tool state after a click, and what the click placed and added. */
 interface PointerOutcome {
   state: WallToolState
-  committed: boolean
+  placedSegment: boolean
+  addedWall: boolean
   note?: string | undefined
 }
 
 /** Applies a wall-tool click and returns the next wall-tool state; other tools are inert here. */
 function applyPointer(world: Point, context: PointerContext): PointerOutcome {
   if (context.tool !== 'draw-wall') {
-    return { state: context.toolState, committed: false }
+    return { state: context.toolState, placedSegment: false, addedWall: false }
   }
   const floorId = drawFloorId(context)
   if (floorId === undefined) {
-    return { state: context.toolState, committed: false }
+    return { state: context.toolState, placedSegment: false, addedWall: false }
   }
-  const result = dispatchWallVertex(context, world, floorId)
-  return { state: result.state, committed: (result.commands?.length ?? 0) > 0, note: result.note }
+  const { state, commands, dispatched, note } = dispatchWallVertex(context, world, floorId)
+  const placedSegment = (commands?.length ?? 0) > 0
+  return { state, placedSegment, addedWall: dispatched, note }
 }
 
 /** Whether the run still owns the newest recorded change, and a way to claim it. */
@@ -211,31 +213,35 @@ interface SegmentStepBackDeps {
   // The live run, read through the ref the gesture hook refreshes every render.
   run: { current: WallToolState }
   history: HistoryOwnership
+  // By corner position: whether the segment ending at that corner added a wall.
+  // Each placed segment overwrites its entry, so no earlier run's entry is read.
+  addedWallAt: { current: boolean[] }
 }
 
 /**
- * Backspace steps the draw-from corner back one and undoes the segment that corner
- * committed; an anchor-only run (one corner, no segment) just cancels.
+ * Backspace steps the draw-from corner back one and undoes the wall that corner's
+ * segment added. A segment that added no wall steps back with nothing to undo, and
+ * an anchor-only run (one corner, no segment) just cancels.
  *
- * A run that has committed a segment but no longer owns the newest change does
- * nothing at all. Stepping the corner back there would leave the run drawing from a
- * corner whose wall is still standing, so the next click would fork a segment off a
- * stale anchor instead of continuing the run.
+ * When the corner's segment added a wall and the run no longer owns the newest
+ * change, Backspace does nothing. Stepping the corner back there would leave the run
+ * drawing from a corner whose wall is still standing, so the next click would fork a
+ * segment off a stale anchor instead of continuing the run.
  */
-function useSegmentStepBack({ session, setToolState, run, history }: SegmentStepBackDeps) {
+function useSegmentStepBack(deps: SegmentStepBackDeps) {
+  const { session, setToolState, run, history, addedWallAt } = deps
   return useCallback(() => {
     const state = run.current
-    const hasCommittedSegment = state.phase === 'drawing' && state.vertices.length >= 2
-    if (hasCommittedSegment) {
+    if (state.phase === 'drawing' && addedWallAt.current[state.vertices.length - 1]) {
       if (!history.ownsNewestChange()) {
         return
       }
       session.undo()
-      // The segment this run drew before it, if any, is now the newest change.
+      // Claims whatever change is newest after the undo, without checking this run made it.
       history.markCommitted()
     }
     setToolState((current) => backspaceWallTool(current))
-  }, [session, setToolState, run, history])
+  }, [session, setToolState, run, history, addedWallAt])
 }
 
 interface WallGestureDeps {
@@ -270,14 +276,51 @@ function useWallRunCancel(deps: {
   }, [snapping, setToolState, setPointer, run])
 }
 
+type WallClickDeps = Omit<WallGestureDeps, 'setPointer'> &
+  Pick<SegmentStepBackDeps, 'history' | 'addedWallAt'>
+
+/** A click drops a corner, records what its segment added, and reports the wall note. */
+function useWallClick(deps: WallClickDeps): WallGesture['onPointerDown'] {
+  const { session, tool, snapping, toolState, setToolState, viewport, activeFloorId } = deps
+  const { history, addedWallAt } = deps
+  return useCallback<WallGesture['onPointerDown']>(
+    (event, reportWallDraw) => {
+      const world = snapping.resolve(eventToWorld(event, viewport))
+      const outcome = applyPointer(world, { session, tool, toolState, activeFloorId })
+      if (outcome.addedWall) {
+        history.markCommitted()
+      }
+      if (outcome.placedSegment) {
+        if (outcome.state.phase === 'drawing') {
+          addedWallAt.current[outcome.state.vertices.length - 1] = outcome.addedWall
+        }
+        reportWallDraw?.(outcome.note)
+      }
+      setToolState(outcome.state)
+    },
+    [
+      session,
+      tool,
+      toolState,
+      viewport,
+      snapping,
+      activeFloorId,
+      history,
+      addedWallAt,
+      setToolState,
+    ],
+  )
+}
+
 /**
- * Owns a wall run's whole commit lifecycle: a click drops a corner and commits the
- * segment behind it, Backspace steps that segment back, and Enter or a double-click
- * ends the run and clears the cursor and snap indicator. Keeping the commit and the
- * step-back in one hook is what lets the run know whether it still owns the newest
- * entry in history. The latest tool state is read through a ref that is updated
- * every render, so `finish` reads the current run without listing `toolState` in its
- * deps and without re-subscribing the keyboard effect on every dropped corner.
+ * Owns a wall run's whole commit lifecycle: a click drops a corner and adds the
+ * part of the segment behind it that no wall covers yet, Backspace steps that
+ * segment back, and Enter or a double-click ends the run and clears the cursor and
+ * snap indicator. Keeping the commit and the step-back in one hook is what lets the
+ * run know whether it still owns the newest entry in history. The latest tool state
+ * is read through a ref that is updated every render, so `finish` reads the current
+ * run without listing `toolState` in its deps and without re-subscribing the
+ * keyboard effect on every dropped corner.
  */
 function useWallGesture({
   session,
@@ -292,19 +335,9 @@ function useWallGesture({
   const toolStateRef = useRef(toolState)
   toolStateRef.current = toolState
   const history = useHistoryOwnership(session)
-
-  const onPointerDown = useCallback<WallGesture['onPointerDown']>(
-    (event, reportWallDraw) => {
-      const world = snapping.resolve(eventToWorld(event, viewport))
-      const outcome = applyPointer(world, { session, tool, toolState, activeFloorId })
-      if (outcome.committed) {
-        history.markCommitted()
-        reportWallDraw?.(outcome.note)
-      }
-      setToolState(outcome.state)
-    },
-    [session, tool, toolState, viewport, snapping, activeFloorId, history, setToolState],
-  )
+  const addedWallAt = useRef<boolean[]>([])
+  const click = { session, tool, snapping, toolState, setToolState, viewport, activeFloorId }
+  const onPointerDown = useWallClick({ ...click, history, addedWallAt })
 
   const finish = useCallback(() => {
     setToolState((state) => finishWallTool(state).state)
@@ -312,7 +345,8 @@ function useWallGesture({
     snapping.clear()
   }, [snapping, setToolState, setPointer])
 
-  const backspace = useSegmentStepBack({ session, setToolState, run: toolStateRef, history })
+  const stepBack = { session, setToolState, run: toolStateRef, history, addedWallAt }
+  const backspace = useSegmentStepBack(stepBack)
   const cancel = useWallRunCancel({ snapping, setToolState, setPointer, run: toolStateRef })
 
   useWallKeyboard({ tool, finish, backspace, cancel })
