@@ -50,7 +50,7 @@ export async function readNewestRecoveredCopy(
  * Removes the newest recovered copy, the one the answer was given for. Every earlier copy moves to
  * the backups first, so a fault there rejects and keeps both that copy and the newest one.
  */
-export async function removeRecoveredCopies(
+export async function removeAnsweredRecoveredCopy(
   directory: DirectoryPort,
   autosaveDirectory: string,
 ): Promise<void> {

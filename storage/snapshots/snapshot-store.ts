@@ -5,7 +5,7 @@ import { encodeForWrite, openDecodedDocument } from '../documents/open-decoded'
 import {
   isRecoveredCopyName,
   readNewestRecoveredCopy,
-  removeRecoveredCopies,
+  removeAnsweredRecoveredCopy,
   writeRecoveredCopy,
 } from './recovered-copy'
 import { setAsideRefusedSnapshots } from './set-aside-refused'
@@ -112,7 +112,7 @@ export class SnapshotStore {
 
   /** Removes the newest recovered copy after it moves every earlier one to the backups. */
   async removeRecoveredCopy(): Promise<void> {
-    await removeRecoveredCopies(this.directory, AUTOSAVE_DIRECTORY)
+    await removeAnsweredRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
   }
 
   /** The recovered copy comes before every rolling snapshot, even a newer one. */
