@@ -60,8 +60,9 @@ function movedEnds(before: readonly Wall[], after: readonly Wall[]): EndMove[] {
 /**
  * The opening's center keeps its plan point, projected onto the new wall line. An opening that
  * fit its wall is clamped so that it ends at a wall end it would reach past, or centered when the
- * wall became too short for it; one that already reached past an end keeps its center. A wall set
- * to no length, or a position, width, or wall that is not finite, leaves the opening as it is.
+ * wall became too short for it; one that already reached past an end keeps its center, except
+ * that its position does not go below 0. A wall set to no length, or a position, width, or wall
+ * that is not finite, leaves the opening as it is.
  */
 function carryOpening(
   opening: Opening,
@@ -79,13 +80,20 @@ function carryOpening(
   const halfWidth = opening.width / 2
   const beforeLength = distance(before.start, before.end)
   if (opening.position < halfWidth || opening.position + halfWidth > beforeLength) {
-    return { ...opening, position: carried }
+    return keptPastEnd(opening, carried, tally)
   }
   if (opening.width > length) {
     tally.openingsClamped += 1
     return { ...opening, position: length / 2 }
   }
   const position = Math.min(Math.max(carried, halfWidth), length - halfWidth)
+  if (position !== carried) tally.openingsClamped += 1
+  return { ...opening, position }
+}
+
+/** An opening that already reached past an end keeps its center, floored at position 0. */
+function keptPastEnd(opening: Opening, carried: number, tally: ClampTally): Opening {
+  const position = Math.max(carried, 0)
   if (position !== carried) tally.openingsClamped += 1
   return { ...opening, position }
 }
