@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type ts from 'typescript'
-import { WALL_END_READ_EXCEPTIONS } from './wall-end-read-exceptions'
 import {
   describeWallEndRead,
   findWallEndReads,
@@ -29,28 +28,17 @@ describe('wall ends are read through the wall path', () => {
     expect(wallTypesDeclaredIn(program, repositoryRoot)).toEqual(['Wall'])
   })
 
+  // The rule does not see an object spread, a computed key, a structural type, or a
+  // destructuring assignment, so check those by hand in review.
   it(
     'reads wall ends only in the files of the exception list',
     () => {
       const reads = findWallEndReads(program, repositoryRoot)
-      const files = wallEndReadFiles(reads)
-      const unlisted = reads
-        .filter(({ file }) => !WALL_END_READ_EXCEPTIONS.includes(file))
-        .map(describeWallEndRead)
-      const stale = WALL_END_READ_EXCEPTIONS.filter((file) => !files.includes(file))
-      const message = [
-        `Wall ends read outside the exception list:\n${unlisted.join('\n')}`,
-        `Listed files with no wall end read:\n${stale.join('\n')}`,
-      ].join('\n')
-      expect(files, message).toEqual([...WALL_END_READ_EXCEPTIONS])
+      const message = `Wall ends read outside the wall path:\n${reads.map(describeWallEndRead).join('\n')}`
+      expect(wallEndReadFiles(reads), message).toEqual([])
     },
     PROGRAM_TIMEOUT_MS,
   )
-
-  it('keeps the exception list sorted and free of repeats', () => {
-    const sortedUnique = [...new Set(WALL_END_READ_EXCEPTIONS)].sort()
-    expect([...WALL_END_READ_EXCEPTIONS]).toEqual(sortedUnique)
-  })
 })
 
 describe('programOfConfig', () => {
