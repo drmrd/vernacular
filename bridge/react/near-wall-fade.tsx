@@ -1,13 +1,25 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 
-import { cameraOutsideBuilding, type Point, type Vector3 } from '../../core'
+import {
+  boundsRadius,
+  cameraOutsideBuilding,
+  type Bounds3,
+  type Point,
+  type Vector3,
+} from '../../core'
 import {
   restoreNearWallTransparency,
   restoreUnenrolledNearWallTargets,
   updateNearWallTransparency,
   type NearWallTarget,
 } from '../../engine'
+import type { SceneSessionState } from '../scene-session/scene-session-store'
+
+/** When the near walls fade: never, by the camera's distance, or at any distance (ADR-0220). */
+export type RevealInteriorMode = 'off' | 'when-close' | 'always'
+
+const DIAGONALS_PER_RADIUS = 2
 
 /**
  * The slice of the framed scene the fade decision reads: the room outlines and the
@@ -30,6 +42,15 @@ export function fadeCameraOutside(cameraWorld: Vector3, framed: FadeGeometry): b
   return cameraOutsideBuilding(cameraWorld, framed.roomPolygons, framed.buildingTopWorld)
 }
 
+/** The fade mode a frame runs in: walking never fades, whatever the reveal-interior state. */
+// eslint-disable-next-line react-refresh/only-export-components -- the pure mode rule ships beside the component whose mode prop it decides.
+export function nearWallFadeMode(
+  navMode: SceneSessionState['cameraMode'],
+  state: RevealInteriorMode,
+): RevealInteriorMode {
+  return navMode === 'orbit' ? state : 'off'
+}
+
 // Fades the prepared exterior walls each frame from the live camera, so a wall the
 // camera is outside of turns transparent and the interior shows through it (issue #122).
 // It reads the live camera through useFrame rather than reframing, so it never moves the
@@ -40,22 +61,28 @@ export function fadeCameraOutside(cameraWorld: Vector3, framed: FadeGeometry): b
 // also stands down whenever the live camera sits inside a room outline (issue #256).
 export function NearWallFade({
   targets,
-  enabled,
+  mode,
+  framingBounds,
   roomPolygons,
   buildingTopWorld,
 }: FadeGeometry & {
   targets: NearWallTarget[]
-  enabled: boolean
+  mode: RevealInteriorMode
+  framingBounds: Bounds3 | null
 }) {
   // The set this component last drove, so a rebuild that drops a wall can be seen here.
   const previousTargets = useRef(targets)
   useFrame(({ camera }) => {
     restoreUnenrolledNearWallTargets(previousTargets.current, targets)
     previousTargets.current = targets
-    if (enabled && fadeCameraOutside(camera.position, { roomPolygons, buildingTopWorld })) {
+    if (mode === 'off' || !fadeCameraOutside(camera.position, { roomPolygons, buildingTopWorld })) {
+      restoreNearWallTransparency(targets)
+    } else if (mode === 'always') {
       updateNearWallTransparency(targets, camera.position)
     } else {
-      restoreNearWallTransparency(targets)
+      const diagonal =
+        framingBounds === null ? 0 : boundsRadius(framingBounds) * DIAGONALS_PER_RADIUS
+      updateNearWallTransparency(targets, camera.position, { diagonal })
     }
   })
   return null
