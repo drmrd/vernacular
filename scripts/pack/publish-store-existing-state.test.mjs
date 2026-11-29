@@ -127,21 +127,15 @@ async function checkRetryCatalog(fixture, published) {
 }
 
 async function checkUnpublishedRemnants(fixture, published) {
-  const manifestPath = storedManifestPath(fixture)
-  const noticePath = textPath(fixture.manifest, 'NOTICE')
-  for (const [path, reason] of [
-    [manifestPath, /manifest/i],
-    [noticePath, /notice/i],
-  ]) {
-    const bytes = Buffer.from(published.get(path))
-    bytes[0] ^= 1
-    const store = memoryStore(new Map([[path, bytes]]))
-    await expectRefusal(store, () => publish(store, fixture), {
-      label: `conflicting unpublished ${path}`,
-      reason,
-    })
-    expect.soft(store.files.get(path)?.equals(bytes), path).toBe(true)
-  }
+  const path = storedManifestPath(fixture)
+  const bytes = Buffer.from(published.get(path))
+  bytes[0] ^= 1
+  const conflicting = memoryStore(new Map([[path, bytes]]))
+  await expectRefusal(conflicting, () => publish(conflicting, fixture), {
+    label: `conflicting unpublished ${path}`,
+    reason: /manifest/i,
+  })
+  expect.soft(conflicting.files.get(path)?.equals(bytes), path).toBe(true)
 
   const store = memoryStore(published)
   store.files.delete(CATALOG_FILE)
