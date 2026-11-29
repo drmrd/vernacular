@@ -64,17 +64,40 @@ async function expectNoScroll(box: Locator): Promise<void> {
   expect(scroll.top).toBe(0)
 }
 
-// The canvas has no CSS size of its own, so a stylesheet rule that stretched it would break
-// one backing pixel per rendered pixel. This guards that; the other tests prove the canvas
-// follows its pane.
-async function expectCanvasNotStretched(page: Page): Promise<void> {
-  const box = await canvasBox(page)
-  const backing = await selectors.planCanvas(page).evaluate((el) => {
+// How long the canvas may take to settle on its stage after a layout change.
+const SETTLE_TIMEOUT_MS = 5_000
+
+// The backing, rendered, and stage sizes in whole pixels, all read in one pass so that the
+// app cannot change the layout between two of them.
+async function canvasSizes(page: Page) {
+  return selectors.planCanvas(page).evaluate((el) => {
     const canvas = el as HTMLCanvasElement
-    return { width: canvas.width, height: canvas.height }
+    const stage = canvas.closest('.plan-stage')
+    if (stage === null) {
+      throw new Error('the plan canvas has no stage')
+    }
+    const whole = ({ width, height }: { width: number; height: number }) => ({
+      width: Math.floor(width),
+      height: Math.floor(height),
+    })
+    return {
+      backing: { width: canvas.width, height: canvas.height },
+      rendered: whole(canvas.getBoundingClientRect()),
+      stage: whole(stage.getBoundingClientRect()),
+    }
   })
-  expect(backing.width).toBe(Math.floor(box.width))
-  expect(backing.height).toBe(Math.floor(box.height))
+}
+
+// Waits for the canvas to fill its stage with one backing pixel per rendered pixel. A resize
+// across a layout breakpoint sizes the stage twice, so the first new canvas size may not last.
+// The canvas has no CSS size of its own, so a stylesheet rule that stretched it would break
+// the pixel match.
+async function expectCanvasSettled(page: Page): Promise<void> {
+  await expect(async () => {
+    const { backing, rendered, stage } = await canvasSizes(page)
+    expect(backing).toEqual(rendered)
+    expect(backing).toEqual(stage)
+  }).toPass({ timeout: SETTLE_TIMEOUT_MS })
 }
 
 // Draws the shared wall, switches to Select, and leaves nothing selected.
@@ -101,7 +124,7 @@ async function resizeTo(page: Page, size: { width: number; height: number }): Pr
   const before = await canvasBox(page)
   await page.setViewportSize(size)
   await expect.poll(async () => (await canvasBox(page)).width).not.toBe(before.width)
-  await expectCanvasNotStretched(page)
+  await expectCanvasSettled(page)
 }
 
 test.describe('the canvas fits the viewport region', () => {
@@ -111,8 +134,8 @@ test.describe('the canvas fits the viewport region', () => {
     }) => {
       await page.setViewportSize(size)
       await gotoEditor(page)
+      await expectCanvasSettled(page)
       expectBoxInside(await canvasBox(page), await boxOf(viewportRegion(page)), 1)
-      await expectCanvasNotStretched(page)
     })
   }
 })
@@ -158,7 +181,7 @@ test('fits the plan pane in split view and keeps the wall at the same canvas poi
 
   await selectors.viewModeButton(page, 'Split view').click()
   await expect(selectors.threeDRegion(page)).toBeVisible()
-  await expectCanvasNotStretched(page)
+  await expectCanvasSettled(page)
 
   const pane = selectors
     .planCanvas(page)
@@ -176,13 +199,14 @@ test('narrows the canvas with an ArrowLeft on the splitter and keeps the wall at
   await drawTheWall(page)
   await selectors.viewModeButton(page, 'Split view').click()
   await expect(selectors.threeDRegion(page)).toBeVisible()
+  await expectCanvasSettled(page)
   const before = await canvasBox(page)
 
   await page.getByRole('separator', { name: 'Resize panes' }).focus()
   await page.keyboard.press('ArrowLeft')
 
   await expect.poll(async () => (await canvasBox(page)).width).toBeLessThan(before.width)
-  await expectCanvasNotStretched(page)
+  await expectCanvasSettled(page)
   await expectWallAtSamePoint(page)
 })
 
@@ -197,7 +221,7 @@ test('keeps the wall at the same canvas point through Plan, 3D, Plan', async ({ 
   await expect(selectors.planCanvas(page)).toHaveCount(0)
   await selectors.viewModeButton(page, 'Plan view').click()
   await expect(selectors.planCanvas(page)).toBeVisible()
-  await expectCanvasNotStretched(page)
+  await expectCanvasSettled(page)
   await expectWallAtSamePoint(page)
 
   // The header zoom still answers while the plan stage is unmounted.
@@ -223,6 +247,7 @@ test('keeps every wall inside the canvas after a reload of a saved plan at 1280x
   await page.reload()
   await expect(selectors.planCanvas(page)).toBeVisible()
   await expectWallCount(page, 2)
+  await expectCanvasSettled(page)
 
   const canvas = await canvasBox(page)
   for (const proxy of await selectors.wallProxies(page).all()) {
@@ -236,6 +261,7 @@ test('holds the canvas at the minimum size and keeps the floors navigation in vi
   await page.setViewportSize(WINDOW_TINY)
   await gotoEditor(page)
   await expect(selectors.planCanvas(page)).toBeVisible()
+  await expectCanvasSettled(page)
   const box = await canvasBox(page)
   expect(box.width).toBeGreaterThanOrEqual(MIN_STAGE.width)
   expect(box.height).toBe(MIN_STAGE.height)
@@ -250,9 +276,11 @@ test('gives the plan pane a narrower canvas in split view than in plan view at 1
 }) => {
   await page.setViewportSize(WINDOW_NOMINAL)
   await gotoEditor(page)
+  await expectCanvasSettled(page)
   const plan = await canvasBox(page)
   await selectors.viewModeButton(page, 'Split view').click()
   await expect(selectors.threeDRegion(page)).toBeVisible()
+  await expectCanvasSettled(page)
   const split = await canvasBox(page)
   const measured = `plan ${plan.width}x${plan.height}, split ${split.width}x${split.height}`
   test.info().annotations.push({ type: 'measured stage size', description: measured })
