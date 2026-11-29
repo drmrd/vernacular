@@ -30,10 +30,11 @@ const themedShell = (page: Page) => page.locator('.design-system-theme')
 const storedText = (page: Page, key: string) =>
   page.evaluate((storageKey) => window.localStorage.getItem(storageKey), key)
 
-// The colors that show at the middle of the page and on the text of `text`, beside the
-// colors that the theme around that text names for a surface and for its text.
-const colorsAround = (text: Locator) =>
-  text.evaluate((element) => {
+// The colors that show at the height `y` across the middle of the page (the middle of the
+// page by default) and on the text of `text`, beside the colors that the theme around that
+// text names for a surface and for its text.
+const colorsAround = (text: Locator, y?: number) =>
+  text.evaluate((element, height) => {
     const swatch = document.createElement('span')
     swatch.style.backgroundColor = 'var(--color-surface)'
     swatch.style.color = 'var(--color-text)'
@@ -43,13 +44,27 @@ const colorsAround = (text: Locator) =>
     swatch.remove()
 
     const clear = 'rgba(0, 0, 0, 0)'
-    let painted = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
+    let painted = document.elementFromPoint(window.innerWidth / 2, height ?? window.innerHeight / 2)
     while (painted && getComputedStyle(painted).backgroundColor === clear) {
       painted = painted.parentElement
     }
     const background = painted ? getComputedStyle(painted).backgroundColor : clear
     return { shown: { background, text: getComputedStyle(element).color }, themed }
-  })
+  }, y)
+
+// Opens the application with the Dark theme stored and holds it on its loading screen.
+async function gotoDarkLoadingScreen(page: Page): Promise<Locator> {
+  await page.addInitScript((key) => {
+    window.localStorage.setItem(key, '"dark"')
+    // Storage that never answers holds the application on its loading screen.
+    StorageManager.prototype.getDirectory = () => new Promise<never>(() => undefined)
+    IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest
+  }, THEME_KEY)
+  await page.goto('/')
+  const loading = page.getByText('Loading project...')
+  await expect(loading).toBeVisible()
+  return loading
+}
 
 // Reload the page and wait until the editor is ready again.
 async function reloadEditor(page: Page): Promise<void> {
@@ -75,18 +90,26 @@ test('keeps the chosen theme after a reload', async ({ page }) => {
 })
 
 test('paints the loading screen in the stored theme', async ({ page }) => {
-  await page.addInitScript((key) => {
-    window.localStorage.setItem(key, '"dark"')
-    // Storage that never answers holds the application on its loading screen.
-    StorageManager.prototype.getDirectory = () => new Promise<never>(() => undefined)
-    IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest
-  }, THEME_KEY)
-  await page.goto('/')
-  const loading = page.getByText('Loading project...')
-  await expect(loading).toBeVisible()
+  const loading = await gotoDarkLoadingScreen(page)
 
   const { shown, themed } = await colorsAround(loading)
   expect(shown).toEqual(themed)
+})
+
+test('paints the loading screen up to the body margin at the top', async ({ page }) => {
+  const loading = await gotoDarkLoadingScreen(page)
+  const bodyMargin = await page.evaluate(() => {
+    const { marginTop, marginBottom } = getComputedStyle(document.body)
+    return { top: parseFloat(marginTop), bottom: parseFloat(marginBottom) }
+  })
+
+  const { shown, themed } = await colorsAround(loading, bodyMargin.top + 1)
+  expect.soft(shown).toEqual(themed)
+
+  const extraScroll = await page.evaluate(
+    () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  )
+  expect(extraScroll).toBeLessThanOrEqual(bodyMargin.top + bodyMargin.bottom)
 })
 
 test('keeps the snap preferences that an older build stored', async ({ page }) => {
