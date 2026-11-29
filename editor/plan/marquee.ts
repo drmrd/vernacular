@@ -1,5 +1,8 @@
 import {
+  pathEnd,
+  pathStart,
   pointInPolygon,
+  wallPath,
   type DimensionSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -86,7 +89,13 @@ function selectEntities(scene: SceneGraph, hits: EntityHits): string[] {
 }
 
 function wallContained(wall: WallSceneNode, rect: Bounds): boolean {
-  return pointInRect(wall.start, rect) && pointInRect(wall.end, rect)
+  const path = wallPath(wall)
+  return pointInRect(pathStart(path), rect) && pointInRect(pathEnd(path), rect)
+}
+
+function wallCrosses(wall: WallSceneNode, rect: Bounds): boolean {
+  const path = wallPath(wall)
+  return segmentCrossesRect(pathStart(path), pathEnd(path), rect)
 }
 
 function roomContained(room: RoomSceneNode, rect: Bounds): boolean {
@@ -136,7 +145,7 @@ export function entitiesCrossingRect(
 ): string[] {
   const dimensionsVisible = options?.dimensionsVisible ?? true
   return selectEntities(scene, {
-    wall: (wall) => segmentCrossesRect(wall.start, wall.end, rect),
+    wall: (wall) => wallCrosses(wall, rect),
     room: (room) => polygonCrossesRect(room.polygon, rect),
     opening: (opening) => polygonCrossesRect(openingCorners(opening), rect),
     dimension: (dimension) =>
