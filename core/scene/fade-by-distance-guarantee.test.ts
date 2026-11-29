@@ -22,6 +22,8 @@ const ENTRY_TURNS_DEGREES = [-30, 30]
 const ENTRY_PITCH_DEGREES = 20
 const DEGREES_PER_HALF_TURN = 180
 const LEAST_CLEARANCE_DIAGONALS = 0.4
+/** 5 house shapes, each in 5 pane shapes, each from 14 poses: 5 presets, the corner, 8 entries. */
+const FIT_VIEW_COUNT = 350
 
 interface HouseShape {
   readonly name: string
@@ -194,7 +196,8 @@ function distanceToBox(point: Vector3, { min, max }: Bounds3): number {
 
 describe('the distance fade seen from the fit distance', () => {
   it('fades no exterior run at the fit distance for any preset, pane shape, or house shape', () => {
-    const faded = fitViews().flatMap(({ label, house, position }) =>
+    const views = fitViews()
+    const faded = views.flatMap(({ label, house, position }) =>
       house.runs
         .filter((run) => {
           const distance = distanceToRunRectangle(position, runRectangle(run, house.walls))
@@ -203,17 +206,20 @@ describe('the distance fade seen from the fit distance', () => {
         .map((run) => `${label}: ${run.wallId}`),
     )
 
+    expect(views).toHaveLength(FIT_VIEW_COUNT)
     expect(faded).toEqual([])
   })
 
   it('keeps at least 0.40 diagonals between the fit camera and every point of the framed box', () => {
-    const tooClose = fitViews()
+    const views = fitViews()
+    const tooClose = views
       .filter(({ house, position }) => {
         const clearance = distanceToBox(position, house.framedBox)
         return clearance < LEAST_CLEARANCE_DIAGONALS * diagonalOf(house.framedBox)
       })
       .map(({ label }) => label)
 
+    expect(views).toHaveLength(FIT_VIEW_COUNT)
     expect(tooClose).toEqual([])
   })
 })
