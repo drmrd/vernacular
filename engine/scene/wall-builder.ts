@@ -8,10 +8,13 @@ import {
   effectiveWallThickness,
   junctionFills,
   openingVoidContour,
+  pathEnd,
+  pathStart,
   planToWorld,
   subtract,
   wallFootprints,
   wallHeight,
+  wallPath,
   type Contour,
   type GraphEdge,
   type JunctionFill,
@@ -77,7 +80,8 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
       openings.length === 0
         ? buildWallPrism(node, footprint, input.materials)
         : buildOpeningWallMesh({ edge, wall: node, openings, footprint }, input)
-    markWallSpan(mesh, host.start, node)
+    const span = wallPath(node)
+    markWallSpan(mesh, pathStart(wallPath(host)), { start: pathStart(span), end: pathEnd(span) })
     group.add(mesh)
   })
   for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
