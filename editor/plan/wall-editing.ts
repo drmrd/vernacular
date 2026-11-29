@@ -2,7 +2,6 @@ import {
   distance,
   pathEnd,
   pathStart,
-  wallPath,
   type Point,
   type WallEnd,
   type WallSceneNode,
@@ -14,7 +13,7 @@ export function pickWallEndpoint(
   point: Point,
   toleranceMm: number,
 ): WallEnd | null {
-  const path = wallPath(wall)
+  const path = wall.path
   const distanceToStart = distance(point, pathStart(path))
   const distanceToEnd = distance(point, pathEnd(path))
   if (distanceToStart > toleranceMm && distanceToEnd > toleranceMm) {

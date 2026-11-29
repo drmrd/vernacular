@@ -1,5 +1,6 @@
 import {
   furnitureFootprintCorners,
+  linePath,
   type FurnitureSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -25,8 +26,7 @@ function shellWall(id: string, start: Point, end: Point) {
     id,
     kind: 'wall' as const,
     floorId: 'demo',
-    start,
-    end,
+    path: linePath(start, end),
     thickness: SHELL_THICKNESS,
     height: SHELL_HEIGHT,
   }

@@ -123,7 +123,7 @@ function bandStretches(
   wall: SurfacePaintWall,
   openings: readonly OpeningSceneNode[],
 ): WallFaceStretch[] {
-  const path = wallPath(wall)
+  const path = wall.path
   const halfThickness = effectiveWallThickness(wall) * HALF
   const left = offsetBand(path, halfThickness)
   const right = offsetBand(path, -halfThickness)
@@ -183,7 +183,7 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
     if (rawWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
     painter.ctx.lineWidth = ACTIVE_HIGHLIGHT_WIDTH
-    const path = wallPath(wall)
+    const path = wall.path
     strokeSegment(painter, pathStart(path), pathEnd(path))
   }
 }

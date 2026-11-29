@@ -1,4 +1,4 @@
-import { pathEnd, pathStart, wallPath, type Point, type Wall } from '../../core'
+import { pathEnd, pathStart, wallPath, type Point, type Wall, type WallSceneNode } from '../../core'
 
 import { clampScale, MAX_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
 
@@ -36,7 +36,7 @@ export function computeFitViewport(
 }
 
 /** What a wall contributes to the framed content: the ends of its path. */
-export type FramedWall = Pick<Wall, 'start' | 'end'>
+export type FramedWall = Pick<Wall, 'start' | 'end'> | Pick<WallSceneNode, 'path'>
 
 /** Every point that bounds a floor's drawn content: the wall endpoints and the room polygons. */
 export function planContentPoints(
@@ -44,7 +44,7 @@ export function planContentPoints(
   rooms: readonly { polygon: readonly Point[] }[],
 ): Point[] {
   const wallEnds = walls.flatMap((wall) => {
-    const path = wallPath(wall)
+    const path = 'path' in wall ? wall.path : wallPath(wall)
     return [pathStart(path), pathEnd(path)]
   })
   return [...wallEnds, ...rooms.flatMap((room) => room.polygon)]

@@ -4,7 +4,6 @@ import {
   pathEnd,
   pathStart,
   WALL_NODE_PREFIX,
-  wallPath,
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
@@ -38,7 +37,7 @@ export function transformableEntityIds(selectedIds: Iterable<string>): string[] 
 }
 
 function wallSegment(wall: WallSceneNode): PreviewSegment {
-  const path = wallPath(wall)
+  const path = wall.path
   return { start: pathStart(path), end: pathEnd(path) }
 }
 

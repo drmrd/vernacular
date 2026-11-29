@@ -3,7 +3,6 @@ import {
   pathEnd,
   pathStart,
   rawWallId,
-  wallPath,
   type Point,
   type WallSceneNode,
 } from '../../core'
@@ -34,7 +33,7 @@ interface FaceProjection {
  * wall has no direction, so it reports a fraction outside [0, 1] to skip it.
  */
 function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
-  const path = wallPath(wall)
+  const path = wall.path
   const start = pathStart(path)
   const end = pathEnd(path)
   const dx = end.x - start.x

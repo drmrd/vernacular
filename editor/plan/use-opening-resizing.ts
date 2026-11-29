@@ -15,7 +15,6 @@ import {
   pathStart,
   WALL_NODE_PREFIX,
   resizeOpeningEdge,
-  wallPath,
   type Opening,
   type OpeningSceneNode,
   type Point,
@@ -116,7 +115,7 @@ function resolveResizeModel(
 // jamb fixed. The opening's current center projects to its along-wall position.
 function resolveResize(drag: DragState, world: Point, viewport: Viewport): OpeningResize {
   const { opening, hostWall, edge, model, siblings } = drag
-  const path = wallPath(hostWall)
+  const path = hostWall.path
   const start = pathStart(path)
   const end = pathEnd(path)
   const wallLength = distance(start, end)

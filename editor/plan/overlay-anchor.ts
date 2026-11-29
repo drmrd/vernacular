@@ -1,4 +1,4 @@
-import { dimensionGeometry, pathEnd, pathStart, polygonCentroid, wallPath } from '../../core'
+import { dimensionGeometry, pathEnd, pathStart, polygonCentroid } from '../../core'
 import type {
   DimensionSceneNode,
   OpeningSceneNode,
@@ -18,7 +18,7 @@ export type SelectableSceneNode =
 export function entityAnchor(node: SelectableSceneNode): Point {
   switch (node.kind) {
     case 'wall': {
-      const path = wallPath(node)
+      const path = node.path
       return midpoint(pathStart(path), pathEnd(path))
     }
     case 'opening':

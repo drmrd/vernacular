@@ -10,7 +10,6 @@ import {
   pathStart,
   pointAlong,
   tangentAlong,
-  wallPath,
 } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import type { RoomSceneNode, WallSceneNode } from './scene-graph'
@@ -144,13 +143,13 @@ function sidesAmong(place: WallPlace, rings: readonly PreparedRing[]): WallRoomS
  * wall must have a length.
  */
 export function distanceAlongWall(wall: WallSceneNode, point: Point): number {
-  const path = wallPath(wall)
+  const path = wall.path
   return dot(subtract(point, pathStart(path)), tangentAlong(path, 0))
 }
 
 /** The distances along the wall at which a room ring corner lies on the wall's centerline. */
 function cornerCutsMm(wall: WallSceneNode, rings: readonly PreparedRing[]): number[] {
-  const path = wallPath(wall)
+  const path = wall.path
   const start = pathStart(path)
   const end = pathEnd(path)
   return rings
@@ -186,7 +185,7 @@ function boundariesMm(cuts: readonly number[], lengthMm: number): number[] {
  * boundary's end.
  */
 export function wallStretches(wall: WallSceneNode, rooms: readonly RoomSceneNode[]): WallStretch[] {
-  const path = wallPath(wall)
+  const path = wall.path
   const lengthMm = pathLength(path)
   if (lengthMm <= ROOM_RING_TOLERANCE_MM) return []
   const normal = normalAlong(path, 0)

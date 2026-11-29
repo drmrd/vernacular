@@ -10,7 +10,6 @@ import {
   shift,
   signedArea,
   wallHeight,
-  wallPath,
   type Point,
   type SurfaceRef,
   type WallFootprint,
@@ -62,7 +61,7 @@ export function buildWallPrism(
 /** The square footprint of a free-standing wall: its centerline offset half the
  *  thickness to each side, both ends squared. */
 function squareFootprint(node: WallSceneNode): WallFootprint {
-  const path = wallPath(node)
+  const path = node.path
   const start = pathStart(path)
   const end = pathEnd(path)
   const normal = leftNormal(start, end)
