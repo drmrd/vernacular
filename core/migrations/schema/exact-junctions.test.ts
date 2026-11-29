@@ -54,3 +54,49 @@ describe('walls too short for the old graph to join', () => {
     expect(report.wallsSetToNoLength).toBe(2)
   })
 })
+
+describe('a document the migration has nothing to change in', () => {
+  it('leaves a wall that already has no length as it is and does not count it', () => {
+    const point = createWall({ x: 500, y: 500 }, { x: 500, y: 500 }, { id: 'point' })
+
+    const result = exactJunctions(projectWithWalls([point]) as unknown as ProjectShape)
+
+    expect((result.project as unknown as Project).floors[0]?.walls[0]).toBe(point)
+    expect(result.report.wallsSetToNoLength).toBe(0)
+  })
+
+  it('reports nothing on a second run over its own result', () => {
+    const short = createWall({ x: 0, y: 0 }, { x: 0.5, y: 0 }, { id: 'short' })
+    const first = migrated(projectWithWalls([short]))
+
+    const second = migrated(first.project)
+
+    expect(second.report.wallsSetToNoLength).toBe(0)
+    expect(second.project).toStrictEqual(first.project)
+  })
+
+  it.each([
+    ['floors is missing', {}],
+    ['floors is not an array', { floors: 'nope' }],
+    ['a floor has no walls', { floors: [{ id: 'ground' }] }],
+    ['the walls of a floor are not an array', { floors: [{ id: 'ground', walls: 'nope' }] }],
+  ])('passes an unvalidated document through when %s', (_gap, document: ProjectShape) => {
+    const result = exactJunctions(structuredClone(document))
+
+    expect(result.project).toStrictEqual(document)
+    expect(result.report.wallsSetToNoLength).toBe(0)
+  })
+})
+
+describe('the document handed to the migration', () => {
+  it('is not mutated when a wall is set to no length', () => {
+    const short = createWall({ x: 0, y: 0 }, { x: 0.5, y: 0 }, { id: 'short' })
+    const input = projectWithWalls([short])
+    const copy = structuredClone(input)
+
+    const result = exactJunctions(input as unknown as ProjectShape)
+
+    expect(result.report.wallsSetToNoLength).toBe(1)
+    expect(input).toStrictEqual(copy)
+  })
+})
