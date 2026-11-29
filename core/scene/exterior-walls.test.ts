@@ -3,6 +3,7 @@ import type { Point } from '../model/types'
 import { exteriorWalls, type ExteriorWall } from './exterior-walls'
 import type { OpeningSceneNode, RoomSceneNode, WallSceneNode } from './scene-graph'
 import { linePath, pathEnd, pathStart } from '../geometry/wall-path'
+import { centeredEllFloor, nodesOf } from './wall-runs-test-fixtures'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 200
@@ -117,5 +118,18 @@ describe('exteriorWalls', () => {
     const right = result.find((exterior) => exterior.wallId === 'wall:right')
     expect(bottom?.openingIds).toEqual(['opening:door'])
     expect(right?.openingIds).toEqual([])
+  })
+
+  it('gives each exterior run its plan line from the wall path', () => {
+    const { walls, rooms } = nodesOf(centeredEllFloor())
+
+    const longWall = exteriorWalls(walls, rooms).filter(
+      (exterior) => exterior.wallId === 'wall:long-south',
+    )
+
+    expect(longWall.map((exterior) => exterior.line)).toEqual([
+      { from: point(0, 0), to: point(3000, 0) },
+      { from: point(7000, 0), to: point(10000, 0) },
+    ])
   })
 })

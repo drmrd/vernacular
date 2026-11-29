@@ -58,9 +58,17 @@ function slopedScene(longWall: readonly [Point, Point] = [LONG_START, LONG_END])
   return { walls, rooms, openings, long, nil }
 }
 
-function run(wallId: string, [fromMm, toMm]: [number, number], outward: Point): ExteriorWall {
-  return { wallId: `wall:${wallId}`, fromMm, toMm, outwardNormal: outward, openingIds: [] }
+function run(
+  wallId: string,
+  [fromMm, toMm]: readonly [number, number],
+  faces: Pick<ExteriorWall, 'line' | 'outwardNormal'>,
+): ExteriorWall {
+  return { wallId: `wall:${wallId}`, fromMm, toMm, ...faces, openingIds: [] }
 }
+
+const between = (from: Point, to: Point): ExteriorWall['line'] => ({ from, to })
+/** Where the room's side wall meets the long wall, 5000 along it from either end. */
+const BRANCH = point(4000, 6000)
 
 describe('wall nodes and room sides on a sloped plan', () => {
   it('copies both ends of a sloped wall and of a wall of no length onto their scene nodes', () => {
@@ -98,10 +106,25 @@ describe('exterior runs and junction fade on a sloped plan', () => {
     const { walls, rooms, openings } = slopedScene()
 
     expect(exteriorWalls(walls, rooms, openings)).toStrictEqual([
-      { ...run('long', [0, 5000], point(0.8, -0.6)), openingIds: ['opening:door'] },
-      run('side', [0, 2500], point(0.6, 0.8)),
-      run('back', [0, 5000], point(-0.8, 0.6)),
-      run('left', [0, 2500], point(-0.6, -0.8)),
+      {
+        ...run('long', [0, 5000], {
+          line: between(LONG_START, BRANCH),
+          outwardNormal: point(0.8, -0.6),
+        }),
+        openingIds: ['opening:door'],
+      },
+      run('side', [0, 2500], {
+        line: between(BRANCH, point(2000, 7500)),
+        outwardNormal: point(0.6, 0.8),
+      }),
+      run('back', [0, 5000], {
+        line: between(point(2000, 7500), point(-1000, 3500)),
+        outwardNormal: point(-0.8, 0.6),
+      }),
+      run('left', [0, 2500], {
+        line: between(point(-1000, 3500), LONG_START),
+        outwardNormal: point(-0.6, -0.8),
+      }),
     ])
   })
 
@@ -109,7 +132,10 @@ describe('exterior runs and junction fade on a sloped plan', () => {
     const { walls, rooms, openings } = slopedScene([LONG_END, LONG_START])
     // The openings keep their positions from the start, so they swap ends with the wall.
     expect(exteriorWalls(walls, rooms, openings)[0]).toStrictEqual({
-      ...run('long', [5000, 10000], point(0.8, -0.6)),
+      ...run('long', [5000, 10000], {
+        line: between(BRANCH, LONG_START),
+        outwardNormal: point(0.8, -0.6),
+      }),
       openingIds: ['opening:window'],
     })
   })
@@ -198,19 +224,21 @@ describe('furniture attached to runs of a sloped wall', () => {
     {
       name: 'first',
       span: [0, 5000],
+      line: between(LONG_START, BRANCH),
       places: [1000, 5300, 5450],
       attached: ['furniture:1000', 'furniture:5300'],
     },
     {
       name: 'second',
       span: [5000, 10000],
+      line: between(BRANCH, LONG_END),
       places: [4550, 4700, 8000],
       attached: ['furniture:4700', 'furniture:8000'],
     },
-  ] as const)('bounds the $name run at its own ends', ({ span: [from, to], places, attached }) => {
+  ] as const)('bounds the $name run at its own ends', ({ span, line, places, attached }) => {
     const { walls } = slopedScene()
     const pieces = places.map((alongMm) => pieceBeside(String(alongMm), alongMm, 150))
-    const runs = [run('long', [from, to], point(0.8, -0.6))]
+    const runs = [run('long', span, { line, outwardNormal: point(0.8, -0.6) })]
 
     expect(withAttachedFurniture(runs, walls, pieces)[0]?.furnitureIds).toStrictEqual(attached)
   })
