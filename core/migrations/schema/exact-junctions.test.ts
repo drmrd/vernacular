@@ -145,6 +145,71 @@ describe('wall ends the old graph joined into one junction', () => {
   })
 })
 
+// The pass limit stops when a pass moves no vertex by more than the rounding grid.
+const SETTLED_MM = 1e-6
+
+function distanceToLine(point: Wall['start'], wall: Wall): number {
+  const dx = wall.end.x - wall.start.x
+  const dy = wall.end.y - wall.start.y
+  return (
+    Math.abs(dx * (point.y - wall.start.y) - dy * (point.x - wall.start.x)) / Math.hypot(dx, dy)
+  )
+}
+
+// B starts 0.8 mm off A, and C ends 0.5 mm off the middle of B, so moving B turns the line C meets.
+function chainOfTwoTees(): Wall[] {
+  return [
+    createWall({ x: 0, y: 0 }, { x: 10000, y: 0 }, { id: 'a' }),
+    createWall({ x: 5000, y: 0.8 }, { x: 8000, y: 4000.8 }, { id: 'b' }),
+    createWall({ x: 4100, y: 3800.8 }, { x: 6499.6, y: 2001.1 }, { id: 'c' }),
+  ]
+}
+
+describe('tees the old graph split a wall at', () => {
+  it('settles a chain of two tees onto the lines of the walls they meet and moves no end more than 3 mm', () => {
+    const before = chainOfTwoTees()
+
+    const after = migrated(projectWithWalls(before)).project.floors[0]!.walls
+    const [a, b, c] = after as [Wall, Wall, Wall]
+
+    expect(distanceToLine(b.start, a)).toBeLessThanOrEqual(SETTLED_MM)
+    expect(distanceToLine(c.end, b)).toBeLessThanOrEqual(SETTLED_MM)
+    after.forEach((wall, index) => {
+      expect(distance(wall.start, before[index]!.start)).toBeLessThanOrEqual(3)
+      expect(distance(wall.end, before[index]!.end)).toBeLessThanOrEqual(3)
+    })
+  })
+
+  it('sends a vertex within 1 mm of two crossing walls to their crossing', () => {
+    // C ends 0.7 mm off both A and B and 1.57 mm from their crossing at (2000, 0).
+    const a = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'a' })
+    const b = createWall({ x: 500, y: -2000 }, { x: 3500, y: 2000 }, { id: 'b' })
+    const c = createWall({ x: 4000, y: 1300 }, { x: 2001.4, y: 0.7 }, { id: 'c' })
+
+    const { project, report } = migrated(projectWithWalls([a, b, c]))
+    const walls = project.floors[0]!.walls
+
+    expect(walls.slice(0, 2)).toEqual([a, b])
+    expect(distance(walls[2]!.end, { x: 2000, y: 0 })).toBeLessThanOrEqual(SETTLED_MM)
+    expect(report.teesOnSecondRule).toBe(0)
+  })
+
+  it('stops a cycle of tees that does not settle after 8 passes and names its floor', () => {
+    // Each wall ends 0.5 mm off the other, 10 mm from the other's moving end, so each move
+    // turns the other line almost as far and the pair settles by about 2 percent a pass.
+    const cycle = [
+      createWall({ x: 0, y: 0 }, { x: 1000, y: 0 }, { id: 'a' }),
+      createWall({ x: 990, y: 0.5 }, { x: 1990, y: 0.5 }, { id: 'b' }),
+    ]
+    const original = projectWithWalls(cycle)
+    original.floors.push(createFloor('Upper', { id: 'upper', walls: chainOfTwoTees() }))
+
+    const { report } = migrated(original)
+
+    expect(report.floorsAtPassLimit).toEqual(['ground'])
+  })
+})
+
 describe('a document the migration has nothing to change in', () => {
   it('leaves a wall that already has no length as it is and does not count it', () => {
     const point = createWall({ x: 500, y: 500 }, { x: 500, y: 500 }, { id: 'point' })
