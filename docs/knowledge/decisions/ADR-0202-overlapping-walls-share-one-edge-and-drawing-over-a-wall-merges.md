@@ -86,7 +86,7 @@ uses that wall's thickness. [Issue #681](https://github.com/drmrd/vernacular/iss
 7. The add-wall command keeps the parts of the drawn wall that no existing wall covers and adds each
    as a wall. The existing wall does not change: it keeps its id, thickness, construction, openings,
    and paint. Where an existing wall covers some of the drawn wall, a remaining part no longer than
-   the length tolerance is not added. If nothing is left, no wall is added.
+   the 1 mm join distance is not added. If nothing is left, no wall is added.
 8. In both cases the plan says so in one line. The plan fixes the texts: "Part of this wall was
    already there." and, when nothing is added, "This wall was already there." A draw that adds
    walls is one undo step. A draw that adds nothing records no undo step and keeps redo, and
@@ -101,8 +101,8 @@ For a straight wall draw, the first wall supplies the derived line used to test 
 shared stretch. Clipping preserves the stretch's original extent along the wall at its saved
 endpoints. If two continuing stretches share a saved endpoint and both qualify as overlaps, they
 cover the draw continuously through that endpoint. A gap between saved endpoints that is longer
-than the length tolerance stays uncovered, even if the graph registers the two endpoints as one
-junction, and becomes a wall. A shorter gap adds nothing.
+than the 1 mm join distance stays uncovered, even if the graph registers the two endpoints as one
+junction, and becomes a wall. A gap no longer than that adds nothing.
 
 ### Moving, pasting, and dragging walls
 
