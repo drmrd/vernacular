@@ -34,9 +34,10 @@ export interface FadeCamera {
   z: number
 }
 
-function hasHeight(camera: FadeCamera): camera is Vector3 {
-  return camera.y !== undefined
-}
+/** What a fade is judged from. A distance scale needs a camera with a height to measure from. */
+export type FadeView =
+  | [camera: FadeCamera, scale?: undefined]
+  | [camera: Vector3, scale: DistanceScale]
 
 /** A fade target as far as its amount goes: only a wall run has a rectangle to measure to. */
 type MeasuredTarget = ({ kind: 'wall' } & RunRectangle) | { kind: 'held-fill' | 'conditional-fill' }
@@ -47,10 +48,9 @@ type MeasuredTarget = ({ kind: 'wall' } & RunRectangle) | { kind: 'held-fill' | 
  */
 export function facingTargetFadeAmount(
   target: MeasuredTarget,
-  camera: FadeCamera,
-  scale?: DistanceScale,
+  ...[camera, scale]: FadeView
 ): number {
-  return target.kind === 'wall' && scale !== undefined && hasHeight(camera)
+  return target.kind === 'wall' && scale !== undefined
     ? fadeAmount(distanceToRunRectangle(camera, target), scale.diagonal)
     : 1
 }

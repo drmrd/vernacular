@@ -1,15 +1,14 @@
 import * as THREE from 'three'
 
-import { FURNITURE_NODE_PREFIX, type ExteriorWall, type JunctionFadeGroup } from '../../core'
-import type { RunRectangle } from '../../core'
+import {
+  FURNITURE_NODE_PREFIX,
+  type ExteriorWall,
+  type JunctionFadeGroup,
+  type RunRectangle,
+} from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
-import {
-  facingTargetFadeAmount,
-  runRectangle,
-  type DistanceScale,
-  type FadeCamera,
-} from './near-wall-distance-fade'
+import { facingTargetFadeAmount, runRectangle, type FadeView } from './near-wall-distance-fade'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
@@ -421,15 +420,10 @@ function applyFadeState({ material, baseline }: FadeMaterial, amount: number): v
  * material whose `transparent` or `depthWrite` this call changes is marked `needsUpdate`, so
  * the renderer builds its shader again; a call that changes neither leaves its version alone.
  */
-export function updateNearWallTransparency(
-  targets: NearWallTarget[],
-  cameraPosition: FadeCamera,
-  scale?: DistanceScale,
-): void {
+export function updateNearWallTransparency(targets: NearWallTarget[], ...view: FadeView): void {
+  const [cameraPosition] = view
   for (const target of targets) {
-    const amount = shouldFade(target, cameraPosition)
-      ? facingTargetFadeAmount(target, cameraPosition, scale)
-      : 0
+    const amount = shouldFade(target, cameraPosition) ? facingTargetFadeAmount(target, ...view) : 0
     for (const record of target.materials) {
       applyFadeState(record, record.holdOpaque === true ? 0 : amount)
     }
