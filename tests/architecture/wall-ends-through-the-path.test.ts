@@ -31,7 +31,7 @@ describe('wall ends are read through the wall path', () => {
   // The rule does not see an object spread, a computed key, a structural type, or a
   // destructuring assignment, so check those by hand in review.
   it(
-    'reads wall ends only in the files of the exception list',
+    'finds no file that reads wall ends outside the wall path',
     () => {
       const reads = findWallEndReads(program, repositoryRoot)
       const message = `Wall ends read outside the wall path:\n${reads.map(describeWallEndRead).join('\n')}`
