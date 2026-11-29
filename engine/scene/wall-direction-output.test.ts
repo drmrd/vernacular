@@ -10,7 +10,13 @@ import { buildWallMesh } from './wall-prism'
 import { buildFloorWallGraph } from './wall-scene-helpers'
 import { wallSpanOf } from './wall-span'
 import { surfaceTableOf } from './wall-surface-table'
-import { HEIGHT, VOID_HEIGHT, centeredOpening, horizontalWall, meshesOf } from './wall-test-support'
+import {
+  HEIGHT,
+  VOID_HEIGHT,
+  centeredOpening,
+  horizontalWall as baseWall,
+  meshesOf,
+} from './wall-test-support'
 import { worldTriangles } from './wall-winding-test-support'
 
 // A 5000 mm wall on a 3-4-5 slope, 120 mm thick, so every face corner is a whole millimeter.
@@ -94,7 +100,7 @@ const doorPieceFaces = (interior: 'left' | 'right') => {
   ]
 }
 
-const wallBetween = (start: Point, end: Point): WallSceneNode => horizontalWall({ start, end })
+const wallBetween = (start: Point, end: Point): WallSceneNode => baseWall({ start, end })
 
 const doorOnTheSlope = (direction: 1 | -1) =>
   centeredOpening({
@@ -181,7 +187,7 @@ describe('a zero-length wall', () => {
     return {
       count: position.count,
       x: [...new Set(vertices.map((vertex) => position.getX(vertex)))],
-      heights: [...new Set(vertices.map((vertex) => position.getY(vertex)))].sort(),
+      heights: [...new Set(vertices.map((vertex) => position.getY(vertex)))].sort((a, b) => a - b),
       z: [...new Set(vertices.map((vertex) => position.getZ(vertex)))],
     }
   }
