@@ -7,6 +7,7 @@ import {
   memoryStore,
   publicationError,
   publish,
+  swatchFixture,
 } from './publish-store-test-support.mjs'
 
 function sharedThumbnail(fixture, lampLicense) {
@@ -20,10 +21,20 @@ function sharedThumbnail(fixture, lampLicense) {
   return { files, manifest: { ...fixture.manifest, assets } }
 }
 
-function repeatedModel(fixture, secondLicense) {
+function repeatedModel(fixture, secondLicense, firstLicense = 'CC0-1.0') {
   const [sofa] = fixture.manifest.assets
-  const assets = [sofa, { ...sofa, name: 'Second sofa', license: secondLicense }]
+  const assets = [
+    { ...sofa, license: firstLicense },
+    { ...sofa, name: 'Second sofa', license: secondLicense },
+  ]
   return { files: fixture.files, manifest: { ...fixture.manifest, assets } }
+}
+
+function modelThumbnailAsTexture(fixture, textureLicense) {
+  const [sofa] = fixture.manifest.assets
+  const { files, asset } = swatchFixture(fixture, sofa)
+  const assets = [sofa, { ...asset, license: textureLicense }]
+  return { files, manifest: { ...fixture.manifest, assets } }
 }
 
 async function expectFirstPublishRefused(pack, label, reason) {
@@ -31,8 +42,7 @@ async function expectFirstPublishRefused(pack, label, reason) {
   await expectRefusal(store, () => publish(store, pack), { label, reason })
 }
 
-async function expectPublished(pack, label) {
-  const store = memoryStore()
+async function expectPublished(pack, label, store = memoryStore()) {
   const error = await publicationError(() => publish(store, pack))
   expect.soft(error, label).toBeUndefined()
 }
@@ -54,5 +64,34 @@ describe('publishPack with a file used more than once', () => {
 
     await expectPublished(sharedThumbnail(fixture, 'CC0-1.0'), 'a shared thumbnail, one license')
     await expectPublished(repeatedModel(fixture, 'CC0-1.0'), 'a repeated model, one license')
+  })
+
+  it('refuses a split license in either order and across file kinds', async () => {
+    const fixture = await loadFixture()
+
+    await expectFirstPublishRefused(
+      repeatedModel(fixture, 'CC0-1.0', 'CC-BY-4.0'),
+      'the more permissive license is listed second',
+      /^(?=[\s\S]*(Example|Second) sofa)(?=[\s\S]*CC-BY-4\.0)(?=[\s\S]*CC0-1\.0)/,
+    )
+    await expectFirstPublishRefused(
+      modelThumbnailAsTexture(fixture, 'CC-BY-4.0'),
+      'a texture reuses a model thumbnail under a different license',
+      /^(?=[\s\S]*(Example sofa|Parlor swatch))(?=[\s\S]*CC0-1\.0)(?=[\s\S]*CC-BY-4\.0)/,
+    )
+
+    await expectPublished(
+      modelThumbnailAsTexture(fixture, 'CC0-1.0'),
+      'a texture reuses a model thumbnail, one license',
+    )
+  })
+
+  it('publishes the next version of a pack that shares a file under one license', async () => {
+    const pack = sharedThumbnail(await loadFixture(), 'CC0-1.0')
+    const nextVersion = { ...pack, manifest: { ...pack.manifest, version: '1.1.0' } }
+    const store = memoryStore()
+
+    await expectPublished(pack, 'the first release', store)
+    await expectPublished(nextVersion, 'the next version', store)
   })
 })
