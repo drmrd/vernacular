@@ -58,6 +58,15 @@ export const DEFAULT_JUNCTION_TOLERANCE_MM = JOIN_DISTANCE_MM
  */
 export const DERIVATION_LENGTH_TOLERANCE_MM = DEFAULT_JUNCTION_TOLERANCE_MM
 
+/** The old wall graph's endpoint merge distance: migration to version 18, never changes. */
+export const LEGACY_JUNCTION_MERGE_MM = 1
+
+/**
+ * The old wall graph's cross product limit for parallel segments: migration to version 18, never
+ * changes.
+ */
+export const LEGACY_PARALLEL_CROSS_LIMIT = 1e-9
+
 export function pointsCoincide(a: Point, b: Point): boolean {
   return distance(a, b) <= DERIVATION_LENGTH_TOLERANCE_MM
 }
