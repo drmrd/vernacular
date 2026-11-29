@@ -1,7 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import type { Point, Vector3 } from '../../core'
-import { fadeCameraOutside } from './near-wall-fade'
+import type { Bounds3, Point, Vector3 } from '../../core'
+import { findByEntityId } from '../../engine/testing'
+import { buildFramedScene, type FramedScene } from './framed-scene'
+import { fadeCameraOutside, nearWallFadeMode } from './near-wall-fade'
+import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
+import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
+
+const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
+
+vi.mock('@react-three/fiber', () => ({
+  useFrame: (callback: FrameRecorder['onFrame']) => {
+    frames.onFrame = callback
+  },
+}))
 
 function point(x: number, y: number): Point {
   return { x, y }
@@ -39,5 +51,86 @@ describe('fadeCameraOutside', () => {
     })
 
     expect(outside).toBe(false)
+  })
+})
+
+// The south wall of the square room runs along world z = 0 from x = 0 to x = 4000, so a
+// camera level with it and in front of its middle stands z millimeters from its run.
+function inFrontOfSouthWall(distance: number): Vector3 {
+  return world(2000, EYE_HEIGHT_WORLD_MM, distance)
+}
+
+// Outside the room, in front of both the south wall and the east wall.
+const OFF_SOUTH_EAST_CORNER = world(6000, EYE_HEIGHT_WORLD_MM, 2000)
+
+// A 6-8-10 box, so distances are read against a diagonal of 10000 that no side of the box
+// and nothing about the room itself equals.
+const TEN_METER_DIAGONAL_BOX: Bounds3 = { min: world(0, 0, -8000), max: world(6000, 0, 0) }
+
+const SOLID = [1]
+const FADED = [0.1]
+const ALL_SOLID = { south: SOLID, east: SOLID, north: SOLID, west: SOLID }
+const SOUTH_AND_EAST_FADED = { ...ALL_SOLID, south: FADED, east: FADED }
+const HALFWAY_OPACITY = 0.55
+const OPACITY_DIGITS = 6
+const STATES = ['off', 'when-close', 'always'] as const
+
+/** The distinct opacities of each wall of the square room. */
+function squareRoomWallOpacities(root: FramedScene['root']) {
+  const of = (id: string): number[] => opacitiesOf(findByEntityId(root, id))
+  return { south: of('wall:s'), east: of('wall:e'), north: of('wall:n'), west: of('wall:w') }
+}
+
+describe('NearWallFade', () => {
+  it('fades by distance in the when-close state, with the diagonal of the framed box', () => {
+    const framed = {
+      ...buildFramedScene(squareRoomWithSouthWindow()),
+      framingBounds: TEN_METER_DIAGONAL_BOX,
+    }
+    const fade = mountNearWallFade(frames, framed, 'when-close')
+    const southAt = (distance: number): number[] => {
+      fade.frame(inFrontOfSouthWall(distance))
+      return squareRoomWallOpacities(framed.root).south
+    }
+
+    expect(southAt(4000)).toEqual(SOLID)
+    expect(southAt(2750)).toEqual([expect.closeTo(HALFWAY_OPACITY, OPACITY_DIGITS)])
+    expect(southAt(1500)).toEqual(FADED)
+  })
+
+  it('fades at any distance in the always state', () => {
+    const framed = buildFramedScene(squareRoomWithSouthWindow())
+    const fade = mountNearWallFade(frames, framed, 'always')
+
+    fade.frame(inFrontOfSouthWall(40000))
+
+    expect(squareRoomWallOpacities(framed.root).south).toEqual(FADED)
+  })
+
+  it('restores every wall in the off state', () => {
+    const framed = buildFramedScene(squareRoomWithSouthWindow())
+    const fade = mountNearWallFade(frames, framed, 'always')
+    fade.frame(OFF_SOUTH_EAST_CORNER)
+    expect(squareRoomWallOpacities(framed.root)).toEqual(SOUTH_AND_EAST_FADED)
+
+    fade.show('off')
+    fade.frame(OFF_SOUTH_EAST_CORNER)
+
+    expect(squareRoomWallOpacities(framed.root)).toEqual(ALL_SOLID)
+  })
+
+  it('restores every wall in walk mode in every state', () => {
+    for (const state of STATES) {
+      const framed = buildFramedScene(squareRoomWithSouthWindow())
+      const fade = mountNearWallFade(frames, framed, 'always')
+      fade.frame(OFF_SOUTH_EAST_CORNER)
+      expect(squareRoomWallOpacities(framed.root), state).toEqual(SOUTH_AND_EAST_FADED)
+
+      fade.show(nearWallFadeMode('walk', state))
+      fade.frame(OFF_SOUTH_EAST_CORNER)
+
+      expect(squareRoomWallOpacities(framed.root), state).toEqual(ALL_SOLID)
+      expect(nearWallFadeMode('orbit', state)).toBe(state)
+    }
   })
 })

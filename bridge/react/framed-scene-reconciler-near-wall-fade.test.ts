@@ -1,7 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 
 import type { Floor, SceneGraph, SurfaceTreatment } from '../../core'
 import {
+  cameraPresetPose,
   createEmptyProject,
   createFloor,
   createSceneGraphDeriver,
@@ -16,6 +17,7 @@ import {
 import { findByEntityId } from '../../engine/testing'
 import { buildFramedScene } from './framed-scene'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import {
   glassOpacityOf,
   opacitiesOf,
@@ -24,7 +26,17 @@ import {
   squareRoomWithSouthWindow,
 } from './near-wall-fade-test-support'
 
+const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
+
+vi.mock('@react-three/fiber', () => ({
+  useFrame: (callback: FrameRecorder['onFrame']) => {
+    frames.onFrame = callback
+  },
+}))
+
 const FADED_OPACITY = 0.1
+// A landscape pane at the live camera's field of view, where the fit camera stands closest.
+const LANDSCAPE_VIEWPORT = { aspect: 1.6, fovRadians: (75 * Math.PI) / 180 }
 
 // Outside the south wall: plan y maps to world -z, so the room sits at negative z and a
 // camera at positive z looks at the south wall from its outside face.
@@ -264,5 +276,26 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
     // appearance the frame gave it rather than being reset behind the update's back.
     restoreUnenrolledNearWallTargets(first.nearWallTargets, second.nearWallTargets)
     expect(opacitiesOf(southWall)).toEqual([FADED_OPACITY])
+  })
+})
+
+describe('the near-wall fade over a reconciled scene', () => {
+  it('keeps a facing wall solid at the fit distance in the when-close state', () => {
+    const framed = createFramedSceneReconciler().reconcile(
+      squareRoomWithSouthWindow(),
+      emptyPaint(),
+    )
+    const southWall = findByEntityId(framed.root, 'wall:s')
+    const solid = opacitiesOf(southWall)
+    const { position } = cameraPresetPose('south', framed.framingBounds, LANDSCAPE_VIEWPORT)
+    // The always state fades the wall from here, so the camera does face it from outside.
+    const fade = mountNearWallFade(frames, framed, 'always')
+    fade.frame(position)
+    expect(opacitiesOf(southWall)).toEqual([FADED_OPACITY])
+
+    fade.show('when-close')
+    fade.frame(position)
+
+    expect(opacitiesOf(southWall)).toEqual(solid)
   })
 })
