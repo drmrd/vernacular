@@ -16,7 +16,7 @@ import { restoreSnapshot } from './restore-snapshot'
 import { PROJECT_ID, RECOVERED_NAME } from './restore-snapshot-test-kit'
 
 const AUTOSAVE_PATH = autosaveFolderOf(PROJECT_ID)
-const RECOVERED_FILE = 'recovered-1.json'
+const RECOVERED_PREFIX = 'recovered-'
 
 let consoleError: ReturnType<typeof vi.spyOn>
 
@@ -30,6 +30,11 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+async function recoveredNames(ports: TestPorts): Promise<string[]> {
+  const names = await ports.root.list(AUTOSAVE_PATH)
+  return names.filter((name) => name.startsWith(RECOVERED_PREFIX))
+}
+
 /**
  * Ports with a stored project whose only recovery file is a recovered copy under the recovered
  * name: what the autosave folder holds when a save succeeded before the prompt was answered.
@@ -40,10 +45,7 @@ async function portsWithOnlyARecoveredCopy(): Promise<TestPorts> {
   const snapshots = ports.workspace.snapshots(PROJECT_ID)
   const stored = await storedProject(ports.workspace, PROJECT_ID)
   await snapshots.writeSnapshot(renamed(stored, RECOVERED_NAME))
-  const [written] = await ports.root.list(AUTOSAVE_PATH)
-  const bytes = await ports.root.readFile(`${AUTOSAVE_PATH}/${written}`)
-  if (bytes === undefined) throw new Error('Expected the snapshot that was just written')
-  await ports.root.writeFile(`${AUTOSAVE_PATH}/${RECOVERED_FILE}`, bytes)
+  await snapshots.setAsideRecoveredCopy()
   await snapshots.prune()
   return ports
 }
@@ -74,7 +76,7 @@ describe('a restore of the recovered copy', () => {
     const restored = handleOf(await restoreSnapshot(current))
 
     expect(restored.session.getProject().meta.name).toBe(RECOVERED_NAME)
-    expect(await ports.root.list(AUTOSAVE_PATH)).not.toContain(RECOVERED_FILE)
+    expect(await recoveredNames(ports)).toEqual([])
     expect(await restored.snapshots.isRecoverable()).toBe(false)
   })
 
@@ -87,7 +89,7 @@ describe('a restore of the recovered copy', () => {
 
     expect(restored.session.getProject().meta.name).toBe(RECOVERED_NAME)
     expect(await storedName(ports.workspace, PROJECT_ID)).not.toBe(RECOVERED_NAME)
-    expect(await ports.root.list(AUTOSAVE_PATH)).toContain(RECOVERED_FILE)
+    expect(await recoveredNames(ports)).toHaveLength(1)
   })
 
   it('a restore whose removal rejects still gives the restored handle and logs one error', async () => {
