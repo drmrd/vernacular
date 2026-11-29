@@ -4,12 +4,12 @@ import {
   pathEnd,
   pathStart,
   wallFaceGeometry,
-  wallPath,
   type OpeningSceneNode,
   type Point,
   type SurfaceRef,
   type SurfaceTreatment,
   type WallFaceStretch,
+  type WallPath,
   type WallSceneNode,
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
@@ -96,7 +96,7 @@ function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
 }
 
 /** The path's endpoints offset perpendicular by `reach`: positive toward the left face. */
-function offsetBand(path: ReturnType<typeof wallPath>, reach: number): { from: Point; to: Point } {
+function offsetBand(path: WallPath, reach: number): { from: Point; to: Point } {
   const start = pathStart(path)
   const end = pathEnd(path)
   const direction = unitDirection(start, end)
