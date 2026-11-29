@@ -1,7 +1,10 @@
 import {
   WALL_NODE_PREFIX,
   effectiveWallThickness,
+  pathEnd,
+  pathStart,
   wallFaceGeometry,
+  wallPath,
   type OpeningSceneNode,
   type Point,
   type SurfaceRef,
@@ -94,13 +97,16 @@ function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
 
 /** The wall's endpoints offset perpendicular toward `side` by half the resolved assembly thickness. */
 function offsetBand(wall: WallSceneNode, side: 'left' | 'right'): { from: Point; to: Point } {
-  const direction = unitDirection(wall.start, wall.end)
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
+  const direction = unitDirection(start, end)
   const perpendicular = { x: -direction.y, y: direction.x }
   const reach = (side === 'left' ? 1 : -1) * effectiveWallThickness(wall) * HALF
   const offset = { x: perpendicular.x * reach, y: perpendicular.y * reach }
   return {
-    from: { x: wall.start.x + offset.x, y: wall.start.y + offset.y },
-    to: { x: wall.end.x + offset.x, y: wall.end.y + offset.y },
+    from: { x: start.x + offset.x, y: start.y + offset.y },
+    to: { x: end.x + offset.x, y: end.y + offset.y },
   }
 }
 
@@ -121,15 +127,18 @@ function bandStretches(
 ): WallFaceStretch[] {
   const left = offsetBand(wall, 'left')
   const right = offsetBand(wall, 'right')
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
   const centerline = {
-    start: wall.start,
-    end: wall.end,
+    start,
+    end,
     wallId: rawWallId(wall),
     covers: wall.covers ?? [],
   }
   return wallFaceGeometry({
-    start: wall.start,
-    end: wall.end,
+    start,
+    end,
     corners: { aPlus: left.from, bPlus: left.to, aMinus: right.from, bMinus: right.to },
     gaps: openingSpansAlong(centerline, openings),
   })
@@ -175,7 +184,8 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
     if (rawWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
     painter.ctx.lineWidth = ACTIVE_HIGHLIGHT_WIDTH
-    strokeSegment(painter, wall.start, wall.end)
+    const path = wallPath(wall)
+    strokeSegment(painter, pathStart(path), pathEnd(path))
   }
 }
 

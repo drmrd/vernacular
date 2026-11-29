@@ -2,10 +2,13 @@
 import {
   DEFAULT_METRIC_PREFERENCES,
   effectiveWallThickness,
+  pathEnd,
+  pathStart,
   uncoveredParts,
   uncoveredPartsOf,
   wallFaceGeometry,
   wallFootprints,
+  wallPath,
   type OpeningSceneNode,
   type Point,
   type RoomSceneNode,
@@ -239,7 +242,8 @@ function drawHoverHighlight(ctx: PlanDrawingContext, options: DrawPlanOptions): 
   }
   const wall = options.walls.find((candidate) => candidate.id === hoveredId)
   if (wall !== undefined) {
-    strokeHoverSegment(ctx, wall, options)
+    const path = wallPath(wall)
+    strokeHoverSegment(ctx, { start: pathStart(path), end: pathEnd(path) }, options)
     return
   }
   const dimension = options.dimensions?.find((candidate) => candidate.node.id === hoveredId)
@@ -635,8 +639,9 @@ export function drawEndpointHandles(
   options: DrawPlanOptions,
 ): void {
   const color = paletteOf(options).selection
-  drawEndpointHandle(ctx, worldToScreen(wall.start, options.viewport), color)
-  drawEndpointHandle(ctx, worldToScreen(wall.end, options.viewport), color)
+  const path = wallPath(wall)
+  drawEndpointHandle(ctx, worldToScreen(pathStart(path), options.viewport), color)
+  drawEndpointHandle(ctx, worldToScreen(pathEnd(path), options.viewport), color)
 }
 
 /** Paint a handle marker at the opening's two jamb screen positions so they track pan and zoom. */

@@ -1,4 +1,4 @@
-import { dimensionGeometry, polygonCentroid } from '../../core'
+import { dimensionGeometry, pathEnd, pathStart, polygonCentroid, wallPath } from '../../core'
 import type {
   DimensionSceneNode,
   OpeningSceneNode,
@@ -17,8 +17,10 @@ export type SelectableSceneNode =
 /** The world-space point the overlay proxy and tooltip anchor to. */
 export function entityAnchor(node: SelectableSceneNode): Point {
   switch (node.kind) {
-    case 'wall':
-      return midpoint(node.start, node.end)
+    case 'wall': {
+      const path = wallPath(node)
+      return midpoint(pathStart(path), pathEnd(path))
+    }
     case 'opening':
       return node.center
     case 'dimension': {
