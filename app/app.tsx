@@ -36,6 +36,7 @@ import { useDiscardPrompt } from './use-discard-prompt'
 import type { RunFlow } from './use-open-project'
 import { requestedDesignLanguage, searchParam } from './url-seams'
 import { useWorkspaceState } from './use-workspace-state'
+import './boot-loading.css'
 
 export type { BuiltSessionPorts } from './create-session-ports'
 
@@ -204,7 +205,7 @@ function useStorageCapabilities(): StorageCapabilities | null {
 function bootLoadingView() {
   return (
     <ThemeProvider designLanguage={requestedDesignLanguage()}>
-      <main aria-label="Loading">
+      <main className="boot-loading" aria-label="Loading">
         <p role="status">Loading project...</p>
       </main>
     </ThemeProvider>
