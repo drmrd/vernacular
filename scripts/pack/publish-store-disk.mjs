@@ -40,8 +40,8 @@ async function lockStore(storeDir, lockDir) {
  */
 function releaseOnInterrupt(lockDir) {
   function release() {
-    rmSync(lockDir, { recursive: true, force: true })
     for (const signal of INTERRUPT_SIGNALS) process.removeListener(signal, interrupt)
+    rmSync(lockDir, { recursive: true, force: true })
   }
   /** @param {NodeJS.Signals} signal */
   function interrupt(signal) {
@@ -50,6 +50,28 @@ function releaseOnInterrupt(lockDir) {
   }
   for (const signal of INTERRUPT_SIGNALS) process.on(signal, interrupt)
   return release
+}
+
+/**
+ * Tries every removal. Failures join the publish error so that they do not replace it.
+ *
+ * @param {Error & { rollbackErrors?: unknown[] }} publishError
+ * @param {[path: string, remove: () => unknown][]} removals
+ */
+async function rollBack(publishError, removals) {
+  const rollbackErrors = []
+  const leftBehind = []
+  for (const [path, remove] of removals) {
+    try {
+      await remove()
+    } catch (failure) {
+      rollbackErrors.push(failure)
+      leftBehind.push(path)
+    }
+  }
+  if (rollbackErrors.length === 0) return
+  publishError.rollbackErrors = rollbackErrors
+  publishError.message += ` Left behind: ${leftBehind.join(', ')}`
 }
 
 /**
@@ -75,9 +97,11 @@ export async function withStoreWriter(storeDir, publish) {
       },
     })
   } catch (cause) {
-    for (const path of created) await unlink(path)
+    await rollBack(cause, [
+      ...created.map((path) => [path, () => unlink(path)]),
+      [lockDir, release],
+    ])
     throw cause
-  } finally {
-    release()
   }
+  release()
 }
