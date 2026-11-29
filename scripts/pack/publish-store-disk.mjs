@@ -40,8 +40,12 @@ async function lockStore(storeDir, lockDir) {
  */
 function releaseOnInterrupt(lockDir) {
   function release() {
-    for (const signal of INTERRUPT_SIGNALS) process.removeListener(signal, interrupt)
-    rmSync(lockDir, { recursive: true, force: true })
+    // Without a listener, a signal takes its default action and can leave the lock.
+    try {
+      rmSync(lockDir, { recursive: true, force: true })
+    } finally {
+      for (const signal of INTERRUPT_SIGNALS) process.removeListener(signal, interrupt)
+    }
   }
   /** @param {NodeJS.Signals} signal */
   function interrupt(signal) {
