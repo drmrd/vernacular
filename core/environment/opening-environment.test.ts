@@ -5,6 +5,7 @@ import type { Site } from '../model/site'
 import type { Point } from '../model/types'
 import type { FrontDirectionInput } from '../scene/front-direction'
 import { WALL_NODE_PREFIX, type RoomSceneNode, type WallSceneNode } from '../scene/scene-graph'
+import { linePath } from '../geometry/wall-path'
 
 const GROUND_FLOOR = 'ground'
 const WALL_THICKNESS = 200
@@ -29,8 +30,7 @@ function wallBetween(name: string, start: Point, end: Point): WallSceneNode {
     id: `${WALL_NODE_PREFIX}${name}`,
     kind: 'wall',
     floorId: GROUND_FLOOR,
-    start,
-    end,
+    path: linePath(start, end),
     thickness: WALL_THICKNESS,
   }
 }

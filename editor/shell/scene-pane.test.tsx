@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
-import type { SceneGraph } from '../../core'
+import { linePath, type SceneGraph } from '../../core'
 import type { RenderBackend } from '../../bridge'
 import { ScenePane } from './scene-pane'
 
@@ -28,8 +28,7 @@ const graphWithGeometry: SceneGraph = {
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 0, y: 0 },
-      end: { x: 1000, y: 0 },
+      path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: 100,
     },
   ],

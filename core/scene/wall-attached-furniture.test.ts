@@ -7,6 +7,7 @@ import {
   withAttachedFurniture,
   type WallPlanSegment,
 } from './wall-attached-furniture'
+import { linePath } from '../geometry/wall-path'
 
 const WALL_THICKNESS = 200
 
@@ -94,8 +95,7 @@ const wallNode = (id: string, start: Point, end: Point): WallSceneNode => ({
   id,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
   height: 2400,
 })

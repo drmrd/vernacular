@@ -2,12 +2,19 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { exteriorWalls, type ExteriorWall } from './exterior-walls'
 import type { OpeningSceneNode, RoomSceneNode, WallSceneNode } from './scene-graph'
+import { linePath, pathEnd, pathStart } from '../geometry/wall-path'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 200
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, start, end, thickness: WALL_THICKNESS }
+  return {
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+  }
 }
 
 function room(id: string, ring: Point[]): RoomSceneNode {
@@ -22,7 +29,10 @@ const SQUARE: Point[] = [point(0, 0), point(4000, 0), point(4000, 4000), point(0
 const ROOM_CENTER = point(2000, 2000)
 
 function midpoint(node: WallSceneNode): Point {
-  return point((node.start.x + node.end.x) / 2, (node.start.y + node.end.y) / 2)
+  return point(
+    (pathStart(node.path).x + pathEnd(node.path).x) / 2,
+    (pathStart(node.path).y + pathEnd(node.path).y) / 2,
+  )
 }
 
 describe('exteriorWalls', () => {

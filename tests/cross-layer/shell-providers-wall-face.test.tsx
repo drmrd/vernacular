@@ -15,6 +15,7 @@ import {
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
+  linePath,
   createEmptyProject,
   createFloor,
   planToWorld,
@@ -51,8 +52,7 @@ const wall: WallSceneNode = {
   id: WALL_NODE_ID,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start: { x: 0, y: 0 },
-  end: { x: WALL_LENGTH, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
   thickness: 120,
   height: WALL_HEIGHT,
 }

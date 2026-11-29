@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  linePath,
   DEFAULT_METRIC_PREFERENCES,
   type DimensionSceneNode,
   type OpeningSceneNode,
@@ -36,8 +37,7 @@ function wall(): WallSceneNode {
     id: WALL_ID,
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: { x: 0, y: 0 },
-    end: { x: 100, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
 }

@@ -3,7 +3,7 @@
    (endpoint, intersection, midpoint, edge, angle, perpendicular, parallel, grid, trace) against the
    one resolver under test. The cases are cohesive, not a missing split. */
 import { describe, it, expect } from 'vitest'
-import type { WallSceneNode } from '../../core'
+import { linePath, type WallSceneNode } from '../../core'
 import { snapPoint, type SnapContext } from './snap'
 
 function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
@@ -11,8 +11,7 @@ function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
     id: 'wall:a',
     kind: 'wall',
     floorId: 'g',
-    start: { x: 1000, y: 1000 },
-    end: { x: 5000, y: 1000 },
+    path: linePath({ x: 1000, y: 1000 }, { x: 5000, y: 1000 }),
     thickness: 114,
     ...overrides,
   }
@@ -25,7 +24,7 @@ function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
  * perpendicular line is x = 0.
  */
 function directionalContext(): { wall: WallSceneNode; context: SnapContext } {
-  const wall = wallNode({ start: { x: 0, y: 9000 }, end: { x: 4000, y: 9000 } })
+  const wall = wallNode({ path: linePath({ x: 0, y: 9000 }, { x: 4000, y: 9000 }) })
   return {
     wall,
     context: {
@@ -220,8 +219,10 @@ describe('snapPoint angle snapping', () => {
     // world axes. The nearest wall-relative ray is its own 30-degree direction.
     const radPerDeg = Math.PI / 180
     const wall = wallNode({
-      start: { x: 0, y: 0 },
-      end: { x: 1000 * Math.cos(30 * radPerDeg), y: 1000 * Math.sin(30 * radPerDeg) },
+      path: linePath(
+        { x: 0, y: 0 },
+        { x: 1000 * Math.cos(30 * radPerDeg), y: 1000 * Math.sin(30 * radPerDeg) },
+      ),
     })
     const context: SnapContext = {
       walls: [wall],
@@ -245,7 +246,7 @@ describe('snapPoint angle snapping', () => {
   it('prefers an in-range endpoint over the angle lock', () => {
     // The wall's start endpoint sits at an off-45 bearing (about 17 degrees) from
     // the origin, and the cursor is within tolerance of that endpoint.
-    const wall = wallNode({ start: { x: 1000, y: 300 }, end: { x: 5000, y: 300 } })
+    const wall = wallNode({ path: linePath({ x: 1000, y: 300 }, { x: 5000, y: 300 }) })
     const context: SnapContext = {
       walls: [wall],
       gridSpacingMm: 0,
@@ -285,7 +286,7 @@ describe('snapPoint angle snapping', () => {
 describe('snapPoint priority ordering', () => {
   // A short wall so a single cursor can sit within tolerance of an endpoint, the
   // midpoint, and a grid intersection at once.
-  const shortWall = wallNode({ start: { x: 1000, y: 1000 }, end: { x: 1060, y: 1000 } })
+  const shortWall = wallNode({ path: linePath({ x: 1000, y: 1000 }, { x: 1060, y: 1000 }) })
 
   it('prefers an in-range endpoint over a nearer midpoint and the grid', () => {
     const context: SnapContext = {
@@ -386,8 +387,8 @@ describe('snapPoint wall-line intersection snapping', () => {
   it('snaps to where two wall lines cross, even past the segment ends', () => {
     // A: line y=1000 over x in [1000,2000]. B: line x=4000 over y in [2000,3000].
     // The lines cross at (4000,1000), which lies past the end of both segments.
-    const a = wallNode({ id: 'wall:a', start: { x: 1000, y: 1000 }, end: { x: 2000, y: 1000 } })
-    const b = wallNode({ id: 'wall:b', start: { x: 4000, y: 2000 }, end: { x: 4000, y: 3000 } })
+    const a = wallNode({ id: 'wall:a', path: linePath({ x: 1000, y: 1000 }, { x: 2000, y: 1000 }) })
+    const b = wallNode({ id: 'wall:b', path: linePath({ x: 4000, y: 2000 }, { x: 4000, y: 3000 }) })
     const context: SnapContext = { walls: [a, b], gridSpacingMm: 0, toleranceMm: 50 }
 
     const result = snapPoint({ x: 4003, y: 1004 }, context)
@@ -398,8 +399,8 @@ describe('snapPoint wall-line intersection snapping', () => {
   it('prefers an intersection over the on-edge point when they coincide on a wall', () => {
     // A horizontal line y=1000; B vertical line x=2000 crossing it at (2000,1000),
     // which also lies on segment A, so the on-edge snap would otherwise fire there.
-    const a = wallNode({ id: 'wall:a', start: { x: 1000, y: 1000 }, end: { x: 5000, y: 1000 } })
-    const b = wallNode({ id: 'wall:b', start: { x: 2000, y: 2000 }, end: { x: 2000, y: 3000 } })
+    const a = wallNode({ id: 'wall:a', path: linePath({ x: 1000, y: 1000 }, { x: 5000, y: 1000 }) })
+    const b = wallNode({ id: 'wall:b', path: linePath({ x: 2000, y: 2000 }, { x: 2000, y: 3000 }) })
     const context: SnapContext = { walls: [a, b], gridSpacingMm: 0, toleranceMm: 50 }
 
     expect(snapPoint({ x: 2003, y: 1004 }, context)?.kind).toBe('intersection')
@@ -407,8 +408,8 @@ describe('snapPoint wall-line intersection snapping', () => {
 
   it('produces no intersection for parallel walls', () => {
     // Two parallel horizontal walls; the cursor sits clear of both edges.
-    const a = wallNode({ id: 'wall:a', start: { x: 1000, y: 1000 }, end: { x: 5000, y: 1000 } })
-    const b = wallNode({ id: 'wall:b', start: { x: 1000, y: 3000 }, end: { x: 5000, y: 3000 } })
+    const a = wallNode({ id: 'wall:a', path: linePath({ x: 1000, y: 1000 }, { x: 5000, y: 1000 }) })
+    const b = wallNode({ id: 'wall:b', path: linePath({ x: 1000, y: 3000 }, { x: 5000, y: 3000 }) })
     const context: SnapContext = { walls: [a, b], gridSpacingMm: 0, toleranceMm: 50 }
 
     expect(snapPoint({ x: 3000, y: 2000 }, context)).toBeNull()
@@ -455,7 +456,7 @@ describe('snapPoint snap preferences gating', () => {
     // disabled-kinds preference rather than the momentary freeAngle modifier. The
     // perpendicular line through the origin is x = 0; the cursor sits 8 mm right of
     // it and 2000 mm down it.
-    const wall = wallNode({ start: { x: 0, y: 9000 }, end: { x: 4000, y: 9000 } })
+    const wall = wallNode({ path: linePath({ x: 0, y: 9000 }, { x: 4000, y: 9000 }) })
     const context: SnapContext = {
       walls: [wall],
       gridSpacingMm: 0,
@@ -490,7 +491,7 @@ describe('snapPoint snap preferences gating', () => {
 
 describe('snapPoint with nothing in range', () => {
   it('returns null when the grid is disabled, no feature is in range, and no origin is set', () => {
-    const wall = wallNode({ start: { x: 9000, y: 9000 }, end: { x: 9500, y: 9000 } })
+    const wall = wallNode({ path: linePath({ x: 9000, y: 9000 }, { x: 9500, y: 9000 }) })
     const context: SnapContext = {
       walls: [wall],
       gridSpacingMm: 0,

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  DimensionSceneNode,
-  OpeningSceneNode,
-  RoomSceneNode,
-  SceneGraph,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type OpeningSceneNode,
+  type RoomSceneNode,
+  type SceneGraph,
+  type WallSceneNode,
 } from '../../core'
 import {
   selectedEntityIds,
@@ -19,7 +20,13 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function dimension(

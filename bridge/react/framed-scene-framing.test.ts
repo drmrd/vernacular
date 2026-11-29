@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { FLOOR_NODE_PREFIX, frameSceneCamera, sceneGraphForFloor } from '../../core'
+import { linePath, FLOOR_NODE_PREFIX, frameSceneCamera, sceneGraphForFloor } from '../../core'
 import type { Bounds3, SceneGraph, SceneNode } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
@@ -23,8 +23,7 @@ function floorWall(floorId: string, length: number): SceneGraph['walls'][number]
     id: `wall:${floorId}1`,
     kind: 'wall',
     floorId,
-    start: { x: 0, y: 0 },
-    end: { x: length, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
     thickness: WALL_THICKNESS_MM,
     height: WALL_HEIGHT_MM,
   }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { FLOOR_NODE_PREFIX, type SceneGraph } from '../../core'
+import { linePath, FLOOR_NODE_PREFIX, type SceneGraph } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
 
 import { sceneGraphForBuilding, viewSceneGraph } from './view-scene-graph'
@@ -19,8 +19,7 @@ function floorWithWall(floorId: string, elevation: number): SceneGraph {
         id: `wall:${floorId}`,
         kind: 'wall',
         floorId,
-        start: { x: 0, y: 0 },
-        end: { x: 1000, y: 0 },
+        path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
         thickness: 100,
       },
     ],

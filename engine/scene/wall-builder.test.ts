@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { buildWallGraph } from '../../core'
+import { linePath, buildWallGraph } from '../../core'
 import type { OpeningSceneNode, PlanarGraph, Point, WallSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups } from '../testing'
@@ -107,12 +107,12 @@ describe('buildWalls', () => {
     // interior (+normal) face pulls in to the inner corner and its exterior
     // (-normal) face reaches out to the outer corner.
     const wallA = horizontalWall({ id: 'wall:a' })
+    const sidePath = linePath({ x: WALL_LENGTH, y: 0 }, { x: WALL_LENGTH, y: WALL_LENGTH })
     const wallB: WallSceneNode = {
       id: 'wall:b',
       kind: 'wall',
       floorId: 'demo',
-      start: { x: WALL_LENGTH, y: 0 },
-      end: { x: WALL_LENGTH, y: WALL_LENGTH },
+      path: sidePath,
       thickness: THICKNESS,
       height: HEIGHT,
     }
@@ -156,7 +156,8 @@ describe('buildWalls miters opening walls at a corner', () => {
   // The opening (hostWallId 'a', map key 'a') makes A an opening wall.
   const cornerMeshA = (bEnd: Point, openings: OpeningSceneNode[] = []): THREE.Mesh => {
     const wallA = horizontalWall({ id: 'wall:a' })
-    const wallB = horizontalWall({ id: 'wall:b', start: { x: WALL_LENGTH, y: 0 }, end: bEnd })
+    const bPath = linePath({ x: WALL_LENGTH, y: 0 }, bEnd)
+    const wallB = horizontalWall({ id: 'wall:b', path: bPath })
     const group = buildWalls({
       graph: {
         vertices: [{ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }, bEnd],
@@ -320,18 +321,18 @@ describe('buildWalls junction fills', () => {
     meshesOf(group).filter((mesh) => drawnRolesOf(mesh).has('junction'))
 
   it('adds one junction fill at a T-junction, carrying no entity id', () => {
+    const throughPath = linePath({ x: 0, y: 0 }, { x: 4000, y: 0 })
+    const partPath = linePath({ x: 2000, y: 0 }, { x: 2000, y: 2000 })
     const walls: WallSceneNode[] = [
       horizontalWall({
         id: 'wall:through',
-        start: { x: 0, y: 0 },
-        end: { x: 4000, y: 0 },
+        path: throughPath,
         thickness: THICKNESS,
         height: HEIGHT,
       }),
       horizontalWall({
         id: 'wall:part',
-        start: { x: 2000, y: 0 },
-        end: { x: 2000, y: 2000 },
+        path: partPath,
         thickness: THICKNESS,
         height: HEIGHT,
       }),
@@ -359,18 +360,18 @@ describe('buildWalls junction fills', () => {
   })
 
   it('raises the junction fill to the tallest incident wall height', () => {
+    const throughPath = linePath({ x: 0, y: 0 }, { x: 4000, y: 0 })
+    const partPath = linePath({ x: 2000, y: 0 }, { x: 2000, y: 2000 })
     const walls: WallSceneNode[] = [
       horizontalWall({
         id: 'wall:through',
-        start: { x: 0, y: 0 },
-        end: { x: 4000, y: 0 },
+        path: throughPath,
         thickness: THICKNESS,
         height: HEIGHT,
       }),
       horizontalWall({
         id: 'wall:part',
-        start: { x: 2000, y: 0 },
-        end: { x: 2000, y: 2000 },
+        path: partPath,
         thickness: THICKNESS,
         height: TALLER_HEIGHT,
       }),
@@ -408,8 +409,7 @@ describe('buildWalls junction fills', () => {
     const walls: WallSceneNode[] = loopWalls.map((wall) =>
       horizontalWall({
         id: `wall:${wall.id}`,
-        start: wall.start,
-        end: wall.end,
+        path: linePath(wall.start, wall.end),
         thickness: THICKNESS,
         height: HEIGHT,
       }),

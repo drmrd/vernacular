@@ -1,7 +1,13 @@
 import * as THREE from 'three'
 import { expect } from 'vitest'
 
-import type { OpeningSceneNode, PlanarGraph, Vector3, WallSceneNode } from '../../core'
+import {
+  linePath,
+  type OpeningSceneNode,
+  type PlanarGraph,
+  type Vector3,
+  type WallSceneNode,
+} from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readIndex, readPositions } from '../testing'
 
@@ -119,8 +125,7 @@ export const horizontalWall = (over: Partial<WallSceneNode> = {}): WallSceneNode
   id: 'wall:w1',
   kind: 'wall',
   floorId: 'demo',
-  start: { x: 0, y: 0 },
-  end: { x: WALL_LENGTH, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
   thickness: THICKNESS,
   height: HEIGHT,
   ...over,

@@ -1,6 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { act, renderHook, cleanup } from '@testing-library/react'
 import {
+  linePath,
   createOpening,
   OPENING_NODE_PREFIX,
   type Command,
@@ -33,8 +34,7 @@ function horizontalWall(): WallSceneNode {
     id: 'wall:w1',
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: { x: 0, y: 0 },
-    end: { x: WALL_LENGTH_MM, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
 }

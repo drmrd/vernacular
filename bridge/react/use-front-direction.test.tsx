@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import type { OpeningSceneNode, Point, RoomSceneNode, SceneGraph, WallSceneNode } from '../../core'
+import {
+  linePath,
+  type OpeningSceneNode,
+  type Point,
+  type RoomSceneNode,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 import { EditorSessionProvider } from './editor-session-provider'
 import type { EditorSession } from '../../session'
 import { useFrontDirection } from './use-front-direction'
@@ -35,8 +42,7 @@ const EAST_WALL: WallSceneNode = {
   id: 'wall:east',
   kind: 'wall',
   floorId: GROUND_FLOOR,
-  start: SOUTH_EAST,
-  end: NORTH_EAST,
+  path: linePath(SOUTH_EAST, NORTH_EAST),
   thickness: WALL_THICKNESS,
 }
 

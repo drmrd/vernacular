@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type {
-  DimensionSceneNode,
-  OpeningSceneNode,
-  Point,
-  RoomSceneNode,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type OpeningSceneNode,
+  type Point,
+  type RoomSceneNode,
+  type WallSceneNode,
 } from '../../core'
 import { entityAnchor } from './overlay-anchor'
 
@@ -14,7 +15,13 @@ const OPENING_HEIGHT_MM = 2040
 const SILL_HEIGHT_MM = 0
 
 function wall(start: Point, end: Point): WallSceneNode {
-  return { id: 'wall:w1', kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id: 'wall:w1',
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function opening(center: Point): OpeningSceneNode {

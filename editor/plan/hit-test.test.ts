@@ -10,13 +10,15 @@ import {
   wallBounds,
   DEFAULT_HIT_TOLERANCE_MM,
 } from './hit-test'
-import type {
-  DimensionSceneNode,
-  OpeningSceneNode,
-  RoomSceneNode,
-  SceneGraph,
-  StairSceneNode,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type OpeningSceneNode,
+  type Point,
+  type RoomSceneNode,
+  type SceneGraph,
+  type StairSceneNode,
+  type WallSceneNode,
 } from '../../core'
 
 const WALL_THICKNESS_MM = 114
@@ -24,12 +26,10 @@ const OPENING_WIDTH_MM = 800
 const OPENING_HALF_WIDTH_MM = OPENING_WIDTH_MM / 2
 const HOST_HALF_THICKNESS_MM = WALL_THICKNESS_MM / 2
 
-function wall(
-  id: string,
-  start: { x: number; y: number },
-  end: { x: number; y: number },
-): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+function wall(id: string, start: Point, end: Point): WallSceneNode {
+  const path = linePath(start, end)
+  const thickness = WALL_THICKNESS_MM
+  return { id, kind: 'wall', floorId: 'g', path, thickness }
 }
 
 function opening(id: string, center: { x: number; y: number }): OpeningSceneNode {

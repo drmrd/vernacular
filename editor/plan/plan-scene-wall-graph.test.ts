@@ -4,6 +4,8 @@ import { cleanup, render } from '@testing-library/react'
 import {
   buildWallGraphWithCoverage,
   DEFAULT_METRIC_PREFERENCES,
+  linePath,
+  pathStart,
   type Point,
   type WallSceneNode,
 } from '../../core'
@@ -116,7 +118,9 @@ describe('the plan wall graph across redraws', () => {
     const walls = [sampleWall]
     const plan = mountPlan(sceneOver(walls, INITIAL_VIEWPORT))
     plan.redrawOver(sceneOver(walls, ZOOMED_VIEWPORT))
-    const movedWalls = [{ ...sampleWall, end: MOVED_WALL_END }]
+    const movedWalls = [
+      { ...sampleWall, path: linePath(pathStart(sampleWall.path), MOVED_WALL_END) },
+    ]
 
     plan.redrawOver(sceneOver(movedWalls, ZOOMED_VIEWPORT))
 

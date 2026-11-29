@@ -1,4 +1,4 @@
-import type { Floor, Project } from '../../../core'
+import { pathEnd, pathStart, type Floor, type Project } from '../../../core'
 import type { DrawPlanOptions, PreviewSegment } from '../../../editor/plan/draw-plan'
 import { referenceDrawOptions } from '../reference-plan-scene'
 
@@ -35,10 +35,10 @@ export function referenceDragFrames(
   return Array.from({ length: frameCount }, (_, index): DrawPlanOptions => {
     const angle = (FULL_CIRCLE_RADIANS * index) / frameCount
     const preview: PreviewSegment = {
-      start: dragged.start,
+      start: pathStart(dragged.path),
       end: {
-        x: dragged.end.x + DRAG_CIRCLE_RADIUS_MM * Math.cos(angle),
-        y: dragged.end.y + DRAG_CIRCLE_RADIUS_MM * Math.sin(angle),
+        x: pathEnd(dragged.path).x + DRAG_CIRCLE_RADIUS_MM * Math.cos(angle),
+        y: pathEnd(dragged.path).y + DRAG_CIRCLE_RADIUS_MM * Math.sin(angle),
       },
     }
     return { ...base, selectedIds, preview, endpointHandles: dragged }

@@ -11,6 +11,7 @@ import {
   longNorthWallFloor,
   nodesOf,
 } from './wall-runs-test-fixtures'
+import { linePath } from '../geometry/wall-path'
 
 const EXACT_MM = 1e-6
 const UNIT_NORMAL_TOLERANCE = 1e-9
@@ -138,8 +139,7 @@ describe('exteriorWalls with the rooms built by hand', () => {
     id: 'wall:hole-south',
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: corner(3000, 3000),
-    end: corner(7000, 3000),
+    path: linePath(corner(3000, 3000), corner(7000, 3000)),
     thickness: 114,
   }
 
@@ -225,8 +225,7 @@ describe('exteriorWalls with an opening centered on the boundary of two runs', (
     id: 'wall:split',
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: corner(0, 0),
-    end: corner(WALL_LENGTH, 0),
+    path: linePath(corner(0, 0), corner(WALL_LENGTH, 0)),
     thickness: 114,
   }
   const rooms = [

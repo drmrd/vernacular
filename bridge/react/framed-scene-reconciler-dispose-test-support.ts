@@ -1,4 +1,4 @@
-import { FLOOR_NODE_PREFIX, createEmptyProject } from '../../core'
+import { linePath, FLOOR_NODE_PREFIX, createEmptyProject } from '../../core'
 import type { Floor, Project, RoomSceneNode, SceneGraph, SceneNode } from '../../core'
 import { isGroundPlane } from '../../engine'
 import type { FramedScene } from './framed-scene'
@@ -36,8 +36,7 @@ function floorWall(floorId: string): SceneGraph['walls'][number] {
     id: `wall:${floorId}1`,
     kind: 'wall',
     floorId,
-    start: { x: 0, y: 0 },
-    end: { x: WALL_LENGTH_MM, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
     height: WALL_HEIGHT_MM,
   }

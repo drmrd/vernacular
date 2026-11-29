@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 
 import { buildScene } from '../../engine'
-import { colorFromHex, planToWorld } from '../../core'
+import { linePath, colorFromHex, planToWorld } from '../../core'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
@@ -48,8 +48,7 @@ const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][
   id,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 })

@@ -1,16 +1,17 @@
 import { describe, it, expect } from 'vitest'
 import { scopeFurnitureToLayer, scopeSceneToLayer } from './edit-layer-scope'
-import type {
-  DimensionSceneNode,
-  FurnitureInstance,
-  FurnitureSceneNode,
-  OpeningSceneNode,
-  RoomSceneNode,
-  SceneGraph,
-  SceneNode,
-  StairSceneNode,
-  UnderlaySceneNode,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type FurnitureInstance,
+  type FurnitureSceneNode,
+  type OpeningSceneNode,
+  type RoomSceneNode,
+  type SceneGraph,
+  type SceneNode,
+  type StairSceneNode,
+  type UnderlaySceneNode,
+  type WallSceneNode,
 } from '../../core'
 
 const WALL_THICKNESS_MM = 114
@@ -25,8 +26,7 @@ function wallNode(): WallSceneNode {
     id: 'wall:a',
     kind: 'wall',
     floorId: 'g',
-    start: { x: 0, y: 0 },
-    end: { x: ROOM_SPAN_MM, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: ROOM_SPAN_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
 }

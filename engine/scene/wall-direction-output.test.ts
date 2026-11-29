@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { Point, WallSceneNode } from '../../core'
+import { linePath, type Point, type WallSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups } from '../testing'
 
@@ -100,7 +100,8 @@ const doorPieceFaces = (interior: 'left' | 'right') => {
   ]
 }
 
-const wallBetween = (start: Point, end: Point): WallSceneNode => baseWall({ start, end })
+const wallBetween = (start: Point, end: Point): WallSceneNode =>
+  baseWall({ path: linePath(start, end) })
 
 const doorOnTheSlope = (direction: 1 | -1) =>
   centeredOpening({

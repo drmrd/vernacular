@@ -1,6 +1,13 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
-import { ADD_DIMENSION, ADD_WALL, PLACE_FURNITURE, PLACE_OPENING } from '../../core'
+import {
+  type Point,
+  linePath,
+  ADD_DIMENSION,
+  ADD_WALL,
+  PLACE_FURNITURE,
+  PLACE_OPENING,
+} from '../../core'
 import type { SceneGraph, WallSceneNode } from '../../core'
 import type { LibraryItem } from '../../storage'
 import { createSelectionStore } from '../../bridge'
@@ -36,8 +43,8 @@ function graphWithWalls(walls: WallSceneNode[]): SceneGraph {
   }
 }
 
-function wall(id: string, start: WallSceneNode['start'], end: WallSceneNode['end']): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: 100 }
+function wall(id: string, start: Point, end: Point): WallSceneNode {
+  return { id, kind: 'wall', floorId: 'g', path: linePath(start, end), thickness: 100 }
 }
 
 // A library item armed for placement: the place-furniture branch reads

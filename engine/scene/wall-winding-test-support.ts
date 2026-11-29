@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import { planToWorld } from '../../core'
+import { linePath, planToWorld } from '../../core'
 import type { OpeningSceneNode, Point, Vector3, WallSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readIndex, readNormals, readPositions } from '../testing'
@@ -257,8 +257,7 @@ const wallNode = (wall: WallSpec): WallSceneNode => ({
   id: `wall:${wall.id}`,
   kind: 'wall',
   floorId: 'demo',
-  start: wall.start,
-  end: wall.end,
+  path: linePath(wall.start, wall.end),
   thickness: LAYOUT_WALL_THICKNESS,
   height: LAYOUT_WALL_HEIGHT,
 })

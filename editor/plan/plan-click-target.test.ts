@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import type {
-  DimensionSceneNode,
-  FurnitureInstance,
-  RoomSceneNode,
-  SceneGraph,
-  UnderlaySceneNode,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type FurnitureInstance,
+  type RoomSceneNode,
+  type SceneGraph,
+  type UnderlaySceneNode,
+  type WallSceneNode,
 } from '../../core'
 
 import { planClickTarget } from './plan-click-target'
@@ -18,7 +19,13 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function room(id: string, polygon: { x: number; y: number }[]): RoomSceneNode {

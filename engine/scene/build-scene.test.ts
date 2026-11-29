@@ -5,6 +5,7 @@ import { isGroundPlane } from './ground-plane'
 import { findByEntityId } from '../testing'
 
 import {
+  linePath,
   createEmptyProject,
   createFloor,
   createFurnitureInstance,
@@ -55,11 +56,6 @@ const wallMaterialNames = (root: THREE.Group, entityId: string): (string | undef
   return materials.map((material) => material.name)
 }
 
-/* eslint-disable-next-line max-lines-per-function --
- * A flat suite of buildScene cases, one `it` per scene-node kind. Each case owns
- * a self-contained SceneGraph literal (now seeding the required `furniture`
- * array), so the describe body length tracks the number of node kinds rather than
- * any single hard-to-read function. */
 describe('buildScene', () => {
   it('creates one group per scene node carrying its id and elevation', () => {
     const graph: SceneGraph = {
@@ -96,8 +92,7 @@ describe('buildScene', () => {
           id: 'wall:w1',
           kind: 'wall',
           floorId: 'g',
-          start: { x: 0, y: 0 },
-          end: { x: 1000, y: 0 },
+          path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
           thickness: 100,
           height: 2400,
         },
@@ -105,8 +100,7 @@ describe('buildScene', () => {
           id: 'wall:w2',
           kind: 'wall',
           floorId: 'g',
-          start: { x: 1000, y: 0 },
-          end: { x: 1000, y: 1000 },
+          path: linePath({ x: 1000, y: 0 }, { x: 1000, y: 1000 }),
           thickness: 100,
           height: 2400,
         },
@@ -254,8 +248,7 @@ const singleWallGraph = (): SceneGraph => ({
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 0, y: 0 },
-      end: { x: 1000, y: 0 },
+      path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: 100,
       height: 2400,
     },

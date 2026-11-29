@@ -2,6 +2,9 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
+  linePath,
+  pathEnd,
+  pathStart,
   DEFAULT_METRIC_PREFERENCES,
   createEmptyProject,
   createFloor,
@@ -30,12 +33,12 @@ const TOLERANCE_MM = 50
 const VIEWPORT: Viewport = { scale: 0.125 }
 
 function node(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, start, end, thickness: 100 }
+  return { id, kind: 'wall', floorId: FLOOR_ID, path: linePath(start, end), thickness: 100 }
 }
 
 // A 3-4-5 slope: 5000 mm long, direction (0.6, 0.8).
 const SLOPED = node('wall:a', { x: 100, y: 200 }, { x: 3100, y: 4200 })
-const REVERSED = node('wall:a', SLOPED.end, SLOPED.start)
+const REVERSED = node('wall:a', pathEnd(SLOPED.path), pathStart(SLOPED.path))
 const POINT_WALL = node('wall:a', { x: 100, y: 200 }, { x: 100, y: 200 })
 
 function scene(walls: WallSceneNode[]): SceneGraph {
@@ -52,7 +55,7 @@ function scene(walls: WallSceneNode[]): SceneGraph {
 }
 
 describe('dragging an opening along a sloped or zero-length host wall', () => {
-  const sloped = createWall(SLOPED.start, SLOPED.end, { id: 'a' })
+  const sloped = createWall(pathStart(SLOPED.path), pathEnd(SLOPED.path), { id: 'a' })
   // 1000 mm along the sloped wall and 50 mm to one side of it.
   const beside = { x: 660, y: 1030 }
 
@@ -61,7 +64,7 @@ describe('dragging an opening along a sloped or zero-length host wall', () => {
   })
 
   it('measures from the other end of a reversed wall', () => {
-    const reversed = createWall(SLOPED.end, SLOPED.start, { id: 'a' })
+    const reversed = createWall(pathEnd(SLOPED.path), pathStart(SLOPED.path), { id: 'a' })
 
     expect(openingDragPosition(reversed, beside)).toBeCloseTo(4000, 6)
   })
@@ -71,7 +74,7 @@ describe('dragging an opening along a sloped or zero-length host wall', () => {
   })
 
   it('stays at zero on a zero-length wall', () => {
-    const zero = createWall(POINT_WALL.start, POINT_WALL.end, { id: 'a' })
+    const zero = createWall(pathStart(POINT_WALL.path), pathEnd(POINT_WALL.path), { id: 'a' })
 
     expect(openingDragPosition(zero, beside)).toBe(0)
   })
@@ -95,10 +98,10 @@ describe('placing an opening on a sloped or zero-length wall', () => {
 })
 
 describe('the plan wall graph of sloped and zero-length walls', () => {
-  const onward = node('wall:b', SLOPED.end, { x: 6100, y: 4200 })
+  const onward = node('wall:b', pathEnd(SLOPED.path), { x: 6100, y: 4200 })
   const zero = node('wall:zero', { x: 9000, y: 9000 }, { x: 9000, y: 9000 })
   const expected = {
-    vertices: [SLOPED.start, SLOPED.end, onward.end],
+    vertices: [pathStart(SLOPED.path), pathEnd(SLOPED.path), pathEnd(onward.path)],
     edges: [
       { a: 0, b: 1, wallId: 'a' },
       { a: 1, b: 2, wallId: 'b' },
@@ -129,7 +132,7 @@ describe('ghost segments of sloped and zero-length walls', () => {
     { shape: 'zero-length', wall: POINT_WALL },
   ])('runs from the start of a $shape wall to its end', ({ wall }) => {
     expect(selectionGhostSegments(scene([wall]), new Set([wall.id]))).toEqual([
-      { start: wall.start, end: wall.end },
+      { start: pathStart(wall.path), end: pathEnd(wall.path) },
     ])
   })
 })

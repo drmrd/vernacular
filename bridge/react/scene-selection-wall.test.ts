@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 
 import { buildScene } from '../../engine'
-import { colorFromHex, planToWorld } from '../../core'
+import { linePath, colorFromHex, planToWorld } from '../../core'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
@@ -29,8 +29,7 @@ const wall: WallSceneNode = {
   id: `wall:${WALL_ID}`,
   kind: 'wall',
   floorId: 'g',
-  start: { x: 0, y: 0 },
-  end: { x: WALL_LENGTH, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 }

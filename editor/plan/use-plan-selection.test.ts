@@ -3,12 +3,13 @@ import { act, cleanup, renderHook, type RenderHookResult } from '@testing-librar
 import type { PointerEvent } from 'react'
 
 import { createSelectionStore } from '../../bridge'
-import type {
-  DimensionSceneNode,
-  FurnitureInstance,
-  RoomSceneNode,
-  SceneGraph,
-  WallSceneNode,
+import {
+  linePath,
+  type DimensionSceneNode,
+  type FurnitureInstance,
+  type RoomSceneNode,
+  type SceneGraph,
+  type WallSceneNode,
 } from '../../core'
 
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
@@ -35,7 +36,13 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 // A room spanning x in [0, 4000] and y in [0, 4000], with a dimension line

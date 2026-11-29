@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { exteriorWalls, type Floor, type SceneGraph } from '../../core'
+import { linePath, exteriorWalls, type Floor, type SceneGraph } from '../../core'
 import { nodesOf } from '../../core/scene/wall-runs-test-fixtures'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildScene } from './build-scene'
@@ -98,8 +98,7 @@ const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][
   id: `wall:${id}`,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS_MM,
   height: WALL_HEIGHT_MM,
 })

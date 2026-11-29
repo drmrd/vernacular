@@ -1,4 +1,4 @@
-import type { SceneGraph } from '../../core'
+import { linePath, type SceneGraph } from '../../core'
 
 export const SQUARE_ROOM_SPAN_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -21,8 +21,7 @@ function perimeterWalls(ceiling: number): SceneGraph['walls'] {
     id,
     kind: 'wall',
     floorId: 'g',
-    start: { ...around[index]! },
-    end: { ...around[(index + 1) % around.length]! },
+    path: linePath({ ...around[index]! }, { ...around[(index + 1) % around.length]! }),
     thickness: WALL_THICKNESS_MM,
     height: ceiling,
   }))

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { Point, SceneGraph, WallSceneNode } from '../../core'
+import {
+  linePath,
+  pathEnd,
+  pathStart,
+  type Point,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 import type { Bounds } from './fit'
 import { hitTest, hitTestWalls, wallBounds } from './hit-test'
 import { hitTestWallFace } from './hit-test-wall-face'
@@ -11,12 +18,12 @@ const WITHIN_TOLERANCE_OFFSET_MM = 40
 const BEYOND_TOLERANCE_OFFSET_MM = 60
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: 200 }
+  return { id, kind: 'wall', floorId: 'g', path: linePath(start, end), thickness: 200 }
 }
 
 // Runs from (1000, 1000) along the 3-4-5 direction (0.6, 0.8) for 5000 mm.
 const slanted = wall('wall:slanted', { x: 1000, y: 1000 }, { x: 4000, y: 5000 })
-const reversed = wall('wall:reversed', slanted.end, slanted.start)
+const reversed = wall('wall:reversed', pathEnd(slanted.path), pathStart(slanted.path))
 const point = wall('wall:point', { x: 500, y: 500 }, { x: 500, y: 500 })
 
 // The point at right angles to the slanted wall, 1000 mm along it, `offsetMm` to its positive side.
@@ -110,7 +117,7 @@ describe('snapping to a zero-length wall', () => {
     ['midpoint', ['endpoint']],
     ['edge', ['endpoint', 'midpoint']],
   ])('offers its single point as an %s snap', (kind, disabled) => {
-    expect(snapped(disabled)).toEqual({ point: point.start, kind, referenceId: point.id })
+    expect(snapped(disabled)).toEqual({ point: pathStart(point.path), kind, referenceId: point.id })
   })
 
   it('forms no intersection with another wall', () => {
@@ -154,7 +161,7 @@ describe('hit testing slanted and zero-length walls', () => {
   })
 
   it('bounds a zero-length wall to its single point', () => {
-    expect(wallBounds(point)).toEqual({ min: point.start, max: point.start })
+    expect(wallBounds(point)).toEqual({ min: pathStart(point.path), max: pathStart(point.path) })
   })
 })
 

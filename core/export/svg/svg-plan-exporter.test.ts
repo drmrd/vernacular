@@ -28,6 +28,7 @@ import {
 } from './svg-plan-exporter-test-fixtures'
 import { createSvgView, planContentBounds } from './svg-view'
 import { SvgPlanExporter } from './svg-plan-exporter'
+import { pathEnd, pathStart } from '../../geometry/wall-path'
 
 describe('SvgPlanExporter emitting openings', () => {
   it('emits an opening element group per opening carrying the opening node id', () => {
@@ -243,10 +244,12 @@ describe('SvgPlanExporter emitting walls', () => {
     )
 
     expect(wallLines).toHaveLength(2)
-    expect(inkedLineForSegment(wallLines, view.project(wall.start), view.project(jambStart))).toBe(
-      true,
-    )
-    expect(inkedLineForSegment(wallLines, view.project(jambEnd), view.project(wall.end))).toBe(true)
+    expect(
+      inkedLineForSegment(wallLines, view.project(pathStart(wall.path)), view.project(jambStart)),
+    ).toBe(true)
+    expect(
+      inkedLineForSegment(wallLines, view.project(jambEnd), view.project(pathEnd(wall.path))),
+    ).toBe(true)
     // A round cap would extend the ink half the wall's thickness past the jamb,
     // bulging back into the doorway. The cut must read square.
     for (const line of wallLines) {

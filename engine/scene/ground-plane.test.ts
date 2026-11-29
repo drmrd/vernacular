@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
 
-import { GROUND_SURFACE_HEX, type RoomSceneNode, type SceneGraph } from '../../core'
+import { linePath, GROUND_SURFACE_HEX, type RoomSceneNode, type SceneGraph } from '../../core'
 import { findByEntityId } from '../testing'
 
 import { buildScene } from './build-scene'
@@ -161,8 +161,7 @@ describe('buildScene ground plane', () => {
           id: 'wall:above',
           kind: 'wall',
           floorId: 'ground',
-          start: { x: 0, y: 0 },
-          end: { x: FOOTPRINT_WIDTH_MM, y: 0 },
+          path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 200,
           height: FOUNDATION_WALL_HEIGHT_MM,
         },
@@ -170,8 +169,7 @@ describe('buildScene ground plane', () => {
           id: 'wall:foundation',
           kind: 'wall',
           floorId: 'basement',
-          start: { x: 0, y: 0 },
-          end: { x: FOOTPRINT_WIDTH_MM, y: 0 },
+          path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 300,
           height: FOUNDATION_WALL_HEIGHT_MM,
         },

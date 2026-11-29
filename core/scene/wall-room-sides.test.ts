@@ -14,6 +14,7 @@ import {
   longNorthWallFloor,
   nodesOf,
 } from './wall-runs-test-fixtures'
+import { linePath } from '../geometry/wall-path'
 
 const EXACT_MM = 1e-6
 const FLOOR_ID = 'g'
@@ -39,7 +40,7 @@ function stretchesOfWall(floor: Floor, rawWallId: string): WallStretch[] {
 }
 
 function wallNode(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, start, end, thickness: 114 }
+  return { id, kind: 'wall', floorId: FLOOR_ID, path: linePath(start, end), thickness: 114 }
 }
 
 function roomNode(polygon: Point[], holes: Point[][] = []): RoomSceneNode {
