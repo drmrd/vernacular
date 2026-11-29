@@ -11,6 +11,8 @@ const SOURCE_DIR = resolve('publisher-test-packs')
 export const STORE_DIR = resolve('publisher-test-store')
 export const CATALOG_FILE = join(STORE_DIR, 'catalog.json')
 const MANIFEST_FILE = 'manifest.json'
+const WEBP_SIDE = 64
+const TILE_SIDE = 640
 
 export async function loadFixture() {
   const entries = await readdir(FIXTURE_DIR, { recursive: true, withFileTypes: true })
@@ -47,6 +49,26 @@ export async function publish(store, fixture, manifest = fixture.manifest) {
       },
     },
   )
+}
+
+export function swatchFixture(fixture, model) {
+  const asset = {
+    ...model.thumbnail,
+    name: 'Parlor swatch',
+    kind: 'texture',
+    mediaType: 'image/webp',
+    license: 'CC-BY-4.0',
+    attribution: 'Sam Lee',
+    eras: ['mid-century'],
+    categories: ['swatches'],
+    image: { width: WEBP_SIDE, height: WEBP_SIDE },
+    tileSize: { width: TILE_SIDE, height: TILE_SIDE },
+    colorSpace: 'srgb',
+  }
+  const bytes = fixture.files.get(join('thumbnails', `${model.contentHash}.webp`))
+  const files = new Map(fixture.files)
+  files.set(join('assets', `${asset.contentHash}.webp`), bytes)
+  return { files, asset }
 }
 
 export function blobPath(hash) {

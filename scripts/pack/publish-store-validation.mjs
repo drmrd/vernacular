@@ -5,7 +5,8 @@ import { namedFiles } from '../../core/assets/pack-manifest-shape.ts'
 /** @typedef {import('../../core/assets/pack-manifest-shape.ts').ReadablePackManifest} ReadablePackManifest */
 
 const RESERVED_COMPONENT = /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu
-const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}]|[. ]$/u
+// Some file systems ignore default-ignorable characters, so a name can map onto a listed folder.
+const UNSAFE_COMPONENT = /[<>:"/\\|?*\p{Cc}\p{Cs}\p{Default_Ignorable_Code_Point}]|[. ]$/u
 const MAX_COMPONENT_BYTES = 255
 
 /** @param {{packId: string, version: string}} scope */
@@ -81,11 +82,25 @@ function* licensedFiles(manifest) {
   }
 }
 
+/** @param {ReadablePackManifest} manifest */
+function checkSharedFileLicenses(manifest) {
+  /** @type {Map<string, string>} */
+  const licenses = new Map()
+  for (const { contentHash, name, license } of licensedFiles(manifest)) {
+    const first = licenses.get(contentHash) ?? license
+    if (license !== first) {
+      throw new Error(`${name}: one file cannot have both license ${first} and ${license}`)
+    }
+    licenses.set(contentHash, first)
+  }
+}
+
 /**
  * @param {AsyncIterable<ReadablePackManifest>} history
  * @param {ReadablePackManifest} manifest
  */
 export async function checkPublishedLicenses(history, manifest) {
+  checkSharedFileLicenses(manifest)
   /** @type {Map<string, Set<string>>} */
   const licenses = new Map()
   for await (const published of history) {

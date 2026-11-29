@@ -19,7 +19,8 @@ import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import * as storePublisher from './publish-store.mjs'
-import { createNodePackReader, readManifestFromDisk, runPackCli } from './vernacular-pack.mjs'
+import { createNodePackReader, runPackCli } from './vernacular-pack.mjs'
+import { publicationFrom } from './vernacular-pack-publish-test-support.mjs'
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const FURNITURE_DIR = join(REPOSITORY_ROOT, 'tests/fixtures/packs/example-furniture-1.0.0')
@@ -63,9 +64,8 @@ async function expectUsageForMalformedPublish(deps) {
 
 function publishCliDeps(publishPack) {
   return {
-    readManifest: readManifestFromDisk,
     createReader: createNodePackReader,
-    publishPack,
+    readPackPublication: publicationFrom(publishPack),
     writeReport: vi.fn(),
     log: vi.fn(),
     error: vi.fn(),

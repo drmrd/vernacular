@@ -19,6 +19,7 @@ import {
   publishedEntry,
 } from './publish-store-validation.mjs'
 
+/** @typedef {import('../../core/assets/catalog.ts').Catalog} Catalog */
 /** @typedef {import('../../core/assets/catalog.ts').CatalogPackEntry} CatalogPackEntry */
 /** @typedef {import('../../core/assets/pack-manifest-shape.ts').ReadablePackManifest} ReadablePackManifest */
 /** @typedef {import('../../core/assets/pack-manifest-shape.ts').NamedFile} NamedFile */
@@ -138,19 +139,30 @@ function checkFileBytes(file, bytes, label) {
 function createWritePlan(io, previous) {
   /** @type {Map<string, Buffer>} */
   const writes = new Map()
+  /** @param {string} path @param {Buffer} bytes */
+  async function check(path, bytes) {
+    const stored = await io.readFile(path)
+    if (stored === undefined) {
+      if (previous) throw new Error(`${path}: published file is missing`)
+      writes.set(path, bytes)
+    } else if (!bytes.equals(stored)) {
+      throw new Error(`${path}: stored file differs from source bytes`)
+    }
+  }
   return {
     writes,
     /** @param {string} path @param {string} [context] */
     read: (path, context) => readRequiredFile(io, path, context),
-    /** @param {string} path @param {Buffer} bytes */
-    async check(path, bytes) {
+    check,
+    /**
+     * Replaces differing text when the catalog does not list the version.
+     * @param {string} path
+     * @param {Buffer} bytes
+     */
+    async checkText(path, bytes) {
+      if (previous) return check(path, bytes)
       const stored = await io.readFile(path)
-      if (stored === undefined) {
-        if (previous) throw new Error(`${path}: published file is missing`)
-        writes.set(path, bytes)
-      } else if (!bytes.equals(stored)) {
-        throw new Error(`${path}: stored file differs from source bytes`)
-      }
+      if (stored === undefined || !bytes.equals(stored)) writes.set(path, bytes)
     },
   }
 }
@@ -185,6 +197,23 @@ async function readTexts({ packDir, storeDir }, io, { packId, version }) {
 }
 
 /**
+ * @param {Catalog | undefined} catalog
+ * @param {string | undefined} name
+ * @param {CatalogPackEntry[]} packs
+ */
+function serializeCatalog(catalog, name, packs) {
+  const known = {
+    $schema: CATALOG_SCHEMA,
+    catalogVersion: CATALOG_VERSION,
+    name: name ?? catalog?.name,
+    packs: [...packs].sort(compareCatalogEntries),
+  }
+  // The first spread fixes the key order, and the last one overrides the stored values.
+  const nextCatalog = { ...known, ...catalog, ...known }
+  return Buffer.from(`${JSON.stringify(nextCatalog, null, JSON_INDENT)}\n`)
+}
+
+/**
  * @param {PublishRequest} request
  * @param {PublishFiles} io
  * @param {Buffer} [reviewedBytes]
@@ -205,10 +234,13 @@ export async function publishPack(request, io, reviewedBytes) {
   const texts = await readTexts(request, io, manifest)
   const storedManifestPath = join(storeDir, manifestPath(digest))
   await files.check(storedManifestPath, bytes)
-  for (const [path, text] of texts) await files.check(path, text)
+  for (const [path, text] of texts) await files.checkText(path, text)
   if (previous) {
     checkManifestEntry(previous, incoming, storedManifestPath)
     if (previous.byteLength !== byteLength) throw new Error(`${catalogPath}: byteLength differs`)
+    if (name !== undefined && name !== catalog?.name) {
+      await io.writeFile(catalogPath, serializeCatalog(catalog, name, packs))
+    }
     return
   }
   await checkPublishedLicenses(publishedManifests(io, storeDir, packs), manifest)
@@ -220,14 +252,7 @@ export async function publishPack(request, io, reviewedBytes) {
     byteLength,
     itemCount: assets.length,
   }
-  const nextCatalog = {
-    ...catalog,
-    $schema: CATALOG_SCHEMA,
-    catalogVersion: CATALOG_VERSION,
-    name: name ?? catalog?.name,
-    packs: [...packs, entry].sort(compareCatalogEntries),
-  }
-  const catalogBytes = Buffer.from(`${JSON.stringify(nextCatalog, null, JSON_INDENT)}\n`)
+  const catalogBytes = serializeCatalog(catalog, name, [...packs, entry])
   for (const [path, file] of files.writes) await io.writeFile(path, file)
   await io.writeFile(catalogPath, catalogBytes)
 }

@@ -17,6 +17,8 @@ const NEXT_VERSION = '1.1.0'
 const WRONG_HISTORY_VERSION = '0.9.0'
 const MALFORMED_JSON = Buffer.from('{"incomplete":')
 const NARROWER_LICENSE = 'CC-BY-4.0'
+const UNKNOWN_KEY = 'curator'
+const UNKNOWN_VALUE = { contact: 'Sam Lee', topics: ['hardware'] }
 
 function jsonBytes(value) {
   return Buffer.from(JSON.stringify(value))
@@ -46,9 +48,9 @@ async function publication() {
     },
   }
 
-  function publish(bytes = sourceBytes) {
+  function publish(bytes = sourceBytes, name) {
     fixture.set(SOURCE_MANIFEST_PATH, bytes)
-    return publishPack({ packDir: SOURCE_DIR, storeDir: STORE_DIR }, io)
+    return publishPack({ packDir: SOURCE_DIR, storeDir: STORE_DIR, name }, io)
   }
 
   return { files, writes, publish, manifest, sourceBytes }
@@ -62,11 +64,11 @@ function snapshot({ files }) {
   return new Map([...files].map(([path, bytes]) => [path, Buffer.from(bytes)]))
 }
 
-async function expectUnwritten(store, { bytes, reason } = {}) {
+async function expectUnwritten(store, { bytes, reason, name } = {}) {
   const before = snapshot(store)
   const writeCount = store.writes.length
 
-  await expect(store.publish(bytes)).rejects.toThrow(reason)
+  await expect(store.publish(bytes, name)).rejects.toThrow(reason)
 
   expect(store.writes).toHaveLength(writeCount)
   expect(store.files).toEqual(before)
@@ -83,7 +85,65 @@ function addConflictingRecord(store, matchingRecordFirst) {
   store.files.set(CATALOG_PATH, jsonBytes(catalog))
 }
 
+async function firstPublication(name) {
+  const store = await publication()
+  await store.publish(undefined, name)
+  return store
+}
+
+async function expectRename(store, name) {
+  const expected = snapshot(await firstPublication(name))
+  const writeCount = store.writes.length
+
+  await store.publish(undefined, name)
+
+  expect(store.files.get(CATALOG_PATH).toString('utf8')).toBe(
+    expected.get(CATALOG_PATH).toString('utf8'),
+  )
+  expect(store.files).toEqual(expected)
+  expect(store.writes.slice(writeCount)).toEqual([CATALOG_PATH])
+}
+
+async function expectRepublishUnwritten(store, name) {
+  const before = snapshot(store)
+  const writeCount = store.writes.length
+
+  await store.publish(undefined, name)
+
+  expect(store.writes).toHaveLength(writeCount)
+  expect(store.files).toEqual(before)
+}
+
 describe('publishPack catalog history', () => {
+  it('applies a new catalog name on an identical republish and changes nothing else', async () => {
+    for (const firstName of [undefined, 'Example Library']) {
+      const store = await firstPublication(firstName)
+
+      await expectRename(store, 'Renamed Library')
+      await expectRepublishUnwritten(store, 'Renamed Library')
+      await expectRepublishUnwritten(store, undefined)
+
+      const [{ manifest }] = storedCatalog(store).packs
+      store.files.delete(join(STORE_DIR, 'manifests', 'sha256', `${manifest.sha256}.json`))
+      await expectUnwritten(store, { name: 'Refused Library', reason: /manifest|missing/i })
+    }
+  })
+
+  it('keeps an unknown top-level catalog key through a rename and a new version', async () => {
+    const store = await firstPublication('Example Library')
+    const seeded = { ...storedCatalog(store), [UNKNOWN_KEY]: UNKNOWN_VALUE }
+    store.files.set(CATALOG_PATH, jsonBytes(seeded))
+
+    await store.publish(undefined, 'Renamed Library')
+
+    expect(storedCatalog(store)).toEqual({ ...seeded, name: 'Renamed Library' })
+
+    await store.publish(jsonBytes({ ...store.manifest, version: NEXT_VERSION }))
+
+    expect(storedCatalog(store)[UNKNOWN_KEY]).toEqual(UNKNOWN_VALUE)
+    expect(storedCatalog(store).packs).toHaveLength(seeded.packs.length + 1)
+  })
+
   it('identifies malformed source manifest JSON before writing', async () => {
     const store = await publication()
 

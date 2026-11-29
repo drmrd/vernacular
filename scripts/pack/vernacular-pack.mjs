@@ -26,11 +26,10 @@ const USAGE = [
 
 /**
  * @typedef {object} PackCliDeps
- * @property {typeof readPackPublicationFromDisk} [readPackPublication]
+ * @property {typeof readPackPublicationFromDisk} readPackPublication
  * @property {(packDir: string) => Promise<unknown>} readManifest
  * @property {(packDir: string) => import('./pack-integrity.mjs').PackReader} createReader
  * @property {(packDir: string, report: object) => Promise<void>} writeReport
- * @property {typeof publishPackToDisk} publishPack
  * @property {(message: string) => void} log
  * @property {(message: string) => void} error
  */
@@ -152,11 +151,11 @@ function parseCommand(argv) {
 /** @param {NonNullable<ReturnType<typeof parseCommand>>} command @param {PackCliDeps} deps */
 async function readPackForCommand({ packDir, request }, deps) {
   try {
-    if (request && deps.readPackPublication) {
+    if (request) {
       const publisher = await deps.readPackPublication(packDir)
       return { manifest: publisher.manifest, publisher }
     }
-    return { manifest: await deps.readManifest(packDir), publisher: deps }
+    return { manifest: await deps.readManifest(packDir) }
   } catch (cause) {
     deps.error(`Could not read manifest in ${packDir}: ${String(cause)}`)
   }
@@ -165,7 +164,7 @@ async function readPackForCommand({ packDir, request }, deps) {
 /**
  * @param {import('./publish-store.mjs').PublishRequest} request
  * @param {PackCliDeps} deps
- * @param {Pick<PackCliDeps, 'publishPack'>} publisher
+ * @param {Awaited<ReturnType<typeof readPackPublicationFromDisk>>} publisher
  */
 async function publishValidatedPack(request, deps, publisher) {
   try {
@@ -281,7 +280,6 @@ if (isDirectInvocation) {
     readPackPublication: readPackPublicationFromDisk,
     createReader: createNodePackReader,
     writeReport: writeReportToDisk,
-    publishPack: publishPackToDisk,
     log: (message) => console.log(message),
     error: (message) => console.error(message),
   })

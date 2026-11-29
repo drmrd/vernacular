@@ -7,13 +7,9 @@ import {
   memoryStore,
   publicationError,
   publish,
+  swatchFixture,
   textPath,
 } from './publish-store-test-support.mjs'
-
-const WEBP_SIDE = 64
-const TILE_SIDE = 640
-const SWATCH_NAME = 'Parlor swatch'
-const SWATCH_LICENSE = 'CC-BY-4.0'
 
 async function checkPackIdPortability(fixture) {
   const auxiliary = { ...fixture.manifest, packId: 'aux' }
@@ -52,26 +48,6 @@ async function checkDirectoryAliases(fixture) {
   }
 }
 
-function swatchFixture(fixture, model) {
-  const asset = {
-    ...model.thumbnail,
-    name: SWATCH_NAME,
-    kind: 'texture',
-    mediaType: 'image/webp',
-    license: SWATCH_LICENSE,
-    attribution: 'Sam Lee',
-    eras: ['mid-century'],
-    categories: ['swatches'],
-    image: { width: WEBP_SIDE, height: WEBP_SIDE },
-    tileSize: { width: TILE_SIDE, height: TILE_SIDE },
-    colorSpace: 'srgb',
-  }
-  const bytes = fixture.files.get(join('thumbnails', `${model.contentHash}.webp`))
-  const files = new Map(fixture.files)
-  files.set(join('assets', `${asset.contentHash}.webp`), bytes)
-  return { files, asset }
-}
-
 async function checkNamedThumbnailRights(fixture) {
   const [sofa, ...otherAssets] = fixture.manifest.assets
   const swatch = swatchFixture(fixture, sofa)
@@ -84,7 +60,7 @@ async function checkNamedThumbnailRights(fixture) {
   const store = memoryStore()
   const original = {
     ...fixture.manifest,
-    assets: [{ ...sofa, license: SWATCH_LICENSE }, ...otherAssets],
+    assets: [{ ...sofa, license: swatch.asset.license }, ...otherAssets],
   }
   await publish(store, fixture, original)
   await publish(store, fixture, { ...fixture.manifest, version: '1.1.0' })
@@ -94,13 +70,6 @@ async function checkNamedThumbnailRights(fixture) {
     label: 'a different pack narrows rights on a historical thumbnail used as a texture',
     reason: /licen[sc]e|Parlor swatch/i,
   })
-
-  const firstRelease = memoryStore()
-  const together = { ...manifest, assets: [sofa, swatch.asset] }
-  const error = await publicationError(() => publish(firstRelease, swatch, together))
-  expect
-    .soft(error, 'same-release references are checked against published history only')
-    .toBeUndefined()
 }
 
 async function checkIncomingThumbnailRights(fixture) {
