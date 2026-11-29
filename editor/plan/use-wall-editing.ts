@@ -86,7 +86,7 @@ interface DragState {
 
 /** The wall drawn with its dragged endpoint at `movingPoint` and the fixed endpoint as the anchor. */
 function previewFor(drag: DragState, movingPoint: Point): PreviewSegment {
-  return { start: { ...anchorEndpoint(drag.wall, drag.end) }, end: movingPoint }
+  return { start: anchorEndpoint(drag.wall, drag.end), end: movingPoint }
 }
 
 /** Dispatch the undoable move unless the release lands the endpoint back on its original position. */
@@ -127,7 +127,7 @@ function useGrabHandler(
       event.currentTarget.setPointerCapture(event.pointerId)
       const started = { wall: selectedWall, end }
       drag.current = started
-      setPreview(previewFor(started, { ...draggedEndpoint(selectedWall, end) }))
+      setPreview(previewFor(started, draggedEndpoint(selectedWall, end)))
       return true
     },
     [selectedWall, drag, setPreview, viewport],

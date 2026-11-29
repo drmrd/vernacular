@@ -23,9 +23,8 @@ function planWallGeometry(walls: readonly WallSceneNode[]) {
       const path = wallPath(wall)
       return {
         id: strippedWallId(wall),
-        // The graph keeps these points as its vertices, so it gets its own copies.
-        start: { ...pathStart(path) },
-        end: { ...pathEnd(path) },
+        start: pathStart(path),
+        end: pathEnd(path),
         thickness: wall.thickness,
       }
     }),

@@ -37,10 +37,9 @@ export function transformableEntityIds(selectedIds: Iterable<string>): string[] 
   return stripMatchingPrefix(selectedIds, TRANSFORMABLE_NODE_PREFIXES)
 }
 
-/** The ghost is held as drag state, so it gets its own copies of the wall's ends. */
 function wallSegment(wall: WallSceneNode): PreviewSegment {
   const path = wallPath(wall)
-  return { start: { ...pathStart(path) }, end: { ...pathEnd(path) } }
+  return { start: pathStart(path), end: pathEnd(path) }
 }
 
 /** Collect ghost segments for every selected wall or dimension node found in the graph. */
