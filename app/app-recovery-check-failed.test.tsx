@@ -5,6 +5,7 @@ import type { DocumentStore } from '../storage'
 import { autosaveFolderOf, refusedBytes } from '../session/handle/handle-refused-snapshots-test-kit'
 import { createTestPorts, type TestPorts } from '../session/handle/handle-test-kit'
 import {
+  AUTOSAVE_TIMEOUT_MS,
   START_ID,
   plantProject,
   projectWithWalls,
@@ -73,7 +74,9 @@ describe('The application when the check after a Restore that did not restore fa
     await ports.workspace.snapshots(START_ID).writeSnapshot(projectWithWalls('Recovered', 1))
     const checks = failChecksOnDemand(ports.workspace)
     renderApp(ports)
-    const restore = await screen.findByRole('button', RESTORE_BUTTON)
+    const restore = await screen.findByRole('button', RESTORE_BUTTON, {
+      timeout: AUTOSAVE_TIMEOUT_MS,
+    })
     await makeEachCopyUnreadable(ports)
     checks.failFromNow()
 

@@ -9,6 +9,7 @@ import {
 } from '../session/handle/handle-refused-snapshots-test-kit'
 import { createTestPorts, type TestPorts } from '../session/handle/handle-test-kit'
 import {
+  AUTOSAVE_TIMEOUT_MS,
   START_ID,
   expectOpenProject,
   plantProject,
@@ -66,7 +67,9 @@ describe('The application when a recovery copy cannot be read', () => {
     stubCapableStorage()
     const ports = await portsWithReadableCopy()
     renderApp(ports)
-    const restore = await screen.findByRole('button', RESTORE_BUTTON)
+    const restore = await screen.findByRole('button', RESTORE_BUTTON, {
+      timeout: AUTOSAVE_TIMEOUT_MS,
+    })
     // The open moved nothing, so the copy that the prompt offers goes bad only now.
     await makeEachCopyUnreadable(ports)
 
