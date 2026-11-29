@@ -192,3 +192,71 @@ describe('the rules the frozen wall graph keeps', () => {
     expect(graph.edges.filter((edge) => 'covers' in edge)).toEqual([])
   })
 })
+
+describe('the exact limits of the rules the frozen wall graph keeps', () => {
+  it('splits a wall at an end exactly 1 mm from its line, and not at one farther away', () => {
+    const graph = legacyWallGraph([
+      wall('base', [0, 0, 4000, 0]),
+      wall('on', [1000, 1, 1000, 2000]),
+      wall('off', [3000, 1.001, 3000, 2000]),
+    ])
+
+    expect(stretches(graph)).toEqual([
+      'base (0, 0) to (1000, 1)',
+      'base (1000, 1) to (4000, 0)',
+      'off (3000, 1.001) to (3000, 2000)',
+      'on (1000, 1) to (1000, 2000)',
+    ])
+  })
+
+  function nearlyParallelPair(crossProduct: number): Wall[] {
+    const rise = crossProduct / 2048
+    return [wall('level', [0, 0, 1024, 0]), wall('tilted', [256, -rise, 768, rise])]
+  }
+
+  it('finds the crossing of two walls whose cross product is exactly 1e-9', () => {
+    const graph = legacyWallGraph(nearlyParallelPair(1e-9))
+
+    expect(graph.vertices).toContainEqual({ x: 512, y: 0 })
+    expect(graph.edges).toHaveLength(6)
+  })
+
+  it('takes two walls whose cross product is below 1e-9 as parallel', () => {
+    const graph = legacyWallGraph(nearlyParallelPair(0.999999e-9))
+
+    expect(graph.vertices).toHaveLength(4)
+    expect(graph.edges).toHaveLength(4)
+  })
+
+  // Rounding from this far away puts a crossing at x = 1000 on x = 1024, which makes an
+  // accepted crossing at a wall end visible as a vertex of its own.
+  const farAway = -(2 ** 60)
+
+  it.each<[end: string, long: Ends, post: Ends]>([
+    ['far end of the earlier wall', [farAway, 0, 1000, 0], [1000, -500, 1000, 500]],
+    ['start of the later wall', [farAway, 0, 5000, 0], [1000, 0, 1000, 500]],
+    ['far end of the later wall', [farAway, 0, 5000, 0], [1000, -500, 1000, 0]],
+  ])('accepts a crossing at the %s', (_end, long, post) => {
+    const graph = legacyWallGraph([wall('long', long), wall('post', post)])
+
+    expect(graph.vertices).toHaveLength(5)
+    expect(graph.vertices[4]).toEqual({ x: 1024, y: 0 })
+  })
+
+  describe('a crossing 1 mm from a junction by the arithmetic of one wall only', () => {
+    const post = wall('post', [1000.235294117647, 0, 1000.235294117647, 3000])
+    const across = wall('across', [0, 0, 4000, 0])
+    const slant = wall('slant', [713, -700, 1413, 1000])
+
+    it('joins the junction when that wall comes first', () => {
+      expect(legacyWallGraph([post, across, slant]).vertices).toHaveLength(6)
+    })
+
+    it('makes its own junction when the other wall comes first', () => {
+      const { vertices } = legacyWallGraph([post, slant, across])
+
+      expect(vertices).toHaveLength(7)
+      expect(vertices[6]).toEqual({ x: 1001.2352941176471, y: 0 })
+    })
+  })
+})
