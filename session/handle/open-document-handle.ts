@@ -38,7 +38,9 @@ type OpenParts = Omit<DocumentHandleParts, 'opened' | 'snapshots'>
 /**
  * What the open says about the recovery copies of the project. A copy that cannot be read moves to
  * the backups first, so that no prune of the autosave can remove it. When that fails, the handle
- * leaves the snapshots alone. With `leaveSnapshots` nothing moves.
+ * leaves the snapshots alone. After a move that did not fail, the newest readable crash copy is set
+ * aside as the recovered copy, so that no save before the user answers the recovery prompt can
+ * remove it. With `leaveSnapshots` nothing moves and nothing is set aside.
  */
 async function recoveryCopyParts(
   parts: OpenParts,
@@ -48,6 +50,9 @@ async function recoveryCopyParts(
     return { leaveSnapshots: true }
   }
   const outcome = await setAsideRefusedCopies(snapshots)
+  if (outcome !== 'failed') {
+    await snapshots.setAsideRecoveredCopy()
+  }
   return { leaveSnapshots: outcome === 'failed', recoveryCopyKept: outcome === 'kept' }
 }
 
