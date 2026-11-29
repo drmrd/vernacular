@@ -1,8 +1,8 @@
 import { distance } from '../../geometry/point'
 import { LEGACY_JUNCTION_MERGE_MM, LEGACY_TEE_SETTLED_MM } from '../../geometry/tolerance'
-import type { Floor, Point, Wall } from '../../model/types'
+import type { Dimension, Floor, Opening, Point, Wall } from '../../model/types'
 import type { ProjectShape } from '../types'
-import { pointOnSegment } from './legacy-segment'
+import { pointOnSegment, segmentIntersection } from './legacy-segment'
 import { legacyWallGraph } from './legacy-wall-graph'
 
 /** The counts the junction migration returns with the project it rewrote. */
@@ -11,7 +11,9 @@ export interface ExactJunctionReport {
   readonly largestMoveMm: number
   readonly wallsSetToNoLength: number
   readonly teesOnSecondRule: number
+  readonly nearCrossingClusters: number
   readonly floorsAtPassLimit: readonly string[]
+  readonly openingsClamped: number
 }
 
 type MutableReport = {
@@ -58,7 +60,9 @@ export function exactJunctions(project: ProjectShape): {
     largestMoveMm: 0,
     wallsSetToNoLength: 0,
     teesOnSecondRule: 0,
+    nearCrossingClusters: 0,
     floorsAtPassLimit: [],
+    openingsClamped: 0,
   }
   const floors = project.floors
   if (!Array.isArray(floors)) {
@@ -67,8 +71,13 @@ export function exactJunctions(project: ProjectShape): {
   const migratedFloors = (floors as Floor[]).map((floor) => {
     if (!Array.isArray(floor.walls)) return floor
     const { vertices } = legacyWallGraph(floor.walls)
+    report.nearCrossingClusters += countNearCrossingClusters(
+      wallEndsOf(floor.walls, vertices),
+      vertices,
+    )
     const graph = { vertices, settled: settleTees(floor, vertices, report) }
-    return { ...floor, walls: floor.walls.map((wall) => migrateWall(wall, graph, report)) }
+    const walls = floor.walls.map((wall) => migrateWall(wall, graph, report))
+    return carryOpeningsAndDimensions(floor, walls, report)
   })
   return { project: { ...project, floors: migratedFloors }, report }
 }
@@ -128,13 +137,18 @@ function settleTees(floor: Floor, vertices: readonly Point[], report: MutableRep
   return settled
 }
 
-function teesOf(walls: readonly Wall[], vertices: readonly Point[]): Tee[] {
-  const wallEnds = walls
+/** The vertices of the ends of each wall the old graph kept, in the order of the wall list. */
+function wallEndsOf(walls: readonly Wall[], vertices: readonly Point[]): WallEnds[] {
+  return walls
     .filter((wall) => !(distance(wall.start, wall.end) <= LEGACY_JUNCTION_MERGE_MM))
     .map((wall) => ({
       start: junctionIndex(wall.start, vertices),
       end: junctionIndex(wall.end, vertices),
     }))
+}
+
+function teesOf(walls: readonly Wall[], vertices: readonly Point[]): Tee[] {
+  const wallEnds = wallEndsOf(walls, vertices)
   const endVertices = new Set(wallEnds.flatMap((ends) => [ends.start, ends.end]))
   return [...endVertices]
     .map((vertex) => ({
@@ -193,6 +207,94 @@ function lineCrossing(first: WallEnds, second: WallEnds, settled: readonly Point
     ((secondStart.x - firstStart.x) * secondY - (secondStart.y - firstStart.y) * secondX) /
     (firstX * secondY - firstY * secondX)
   return { x: firstStart.x + along * firstX, y: firstStart.y + along * firstY }
+}
+
+/**
+ * A vertex away from every wall end that the old merge gave two or more different crossings of
+ * wall middles. The new rule keeps those crossings apart, and moving ends cannot join them.
+ */
+function countNearCrossingClusters(
+  wallEnds: readonly WallEnds[],
+  vertices: readonly Point[],
+): number {
+  const endVertices = new Set(wallEnds.flatMap((ends) => [ends.start, ends.end]))
+  const crossingsAt = new Map<number, Point[]>()
+  for (const [position, first] of wallEnds.entries()) {
+    for (const second of wallEnds.slice(position + 1)) {
+      const crossing = segmentIntersection(
+        pointAt(vertices, first.start),
+        pointAt(vertices, first.end),
+        pointAt(vertices, second.start),
+        pointAt(vertices, second.end),
+      )
+      if (crossing === null) continue
+      const vertex = junctionIndex(crossing, vertices)
+      if (endVertices.has(vertex)) continue
+      crossingsAt.set(vertex, [...(crossingsAt.get(vertex) ?? []), crossing])
+    }
+  }
+  return [...crossingsAt.values()].filter(([first, ...others]) =>
+    others.some((crossing) => first !== undefined && distance(first, crossing) > 0),
+  ).length
+}
+
+/**
+ * Openings keep the plan point of their centers and dimension points on a moved end move with it.
+ * A floor without a list of openings or dimensions keeps that field as it is.
+ */
+function carryOpeningsAndDimensions(floor: Floor, walls: Wall[], report: MutableReport): Floor {
+  const moves = floor.walls.flatMap((wall, index) => [
+    { from: wall.start, to: walls[index]?.start ?? wall.start },
+    { from: wall.end, to: walls[index]?.end ?? wall.end },
+  ])
+  const carryPoint = (point: Point): Point =>
+    moves.find(({ from }) => from.x === point.x && from.y === point.y)?.to ?? point
+  const carryDimension = (dimension: Dimension): Dimension => {
+    const start = carryPoint(dimension.start)
+    const end = carryPoint(dimension.end)
+    return start === dimension.start && end === dimension.end
+      ? dimension
+      : { ...dimension, start, end }
+  }
+  return {
+    ...floor,
+    walls,
+    ...(Array.isArray(floor.openings) && {
+      openings: floor.openings.map((opening) => carryOpening(opening, { floor, walls }, report)),
+    }),
+    ...(Array.isArray(floor.dimensions) && { dimensions: floor.dimensions.map(carryDimension) }),
+  }
+}
+
+/**
+ * The opening's center keeps its plan point, projected onto the new wall line, and is clamped
+ * so that the opening ends at a wall end it would reach past. A wall set to no length keeps its
+ * openings as they are, since it has no line to project onto.
+ */
+function carryOpening(
+  opening: Opening,
+  { floor, walls }: { readonly floor: Floor; readonly walls: readonly Wall[] },
+  report: MutableReport,
+): Opening {
+  const index = floor.walls.findIndex((wall) => wall.id === opening.hostWallId)
+  const before = floor.walls[index]
+  const after = walls[index]
+  if (before === undefined || after === undefined || before === after) return opening
+  const length = distance(after.start, after.end)
+  if (length === 0) return opening
+  const along = opening.position / distance(before.start, before.end)
+  const center = {
+    x: before.start.x + along * (before.end.x - before.start.x),
+    y: before.start.y + along * (before.end.y - before.start.y),
+  }
+  const carried =
+    ((center.x - after.start.x) * (after.end.x - after.start.x) +
+      (center.y - after.start.y) * (after.end.y - after.start.y)) /
+    length
+  const halfWidth = opening.width / 2
+  const position = Math.min(Math.max(carried, halfWidth), length - halfWidth)
+  if (position !== carried) report.openingsClamped += 1
+  return { ...opening, position }
 }
 
 /** A malformed end has no vertex; its point is not a number, so it lies on no line. */
