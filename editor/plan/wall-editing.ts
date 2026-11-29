@@ -1,4 +1,12 @@
-import { distance, type Point, type WallEnd, type WallSceneNode } from '../../core'
+import {
+  distance,
+  pathEnd,
+  pathStart,
+  wallPath,
+  type Point,
+  type WallEnd,
+  type WallSceneNode,
+} from '../../core'
 
 /** The endpoint of `wall` within `toleranceMm` of `point`, or null; the nearer wins on a tie. */
 export function pickWallEndpoint(
@@ -6,8 +14,9 @@ export function pickWallEndpoint(
   point: Point,
   toleranceMm: number,
 ): WallEnd | null {
-  const distanceToStart = distance(point, wall.start)
-  const distanceToEnd = distance(point, wall.end)
+  const path = wallPath(wall)
+  const distanceToStart = distance(point, pathStart(path))
+  const distanceToEnd = distance(point, pathEnd(path))
   if (distanceToStart > toleranceMm && distanceToEnd > toleranceMm) {
     return null
   }
