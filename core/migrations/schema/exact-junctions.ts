@@ -1,5 +1,5 @@
 import { distance } from '../../geometry/point'
-import { DERIVED_COORDINATE_GRID_MM, LEGACY_JUNCTION_MERGE_MM } from '../../geometry/tolerance'
+import { LEGACY_JUNCTION_MERGE_MM, LEGACY_TEE_SETTLED_MM } from '../../geometry/tolerance'
 import type { Floor, Point, Wall } from '../../model/types'
 import type { ProjectShape } from '../types'
 import { pointOnSegment } from './legacy-segment'
@@ -105,7 +105,7 @@ function junctionIndex(end: Point, vertices: readonly Point[]): number {
 
 /**
  * Moves each tee onto the lines of the walls it meets, pass after pass, until no pass moves a
- * vertex by more than the rounding grid. A floor that has not settled after the pass limit keeps
+ * vertex by more than the settle limit. A floor that has not settled after the pass limit keeps
  * the last pass and is named in the report.
  */
 function settleTees(floor: Floor, vertices: readonly Point[], report: MutableReport): Point[] {
@@ -113,7 +113,7 @@ function settleTees(floor: Floor, vertices: readonly Point[], report: MutableRep
   const tees = teesOf(floor.walls, vertices)
   const teesOnSecondRule = new Set<number>()
   let largestStep = Number.POSITIVE_INFINITY
-  for (let pass = 0; pass < TEE_PASS_LIMIT && largestStep > DERIVED_COORDINATE_GRID_MM; pass += 1) {
+  for (let pass = 0; pass < TEE_PASS_LIMIT && largestStep > LEGACY_TEE_SETTLED_MM; pass += 1) {
     largestStep = 0
     for (const tee of tees) {
       const from = pointAt(settled, tee.vertex)
@@ -124,7 +124,7 @@ function settleTees(floor: Floor, vertices: readonly Point[], report: MutableRep
     }
   }
   report.teesOnSecondRule += teesOnSecondRule.size
-  if (largestStep > DERIVED_COORDINATE_GRID_MM) report.floorsAtPassLimit.push(floor.id)
+  if (largestStep > LEGACY_TEE_SETTLED_MM) report.floorsAtPassLimit.push(floor.id)
   return settled
 }
 

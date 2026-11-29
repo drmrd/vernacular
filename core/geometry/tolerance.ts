@@ -67,6 +67,12 @@ export const LEGACY_JUNCTION_MERGE_MM = 1
  */
 export const LEGACY_PARALLEL_CROSS_LIMIT = 1e-9
 
+/**
+ * A pass of tee moves with no step longer than this has settled: migration to version 18, never
+ * changes.
+ */
+export const LEGACY_TEE_SETTLED_MM = 1e-6
+
 export function pointsCoincide(a: Point, b: Point): boolean {
   return distance(a, b) <= DERIVATION_LENGTH_TOLERANCE_MM
 }
