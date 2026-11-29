@@ -4,8 +4,6 @@
 export const WALL_END_READ_EXCEPTIONS: readonly string[] = [
   'core/clipboard/clipboard.ts',
   'core/commands/handlers/transform-commands.ts',
-  'core/export/svg/svg-plan-exporter.ts',
-  'core/export/svg/svg-view.ts',
   'core/scene/exterior-walls.ts',
   'core/scene/front-direction.ts',
   'core/scene/junction-fade.ts',
