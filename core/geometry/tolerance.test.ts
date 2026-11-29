@@ -14,6 +14,7 @@ import {
   JOIN_DISTANCE_MM,
   LEGACY_JUNCTION_MERGE_MM,
   LEGACY_PARALLEL_CROSS_LIMIT,
+  LEGACY_TEE_SETTLED_MM,
   LENGTH_TOLERANCE_MM,
   MIN_FACE_AREA_MM2,
   OUTLINE_TOLERANCE_MM,
@@ -156,5 +157,9 @@ describe('the frozen entries for the migration to exact junctions', () => {
 
   it('keeps the old parallel cross product limit at 1e-9', () => {
     expect(LEGACY_PARALLEL_CROSS_LIMIT).toBe(1e-9)
+  })
+
+  it('keeps the distance at which a pass of tee moves counts as settled at 1e-6 mm', () => {
+    expect(LEGACY_TEE_SETTLED_MM).toBe(1e-6)
   })
 })
