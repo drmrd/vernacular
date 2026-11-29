@@ -2,6 +2,7 @@ import { decodeDocument } from '../../core'
 import type { CodecOptions, DecodeResult, Project } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
 import { encodeForWrite, openDecodedDocument } from '../documents/open-decoded'
+import { writeRecoveredCopy } from './recovered-copy'
 import { setAsideRefusedSnapshots } from './set-aside-refused'
 
 /**
@@ -85,6 +86,17 @@ export class SnapshotStore {
         .filter((name) => this.isRollingSnapshotFile(name))
         .map((name) => `${AUTOSAVE_DIRECTORY}/${name}`),
     )
+  }
+
+  /** Copies the newest rolling snapshot to a recovered copy, which prune and the cap leave. */
+  async setAsideRecoveredCopy(): Promise<void> {
+    const [newest] = await this.rollingNamesNewestFirst()
+    if (newest !== undefined) {
+      await writeRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY, {
+        path: `${AUTOSAVE_DIRECTORY}/${newest}`,
+        timestamp: this.timestampOf(newest),
+      })
+    }
   }
 
   private async newestSnapshotBytes(): Promise<Uint8Array | undefined> {
