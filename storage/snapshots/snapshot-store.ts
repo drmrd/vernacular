@@ -2,7 +2,12 @@ import { decodeDocument } from '../../core'
 import type { CodecOptions, DecodeResult, Project } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
 import { encodeForWrite, openDecodedDocument } from '../documents/open-decoded'
-import { writeRecoveredCopy } from './recovered-copy'
+import {
+  isRecoveredCopyName,
+  readNewestRecoveredCopy,
+  removeRecoveredCopies,
+  writeRecoveredCopy,
+} from './recovered-copy'
 import { setAsideRefusedSnapshots } from './set-aside-refused'
 
 /**
@@ -60,7 +65,10 @@ export class SnapshotStore {
   }
 
   async isRecoverable(): Promise<boolean> {
-    return (await this.rollingSnapshotNames()).length > 0
+    return (
+      (await this.rollingSnapshotNames()).length > 0 ||
+      (await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)) !== undefined
+    )
   }
 
   async restore(): Promise<Project | undefined> {
@@ -70,20 +78,23 @@ export class SnapshotStore {
     return bytes === undefined ? undefined : openDecodedDocument(bytes, this.codec).project
   }
 
-  /** The codec's verdict on the newest snapshot, or undefined when none exists. */
+  /** The codec's verdict on what restore reads, or undefined when there is nothing to read. */
   async restoreDecoded(): Promise<DecodeResult | undefined> {
     const bytes = await this.newestSnapshotBytes()
     return bytes === undefined ? undefined : decodeDocument(bytes, this.codec)
   }
 
-  /** Moves each rolling snapshot file that does not decode to the backups; resolves with the count. */
+  /**
+   * Moves each rolling snapshot or recovered copy that does not decode to the backups; resolves
+   * with the count.
+   */
   async setAsideRefused(): Promise<number> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
     return setAsideRefusedSnapshots(
       this.directory,
       this.codec,
       names
-        .filter((name) => this.isRollingSnapshotFile(name))
+        .filter((name) => this.isRollingSnapshotFile(name) || isRecoveredCopyName(name))
         .map((name) => `${AUTOSAVE_DIRECTORY}/${name}`),
     )
   }
@@ -99,7 +110,16 @@ export class SnapshotStore {
     }
   }
 
+  async removeRecoveredCopy(): Promise<void> {
+    await removeRecoveredCopies(this.directory, AUTOSAVE_DIRECTORY)
+  }
+
+  /** The recovered copy comes before every rolling snapshot, even a newer one. */
   private async newestSnapshotBytes(): Promise<Uint8Array | undefined> {
+    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
+    if (recovered !== undefined) {
+      return recovered
+    }
     const [newest] = await this.rollingNamesNewestFirst()
     return newest === undefined
       ? undefined

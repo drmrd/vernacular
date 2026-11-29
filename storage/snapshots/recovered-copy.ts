@@ -15,6 +15,38 @@ export function recoveredTimestampOf(name: string): number | undefined {
   return digits === undefined ? undefined : Number(digits)
 }
 
+/** The bytes of the newest recovered copy that is not empty, or undefined when there is none. */
+export async function readNewestRecoveredCopy(
+  directory: DirectoryPort,
+  autosaveDirectory: string,
+): Promise<Uint8Array | undefined> {
+  const names = await directory.list(autosaveDirectory)
+  const newestFirst = names
+    .filter(isRecoveredCopyName)
+    .sort((left, right) => recoveredTimestampOf(right)! - recoveredTimestampOf(left)!)
+  for (const name of newestFirst) {
+    const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
+    if (bytes?.length) {
+      return bytes
+    }
+  }
+  return undefined
+}
+
+export async function removeRecoveredCopies(
+  directory: DirectoryPort,
+  autosaveDirectory: string,
+): Promise<void> {
+  const names = await directory.list(autosaveDirectory)
+  for (const name of names.filter(isRecoveredCopyName)) {
+    await directory.removeFile(`${autosaveDirectory}/${name}`)
+  }
+}
+
+export function isRecoveredCopyName(name: string): boolean {
+  return recoveredTimestampOf(name) !== undefined
+}
+
 /**
  * Copies the snapshot's bytes, as stored, to a recovered copy that carries the same timestamp.
  * Writes nothing when a recovered copy at least as new is already there. A write that fails
