@@ -42,6 +42,7 @@ function migrateWall(wall: Wall, vertices: readonly Point[], report: MutableRepo
   if (length === 0) return wall
   if (length <= LEGACY_JUNCTION_MERGE_MM) {
     report.wallsSetToNoLength += 1
+    recordMove(wall.end, wall.start, report)
     return { ...wall, end: wall.start }
   }
   const start = junctionOf(wall.start, vertices, report)
@@ -55,11 +56,14 @@ function migrateWall(wall: Wall, vertices: readonly Point[], report: MutableRepo
  * after the ends is a crossing, so the first such vertex in the finished list is the end's own.
  */
 function junctionOf(end: Point, vertices: readonly Point[], report: MutableReport): Point {
-  const junction =
-    vertices.find((vertex) => distance(vertex, end) <= LEGACY_JUNCTION_MERGE_MM) ?? end
-  const move = distance(junction, end)
-  if (move === 0) return end
-  report.endsMoved += 1
-  report.largestMoveMm = Math.max(report.largestMoveMm, move)
+  const junction = vertices.find((vertex) => distance(vertex, end) <= LEGACY_JUNCTION_MERGE_MM)
+  // No vertex is within reach of an end with a malformed coordinate, not even the end itself.
+  if (junction === undefined || (junction.x === end.x && junction.y === end.y)) return end
+  recordMove(end, junction, report)
   return junction
+}
+
+function recordMove(from: Point, to: Point, report: MutableReport): void {
+  report.endsMoved += 1
+  report.largestMoveMm = Math.max(report.largestMoveMm, distance(from, to))
 }
