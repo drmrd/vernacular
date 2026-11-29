@@ -11,6 +11,7 @@ import {
 import type { DirectoryPort } from '../fs/directory-port'
 import type { StoreRead } from './document-store'
 import {
+  BACKUP_DIRECTORY,
   BackupRefusingDirectory,
   DISK_FULL_MESSAGE,
   DOCUMENT_PATH,
@@ -18,12 +19,15 @@ import {
   SECOND_FILE_NAME,
   SECOND_FILE_PATH,
   UNREADABLE_PREFIX,
+  backupNameOf,
   backupsOf,
   newerVersionBytes,
   rejectionOf,
   rootHolding,
   rootHoldingFiles,
+  soundSecondFile,
   storeOver,
+  twoFilesOrThrow,
   unreadableNamePattern,
 } from './document-store-test-kit'
 
@@ -247,5 +251,19 @@ describe('a copy of an unreadable second file before a save replaces it', () => 
     expect(error).toEqual(new Error(DISK_FULL_MESSAGE))
     expect(await root.readFile(SECOND_FILE_PATH)).toEqual(NOT_JSON)
     expect(await root.readFile(DOCUMENT_PATH)).toEqual(main)
+  })
+})
+
+describe('a backup path that holds an empty file', () => {
+  it('a backup of the same bytes and kind leaves those bytes at that path', async () => {
+    const second = soundSecondFile()
+    const root = await rootHoldingFiles({ main: newerVersionBytes(), second })
+    const name = await backupNameOf('set-aside-second-file', CURRENT_SCHEMA_VERSION, second)
+    await root.writeFile(`${BACKUP_DIRECTORY}/${name}`, new Uint8Array())
+    const store = storeOver(root)
+
+    await store.setAsideSecondFile('a', await twoFilesOrThrow(store))
+
+    expect(await root.readFile(`${BACKUP_DIRECTORY}/${name}`)).toEqual(second)
   })
 })
