@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs'
 import { mkdtemp, readdir, rm, unlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import process from 'node:process'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { withStoreWriter } from './publish-store-disk.mjs'
 
@@ -18,6 +19,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
 const realFs = await vi.importActual('node:fs')
 const realPromises = await vi.importActual('node:fs/promises')
 const CREATED_NAMES = ['first', 'second', 'third']
+const SIGNALS = ['SIGINT', 'SIGTERM']
 const BYTES = new Uint8Array([1])
 const DOOMED_BYTES = new Uint8Array([0])
 
@@ -116,5 +118,38 @@ it.each([
     expect(thrown.errors[1]).toBe(removalError)
     expect(stuck).toHaveLength(1)
     expect(thrown.message).toContain(stuck[0])
+  },
+)
+
+function signalListenerCounts() {
+  return SIGNALS.map((signal) => process.listenerCount(signal))
+}
+
+/** Records the listener counts at each lock removal, then removes the lock or throws. */
+function observeLockRemoval(removalFailure) {
+  const observed = []
+  vi.mocked(rmSync).mockImplementation((...args) => {
+    observed.push(signalListenerCounts())
+    if (removalFailure) throw removalFailure
+    return realFs.rmSync(...args)
+  })
+  return observed
+}
+
+it.each([
+  ['succeeds', undefined],
+  ['fails', systemError('EACCES')],
+])(
+  'keeps its signal listeners until lock removal %s, then removes them',
+  async (_outcome, removalFailure) => {
+    const baseline = signalListenerCounts()
+    const observed = observeLockRemoval(removalFailure)
+
+    await withStoreWriter(storeDir, async () => {}).catch((error) => {
+      if (error !== removalFailure) throw error
+    })
+
+    expect(observed).toEqual([baseline.map((count) => count + 1)])
+    expect(signalListenerCounts()).toEqual(baseline)
   },
 )
