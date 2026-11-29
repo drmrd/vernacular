@@ -1,5 +1,4 @@
-import { test, type Locator, type Page } from '@playwright/test'
-import { chooseRevealInterior } from '../live-pane'
+import { test } from '@playwright/test'
 import { configureGpuChromiumOnMac, guardLiveSceneSupport } from '../live-webgpu'
 import { stableFrame } from '../scene-helpers'
 import {
@@ -11,6 +10,7 @@ import {
   liveCanvas,
   navButton,
   openRoomIn3d,
+  revealAlways,
   settledLiveFrame,
   toggleEdges,
   walkToDoor,
@@ -34,14 +34,8 @@ configureGpuChromiumOnMac()
 // Mac. The budget leaves a wide margin for a slower runner.
 const TEST_TIMEOUT_MS = 120_000
 
-// These journeys pin the program mark of ADR-0086, which needs a wall that fades at the distance
-// of a camera preset. Only Always fades a wall there: the default, When close, keeps it solid.
-// The default south-east camera faces two walls, so the choice changes the frame.
-async function revealAlways(page: Page, canvas: Locator): Promise<void> {
-  const solid = await settledLiveFrame(page, canvas)
-  await chooseRevealInterior(page, 'Always')
-  await frameAfterChange(canvas, solid)
-}
+// These journeys choose Always because they pin the program mark of ADR-0086, which needs a wall
+// that fades at the distance of a camera preset.
 
 test('shows the walker the same view of the shut door after a scene rebuild', async ({ page }) => {
   test.setTimeout(TEST_TIMEOUT_MS)
