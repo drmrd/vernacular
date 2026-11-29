@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { gotoEditor, selectors } from './support'
 
 const THEME_KEY = 'vernacular.settings.theme'
@@ -30,6 +30,27 @@ const themedShell = (page: Page) => page.locator('.design-system-theme')
 const storedText = (page: Page, key: string) =>
   page.evaluate((storageKey) => window.localStorage.getItem(storageKey), key)
 
+// The colors that show at the middle of the page and on the text of `text`, beside the
+// colors that the theme around that text names for a surface and for its text.
+const colorsAround = (text: Locator) =>
+  text.evaluate((element) => {
+    const swatch = document.createElement('span')
+    swatch.style.backgroundColor = 'var(--color-surface)'
+    swatch.style.color = 'var(--color-text)'
+    element.closest('[data-theme]')?.appendChild(swatch)
+    const { backgroundColor, color } = getComputedStyle(swatch)
+    const themed = { background: backgroundColor, text: color }
+    swatch.remove()
+
+    const clear = 'rgba(0, 0, 0, 0)'
+    let painted = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2)
+    while (painted && getComputedStyle(painted).backgroundColor === clear) {
+      painted = painted.parentElement
+    }
+    const background = painted ? getComputedStyle(painted).backgroundColor : clear
+    return { shown: { background, text: getComputedStyle(element).color }, themed }
+  })
+
 // Reload the page and wait until the editor is ready again.
 async function reloadEditor(page: Page): Promise<void> {
   await page.reload()
@@ -51,6 +72,21 @@ test('keeps the chosen theme after a reload', async ({ page }) => {
   await reloadEditor(page)
   await expect(themedShell(page)).toHaveAttribute('data-theme', 'dark')
   await expect.poll(() => storedText(page, THEME_KEY)).toBe('"dark"')
+})
+
+test('paints the loading screen in the stored theme', async ({ page }) => {
+  await page.addInitScript((key) => {
+    window.localStorage.setItem(key, '"dark"')
+    // Storage that never answers holds the application on its loading screen.
+    StorageManager.prototype.getDirectory = () => new Promise<never>(() => undefined)
+    IDBFactory.prototype.open = () => new EventTarget() as IDBOpenDBRequest
+  }, THEME_KEY)
+  await page.goto('/')
+  const loading = page.getByText('Loading project...')
+  await expect(loading).toBeVisible()
+
+  const { shown, themed } = await colorsAround(loading)
+  expect(shown).toEqual(themed)
 })
 
 test('keeps the snap preferences that an older build stored', async ({ page }) => {

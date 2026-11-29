@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { App } from './app'
@@ -8,6 +10,11 @@ import {
   mockMatchMedia,
   stubEmptyBrowserStorage,
 } from '../editor/design-system/browser-environment-test-support'
+import {
+  declaredValue,
+  leafRules,
+  type CssRule,
+} from '../editor/design-system/css-token-test-support'
 import {
   LOADING_TEXT,
   findTheProjectsPage,
@@ -54,6 +61,49 @@ async function showTheLoadingView(settings: InMemorySettingsPort): Promise<HTMLE
   return screen.getByText(LOADING_TEXT)
 }
 
+/** The rules of every stylesheet that a module below `directory` imports. */
+function rulesImportedBelow(directory: string): CssRule[] {
+  const modules = readdirSync(resolve(process.cwd(), directory), { recursive: true })
+    .map((entry) => resolve(process.cwd(), directory, String(entry)))
+    .filter((path) => /\.tsx?$/.test(path) && !/\.test\.tsx?$/.test(path))
+  const stylesheets = modules.flatMap((path) =>
+    [...readFileSync(path, 'utf8').matchAll(/^import '(\.[^']+\.css)'/gm)].map((match) =>
+      resolve(dirname(path), String(match[1])),
+    ),
+  )
+  return [...new Set(stylesheets)].flatMap((path) => leafRules(readFileSync(path, 'utf8')))
+}
+
+function selects(rule: CssRule, element: Element): boolean {
+  try {
+    return element.matches(rule.selector)
+  } catch {
+    // A keyframe step or a selector that jsdom cannot parse selects no element here.
+    return false
+  }
+}
+
+/** What the imported rules paint on each element from `element` up to its themed element. */
+function paintsAround(element: HTMLElement, rules: CssRule[]) {
+  const themed = element.closest('[data-theme]')
+  const paints = []
+  for (
+    let node: Element | null = element;
+    node;
+    node = node === themed ? null : node.parentElement
+  ) {
+    const bodies = rules.filter((rule) => selects(rule, node)).map((rule) => rule.body)
+    const last = (property: string) =>
+      bodies.flatMap((body) => declaredValue(body, property) ?? []).at(-1)
+    paints.push({
+      background: last('background-color') ?? last('background'),
+      text: last('color'),
+      minHeight: last('min-height'),
+    })
+  }
+  return paints
+}
+
 describe('The loading view of the application', () => {
   it.each([
     { stored: 'dark', systemPrefersDark: false },
@@ -88,6 +138,20 @@ describe('The loading view of the application', () => {
       })
     },
   )
+
+  // jsdom applies no imported stylesheet, so this reads the declarations that select the view.
+  it('paints a surface of at least the window height in the colors of the theme', async () => {
+    mockMatchMedia(false)
+
+    const loading = await showTheLoadingView(settingsThatStore('dark'))
+
+    const rules = [...rulesImportedBelow('app'), ...rulesImportedBelow('editor/design-system')]
+    expect(paintsAround(loading, rules)).toContainEqual({
+      background: 'var(--color-surface)',
+      text: 'var(--color-text)',
+      minHeight: expect.stringMatching(/^100[ds]?vh$/),
+    })
+  })
 })
 
 describe('The screen of a start that cannot open its project', () => {
