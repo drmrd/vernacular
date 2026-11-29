@@ -13,7 +13,7 @@ interface GroundPoint {
 }
 
 /** The upright rectangle of a wall run: its ground line and the height range it covers. */
-interface RunRectangle {
+export interface RunRectangle {
   line: { from: GroundPoint; to: GroundPoint }
   yMin: number
   yMax: number
@@ -23,7 +23,10 @@ function clampToUnit(value: number): number {
   return Math.min(Math.max(value, 0), 1)
 }
 
-/** How far a run fades, from 0 (not at all) to 1 (fully), for a camera `distanceMm` from it. */
+/**
+ * How far a run fades, from 0 (not at all) to 1 (fully), for a camera `distanceMm` from it.
+ * The distance is read as a fraction of the framed box diagonal; a diagonal of 0 or less gives 0.
+ */
 export function fadeAmount(distanceMm: number, diagonalMm: number): number {
   if (diagonalMm <= 0) {
     return 0

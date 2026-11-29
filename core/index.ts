@@ -451,6 +451,7 @@ export {
   FADE_FULL_DIAGONALS,
   FADE_START_DIAGONALS,
 } from './scene/fade-by-distance'
+export type { RunRectangle } from './scene/fade-by-distance'
 export type { CameraPose, CameraViewport } from './scene/camera-framing'
 export {
   cameraDepthRange,
