@@ -5,6 +5,7 @@ import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
 import { pathEnd, pathStart, tangentAlong, wallPath } from '../../geometry/wall-path'
+import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
@@ -110,6 +111,12 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   }
 }
 
+/** A wall node together with the centerline path built from it. */
+interface PathedWall {
+  node: WallSceneNode
+  path: WallPath
+}
+
 /** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
   /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
@@ -127,8 +134,9 @@ function wallStrokeLines(
   openings: readonly OpeningSceneNode[],
   view: SvgView,
 ): string[] {
-  const stretches = wallFaceGeometry(wallCenterlineRun(wall, openings))
-  return stretches.map((stretch) => wallStrokeLine(wall, stretch, view))
+  const pathed: PathedWall = { node: wall, path: wallPath(wall) }
+  const stretches = wallFaceGeometry(wallCenterlineRun(pathed, openings))
+  return stretches.map((stretch) => wallStrokeLine(pathed, stretch, view))
 }
 
 /**
@@ -138,11 +146,8 @@ function wallStrokeLines(
  * returned stretch then carries the centerline sub-segment the `<line>` needs as
  * `plusFace`.
  */
-function wallCenterlineRun(
-  wall: WallSceneNode,
-  openings: readonly OpeningSceneNode[],
-): WallFaceRun {
-  const path = wallPath(wall)
+function wallCenterlineRun(wall: PathedWall, openings: readonly OpeningSceneNode[]): WallFaceRun {
+  const { path } = wall
   const start = pathStart(path)
   const end = pathEnd(path)
   return {
@@ -160,20 +165,20 @@ function wallCenterlineRun(
 
 /** The clear spans `wall`'s own openings cut out of it, as distances from its start. */
 function wallOpeningGaps(
-  wall: WallSceneNode,
+  { node, path }: PathedWall,
   openings: readonly OpeningSceneNode[],
 ): WallFaceGap[] {
-  const hostId = rawWallId(wall)
-  const axis = tangentAlong(wallPath(wall), 0)
+  const hostId = rawWallId(node)
+  const start = pathStart(path)
+  const axis = tangentAlong(path, 0)
   return openings
     .filter((opening) => opening.hostWallId === hostId)
-    .map((opening) => wallOpeningGap(wall, axis, opening))
+    .map((opening) => wallOpeningGap(start, axis, opening))
 }
 
 /** One opening's clear span on `wall`'s axis, from its near jamb to its far jamb. */
-function wallOpeningGap(wall: WallSceneNode, axis: Point, opening: OpeningSceneNode): WallFaceGap {
+function wallOpeningGap(start: Point, axis: Point, opening: OpeningSceneNode): WallFaceGap {
   const [nearJamb, farJamb] = openingJambPoints(opening)
-  const start = pathStart(wallPath(wall))
   return {
     from: dot(subtract(nearJamb, start), axis),
     to: dot(subtract(farJamb, start), axis),
@@ -181,7 +186,11 @@ function wallOpeningGap(wall: WallSceneNode, axis: Point, opening: OpeningSceneN
 }
 
 /** One projected `<line>` for a wall stretch, capped square where a cut bounds it. */
-function wallStrokeLine(wall: WallSceneNode, stretch: WallFaceStretch, view: SvgView): string {
+function wallStrokeLine(
+  { node, path }: PathedWall,
+  stretch: WallFaceStretch,
+  view: SvgView,
+): string {
   const [from, to] = stretch.plusFace
   const start = view.project(from)
   const end = view.project(to)
@@ -193,10 +202,10 @@ function wallStrokeLine(wall: WallSceneNode, stretch: WallFaceStretch, view: Svg
     y2: end.y,
     attributes: {
       stroke: WALL_INK,
-      'stroke-width': effectiveWallThickness(wall),
-      'stroke-linecap': isUncutStretch(wall, from, to) ? 'round' : 'butt',
-      // wall.id already carries the `wall:` scene-node prefix (see scene-graph).
-      'data-node-id': wall.id,
+      'stroke-width': effectiveWallThickness(node),
+      'stroke-linecap': isUncutStretch(path, from, to) ? 'round' : 'butt',
+      // node.id already carries the `wall:` scene-node prefix (see scene-graph).
+      'data-node-id': node.id,
     },
   })
   /* eslint-enable @typescript-eslint/naming-convention */
@@ -208,8 +217,7 @@ function wallStrokeLine(wall: WallSceneNode, stretch: WallFaceStretch, view: Svg
  * the run's own corners through untouched at its ends, so exact coordinate equality
  * is the right test and no epsilon is needed.
  */
-function isUncutStretch(wall: WallSceneNode, from: Point, to: Point): boolean {
-  const path = wallPath(wall)
+function isUncutStretch(path: WallPath, from: Point, to: Point): boolean {
   return pointsEqual(from, pathStart(path)) && pointsEqual(to, pathEnd(path))
 }
 
