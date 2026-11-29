@@ -1,5 +1,6 @@
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
 import { rotatePoint, translatePoint } from '../../geometry/point'
+import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
@@ -16,9 +17,11 @@ function transformFloorEntities(
 ): Floor {
   return {
     ...floor,
-    walls: floor.walls.map((wall) =>
-      idSet.has(wall.id) ? { ...wall, start: move(wall.start), end: move(wall.end) } : wall,
-    ),
+    walls: floor.walls.map((wall) => {
+      if (!idSet.has(wall.id)) return wall
+      const path = wallPath(wall)
+      return { ...wall, start: move(pathStart(path)), end: move(pathEnd(path)) }
+    }),
     dimensions: floor.dimensions.map((dimension) =>
       idSet.has(dimension.id)
         ? { ...dimension, start: move(dimension.start), end: move(dimension.end) }
@@ -169,7 +172,9 @@ const pasteEntitiesHandler: CommandHandler<Project, PasteEntitiesParams> = {
 function collectSelectedEndpoints(floor: Floor, idSet: ReadonlySet<string>): Point[] {
   const endpoints: Point[] = []
   for (const wall of floor.walls) {
-    if (idSet.has(wall.id)) endpoints.push(wall.start, wall.end)
+    if (!idSet.has(wall.id)) continue
+    const path = wallPath(wall)
+    endpoints.push(pathStart(path), pathEnd(path))
   }
   for (const dimension of floor.dimensions) {
     if (idSet.has(dimension.id)) endpoints.push(dimension.start, dimension.end)
