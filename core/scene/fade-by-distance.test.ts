@@ -77,4 +77,19 @@ describe('distanceToRunRectangle', () => {
   it('is zero on the run itself', () => {
     expect(distanceToRunRectangle({ x: 1000, y: 1200, z: 0 }, run)).toBeCloseTo(0)
   })
+
+  it('measures to the upright segment of a run whose line has zero length', () => {
+    const point = { x: 1000, z: 2000 }
+    const upright = { ...run, line: { from: point, to: point } }
+
+    expect(distanceToRunRectangle({ x: 4000, y: 1600, z: 6000 }, upright)).toBeCloseTo(5000)
+  })
+
+  it('measures to a run lying far to one side of the origin', () => {
+    const distant = { ...run, line: { from: { x: 10000, z: 20000 }, to: { x: 13000, z: 24000 } } }
+    // 1000 mm straight out from the point a fifth of the way along the line.
+    const camera = { x: 11400, y: 1600, z: 20200 }
+
+    expect(distanceToRunRectangle(camera, distant)).toBeCloseTo(1000)
+  })
 })
