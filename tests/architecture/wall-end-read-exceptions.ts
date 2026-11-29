@@ -2,8 +2,6 @@
 // assignment, so check those by hand before the list counts as empty.
 // Each later change takes files off this list, and it must be empty before an arc reaches a user.
 export const WALL_END_READ_EXCEPTIONS: readonly string[] = [
-  'core/clipboard/clipboard.ts',
-  'core/commands/handlers/transform-commands.ts',
   'editor/plan/draw-plan.ts',
   'editor/plan/draw-surface-paint.ts',
   'editor/plan/hit-test-wall-face.ts',
