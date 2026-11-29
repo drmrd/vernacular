@@ -1,8 +1,12 @@
 import {
   DIMENSION_NODE_PREFIX,
   OPENING_NODE_PREFIX,
+  pathEnd,
+  pathStart,
   WALL_NODE_PREFIX,
+  wallPath,
   type SceneGraph,
+  type WallSceneNode,
 } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 
@@ -33,15 +37,20 @@ export function transformableEntityIds(selectedIds: Iterable<string>): string[] 
   return stripMatchingPrefix(selectedIds, TRANSFORMABLE_NODE_PREFIXES)
 }
 
+function wallSegment(wall: WallSceneNode): PreviewSegment {
+  const path = wallPath(wall)
+  return { start: pathStart(path), end: pathEnd(path) }
+}
+
 /** Collect ghost segments for every selected wall or dimension node found in the graph. */
 export function selectionGhostSegments(
   graph: SceneGraph,
   selectedIds: ReadonlySet<string>,
 ): readonly PreviewSegment[] {
-  const segments: PreviewSegment[] = []
-  for (const node of [...graph.walls, ...graph.dimensions]) {
-    if (selectedIds.has(node.id)) {
-      segments.push({ start: node.start, end: node.end })
+  const segments = graph.walls.filter((wall) => selectedIds.has(wall.id)).map(wallSegment)
+  for (const dimension of graph.dimensions) {
+    if (selectedIds.has(dimension.id)) {
+      segments.push({ start: dimension.start, end: dimension.end })
     }
   }
   return segments

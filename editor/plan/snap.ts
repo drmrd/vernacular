@@ -1,4 +1,5 @@
-import { distance, type Point, type WallSceneNode } from '../../core'
+import { distance, pathEnd, pathStart, wallPath } from '../../core'
+import type { Point, WallSceneNode } from '../../core'
 import { DEG_TO_RAD, DEGREES_PER_TURN } from './angles'
 
 export type SnapKind =
@@ -41,13 +42,17 @@ interface Candidate {
   distanceMm: number
 }
 
-interface Vector {
-  x: number
-  y: number
+type WallEnds = [start: Point, end: Point]
+
+/** The path's own end points: copy one before returning it, because a snapped point can be stored. */
+function wallEnds(wall: WallSceneNode): WallEnds {
+  const path = wallPath(wall)
+  return [pathStart(path), pathEnd(path)]
 }
 
 function midpointOf(wall: WallSceneNode): Point {
-  return { x: (wall.start.x + wall.end.x) / 2, y: (wall.start.y + wall.end.y) / 2 }
+  const [start, end] = wallEnds(wall)
+  return { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
 }
 
 /** Nearest point on the segment [a, b] to p, clamped to the segment ends. */
@@ -64,9 +69,10 @@ function nearestPointOnSegment(p: Point, a: Point, b: Point): Point {
 }
 
 /** Unit direction of a wall, or null for a zero-length wall whose direction is undefined. */
-function wallDirection(wall: WallSceneNode): Vector | null {
-  const dx = wall.end.x - wall.start.x
-  const dy = wall.end.y - wall.start.y
+function wallDirection(wall: WallSceneNode): Point | null {
+  const [start, end] = wallEnds(wall)
+  const dx = end.x - start.x
+  const dy = end.y - start.y
   const length = Math.hypot(dx, dy)
   if (length === 0) {
     return null
@@ -89,7 +95,7 @@ function nearestWall(cursor: Point, walls: readonly WallSceneNode[]): WallSceneN
 }
 
 /** Project the cursor onto the line through `origin` with unit direction `dir`. */
-function projectOntoLine(cursor: Point, origin: Point, dir: Vector): Point {
+function projectOntoLine(cursor: Point, origin: Point, dir: Point): Point {
   const offsetX = cursor.x - origin.x
   const offsetY = cursor.y - origin.y
   const along = offsetX * dir.x + offsetY * dir.y
@@ -104,7 +110,7 @@ function projectOntoLine(cursor: Point, origin: Point, dir: Vector): Point {
 function directionalSnap(
   cursor: Point,
   context: SnapContext,
-  lineDirection: (wallDir: Vector) => Vector,
+  lineDirection: (wallDir: Point) => Point,
 ): Candidate | null {
   const origin = context.origin
   const reference = nearestWall(cursor, context.walls)
@@ -137,7 +143,7 @@ const ANGLE_STEP_DEG = 45
 
 /** A candidate angle-lock ray, optionally tagged with the wall it derives from. */
 interface DirectedRay {
-  direction: Vector
+  direction: Point
   referenceId?: string
 }
 
@@ -186,7 +192,7 @@ function wallRelativeRays(cursor: Point, context: SnapContext): DirectedRay[] {
  * forward-aligned ray is the closest in angle. The groups are scanned in sequence
  * without building a combined array, and together must supply at least one ray.
  */
-function nearestRay(offset: Vector, ...groups: readonly (readonly DirectedRay[])[]): DirectedRay {
+function nearestRay(offset: Point, ...groups: readonly (readonly DirectedRay[])[]): DirectedRay {
   let best: DirectedRay | undefined
   let bestDot = -Infinity
   for (const group of groups) {
@@ -230,7 +236,7 @@ function angleSnap(cursor: Point, context: SnapContext): SnapResult | null {
 /** Snap onto the nearest point along any wall, clamped to its segment ends. */
 function edgeSnap(cursor: Point, context: SnapContext): Candidate | null {
   return nearestFeature(cursor, context, (wall) => [
-    nearestPointOnSegment(cursor, wall.start, wall.end),
+    nearestPointOnSegment(cursor, ...wallEnds(wall)),
   ])
 }
 
@@ -245,33 +251,33 @@ function nearestFeature(
     for (const point of pointsOf(wall)) {
       const distanceMm = distance(cursor, point)
       if (distanceMm <= context.toleranceMm && (best === null || distanceMm < best.distanceMm)) {
-        best = { point, referenceId: wall.id, distanceMm }
+        best = { point: { ...point }, referenceId: wall.id, distanceMm }
       }
     }
   }
   return best
 }
 
-/** Intersection of the infinite lines through walls a and b, or null when parallel. */
-function lineIntersection(a: WallSceneNode, b: WallSceneNode): Point | null {
-  const r = { x: a.end.x - a.start.x, y: a.end.y - a.start.y }
-  const s = { x: b.end.x - b.start.x, y: b.end.y - b.start.y }
+/** Intersection of the infinite lines through wall ends a and b, or null when parallel. */
+function lineIntersection([aStart, aEnd]: WallEnds, [bStart, bEnd]: WallEnds): Point | null {
+  const r = { x: aEnd.x - aStart.x, y: aEnd.y - aStart.y }
+  const s = { x: bEnd.x - bStart.x, y: bEnd.y - bStart.y }
   const denominator = r.x * s.y - r.y * s.x
   if (denominator === 0) {
     return null
   }
-  const offset = { x: b.start.x - a.start.x, y: b.start.y - a.start.y }
+  const offset = { x: bStart.x - aStart.x, y: bStart.y - aStart.y }
   const t = (offset.x * s.y - offset.y * s.x) / denominator
-  return { x: a.start.x + t * r.x, y: a.start.y + t * r.y }
+  return { x: aStart.x + t * r.x, y: aStart.y + t * r.y }
 }
 
 /** The nearest in-range crossing of two wall lines, or null when none qualifies. */
 function nearestIntersection(cursor: Point, context: SnapContext): Candidate | null {
   let best: Candidate | null = null
-  const { walls } = context
-  for (const [index, a] of walls.entries()) {
-    for (const b of walls.slice(index + 1)) {
-      const point = lineIntersection(a, b)
+  const lines = context.walls.map((wall) => ({ id: wall.id, ends: wallEnds(wall) }))
+  for (const [index, a] of lines.entries()) {
+    for (const b of lines.slice(index + 1)) {
+      const point = lineIntersection(a.ends, b.ends)
       if (point === null) {
         continue
       }
@@ -352,7 +358,7 @@ function candidateStep(
 
 /** The wall-geometry and directional snaps in priority order, ending with the grid fallback. */
 const FEATURE_STEPS: readonly SnapStep[] = [
-  candidateStep('endpoint', (cursor, ctx) => nearestFeature(cursor, ctx, (w) => [w.start, w.end])),
+  candidateStep('endpoint', (cursor, ctx) => nearestFeature(cursor, ctx, wallEnds)),
   candidateStep('intersection', nearestIntersection),
   candidateStep('midpoint', (cursor, ctx) => nearestFeature(cursor, ctx, (w) => [midpointOf(w)])),
   candidateStep('edge', edgeSnap),

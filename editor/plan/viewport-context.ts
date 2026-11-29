@@ -11,7 +11,13 @@ import {
   type SetStateAction,
 } from 'react'
 import type { Point } from '../../core'
-import { computeFitViewport, contentBounds, planContentPoints, type Bounds } from './fit'
+import {
+  computeFitViewport,
+  contentBounds,
+  planContentPoints,
+  type Bounds,
+  type FramedWall,
+} from './fit'
 import { PLAN_HEIGHT, PLAN_WIDTH } from './plan-scene'
 import { isMeasurableSize, resolveStageSize } from './plan-stage-size'
 import { DEFAULT_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
@@ -37,7 +43,7 @@ export function useViewport(): ViewportValue {
 
 /** The already-drawn content a floor opens with, so the initial viewport can frame it. */
 export interface ViewportInitialContent {
-  walls: readonly { start: Point; end: Point }[]
+  walls: readonly FramedWall[]
   rooms: readonly { polygon: readonly Point[] }[]
   /** The pane size the initial viewport fits to. Also the stage size until the first measurement. */
   size: ViewportSize

@@ -1,6 +1,9 @@
 import {
   buildWallGraphWithCoverage,
+  pathEnd,
+  pathStart,
   WALL_NODE_PREFIX,
+  wallPath,
   type PlanarGraph,
   type WallSceneNode,
 } from '../../core'
@@ -16,12 +19,15 @@ export function strippedWallId(wall: WallSceneNode): string {
  */
 function planWallGeometry(walls: readonly WallSceneNode[]) {
   return buildWallGraphWithCoverage(
-    walls.map((wall) => ({
-      id: strippedWallId(wall),
-      start: wall.start,
-      end: wall.end,
-      thickness: wall.thickness,
-    })),
+    walls.map((wall) => {
+      const path = wallPath(wall)
+      return {
+        id: strippedWallId(wall),
+        start: pathStart(path),
+        end: pathEnd(path),
+        thickness: wall.thickness,
+      }
+    }),
   )
 }
 

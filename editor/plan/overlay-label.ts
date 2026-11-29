@@ -1,4 +1,11 @@
-import { distance, formatAdaptiveLength, formatArea } from '../../core'
+import {
+  distance,
+  formatAdaptiveLength,
+  formatArea,
+  pathEnd,
+  pathStart,
+  wallPath,
+} from '../../core'
 import type { Point, UnitPreferences } from '../../core'
 import type { SelectableSceneNode } from './overlay-anchor'
 
@@ -21,8 +28,10 @@ function interiorVoidClause(holes: Point[][] | undefined): string {
 /** A unit-aware ARIA label, e.g. `Wall, 3000 mm` or `Room Kitchen, 12 m` + superscript-2. */
 export function ariaLabel(node: SelectableSceneNode, preferences: UnitPreferences): string {
   switch (node.kind) {
-    case 'wall':
-      return `Wall, ${formatAdaptiveLength(distance(node.start, node.end), preferences)}`
+    case 'wall': {
+      const path = wallPath(node)
+      return `Wall, ${formatAdaptiveLength(distance(pathStart(path), pathEnd(path)), preferences)}`
+    }
     case 'room': {
       const voids = interiorVoidClause(node.holes)
       return node.name

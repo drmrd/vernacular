@@ -1,7 +1,10 @@
 import {
   distance,
   openingWouldOverlap,
+  pathEnd,
+  pathStart,
   WALL_NODE_PREFIX,
+  wallPath,
   type Opening,
   type Point,
   type Project,
@@ -33,8 +36,11 @@ export function placeOpeningTarget(
   const hostWallId = hitId.startsWith(WALL_NODE_PREFIX)
     ? hitId.slice(WALL_NODE_PREFIX.length)
     : hitId
-  const length = distance(wall.start, wall.end)
-  const position = Math.max(0, Math.min(projectPointOntoWall(wall.start, wall.end, world), length))
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
+  const length = distance(start, end)
+  const position = Math.max(0, Math.min(projectPointOntoWall(start, end, world), length))
   return { floorId: wall.floorId, hostWallId, position }
 }
 

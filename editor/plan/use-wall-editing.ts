@@ -10,7 +10,10 @@ import {
 } from 'react'
 import {
   moveWallEndpoint,
+  pathEnd,
+  pathStart,
   WALL_NODE_PREFIX,
+  wallPath,
   type Point,
   type UnitPreferences,
   type WallEnd,
@@ -62,12 +65,14 @@ function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport
 
 /** The endpoint not being dragged; its position is the snap/preview origin and the fixed end of the wall. */
 function anchorEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
-  return dragged === 'start' ? wall.end : wall.start
+  const path = wallPath(wall)
+  return dragged === 'start' ? pathEnd(path) : pathStart(path)
 }
 
 /** The wall's current position for the dragged endpoint, so a no-move release dispatches nothing. */
 function draggedEndpoint(wall: WallSceneNode, dragged: WallEnd): Point {
-  return dragged === 'start' ? wall.start : wall.end
+  const path = wallPath(wall)
+  return dragged === 'start' ? pathStart(path) : pathEnd(path)
 }
 
 function samePoint(a: Point, b: Point): boolean {

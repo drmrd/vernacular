@@ -1,4 +1,12 @@
-import { effectiveWallThickness, rawWallId, type Point, type WallSceneNode } from '../../core'
+import {
+  effectiveWallThickness,
+  pathEnd,
+  pathStart,
+  rawWallId,
+  wallPath,
+  type Point,
+  type WallSceneNode,
+} from '../../core'
 
 /** One half, as a multiplier on a wall's effective assembly thickness to reach a face from its centerline. */
 const HALF = 0.5
@@ -26,15 +34,18 @@ interface FaceProjection {
  * wall has no direction, so it reports a fraction outside [0, 1] to skip it.
  */
 function projectOntoWall(point: Point, wall: WallSceneNode): FaceProjection {
-  const dx = wall.end.x - wall.start.x
-  const dy = wall.end.y - wall.start.y
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  const end = pathEnd(path)
+  const dx = end.x - start.x
+  const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
   if (lengthSquared === 0) {
     return { signed: Infinity, along: -1 }
   }
   const length = Math.sqrt(lengthSquared)
-  const px = point.x - wall.start.x
-  const py = point.y - wall.start.y
+  const px = point.x - start.x
+  const py = point.y - start.y
   // perp = (-dir.y, dir.x); a positive dot puts the point on the left face, matching offsetBand.
   const signed = (px * -dy + py * dx) / length
   const along = (px * dx + py * dy) / lengthSquared
