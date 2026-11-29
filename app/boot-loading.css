@@ -1,4 +1,5 @@
 .boot-loading {
+  display: flow-root;
   min-height: 100dvh;
   background: var(--color-surface);
   color: var(--color-text);
