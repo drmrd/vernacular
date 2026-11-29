@@ -139,24 +139,30 @@ function checkFileBytes(file, bytes, label) {
 function createWritePlan(io, previous) {
   /** @type {Map<string, Buffer>} */
   const writes = new Map()
+  /** @param {string} path @param {Buffer} bytes */
+  async function check(path, bytes) {
+    const stored = await io.readFile(path)
+    if (stored === undefined) {
+      if (previous) throw new Error(`${path}: published file is missing`)
+      writes.set(path, bytes)
+    } else if (!bytes.equals(stored)) {
+      throw new Error(`${path}: stored file differs from source bytes`)
+    }
+  }
   return {
     writes,
     /** @param {string} path @param {string} [context] */
     read: (path, context) => readRequiredFile(io, path, context),
+    check,
     /**
+     * Replaces differing text when the catalog does not list the version.
      * @param {string} path
      * @param {Buffer} bytes
-     * @param {boolean} [mayReplace] true for text of a version the catalog never released
      */
-    async check(path, bytes, mayReplace) {
+    async checkText(path, bytes) {
+      if (previous) return check(path, bytes)
       const stored = await io.readFile(path)
-      if (stored === undefined) {
-        if (previous) throw new Error(`${path}: published file is missing`)
-        writes.set(path, bytes)
-      } else if (!bytes.equals(stored)) {
-        if (!mayReplace) throw new Error(`${path}: stored file differs from source bytes`)
-        writes.set(path, bytes)
-      }
+      if (stored === undefined || !bytes.equals(stored)) writes.set(path, bytes)
     },
   }
 }
@@ -228,7 +234,7 @@ export async function publishPack(request, io, reviewedBytes) {
   const texts = await readTexts(request, io, manifest)
   const storedManifestPath = join(storeDir, manifestPath(digest))
   await files.check(storedManifestPath, bytes)
-  for (const [path, text] of texts) await files.check(path, text, !previous)
+  for (const [path, text] of texts) await files.checkText(path, text)
   if (previous) {
     checkManifestEntry(previous, incoming, storedManifestPath)
     if (previous.byteLength !== byteLength) throw new Error(`${catalogPath}: byteLength differs`)
