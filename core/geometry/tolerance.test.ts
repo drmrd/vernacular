@@ -12,6 +12,8 @@ import {
   FRONT_DIRECTION_TIE,
   GROUND_PICK_TIE_MM,
   JOIN_DISTANCE_MM,
+  LEGACY_JUNCTION_MERGE_MM,
+  LEGACY_PARALLEL_CROSS_LIMIT,
   LENGTH_TOLERANCE_MM,
   MIN_FACE_AREA_MM2,
   OUTLINE_TOLERANCE_MM,
@@ -144,5 +146,15 @@ describe("today's geometric constants in the tolerance module", () => {
       expect(actual, name).toBeTypeOf('number')
       expect(exports[name], name).toBe(actual)
     }
+  })
+})
+
+describe('the frozen entries for the migration to exact junctions', () => {
+  it('keeps the old junction merge at 1 mm', () => {
+    expect(LEGACY_JUNCTION_MERGE_MM).toBe(1)
+  })
+
+  it('keeps the old parallel cross product limit at 1e-9', () => {
+    expect(LEGACY_PARALLEL_CROSS_LIMIT).toBe(1e-9)
   })
 })
