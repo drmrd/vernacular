@@ -7,6 +7,8 @@ import { entitiesCrossingRect, entitiesInRect } from './marquee'
 import { snapPoint, type SnapContext, type SnapKind } from './snap'
 
 const TOLERANCE_MM = 50
+const WITHIN_TOLERANCE_OFFSET_MM = 40
+const BEYOND_TOLERANCE_OFFSET_MM = 60
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
   return { id, kind: 'wall', floorId: 'g', start, end, thickness: 200 }
@@ -16,6 +18,11 @@ function wall(id: string, start: Point, end: Point): WallSceneNode {
 const slanted = wall('wall:slanted', { x: 1000, y: 1000 }, { x: 4000, y: 5000 })
 const reversed = wall('wall:reversed', slanted.end, slanted.start)
 const point = wall('wall:point', { x: 500, y: 500 }, { x: 500, y: 500 })
+
+// The point at right angles to the slanted wall, 1000 mm along it, `offsetMm` to its positive side.
+function besideSlanted(offsetMm: number): Point {
+  return { x: 1600 - 0.8 * offsetMm, y: 1800 + 0.6 * offsetMm }
+}
 
 function context(walls: WallSceneNode[], extras: Partial<SnapContext> = {}): SnapContext {
   return { walls, gridSpacingMm: 0, toleranceMm: TOLERANCE_MM, ...extras }
@@ -129,9 +136,11 @@ describe('snapping to a zero-length wall', () => {
 
 describe('hit testing slanted and zero-length walls', () => {
   it('measures the distance to a slanted wall at right angles to it', () => {
-    // Both points project 1000 mm along the wall, 40 mm and 60 mm away from it.
-    expect(hitTestWalls([slanted], { x: 1568, y: 1824 }, TOLERANCE_MM + 100)).toBe(slanted.id)
-    expect(hitTestWalls([slanted], { x: 1360, y: 1980 }, 200)).toBeNull()
+    const within = besideSlanted(WITHIN_TOLERANCE_OFFSET_MM)
+    const beyond = besideSlanted(BEYOND_TOLERANCE_OFFSET_MM)
+
+    expect(hitTestWalls([slanted], within, TOLERANCE_MM)).toBe(slanted.id)
+    expect(hitTestWalls([slanted], beyond, TOLERANCE_MM)).toBeNull()
   })
 
   it('does not hit the wall line far before the start', () => {
