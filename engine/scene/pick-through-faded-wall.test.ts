@@ -19,10 +19,10 @@ import {
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 
-// A click goes through a faded wall: the wall nearest to the camera is drawn at about 10
-// percent opacity so the user can see into the room, and neither the selection nor the
-// paint target stops there. They land on what the user sees behind it. A wall that is not
-// faded still decides.
+// A click goes through a wall that is past halfway down its fade toward about 10 percent
+// opacity, drawn that faint so the user can see into the room: neither the selection nor
+// the paint target stops there. They land on what the user sees behind it. A wall that is
+// faded halfway or less, or not at all, still decides.
 
 const FLOOR_ID = 'g'
 const ROOM_SIDE = 4000
