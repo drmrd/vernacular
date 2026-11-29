@@ -19,13 +19,17 @@ sourceFiles:
     core/topology/floor-plan-geometry.ts,
     core/topology/opening-edge.ts,
     core/topology/rooms.ts,
+    core/topology/uncovered-parts.ts,
+    core/topology/register-wall-stretches.ts,
     core/geometry/segment.ts,
     core/commands/handlers/wall-commands.ts,
     editor/plan/wall-tool.ts,
+    editor/plan/dispatch-wall-vertex.ts,
+    editor/plan/use-plan-interaction.ts,
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-11-25
+updated: 2026-11-28
 ---
 
 # ADR-0202: Overlapping walls share one edge that the first wall owns, and a wall drawn over a wall merges with it
@@ -81,10 +85,12 @@ uses that wall's thickness. [Issue #681](https://github.com/drmrd/vernacular/iss
 
 7. The add-wall command keeps the parts of the drawn wall that no existing wall covers and adds each
    as a wall. The existing wall does not change: it keeps its id, thickness, construction, openings,
-   and paint. If nothing is left, no wall is added.
+   and paint. Where an existing wall covers some of the drawn wall, a remaining part no longer than
+   the length tolerance is not added. If nothing is left, no wall is added.
 8. In both cases the plan says so in one line. The plan fixes the texts: "Part of this wall was
-   already there." and, when nothing is added, "This wall was already there." The whole act is one
-   undo step. Where the line shows is left to the builder; if the command layer has built a place
+   already there." and, when nothing is added, "This wall was already there." A draw that adds
+   walls is one undo step. A draw that adds nothing records no undo step and keeps redo, and
+   Backspace in the wall run steps back over it without undoing anything. Where the line shows is left to the builder; if the command layer has built a place
    for notes on commands by then, the line goes there.
 9. "Merge" does not join two walls into one longer wall. Joining would give the result a new extent,
    and every opening on it is measured from the wall's start.
@@ -94,8 +100,9 @@ uses that wall's thickness. [Issue #681](https://github.com/drmrd/vernacular/iss
 For a straight wall draw, the first wall supplies the derived line used to test overlap on each
 shared stretch. Clipping preserves the stretch's original extent along the wall at its saved
 endpoints. If two continuing stretches share a saved endpoint and both qualify as overlaps, they
-cover the draw continuously through that endpoint. A positive gap between saved endpoints stays
-uncovered even if the graph registers them as one junction.
+cover the draw continuously through that endpoint. A gap between saved endpoints that is longer
+than the length tolerance stays uncovered, even if the graph registers the two endpoints as one
+junction, and becomes a wall. A shorter gap adds nothing.
 
 ### Moving, pasting, and dragging walls
 
