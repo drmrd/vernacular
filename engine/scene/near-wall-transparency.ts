@@ -8,7 +8,12 @@ import {
 } from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
-import { facingTargetFadeAmount, runRectangle, type FadeView } from './near-wall-distance-fade'
+import {
+  facingTargetFadeAmount,
+  runRectangle,
+  type FadeView,
+  type MeasurableRun,
+} from './near-wall-distance-fade'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
@@ -20,11 +25,14 @@ interface WorldXZ {
   z: number
 }
 
-/** An exterior run's fade geometry: the world point and outward normal that decide its own fade. */
-interface WallFacing {
+/** An exterior run's fade geometry: what decides whether it fades, and how far. */
+type WallFacing = MeasurableRun & {
   point: WorldXZ
   outwardNormal: WorldXZ
 }
+
+/** The facing of a run built into the scene, whose meshes give it a rectangle. */
+type BuiltWallFacing = WallFacing & RunRectangle
 
 /** The appearance a faded material is restored to: what it looked like before any fade. */
 interface FadeBaseline {
@@ -242,14 +250,14 @@ function enrollJunctionFills(
 }
 
 /**
- * The world point and outward normal that decide the fade of `wall`, one exterior run,
+ * The world point, outward normal, and rectangle that decide the fade of `wall`, one exterior run,
  * or null if the run owns no mesh (`meshes`). The segments are collinear, so the
  * point is the center of a box expanded over every mesh of the run, keeping it on the
  * wall's plane. The outward normal is a plan-space direction; it maps to world the same
  * way `planToWorld` maps points, so plan y becomes world -z, and negating keeps it
  * aligned with the (z-flipped) wall geometry.
  */
-function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null {
+function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): BuiltWallFacing | null {
   if (meshes.length === 0) {
     return null
   }
@@ -261,6 +269,7 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null
   return {
     point: { x: center.x, z: center.z },
     outwardNormal: { x: wall.outwardNormal.x, z: -wall.outwardNormal.y },
+    ...runRectangle(wall.line, meshes),
   }
 }
 
@@ -271,8 +280,8 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null
 function wallFacingMap(
   meshesByRunIndex: MeshesByRunIndex,
   exterior: ExteriorWall[],
-): Map<number, WallFacing> {
-  const facingByRunIndex = new Map<number, WallFacing>()
+): Map<number, BuiltWallFacing> {
+  const facingByRunIndex = new Map<number, BuiltWallFacing>()
   exterior.forEach((run, runIndex) => {
     const facing = wallFacing(meshesByRunIndex.get(runIndex) ?? [], run)
     if (facing !== null) {
@@ -303,7 +312,7 @@ function furnitureEntityId(nodeId: string): string {
 function buildWallTarget(
   root: THREE.Object3D,
   wall: ExteriorWall,
-  { meshes, facing }: { meshes: THREE.Mesh[]; facing: WallFacing },
+  { meshes, facing }: { meshes: THREE.Mesh[]; facing: BuiltWallFacing },
 ): WallFadeTarget {
   const materials = meshes.flatMap((mesh) => privatizeMeshMaterials(mesh))
   materials.push(
@@ -314,7 +323,7 @@ function buildWallTarget(
       privatizeEntityMaterials(root, furnitureEntityId(furnitureId)),
     ),
   )
-  return { kind: 'wall', materials, ...facing, ...runRectangle(wall.line, meshes) }
+  return { kind: 'wall', materials, ...facing }
 }
 
 /**
@@ -415,8 +424,8 @@ function applyFadeState({ material, baseline }: FadeMaterial, amount: number): v
 
 /**
  * Fades each target's materials when the camera looks at the wall from outside,
- * and restores full opacity otherwise. With a distance `scale`, a wall fades only as far as
- * the camera's distance to its run allows; without one it fades fully at any distance. A
+ * and restores full opacity otherwise. With a distance `scale`, a target fades only as far as
+ * the camera's distance to its runs allows; without one it fades fully at any distance. A
  * material whose `transparent` or `depthWrite` this call changes is marked `needsUpdate`, so
  * the renderer builds its shader again; a call that changes neither leaves its version alone.
  */

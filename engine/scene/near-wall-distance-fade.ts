@@ -39,18 +39,30 @@ export type FadeView =
   | [camera: FadeCamera, scale?: undefined]
   | [camera: Vector3, scale: DistanceScale]
 
-/** A fade target as far as its amount goes: only a wall run has a rectangle to measure to. */
-type MeasuredTarget = ({ kind: 'wall' } & RunRectangle) | { kind: 'held-fill' | 'conditional-fill' }
+/** A run as far as its distance goes: its rectangle, or no line and so nothing to measure to. */
+export type MeasurableRun = RunRectangle | { line?: undefined }
+
+/** A fade target as far as its amount goes: the runs whose distances decide it. */
+type MeasuredTarget =
+  | ({ kind: 'wall' } & RunRectangle)
+  | { kind: 'held-fill' }
+  | { kind: 'conditional-fill'; incidentFacings: MeasurableRun[] }
 
 /**
  * How far a target the camera faces fades, from 0 to 1. A wall takes the amount of its
- * distance to the camera. A fill, or any target with no distance scale given, fades fully.
+ * distance to the camera, and a conditional fill the smallest amount among its incident runs.
+ * A held fill, a run with no line, or any target with no distance scale given, fades fully.
  */
 export function facingTargetFadeAmount(
   target: MeasuredTarget,
   ...[camera, scale]: FadeView
 ): number {
-  return target.kind === 'wall' && scale !== undefined
-    ? fadeAmount(distanceToRunRectangle(camera, target), scale.diagonal)
-    : 1
+  if (scale === undefined || target.kind === 'held-fill') {
+    return 1
+  }
+  const runs = target.kind === 'wall' ? [target] : target.incidentFacings
+  const amounts = runs.map((run) =>
+    run.line === undefined ? 1 : fadeAmount(distanceToRunRectangle(camera, run), scale.diagonal),
+  )
+  return Math.min(...amounts)
 }
