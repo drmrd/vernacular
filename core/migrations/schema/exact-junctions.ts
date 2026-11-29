@@ -1,7 +1,8 @@
 import { distance } from '../../geometry/point'
 import { LEGACY_JUNCTION_MERGE_MM, LEGACY_TEE_SETTLED_MM } from '../../geometry/tolerance'
-import type { Dimension, Floor, Opening, Point, Wall } from '../../model/types'
+import type { Floor, Point, Wall } from '../../model/types'
 import type { ProjectShape } from '../types'
+import { carryOpeningsAndDimensions } from './carried-openings-and-dimensions'
 import { pointOnSegment, segmentIntersection } from './legacy-segment'
 import { legacyWallGraph } from './legacy-wall-graph'
 
@@ -236,65 +237,6 @@ function countNearCrossingClusters(
   return [...crossingsAt.values()].filter(([first, ...others]) =>
     others.some((crossing) => first !== undefined && distance(first, crossing) > 0),
   ).length
-}
-
-/**
- * Openings keep the plan point of their centers and dimension points on a moved end move with it.
- * A floor without a list of openings or dimensions keeps that field as it is.
- */
-function carryOpeningsAndDimensions(floor: Floor, walls: Wall[], report: MutableReport): Floor {
-  const moves = floor.walls.flatMap((wall, index) => [
-    { from: wall.start, to: walls[index]?.start ?? wall.start },
-    { from: wall.end, to: walls[index]?.end ?? wall.end },
-  ])
-  const carryPoint = (point: Point): Point =>
-    moves.find(({ from }) => from.x === point.x && from.y === point.y)?.to ?? point
-  const carryDimension = (dimension: Dimension): Dimension => {
-    const start = carryPoint(dimension.start)
-    const end = carryPoint(dimension.end)
-    return start === dimension.start && end === dimension.end
-      ? dimension
-      : { ...dimension, start, end }
-  }
-  return {
-    ...floor,
-    walls,
-    ...(Array.isArray(floor.openings) && {
-      openings: floor.openings.map((opening) => carryOpening(opening, { floor, walls }, report)),
-    }),
-    ...(Array.isArray(floor.dimensions) && { dimensions: floor.dimensions.map(carryDimension) }),
-  }
-}
-
-/**
- * The opening's center keeps its plan point, projected onto the new wall line, and is clamped
- * so that the opening ends at a wall end it would reach past. A wall set to no length keeps its
- * openings as they are, since it has no line to project onto.
- */
-function carryOpening(
-  opening: Opening,
-  { floor, walls }: { readonly floor: Floor; readonly walls: readonly Wall[] },
-  report: MutableReport,
-): Opening {
-  const index = floor.walls.findIndex((wall) => wall.id === opening.hostWallId)
-  const before = floor.walls[index]
-  const after = walls[index]
-  if (before === undefined || after === undefined || before === after) return opening
-  const length = distance(after.start, after.end)
-  if (length === 0) return opening
-  const along = opening.position / distance(before.start, before.end)
-  const center = {
-    x: before.start.x + along * (before.end.x - before.start.x),
-    y: before.start.y + along * (before.end.y - before.start.y),
-  }
-  const carried =
-    ((center.x - after.start.x) * (after.end.x - after.start.x) +
-      (center.y - after.start.y) * (after.end.y - after.start.y)) /
-    length
-  const halfWidth = opening.width / 2
-  const position = Math.min(Math.max(carried, halfWidth), length - halfWidth)
-  if (position !== carried) report.openingsClamped += 1
-  return { ...opening, position }
 }
 
 /** A malformed end has no vertex; its point is not a number, so it lies on no line. */
