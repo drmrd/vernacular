@@ -145,3 +145,133 @@ describe('dimensions measured to a wall end that moved', () => {
     expect(project.floors[0]!.dimensions).toEqual([{ ...onEnd, start: anchor.end }, nearEnd])
   })
 })
+
+describe('openings that cannot be clamped inside the wall they sit on', () => {
+  it.each([
+    {
+      // 900.3 mm long; the start moves 0.4 mm toward the end, leaving 899.9 mm for a 900 mm window.
+      end: 'start',
+      host: createWall({ x: 9000, y: 2999.6 }, { x: 9000, y: 3899.9 }, { id: 'host' }),
+    },
+    {
+      end: 'end',
+      host: createWall({ x: 9000, y: 3899.9 }, { x: 9000, y: 2999.6 }, { id: 'host' }),
+    },
+  ])(
+    'centers an opening that fit its wall on the wall once the moved $end leaves it too short, and counts it',
+    ({ host }) => {
+      const { original } = projectWithOpening(host, 450.15)
+
+      const { project, report } = migrated(original)
+      const movedHost = project.floors[0]!.walls[1]!
+      const movedLength = distance(movedHost.start, movedHost.end)
+      const movedWindow = project.floors[0]!.openings[0]!
+
+      expect(movedLength).toBeLessThan(900)
+      expect(movedWindow.position).toBeCloseTo(movedLength / 2, 6)
+      expect(movedWindow.position).toBeGreaterThanOrEqual(0)
+      expect(report.openingsClamped).toBe(1)
+    },
+  )
+
+  it.each([
+    {
+      // The window reaches 150 mm past the start before the start moves.
+      end: 'start',
+      host: createWall({ x: 9000, y: 2999.6 }, { x: 9000, y: 6000 }, { id: 'host' }),
+      position: 300,
+    },
+    {
+      // The window reaches 250 mm past the end before the end moves.
+      end: 'end',
+      host: createWall({ x: 9000, y: 6000 }, { x: 9000, y: 2999.6 }, { id: 'host' }),
+      position: 2800.4,
+    },
+  ])(
+    'keeps the plan center of an opening that already reached past the $end before it moved, uncounted',
+    ({ host, position }) => {
+      const { original } = projectWithOpening(host, position)
+
+      const { project, report } = migrated(original)
+      const movedHost = project.floors[0]!.walls[1]!
+
+      expect(project.floors[0]!.openings[0]!.position).toBeCloseTo(
+        positionOf(pointAt(host, position), movedHost),
+        6,
+      )
+      expect(report.openingsClamped).toBe(0)
+    },
+  )
+
+  const hostWithMovingStart = createWall(
+    { x: 9000, y: 2999.6 },
+    { x: 9000, y: 6000 },
+    { id: 'host' },
+  )
+
+  it.each([
+    { kind: 'a position that is not a number', position: Number.NaN, width: 900 },
+    { kind: 'an infinite position', position: Number.POSITIVE_INFINITY, width: 900 },
+    { kind: 'a width that is not a number', position: 450, width: Number.NaN },
+    { kind: 'an infinite width', position: 450, width: Number.POSITIVE_INFINITY },
+    {
+      kind: 'a host wall with an infinite end',
+      position: 450,
+      width: 900,
+      host: { ...hostWithMovingStart, end: { x: 9000, y: Number.POSITIVE_INFINITY } },
+    },
+  ])('leaves an opening with $kind as it is and does not count it', ({ position, width, host }) => {
+    const wall = host ?? hostWithMovingStart
+    const original = projectWithWalls([anchor, wall])
+    const window = {
+      ...createOpening({
+        id: 'window',
+        type: 'double-hung-window',
+        hostWallId: wall.id,
+        position: 450,
+        width: 900,
+      }),
+      position,
+      width,
+    }
+    original.floors[0]!.openings.push(window)
+
+    const { project, report } = migrated(original)
+
+    expect(project.floors[0]!.openings).toEqual([window])
+    expect(report.openingsClamped).toBe(0)
+  })
+})
+
+describe('dimensions on a moved end that another wall also touches', () => {
+  // The host's start, 0.5 mm from the anchor's end, moves onto it.
+  const oldPoint = { x: 9000.3, y: 3000.4 }
+  const host = createWall(oldPoint, { x: 9000, y: 6000 }, { id: 'host' })
+  const onEnd = createDimension({ id: 'on-end', start: oldPoint, end: host.end, offset: 300 })
+
+  function dimensionsAfter(walls: Wall[]) {
+    const original = projectWithWalls(walls)
+    original.floors[0]!.dimensions.push(onEnd)
+    return migrated(original).project.floors[0]!.dimensions
+  }
+
+  it.each([
+    { kind: 'a wall of no length', other: createWall(oldPoint, oldPoint, { id: 'stub' }) },
+    {
+      kind: 'a short wall that starts there',
+      other: createWall(oldPoint, { x: 9000.9, y: 3000.4 }, { id: 'stub' }),
+    },
+    {
+      kind: 'a short wall that ends there',
+      other: createWall({ x: 9000.9, y: 3000.4 }, oldPoint, { id: 'stub' }),
+    },
+  ])(
+    'moves the dimension point with the junction move when $kind also has an end there, in any wall order',
+    ({ other }) => {
+      const expected = [{ ...onEnd, start: anchor.end }]
+
+      expect(dimensionsAfter([other, anchor, host])).toEqual(expected)
+      expect(dimensionsAfter([anchor, host, other])).toEqual(expected)
+    },
+  )
+})
