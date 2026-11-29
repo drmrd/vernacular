@@ -8,12 +8,7 @@ import {
 } from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
-import {
-  facingTargetFadeAmount,
-  runRectangle,
-  type FadeView,
-  type MeasurableRun,
-} from './near-wall-distance-fade'
+import { facingTargetFadeAmount, runRectangle, type FadeView } from './near-wall-distance-fade'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
@@ -25,14 +20,14 @@ interface WorldXZ {
   z: number
 }
 
-/** An exterior run's fade geometry: what decides whether it fades, and how far. */
-type WallFacing = MeasurableRun & {
+/**
+ * The fade geometry of an exterior run built into the scene: what decides whether it fades,
+ * and how far.
+ */
+interface BuiltWallFacing extends RunRectangle {
   point: WorldXZ
   outwardNormal: WorldXZ
 }
-
-/** The facing of a run built into the scene, whose meshes give it a rectangle. */
-type BuiltWallFacing = WallFacing & RunRectangle
 
 /** The appearance a faded material is restored to: what it looked like before any fade. */
 interface FadeBaseline {
@@ -118,7 +113,7 @@ export interface ConditionalFillFadeTarget {
   kind: 'conditional-fill'
   materials: FadeMaterial[]
   point: WorldXZ
-  incidentFacings: WallFacing[]
+  incidentFacings: BuiltWallFacing[]
 }
 
 export type NearWallTarget = WallFadeTarget | HeldFillFadeTarget | ConditionalFillFadeTarget
@@ -203,7 +198,7 @@ function privatizeEntityMaterials(root: THREE.Object3D, entityId: string): FadeM
 function enrollFillMesh(
   mesh: THREE.Mesh,
   group: JunctionFadeGroup,
-  facingByRunIndex: Map<number, WallFacing>,
+  facingByRunIndex: Map<number, BuiltWallFacing>,
 ): HeldFillFadeTarget | ConditionalFillFadeTarget {
   const center = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3())
   const point = { x: center.x, z: center.z }
@@ -224,7 +219,7 @@ function enrollFillMesh(
     // are present.
     incidentFacings: group.exteriorRunIndexes
       .map((runIndex) => facingByRunIndex.get(runIndex))
-      .filter((facing): facing is WallFacing => facing !== undefined),
+      .filter((facing): facing is BuiltWallFacing => facing !== undefined),
   }
 }
 
@@ -236,7 +231,7 @@ function enrollFillMesh(
 function enrollJunctionFills(
   root: THREE.Object3D,
   fadeGroups: JunctionFadeGroup[],
-  facingByRunIndex: Map<number, WallFacing>,
+  facingByRunIndex: Map<number, BuiltWallFacing>,
 ): NearWallTarget[] {
   return fadeGroups.flatMap((group) => {
     if (group.exteriorWallIds.length === 0) {
