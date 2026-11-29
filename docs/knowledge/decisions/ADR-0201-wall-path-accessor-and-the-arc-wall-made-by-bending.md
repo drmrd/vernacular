@@ -26,12 +26,13 @@ sourceFiles:
     engine/scene/wall-scene-helpers.ts,
     engine/scene/wall-prism.ts,
     core/geometry/wall-path.ts,
-    tests/architecture/wall-end-read-exceptions.ts,
+    tests/architecture/wall-ends-through-the-path.test.ts,
+    tests/architecture/wall-end-reads-test-support.ts,
     docs/specs/2026-06-10-vernacular-floor-plan-format.md,
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-11-29
 ---
 
 # ADR-0201: Walls are read through a wall path, and the first arc wall is a stored bulge made by bending
@@ -289,3 +290,18 @@ first reader moved to the path, which replaces the estimate of at least 26 under
 Some reads pass the check. One is the write of an end through a computed key in
 `core/commands/handlers/wall-commands.ts`, a file that is not on the list. The note in
 [[ADR-0034-future-direction-extensibility-seams]] names the forms the check does not see.
+
+## Update (2026-11-29): no file outside the kernel reads wall ends directly
+
+The wall scene node now carries `path`, built by `wallPath`, and has no `start` or `end`. The
+exception list is empty, and `tests/architecture/wall-end-read-exceptions.ts` is deleted. The test
+`tests/architecture/wall-ends-through-the-path.test.ts` now allows no read of the forms it checks.
+The blind spots described above remain, including the computed-key write in
+`core/commands/handlers/wall-commands.ts`.
+
+An empty result does not mean that every consumer can draw an arc. The test checks how a file
+reaches an end, not what the file does with it. For example, `squareFootprint` in
+`engine/scene/wall-prism.ts` takes both ends through `pathStart` and `pathEnd` and builds a straight
+footprint. `edgeWallNode` in `engine/scene/wall-builder.ts` and `paintWallRuns` in
+`editor/plan/draw-plan.ts` replace a node's path with a `linePath`. The arc pull requests have to
+find such places by other means.

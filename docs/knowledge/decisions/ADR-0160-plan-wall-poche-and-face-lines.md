@@ -9,6 +9,7 @@ related:
     decisions/ADR-0080-generalized-wall-junction-geometry,
     decisions/ADR-0137-wall-construction-profiles,
     decisions/ADR-0018-scene-graph-derivation,
+    decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
   ]
 sourceFiles:
   [
@@ -28,7 +29,7 @@ sourceFiles:
     editor/design-system/tokens.css,
   ]
 status: current
-updated: 2026-11-20
+updated: 2026-11-29
 ---
 
 # ADR-0160: Plan walls draw as poche between two face lines
@@ -355,6 +356,14 @@ If that changes, the key can change behind the same seam.
 `buildWallGraph` export while `usePlanRedraw` redraws. Two draws over the same walls array build
 the graph once, and a third draw over a new array with a moved wall builds it again and draws the
 faces out to the moved end.
+
+## Update (2026-11-29): the graph reads wall ends from the path
+
+A wall scene node now carries a `path` and no `start` or `end`
+([[ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending]]). Where the section above says
+that the graph reads each wall's `id`, `start` and `end`, `planWallGeometry` in
+`editor/plan/plan-wall-graph.ts` takes the two ends from the path with `pathStart` and `pathEnd`.
+It passes the wall's `thickness` to the graph builder as well.
 
 ## References
 
