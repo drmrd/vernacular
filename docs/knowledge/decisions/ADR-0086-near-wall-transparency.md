@@ -248,8 +248,10 @@ The owner decided on 23 November 2026 that a run fades only when the camera is a
 - The fully faded opacity stays 0.1, and the outside gate and the walk-mode restore stay.
 - The draw flags still change only when a run starts or stops fading. Inside the ramp only the
   opacity changes, so the rule of the 2026-11-19 note holds.
-- "Reveal interior" gets three states: Off, When close (the default), and Always. Always is the rule
-  of this record at any distance.
+- "Reveal interior" gets three states: Off, Near (the default, which applies the distance rule), and
+  Always. Always is the rule of this record at any distance. The owner chose a compact layout on
+  29 November 2026: the visible caption reads "Reveal", the accessible name stays "Reveal interior",
+  and the label "Near" replaces "When close".
 
 The paths in the consequences above predate a rename. The fade is wired in
 `bridge/react/live-scene-view.tsx`, and the toolbar control is drawn by `ToolbarButton` in

@@ -132,11 +132,16 @@ whichever the pixel mostly shows.
 
 ### The "Reveal interior" control
 
-The toolbar control gets three states: Off (every wall solid), When close (the distance rule, the
+The toolbar control gets three states: Off (every wall solid), Near (the distance rule, the
 default), and Always (the direction rule at any distance, which is today's behavior). Always is how
 a keyboard user sees inside, since the orbit camera has no keyboard zoom today and every preset now stands
 too far away for the distance rule. The control shows its state to assistive technology and shows the
 selected state in forced colors. It stays inert in walk mode, as today.
+
+On 29 November 2026 the owner chose a compact layout for the control. The visible caption reads
+"Reveal", and the control's accessible name is still "Reveal interior". The label "Near" replaces
+"When close", the label he chose on 23 November. The longer words made the control too wide for the
+first toolbar row, and in a 1280 by 720 window in Chromium the 3D view lost 50 px of height.
 
 Builder calls: the state stays in the scene session store in memory, as `revealInterior` does
 today, and is not written to the project. The names of the states in code are left to the build.
