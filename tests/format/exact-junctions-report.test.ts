@@ -78,7 +78,7 @@ describe('the migration to exact junctions over every format and version fixture
   })
 
   it.each(runs)('counts the walls of $name whose length label changes', ({ report }) => {
-    expect(report.lengthLabelsChanged).toBeGreaterThanOrEqual(0)
+    expect(report.lengthLabelsChanged).toBe(0)
   })
 
   it('prints the counts of every fixture for the pull request description', () => {
