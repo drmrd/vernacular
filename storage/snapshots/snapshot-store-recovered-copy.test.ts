@@ -5,6 +5,7 @@ import { createEmptyProject, type Project } from '../../core'
 import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
 import { PassThroughDirectory, WriteLoggingDirectory } from '../documents/document-store-test-kit'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
+import { BACKUP_DIRECTORY } from './snapshot-set-aside-test-kit'
 import { SnapshotStore } from './snapshot-store'
 
 const AUTOSAVE_DIRECTORY = '.house-autosave'
@@ -151,13 +152,15 @@ describe('SnapshotStore recovered copy', () => {
 
   it('sets nothing aside when a recovered copy is as new as every rolling snapshot', async () => {
     const directory = new InMemoryDirectory()
-    await directory.writeFile(autosavePath('recovered-9.json'), Uint8Array.of(9))
+    await directory.writeFile(autosavePath('recovered-3.json'), Uint8Array.of(9))
     await directory.writeFile(autosavePath('snapshot-3.json'), Uint8Array.of(3))
     const store = new SnapshotStore(directory)
 
     await store.setAsideRecoveredCopy()
 
-    expect(await recoveredNamesIn(directory)).toEqual(['recovered-9.json'])
+    expect(await recoveredNamesIn(directory)).toEqual(['recovered-3.json'])
+    expect(await directory.readFile(autosavePath('recovered-3.json'))).toEqual(Uint8Array.of(9))
+    expect(await directory.list(BACKUP_DIRECTORY)).toEqual([])
   })
 })
 

@@ -110,3 +110,47 @@ describe('SnapshotStore older recovered copy after a failed set aside', () => {
     expect(backupWrite).toBeLessThan(logged.calls.indexOf(`remove ${EARLIER_PATH}`))
   })
 })
+
+const HIGHER_COPY_PATH = `${AUTOSAVE_DIRECTORY}/recovered-300.json`
+const LOWER_SNAPSHOT_PATH = `${AUTOSAVE_DIRECTORY}/snapshot-200.json`
+const LOWER_COPY_PATH = `${AUTOSAVE_DIRECTORY}/recovered-200.json`
+
+/** A second crash whose snapshot has a lower timestamp than the unanswered recovered copy. */
+function afterACrashWithALowerTimestamp(): Promise<InMemoryDirectory> {
+  return holding({ [HIGHER_COPY_PATH]: earlierCopy, [LOWER_SNAPSHOT_PATH]: newerCrashCopy })
+}
+
+describe('SnapshotStore recovered copy with a higher timestamp than the crash copy', () => {
+  it('moves it to the backups and sets the crash copy aside', async () => {
+    const directory = await afterACrashWithALowerTimestamp()
+    const store = new SnapshotStore(directory)
+
+    await store.setAsideRecoveredCopy()
+
+    expect(await recoveredCopyNames(directory)).toEqual(['recovered-200.json'])
+    expect(await directory.readFile(LOWER_COPY_PATH)).toEqual(newerCrashCopy)
+    expect(
+      await directory.readFile(earlierBackupPathOf(OLDEST_FIXTURE_VERSION, earlierCopy)),
+    ).toEqual(earlierCopy)
+    await store.prune()
+    expect((await store.restore())?.meta.name).toBe('B')
+  })
+
+  it('keeps every copy while the backups fail, and a later set aside moves it', async () => {
+    const directory = await afterACrashWithALowerTimestamp()
+    const refusing = new SnapshotStore(new BackupRefusingDirectory(directory))
+
+    await expect(refusing.setAsideRecoveredCopy()).rejects.toThrow(DISK_FULL_MESSAGE)
+
+    expect(await directory.readFile(LOWER_COPY_PATH)).toEqual(newerCrashCopy)
+    expect(await directory.readFile(HIGHER_COPY_PATH)).toEqual(earlierCopy)
+    expect(await directory.readFile(LOWER_SNAPSHOT_PATH)).toEqual(newerCrashCopy)
+
+    await new SnapshotStore(directory).setAsideRecoveredCopy()
+
+    expect(await recoveredCopyNames(directory)).toEqual(['recovered-200.json'])
+    expect(
+      await directory.readFile(earlierBackupPathOf(OLDEST_FIXTURE_VERSION, earlierCopy)),
+    ).toEqual(earlierCopy)
+  })
+})
