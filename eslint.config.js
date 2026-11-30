@@ -402,19 +402,6 @@ export const lintExceptions = [
     issue: 500,
     max: 235,
   },
-  // Issue #717 moves the asset and library ports behind the session layer.
-  { file: 'editor/library/library-launcher-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher.stories.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher.test.tsx', allowImportOf: 'storage', issue: 717 },
-  {
-    file: 'editor/library/library-panel-no-matches.test.tsx',
-    allowImportOf: 'storage',
-    issue: 717,
-  },
-  { file: 'editor/library/library-panel.stories.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-test-support.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/use-furniture-import.test.ts', allowImportOf: 'storage', issue: 717 },
 ]
 
 const lengthOptions = { skipBlankLines: true, skipComments: true }
