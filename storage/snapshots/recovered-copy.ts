@@ -24,18 +24,15 @@ export function recoveredTimestampOf(name: string): number | undefined {
 
 /**
  * The newest recovered copy that is not empty, or undefined when there is none. An empty file is
- * what a stopped write leaves, so it does not count as a copy. Files older than `minTimestamp`
- * are never read, so an unreadable one cannot fail the call.
+ * what a stopped write leaves, so it does not count as a copy.
  */
 export async function readNewestRecoveredCopy(
   directory: DirectoryPort,
   autosaveDirectory: string,
-  minTimestamp = -Infinity,
 ): Promise<RecoveredCopy | undefined> {
   const names = await directory.list(autosaveDirectory)
   const newestFirst = names
     .filter(isRecoveredCopyName)
-    .filter((name) => recoveredTimestampOf(name)! >= minTimestamp)
     .sort((left, right) => recoveredTimestampOf(right)! - recoveredTimestampOf(left)!)
   for (const name of newestFirst) {
     const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
@@ -72,25 +69,26 @@ export function isRecoveredCopyName(name: string): boolean {
 
 /**
  * Copies the snapshot's bytes, as stored, to a recovered copy that carries the same timestamp.
- * Writes nothing when a recovered copy at least as new is already there. A write that fails
- * takes its leftover file with it. Earlier recovered copies move to the backups after the write,
- * or, when nothing is written, behind the copy already there, so a move that failed is retried.
+ * Writes nothing when a non-empty recovered copy with that timestamp is already there. A write
+ * that fails takes its leftover file with it. Every other recovered copy, a higher timestamp
+ * included, moves to the backups after the write, or, when nothing is written, behind the copy
+ * already there, so a move that failed is retried.
  */
 export async function writeRecoveredCopy(
   directory: DirectoryPort,
   autosaveDirectory: string,
   snapshot: TimestampedSnapshot,
 ): Promise<void> {
-  const asNew = await readNewestRecoveredCopy(directory, autosaveDirectory, snapshot.timestamp)
-  if (asNew !== undefined) {
-    const keptName = recoveredNameOf(asNew.timestamp)
-    await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, keptName)
+  const name = recoveredNameOf(snapshot.timestamp)
+  const path = `${autosaveDirectory}/${name}`
+  const alreadyThere = await directory.readFile(path)
+  if (alreadyThere?.length) {
+    await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, name)
     return
   }
   const bytes = await directory.readFile(snapshot.path)
   if (bytes !== undefined) {
-    const name = recoveredNameOf(snapshot.timestamp)
-    await writeOrRemove(directory, `${autosaveDirectory}/${name}`, bytes)
+    await writeOrRemove(directory, path, bytes)
     await moveOtherRecoveredCopiesToBackups(directory, autosaveDirectory, name)
   }
 }
