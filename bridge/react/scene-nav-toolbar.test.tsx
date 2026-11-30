@@ -374,7 +374,7 @@ describe('SceneNavToolbar reveal-interior toggle', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
     expect(within(group()).getAllByRole('button')).toHaveLength(3)
-    expect(state('When close')).toHaveAttribute('aria-pressed', 'true')
+    expect(state('Near')).toHaveAttribute('aria-pressed', 'true')
     expect(state('Off')).toHaveAttribute('aria-pressed', 'false')
     expect(state('Always')).toHaveAttribute('aria-pressed', 'false')
   })
@@ -382,7 +382,7 @@ describe('SceneNavToolbar reveal-interior toggle', () => {
   it('marks the reveal-interior toggle unpressed when the fade is turned off', () => {
     render(<SceneNavToolbar {...baseProps} revealInterior="off" />)
 
-    expect(state('When close')).toHaveAttribute('aria-pressed', 'false')
+    expect(state('Near')).toHaveAttribute('aria-pressed', 'false')
     expect(state('Off')).toHaveAttribute('aria-pressed', 'true')
     expect(state('Always')).toHaveAttribute('aria-pressed', 'false')
   })
@@ -401,14 +401,14 @@ describe('SceneNavToolbar reveal-interior toggle', () => {
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith('off')
     expect(state('Off')).toHaveAttribute('aria-pressed', 'false')
-    expect(state('When close')).toHaveAttribute('aria-pressed', 'true')
+    expect(state('Near')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('places the reveal-interior toggle in the primary cluster and styles it as a toolbar button', () => {
     const { container } = render(<SceneNavToolbar {...baseProps} />)
 
     expect(state('Off')).toHaveClass('scene-nav-toolbar__mode')
-    expect(state('When close')).toHaveClass('scene-nav-toolbar__mode')
+    expect(state('Near')).toHaveClass('scene-nav-toolbar__mode')
     expect(state('Always')).toHaveClass('scene-nav-toolbar__mode')
 
     const primary = container.querySelector('.scene-nav-toolbar__primary')

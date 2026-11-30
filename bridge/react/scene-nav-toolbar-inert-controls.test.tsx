@@ -54,7 +54,7 @@ describe('SceneNavToolbar color-temperature honesty', () => {
 })
 
 describe('SceneNavToolbar orbit-only toggles in walk mode', () => {
-  const revealInteriorNames = ['Off', 'When close', 'Always']
+  const revealInteriorNames = ['Off', 'Near', 'Always']
 
   it('disables the select toggle in walk mode, where a canvas click only engages mouse-look', () => {
     render(<SceneNavToolbar {...baseProps} mode="walk" selectionEnabled />)

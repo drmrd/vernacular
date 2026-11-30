@@ -63,7 +63,7 @@ describe('SceneNavToolbar walk-mode camera controls', () => {
 describe('SceneNavToolbar walk-mode orbit-only toggles', () => {
   it.each([
     ['Select', SELECT_REASON, ['Select']],
-    ['Reveal interior', REVEAL_REASON, ['Off', 'When close', 'Always']],
+    ['Reveal interior', REVEAL_REASON, ['Off', 'Near', 'Always']],
   ])(
     'keeps %s focusable and describes why walk mode makes it unavailable',
     (_control, reason, buttonNames) => {

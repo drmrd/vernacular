@@ -27,12 +27,12 @@ function revealButton(name: string): HTMLElement {
 }
 
 describe('SceneNavToolbar reveal-interior states', () => {
-  it('renders a Reveal interior group of three buttons, Off, When close, and Always', () => {
+  it('renders a Reveal interior group of three buttons, Off, Near, and Always', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
     expect(revealButtons()).toEqual([
       revealButton('Off'),
-      revealButton('When close'),
+      revealButton('Near'),
       revealButton('Always'),
     ])
   })
@@ -41,17 +41,28 @@ describe('SceneNavToolbar reveal-interior states', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
     const group = screen.getByRole('group', { name: 'Reveal interior' })
-    const caption = screen.getByText('Reveal interior')
+    const caption = screen.getByText('Reveal')
 
     expect(caption).toBeVisible()
+    expect(caption.textContent).toBe('Reveal interior')
     expect(group).toHaveAttribute('aria-labelledby', caption.id)
     expect(group).not.toHaveAttribute('aria-label')
   })
 
-  it('marks When close pressed by default and the other two unpressed', () => {
+  it('shows Reveal as the caption and keeps interior for assistive technology only', () => {
     render(<SceneNavToolbar {...baseProps} />)
 
-    expect(revealButton('When close')).toHaveAttribute('aria-pressed', 'true')
+    const caption = screen.getByText('Reveal')
+    const hidden = caption.querySelector('.scene-nav-toolbar__hidden-text')
+
+    expect(hidden?.textContent).toBe(' interior')
+    expect(screen.getByRole('group', { name: 'Reveal interior' })).toBeInTheDocument()
+  })
+
+  it('marks Near pressed by default and the other two unpressed', () => {
+    render(<SceneNavToolbar {...baseProps} />)
+
+    expect(revealButton('Near')).toHaveAttribute('aria-pressed', 'true')
     expect(revealButton('Off')).toHaveAttribute('aria-pressed', 'false')
     expect(revealButton('Always')).toHaveAttribute('aria-pressed', 'false')
   })
@@ -67,12 +78,12 @@ describe('SceneNavToolbar reveal-interior states', () => {
     )
 
     await userEvent.click(revealButton('Always'))
-    await userEvent.click(revealButton('When close'))
+    await userEvent.click(revealButton('Near'))
 
     expect(onRevealInteriorChange.mock.calls).toEqual([['always'], ['when-close']])
     expect(revealButton('Off')).toHaveAttribute('aria-pressed', 'true')
     expect(revealButton('Always')).toHaveAttribute('aria-pressed', 'false')
-    expect(revealButton('When close')).toHaveAttribute('aria-pressed', 'false')
+    expect(revealButton('Near')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('marks all three inert in walk mode with the orbit-only reason', async () => {

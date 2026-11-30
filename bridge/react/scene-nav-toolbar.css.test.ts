@@ -117,6 +117,25 @@ function declaredValue(body: string, property: string): string | undefined {
   return match?.[1]?.trim()
 }
 
+describe('the compact reveal-interior group', () => {
+  it('keeps the reveal-interior group compact enough to share the first toolbar row', () => {
+    const segment = ruleBody('.scene-nav-toolbar__modes--compact .scene-nav-toolbar__mode') ?? ''
+    const caption = ruleBody('.scene-nav-toolbar__modes--compact .scene-nav-toolbar__caption') ?? ''
+
+    expect(declaredValue(segment, 'padding')).toBe('0.15rem var(--space-1)')
+    expect(declaredValue(segment, 'font-size')).toBe('0.75rem')
+    expect(declaredValue(caption, 'font-size')).toBe('0.75rem')
+  })
+
+  it('hides text visually while keeping it in the accessibility tree', () => {
+    const hidden = ruleBody('.scene-nav-toolbar__hidden-text') ?? ''
+
+    expect(declaredValue(hidden, 'clip-path')).toBe('inset(50%)')
+    expect(declaredValue(hidden, 'position')).toBe('absolute')
+    expect(declaredValue(hidden, 'display')).not.toBe('none')
+  })
+})
+
 describe('the 3D navigation toolbar button states', () => {
   it('styles an unavailable button by aria-disabled alone, never by the native disabled state', () => {
     const disabledSelectors = allRules()

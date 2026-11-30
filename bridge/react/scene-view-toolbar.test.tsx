@@ -66,7 +66,7 @@ describe('SceneViewToolbar', () => {
 
     expect(store.getSceneSession().revealInterior).toBe('off')
 
-    await userEvent.click(screen.getByRole('button', { name: 'When close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Near' }))
 
     expect(store.getSceneSession().revealInterior).toBe('when-close')
   })
