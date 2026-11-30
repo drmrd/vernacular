@@ -43,7 +43,7 @@ const PAINT_NAME = 'Sage Green'
 // The surface the click at the canvas centre must reach. The room helper draws the top edge of
 // the plan first, so that wall is "Wall 1", and the default view frames it as the far wall.
 // The near wall stands between the camera and the centre ray. The default Reveal interior state,
-// When close, keeps it solid at the distance that fits the room in the view, so the journey
+// Near, keeps it solid at the distance that fits the room in the view, so the journey
 // chooses Always, which fades it. A click passes through a faded wall, so the ray lands on the
 // far wall's inner face. That face is the right-hand side of the wall's drawing direction, which
 // the inspector labels "B".

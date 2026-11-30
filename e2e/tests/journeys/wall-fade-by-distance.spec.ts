@@ -5,7 +5,7 @@ import { drawnRoomCanvas, stableFrame } from '../scene-helpers'
 import { frameAfterChange, navButton } from './close-openings-support'
 import { gotoEditor } from './support'
 
-// Issue #744: with Reveal interior at its default, When close, an exterior wall is solid from
+// Issue #744: with Reveal interior at its default, Near, an exterior wall is solid from
 // far away and fades as the camera comes close (ADR-0220). A click passes through a wall that is
 // past halfway down its fade, so the selection under the center of the view shows which wall the
 // view has open. This journey looks at the room from the north, turns the wheel toward the center

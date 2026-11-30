@@ -144,12 +144,12 @@ async function settledDrawnPixels(canvas: Locator): Promise<Buffer> {
   return last
 }
 
-// Chooses Always in the Reveal interior control, then When close again. Each choice changes
+// Chooses Always in the Reveal interior control, then Near again. Each choice changes
 // scene-view state, so the scene view renders again; the second restores the default, so the
 // drawn scene is unchanged.
 async function renderSceneViewTwice(page: Page): Promise<void> {
   await chooseRevealInterior(page, 'Always')
-  await chooseRevealInterior(page, 'When close')
+  await chooseRevealInterior(page, 'Near')
 }
 
 // Opens the split view while the renderer start-up is held, runs duringStartUp inside that

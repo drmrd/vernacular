@@ -28,7 +28,7 @@ export function inspectorOf(page: Page): Locator {
 /** Chooses a state of the Reveal interior control and waits until it shows as pressed. */
 export async function chooseRevealInterior(
   page: Page,
-  state: 'Off' | 'When close' | 'Always',
+  state: 'Off' | 'Near' | 'Always',
 ): Promise<void> {
   const button = page
     .getByRole('group', { name: 'Reveal interior' })

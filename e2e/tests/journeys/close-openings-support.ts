@@ -85,7 +85,7 @@ export async function openRoomIn3d(page: Page): Promise<Locator> {
 }
 
 // Some journeys look through a wall, or fade one, from the distance of a camera preset. Only
-// Always fades a wall there: the default, When close, keeps it solid. The default south-east
+// Always fades a wall there: the default, Near, keeps it solid. The default south-east
 // camera faces two walls, so the choice changes the frame.
 export async function revealAlways(page: Page, canvas: Locator): Promise<void> {
   const solid = await settledLiveFrame(page, canvas)
