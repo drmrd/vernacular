@@ -1,7 +1,13 @@
 import { distance } from '../../geometry/point'
 import { LEGACY_JUNCTION_MERGE_MM, LEGACY_TEE_SETTLED_MM } from '../../geometry/tolerance'
-import type { Floor, Point, Wall } from '../../model/types'
-import type { ProjectShape } from '../types'
+import type { Floor, Point, ProjectMeta, Wall } from '../../model/types'
+import { formatAdaptiveLength } from '../../units/format-adaptive-length'
+import {
+  DEFAULT_IMPERIAL_PREFERENCES,
+  DEFAULT_METRIC_PREFERENCES,
+  type UnitPreferences,
+} from '../../units/preferences'
+import type { ProjectShape, SchemaMigration } from '../types'
 import { carryOpeningsAndDimensions } from './carried-openings-and-dimensions'
 import { pointOnSegment, segmentIntersection } from './legacy-segment'
 import { legacyWallGraph } from './legacy-wall-graph'
@@ -15,6 +21,8 @@ export interface ExactJunctionReport {
   readonly nearCrossingClusters: number
   readonly floorsAtPassLimit: readonly string[]
   readonly openingsClamped: number
+  /** Walls whose plan length label, at the default precision of the project's units, changes. */
+  readonly lengthLabelsChanged: number
 }
 
 type MutableReport = {
@@ -64,11 +72,13 @@ export function exactJunctions(project: ProjectShape): {
     nearCrossingClusters: 0,
     floorsAtPassLimit: [],
     openingsClamped: 0,
+    lengthLabelsChanged: 0,
   }
   const floors = project.floors
   if (!Array.isArray(floors)) {
     return { project, report }
   }
+  const preferences = defaultPreferences(project)
   const migratedFloors = (floors as Floor[]).map((floor) => {
     if (!Array.isArray(floor.walls)) return floor
     const { vertices } = legacyWallGraph(floor.walls)
@@ -78,9 +88,37 @@ export function exactJunctions(project: ProjectShape): {
     )
     const graph = { vertices, settled: settleTees(floor, vertices, report) }
     const walls = floor.walls.map((wall) => migrateWall(wall, graph, report))
+    report.lengthLabelsChanged += countLengthLabelsChanged(floor.walls, walls, preferences)
     return carryOpeningsAndDimensions(floor, walls, report)
   })
   return { project: { ...project, floors: migratedFloors }, report }
+}
+
+/**
+ * Migrates a version-17 document to version 18 by writing its junctions as exact points. The
+ * orchestrator advances `meta.schemaVersion`, so the migration must not.
+ */
+export const exactJunctionsMigration: SchemaMigration = {
+  from: 17,
+  migrate(project) {
+    return exactJunctions(project).project
+  },
+}
+
+/** A project whose units are not imperial reads as metric. */
+function defaultPreferences(project: ProjectShape): UnitPreferences {
+  const units = (project.meta as Partial<ProjectMeta> | undefined)?.units
+  return units === 'imperial' ? DEFAULT_IMPERIAL_PREFERENCES : DEFAULT_METRIC_PREFERENCES
+}
+
+function countLengthLabelsChanged(
+  before: readonly Wall[],
+  after: readonly Wall[],
+  preferences: UnitPreferences,
+): number {
+  const lengthLabel = (wall: Wall | undefined): string =>
+    wall === undefined ? '' : formatAdaptiveLength(distance(wall.start, wall.end), preferences)
+  return before.filter((wall, index) => lengthLabel(wall) !== lengthLabel(after[index])).length
 }
 
 function migrateWall(wall: Wall, graph: SettledGraph, report: MutableReport): Wall {
