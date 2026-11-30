@@ -21,8 +21,9 @@ export interface DocumentHandleParts {
   readonly session?: EditorSession
   /**
    * The snapshots of the request's id on the store. After a restore, the closed old handle and the
-   * new handle share one snapshots object, which is safe because that object holds no state of a
-   * session.
+   * new handle share one snapshots object, so the app keeps one recovery prompt across the restore.
+   * That object tracks whether the session of the newest handle leaves its snapshots: each handle
+   * built on it rebinds that answer to its own autosave.
    */
   readonly snapshots: ProjectSnapshots
   /** True: the autosave writes no recovery snapshot and removes none. `snapshots` is unchanged. */

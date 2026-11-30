@@ -114,7 +114,8 @@ async function dismissUnlessRecoverable(
 
 /**
  * Removes the offered copy and the snapshots that are not newer than it, so a newer crash copy
- * stays for the next start.
+ * stays for the next start. A handle that leaves its snapshots removes only the offered copy and
+ * keeps every snapshot.
  */
 function discardRecoveryCopies(snapshots: ProjectSnapshots): Promise<void> {
   return snapshots.discardRecoveredCopy()
@@ -155,7 +156,8 @@ function buildRecovery(context: RecoveryHandlersContext): Recovery {
         },
       }),
     // A discard deletes the recovered copy and older snapshots (ADR-0240), so it is gated behind
-    // the ADR-0104 confirm seam: delete (and clear recovery) only when the user confirms.
+    // the ADR-0104 confirm seam: delete (and clear recovery) only when the user confirms. A handle
+    // that leaves its snapshots keeps them all and deletes only the recovered copy.
     onDiscard: () =>
       confirmDiscard()
         .then((confirmed) => {
