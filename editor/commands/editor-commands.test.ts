@@ -9,8 +9,8 @@ import {
   createEmptyProject,
   createFurnitureInstance,
   placeFurniture,
+  type LibraryItem,
 } from '../../core'
-import type { LibraryItem } from '../../storage'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
 
 const WALL_NODE_ID_PREFIX = 'wall:'

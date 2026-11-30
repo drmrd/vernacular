@@ -410,14 +410,10 @@ export const lintExceptions = [
   { file: 'bridge/react/use-catalog-names.test.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'bridge/react/use-scene-proxies.test.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'bridge/react/user-asset-source-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/commands/editor-commands.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-filter.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-filter.ts', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher-panel.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher.stories.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher.tsx', allowImportOf: 'storage', issue: 717 },
   {
     file: 'editor/library/library-panel-no-matches.test.tsx',
     allowImportOf: 'storage',
@@ -429,20 +425,6 @@ export const lintExceptions = [
   { file: 'editor/library/library-test-support.ts', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/use-furniture-import.test.ts', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/use-furniture-import.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/authoring-tool-handlers.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/authoring-tool-handlers.ts', allowImportOf: 'storage', issue: 717 },
-  {
-    file: 'editor/plan/furniture-placement-context.test.tsx',
-    allowImportOf: 'storage',
-    issue: 717,
-  },
-  { file: 'editor/plan/furniture-placement-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/use-furniture-layer.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/use-furniture-placement.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/use-furniture-placement.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/use-plan-authoring.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/plan/use-plan-authoring.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/shell/inspector-selection.test.tsx', allowImportOf: 'storage', issue: 717 },
 ]
 
 const lengthOptions = { skipBlankLines: true, skipComments: true }

@@ -1,6 +1,5 @@
 import { useCallback, type PointerEvent } from 'react'
-import { createFurnitureInstance, placeFurniture, type Point } from '../../core'
-import type { LibraryItem } from '../../storage'
+import { createFurnitureInstance, placeFurniture, type LibraryItem, type Point } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { selectPlacedEntity } from './select-placed-entity'

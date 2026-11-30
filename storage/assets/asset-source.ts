@@ -1,24 +1,6 @@
-import type { AssetDescription, AssetKind } from '../../core'
-import type { AssetReference } from '../../core'
-import type { FurnitureFootprint } from '../../core'
+import type { AssetDescription, AssetReference, LibraryItem } from '../../core'
 
-/**
- * A single item surfaced by a library source: everything the browser panel
- * needs to display a card and hand off a reference for placement.
- */
-export interface LibraryItem {
-  reference: AssetReference
-  name: string
-  kind: AssetKind
-  categories: string[]
-  eras: string[]
-  /** Architectural styles this item suits; optional so packs predating the field still load. */
-  styles?: string[]
-  footprint: FurnitureFootprint
-  /** Declared height of the item in millimeters; defaults the placed instance's massing height. */
-  height: number
-  thumbnail?: AssetReference
-}
+export type { LibraryItem } from '../../core'
 
 /**
  * A read seam over one place assets live (a pack, the user library, the project

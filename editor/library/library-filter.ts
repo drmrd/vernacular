@@ -1,4 +1,4 @@
-import type { LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
 
 export type SourceFilter = 'all' | 'sample' | 'yours'
 

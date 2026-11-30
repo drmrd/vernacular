@@ -113,6 +113,7 @@ export type {
   ReadablePackManifest,
 } from './assets/pack-manifest-shape'
 export { namedFiles, readPackManifest } from './assets/pack-manifest-shape'
+export type { LibraryItem } from './assets/library-item'
 export type { PackTextFile } from './assets/store-paths'
 export { CATALOG_FILE, blobPath, manifestPath, packTextPath } from './assets/store-paths'
 export type { Registry, RegistryEntry } from './registries/registry'

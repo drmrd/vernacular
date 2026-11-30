@@ -1,9 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
 import type { EditorSession } from '../../bridge'
 import { createSelectionStore } from '../../bridge'
-import type { Command, PlaceFurnitureParams, PlaceOpeningParams } from '../../core'
+import type { Command, LibraryItem, PlaceFurnitureParams, PlaceOpeningParams } from '../../core'
 import { createOpening, OPENING_NODE_PREFIX } from '../../core'
-import type { LibraryItem } from '../../storage'
 import {
   handleDimensionKey,
   handleFurnitureKey,

@@ -8,8 +8,7 @@ import {
   PLACE_FURNITURE,
   PLACE_OPENING,
 } from '../../core'
-import type { SceneGraph, WallSceneNode } from '../../core'
-import type { LibraryItem } from '../../storage'
+import type { LibraryItem, SceneGraph, WallSceneNode } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { usePlanAuthoring } from './use-plan-authoring'

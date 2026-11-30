@@ -11,8 +11,8 @@ import {
   OPENING_NODE_PREFIX,
   STAIR_NODE_PREFIX,
   type Wall,
+  type LibraryItem,
 } from '../../core'
-import type { LibraryItem } from '../../storage'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
 import { renderInspector } from './inspector-test-support'
 

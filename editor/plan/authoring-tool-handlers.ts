@@ -6,8 +6,8 @@ import {
   placeOpening,
   type Point,
   type SceneGraph,
+  type LibraryItem,
 } from '../../core'
-import type { LibraryItem } from '../../storage'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'

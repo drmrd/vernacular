@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
 import { useActiveTool } from '../tools/active-tool-context'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { FURNITURE_ROTATION_STEP_DEGREES } from './place-furniture'

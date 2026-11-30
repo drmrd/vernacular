@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
 import { ActiveToolContext, type ToolId } from '../tools/active-tool-context'
 import { FURNITURE_ROTATION_STEP_DEGREES, rotatedBy } from './place-furniture'
 
