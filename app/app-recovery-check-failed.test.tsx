@@ -50,6 +50,7 @@ function failChecksOnDemand(store: DocumentStore): FailingChecks {
       setAsideRefused: () => real.setAsideRefused(),
       setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
       removeRecoveredCopy: () => real.removeRecoveredCopy(),
+      discardRecoveredCopy: () => real.discardRecoveredCopy(),
     }
   }
   return {

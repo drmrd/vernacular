@@ -74,6 +74,7 @@ function failFirstPrune(ports: TestPorts, error: Error): void {
       setAsideRefused: () => Promise.resolve(0),
       setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
       removeRecoveredCopy: () => real.removeRecoveredCopy(),
+      discardRecoveredCopy: () => real.discardRecoveredCopy(),
     }
   }
 }
