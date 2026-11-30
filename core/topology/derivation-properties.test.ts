@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { distance } from '../geometry/point'
-import { DERIVATION_LENGTH_TOLERANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point, Wall } from '../model/types'
 import {
   componentCount,
@@ -157,9 +157,7 @@ describe('the rooms of a closed loop', () => {
           start: reversed ? second : first,
           end: reversed ? first : second,
         }
-        expect(distance(overdraw.start, overdraw.end)).toBeGreaterThan(
-          DERIVATION_LENGTH_TOLERANCE_MM,
-        )
+        expect(distance(overdraw.start, overdraw.end)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
 
         const original = roomSignature(deriveRooms(plan.walls))
         const overdrawn = roomSignature(deriveRooms([...plan.walls, overdraw]))
@@ -246,7 +244,7 @@ describe('splits, the merge distance, and shared corners', () => {
   it('merge two ends closer than half the tolerance into one vertex', () => {
     const gap = fc.double({
       min: 0,
-      max: DERIVATION_LENGTH_TOLERANCE_MM / 2,
+      max: LENGTH_TOLERANCE_MM / 2,
       maxExcluded: true,
       noNaN: true,
     })
@@ -262,8 +260,8 @@ describe('splits, the merge distance, and shared corners', () => {
 
   it('keep two ends more than twice the tolerance apart as two vertices', () => {
     const gap = fc.double({
-      min: 2 * DERIVATION_LENGTH_TOLERANCE_MM,
-      max: 6 * DERIVATION_LENGTH_TOLERANCE_MM,
+      min: 2 * LENGTH_TOLERANCE_MM,
+      max: 6 * LENGTH_TOLERANCE_MM,
       minExcluded: true,
       noNaN: true,
     })

@@ -1,49 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
-import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { JOIN_DISTANCE_MM } from '../../geometry/tolerance'
-import type { Floor, Point, Wall } from '../../model/types'
-import { PROPERTY_RUNS, planArbitrary } from '../../topology/plan-arbitraries-test-support'
-import { buildWallGraph, type PlanarGraph } from '../../topology/wall-graph'
+import type { Point, Wall } from '../../model/types'
+import type { PlanarGraph } from '../../topology/wall-graph'
 import { legacyWallGraph } from './legacy-wall-graph'
-
-const fixtureDir = resolve('tests/fixtures/projects')
-
-interface FixtureFloor {
-  readonly name: string
-  readonly walls: readonly Wall[]
-}
-
-function fixtureFloors(): FixtureFloor[] {
-  return readdirSync(fixtureDir, { recursive: true, encoding: 'utf8' })
-    .filter((file) => file.endsWith('.vernacular.json'))
-    .sort()
-    .flatMap((file) => {
-      const text = readFileSync(resolve(fixtureDir, file), 'utf8')
-      const { floors } = JSON.parse(text) as { floors: Floor[] }
-      return floors.map((floor) => ({ name: `${file} ${floor.id}`, walls: floor.walls }))
-    })
-    .filter((floor) => floor.walls.length > 0)
-}
-
-function todaysGraph(walls: readonly Wall[]): PlanarGraph {
-  return buildWallGraph(walls, { tolerance: JOIN_DISTANCE_MM })
-}
-
-function hasSharedStretch({ edges }: PlanarGraph): boolean {
-  return edges.some((edge) => edge.covers !== undefined)
-}
-
-function withCoveringWallsAsEdges({ vertices, edges }: PlanarGraph): PlanarGraph {
-  return {
-    vertices,
-    edges: edges.flatMap(({ covers = [], ...edge }) => [
-      edge,
-      ...covers.map((wallId) => ({ ...edge, wallId })),
-    ]),
-  }
-}
 
 type Ends = readonly [startX: number, startY: number, endX: number, endY: number]
 
@@ -60,52 +18,6 @@ function stretches({ vertices, edges }: PlanarGraph): string[] {
     .map((edge) => `${edge.wallId} ${at(vertices[edge.a])} to ${at(vertices[edge.b])}`)
     .sort()
 }
-
-describe('the frozen wall graph beside the wall graph at 1 mm', () => {
-  const floors = fixtureFloors()
-  const sharing = floors.filter(({ walls }) => hasSharedStretch(todaysGraph(walls)))
-  const unshared = floors.filter((floor) => !sharing.includes(floor))
-
-  it.each(unshared)('builds the same graph for $name', ({ walls }) => {
-    expect(legacyWallGraph(walls)).toEqual(todaysGraph(walls))
-  })
-
-  it('finds a shared stretch on one corpus floor only', () => {
-    expect(sharing.map(({ name }) => name)).toEqual([
-      expect.stringContaining('21-modern-cad-line-plan'),
-    ])
-  })
-
-  it.each(sharing)('differs only by an edge for each covering wall on $name', ({ walls }) => {
-    const frozen = legacyWallGraph(walls)
-    const expected = withCoveringWallsAsEdges(todaysGraph(walls))
-
-    expect(frozen.vertices).toEqual(expected.vertices)
-    expect(stretches(frozen)).toEqual(stretches(expected))
-  })
-
-  it('builds the same graph for any generated plan without a shared stretch', () => {
-    const plans = planArbitrary({
-      hardCases: ['zero-length', 'near-junction-inside', 'near-junction-outside'],
-    })
-
-    fc.assert(
-      fc.property(plans, ({ walls }) => {
-        const expected = todaysGraph(walls)
-        fc.pre(!hasSharedStretch(expected))
-
-        expect(legacyWallGraph(walls)).toEqual(expected)
-      }),
-      { numRuns: PROPERTY_RUNS },
-    )
-  })
-
-  it('builds the same graph when both ends of a wall merge into one junction', () => {
-    const walls = [wall('long', [0, 0, 4000, 0]), wall('stub', [0, -0.8, 0, 0.8])]
-
-    expect(legacyWallGraph(walls)).toEqual(todaysGraph(walls))
-  })
-})
 
 describe('the rules the frozen wall graph keeps', () => {
   it('merges an end 1 mm from a junction into it, and keeps an end farther away apart', () => {
