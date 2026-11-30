@@ -108,6 +108,31 @@
   white-space: nowrap;
 }
 
+/* The compact segmented control is sized to share the first toolbar row; a wider one
+   wraps that row and takes height from the 3D view. */
+.scene-nav-toolbar__modes--compact .scene-nav-toolbar__mode {
+  padding: 0.15rem var(--space-1);
+  font-size: 0.75rem;
+}
+
+.scene-nav-toolbar__modes--compact .scene-nav-toolbar__caption {
+  padding: 0 0 0 var(--space-1);
+  font-size: 0.75rem;
+}
+
+.scene-nav-toolbar__hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Forced colors replace author colors, which would leave the pressed segment looking like
    its neighbors. Opting out of the adjustment keeps the label legible on the system fill. */
 @media (forced-colors: active) {

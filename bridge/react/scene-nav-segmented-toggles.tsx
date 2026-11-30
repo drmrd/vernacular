@@ -17,7 +17,7 @@ const VIEW_SCOPE_BUTTONS: ReadonlyArray<{ label: string; scope: SceneScope }> = 
 
 const REVEAL_INTERIOR_BUTTONS: ReadonlyArray<{ label: string; state: RevealInteriorMode }> = [
   { label: 'Off', state: 'off' },
-  { label: 'When close', state: 'when-close' },
+  { label: 'Near', state: 'when-close' },
   { label: 'Always', state: 'always' },
 ]
 
@@ -83,9 +83,13 @@ export function RevealInteriorToggle({
 }: RevealInteriorToggleProps) {
   const captionId = useId()
   return (
-    <div role="group" aria-labelledby={captionId} className="scene-nav-toolbar__modes">
+    <div
+      role="group"
+      aria-labelledby={captionId}
+      className="scene-nav-toolbar__modes scene-nav-toolbar__modes--compact"
+    >
       <span id={captionId} className="scene-nav-toolbar__caption">
-        Reveal interior
+        Reveal<span className="scene-nav-toolbar__hidden-text"> interior</span>
       </span>
       {REVEAL_INTERIOR_BUTTONS.map(({ label, state }) => (
         <ToolbarButton
