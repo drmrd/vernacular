@@ -167,6 +167,19 @@ describe('an open whose move of a recovery copy rejects', () => {
     expect(await storedName(ports.workspace, PROJECT_ID)).toBe(EDITED_NAME)
     expect(await ports.root.list(autosaveFolderOf(PROJECT_ID))).toContain(REFUSED_COPY_NAME)
   })
+
+  it('a restore from a handle whose move rejects keeps the refused copy through a save', async () => {
+    const ports = await portsWithRefusedCopy()
+    await writeReadableCopy(ports)
+    rejectSetAside(ports.workspace, new Error(DISK_FULL))
+    const handle = await openProject(ports)
+
+    const restored = handleOf(await restoreSnapshot(handle))
+    rename(restored, EDITED_NAME)
+    await restored.save()
+
+    expect(await ports.root.list(autosaveFolderOf(PROJECT_ID))).toContain(REFUSED_COPY_NAME)
+  })
 })
 
 describe('an open of a project in a folder', () => {

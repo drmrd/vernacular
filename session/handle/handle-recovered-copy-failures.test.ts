@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renamed } from '../../tests/storage/conformance/conformance-documents'
 import { restoreSnapshot } from '../flows/restore-snapshot'
-import { createTestPorts, handleOf, rename } from './handle-test-kit'
+import { createTestPorts, handleOf, rename, storedProject } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import {
   AUTOSAVE_PATH,
+  PROJECT_ID,
   READABLE_NAME,
   RECOVERED_PREFIX,
   ROLLING_PREFIX,
@@ -12,7 +14,10 @@ import {
   onlyRollingCopy,
   openProject,
   portsAfterACrash,
+  portsWithStoredProject,
 } from './handle-refused-snapshots-test-kit'
+
+const EARLIER_CRASH_NAME = 'Earlier crash'
 
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined)
@@ -79,5 +84,63 @@ describe('an open that cannot set the crash copy aside', () => {
     await openProject(createTestPorts({ root: ports.root, index: ports.index }))
 
     expect(await autosaveNames(ports, RECOVERED_PREFIX)).toHaveLength(1)
+  })
+})
+
+/** The bytes of a rolling snapshot of the stored project `a`, renamed to `name`. */
+async function snapshotBytesNamed(name: string): Promise<Uint8Array> {
+  const scratch = await portsWithStoredProject()
+  const project = await storedProject(scratch.workspace, PROJECT_ID)
+  await scratch.workspace.snapshots(PROJECT_ID).writeSnapshot(renamed(project, name))
+  const { bytes } = await onlyRollingCopy(scratch)
+  if (bytes === undefined) throw new Error('Expected the bytes of a rolling snapshot')
+  return bytes
+}
+
+/**
+ * Ports after a second crash: a recovered copy of an earlier crash, the rolling snapshot of the
+ * last one, and a store too full to set that snapshot aside until `makeRoom` is called.
+ */
+async function portsAfterASecondCrash() {
+  const ports = await portsAfterACrash()
+  const crash = await onlyRollingCopy(ports)
+  const earlier = await snapshotBytesNamed(EARLIER_CRASH_NAME)
+  await ports.root.writeFile(`${AUTOSAVE_PATH}/${RECOVERED_PREFIX}1.json`, earlier)
+  const makeRoom = refuseRecoveredCopies(ports)
+  return { ports, crash, makeRoom }
+}
+
+/** Opens the project `a`, restores its recovered copy, edits the restored project, and saves. */
+async function restoreAndSave(ports: TestPorts) {
+  const restored = handleOf(await restoreSnapshot(await openProject(ports)))
+  const restoredName = restored.session.getProject().meta.name
+  rename(restored, 'Edited after the restore')
+  return { restored, restoredName, saved: await restored.save() }
+}
+
+describe('a restore from a handle that could not set the crash copy aside', () => {
+  it('a restore after a failed set-aside keeps the crash copy that was not set aside through a save', async () => {
+    const { ports, crash } = await portsAfterASecondCrash()
+
+    const { restoredName, saved } = await restoreAndSave(ports)
+
+    expect(restoredName).toBe(EARLIER_CRASH_NAME)
+    expect(saved).toEqual({ ok: true })
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([crash.name])
+    expect(await ports.root.readFile(`${AUTOSAVE_PATH}/${crash.name}`)).toEqual(crash.bytes)
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
+  })
+
+  it('the next open after such a restore sets the crash copy aside and restores it', async () => {
+    const { ports, crash, makeRoom } = await portsAfterASecondCrash()
+    const { restored } = await restoreAndSave(ports)
+    makeRoom()
+    await restored.close()
+
+    const next = await openProject(createTestPorts({ root: ports.root, index: ports.index }))
+
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([crash.recoveredName])
+    const again = handleOf(await restoreSnapshot(next))
+    expect(again.session.getProject().meta.name).toBe(READABLE_NAME)
   })
 })
