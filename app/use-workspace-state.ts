@@ -154,8 +154,8 @@ function buildRecovery(context: RecoveryHandlersContext): Recovery {
           }
         },
       }),
-    // A discard deletes every recovered snapshot, so it is gated behind the ADR-0104
-    // confirm seam: delete (and clear recovery) only when the user confirms.
+    // A discard deletes the recovered copy and older snapshots (ADR-0240), so it is gated behind
+    // the ADR-0104 confirm seam: delete (and clear recovery) only when the user confirms.
     onDiscard: () =>
       confirmDiscard()
         .then((confirmed) => {

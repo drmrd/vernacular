@@ -17,6 +17,7 @@ sourceFiles:
     storage/documents/project-snapshots.ts,
     storage/documents/document-backups.ts,
     session/handle/open-document-handle.ts,
+    session/handle/document-handle.ts,
     session/handle/set-aside-recovered-copy.ts,
     session/flows/restore-snapshot.ts,
     app/use-workspace-state.ts,
@@ -61,13 +62,15 @@ The crash copy is kept in a file of its own until the user answers.
 - An open whose set-aside fails, for example on a full store, still opens. It logs the fault once,
   and its handle leaves the rolling snapshots alone for that session, so the crash copy stays the
   newest snapshot. A Restore from that handle gives a handle that leaves them alone as well. The
-  same holds after a refused copy could not be moved. A write that fails takes its partial file
+  same holds after a refused copy could not be moved. "Delete recovered copy" from such a handle
+  removes the recovered copies as usual and keeps every rolling snapshot, so the crash copy that
+  could not be set aside is offered at the next start. A write that fails takes its partial file
   with it when it can.
 - A second crash before an answer leaves a newer rolling snapshot. The next set-aside writes it as
   the new recovered copy and then moves every other non-empty recovered copy to the backups under
   the kind `earlier-recovered-copy`. A copy with a higher timestamp counts as earlier too, because
-  the rolling snapshot was written after it. The backup is written before the older copy is removed, so a
-  fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
+  the rolling snapshot was written after it. Each earlier copy is removed only after its backup is
+  written, so a fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
   again at the next set-aside, when the newer copy is already there, and again at the answer, which
   moves every other copy before it removes the newest one. An earlier recovered copy is never
   deleted unless its bytes are in the backups.
