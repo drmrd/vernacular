@@ -183,6 +183,7 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
     records,
     handOver,
     leaveSnapshots: autosave.leaveSnapshots,
+    leavesSnapshots: autosave.leavesSnapshots,
     stored: storedFlag.get,
   })
   return handle

@@ -99,6 +99,7 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
       session,
       snapshots: current.snapshots,
       records,
+      leaveSnapshots: internals.leavesSnapshots(),
       stored: internals.stored(),
     })
   } catch (error) {

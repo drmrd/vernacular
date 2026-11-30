@@ -56,6 +56,8 @@ export interface Autosave {
   hasWorkLeft(): boolean
   /** From now on, every write saves the project and writes or removes no recovery snapshot. */
   leaveSnapshots(): void
+  /** True once `leaveSnapshots` was called. */
+  leavesSnapshots(): boolean
   /** Ends the session subscription and the wait. A write that waits never starts. */
   dispose(): void
 }
@@ -66,7 +68,6 @@ export interface Autosave {
  * state wins.
  */
 export function createAutosave(config: AutosaveConfig): Autosave {
-  const delayMs = config.delayMs ?? DEFAULT_AUTOSAVE_DELAY_MS
   const report = createStatusReporter(config)
   const progress = createWriteProgress()
   const queue = createTrackedWriteQueue(createAutosaveWrite(config, progress))
@@ -90,7 +91,7 @@ export function createAutosave(config: AutosaveConfig): Autosave {
     progress.changes += 1
     report('pending')
     cancelWait()
-    timer = setTimeout(writeWhenUnwritten, delayMs)
+    timer = setTimeout(writeWhenUnwritten, config.delayMs ?? DEFAULT_AUTOSAVE_DELAY_MS)
   })
 
   return {
@@ -104,6 +105,7 @@ export function createAutosave(config: AutosaveConfig): Autosave {
     },
     hasWorkLeft: () => needsWrite(progress) || queue.latest() !== undefined,
     leaveSnapshots: () => leaveSnapshots(progress),
+    leavesSnapshots: () => progress.leavesSnapshots,
     dispose() {
       progress.disposed = true
       unsubscribe()
