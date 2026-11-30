@@ -157,3 +157,61 @@ describe('a discard from a handle that could not set the crash copy aside', () =
     expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
   })
 })
+
+const CLOCK_BACK_CRASH_NAME = `${ROLLING_PREFIX}200.json`
+
+/**
+ * Ports after a second crash with the clock moved back in between: the recovered copy of the
+ * earlier crash has a higher timestamp than the rolling snapshot of the last one. The store is too
+ * full to set that snapshot aside.
+ */
+async function portsAfterACrashWithTheClockMovedBack() {
+  const ports = await portsWithStoredProject()
+  const crashBytes = await snapshotBytesNamed(READABLE_NAME)
+  await ports.root.writeFile(`${AUTOSAVE_PATH}/${CLOCK_BACK_CRASH_NAME}`, crashBytes)
+  const earlier = await snapshotBytesNamed(EARLIER_CRASH_NAME)
+  await ports.root.writeFile(`${AUTOSAVE_PATH}/${RECOVERED_PREFIX}300.json`, earlier)
+  refuseRecoveredCopies(ports)
+  return { ports, crashBytes }
+}
+
+/** The first removal of a recovered copy of `ports` rejects; every later removal works. */
+function failTheFirstRecoveredCopyRemoval(ports: TestPorts): void {
+  const remove = ports.root.removeFile.bind(ports.root)
+  let failed = false
+  ports.root.removeFile = (path) => {
+    if (failed || !path.startsWith(`${AUTOSAVE_PATH}/${RECOVERED_PREFIX}`)) return remove(path)
+    failed = true
+    return Promise.reject(new Error('the recovered copy cannot be removed'))
+  }
+}
+
+describe('a discard from a handle that left a rolling snapshot older than the offered copy', () => {
+  it('a discard after a failed set-aside keeps a rolling snapshot older than the offered copy', async () => {
+    const { ports, crashBytes } = await portsAfterACrashWithTheClockMovedBack()
+    const handle = await openProject(ports)
+
+    await handle.snapshots.discardRecoveredCopy()
+
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([CLOCK_BACK_CRASH_NAME])
+    expect(await ports.root.readFile(`${AUTOSAVE_PATH}/${CLOCK_BACK_CRASH_NAME}`)).toEqual(
+      crashBytes,
+    )
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
+  })
+
+  it('a second discard after a failed removal still keeps that rolling snapshot', async () => {
+    const { ports, crashBytes } = await portsAfterACrashWithTheClockMovedBack()
+    const handle = await openProject(ports)
+    failTheFirstRecoveredCopyRemoval(ports)
+
+    await expect(handle.snapshots.discardRecoveredCopy()).rejects.toThrow()
+    await handle.snapshots.discardRecoveredCopy()
+
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([CLOCK_BACK_CRASH_NAME])
+    expect(await ports.root.readFile(`${AUTOSAVE_PATH}/${CLOCK_BACK_CRASH_NAME}`)).toEqual(
+      crashBytes,
+    )
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
+  })
+})
