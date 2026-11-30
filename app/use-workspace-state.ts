@@ -112,9 +112,12 @@ async function dismissUnlessRecoverable(
   }
 }
 
-/** The set-aside copy goes first, so a removal that rejects leaves every snapshot in place. */
+/**
+ * Removes the offered copy and the snapshots that are not newer than it, so a newer crash copy
+ * stays for the next start.
+ */
 function discardRecoveryCopies(snapshots: ProjectSnapshots): Promise<void> {
-  return snapshots.removeRecoveredCopy().then(() => snapshots.prune())
+  return snapshots.discardRecoveredCopy()
 }
 
 interface RecoveryHandlersContext extends Omit<CrashRecoveryContext, 'handle' | 'offered'> {

@@ -118,6 +118,26 @@ export class SnapshotStore {
     await removeAnsweredRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
   }
 
+  /**
+   * Removes the recovered copy that was offered, as removeRecoveredCopy does, and then the
+   * session-start snapshot and each rolling snapshot that is not newer than that copy. A newer one
+   * is a crash copy that could not be set aside or the snapshot of a running write, so it stays for
+   * the next start or the next save. With no recovered copy, every snapshot goes, as prune does.
+   */
+  async discardRecoveredCopy(): Promise<void> {
+    const answered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
+    await this.removeRecoveredCopy()
+    const newestRemoved = answered?.timestamp ?? Number.POSITIVE_INFINITY
+    const names = await this.directory.list(AUTOSAVE_DIRECTORY)
+    const isNewer = (name: string): boolean =>
+      this.isRollingSnapshotFile(name) && this.timestampOf(name) > newestRemoved
+    for (const name of names.filter((candidate) => this.isSnapshotFile(candidate))) {
+      if (!isNewer(name)) {
+        await this.directory.removeFile(`${AUTOSAVE_DIRECTORY}/${name}`)
+      }
+    }
+  }
+
   /** The recovered copy comes before every rolling snapshot, even a newer one. */
   private async bytesToRestore(): Promise<Uint8Array | undefined> {
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)

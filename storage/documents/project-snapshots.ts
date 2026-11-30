@@ -26,6 +26,11 @@ export interface ProjectSnapshots {
    * the backups. A move that fails rejects and keeps both that copy and the newest one.
    */
   removeRecoveredCopy(): Promise<void>
+  /**
+   * Removes the recovered copy that was offered and then the snapshots that are not newer than it;
+   * with no recovered copy, every snapshot.
+   */
+  discardRecoveredCopy(): Promise<void>
 }
 
 /**
@@ -46,5 +51,6 @@ export function createProjectSnapshots(
     setAsideRefused: () => store.setAsideRefused(),
     setAsideRecoveredCopy: () => store.setAsideRecoveredCopy(),
     removeRecoveredCopy: () => store.removeRecoveredCopy(),
+    discardRecoveredCopy: () => store.discardRecoveredCopy(),
   }
 }
