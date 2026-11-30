@@ -47,7 +47,7 @@ The crash copy is kept in a file of its own until the user answers.
 - The open first moves each recovery copy that does not decode to the backups. When that move
   did not fail, and the open was not asked to leave its snapshots, the open copies the newest
   rolling snapshot, byte for byte, to `.house-autosave/recovered-<ms>.json`, where `<ms>` is the
-  timestamp of that snapshot. When a non-empty recovered copy at least as new is already there,
+  timestamp of that snapshot. When a non-empty recovered copy with that timestamp is already there,
   nothing is written, so a reload or a second open sets nothing new aside.
 - Prune and the rolling cap remove only `session-start.json` and `snapshot-*.json`, so no write or
   prune of the handle covers or removes the recovered copy.
@@ -55,17 +55,21 @@ The crash copy is kept in a file of its own until the user answers.
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
 - Restore removes the recovered copy once the restored document is stored. A save that fails keeps
   it, and a removal that fails goes to the console and leaves the restored handle in place.
-  "Delete recovered copy" removes the copy and then prunes. When the removal rejects, nothing is
-  pruned, the prompt stays, and the error is logged.
+  "Delete recovered copy" removes the copy and then the rolling snapshots that are not newer than
+  it. A newer one stays for the next save or the next start. When the removal rejects, no snapshot
+  is removed, the prompt stays, and the error is logged.
 - An open whose set-aside fails, for example on a full store, still opens. It logs the fault once,
   and its handle leaves the rolling snapshots alone for that session, so the crash copy stays the
-  newest snapshot. A write that fails takes its partial file with it when it can.
+  newest snapshot. A Restore from that handle gives a handle that leaves them alone as well. The
+  same holds after a refused copy could not be moved. A write that fails takes its partial file
+  with it when it can.
 - A second crash before an answer leaves a newer rolling snapshot. The next set-aside writes it as
-  the new recovered copy and then moves each older non-empty recovered copy to the backups under
-  the kind `earlier-recovered-copy`. The backup is written before the older copy is removed, so a
+  the new recovered copy and then moves every other non-empty recovered copy to the backups under
+  the kind `earlier-recovered-copy`. A copy with a higher timestamp counts as earlier too, because
+  the rolling snapshot was written after it. The backup is written before the older copy is removed, so a
   fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
   again at the next set-aside, when the newer copy is already there, and again at the answer, which
-  moves every older copy before it removes the newest one. An older recovered copy is never
+  moves every other copy before it removes the newest one. An earlier recovered copy is never
   deleted unless its bytes are in the backups.
 
 Two other designs were set aside. Holding every save until the answer leaves edits unsaved in the
@@ -90,6 +94,12 @@ remove this copy.
   names for recovery, so after a downgrade to one of them the recovered copy is ignored and kept,
   and a later upgrade offers it again. An older build prunes every file in `.house-autosave/` and
   removes the copy.
+- After a failed set-aside with no earlier recovered copy, the restored crash copy stays a rolling
+  snapshot, so the next start offers it once more. The same session does not offer it again. This
+  is the same trade as for a removal that fails.
+- If the clock is set back between two crashes while snapshots of the first are still rolling, the
+  open can take the older snapshot for the newest. The rolling cap has always had this limit, and
+  it stays.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
   document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
   rolling snapshots.
