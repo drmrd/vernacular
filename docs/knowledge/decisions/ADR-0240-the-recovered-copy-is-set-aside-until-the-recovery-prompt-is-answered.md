@@ -32,7 +32,9 @@ updated: 2026-11-29
 
 Current. The owner decided on 19 November 2026 that the crash copy stays aside until the user
 answers the recovery prompt, and later chose to move an older recovered copy to the backups when
-a second crash comes before an answer. Landed with the branch `fix/keep-crash-copy-until-answered`.
+a second crash comes before an answer. On 29 November 2026 the owner also decided that a discard
+on a handle that leaves its snapshots keeps every rolling snapshot. Landed with the branch
+`fix/keep-crash-copy-until-answered`.
 
 ## Context
 
@@ -56,9 +58,10 @@ The crash copy is kept in a file of its own until the user answers.
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
 - Restore removes the recovered copy once the restored document is stored. A save that fails keeps
   it, and a removal that fails goes to the console and leaves the restored handle in place.
-  "Delete recovered copy" removes the copy and then the rolling snapshots that are not newer than
-  it. A newer one stays for the next save or the next start. When the removal rejects, no snapshot
-  is removed, the prompt stays, and the error is logged.
+  "Delete recovered copy" removes the copy, then `session-start.json` and the rolling snapshots
+  that are not newer than the copy. A newer rolling snapshot stays for the next save or the next
+  start. When the removal rejects, no snapshot is removed, the prompt stays, and the error is
+  logged.
 - An open whose set-aside fails, for example on a full store, still opens. It logs the fault once,
   and its handle leaves the rolling snapshots alone for that session, so the crash copy stays the
   newest snapshot. A Restore from that handle gives a handle that leaves them alone as well. The
