@@ -148,6 +148,32 @@ function createHandleAutosave(
 }
 
 /**
+ * Whether the handle that holds these snapshots leaves them alone. A restored handle reuses the
+ * snapshots object of the handle before it, so the answer passes to the restored handle.
+ */
+const leaveAnswerOfSnapshots = new WeakMap<ProjectSnapshots, { leaves: () => boolean }>()
+
+/**
+ * The snapshots as the handle offers them: a handle that leaves its snapshots discards only the
+ * recovered copies, so that a rolling snapshot it could not set aside stays for the next start.
+ */
+function snapshotsOfHandle(snapshots: ProjectSnapshots, autosave: Autosave): ProjectSnapshots {
+  const reused = leaveAnswerOfSnapshots.get(snapshots)
+  if (reused !== undefined) {
+    reused.leaves = autosave.leavesSnapshots
+    return snapshots
+  }
+  const answer = { leaves: autosave.leavesSnapshots }
+  const guarded: ProjectSnapshots = {
+    ...snapshots,
+    discardRecoveredCopy: () =>
+      answer.leaves() ? snapshots.removeRecoveredCopy() : snapshots.discardRecoveredCopy(),
+  }
+  leaveAnswerOfSnapshots.set(guarded, answer)
+  return guarded
+}
+
+/**
  * Builds the handle of an opened project: its session, its autosave, its status, its notices, and
  * its save, flush, and close. It records the store and the hand-over of the handle in the internal
  * lookup of the session layer, so that the handle keeps only its public members.
@@ -158,11 +184,11 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const status = createSaveStatusCell(store.durable, openedFromSecondFile(opened))
   const notices = createHandleNotices()
   raiseOpenNotices(notices, opened, parts.recoveryCopyKept)
-  const { snapshots } = parts
   const reportNotices = reportNoticesTo(notices)
   const storedFlag = createStoredFlag(parts.stored ?? false)
   const writes = listenToWrites({ session, status, reportNotices, records, storedFlag })
   const autosave = createHandleAutosave(parts, session, writes)
+  const snapshots = snapshotsOfHandle(parts.snapshots, autosave)
   const { save, flush, close, handOver } = createSavePath({ autosave, hold, records })
   const handle: DocumentHandle = {
     id: request.id,
