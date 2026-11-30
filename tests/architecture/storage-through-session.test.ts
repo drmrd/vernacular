@@ -3,12 +3,15 @@
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
+import { filesImportingLayer, readLayerSources } from './import-graph'
 import { lintConfig } from './lint-config-module'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const config = lintConfig
 
 const LINT_TIMEOUT_MS = 30_000
+// Reading about 1,500 source files to scan their imports outlasts the default limit under load.
+const SOURCE_SCAN_TIMEOUT_MS = 30_000
 const LAYER_RULE = 'boundaries/dependencies'
 const REMOVING_ISSUE = 717
 const SAMPLE_BRIDGE_FILE = 'bridge/sample.ts'
@@ -168,4 +171,19 @@ describe('bridge and editor reach storage only through session', () => {
       },
     )
   })
+})
+
+describe('the files of bridge and editor', () => {
+  it.each(['editor/plan/'])(
+    'no file under %s imports storage',
+    { timeout: SOURCE_SCAN_TIMEOUT_MS },
+    (folder) => {
+      const importers = filesImportingLayer(
+        readLayerSources(repositoryRoot),
+        ['bridge', 'editor'],
+        'storage',
+      )
+      expect(importers.filter((file) => file.startsWith(folder))).toEqual([])
+    },
+  )
 })
