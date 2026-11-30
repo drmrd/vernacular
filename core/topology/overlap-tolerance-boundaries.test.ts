@@ -119,19 +119,19 @@ it('fully covers an offset draw across the shared endpoint of adjacent walls', (
   const cases = [
     {
       label: 'equal wall lengths',
-      left: -10.2,
-      junction: -0.2,
-      right: 9.8,
-      drawStart: -1.3,
-      drawEnd: 0.9,
+      left: -0.0102,
+      junction: -0.0002,
+      right: 0.0098,
+      drawStart: -0.0013,
+      drawEnd: 0.0009,
     },
     {
       label: 'unequal wall lengths',
-      left: -1,
-      junction: 2.1,
-      right: 34.1,
-      drawStart: -0.5,
-      drawEnd: 10,
+      left: -0.001,
+      junction: 0.0021,
+      right: 0.0341,
+      drawStart: -0.0005,
+      drawEnd: 0.01,
     },
   ]
 
@@ -141,8 +141,8 @@ it('fully covers an offset draw across the shared endpoint of adjacent walls', (
       createWall({ x: left, y: 0 }, sharedEnd, { id: 'left-wall' }),
       createWall(sharedEnd, { x: right, y: 0 }, { id: 'right-wall' }),
     ]
-    const start = { x: drawStart, y: 0.5 }
-    const end = { x: drawEnd, y: 0.5 }
+    const start = { x: drawStart, y: 0.0005 }
+    const end = { x: drawEnd, y: 0.0005 }
 
     for (const { direction, draw } of [
       { direction: 'left to right', draw: { start, end } },
@@ -191,9 +191,10 @@ it('preserves full coverage when a wall is split into collinear pieces', () => {
           [0, 1],
           [4, 3],
         ] as const) {
+          // A power-of-two scale keeps every coordinate exact at the length tolerance.
           const at = (station: number, across = 0) => ({
-            x: dx * station - (dy * across) / 64,
-            y: dy * station + (dx * across) / 64,
+            x: (dx * station - (dy * across) / 64) / 1024,
+            y: (dy * station + (dx * across) / 64) / 1024,
           })
           const whole = createWall(at(first), at(last), { id: 'whole' })
           let previous = first
@@ -240,12 +241,12 @@ it('preserves full coverage when a wall is split into collinear pieces', () => {
 
 it('fully covers an offset draw across a shared endpoint of near-collinear walls', () => {
   const junction = { x: 0, y: 0 }
-  const left = createWall({ x: -100, y: 0 }, junction, { id: 'left-wall' })
-  const shallow = createWall(junction, { x: 100, y: 1 }, { id: 'shallow-wall' })
-  const steep = createWall(junction, { x: 100, y: 16 }, { id: 'steep-wall' })
-  const start = { x: -10, y: -0.5 }
-  const end = { x: 10, y: -0.5 }
-  const seam = { x: 0, y: -0.5 }
+  const left = createWall({ x: -0.1, y: 0 }, junction, { id: 'left-wall' })
+  const shallow = createWall(junction, { x: 0.1, y: 0.001 }, { id: 'shallow-wall' })
+  const steep = createWall(junction, { x: 0.1, y: 0.016 }, { id: 'steep-wall' })
+  const start = { x: -0.01, y: -0.0005 }
+  const end = { x: 0.01, y: -0.0005 }
+  const seam = { x: 0, y: -0.0005 }
 
   for (const { label, draw, uncovered } of [
     {
@@ -270,11 +271,15 @@ it('fully covers an offset draw across a shared endpoint of near-collinear walls
 
 it('keeps a draw fully covered when another nearby wall overlaps it', () => {
   const junction = { x: 0, y: 0 }
-  const left = createWall({ x: -100, y: 0 }, junction, { id: 'left-wall' })
-  const right = createWall(junction, { x: 100, y: 1 }, { id: 'right-wall' })
-  const nearby = createWall({ x: -5, y: -1.4 }, { x: 0.002, y: -1.4 }, { id: 'nearby-wall' })
-  const start = { x: -10, y: -0.5 }
-  const end = { x: 10, y: -0.5 }
+  const left = createWall({ x: -0.1, y: 0 }, junction, { id: 'left-wall' })
+  const right = createWall(junction, { x: 0.1, y: 0.001 }, { id: 'right-wall' })
+  const nearby = createWall(
+    { x: -0.005, y: -0.0014 },
+    { x: 0.000002, y: -0.0014 },
+    { id: 'nearby-wall' },
+  )
+  const start = { x: -0.01, y: -0.0005 }
+  const end = { x: 0.01, y: -0.0005 }
 
   for (const draw of [
     { start, end },

@@ -21,7 +21,7 @@ const SPLIT_POSITION_MM = 3500
 const SPLIT_WIDTH_MM = 600
 const HALF_SPLIT_WIDTH_MM = SPLIT_WIDTH_MM / 2
 const SECOND_WALL_Y_MM = 1000
-const SPECK_POSITION_MM = 0.25
+const SPECK_POSITION_MM = 0.00025
 const NEAR_START_POSITION_MM = 300
 const PAST_END_POSITION_MM = 4200
 const FIRST_EDGE_DISTANCE_MM = 1900
@@ -227,8 +227,8 @@ describe('deriveOpeningSpans placement', () => {
   })
 
   describe.each([
-    { name: 'free of other walls', walls: [wall('speck', pt(2000, 1500), pt(2000.5, 1500))] },
-    { name: 'at a corner of two walls', walls: [wall('speck', pt(-0.6, 0), pt(0.6, 0))] },
+    { name: 'free of other walls', walls: [wall('speck', pt(2000, 1500), pt(2000.0005, 1500))] },
+    { name: 'at a corner of two walls', walls: [wall('speck', pt(-0.0006, 0), pt(0.0006, 0))] },
   ])('a speck wall $name that the geometry sets aside', ({ walls }) => {
     it('gives no span to an opening on it', () => {
       const floor = floorOf(

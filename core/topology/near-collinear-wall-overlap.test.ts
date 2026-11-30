@@ -21,8 +21,8 @@ it('distinguishes a near-collinear overdraw, a disjoint pair, and a genuine cros
 
   const square = squareLoopWalls(0, 4000, 'square')
   const nearCollinear = { id: 'overdraw', thickness: 250 }
-  const parallel = createWall(pt(1000, 0.8), pt(3000, 0.8), nearCollinear)
-  const tilted = createWall(pt(1000, -0.8), pt(3000, 0.8), nearCollinear)
+  const parallel = createWall(pt(1000, 0.0008), pt(3000, 0.0008), nearCollinear)
+  const tilted = createWall(pt(1000, -0.0008), pt(3000, 0.0008), nearCollinear)
   const cases = [
     { label: 'parallel overdraw', wall: parallel },
     { label: 'tilted overdraw', wall: tilted },
@@ -53,7 +53,7 @@ it('distinguishes a near-collinear overdraw, a disjoint pair, and a genuine cros
       .toEqual([15_100_996])
   }
 
-  const tighterGraph = buildWallGraph([...square, tilted], { tolerance: 0.1 })
+  const tighterGraph = buildWallGraph([...square, tilted], { tolerance: 0.0001 })
   const crossing = tighterGraph.vertices.findIndex(({ x, y }) => x === 2000 && y === 0)
   expect
     .soft(crossing, 'the tilt crosses the owner at the midpoint with a smaller tolerance')

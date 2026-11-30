@@ -161,8 +161,8 @@ describe('junctionFadeGroups', () => {
 describe('junctionFadeGroups on a wall whose two ends merge into one junction', () => {
   const ROOM_WIDTH = 4000
   const ROOM_DEPTH = 3000
-  const speckStart = point(-0.6, 0)
-  const speckEnd = point(0.6, 0)
+  const speckStart = point(-0.0006, 0)
+  const speckEnd = point(0.0006, 0)
   const stubEnd = point(-1500, -1500)
 
   const roomWalls = [

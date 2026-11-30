@@ -13,24 +13,24 @@ function stretches({ edges, junctions }: ReturnType<typeof networkOf>) {
 
 it('nodes later walls to the physical stretches of the walls that own them', () => {
   const owner = wall('owner', pt(0, 0), pt(100, 0))
-  const covered = wall('covered', pt(0, 0.75), pt(100, 0.75))
-  const nearby = wall('nearby', pt(20, 1.5), pt(80, 1.5))
+  const covered = wall('covered', pt(0, 3 / 4096), pt(100, 3 / 4096))
+  const nearby = wall('nearby', pt(20, 3 / 2048), pt(80, 3 / 2048))
   const withCoveredWall = networkOf([owner, covered, nearby])
 
   expect
     .soft(stretches(withCoveredWall), 'a fully covered wall beside an independent wall')
     .toEqual([
       { wallId: 'owner', from: pt(0, 0), to: pt(100, 0), covers: ['covered'] },
-      { wallId: 'nearby', from: pt(20, 1.5), to: pt(80, 1.5), covers: [] },
+      { wallId: 'nearby', from: pt(20, 3 / 2048), to: pt(80, 3 / 2048), covers: [] },
     ])
 
-  const longer = wall('longer', pt(10, -0.75), pt(210, 2.75))
+  const longer = wall('longer', pt(10, -3 / 4096), pt(210, 11 / 4096))
   const withTail = networkOf([owner, longer])
 
   expect.soft(stretches(withTail), 'both ends of the shared stretch stay on the owner').toEqual([
     { wallId: 'owner', from: pt(0, 0), to: pt(10, 0), covers: [] },
     { wallId: 'owner', from: pt(10, 0), to: pt(100, 0), covers: ['longer'] },
-    { wallId: 'longer', from: pt(100, 0), to: pt(210, 2.75), covers: [] },
+    { wallId: 'longer', from: pt(100, 0), to: pt(210, 11 / 4096), covers: [] },
   ])
   const shared = withTail.edges.find(
     (edge) => edge.wallId === 'owner' && edge.covers.includes('longer'),
@@ -41,13 +41,13 @@ it('nodes later walls to the physical stretches of the walls that own them', () 
 
 it('joins the exposed start of a later wall to the shared stretch', () => {
   const owner = wall('owner', pt(0, 0), pt(100, 0))
-  const longer = wall('longer', pt(210, 2.75), pt(10, -0.75))
+  const longer = wall('longer', pt(210, 11 / 4096), pt(10, -3 / 4096))
   const network = networkOf([owner, longer])
 
   expect.soft(stretches(network)).toEqual([
     { wallId: 'owner', from: pt(0, 0), to: pt(10, 0), covers: [] },
     { wallId: 'owner', from: pt(10, 0), to: pt(100, 0), covers: ['longer'] },
-    { wallId: 'longer', from: pt(210, 2.75), to: pt(100, 0), covers: [] },
+    { wallId: 'longer', from: pt(210, 11 / 4096), to: pt(100, 0), covers: [] },
   ])
   expect.soft(network.junctions).toHaveLength(4)
   const [, shared, exposed] = network.edges

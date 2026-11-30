@@ -132,7 +132,7 @@ describe('wallStretches', () => {
 
   it('treats two room corners closer together than the tolerance as one cut and returns no stretch shorter than it', () => {
     const left = roomNode([pt(0, 0), pt(2000, 0), pt(2000, 3000), pt(0, 3000)])
-    const below = roomNode([pt(2000.5, -3000), pt(4000, -3000), pt(4000, 0), pt(2000.5, 0)])
+    const below = roomNode([pt(2000.0005, -3000), pt(4000, -3000), pt(4000, 0), pt(2000.0005, 0)])
 
     const stretches = wallStretches(wallNode('wall:s', pt(0, 0), pt(4000, 0)), [left, below])
 
@@ -143,8 +143,8 @@ describe('wallStretches', () => {
     expect(first.fromMm).toBe(0)
     expect(second.toMm).toBe(4000)
     expect(first.toMm).toBe(second.fromMm)
-    expect(first.toMm).toBeGreaterThan(1999)
-    expect(first.toMm).toBeLessThan(2001.5)
+    expect(first.toMm).toBeGreaterThan(1999.999)
+    expect(first.toMm).toBeLessThan(2000.0015)
     for (const stretch of stretches) {
       expect(stretch.toMm - stretch.fromMm).toBeGreaterThanOrEqual(ROOM_RING_TOLERANCE_MM)
     }

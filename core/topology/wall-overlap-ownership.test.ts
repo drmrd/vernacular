@@ -18,7 +18,7 @@ it('gives each shared wall stretch the geometry of the first wall that covers it
   const backward = createWall(pt(4000, 0), pt(0, 0), { id: 'z-backward', thickness: 200 })
   const copy = wall('a-copy', pt(0, 0), pt(4000, 0))
   const dot = wall('dot', pt(2000, 2000), pt(2000, 2000))
-  const merged = wall('merged', pt(0, -0.6), pt(0, 0.6))
+  const merged = wall('merged', pt(0, -0.0006), pt(0, 0.0006))
   const orders = [
     { owner: brick, covered: [backward, copy], startX: 0, endX: 4000, thickness: 400 },
     { owner: backward, covered: [brick, copy], startX: 4000, endX: 0, thickness: 200 },

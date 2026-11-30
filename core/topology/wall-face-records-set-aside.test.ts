@@ -14,17 +14,17 @@ interface SetAsideCase {
 const setAsideCases: SetAsideCase[] = [
   {
     name: 'both ends within the join distance, free of other walls',
-    walls: [...counterClockwiseWalls(), wall('speck', pt(2000, 1500), pt(2000.5, 1500))],
+    walls: [...counterClockwiseWalls(), wall('speck', pt(2000, 1500), pt(2000.0005, 1500))],
   },
   {
     name: 'both ends merged into the corner of two walls',
-    walls: [...counterClockwiseWalls(), wall('speck', pt(-0.6, 0), pt(0.6, 0))],
+    walls: [...counterClockwiseWalls(), wall('speck', pt(-0.0006, 0), pt(0.0006, 0))],
   },
   {
     name: 'both ends merged into the junction of three walls',
     walls: [
       ...counterClockwiseWalls(),
-      wall('speck', pt(-0.6, 0), pt(0.6, 0)),
+      wall('speck', pt(-0.0006, 0), pt(0.0006, 0)),
       wall('stub', pt(0, 0), pt(-1500, -1500)),
     ],
   },

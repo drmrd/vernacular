@@ -21,7 +21,7 @@ function thickened(walls: Wall[]): Wall[] {
 }
 
 function speckAtCorner(): Wall[] {
-  return [...counterClockwiseWalls(), wall('speck', pt(-0.6, 0), pt(0.6, 0))]
+  return [...counterClockwiseWalls(), wall('speck', pt(-0.0006, 0), pt(0.0006, 0))]
 }
 
 const speckCases: SpeckCase[] = [
@@ -135,7 +135,7 @@ describe('a wall whose two ends merge into one junction', () => {
   })
 
   it('retains each wall whose endpoints merge to the same junction', () => {
-    const walls = [...speckAtCorner(), wall('perpendicular-speck', pt(0, -0.6), pt(0, 0.6))]
+    const walls = [...speckAtCorner(), wall('perpendicular-speck', pt(0, -0.0006), pt(0, 0.0006))]
 
     const loopEdges = buildWallGraph(walls).edges.filter((edge) => edge.a === edge.b)
 
