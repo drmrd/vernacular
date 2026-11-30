@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect } from 'storybook/test'
-import { AssetRegistry, PackSource, createFetchPackReader } from '../../storage'
+import { AssetRegistry, PackSource, createFetchPackReader } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
-import { packHandlers, packErrorHandlers } from '../../storage/assets/msw-pack-handlers'
+import { packHandlers, packErrorHandlers } from '../../session/testing/pack-handlers'
 import { LibraryPanel } from './library-panel'
 
 // A relative pack base: the browser-mode MSW worker resolves it against the

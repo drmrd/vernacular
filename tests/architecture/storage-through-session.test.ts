@@ -174,7 +174,7 @@ describe('bridge and editor reach storage only through session', () => {
 })
 
 describe('the files of bridge and editor', () => {
-  it.each(['editor/plan/', 'bridge/'])(
+  it.each(['editor/plan/', 'bridge/', 'editor/library/'])(
     'no file under %s imports storage',
     { timeout: SOURCE_SCAN_TIMEOUT_MS },
     (folder) => {
@@ -186,4 +186,8 @@ describe('the files of bridge and editor', () => {
       expect(importers.filter((file) => file.startsWith(folder))).toEqual([])
     },
   )
+
+  it('the lint exception list allows no import of storage from bridge or editor', () => {
+    expect(config.lintExceptions.filter((entry) => 'allowImportOf' in entry)).toEqual([])
+  })
 })

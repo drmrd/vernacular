@@ -3,7 +3,8 @@
 // never reaches the shipped bundle.
 import { screen } from '@testing-library/react'
 
-import { AssetRegistry, type AssetSource, type LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
+import { AssetRegistry, type AssetSource } from '../../session/testing'
 
 /** A shipped-pack scope, so fixture items read as pack-sourced rather than imported. */
 export const PACK_SCOPE = 'pack:vernacular-starter@1.0.0'

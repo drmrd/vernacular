@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AssetRegistry } from '../../storage'
+import { AssetRegistry } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 import {
   MID_CENTURY_CHAIR_NAME,
