@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
 
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { createFloor, createFurnitureInstance, deriveFurnitureNode } from '../../core'
+import { linePath, createFloor, createFurnitureInstance, deriveFurnitureNode } from '../../core'
 import type { OpeningSceneNode, RoomSceneNode, SceneNode, WallSceneNode } from '../../core'
 
 import {
@@ -66,8 +66,7 @@ const closedRoomWall = (
   id,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 })

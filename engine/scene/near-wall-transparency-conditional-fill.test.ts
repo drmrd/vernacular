@@ -8,7 +8,8 @@ import {
   type HeldFillFadeTarget,
 } from './near-wall-transparency'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildWallGraph, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
+import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
+import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
 
 const FADED_OPACITY = 0.1
 const OPAQUE = 1
@@ -24,8 +25,7 @@ const wall = (
   id,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS_MM,
   height: WALL_HEIGHT_MM,
 })
@@ -177,7 +177,7 @@ describe('prepareNearWallTransparency conditional junction fill (ADR-0140)', () 
 
     const root = buildScene(graph, materials)
 
-    const fadeGroups = junctionFadeGroups(buildWallGraph(graph.walls), graph.walls, graph.rooms)
+    const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const targets = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms),

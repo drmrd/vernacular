@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { colorFromHex, solidTreatment, type WallSceneNode } from '../../core'
+import { linePath, colorFromHex, solidTreatment, type WallSceneNode } from '../../core'
 import type { DrawableOpening } from './draw-opening'
 import { drawPlan } from './draw-plan'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
@@ -19,8 +19,7 @@ function paintedWall(id: string, [from, to]: Interval, thickness: number): WallS
   return {
     ...sampleWall,
     id: `wall:${id}`,
-    start: { x: from, y: 0 },
-    end: { x: to, y: 0 },
+    path: linePath({ x: from, y: 0 }, { x: to, y: 0 }),
     thickness,
   }
 }

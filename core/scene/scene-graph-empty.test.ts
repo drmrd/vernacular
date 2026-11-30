@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { DimensionSceneNode, UnderlaySceneNode, WallSceneNode } from './scene-graph'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { emptySceneGraph } from './scene-graph-test-fixtures'
+import { linePath } from '../geometry/wall-path'
 
 const FLOOR_ID = 'g'
 
@@ -9,8 +10,7 @@ const wallNode: WallSceneNode = {
   id: 'wall:w1',
   kind: 'wall',
   floorId: FLOOR_ID,
-  start: { x: 0, y: 0 },
-  end: { x: 1000, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
   thickness: 100,
 }
 

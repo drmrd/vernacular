@@ -9,6 +9,7 @@ import {
   type SceneNode,
   type WallSceneNode,
 } from './scene-graph'
+import { linePath, pathEnd, pathStart } from '../geometry/wall-path'
 
 export const GROUND_FLOOR = 'ground'
 export const UPPER_FLOOR = 'upper'
@@ -62,8 +63,7 @@ export function wall(id: string, floorId: string, edge: readonly [Point, Point])
     id: `${WALL_NODE_PREFIX}${id}`,
     kind: 'wall',
     floorId,
-    start,
-    end,
+    path: linePath(start, end),
     thickness: WALL_THICKNESS,
   }
 }
@@ -116,8 +116,10 @@ export function wallsOf(...boxes: Box[]): WallSceneNode[] {
  * left, so the left-hand normal points into the room.
  */
 export function openingOn(host: WallSceneNode, spec: DoorSpec): OpeningSceneNode {
-  const length = Math.hypot(host.end.x - host.start.x, host.end.y - host.start.y)
-  const along = point((host.end.x - host.start.x) / length, (host.end.y - host.start.y) / length)
+  const start = pathStart(host.path)
+  const end = pathEnd(host.path)
+  const length = Math.hypot(end.x - start.x, end.y - start.y)
+  const along = point((end.x - start.x) / length, (end.y - start.y) / length)
   const inward = point(-along.y, along.x)
   const sign = spec.normal === 'outward' ? -1 : 1
   return {
@@ -125,7 +127,7 @@ export function openingOn(host: WallSceneNode, spec: DoorSpec): OpeningSceneNode
     kind: 'opening',
     floorId: host.floorId,
     type: spec.type ?? SWING_DOOR,
-    center: point((host.start.x + host.end.x) / 2, (host.start.y + host.end.y) / 2),
+    center: point((start.x + end.x) / 2, (start.y + end.y) / 2),
     along,
     normal: point(inward.x * sign, inward.y * sign),
     width: spec.width ?? DEFAULT_DOOR_WIDTH,

@@ -2,7 +2,7 @@ import { DEFAULT_GRADE_ELEVATION_MM } from '../model/site'
 import { doorFamilyOfType, isMarkedDoor, openingKindOfType } from '../registries/opening-kind'
 import { FRONT_DIRECTION_TIE } from '../geometry/tolerance'
 import { dot, negate, subtract } from '../geometry/vector'
-import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
+import { pathEnd, pathStart } from '../geometry/wall-path'
 import { exteriorWalls } from './exterior-walls'
 import { FLOOR_NODE_PREFIX, type OpeningSceneNode, type SceneGraph } from './scene-graph'
 
@@ -130,7 +130,7 @@ function tieBrokenNormal(normal: PlanDirection): PlanDirection {
 function awayFromWallCenter(input: FrontDirectionInput, door: OpeningSceneNode): PlanDirection {
   const ends = input.walls
     .filter((wall) => wall.floorId === door.floorId)
-    .map(wallPath)
+    .map((wall) => wall.path)
     .flatMap((path) => [pathStart(path), pathEnd(path)])
   const xs = ends.map((end) => end.x)
   const ys = ends.map((end) => end.y)

@@ -7,7 +7,10 @@ import {
   dot,
   effectiveWallThickness,
   junctionFills,
+  linePath,
   openingVoidContour,
+  pathEnd,
+  pathStart,
   planToWorld,
   subtract,
   wallFootprints,
@@ -77,7 +80,11 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
       openings.length === 0
         ? buildWallPrism(node, footprint, input.materials)
         : buildOpeningWallMesh({ edge, wall: node, openings, footprint }, input)
-    markWallSpan(mesh, host.start, node)
+    const edgePath = node.path
+    markWallSpan(mesh, pathStart(host.path), {
+      start: pathStart(edgePath),
+      end: pathEnd(edgePath),
+    })
     group.add(mesh)
   })
   for (const mesh of buildJunctionFills(input, thicknessByEdge, wallsByModelId)) {
@@ -123,11 +130,7 @@ function fillHeight(
 
 /** Indexes wall nodes by their stripped model id (the graph edges' `wallId`). */
 function indexWallsByModelId(walls: WallSceneNode[]): Map<string, WallSceneNode> {
-  const byModelId = new Map<string, WallSceneNode>()
-  for (const wall of walls) {
-    byModelId.set(wall.id.slice(WALL_NODE_PREFIX.length), wall)
-  }
-  return byModelId
+  return new Map(walls.map((wall) => [wall.id.slice(WALL_NODE_PREFIX.length), wall]))
 }
 
 /**
@@ -149,8 +152,7 @@ function edgeWallNode(
     id: wall.id,
     kind: 'wall',
     floorId: wall.floorId,
-    start: a,
-    end: b,
+    path: linePath(a, b),
     thickness: wall.thickness,
     ...(wall.height !== undefined ? { height: wall.height } : {}),
     ...(wall.constructionProfile !== undefined

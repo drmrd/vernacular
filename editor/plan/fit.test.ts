@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { linePath } from '../../core'
 import { contentBounds, computeFitViewport, planExtent } from './fit'
 import { worldToScreen } from './viewport'
 
@@ -60,7 +61,7 @@ describe('planExtent', () => {
   })
 
   it('measures the bounding width and height across walls and rooms', () => {
-    const walls = [{ start: { x: 0, y: 0 }, end: { x: 5000, y: 0 } }]
+    const walls = [{ path: linePath({ x: 0, y: 0 }, { x: 5000, y: 0 }) }]
     const rooms = [
       {
         polygon: [

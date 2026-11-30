@@ -1,4 +1,4 @@
-import type { RoomSceneNode, WallSceneNode } from '../../core'
+import { linePath, type RoomSceneNode, type WallSceneNode } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
 
 interface DrawnSegment {
@@ -198,8 +198,7 @@ export const sampleWall: WallSceneNode = {
   id: 'wall:a',
   kind: 'wall',
   floorId: 'g',
-  start: { x: 0, y: 0 },
-  end: { x: 1000, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
   thickness: 114,
 }
 

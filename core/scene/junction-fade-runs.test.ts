@@ -7,6 +7,7 @@ import { exteriorWalls } from './exterior-walls'
 import { junctionFadeGroups, type JunctionFadeGroup } from './junction-fade'
 import type { OpeningSceneNode, RoomSceneNode, WallSceneNode } from './scene-graph'
 import { flushEllFloor, longNorthWallFloor, nodesOf } from './wall-runs-test-fixtures'
+import { linePath } from '../geometry/wall-path'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 100
@@ -25,8 +26,7 @@ const wallNode = (id: string, start: Point, end: Point): WallSceneNode => ({
   id,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
 })
 

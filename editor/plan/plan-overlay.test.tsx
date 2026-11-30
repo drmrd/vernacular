@@ -2,6 +2,7 @@ import { describe, expect, it, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  linePath,
   DEFAULT_METRIC_PREFERENCES,
   type DimensionSceneNode,
   type OpeningSceneNode,
@@ -37,8 +38,7 @@ function wall(): WallSceneNode {
     id: 'wall:w1',
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: { x: 0, y: 0 },
-    end: { x: 100, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
 }

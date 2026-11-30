@@ -27,6 +27,7 @@ import {
   type WallSide,
 } from './floor-plan-geometry'
 import { faceOf, floorOf, SIDES, stubRoomWalls, twoRoomWalls } from './plan-geometry-test-support'
+import { pathEnd, pathStart } from '../geometry/wall-path'
 
 type Side = WallSide
 type WallFace = WallFaceRecord
@@ -190,7 +191,11 @@ function sidesAt(stretches: readonly WallStretch[], mm: number): WallRoomSides {
 }
 
 function pointAlong(wallNode: WallSceneNode, mm: number): Point {
-  return shift(wallNode.start, unit(subtract(wallNode.end, wallNode.start)), mm)
+  return shift(
+    pathStart(wallNode.path),
+    unit(subtract(pathEnd(wallNode.path), pathStart(wallNode.path))),
+    mm,
+  )
 }
 
 interface WallUnderTest {
@@ -219,7 +224,7 @@ function expectFaceStretchRoomSide(under: WallUnderTest, face: WallFace, stretch
   if (room === undefined) return
   const place = {
     point: pointAlong(under.node, mm),
-    normal: leftNormal(under.node.start, under.node.end),
+    normal: leftNormal(pathStart(under.node.path), pathEnd(under.node.path)),
     floorId: under.node.floorId,
   }
   expect([face.side, 'both']).toContain(roomSidesAt(place, [room]))

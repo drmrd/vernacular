@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
 import { hoverTarget } from './hover-target'
 import { hitTest, DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
-import type { OpeningSceneNode, RoomSceneNode, SceneGraph, WallSceneNode } from '../../core'
+import {
+  linePath,
+  type OpeningSceneNode,
+  type RoomSceneNode,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -11,7 +17,13 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function room(id: string, polygon: { x: number; y: number }[]): RoomSceneNode {

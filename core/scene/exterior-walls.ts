@@ -1,5 +1,5 @@
 import { negate } from '../geometry/vector'
-import { normalAlong, wallPath } from '../geometry/wall-path'
+import { normalAlong } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import {
   WALL_NODE_PREFIX,
@@ -49,7 +49,7 @@ function exteriorStretches(wall: WallSceneNode, rooms: RoomSceneNode[]): WallStr
 
 /** The unit normal of the wall that points away from the side of `stretch` with the room. */
 function outwardNormalOf(wall: WallSceneNode, stretch: WallStretch): Point {
-  const normal = normalAlong(wallPath(wall), 0)
+  const normal = normalAlong(wall.path, 0)
   return stretch.sides === 'positive' ? negate(normal) : normal
 }
 

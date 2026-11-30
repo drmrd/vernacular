@@ -7,16 +7,17 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
-import type {
-  Floor,
-  FurnitureInstance,
-  Opening,
-  Project,
-  RoomSceneNode,
-  SceneGraph,
-  SceneNode,
-  SurfaceTreatment,
-  Wall,
+import {
+  linePath,
+  type Floor,
+  type FurnitureInstance,
+  type Opening,
+  type Project,
+  type RoomSceneNode,
+  type SceneGraph,
+  type SceneNode,
+  type SurfaceTreatment,
+  type Wall,
 } from '../../core'
 import {
   FURNITURE_NODE_PREFIX,
@@ -596,8 +597,7 @@ function buildingWall(floorId: string, id: string, length: number): SceneGraph['
     id,
     kind: 'wall',
     floorId,
-    start: { x: 0, y: 0 },
-    end: { x: length, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
     thickness: WHOLE_WALL_THICKNESS_MM,
     height: WHOLE_WALL_HEIGHT_MM,
   }

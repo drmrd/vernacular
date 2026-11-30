@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { linePath } from '../../core'
 import { DEFAULT_PLAN_SCALE, screenToWorld, worldToScreen, type ViewportSize } from './viewport'
 import {
   ViewportProvider,
@@ -66,8 +67,8 @@ describe('viewport-context', () => {
     // the format spec's sample plan uses, opens off-screen under the fixed
     // default viewport.
     const walls = [
-      { start: { x: 610, y: 610 }, end: { x: 7275, y: 610 } },
-      { start: { x: 7275, y: 610 }, end: { x: 7275, y: 16786 } },
+      { path: linePath({ x: 610, y: 610 }, { x: 7275, y: 610 }) },
+      { path: linePath({ x: 7275, y: 610 }, { x: 7275, y: 16786 }) },
     ]
     const size = { width: 800, height: 600 }
 
@@ -98,8 +99,8 @@ describe('viewport-context', () => {
 })
 
 const OPENING_WALLS = [
-  { start: { x: 610, y: 610 }, end: { x: 7275, y: 610 } },
-  { start: { x: 7275, y: 610 }, end: { x: 7275, y: 16786 } },
+  { path: linePath({ x: 610, y: 610 }, { x: 7275, y: 610 }) },
+  { path: linePath({ x: 7275, y: 610 }, { x: 7275, y: 16786 }) },
 ]
 const NOMINAL_SIZE: ViewportSize = { width: 800, height: 600 }
 const OPENED_WITH_CONTENT: ViewportInitialContent = {

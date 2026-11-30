@@ -5,7 +5,7 @@ import { prepareNearWallTransparency, updateNearWallTransparency } from './near-
 import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { FURNITURE_OPACITY } from '../materials/role-appearance'
-import { exteriorWalls, withAttachedFurniture, type SceneGraph } from '../../core'
+import { linePath, exteriorWalls, withAttachedFurniture, type SceneGraph } from '../../core'
 
 const ROOM_SIDE_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -30,8 +30,7 @@ const wall = (
   id,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS_MM,
   height: WALL_HEIGHT_MM,
 })

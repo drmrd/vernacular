@@ -26,6 +26,7 @@ related:
     decisions/ADR-0035-wall-editing-endpoint-move-and-thickness,
     decisions/ADR-0036-room-metadata-overrides-and-labels,
     decisions/ADR-0037-image-underlay-and-calibration,
+    decisions/ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending,
   ]
 sourceFiles:
   [
@@ -42,7 +43,7 @@ sourceFiles:
     core/scene/scene-graph.ts,
   ]
 status: current
-updated: 2026-06-07
+updated: 2026-11-29
 ---
 
 # ADR-0021: 2D plan rendering and interaction as pure modules behind a Canvas seam
@@ -276,3 +277,10 @@ wall topology and are never stored; the derivation algorithm is ADR-0026.
   `endpointHandles` overlay painted through this seam with no seam growth, and the
   endpoint-drag glue that reuses the wall-tool preview channel and the snapping).
   </content>
+
+## Note 2026-11-29: a wall scene node carries a path
+
+`WallSceneNode` no longer has the `start` and `end` points that "Scene graph gains `walls` and
+`rooms` sibling arrays" lists. It carries a `path`, and the plan gets the two ends from it with
+`pathStart` and `pathEnd`
+([[ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending]]).

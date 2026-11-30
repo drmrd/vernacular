@@ -4,7 +4,6 @@ import {
   pathEnd,
   pathStart,
   WALL_NODE_PREFIX,
-  wallPath,
   type Opening,
   type Point,
   type Project,
@@ -36,7 +35,7 @@ export function placeOpeningTarget(
   const hostWallId = hitId.startsWith(WALL_NODE_PREFIX)
     ? hitId.slice(WALL_NODE_PREFIX.length)
     : hitId
-  const path = wallPath(wall)
+  const path = wall.path
   const start = pathStart(path)
   const end = pathEnd(path)
   const length = distance(start, end)

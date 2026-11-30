@@ -2,13 +2,12 @@
 import {
   DEFAULT_METRIC_PREFERENCES,
   effectiveWallThickness,
+  linePath,
   pathEnd,
   pathStart,
-  uncoveredParts,
   uncoveredPartsOf,
   wallFaceGeometry,
   wallFootprints,
-  wallPath,
   type OpeningSceneNode,
   type Point,
   type RoomSceneNode,
@@ -35,7 +34,12 @@ import { roomLabelContent, type RoomLabelOptions } from './room-label'
 import { drawRulers } from './ruler'
 import { PLAN_INK_EMPHASIS, PLAN_INK_OVERLAY_WIDTH, PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
-import { planWallGraph, strippedWallId, type PlanWallGraphResolver } from './plan-wall-graph'
+import {
+  planWallGeometry,
+  planWallGraph,
+  strippedWallId,
+  type PlanWallGraphResolver,
+} from './plan-wall-graph'
 import type { SnapResult } from './snap'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -242,7 +246,7 @@ function drawHoverHighlight(ctx: PlanDrawingContext, options: DrawPlanOptions): 
   }
   const wall = options.walls.find((candidate) => candidate.id === hoveredId)
   if (wall !== undefined) {
-    const path = wallPath(wall)
+    const path = wall.path
     strokeHoverSegment(ctx, { start: pathStart(path), end: pathEnd(path) }, options)
     return
   }
@@ -487,8 +491,7 @@ function paintWallRuns(walls: readonly WallSceneNode[], edges: readonly Drawable
     if (!overlappingIds.has(wallId)) return [wall]
     return (runsByWallId.get(wallId) ?? []).map(({ start, end, covers }) => ({
       ...wall,
-      start,
-      end,
+      path: linePath(start, end),
       covers,
     }))
   })
@@ -611,8 +614,7 @@ function drawPreview(
   ctx.lineCap = LINE_CAP
   ctx.lineWidth = PREVIEW_LINE_WIDTH
   ctx.strokeStyle = color
-  const uncovered = () =>
-    coverage ? uncoveredPartsOf(coverage, preview) : uncoveredParts(walls, preview)
+  const uncovered = () => uncoveredPartsOf(coverage ?? planWallGeometry(walls).coverage, preview)
   const parts = preview.fullLengthGuide ? [preview] : uncovered()
   for (const part of parts) {
     const start = worldToScreen(part.start, options.viewport)
@@ -639,7 +641,7 @@ export function drawEndpointHandles(
   options: DrawPlanOptions,
 ): void {
   const color = paletteOf(options).selection
-  const path = wallPath(wall)
+  const path = wall.path
   drawEndpointHandle(ctx, worldToScreen(pathStart(path), options.viewport), color)
   drawEndpointHandle(ctx, worldToScreen(pathEnd(path), options.viewport), color)
 }

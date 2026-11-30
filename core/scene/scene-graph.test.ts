@@ -27,6 +27,7 @@ import {
   deriveUnderlayNodesForFloor,
   deriveWallNode,
 } from './scene-graph'
+import { linePath, wallPath } from '../geometry/wall-path'
 
 function projectWithFloors(): Project {
   const project = createEmptyProject({
@@ -112,8 +113,7 @@ describe('deriveSceneGraph walls', () => {
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 0, y: 0 },
-      end: { x: 1000, y: 0 },
+      path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: wall.thickness,
       height: DEFAULT_CEILING_HEIGHT_MM,
     })
@@ -125,6 +125,16 @@ describe('deriveSceneGraph walls', () => {
 
     expect(node.id).toBe('wall:w9')
     expect(node.floorId).toBe('g')
+  })
+
+  it('carries the wall path in place of separate end points on the derived node', () => {
+    const wall = createWall({ x: 100, y: 200 }, { x: 3100, y: 4200 }, { id: 'w1' })
+
+    const node = deriveWallNode(createFloor('Ground', { id: 'g' }), wall)
+
+    expect(node.path).toStrictEqual(wallPath(wall))
+    expect(node).not.toHaveProperty('start')
+    expect(node).not.toHaveProperty('end')
   })
 
   it('carries the wall construction profile id onto the derived node', () => {

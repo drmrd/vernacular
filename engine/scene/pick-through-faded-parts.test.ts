@@ -2,13 +2,14 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
-  buildWallGraph,
+  linePath,
   exteriorWalls,
   junctionFadeGroups,
   withAttachedFurniture,
   type Point,
   type SceneGraph,
 } from '../../core'
+import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
 import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 
@@ -57,8 +58,7 @@ const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][
   id,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 })
@@ -189,7 +189,7 @@ const fillMeshIn = (root: THREE.Group): THREE.Mesh => {
 
 const prepared = (graph: SceneGraph) => {
   const root = buildScene(graph, new NeutralMaterialProvider())
-  const fadeGroups = junctionFadeGroups(buildWallGraph(graph.walls), graph.walls, graph.rooms)
+  const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
   const targets = prepareNearWallTransparency(
     root,
     exteriorWalls(graph.walls, graph.rooms),

@@ -2,7 +2,6 @@ import {
   pathEnd,
   pathStart,
   pointInPolygon,
-  wallPath,
   type DimensionSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -20,7 +19,7 @@ export const DEFAULT_HIT_TOLERANCE_MM = 150
 
 /** Axis-aligned bounds spanning a wall's two endpoints, normalized over direction. */
 export function wallBounds(wall: WallSceneNode): Bounds {
-  const path = wallPath(wall)
+  const path = wall.path
   return requiredContentBounds([pathStart(path), pathEnd(path)])
 }
 
@@ -61,7 +60,7 @@ export function hitTestWalls(
   let bestId: string | null = null
   let bestDistance = tolerance
   for (const wall of walls) {
-    const path = wallPath(wall)
+    const path = wall.path
     const distance = distanceToSegment(point, pathStart(path), pathEnd(path))
     // <= so that on equal distance the later (more recently drawn) wall wins.
     if (distance <= bestDistance) {

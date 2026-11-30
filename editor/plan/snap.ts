@@ -1,4 +1,4 @@
-import { distance, pathEnd, pathStart, wallPath } from '../../core'
+import { distance, pathEnd, pathStart } from '../../core'
 import type { Point, WallSceneNode } from '../../core'
 import { DEG_TO_RAD, DEGREES_PER_TURN } from './angles'
 
@@ -46,7 +46,7 @@ type WallEnds = [start: Point, end: Point]
 
 /** The path's own end points: copy one before returning it, because a snapped point can be stored. */
 function wallEnds(wall: WallSceneNode): WallEnds {
-  const path = wallPath(wall)
+  const path = wall.path
   return [pathStart(path), pathEnd(path)]
 }
 

@@ -4,6 +4,8 @@ import {
   CAP_AREA_LIMIT_MM2,
   WALL_NODE_PREFIX,
   leftNormal,
+  pathEnd,
+  pathStart,
   planToWorld,
   shift,
   signedArea,
@@ -59,13 +61,16 @@ export function buildWallPrism(
 /** The square footprint of a free-standing wall: its centerline offset half the
  *  thickness to each side, both ends squared. */
 function squareFootprint(node: WallSceneNode): WallFootprint {
-  const normal = leftNormal(node.start, node.end)
+  const path = node.path
+  const start = pathStart(path)
+  const end = pathEnd(path)
+  const normal = leftNormal(start, end)
   const half = node.thickness / 2
   return {
-    aPlus: shift(node.start, normal, half),
-    aMinus: shift(node.start, normal, -half),
-    bPlus: shift(node.end, normal, half),
-    bMinus: shift(node.end, normal, -half),
+    aPlus: shift(start, normal, half),
+    aMinus: shift(start, normal, -half),
+    bPlus: shift(end, normal, half),
+    bMinus: shift(end, normal, -half),
   }
 }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { pathEnd, pathStart } from '../geometry/wall-path'
 import { createFloor, createOpening, createWall } from '../model/factories'
 import type { Floor, Point, Wall } from '../model/types'
-import { buildWallGraph } from '../topology/wall-graph'
 import { exteriorWalls, type ExteriorWall } from './exterior-walls'
 import { entranceOf } from './front-direction'
 import { box, openingOn, point, wall, wallsOf } from './front-direction-test-support'
@@ -16,6 +16,7 @@ import {
 } from './scene-graph'
 import { wallSegmentsForWalk, type WallSegment } from './walk-collision'
 import { withAttachedFurniture } from './wall-attached-furniture'
+import { wallGraphOfNodes } from './wall-node-test-support'
 import { distanceAlongWall, wallStretches } from './wall-room-sides'
 
 const THICKNESS = 200
@@ -65,8 +66,11 @@ describe('wall nodes and room sides on a sloped plan', () => {
   it('copies both ends of a sloped wall and of a wall of no length onto their scene nodes', () => {
     const { long, nil } = slopedScene()
 
-    expect([long.start, long.end]).toStrictEqual([LONG_START, LONG_END])
-    expect([nil.start, nil.end]).toStrictEqual([point(2800, 4400), point(2800, 4400)])
+    expect([pathStart(long.path), pathEnd(long.path)]).toStrictEqual([LONG_START, LONG_END])
+    expect([pathStart(nil.path), pathEnd(nil.path)]).toStrictEqual([
+      point(2800, 4400),
+      point(2800, 4400),
+    ])
   })
 
   it('cuts each wall into stretches measured from its start, and a wall of no length into none', () => {
@@ -113,7 +117,7 @@ describe('exterior runs and junction fade on a sloped plan', () => {
   it('tracks the run beside the room and the side wall where the long wall branches', () => {
     const { walls, rooms, openings } = slopedScene()
 
-    expect(junctionFadeGroups(buildWallGraph(walls), walls, rooms, openings)).toStrictEqual([
+    expect(junctionFadeGroups(wallGraphOfNodes(walls), walls, rooms, openings)).toStrictEqual([
       {
         edgeIndexes: [0, 1, 2],
         exteriorWallIds: ['wall:long', 'wall:side'],
@@ -163,7 +167,7 @@ describe('walk segments on a sloped plan', () => {
 
   it('keeps a wall of no length as one point segment, even under a passable opening', () => {
     const { nil } = slopedScene()
-    const gap = { ...door, center: nil.start, hostWallId: 'nil' }
+    const gap = { ...door, center: pathStart(nil.path), hostWallId: 'nil' }
 
     expect(walkPast(nil, [gap])).toStrictEqual([segment([2800, -4400], [2800, -4400])])
   })

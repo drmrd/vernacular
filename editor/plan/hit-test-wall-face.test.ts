@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { effectiveWallThickness, type WallSceneNode } from '../../core'
+import { linePath, effectiveWallThickness, type WallSceneNode } from '../../core'
 import { hitTestWallFace } from './hit-test-wall-face'
 
 const WALL_THICKNESS_MM = 200
@@ -19,8 +19,7 @@ function horizontalWall(): WallSceneNode {
     id: 'w1',
     kind: 'wall',
     floorId: 'g',
-    start: { x: 0, y: 0 },
-    end: { x: 1000, y: 0 },
+    path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
 }

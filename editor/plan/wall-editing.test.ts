@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { pickWallEndpoint } from './wall-editing'
-import type { Point, WallSceneNode } from '../../core'
+import { linePath, type Point, type WallSceneNode } from '../../core'
 
 const GRAB_TOLERANCE_MM = 200
 const WALL_THICKNESS_MM = 114
@@ -15,7 +15,13 @@ const SHORT_START: Point = { x: 0, y: 0 }
 const SHORT_END: Point = { x: 200, y: 0 }
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 describe('pickWallEndpoint', () => {

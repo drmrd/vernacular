@@ -21,6 +21,9 @@ import type { DrawableFurniture } from './draw-furniture'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type ScreenPoint } from './viewport'
 import { computeFitViewport, contentBounds, planContentPoints, type Bounds } from './fit'
 import {
+  linePath,
+  pathEnd,
+  pathStart,
   DEFAULT_METRIC_PREFERENCES,
   colorFromHex,
   createFurnitureInstance,
@@ -64,8 +67,11 @@ type ScreenLine = readonly [ScreenPoint, ScreenPoint]
  */
 function sampleWallFace(offsetMm: number): ScreenLine {
   return [
-    worldToScreen({ x: wall.start.x, y: wall.start.y + offsetMm }, PLAN_VIEWPORT),
-    worldToScreen({ x: wall.end.x, y: wall.end.y + offsetMm }, PLAN_VIEWPORT),
+    worldToScreen(
+      { x: pathStart(wall.path).x, y: pathStart(wall.path).y + offsetMm },
+      PLAN_VIEWPORT,
+    ),
+    worldToScreen({ x: pathEnd(wall.path).x, y: pathEnd(wall.path).y + offsetMm }, PLAN_VIEWPORT),
   ]
 }
 
@@ -112,18 +118,21 @@ function extraPreviewEndpointReads(wallCount: number): number {
   let endpointReads = 0
   const walls = Array.from({ length: wallCount }, (_, index): WallSceneNode => {
     const y = index * 500
-    const start = { x: wall.start.x, y }
-    const end = { x: wall.end.x, y }
+    const start = { x: pathStart(wall.path).x, y }
+    const end = { x: pathEnd(wall.path).x, y }
     return {
       ...wall,
       id: `wall:${index}`,
-      get start() {
-        endpointReads += 1
-        return start
-      },
-      get end() {
-        endpointReads += 1
-        return end
+      path: {
+        kind: 'line',
+        get start() {
+          endpointReads += 1
+          return start
+        },
+        get end() {
+          endpointReads += 1
+          return end
+        },
       },
     }
   })
@@ -220,8 +229,7 @@ describe('drawPlan', () => {
       id: 'wall:edited',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 2000, y: 3000 },
-      end: { x: 6000, y: 1000 },
+      path: linePath({ x: 2000, y: 3000 }, { x: 6000, y: 1000 }),
       thickness: 114,
     }
     const base = { walls: [editedWall], viewport, width: 800, height: 600 }
@@ -236,8 +244,8 @@ describe('drawPlan', () => {
       endpointHandles: editedWall,
     })
 
-    const start = worldToScreen(editedWall.start, viewport)
-    const end = worldToScreen(editedWall.end, viewport)
+    const start = worldToScreen(pathStart(editedWall.path), viewport)
+    const end = worldToScreen(pathEnd(editedWall.path), viewport)
 
     expect(without.arcs).toHaveLength(0)
     expect(withHandles.arcs).toHaveLength(2)
@@ -398,8 +406,7 @@ describe('drawPlan wall symbology', () => {
     const north: WallSceneNode = {
       ...wall,
       id: 'wall:north',
-      start: { x: 1000, y: 0 },
-      end: { x: 1000, y: 1000 },
+      path: linePath({ x: 1000, y: 0 }, { x: 1000, y: 1000 }),
     }
 
     const recorder = recordingContext()
@@ -1017,15 +1024,14 @@ describe('drawEndpointHandles', () => {
       id: 'wall:edited',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 2000, y: 3000 },
-      end: { x: 6000, y: 1000 },
+      path: linePath({ x: 2000, y: 3000 }, { x: 6000, y: 1000 }),
       thickness: 114,
     }
 
     drawEndpointHandles(recorder.ctx, editedWall, planOptions({ viewport }))
 
-    const start = worldToScreen(editedWall.start, viewport)
-    const end = worldToScreen(editedWall.end, viewport)
+    const start = worldToScreen(pathStart(editedWall.path), viewport)
+    const end = worldToScreen(pathEnd(editedWall.path), viewport)
     expect(recorder.arcs).toHaveLength(2)
     expect(recorder.arcs.map((handle) => ({ x: handle.x, y: handle.y }))).toEqual(
       expect.arrayContaining([
@@ -1598,16 +1604,14 @@ describe('drawPlan y-up orientation (regression guard for vertical mirroring)', 
     id: 'wall:south-base',
     kind: 'wall',
     floorId: 'g',
-    start: { x: 0, y: SOUTH_Y },
-    end: { x: 8000, y: SOUTH_Y },
+    path: linePath({ x: 0, y: SOUTH_Y }, { x: 8000, y: SOUTH_Y }),
     thickness: 114,
   }
   const northFeature: WallSceneNode = {
     id: 'wall:north-feature',
     kind: 'wall',
     floorId: 'g',
-    start: { x: 0, y: NORTH_Y },
-    end: { x: 1500, y: NORTH_Y },
+    path: linePath({ x: 0, y: NORTH_Y }, { x: 1500, y: NORTH_Y }),
     thickness: 114,
   }
 

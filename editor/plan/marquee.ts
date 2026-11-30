@@ -2,7 +2,6 @@ import {
   pathEnd,
   pathStart,
   pointInPolygon,
-  wallPath,
   type DimensionSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -89,12 +88,12 @@ function selectEntities(scene: SceneGraph, hits: EntityHits): string[] {
 }
 
 function wallContained(wall: WallSceneNode, rect: Bounds): boolean {
-  const path = wallPath(wall)
+  const path = wall.path
   return pointInRect(pathStart(path), rect) && pointInRect(pathEnd(path), rect)
 }
 
 function wallCrosses(wall: WallSceneNode, rect: Bounds): boolean {
-  const path = wallPath(wall)
+  const path = wall.path
   return segmentCrossesRect(pathStart(path), pathEnd(path), rect)
 }
 

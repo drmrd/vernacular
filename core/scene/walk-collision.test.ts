@@ -9,14 +9,14 @@ import {
   wallSegmentsForWalk,
   type WallSegment,
 } from './walk-collision'
+import { linePath } from '../geometry/wall-path'
 
 function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
   return {
     id: 'wall:w1',
     kind: 'wall',
     floorId: 'f1',
-    start: { x: 100, y: 200 },
-    end: { x: 100, y: 800 },
+    path: linePath({ x: 100, y: 200 }, { x: 100, y: 800 }),
     thickness: 100,
     ...overrides,
   }
@@ -174,7 +174,7 @@ describe('wallSegmentsForWalk', () => {
 
   it('keeps a wall with a closed opening solid but cuts a gap for a passable one', () => {
     // A 2000-long wall along world X with an 800-wide opening centered on it.
-    const wall = wallNode({ start: { x: -1000, y: 0 }, end: { x: 1000, y: 0 } })
+    const wall = wallNode({ path: linePath({ x: -1000, y: 0 }, { x: 1000, y: 0 }) })
     const opening = openingNode()
 
     // A closed opening (none marked passable) leaves the wall a single solid span,
@@ -239,8 +239,7 @@ describe('wall-thickness standoff', () => {
     // A plastered double-wythe brick bearing wall: the profile totals well past the
     // node's own thickness, so the two standoffs are far enough apart to tell apart.
     const masonryWall = wallNode({
-      start: { x: -1000, y: 0 },
-      end: { x: 1000, y: 0 },
+      path: linePath({ x: -1000, y: 0 }, { x: 1000, y: 0 }),
       constructionProfile: 'solid-masonry-brick',
     })
     const assemblyThickness = effectiveWallThickness(masonryWall)
@@ -267,8 +266,7 @@ describe('plan-to-world orientation', () => {
   it('blocks the walker at the wall it renders, not at its reflection across world z = 0', () => {
     const planNorth = 5000
     const northWall = wallNode({
-      start: { x: -1000, y: planNorth },
-      end: { x: 1000, y: planNorth },
+      path: linePath({ x: -1000, y: planNorth }, { x: 1000, y: planNorth }),
     })
     const segments = wallSegmentsForWalk([northWall], [])
     const standoff = radius + effectiveWallThickness(northWall) / 2

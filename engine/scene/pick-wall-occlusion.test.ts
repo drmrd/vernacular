@@ -1,7 +1,14 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { OpeningSceneNode, Point, RoomSceneNode, SceneGraph, WallSceneNode } from '../../core'
+import {
+  linePath,
+  type OpeningSceneNode,
+  type Point,
+  type RoomSceneNode,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 
 import { buildScene } from './build-scene'
 import { pickScene } from './pick-scene'
@@ -54,8 +61,7 @@ const wallBetween = (id: string, start: Point, end: Point): WallSceneNode => ({
   id: `wall:${id}`,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 })

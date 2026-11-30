@@ -1,7 +1,12 @@
 import { describe, expect, it, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { DEFAULT_METRIC_PREFERENCES, type SceneGraph, type WallSceneNode } from '../../core'
+import {
+  linePath,
+  DEFAULT_METRIC_PREFERENCES,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 import { createSelectionStore } from '../../bridge'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import { PlanOverlay } from './plan-overlay'
@@ -19,8 +24,7 @@ const WALL: WallSceneNode = {
   id: WALL_ID,
   kind: 'wall',
   floorId: 'g',
-  start: { x: 0, y: 0 },
-  end: { x: 100, y: 0 },
+  path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
   thickness: WALL_THICKNESS_MM,
 }
 

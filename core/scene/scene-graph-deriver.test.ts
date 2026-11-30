@@ -16,6 +16,7 @@ import type { Floor, Opening, Point, Project, Wall } from '../model/types'
 import { ROOM_ID_PREFIX } from '../topology/rooms'
 import { OPENING_NODE_PREFIX } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
+import { pathEnd } from '../geometry/wall-path'
 
 function projectWith(floors: Floor[]): Project {
   const project = createEmptyProject({
@@ -112,7 +113,7 @@ describe('createSceneGraphDeriver walls', () => {
     const second = derive(projectWith([moved]))
 
     expect(second.walls[0]).not.toBe(first.walls[0])
-    expect(second.walls[0]!.end).toEqual({ x: 2, y: 0 })
+    expect(pathEnd(second.walls[0]!.path)).toEqual({ x: 2, y: 0 })
   })
 })
 

@@ -4,12 +4,12 @@ import {
   pathEnd,
   pathStart,
   wallFaceGeometry,
-  wallPath,
   type OpeningSceneNode,
   type Point,
   type SurfaceRef,
   type SurfaceTreatment,
   type WallFaceStretch,
+  type WallPath,
   type WallSceneNode,
 } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
@@ -96,7 +96,7 @@ function strokeSegment(painter: SurfacePainter, from: Point, to: Point): void {
 }
 
 /** The path's endpoints offset perpendicular by `reach`: positive toward the left face. */
-function offsetBand(path: ReturnType<typeof wallPath>, reach: number): { from: Point; to: Point } {
+function offsetBand(path: WallPath, reach: number): { from: Point; to: Point } {
   const start = pathStart(path)
   const end = pathEnd(path)
   const direction = unitDirection(start, end)
@@ -123,7 +123,7 @@ function bandStretches(
   wall: SurfacePaintWall,
   openings: readonly OpeningSceneNode[],
 ): WallFaceStretch[] {
-  const path = wallPath(wall)
+  const path = wall.path
   const halfThickness = effectiveWallThickness(wall) * HALF
   const left = offsetBand(path, halfThickness)
   const right = offsetBand(path, -halfThickness)
@@ -183,7 +183,7 @@ function drawActiveHighlight(painter: SurfacePainter, layer: SurfacePaintLayer):
     if (rawWallId(wall) !== active.wallId) continue
     painter.ctx.strokeStyle = ACTIVE_HIGHLIGHT_COLOR
     painter.ctx.lineWidth = ACTIVE_HIGHLIGHT_WIDTH
-    const path = wallPath(wall)
+    const path = wall.path
     strokeSegment(painter, pathStart(path), pathEnd(path))
   }
 }

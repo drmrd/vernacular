@@ -32,7 +32,7 @@ related:
   ]
 sourceFiles: [docs/specs/2026-06-01-vernacular-design.md, core/geometry/wall-path.ts]
 status: current
-updated: 2026-11-23
+updated: 2026-11-29
 ---
 
 # ADR-0034: Future-direction extensibility seams (historic forms and building systems)
@@ -202,3 +202,12 @@ floor's wall graph from `pathStart` and `pathEnd`. The list must be empty before
 an arc wall reaches a user.
 [[ADR-0201-wall-path-accessor-and-the-arc-wall-made-by-bending]] records the
 decision to read walls through a path and the arc wall that follows from it.
+
+## Note 2026-11-29: the exception list is gone
+
+The note above describes the state when the path landed. Since then `WallSceneNode` has traded
+`start` and `end` for a `path`, so `Wall` is the only type that declares wall ends. Every file on
+the exception list has stopped reading them directly, and
+`tests/architecture/wall-end-read-exceptions.ts` is deleted. The architecture test now fails on any
+read it can see in a production file outside the three kernel folders. It still does not see the
+forms listed above, so those are checked by hand in review.

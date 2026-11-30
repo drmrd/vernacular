@@ -4,7 +4,13 @@ import type { SurfacePaintLayer } from './draw-surface-paint'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_SCALE, worldToScreen } from './viewport'
 import type { Viewport } from './viewport'
-import { colorFromHex, effectiveWallThickness, solidTreatment } from '../../core'
+import {
+  pathEnd,
+  pathStart,
+  colorFromHex,
+  effectiveWallThickness,
+  solidTreatment,
+} from '../../core'
 import type { OpeningSceneNode, Point, SurfaceTreatment, WallSceneNode } from '../../core'
 
 // A muted sage finish; colorFromHex normalizes so its srgbHex round-trips to the
@@ -33,7 +39,8 @@ function faceBandAtOffset(
   side: 'left' | 'right',
   halfThickness: number,
 ): { from: Point; to: Point } {
-  const { start, end } = sampleWall
+  const start = pathStart(sampleWall.path)
+  const end = pathEnd(sampleWall.path)
   const length = Math.hypot(end.x - start.x, end.y - start.y)
   const dir = { x: (end.x - start.x) / length, y: (end.y - start.y) / length }
   const perpendicular = { x: -dir.y, y: dir.x }
@@ -388,8 +395,8 @@ describe('drawSurfacePaint at openings', () => {
     // The accent runs the centerline to say which wall is being painted, and a wall
     // with a door in it is still one wall. It is not ink on a face, so it is not cut.
     const centerline = {
-      from: worldToScreen(sampleWall.start, VIEWPORT),
-      to: worldToScreen(sampleWall.end, VIEWPORT),
+      from: worldToScreen(pathStart(sampleWall.path), VIEWPORT),
+      to: worldToScreen(pathEnd(sampleWall.path), VIEWPORT),
     }
     const accents = recorder.segments.filter((segment) => segment.style === ACCENT_HEX)
     expect(accents.some((segment) => nearBand(segment, centerline))).toBe(true)

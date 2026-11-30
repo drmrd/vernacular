@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  linePath,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   distance,
@@ -26,7 +27,13 @@ const SILL_HEIGHT_MM = 0
 const DIMENSION_LENGTH_MM = 2500
 
 function wall(start: Point, end: Point): WallSceneNode {
-  return { id: 'wall:w1', kind: 'wall', floorId: 'g', start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id: 'wall:w1',
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function room(area: number, name?: string, holes?: Point[][]): RoomSceneNode {

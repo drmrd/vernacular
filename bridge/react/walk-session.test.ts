@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  linePath,
   emptyOpeningInteraction,
   toggleOpening,
   WALL_NODE_PREFIX,
@@ -192,8 +193,7 @@ const wallWithDoor: { wall: WallSceneNode; door: OpeningSceneNode } = {
     id: `${WALL_NODE_PREFIX}south`,
     kind: 'wall',
     floorId: 'g',
-    start: { x: 0, y: WALL_PLAN_Y_MM },
-    end: { x: 3000, y: WALL_PLAN_Y_MM },
+    path: linePath({ x: 0, y: WALL_PLAN_Y_MM }, { x: 3000, y: WALL_PLAN_Y_MM }),
     thickness: WALL_THICKNESS_MM,
   },
   door: {

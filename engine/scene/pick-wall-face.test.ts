@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
+import { linePath, colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 
@@ -54,8 +54,7 @@ const wall: WallSceneNode = {
   id: `wall:${WALL_ID}`,
   kind: 'wall',
   floorId: FLOOR_ID,
-  start: WALL_START,
-  end: WALL_END,
+  path: linePath(WALL_START, WALL_END),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
 }

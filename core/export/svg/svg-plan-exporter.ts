@@ -4,7 +4,7 @@ import { polygonCentroid } from '../../geometry/polygon'
 import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
-import { pathEnd, pathStart, tangentAlong, wallPath } from '../../geometry/wall-path'
+import { pathEnd, pathStart, tangentAlong } from '../../geometry/wall-path'
 import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
@@ -134,7 +134,7 @@ function wallStrokeLines(
   openings: readonly OpeningSceneNode[],
   view: SvgView,
 ): string[] {
-  const pathed: PathedWall = { node: wall, path: wallPath(wall) }
+  const pathed: PathedWall = { node: wall, path: wall.path }
   const stretches = wallFaceGeometry(wallCenterlineRun(pathed, openings))
   return stretches.map((stretch) => wallStrokeLine(pathed, stretch, view))
 }

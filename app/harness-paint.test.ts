@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
+  pathEnd,
+  pathStart,
   colorFromHex,
   solidTreatment,
   srgbToLinear,
@@ -86,7 +88,7 @@ describe('resolveHarnessPaint', () => {
 
     for (const wall of shell.walls) {
       const wallId = wall.id.slice(WALL_ID_PREFIX.length)
-      const side = roomFacingSide(wall.start, wall.end, room)
+      const side = roomFacingSide(pathStart(wall.path), pathEnd(wall.path), room)
       const wallKey = surfaceKey({ kind: 'wall-face', wallId, side })
       const wallTreatment: SurfaceTreatment | undefined = store?.[wallKey]
       if (wallTreatment?.kind !== 'solid') {
@@ -105,7 +107,7 @@ describe('resolveHarnessPaint', () => {
 
     for (const wall of shell.walls) {
       const wallId = wall.id.slice(WALL_ID_PREFIX.length)
-      const interior = roomFacingSide(wall.start, wall.end, room)
+      const interior = roomFacingSide(pathStart(wall.path), pathEnd(wall.path), room)
       const exterior = interior === 'left' ? 'right' : 'left'
 
       const interiorTreatment = store?.[surfaceKey({ kind: 'wall-face', wallId, side: interior })]

@@ -3,7 +3,6 @@ import {
   pathEnd,
   pathStart,
   WALL_NODE_PREFIX,
-  wallPath,
   type PlanarGraph,
   type WallSceneNode,
 } from '../../core'
@@ -17,10 +16,10 @@ export function strippedWallId(wall: WallSceneNode): string {
  * The planar graph of the drawn walls. The scene-node prefix is stripped from each
  * id so that a graph edge's `wallId` matches the raw host id an opening carries.
  */
-function planWallGeometry(walls: readonly WallSceneNode[]) {
+export function planWallGeometry(walls: readonly WallSceneNode[]) {
   return buildWallGraphWithCoverage(
     walls.map((wall) => {
-      const path = wallPath(wall)
+      const path = wall.path
       return {
         id: strippedWallId(wall),
         start: pathStart(path),

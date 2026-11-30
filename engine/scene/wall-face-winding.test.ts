@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { planToWorld } from '../../core'
+import { linePath, planToWorld } from '../../core'
 import type { OpeningSceneNode, Point, WallSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 
@@ -103,8 +103,7 @@ const buildWallMeshes = (frame: WallFrame, path: BuildPath): THREE.Mesh[] => {
     id: `wall:${wall.name}`,
     kind: 'wall',
     floorId: 'demo',
-    start: ORIGIN,
-    end: wall.end,
+    path: linePath(ORIGIN, wall.end),
     thickness: WALL_THICKNESS,
     height: WALL_HEIGHT,
   }

@@ -1,11 +1,4 @@
-import {
-  distance,
-  formatAdaptiveLength,
-  formatArea,
-  pathEnd,
-  pathStart,
-  wallPath,
-} from '../../core'
+import { distance, formatAdaptiveLength, formatArea, pathEnd, pathStart } from '../../core'
 import type { Point, UnitPreferences } from '../../core'
 import type { SelectableSceneNode } from './overlay-anchor'
 
@@ -29,7 +22,7 @@ function interiorVoidClause(holes: Point[][] | undefined): string {
 export function ariaLabel(node: SelectableSceneNode, preferences: UnitPreferences): string {
   switch (node.kind) {
     case 'wall': {
-      const path = wallPath(node)
+      const path = node.path
       return `Wall, ${formatAdaptiveLength(distance(pathStart(path), pathEnd(path)), preferences)}`
     }
     case 'room': {

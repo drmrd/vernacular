@@ -7,7 +7,7 @@ import {
   EditorSessionProvider,
   SelectionProvider,
 } from '../../bridge'
-import { createEmptyProject, createFloor, createWall, type Point } from '../../core'
+import { createEmptyProject, createFloor, createWall, linePath, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
@@ -35,7 +35,8 @@ function segment(from: number, to: number, y = 0) {
 }
 
 function expectExposedGuides(): void {
-  const wall = { ...sampleWall, ...segment(0, 4000) }
+  const span = segment(0, 4000)
+  const wall = { ...sampleWall, path: linePath(span.start, span.end) }
   const viewport = { scale: 0.1, offset: { x: 150, y: 200 } }
   const cases = [
     { stroke: segment(-1000, 5000), exposed: [segment(-1000, 0), segment(4000, 5000)] },
@@ -63,7 +64,7 @@ function expectExposedGuides(): void {
       .toEqual(
         exposed.map(({ start, end }) => ({ from: screenPoint(start), to: screenPoint(end) })),
       )
-    if (stroke.start.y !== wall.start.y) {
+    if (stroke.start.y !== span.start.y) {
       const [x, y] = screenPoint(stroke.start)
       expect.soft(recorder.arcs).toEqual([expect.objectContaining({ x, y })])
     }

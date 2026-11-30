@@ -3,7 +3,6 @@ import {
   buildWallGraph,
   pathEnd,
   pathStart,
-  wallPath,
   type OpeningSceneNode,
   type PlanarGraph,
   type WallSceneNode,
@@ -13,7 +12,7 @@ import {
 export function buildFloorWallGraph(floorWalls: WallSceneNode[]): PlanarGraph {
   return buildWallGraph(
     floorWalls.map((wall) => {
-      const path = wallPath(wall)
+      const path = wall.path
       return {
         id: wall.id.slice(WALL_NODE_PREFIX.length),
         start: pathStart(path),

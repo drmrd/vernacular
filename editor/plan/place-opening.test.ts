@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { SceneGraph, WallSceneNode } from '../../core'
+import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import { placeOpeningTarget } from './place-opening'
 
 const FLOOR_ID = 'g'
@@ -15,7 +15,13 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, start, end, thickness: WALL_THICKNESS_MM }
+  return {
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+  }
 }
 
 function scene(walls: WallSceneNode[]): SceneGraph {

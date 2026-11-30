@@ -1,6 +1,6 @@
 import { pointInPolygon } from '../geometry/polygon'
 import { pointOnSegment, segmentIntersection } from '../geometry/segment'
-import { pointAlong, wallPath } from '../geometry/wall-path'
+import { pointAlong } from '../geometry/wall-path'
 import type { Point } from '../model/types'
 import type { ExteriorWall } from './exterior-walls'
 import type { FurnitureSceneNode, WallSceneNode } from './scene-graph'
@@ -46,7 +46,7 @@ export function furnitureAttachedToWall(
 
 /** The stretch of the wall centerline from `fromMm` to `toMm`, with the wall's thickness. */
 function runSegment(wall: WallSceneNode, run: ExteriorWall): WallPlanSegment {
-  const path = wallPath(wall)
+  const path = wall.path
   return {
     start: pointAlong(path, run.fromMm),
     end: pointAlong(path, run.toMm),

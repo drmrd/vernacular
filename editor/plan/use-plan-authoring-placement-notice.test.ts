@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { renderHook, act, cleanup } from '@testing-library/react'
-import { createOpening } from '../../core'
+import { linePath, createOpening } from '../../core'
 import type { Opening, SceneGraph, WallSceneNode } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
@@ -27,8 +27,7 @@ function graphWithOneWall(): SceneGraph {
     id: 'w1',
     kind: 'wall',
     floorId: FLOOR_ID,
-    start: { x: -WALL_HALF_LENGTH_MM, y: 0 },
-    end: { x: WALL_HALF_LENGTH_MM, y: 0 },
+    path: linePath({ x: -WALL_HALF_LENGTH_MM, y: 0 }, { x: WALL_HALF_LENGTH_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
   }
   return {

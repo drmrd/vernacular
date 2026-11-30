@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
 import { buildScene } from './build-scene'
 import { entityScreenPositions } from './entity-screen-positions'
-import type { SceneGraph } from '../../core'
+import { linePath, type SceneGraph } from '../../core'
 
 const SIZE = 320
 
@@ -13,8 +13,7 @@ const graph: SceneGraph = {
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
-      start: { x: 0, y: 0 },
-      end: { x: 2000, y: 0 },
+      path: linePath({ x: 0, y: 0 }, { x: 2000, y: 0 }),
       thickness: 120,
       height: 2400,
     },

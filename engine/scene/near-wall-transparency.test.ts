@@ -12,7 +12,8 @@ import {
 } from './near-wall-transparency'
 import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildWallGraph, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
+import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
+import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
 
 const ROOM_SIDE_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -39,8 +40,7 @@ const wall = (
   id,
   kind: 'wall',
   floorId: 'g',
-  start,
-  end,
+  path: linePath(start, end),
   thickness: WALL_THICKNESS_MM,
   height: WALL_HEIGHT_MM,
 })
@@ -270,7 +270,7 @@ describe('prepareNearWallTransparency', () => {
     const fillSourceMaterials = fill.material as THREE.Material[]
     expect(fillSourceMaterials).toContain(sharedJunctionFace)
 
-    const fadeGroups = junctionFadeGroups(buildWallGraph(graph.walls), graph.walls, graph.rooms)
+    const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const targets = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms),
@@ -415,7 +415,7 @@ describe('updateNearWallTransparency', () => {
 
     // The same prefixed scene-node ids the live framed-scene path supplies, so the
     // prefix-robust selector join enrolls the tagged fill as a hold-opaque member.
-    const fadeGroups = junctionFadeGroups(buildWallGraph(graph.walls), graph.walls, graph.rooms)
+    const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const prepared = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms),
@@ -468,7 +468,7 @@ describe('updateNearWallTransparency', () => {
     const root = buildScene(graph, new NeutralMaterialProvider())
 
     // The hold-opaque fill records, enrolled via the prefix-robust selector join.
-    const fadeGroups = junctionFadeGroups(buildWallGraph(graph.walls), graph.walls, graph.rooms)
+    const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const prepared = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms),

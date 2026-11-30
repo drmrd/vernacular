@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ActiveFloorProvider, EditorSessionProvider, createActiveFloorStore } from '../../bridge'
 import {
+  linePath,
+  pathEnd,
+  pathStart,
   DEFAULT_METRIC_PREFERENCES,
   colorFromHex,
   createEmptyProject,
@@ -36,11 +39,13 @@ const SLOPED: WallSceneNode = {
   id: 'wall:a',
   kind: 'wall',
   floorId: 'g',
-  start: { x: 100, y: 200 },
-  end: { x: 3100, y: 4200 },
+  path: linePath({ x: 100, y: 200 }, { x: 3100, y: 4200 }),
   thickness: 100,
 }
-const POINT_WALL: WallSceneNode = { ...SLOPED, end: { x: 100, y: 200 } }
+const POINT_WALL: WallSceneNode = {
+  ...SLOPED,
+  path: linePath(pathStart(SLOPED.path), pathStart(SLOPED.path)),
+}
 
 type Segment = [Point, Point]
 
@@ -133,7 +138,9 @@ describe('surface paint on a sloped wall', () => {
       activeSurface: { kind: 'wall-face', wallId: 'a', side: 'left' },
     }
 
-    expect(paintStrokes(layer, ACCENT_HEX)).toEqual([screenSegment([SLOPED.start, SLOPED.end])])
+    expect(paintStrokes(layer, ACCENT_HEX)).toEqual([
+      screenSegment([pathStart(SLOPED.path), pathEnd(SLOPED.path)]),
+    ])
   })
 })
 
@@ -151,7 +158,7 @@ describe('surface paint on a zero-length wall', () => {
     }
 
     expect(paintStrokes(layer, ACCENT_HEX)).toEqual([
-      screenSegment([POINT_WALL.start, POINT_WALL.start]),
+      screenSegment([pathStart(POINT_WALL.path), pathStart(POINT_WALL.path)]),
     ])
   })
 })
@@ -174,7 +181,7 @@ describe.each([
     drawPlan(recorder.ctx, { ...options, hoveredId: wall.id })
 
     expect(strokesIn(recorder, DEFAULT_PLAN_PALETTE.hover)).toEqual([
-      screenSegment([wall.start, wall.end]),
+      screenSegment([pathStart(wall.path), pathEnd(wall.path)]),
     ])
   })
 
@@ -184,8 +191,8 @@ describe.each([
     drawEndpointHandles(recorder.ctx, wall, options)
 
     expect(recorder.arcs.map(({ x, y }) => ({ x, y }))).toEqual([
-      worldToScreen(wall.start, VIEWPORT),
-      worldToScreen(wall.end, VIEWPORT),
+      worldToScreen(pathStart(wall.path), VIEWPORT),
+      worldToScreen(pathEnd(wall.path), VIEWPORT),
     ])
   })
 })
@@ -205,10 +212,10 @@ describe('wall overlay entry', () => {
 describe('planContentPoints', () => {
   it('lists the start and end of each sloped and zero-length wall in order', () => {
     expect(planContentPoints([SLOPED, POINT_WALL], [])).toEqual([
-      SLOPED.start,
-      SLOPED.end,
-      POINT_WALL.start,
-      POINT_WALL.end,
+      pathStart(SLOPED.path),
+      pathEnd(SLOPED.path),
+      pathStart(POINT_WALL.path),
+      pathEnd(POINT_WALL.path),
     ])
   })
 })
@@ -247,14 +254,19 @@ describe('fit to content', () => {
   it('fits the box spanned by a sloped wall that runs down and to the left', async () => {
     const viewport = await fittedViewport({ x: 3100, y: 4200 }, { x: 100, y: 200 })
 
-    expect(viewport).toEqual(computeFitViewport({ min: SLOPED.start, max: SLOPED.end }, STAGE))
+    expect(viewport).toEqual(
+      computeFitViewport({ min: pathStart(SLOPED.path), max: pathEnd(SLOPED.path) }, STAGE),
+    )
   })
 
   it('fits the single point of a zero-length wall', async () => {
-    const viewport = await fittedViewport(POINT_WALL.start, POINT_WALL.end)
+    const viewport = await fittedViewport(pathStart(POINT_WALL.path), pathEnd(POINT_WALL.path))
 
     expect(viewport).toEqual(
-      computeFitViewport({ min: POINT_WALL.start, max: POINT_WALL.start }, STAGE),
+      computeFitViewport(
+        { min: pathStart(POINT_WALL.path), max: pathStart(POINT_WALL.path) },
+        STAGE,
+      ),
     )
   })
 })
