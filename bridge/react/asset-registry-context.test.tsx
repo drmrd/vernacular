@@ -1,11 +1,12 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import { AssetRegistry } from '../../storage'
+import type { AssetService } from '../../session'
+import { AssetRegistry } from '../../session/testing'
 import { AssetRegistryProvider, useAssetRegistry } from './asset-registry-context'
 
 afterEach(cleanup)
 
-function RegistryProbe({ onRegistry }: { onRegistry: (registry: AssetRegistry) => void }) {
+function RegistryProbe({ onRegistry }: { onRegistry: (registry: AssetService) => void }) {
   onRegistry(useAssetRegistry())
   return null
 }
@@ -13,7 +14,7 @@ function RegistryProbe({ onRegistry }: { onRegistry: (registry: AssetRegistry) =
 describe('AssetRegistryProvider', () => {
   it('exposes the provided asset registry to consumers', () => {
     const someRegistry = new AssetRegistry([])
-    let captured: AssetRegistry | undefined
+    let captured: AssetService | undefined
     render(
       <AssetRegistryProvider registry={someRegistry}>
         <RegistryProbe
@@ -28,7 +29,7 @@ describe('AssetRegistryProvider', () => {
   })
 
   it('falls back to a working empty registry outside a provider', async () => {
-    let captured: AssetRegistry | undefined
+    let captured: AssetService | undefined
     render(
       <RegistryProbe
         onRegistry={(registry) => {
@@ -39,5 +40,20 @@ describe('AssetRegistryProvider', () => {
 
     expect(captured).toBeDefined()
     expect(await captured!.list()).toEqual([])
+  })
+
+  it('the fallback registry answers a missing asset for any reference', async () => {
+    let captured: AssetService | undefined
+    render(
+      <RegistryProbe
+        onRegistry={(registry) => {
+          captured = registry
+        }}
+      />,
+    )
+
+    const resolution = await captured!.resolve({ scope: 'user', contentHash: 'h' })
+
+    expect(resolution.outcome).toBe('missing')
   })
 })

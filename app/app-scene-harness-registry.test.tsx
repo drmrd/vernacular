@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { GROUND_GRASS_REFERENCE } from '../core'
-import type { AssetRegistry } from '../storage'
+import type { AssetService } from '../session'
 import { App } from './app'
 import { servePublicFiles } from './serve-public-files-test-support'
 
-const seenRegistries = vi.hoisted((): AssetRegistry[] => [])
+const seenRegistries = vi.hoisted((): AssetService[] => [])
 
 vi.mock('../bridge', async (importOriginal) => {
   const original = await importOriginal<typeof import('../bridge')>()
@@ -21,7 +21,7 @@ const HARNESS_SEARCH = '?fixture=scene-harness'
 const GRASS_TILE_SIZE_MM = 2000
 const GRASS_PNG_URL = `/packs/vernacular-starter-1.1.1/assets/${GROUND_GRASS_REFERENCE.contentHash}.png`
 
-function lastSeenRegistry(): AssetRegistry {
+function lastSeenRegistry(): AssetService {
   const registry = seenRegistries.at(-1)
   if (!registry) throw new Error('the harness has not asked for a registry yet')
   return registry

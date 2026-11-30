@@ -174,7 +174,7 @@ describe('bridge and editor reach storage only through session', () => {
 })
 
 describe('the files of bridge and editor', () => {
-  it.each(['editor/plan/'])(
+  it.each(['editor/plan/', 'bridge/'])(
     'no file under %s imports storage',
     { timeout: SOURCE_SCAN_TIMEOUT_MS },
     (folder) => {
