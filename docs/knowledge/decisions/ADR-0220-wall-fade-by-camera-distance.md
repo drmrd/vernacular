@@ -140,7 +140,7 @@ selected state in forced colors. It stays inert in walk mode, as today.
 
 On 29 November 2026 the owner chose a compact layout for the control. The visible caption reads
 "Reveal", and the control's accessible name is still "Reveal interior". The label "Near" replaces
-"When close", the label he chose on 23 November. The longer words made the control too wide for the
+"When close", the label chosen on 23 November. The longer words made the control too wide for the
 first toolbar row, and in a 1280 by 720 window in Chromium the 3D view lost 50 px of height.
 
 Builder calls: the state stays in the scene session store in memory, as `revealInterior` does
