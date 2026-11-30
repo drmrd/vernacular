@@ -100,6 +100,12 @@ describe('the fixtures for every schema version', () => {
       expect(result.ok, describeDecodeFailure(version, result)).toBe(true)
     })
 
+    it('migrates to the current schema version', () => {
+      const result = decodeFixture(version)
+      if (!result.ok) throw new Error(describeDecodeFailure(version, result))
+      expect(result.value.project.meta.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    })
+
     it('decodes to the room override keys of the current fixture', () => {
       const actual = decodedRoomKeys(version)
       const expected = currentRoomKeys()
