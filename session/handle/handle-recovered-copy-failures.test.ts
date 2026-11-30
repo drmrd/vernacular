@@ -144,3 +144,16 @@ describe('a restore from a handle that could not set the crash copy aside', () =
     expect(again.session.getProject().meta.name).toBe(READABLE_NAME)
   })
 })
+
+describe('a discard from a handle that could not set the crash copy aside', () => {
+  it('a discard after a failed set-aside removes the offered copy and keeps the crash copy', async () => {
+    const { ports, crash } = await portsAfterASecondCrash()
+    const handle = await openProject(ports)
+
+    await handle.snapshots.discardRecoveredCopy()
+
+    expect(await autosaveNames(ports, ROLLING_PREFIX)).toEqual([crash.name])
+    expect(await ports.root.readFile(`${AUTOSAVE_PATH}/${crash.name}`)).toEqual(crash.bytes)
+    expect(await autosaveNames(ports, RECOVERED_PREFIX)).toEqual([])
+  })
+})

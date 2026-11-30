@@ -203,6 +203,7 @@ export function logSnapshotCalls(
       setAsideRefused: setAside ?? (() => real.setAsideRefused()),
       setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
       removeRecoveredCopy: () => real.removeRecoveredCopy(),
+      discardRecoveredCopy: () => real.discardRecoveredCopy(),
     }
   }
   return log

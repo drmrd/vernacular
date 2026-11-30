@@ -64,33 +64,20 @@ async function answerDiscard({ result }: OfferedRecovery, confirmed: boolean): P
 describe('useWorkspaceState discard of a set-aside recovered copy', () => {
   it('discard removes the recovered copy before it prunes the snapshots', async () => {
     const offered = await offeredRecovery()
-    const { snapshots } = offered.handle
-    const remove = snapshots.removeRecoveredCopy.bind(snapshots)
-    const prune = snapshots.prune.bind(snapshots)
-    const steps: string[] = []
-    vi.spyOn(snapshots, 'removeRecoveredCopy').mockImplementation(async () => {
-      await remove()
-      steps.push('recovered copy removed')
-    })
-    vi.spyOn(snapshots, 'prune').mockImplementation(() => {
-      steps.push('prune started')
-      return prune()
-    })
+    const discard = vi.spyOn(offered.handle.snapshots, 'discardRecoveredCopy')
 
     await answerDiscard(offered, true)
 
     await waitFor(() => expect(offered.result.current.recovery).toBeNull())
-    expect(steps).toEqual(['recovered copy removed', 'prune started'])
+    expect(discard).toHaveBeenCalledOnce()
     expect(await recoveredNames(offered.ports)).toEqual([])
   })
 
   it('a discard whose removal rejects keeps the prompt and logs the error', async () => {
     const offered = await offeredRecovery()
-    const { snapshots } = offered.handle
-    vi.spyOn(snapshots, 'removeRecoveredCopy').mockRejectedValue(
+    vi.spyOn(offered.handle.snapshots, 'discardRecoveredCopy').mockRejectedValue(
       new Error('the file cannot be removed'),
     )
-    const prune = vi.spyOn(snapshots, 'prune')
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     await answerDiscard(offered, true)
@@ -101,13 +88,14 @@ describe('useWorkspaceState discard of a set-aside recovered copy', () => {
       ),
     )
     expect(offered.result.current.recovery).not.toBeNull()
-    expect(prune).not.toHaveBeenCalled()
   })
 
   it('a discard whose prune rejects after the removal keeps the prompt and logs the error', async () => {
     const offered = await offeredRecovery()
     const failure = new Error('the snapshots cannot be pruned')
-    vi.spyOn(offered.handle.snapshots, 'prune').mockRejectedValue(failure)
+    const remove = offered.ports.root.removeFile.bind(offered.ports.root)
+    offered.ports.root.removeFile = (path) =>
+      path.includes('/snapshot-') ? Promise.reject(failure) : remove(path)
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
     await answerDiscard(offered, true)

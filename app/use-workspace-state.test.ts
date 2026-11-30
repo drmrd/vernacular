@@ -209,7 +209,7 @@ describe('useWorkspaceState save status', () => {
 describe('useWorkspaceState discard confirmation of the recovered copy', () => {
   it('prunes recovered snapshots and clears recovery once discard is confirmed', async () => {
     const { handle, props } = await recoverableProject()
-    const prune = vi.spyOn(handle.snapshots, 'prune')
+    const discard = vi.spyOn(handle.snapshots, 'discardRecoveredCopy')
     const { result } = renderWorkspaceState(props)
     await waitFor(() => expect(result.current.recovery).not.toBeNull())
 
@@ -222,7 +222,7 @@ describe('useWorkspaceState discard confirmation of the recovered copy', () => {
     })
 
     await waitFor(() => expect(result.current.recovery).toBeNull())
-    expect(prune).toHaveBeenCalledOnce()
+    expect(discard).toHaveBeenCalledOnce()
   })
 
   it('keeps recovered snapshots and the recovery state when discard is cancelled', async () => {
