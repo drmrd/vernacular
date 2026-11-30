@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { type Point, type SceneGraph } from '../../core'
-import type { LibraryItem } from '../../storage'
+import { type LibraryItem, type Point, type SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { isActivationPressAlreadyHandled } from './activation-keys'

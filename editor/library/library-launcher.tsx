@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react'
 
 import { Button } from '../design-system'
-import type { LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
 
 import { DEFAULT_FILTERS, type LibraryFilters } from './library-filter'
 import { LibraryPanel } from './library-panel'

@@ -1,6 +1,10 @@
 import { useCallback, useState, type PointerEvent } from 'react'
-import { createFurnitureInstance, type FurnitureInstance, type Point } from '../../core'
-import type { LibraryItem } from '../../storage'
+import {
+  createFurnitureInstance,
+  type FurnitureInstance,
+  type LibraryItem,
+  type Point,
+} from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DrawableFurniture } from './draw-furniture'
