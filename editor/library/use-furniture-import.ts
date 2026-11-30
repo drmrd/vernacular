@@ -1,5 +1,5 @@
-import { DEFAULT_FURNITURE_FOOTPRINT_MM } from '../../core'
-import type { LibraryItem, UserSource } from '../../storage'
+import { DEFAULT_FURNITURE_FOOTPRINT_MM, type LibraryItem } from '../../core'
+import type { UserLibrary } from '../../session'
 
 const GLTF_MAGIC = 'glTF'
 
@@ -26,7 +26,10 @@ function readFileBytes(file: File): Promise<Uint8Array> {
  * asset source as a furniture LibraryItem (name from the file name, default
  * footprint, empty eras/categories). Rejects a non-GLB file.
  */
-export async function importFurnitureGlb(file: File, userSource: UserSource): Promise<LibraryItem> {
+export async function importFurnitureGlb(
+  file: File,
+  userSource: UserLibrary,
+): Promise<LibraryItem> {
   const bytes = await readFileBytes(file)
   if (!isGlb(bytes)) {
     throw new Error(`"${file.name}" is not a GLB (glTF binary) file`)

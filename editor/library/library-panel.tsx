@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactElement } from 'react'
 
-import { formatAssetReference } from '../../core'
+import { formatAssetReference, type LibraryItem } from '../../core'
 import { Button, EmptyState, LoadingState, Segmented, type SegmentedOption } from '../design-system'
-import type { AssetRegistry, LibraryItem } from '../../storage'
+import type { AssetService } from '../../session'
 import { useAssetRegistry } from '../../bridge/react/asset-registry-context'
 
 import {
@@ -56,7 +56,7 @@ function useFilterState(hostState: LibraryFilterState | undefined): LibraryFilte
 // panel unmounts. A null result marks the still-loading state. Re-lists whenever
 // the registry identity or the revision changes, keeping the items already shown
 // on screen while the fresh listing arrives.
-function useLibraryItems(registry: AssetRegistry, revision: number): LibraryItem[] | null {
+function useLibraryItems(registry: AssetService, revision: number): LibraryItem[] | null {
   const [items, setItems] = useState<LibraryItem[] | null>(null)
   useEffect(() => {
     let cancelled = false

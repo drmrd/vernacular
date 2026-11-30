@@ -403,15 +403,7 @@ export const lintExceptions = [
     max: 235,
   },
   // Issue #717 moves the asset and library ports behind the session layer.
-  { file: 'bridge/react/asset-cache-context.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-cache-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-registry-context.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-registry-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/use-catalog-names.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/use-scene-proxies.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/user-asset-source-context.ts', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher-panel.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher.stories.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-launcher.test.tsx', allowImportOf: 'storage', issue: 717 },
   {
@@ -421,10 +413,8 @@ export const lintExceptions = [
   },
   { file: 'editor/library/library-panel.stories.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-panel.tsx', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/library-test-support.ts', allowImportOf: 'storage', issue: 717 },
   { file: 'editor/library/use-furniture-import.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/use-furniture-import.ts', allowImportOf: 'storage', issue: 717 },
 ]
 
 const lengthOptions = { skipBlankLines: true, skipComments: true }

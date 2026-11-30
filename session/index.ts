@@ -75,6 +75,9 @@ export type {
   ProjectCardPreview,
   ProjectCardStateLine,
 } from './projects/project-cards'
+export type { AssetService } from './assets/asset-service'
+export { createMemoryAssetCache, emptyAssetService } from './assets/asset-service'
+export type { UserAssetMeta, UserLibrary } from './assets/user-library'
 export type {
   AssetCache,
   ProjectIndex,
