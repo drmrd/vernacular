@@ -19,7 +19,10 @@ const WALL_END_MM = 8000
 // The boundary mesh spans half a millimeter to each side of the boundary, so its middle is on it.
 const SLACK_MM = 0.5
 
+const SHORT_SPAN_HALF_MM = 0.01
+
 const FIRST_RUN_INDEX = 0
+const SECOND_RUN_INDEX = 1
 
 const materialsOf = (mesh: THREE.Mesh): THREE.Material[] =>
   Array.isArray(mesh.material) ? mesh.material : [mesh.material]
@@ -52,6 +55,9 @@ const plainWallMesh = (fromMm: number, toMm: number): THREE.Mesh => {
   mesh.userData[WALL_SPAN_KEY] = { fromMm, toMm }
   return mesh
 }
+
+const plainMeshAround = (middleMm: number): THREE.Mesh =>
+  plainWallMesh(middleMm - SHORT_SPAN_HALF_MM, middleMm + SHORT_SPAN_HALF_MM)
 
 const runOfWallW = (fromMm: number, toMm: number, normalY: number): ExteriorWall => ({
   wallId: 'wall:w',
@@ -102,6 +108,24 @@ describe('the owner run of a wall mesh in the near-wall fade', () => {
 
     expect(holdingTargetIndexes(targets, inGap)).toEqual([])
     expect(holdingTargetIndexes(targets, atToleranceEdge)).toEqual([FIRST_RUN_INDEX])
+  })
+
+  it('reaches one millimeter past each end of a run, and no farther', () => {
+    const justPastEnd = plainMeshAround(3000.9)
+    const justBeforeStart = plainMeshAround(4999.1)
+    const farPastEnd = plainMeshAround(3001.1)
+    const farBeforeStart = plainMeshAround(4998.9)
+    const root = new THREE.Group().add(justPastEnd, justBeforeStart, farPastEnd, farBeforeStart)
+
+    const targets = prepareNearWallTransparency(root, [
+      runOfWallW(0, 3000, -1),
+      runOfWallW(5000, WALL_END_MM, 1),
+    ])
+
+    expect(holdingTargetIndexes(targets, justPastEnd)).toEqual([FIRST_RUN_INDEX])
+    expect(holdingTargetIndexes(targets, justBeforeStart)).toEqual([SECOND_RUN_INDEX])
+    expect(holdingTargetIndexes(targets, farPastEnd)).toEqual([])
+    expect(holdingTargetIndexes(targets, farBeforeStart)).toEqual([])
   })
 
   it('still fades only the run past a flush ell, with recorded spans in place', () => {
