@@ -160,13 +160,6 @@ export const REACH_RAY_PARALLEL_LIMIT = 1e-9
 export const DEGENERATE_SQUARED_LENGTH_MM2 = 1e-9
 
 /**
- * A face with an area at or below this is dropped: a junction core this small has collapsed to a
- * line (core/topology/junction-fill.ts), and the test also drops the negative-area outer
- * (unbounded) face of the half-edge walk (core/topology/rooms.ts).
- */
-export const MIN_FACE_AREA_MM2 = 1
-
-/**
  * Two junction fill corners closer than this are the same corner
  * (core/topology/junction-fill.ts).
  */
