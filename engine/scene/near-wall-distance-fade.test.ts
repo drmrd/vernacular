@@ -5,6 +5,7 @@ import { centeredEllFloor } from '../../core/scene/wall-runs-test-fixtures'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildScene } from './build-scene'
 import { isFadedForPicking } from './faded-for-picking'
+import { assembleFloorRoot, buildWallSubgroup } from './floor-subgroups'
 import { updateNearWallTransparency, type NearWallTarget } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import {
@@ -143,6 +144,21 @@ describe('the near-wall fade of a facing run by camera distance', () => {
     for (const opacity of opacitiesOf(bottom)) {
       expect(opacity).toBeCloseTo(HALFWAY_OPACITY, OPACITY_DIGITS)
     }
+  })
+
+  it('measures an upper floor wall run at its elevation as soon as it is enrolled', () => {
+    const graph = roomWithDoorGraph()
+    const upper = { ...graph.nodes[0]!, elevation: UPPER_FLOOR_ELEVATION }
+    const materials = new NeutralMaterialProvider()
+    const root = assembleFloorRoot(upper, [buildWallSubgroup({ ...graph, materials })])
+    const targets = enrollNearWallTargets(root, graph)
+    const camera = { ...INSIDE_NEAR, y: UPPER_FLOOR_ELEVATION + EYE_HEIGHT }
+
+    updateNearWallTransparency(targets, camera, SCALE)
+
+    const bottom = meshesUnder(root).filter((mesh) => mesh.userData.entityId === 'wall:bottom')
+    expect(bottom.length).toBeGreaterThan(0)
+    for (const opacity of opacitiesOf(bottom)) expect(opacity).toBe(FADED_OPACITY)
   })
 
   it('keeps a run that does not face the camera solid however close the camera is', () => {
