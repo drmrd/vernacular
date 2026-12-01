@@ -31,14 +31,25 @@ function emptyFloor() {
   }
 }
 
+/** The point at a fraction of the wall's length along it and a distance to its left. */
+function besideWall({ start, end }: WallPart, station: number, offset: number) {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const length = Math.hypot(dx, dy)
+  return {
+    x: start.x + dx * station - (dy / length) * offset,
+    y: start.y + dy * station + (dx / length) * offset,
+  }
+}
+
 it('adds nothing when a draw that was merged with a wall is drawn again', () => {
   const existing = {
     start: { x: -247.94873049983593, y: 546.3712120521675 },
     end: { x: -907.5763794947975, y: 2004.0722637111494 },
   }
   const overdraw = {
-    start: { x: -2477.004362361998, y: 5464.837544597243 },
-    end: { x: -206.4399337989168, y: 455.3927473790574 },
+    start: besideWall(existing, 3.375, 0.00309),
+    end: besideWall(existing, -0.0625, -0.00031),
   }
   const floor = emptyFloor()
   floor.draw(existing)
