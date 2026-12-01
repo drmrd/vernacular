@@ -14,6 +14,7 @@ import {
   openWithKey,
   orbitSouthFrame,
   paintSelection,
+  revealAlways,
   selectFloor,
   settledLiveFrame,
   strafe,
@@ -201,12 +202,15 @@ export async function shutReadingWithEdges(
 }
 
 // Opens the editor, skips or fails where the runner has no WebGPU adapter, builds the room with
-// its door and window, and returns the settled 3D canvas and the frame reader of the page.
+// its door and window, and returns the settled 3D canvas and the frame reader of the page. It
+// chooses Always, so the south view in orbit mode shows the north wall through the south wall.
 export async function startOnLiveRoom(
   page: Page,
   subject: string,
 ): Promise<{ canvas: Locator; views: Views }> {
   await gotoEditor(page)
   await guardLiveSceneSupport(page, subject)
-  return { canvas: await openRoomIn3d(page), views: viewsOf(page) }
+  const canvas = await openRoomIn3d(page)
+  await revealAlways(page, canvas)
+  return { canvas, views: viewsOf(page) }
 }

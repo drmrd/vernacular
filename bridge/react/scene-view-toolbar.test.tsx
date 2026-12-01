@@ -50,4 +50,24 @@ describe('SceneViewToolbar', () => {
       'false',
     )
   })
+
+  it('switches the reveal-interior state between when close and off when its toggle is clicked', async () => {
+    const store = createSceneSessionStore()
+    render(
+      <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
+        <SceneSessionProvider store={store}>
+          <ToolbarOverSession />
+        </SceneSessionProvider>
+      </EnvironmentSessionProvider>,
+    )
+    expect(store.getSceneSession().revealInterior).toBe('when-close')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Off' }))
+
+    expect(store.getSceneSession().revealInterior).toBe('off')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Near' }))
+
+    expect(store.getSceneSession().revealInterior).toBe('when-close')
+  })
 })

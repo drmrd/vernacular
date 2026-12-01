@@ -218,6 +218,8 @@ Where this meets the Arris migration (#500): component families that do not touc
 
 Other public-beta features wait for the stage they depend on: #433 and #77 on stage 5, #86 on stages 4 to 6, #380 and #392 on stages 5 and 6, #256 and #257 on stage 6, #378 and #379 on stages 4 and 6, and #34 on stages 3 and 7.
 
+The distance rule of #744, one of the fade refinements of #256, does not wait for stage 6. The owner chose on 18 November 2026 to build it before the view from the front (`docs/specs/2026-11-19-first-view-of-a-project.md`, answer 4 and call 17), and he decided its design on 23 November 2026. ADR-0220 records it. The other refinements of #256 keep their place on stage 6.
+
 ## 7. What done means
 
 Each condition is a test or a lint rule.

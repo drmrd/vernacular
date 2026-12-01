@@ -12,6 +12,9 @@ export interface SavedCamera {
   orbitTarget: Vector3
 }
 
+/** When the near walls fade: never, by the camera's distance, or at any distance (ADR-0220). */
+export type RevealInteriorMode = 'off' | 'when-close' | 'always'
+
 /**
  * Session state for the 3D preview, owned by the bridge rather than by the preview itself.
  *
@@ -27,7 +30,7 @@ export interface SavedCamera {
 export interface SceneSessionState {
   cameraMode: 'orbit' | 'walk'
   selectionEnabled: boolean
-  revealInterior: boolean
+  revealInterior: RevealInteriorMode
   presetPose: CameraPose | null
   colorTemperatureK: number
   scope: 'floor' | 'building'
@@ -57,7 +60,7 @@ const NO_OPEN_DOORS: OpenParts = new Map()
 export const DEFAULT_SCENE_SESSION_STATE: SceneSessionState = Object.freeze({
   cameraMode: 'orbit',
   selectionEnabled: true,
-  revealInterior: true,
+  revealInterior: 'when-close',
   presetPose: null,
   colorTemperatureK: DEFAULT_COLOR_TEMPERATURE_K,
   scope: 'floor',

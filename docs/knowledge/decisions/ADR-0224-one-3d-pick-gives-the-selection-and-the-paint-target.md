@@ -12,6 +12,7 @@ related:
     decisions/ADR-0087-opening-fade-with-host-wall,
     decisions/ADR-0094-furniture-massing-in-3d,
     decisions/ADR-0164-perceived-color-readout,
+    decisions/ADR-0220-wall-fade-by-camera-distance,
   ]
 sourceFiles:
   [
@@ -29,7 +30,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-11-29
 ---
 
 # ADR-0224: One 3D pick gives the selection and the paint target
@@ -122,6 +123,11 @@ The visible sides of a junction fill stay unpainted. No work to paint them is pl
 
 - At what opacity a wall counts as faded once the fade becomes gradual. Issue #744 tracks the fade
   that depends on the camera's distance.
+
+  Decided on 23 November 2026 by [[ADR-0220-wall-fade-by-camera-distance]]. An object counts as
+  faded for picking when its fade amount is above one half, which is an opacity below 0.55 for a wall
+  with a solid baseline. Such an object never stops a click, and any other object follows the rules
+  above.
 
 ## Consequences
 

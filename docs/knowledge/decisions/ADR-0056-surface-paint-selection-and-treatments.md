@@ -28,6 +28,7 @@ related:
     decisions/ADR-0049-integration-acceptance-gate,
     decisions/ADR-0086-near-wall-transparency,
     decisions/ADR-0224-one-3d-pick-gives-the-selection-and-the-paint-target,
+    decisions/ADR-0220-wall-fade-by-camera-distance,
   ]
 sourceFiles:
   [
@@ -52,7 +53,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-11-29
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -245,3 +246,19 @@ on a ceiling it shows the ceiling, and choosing Floor or Ceiling there selects t
 
 The decided points are no longer open. A line hit on the edge overlay of a faded wall and the fade
 that depends on the camera's distance (#744) stay open.
+
+## Amendment 2026-11-23: the click in a gradual fade
+
+The owner decided #744 on 23 November 2026 ([[ADR-0220-wall-fade-by-camera-distance]]). A run now
+fades by the camera's distance from it, along a short ramp from solid to an opacity of 0.1, and the
+openings, junction fills, and furniture that fade with it take its amount.
+
+What a click hits follows that amount. An object is faded for picking when its fade amount is above
+one half, which is an opacity below 0.55 for a wall with a solid baseline. Such an object does not
+take a click, as before. At 0.55 or above it takes the click, for the selection and the paint target
+alike. The fade still marks the material in `applyFadeState`, and `isFadedForPicking` still reads that
+mark, so picking and drawing read one state.
+
+The fade by distance is no longer open. A line hit on the edge overlay of a faded wall was settled
+by ADR-0224 (#1070). The color readout can now sample through a part-faded wall, and issue #1120
+tracks a flag for such samples.

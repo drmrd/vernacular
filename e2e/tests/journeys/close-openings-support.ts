@@ -1,7 +1,12 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { frameReader } from '../frame-pixels'
 import { logReading, settledSceneCanvas, stableFrame } from '../scene-helpers'
-import { inspectorOf, selectionStatusOf, waitForLiveViewReady } from '../live-pane'
+import {
+  chooseRevealInterior,
+  inspectorOf,
+  selectionStatusOf,
+  waitForLiveViewReady,
+} from '../live-pane'
 
 // Steps shared by the close-doors-and-windows journeys: a room with a door and a window, the
 // 3D toolbar, and walking the camera to an opening.
@@ -77,6 +82,15 @@ export async function openRoomIn3d(page: Page): Promise<Locator> {
   await page.getByRole('radio', { name: 'Select', exact: true }).click()
   await page.keyboard.press('Escape')
   return canvas
+}
+
+// Some journeys look through a wall, or fade one, from the distance of a camera preset. Only
+// Always fades a wall there: the default, Near, keeps it solid. The default south-east
+// camera faces two walls, so the choice changes the frame.
+export async function revealAlways(page: Page, canvas: Locator): Promise<void> {
+  const solid = await settledLiveFrame(page, canvas)
+  await chooseRevealInterior(page, 'Always')
+  await frameAfterChange(canvas, solid)
 }
 
 // The first settled frame that differs from the given one. A change that was just requested

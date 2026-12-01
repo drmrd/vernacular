@@ -38,8 +38,20 @@ const wall = (
  */
 const makeConditionalFillTarget = (
   incidentFacings: ConditionalFillFadeTarget['incidentFacings'] = [
-    { point: { x: 0, z: 0 }, outwardNormal: { x: 0, z: 1 } },
-    { point: { x: 0, z: 0 }, outwardNormal: { x: 1, z: 0 } },
+    {
+      point: { x: 0, z: 0 },
+      outwardNormal: { x: 0, z: 1 },
+      line: { from: { x: -500, z: 0 }, to: { x: 500, z: 0 } },
+      yMin: 0,
+      yMax: WALL_HEIGHT_MM,
+    },
+    {
+      point: { x: 0, z: 0 },
+      outwardNormal: { x: 1, z: 0 },
+      line: { from: { x: 0, z: -500 }, to: { x: 0, z: 500 } },
+      yMin: 0,
+      yMax: WALL_HEIGHT_MM,
+    },
   ],
 ): ConditionalFillFadeTarget => ({
   kind: 'conditional-fill',

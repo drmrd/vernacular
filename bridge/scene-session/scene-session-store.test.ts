@@ -17,7 +17,7 @@ const sampleWalkPose: WalkState = { position: samplePosition, yaw: 0.75, pitch: 
 const defaultSceneSession: SceneSessionState = {
   cameraMode: 'orbit',
   selectionEnabled: true,
-  revealInterior: true,
+  revealInterior: 'when-close',
   presetPose: null,
   colorTemperatureK: DEFAULT_COLOR_TEMPERATURE_K,
   scope: 'floor',

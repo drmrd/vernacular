@@ -7,7 +7,7 @@ import type { FramedScene } from './framed-scene'
 import { FurnitureModelSignals } from './furniture-model-signals'
 import { LiveSceneFrameSignal, useDrawnRevision } from './live-scene-frame-signal'
 import { LiveSceneRoot } from './live-scene-root'
-import { NearWallFade } from './near-wall-fade'
+import { NearWallFade, nearWallFadeMode } from './near-wall-fade'
 import { OrbitCameraControls } from './orbit-camera-controls'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { PerceivedColorSampler } from './perceived-color-sampler'
@@ -140,7 +140,8 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
       <SceneProxyProjector root={root} onPositions={onProxyPositions} />
       <NearWallFade
         targets={nearWallTargets}
-        enabled={nav.mode === 'orbit' && nav.revealInterior}
+        mode={nearWallFadeMode(nav.mode, nav.revealInterior)}
+        framingBounds={framed.framingBounds}
         roomPolygons={roomPolygons}
         buildingTopWorld={buildingTopWorld}
       />

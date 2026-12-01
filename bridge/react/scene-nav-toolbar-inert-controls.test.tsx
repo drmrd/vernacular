@@ -54,6 +54,8 @@ describe('SceneNavToolbar color-temperature honesty', () => {
 })
 
 describe('SceneNavToolbar orbit-only toggles in walk mode', () => {
+  const revealInteriorNames = ['Off', 'Near', 'Always']
+
   it('disables the select toggle in walk mode, where a canvas click only engages mouse-look', () => {
     render(<SceneNavToolbar {...baseProps} mode="walk" selectionEnabled />)
 
@@ -63,11 +65,13 @@ describe('SceneNavToolbar orbit-only toggles in walk mode', () => {
   })
 
   it('disables the reveal-interior toggle in walk mode, where the near-wall fade never runs', () => {
-    render(<SceneNavToolbar {...baseProps} mode="walk" revealInterior />)
+    render(<SceneNavToolbar {...baseProps} mode="walk" revealInterior="when-close" />)
 
-    const toggle = screen.getByRole('button', { name: 'Reveal interior' })
-    expect(toggle).toHaveAttribute('aria-disabled', 'true')
-    expect(toggle.getAttribute('title')).toMatch(/orbit camera/i)
+    revealInteriorNames.forEach((name) => {
+      const button = screen.getByRole('button', { name })
+      expect(button).toHaveAttribute('aria-disabled', 'true')
+      expect(button.getAttribute('title')).toMatch(/orbit camera/i)
+    })
   })
 
   it('keeps both toggles live in orbit mode, where each reaches the render', () => {
@@ -75,10 +79,10 @@ describe('SceneNavToolbar orbit-only toggles in walk mode', () => {
 
     expect(screen.getByRole('button', { name: 'Select' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Select' })).not.toHaveAttribute('aria-disabled')
-    expect(screen.getByRole('button', { name: 'Reveal interior' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Reveal interior' })).not.toHaveAttribute(
-      'aria-disabled',
-    )
+    revealInteriorNames.forEach((name) => {
+      expect(screen.getByRole('button', { name })).toBeEnabled()
+      expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-disabled')
+    })
   })
 })
 

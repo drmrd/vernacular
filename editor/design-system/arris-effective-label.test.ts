@@ -13,6 +13,7 @@ import {
   leafRules,
   resolveColor,
   specificity,
+  stripComments,
   type CssRule,
 } from './css-token-test-support'
 
@@ -40,6 +41,9 @@ const stylesheetPath = (name: string) =>
 const AA_NORMAL = 4.5
 const IMPRESSION = '::before'
 const NO_PAINT = new Set(['transparent', 'none'])
+// Forced colors paint system colors that the user's system chooses, so they have no
+// ratio to measure here.
+const FORCED_COLORS_BLOCK = /@media\s*\(forced-colors:\s*active\)\s*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g
 
 interface Probe {
   name: string
@@ -195,6 +199,10 @@ function winning(rules: CssRule[], property: string): string | undefined {
   return winner
 }
 
+function authorColorRules(css: string): CssRule[] {
+  return leafRules(stripComments(css).replace(FORCED_COLORS_BLOCK, ''))
+}
+
 function arrisPalette(appearance: 'light' | 'dark'): Map<string, string> {
   const arrisCss = readFileSync(stylesheetPath('tokens-arris.css'), 'utf8')
   const light = declarationsIn(blockBodies(arrisCss, ARRIS_SCOPE)[0] ?? '')
@@ -213,7 +221,7 @@ describe.each(['light', 'dark'] as const)('Arris %s effective label', (appearanc
   const vars = arrisPalette(appearance)
 
   it.each(PROBES)('keeps the $name label readable on the ground it lands on', (probe) => {
-    const rules = leafRules(readFileSync(stylesheetPath(probe.stylesheet), 'utf8'))
+    const rules = authorColorRules(readFileSync(stylesheetPath(probe.stylesheet), 'utf8'))
 
     const label = winning(rulesMatching(rules, probe, ''), 'color')
     const boxFill = winning(rulesMatching(rules, probe, ''), 'background')

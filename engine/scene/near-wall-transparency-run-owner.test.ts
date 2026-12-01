@@ -59,6 +59,7 @@ const runOfWallW = (fromMm: number, toMm: number, normalY: number): ExteriorWall
   toMm,
   outwardNormal: { x: 0, y: normalY },
   openingIds: [],
+  line: { from: { x: fromMm, y: 0 }, to: { x: toMm, y: 0 } },
 })
 
 describe('the owner run of a wall mesh in the near-wall fade', () => {

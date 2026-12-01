@@ -1,12 +1,20 @@
 import * as THREE from 'three'
 
-import { FURNITURE_NODE_PREFIX, type ExteriorWall, type JunctionFadeGroup } from '../../core'
+import {
+  FURNITURE_NODE_PREFIX,
+  type ExteriorWall,
+  type JunctionFadeGroup,
+  type RunRectangle,
+} from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
+import { facingTargetFadeAmount, runRectangle, type FadeView } from './near-wall-distance-fade'
 import { ownedMeshesByRunIndex, type MeshesByRunIndex } from './near-wall-run-owner'
 
 /** Opacity of a wall the camera looks at from outside, so the interior reads through it. */
 const FADED_OPACITY = 0.1
+/** A material faded further than this amount lets a click pass through it. */
+const PICK_THROUGH_AMOUNT = 0.5
 
 /** A horizontal point and outward normal in world space (plan y maps to world -Z). */
 interface WorldXZ {
@@ -14,8 +22,11 @@ interface WorldXZ {
   z: number
 }
 
-/** An exterior run's fade geometry: the world point and outward normal that decide its own fade. */
-interface WallFacing {
+/**
+ * The fade geometry of an exterior run built into the scene: what decides whether it fades,
+ * and how far.
+ */
+interface BuiltWallFacing extends RunRectangle {
   point: WorldXZ
   outwardNormal: WorldXZ
 }
@@ -81,8 +92,8 @@ function privatizeMaterial(material: THREE.Material): FadeMaterial {
   return { material: clone, baseline }
 }
 
-/** An exterior run's own materials plus the world geometry that decides its fade by its own facing. */
-export interface WallFadeTarget {
+/** An exterior run's own materials plus the world geometry that decides its fade. */
+export interface WallFadeTarget extends RunRectangle {
   kind: 'wall'
   materials: FadeMaterial[]
   point: WorldXZ
@@ -104,7 +115,7 @@ export interface ConditionalFillFadeTarget {
   kind: 'conditional-fill'
   materials: FadeMaterial[]
   point: WorldXZ
-  incidentFacings: WallFacing[]
+  incidentFacings: BuiltWallFacing[]
 }
 
 export type NearWallTarget = WallFadeTarget | HeldFillFadeTarget | ConditionalFillFadeTarget
@@ -189,7 +200,7 @@ function privatizeEntityMaterials(root: THREE.Object3D, entityId: string): FadeM
 function enrollFillMesh(
   mesh: THREE.Mesh,
   group: JunctionFadeGroup,
-  facingByRunIndex: Map<number, WallFacing>,
+  facingByRunIndex: Map<number, BuiltWallFacing>,
 ): HeldFillFadeTarget | ConditionalFillFadeTarget {
   const center = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3())
   const point = { x: center.x, z: center.z }
@@ -210,7 +221,7 @@ function enrollFillMesh(
     // are present.
     incidentFacings: group.exteriorRunIndexes
       .map((runIndex) => facingByRunIndex.get(runIndex))
-      .filter((facing): facing is WallFacing => facing !== undefined),
+      .filter((facing): facing is BuiltWallFacing => facing !== undefined),
   }
 }
 
@@ -222,7 +233,7 @@ function enrollFillMesh(
 function enrollJunctionFills(
   root: THREE.Object3D,
   fadeGroups: JunctionFadeGroup[],
-  facingByRunIndex: Map<number, WallFacing>,
+  facingByRunIndex: Map<number, BuiltWallFacing>,
 ): NearWallTarget[] {
   return fadeGroups.flatMap((group) => {
     if (group.exteriorWallIds.length === 0) {
@@ -236,14 +247,14 @@ function enrollJunctionFills(
 }
 
 /**
- * The world point and outward normal that decide the fade of `wall`, one exterior run,
+ * The world point, outward normal, and rectangle that decide the fade of `wall`, one exterior run,
  * or null if the run owns no mesh (`meshes`). The segments are collinear, so the
  * point is the center of a box expanded over every mesh of the run, keeping it on the
  * wall's plane. The outward normal is a plan-space direction; it maps to world the same
  * way `planToWorld` maps points, so plan y becomes world -z, and negating keeps it
  * aligned with the (z-flipped) wall geometry.
  */
-function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null {
+function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): BuiltWallFacing | null {
   if (meshes.length === 0) {
     return null
   }
@@ -255,6 +266,7 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null
   return {
     point: { x: center.x, z: center.z },
     outwardNormal: { x: wall.outwardNormal.x, z: -wall.outwardNormal.y },
+    ...runRectangle(wall.line, meshes),
   }
 }
 
@@ -265,8 +277,8 @@ function wallFacing(meshes: THREE.Mesh[], wall: ExteriorWall): WallFacing | null
 function wallFacingMap(
   meshesByRunIndex: MeshesByRunIndex,
   exterior: ExteriorWall[],
-): Map<number, WallFacing> {
-  const facingByRunIndex = new Map<number, WallFacing>()
+): Map<number, BuiltWallFacing> {
+  const facingByRunIndex = new Map<number, BuiltWallFacing>()
   exterior.forEach((run, runIndex) => {
     const facing = wallFacing(meshesByRunIndex.get(runIndex) ?? [], run)
     if (facing !== null) {
@@ -297,7 +309,7 @@ function furnitureEntityId(nodeId: string): string {
 function buildWallTarget(
   root: THREE.Object3D,
   wall: ExteriorWall,
-  { meshes, facing }: { meshes: THREE.Mesh[]; facing: WallFacing },
+  { meshes, facing }: { meshes: THREE.Mesh[]; facing: BuiltWallFacing },
 ): WallFadeTarget {
   const materials = meshes.flatMap((mesh) => privatizeMeshMaterials(mesh))
   materials.push(
@@ -308,7 +320,7 @@ function buildWallTarget(
       privatizeEntityMaterials(root, furnitureEntityId(furnitureId)),
     ),
   )
-  return { kind: 'wall', materials, point: facing.point, outwardNormal: facing.outwardNormal }
+  return { kind: 'wall', materials, ...facing }
 }
 
 /**
@@ -336,6 +348,7 @@ export function prepareNearWallTransparency(
   exterior: ExteriorWall[],
   fadeGroups: JunctionFadeGroup[] = [],
 ): NearWallTarget[] {
+  root.updateMatrixWorld(true)
   const wallIds = new Set(exterior.map((run) => run.wallId))
   const wallMeshes = findMeshesBy(root, (node) => wallIds.has(node.userData.entityId as string))
   const meshesByRunIndex = ownedMeshesByRunIndex(wallMeshes, exterior)
@@ -391,34 +404,35 @@ function setDrawFlags(
 }
 
 /**
- * The one place a fade material's opacity state is written: the faded values together
- * with the picking flag when `fade` is true, the captured baseline with the flag cleared
- * otherwise. The draw flags go through {@link setDrawFlags}, which marks the material for
- * a rebuild when they change; the opacity alone needs no rebuild.
+ * The one place a fade material's opacity state is written: the opacity `amount` of the way
+ * from the captured baseline to the faded opacity, with the faded draw flags for any amount
+ * above 0, the baseline flags at 0, and the picking mark for an amount above
+ * {@link PICK_THROUGH_AMOUNT}. The draw flags go through {@link setDrawFlags}, which marks the
+ * material for a rebuild when they change; the opacity alone needs no rebuild.
  */
-function applyFadeState({ material, baseline }: FadeMaterial, fade: boolean): void {
+function applyFadeState({ material, baseline }: FadeMaterial, amount: number): void {
+  const faded = amount > 0
   setDrawFlags(material, {
-    transparent: fade ? true : baseline.transparent,
-    depthWrite: fade ? false : baseline.depthWrite,
+    transparent: faded ? true : baseline.transparent,
+    depthWrite: faded ? false : baseline.depthWrite,
   })
-  material.opacity = fade ? FADED_OPACITY : baseline.opacity
-  markFadedForPicking(material, fade)
+  material.opacity = THREE.MathUtils.lerp(baseline.opacity, FADED_OPACITY, amount)
+  markFadedForPicking(material, amount > PICK_THROUGH_AMOUNT)
 }
 
 /**
  * Fades each target's materials when the camera looks at the wall from outside,
- * and restores full opacity otherwise. A material whose `transparent` or `depthWrite` this
- * call changes is marked `needsUpdate`, so the renderer builds its shader again; a call that
- * changes neither leaves its version alone.
+ * and restores full opacity otherwise. With a distance `scale`, a target fades only as far as
+ * the camera's distance to its runs allows; without one it fades fully at any distance. A
+ * material whose `transparent` or `depthWrite` this call changes is marked `needsUpdate`, so
+ * the renderer builds its shader again; a call that changes neither leaves its version alone.
  */
-export function updateNearWallTransparency(
-  targets: NearWallTarget[],
-  cameraPosition: WorldXZ,
-): void {
+export function updateNearWallTransparency(targets: NearWallTarget[], ...view: FadeView): void {
+  const [cameraPosition] = view
   for (const target of targets) {
-    const faded = shouldFade(target, cameraPosition)
+    const amount = shouldFade(target, cameraPosition) ? facingTargetFadeAmount(target, ...view) : 0
     for (const record of target.materials) {
-      applyFadeState(record, faded && record.holdOpaque !== true)
+      applyFadeState(record, record.holdOpaque === true ? 0 : amount)
     }
   }
 }
@@ -435,7 +449,7 @@ export function updateNearWallTransparency(
 export function restoreNearWallTransparency(targets: NearWallTarget[]): void {
   for (const target of targets) {
     for (const record of target.materials) {
-      applyFadeState(record, false)
+      applyFadeState(record, 0)
     }
   }
 }

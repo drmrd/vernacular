@@ -2,7 +2,13 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { gotoEditor } from './support'
 import { waitForDrawnSceneChange } from '../live-pane-frames'
 import { drawnRoomCanvas, stableFrame } from '../scene-helpers'
-import { inspectorOf, selectionStatusOf, waitForLiveViewReady } from '../live-pane'
+import { frameAfterChange } from './close-openings-support'
+import {
+  chooseRevealInterior,
+  inspectorOf,
+  selectionStatusOf,
+  waitForLiveViewReady,
+} from '../live-pane'
 import { guardLiveSceneSupport, configureGpuChromiumOnMac } from '../live-webgpu'
 
 // The perceived-color readout answers the question a person picking paint actually has: what
@@ -36,9 +42,11 @@ const PAINT_NAME = 'Sage Green'
 
 // The surface the click at the canvas centre must reach. The room helper draws the top edge of
 // the plan first, so that wall is "Wall 1", and the default view frames it as the far wall.
-// The near wall stands between the camera and the centre ray but is faded for the view, and a
-// click passes through a faded wall, so the ray lands on the far wall's inner face. That face
-// is the right-hand side of the wall's drawing direction, which the inspector labels "B".
+// The near wall stands between the camera and the centre ray. The default Reveal interior state,
+// Near, keeps it solid at the distance that fits the room in the view, so the journey
+// chooses Always, which fades it. A click passes through a faded wall, so the ray lands on the
+// far wall's inner face. That face is the right-hand side of the wall's drawing direction, which
+// the inspector labels "B".
 const FAR_WALL = 'Wall 1'
 const INNER_FACE = 'B'
 
@@ -104,8 +112,10 @@ test('shows the perceived color of a painted surface clicked in the live 3D view
 
   const canvas = await drawnRoomCanvas(page)
   await waitForLiveViewReady(page)
-  await stableFrame(canvas)
+  const nearWallSolid = await stableFrame(canvas)
   await expectClickToSelectOnByDefault(page)
+  await chooseRevealInterior(page, 'Always')
+  await frameAfterChange(canvas, nearWallSolid)
   const inspector = inspectorOf(page)
   const chip = inspector.locator('[data-perceived]')
 

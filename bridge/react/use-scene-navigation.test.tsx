@@ -156,7 +156,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
     const store = createSceneSessionStore({
       cameraMode: 'walk',
       selectionEnabled: false,
-      revealInterior: false,
+      revealInterior: 'always',
       presetPose: SOME_POSE,
     })
 
@@ -164,7 +164,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
 
     expect(result.current.mode).toBe('walk')
     expect(result.current.selectionEnabled).toBe(false)
-    expect(result.current.revealInterior).toBe(false)
+    expect(result.current.revealInterior).toBe('always')
     expect(result.current.presetPose).toEqual(SOME_POSE)
   })
 
@@ -179,7 +179,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
       result.current.toggleSelection()
     })
     act(() => {
-      result.current.toggleRevealInterior()
+      result.current.setRevealInterior('off')
     })
     act(() => {
       result.current.notePresetApplied(SOME_POSE)
@@ -188,7 +188,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
     expect(store.getSceneSession()).toMatchObject({
       cameraMode: 'walk',
       selectionEnabled: false,
-      revealInterior: false,
+      revealInterior: 'off',
       presetPose: SOME_POSE,
     })
   })
@@ -215,7 +215,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
       firstMount.result.current.toggleSelection()
     })
     act(() => {
-      firstMount.result.current.toggleRevealInterior()
+      firstMount.result.current.setRevealInterior('off')
     })
     firstMount.unmount()
 
@@ -223,7 +223,7 @@ describe('useSceneNavigation inside a scene session provider', () => {
 
     expect(secondMount.result.current.mode).toBe('walk')
     expect(secondMount.result.current.selectionEnabled).toBe(false)
-    expect(secondMount.result.current.revealInterior).toBe(false)
+    expect(secondMount.result.current.revealInterior).toBe('off')
   })
 
   it('offers no walk pose for a fresh session and the saved one once the session holds it', () => {
@@ -250,6 +250,28 @@ describe('useSceneNavigation inside a scene session provider', () => {
 
     expect(store.getSceneSession().walkPose).toEqual(SAMPLE_WALK_POSE)
     expect(secondMount.result.current.walkPose).toEqual(SAMPLE_WALK_POSE)
+  })
+})
+
+describe('useSceneNavigation reveal-interior state', () => {
+  it('starts the reveal-interior state at when close', () => {
+    const { result } = renderHook(() => useSceneNavigation())
+
+    expect(result.current.revealInterior).toBe('when-close')
+  })
+
+  it('records each of the three reveal-interior states in the session', () => {
+    const store = createSceneSessionStore()
+    const { result } = renderNavigationOn(store)
+
+    for (const state of ['off', 'always', 'when-close'] as const) {
+      act(() => {
+        result.current.setRevealInterior(state)
+      })
+
+      expect(result.current.revealInterior).toBe(state)
+      expect(store.getSceneSession().revealInterior).toBe(state)
+    }
   })
 })
 
