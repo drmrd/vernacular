@@ -1,22 +1,11 @@
 import type { Linter } from 'eslint'
 
-export interface RuleException {
+export interface LintException {
   file: string
   rule: string
   issue: number
   max?: number
-  allowImportOf?: undefined
 }
-
-export interface ImportException {
-  file: string
-  allowImportOf: string
-  issue: number
-  rule?: undefined
-  max?: undefined
-}
-
-export type LintException = RuleException | ImportException
 
 export interface ConfigModule {
   lintExceptions: LintException[]
