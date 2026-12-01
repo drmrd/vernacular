@@ -20,7 +20,7 @@ sourceFiles:
     docs/specs/2026-06-01-vernacular-design.md,
   ]
 status: current
-updated: 2026-11-19
+updated: 2026-11-30
 ---
 
 # ADR-0185: Lint warnings fail CI, and exceptions are one recorded list
@@ -43,6 +43,11 @@ ADR-0012. The lint configuration changed with #683, and every rule is now at err
 > named `*-test-support.ts` or `*-test-support.tsx`) may import `session/testing`, as a test or a
 > story may. The other import checks of its layer still apply to it, so it still cannot import the
 > engine testing entry.
+
+> Updated on 2026-11-30. Issue #717 removed the last entries that named a layer, and
+> `eslint.config.js` no longer accepts that kind of entry (`allowImportOf`). Every entry names a
+> file, a rule, and an issue. This replaces what the amendment of 2026-11-18 above says about an
+> entry that names a layer. The rest of that amendment still holds.
 
 ## Context
 

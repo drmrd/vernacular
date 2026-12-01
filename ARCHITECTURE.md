@@ -68,9 +68,7 @@ Hard invariants:
   exist (file system, OPFS, zip bundle, future cloud sync).
 - Browser storage APIs are used only in `storage/`. Lint enforces this
   in the seven other folders (ADR-0180).
-- `bridge/` and `editor/` reach `storage/` only through `session/`. A
-  file that still imports `storage/` is on the lint exception list with
-  issue #717, which moves the asset and library ports behind `session/`.
+- `bridge/` and `editor/` reach `storage/` only through `session/`.
   `session/testing` gives in-memory store doubles, the session
   constructor, and the helpers of the handle and save gate test kits.
   Lint lets only tests, stories, and test support modules (files named

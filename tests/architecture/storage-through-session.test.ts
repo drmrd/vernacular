@@ -10,7 +10,7 @@ const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const config = lintConfig
 
 const LINT_TIMEOUT_MS = 30_000
-// Reading about 1,500 source files to scan their imports outlasts the default limit under load.
+// Reading every source file to scan its imports outlasts the default limit under load.
 const SOURCE_SCAN_TIMEOUT_MS = 30_000
 const LAYER_RULE = 'boundaries/dependencies'
 const SAMPLE_BRIDGE_FILE = 'bridge/sample.ts'

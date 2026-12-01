@@ -20,7 +20,7 @@ sourceFiles:
     tests/architecture/layer-boundaries.test.ts,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-11-30
 ---
 
 # ADR-0175: A session layer holds application state and logic that needs no React
@@ -33,12 +33,11 @@ the layer list in ADR-0001.
 
 The `session/` directory exists. Its first tenants moved from `bridge/`: the editor session, dirty
 tracking, the discard guard, the load helper, and autosave. Lint holds the table of this record and
-the purity rules for `session/`. The files of `bridge/` and `editor/` that still import `storage/`
-for the asset and library names are on the lint exception list, each with issue #717.
-`session/testing` gives store doubles to tests and stories, and lint keeps it out of production
-files. A test that must run layers its own layer may not import lives under `tests/cross-layer/`.
-The document handle, the flows, and the settings service arrive with later pull requests of the
-same stage.
+the purity rules for `session/`. No file of `bridge/` or `editor/` imports `storage/`, and lint
+rejects such an import. `session/testing` gives store doubles to tests and stories, and lint keeps
+it out of production files. A test that must run layers its own layer may not import lives under
+`tests/cross-layer/`. The document handle, the flows, and the settings service arrive with later
+pull requests of the same stage.
 
 > Amended on 2026-11-15 by section 5.1 of
 > `docs/specs/2026-11-15-session-layer-and-document-identity.md`, which answers the question this
@@ -57,6 +56,12 @@ same stage.
 > no longer exports `createEditorSession`, so production code gets a session only from a handle.
 > `session/testing` gives tests and stories the session constructor, the in-memory store doubles,
 > and the helpers of the handle and save-gate test kits. The settings service is still to come.
+
+> Updated on 2026-11-30. Issue #717 moved the asset and library ports behind `session/`, so the
+> lint exception list holds no entry that lets a file import another layer, and the sentence of
+> the 2026-11-15 amendment about listing such a file no longer applies. `LibraryItem` is a type of
+> `core/` (`core/assets/library-item.ts`). The upper layers see the assets through two types of
+> `session/`: `AssetService`, which reads them, and `UserLibrary`, which adds a file of the user.
 
 ## Context
 
