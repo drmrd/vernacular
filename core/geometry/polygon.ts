@@ -1,12 +1,8 @@
 import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
-import {
-  areParallel,
-  DEGENERATE_SQUARED_LENGTH_MM2,
-  pointsCoincide,
-  SNAP_UNITS_PER_MM,
-} from './tolerance'
+import { lineIntersection } from './segment'
+import { DEGENERATE_SQUARED_LENGTH_MM2, pointsCoincide, SNAP_UNITS_PER_MM } from './tolerance'
 import { dot, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
@@ -100,19 +96,10 @@ export function pointInPolygon(point: Point, polygon: readonly Point[]): boolean
 
 /**
  * Intersection of two infinite lines, or null when their directions are
- * parallel. Solves `lineA.point + t * lineA.dir == lineB.point + s * lineB.dir`.
+ * parallel within the angle tolerance, so a short edge still miters.
  */
 function intersectLines(lineA: Line, lineB: Line): Point | null {
-  const throughA = { x: lineA.point.x + lineA.dir.x, y: lineA.point.y + lineA.dir.y }
-  const throughB = { x: lineB.point.x + lineB.dir.x, y: lineB.point.y + lineB.dir.y }
-  if (areParallel(lineA.point, throughA, lineB.point, throughB)) return null
-  const denominator = lineA.dir.x * lineB.dir.y - lineA.dir.y * lineB.dir.x
-
-  const offsetX = lineB.point.x - lineA.point.x
-  const offsetY = lineB.point.y - lineA.point.y
-  const t = (offsetX * lineB.dir.y - offsetY * lineB.dir.x) / denominator
-
-  return { x: lineA.point.x + t * lineA.dir.x, y: lineA.point.y + t * lineA.dir.y }
+  return lineIntersection(lineA.point, lineA.dir, lineB.point, lineB.dir)
 }
 
 /**

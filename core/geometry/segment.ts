@@ -1,9 +1,5 @@
 import type { Point } from '../model/types'
-import {
-  areParallel,
-  CROSS_PRODUCT_PARALLEL_LIMIT,
-  DEGENERATE_SQUARED_LENGTH_MM2,
-} from './tolerance'
+import { ANGLE_TOLERANCE_RAD, areParallel, DEGENERATE_SQUARED_LENGTH_MM2 } from './tolerance'
 
 /**
  * Intersection point of the two closed segments [a1, a2] and [b1, b2], or null
@@ -36,7 +32,9 @@ export function segmentIntersection(a1: Point, a2: Point, b1: Point, b2: Point):
 /**
  * Intersection point of the two infinite lines through `pointA` with direction
  * `dirA` and through `pointB` with direction `dirB`, or null when the directions
- * are parallel (so the lines are parallel or collinear). Unlike
+ * are parallel (so the lines are parallel or collinear) or either direction has
+ * no length. Lines have no length to scale a tolerance by, so parallel means the
+ * directions differ by at most the angle tolerance (spec section 5.1). Unlike
  * {@link segmentIntersection} this does not clamp to a segment: the miter builder
  * needs the crossing of two offset face lines, which can lie beyond either wall's
  * span.
@@ -49,7 +47,8 @@ export function lineIntersection(
   dirB: Point,
 ): Point | null {
   const denominator = dirA.x * dirB.y - dirA.y * dirB.x
-  if (Math.abs(denominator) < CROSS_PRODUCT_PARALLEL_LIMIT) return null
+  const lengthProduct = Math.hypot(dirA.x, dirA.y) * Math.hypot(dirB.x, dirB.y)
+  if (Math.abs(denominator) <= ANGLE_TOLERANCE_RAD * lengthProduct) return null
 
   const t = ((pointB.x - pointA.x) * dirB.y - (pointB.y - pointA.y) * dirB.x) / denominator
   return { x: pointA.x + t * dirA.x, y: pointA.y + t * dirA.y }
