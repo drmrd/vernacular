@@ -294,20 +294,13 @@ const layerPurityBlocks = [
   },
 ]
 
-/**
- * A rule exception raises a limit or turns a rule off for one file. An import
- * exception lets one file in bridge/ or editor/ import storage/ directly.
- *
- * @typedef {{ file: string, rule: string, issue: number, max?: number }} RuleException
- * @typedef {{ file: string, allowImportOf: 'storage', issue: number }} ImportException
- * @typedef {RuleException | ImportException} LintException
- */
+/** @typedef {{ file: string, rule: string, issue: number, max?: number }} LintException */
 
 /**
- * The only place in this config where a limit is raised, a rule is turned off,
- * or a layer import is allowed for a file. Inline disable comments with a
- * reason stay allowed (ADR-0185). Each entry names the issue that removes it;
- * a size-rule entry caps the file at its measured value.
+ * The only place in this config where a limit is raised or a rule is turned off
+ * for a file. Inline disable comments with a reason stay allowed (ADR-0185).
+ * Each entry names the issue that removes it; a size-rule entry caps the file at
+ * its measured value.
  *
  * @type {LintException[]}
  */
@@ -426,40 +419,10 @@ function sizeRuleSetting(rule, max, file) {
   }
 }
 
-/** The layer rules, with one extra target layer allowed for the layer of `file`. */
-function layerRulesAllowing(file, extraTarget) {
-  const layer = file.split('/')[0]
-  return layerRules.map((layerRule) =>
-    layerRule.from.type === layer && layerRule.allow
-      ? { ...layerRule, allow: { to: { type: [layerRule.allow.to.type, extraTarget].flat() } } }
-      : layerRule,
-  )
-}
-
-/** @param {ImportException} exception */
-function importExceptionBlock({ file, allowImportOf }) {
-  return {
-    files: [file],
-    rules: {
-      'boundaries/dependencies': [
-        'error',
-        { default: 'disallow', rules: layerRulesAllowing(file, allowImportOf) },
-      ],
-    },
-  }
-}
-
-/** @param {RuleException} exception */
-function ruleExceptionBlock({ file, rule, max }) {
+/** @param {LintException} exception */
+function exceptionBlock({ file, rule, max }) {
   const setting = max === undefined ? 'off' : sizeRuleSetting(rule, max, file)
   return { files: [file], rules: { [rule]: setting } }
-}
-
-/** @param {LintException} exception */
-function exceptionBlock(exception) {
-  return 'allowImportOf' in exception
-    ? importExceptionBlock(exception)
-    : ruleExceptionBlock(exception)
 }
 
 /** @param {LintException[]} exceptions */
