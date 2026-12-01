@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type ChangeEvent, type ReactElement } from 'react'
 
-import type { LibraryItem, UserSource } from '../../storage'
+import type { LibraryItem } from '../../core'
+import type { UserLibrary } from '../../session'
 import { useUserAssetSource } from '../../bridge/react/user-asset-source-context'
 import { humanMessage, useNotifications, type PromiseMessages } from '../design-system'
 
@@ -31,12 +32,12 @@ interface LibraryImport {
 // Drives a chosen file through the import: one toast carries pending, success,
 // and failure, and a successful put bumps the revision so the open panel lists
 // the registry again instead of showing yesterday's items.
-function useLibraryImport(userSource: UserSource | null): LibraryImport {
+function useLibraryImport(userSource: UserLibrary | null): LibraryImport {
   const notifications = useNotifications()
   const [libraryRevision, setLibraryRevision] = useState(0)
 
   const runImport = useCallback(
-    async (file: File, source: UserSource): Promise<void> => {
+    async (file: File, source: UserLibrary): Promise<void> => {
       try {
         await notifications.promise(importFurnitureGlb(file, source), importMessages(file.name))
         setLibraryRevision((revision) => revision + 1)

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { InMemoryAssetCache, UserSource } from '../../storage'
-import type { LibraryItem, UserLibraryIndex } from '../../storage'
-import { DEFAULT_FURNITURE_FOOTPRINT_MM } from '../../core'
+import { InMemoryAssetCache, UserSource } from '../../session/testing'
+import type { UserLibraryIndex } from '../../session/testing'
+import { DEFAULT_FURNITURE_FOOTPRINT_MM, type LibraryItem } from '../../core'
 import { isGlb, importFurnitureGlb } from './use-furniture-import'
 
 function glbBytes() {

@@ -4,13 +4,13 @@ import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 
+import type { LibraryItem } from '../../core'
 import {
   AssetRegistry,
   InMemoryAssetCache,
   UserSource,
-  type LibraryItem,
   type UserLibraryIndex,
-} from '../../storage'
+} from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 import { UserAssetSourceProvider } from '../../bridge/react/user-asset-source-context'
 import { NotificationProvider, ToastRegion } from '../design-system'

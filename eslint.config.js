@@ -294,20 +294,13 @@ const layerPurityBlocks = [
   },
 ]
 
-/**
- * A rule exception raises a limit or turns a rule off for one file. An import
- * exception lets one file in bridge/ or editor/ import storage/ directly.
- *
- * @typedef {{ file: string, rule: string, issue: number, max?: number }} RuleException
- * @typedef {{ file: string, allowImportOf: 'storage', issue: number }} ImportException
- * @typedef {RuleException | ImportException} LintException
- */
+/** @typedef {{ file: string, rule: string, issue: number, max?: number }} LintException */
 
 /**
- * The only place in this config where a limit is raised, a rule is turned off,
- * or a layer import is allowed for a file. Inline disable comments with a
- * reason stay allowed (ADR-0185). Each entry names the issue that removes it;
- * a size-rule entry caps the file at its measured value.
+ * The only place in this config where a limit is raised or a rule is turned off
+ * for a file. Inline disable comments with a reason stay allowed (ADR-0185).
+ * Each entry names the issue that removes it; a size-rule entry caps the file at
+ * its measured value.
  *
  * @type {LintException[]}
  */
@@ -402,29 +395,6 @@ export const lintExceptions = [
     issue: 500,
     max: 235,
   },
-  // Issue #717 moves the asset and library ports behind the session layer.
-  { file: 'bridge/react/asset-cache-context.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-cache-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-registry-context.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/asset-registry-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/use-catalog-names.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/use-scene-proxies.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'bridge/react/user-asset-source-context.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher-panel.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher.stories.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-launcher.test.tsx', allowImportOf: 'storage', issue: 717 },
-  {
-    file: 'editor/library/library-panel-no-matches.test.tsx',
-    allowImportOf: 'storage',
-    issue: 717,
-  },
-  { file: 'editor/library/library-panel.stories.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-panel.test.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-panel.tsx', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/library-test-support.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/use-furniture-import.test.ts', allowImportOf: 'storage', issue: 717 },
-  { file: 'editor/library/use-furniture-import.ts', allowImportOf: 'storage', issue: 717 },
 ]
 
 const lengthOptions = { skipBlankLines: true, skipComments: true }
@@ -449,40 +419,10 @@ function sizeRuleSetting(rule, max, file) {
   }
 }
 
-/** The layer rules, with one extra target layer allowed for the layer of `file`. */
-function layerRulesAllowing(file, extraTarget) {
-  const layer = file.split('/')[0]
-  return layerRules.map((layerRule) =>
-    layerRule.from.type === layer && layerRule.allow
-      ? { ...layerRule, allow: { to: { type: [layerRule.allow.to.type, extraTarget].flat() } } }
-      : layerRule,
-  )
-}
-
-/** @param {ImportException} exception */
-function importExceptionBlock({ file, allowImportOf }) {
-  return {
-    files: [file],
-    rules: {
-      'boundaries/dependencies': [
-        'error',
-        { default: 'disallow', rules: layerRulesAllowing(file, allowImportOf) },
-      ],
-    },
-  }
-}
-
-/** @param {RuleException} exception */
-function ruleExceptionBlock({ file, rule, max }) {
+/** @param {LintException} exception */
+function exceptionBlock({ file, rule, max }) {
   const setting = max === undefined ? 'off' : sizeRuleSetting(rule, max, file)
   return { files: [file], rules: { [rule]: setting } }
-}
-
-/** @param {LintException} exception */
-function exceptionBlock(exception) {
-  return 'allowImportOf' in exception
-    ? importExceptionBlock(exception)
-    : ruleExceptionBlock(exception)
 }
 
 /** @param {LintException[]} exceptions */

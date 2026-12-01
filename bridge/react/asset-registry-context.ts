@@ -1,15 +1,15 @@
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from 'react'
-import { AssetRegistry } from '../../storage'
+import { emptyAssetService, type AssetService } from '../../session'
 
 // A module-level empty registry so useAssetRegistry() outside a provider returns a
 // working (empty) registry rather than throwing. The real registry is provided once
 // at app boot.
-const FALLBACK_REGISTRY = new AssetRegistry([])
+const FALLBACK_REGISTRY = emptyAssetService()
 
-const AssetRegistryContext = createContext<AssetRegistry>(FALLBACK_REGISTRY)
+const AssetRegistryContext = createContext<AssetService>(FALLBACK_REGISTRY)
 
 export interface AssetRegistryProviderProps {
-  registry: AssetRegistry
+  registry: AssetService
   children: ReactNode
 }
 
@@ -20,6 +20,6 @@ export function AssetRegistryProvider({
   return createElement(AssetRegistryContext.Provider, { value: registry }, children)
 }
 
-export function useAssetRegistry(): AssetRegistry {
+export function useAssetRegistry(): AssetService {
   return useContext(AssetRegistryContext)
 }

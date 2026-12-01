@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, waitFor } from '@testing-library/react'
-import type { AssetSource, LibraryItem } from '../../storage'
-import { AssetRegistry } from '../../storage'
+import type { LibraryItem } from '../../core'
+import type { AssetSource } from '../../session/testing'
+import { AssetRegistry } from '../../session/testing'
 import { useCatalogNames } from './use-catalog-names'
 import { AssetRegistryProvider } from './asset-registry-context'
 

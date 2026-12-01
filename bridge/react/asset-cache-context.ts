@@ -1,10 +1,10 @@
 import { createContext, createElement, useContext, type ReactElement, type ReactNode } from 'react'
-import { InMemoryAssetCache, type AssetCache } from '../../storage'
+import { createMemoryAssetCache, type AssetCache } from '../../session'
 
 // A module-level no-op cache so useAssetCache() outside a provider returns a
 // working in-memory cache rather than throwing (a bare PlanView render: a story
 // or isolated test). The real cache is provided once at app boot. See ADR-0042.
-const FALLBACK_CACHE = new InMemoryAssetCache()
+const FALLBACK_CACHE = createMemoryAssetCache()
 
 const AssetCacheContext = createContext<AssetCache>(FALLBACK_CACHE)
 

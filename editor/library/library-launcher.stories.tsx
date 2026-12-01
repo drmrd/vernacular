@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent } from 'storybook/test'
-import { AssetRegistry, PackSource, createFetchPackReader } from '../../storage'
+import { AssetRegistry, PackSource, createFetchPackReader } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
-import { packHandlers } from '../../storage/assets/msw-pack-handlers'
+import { packHandlers } from '../../session/testing/pack-handlers'
 import { LibraryLauncher } from './library-launcher'
 
 // LibraryLauncher is the docked disclosure for the furniture library: a trigger

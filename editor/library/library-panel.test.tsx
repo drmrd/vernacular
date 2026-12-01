@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { AssetRegistry, type LibraryItem } from '../../storage'
+import type { LibraryItem } from '../../core'
+import { AssetRegistry } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 import {
   MID_CENTURY_CHAIR_NAME,
@@ -107,10 +108,11 @@ function packAndUserRegistry(): AssetRegistry {
   return registryOf([packItem], [userItem])
 }
 
-async function renderBothLoaded(): Promise<void> {
-  renderPanel(packAndUserRegistry())
+async function renderBothLoaded(): Promise<HTMLElement> {
+  const container = renderPanel(packAndUserRegistry())
   await screen.findByRole('button', { name: EAMES_NAME })
   await screen.findByRole('button', { name: OAK_NAME })
+  return container
 }
 
 describe('LibraryPanel filtering', () => {
@@ -187,17 +189,13 @@ function activeOptionsIn(group: HTMLElement): HTMLElement[] {
 
 describe('LibraryPanel design-system primitives', () => {
   it('renders the source-filter, era-filter, and style-filter groups as Segmented controls', async () => {
-    const container = renderPanel(packAndUserRegistry())
-    await screen.findByRole('button', { name: EAMES_NAME })
-    await screen.findByRole('button', { name: OAK_NAME })
+    const container = await renderBothLoaded()
 
     expect(segmentedGroups(container)).toHaveLength(EXPECTED_SEGMENTED_GROUPS)
   })
 
   it('marks exactly one option active in each segmented filter group', async () => {
-    const container = renderPanel(packAndUserRegistry())
-    await screen.findByRole('button', { name: EAMES_NAME })
-    await screen.findByRole('button', { name: OAK_NAME })
+    const container = await renderBothLoaded()
 
     const groups = segmentedGroups(container)
     expect(groups).toHaveLength(EXPECTED_SEGMENTED_GROUPS)
@@ -207,9 +205,7 @@ describe('LibraryPanel design-system primitives', () => {
   })
 
   it('exposes the active segmented option through aria-pressed', async () => {
-    const container = renderPanel(packAndUserRegistry())
-    await screen.findByRole('button', { name: EAMES_NAME })
-    await screen.findByRole('button', { name: OAK_NAME })
+    const container = await renderBothLoaded()
 
     const groups = segmentedGroups(container)
     expect(groups).toHaveLength(EXPECTED_SEGMENTED_GROUPS)
@@ -264,9 +260,7 @@ const EXPECTED_THUMBNAIL_TILES = 2
 
 describe('LibraryPanel thumbnail placeholders', () => {
   it('renders one decorative placeholder thumbnail tile per item without replacing its name', async () => {
-    const container = renderPanel(packAndUserRegistry())
-    await screen.findByRole('button', { name: EAMES_NAME })
-    await screen.findByRole('button', { name: OAK_NAME })
+    const container = await renderBothLoaded()
 
     expect(container.querySelectorAll('.library-panel__thumb')).toHaveLength(
       EXPECTED_THUMBNAIL_TILES,

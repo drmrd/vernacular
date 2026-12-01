@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
-import type { AssetCache } from '../../storage'
-import { InMemoryAssetCache } from '../../storage'
+import type { AssetCache } from '../../session'
+import { InMemoryAssetCache } from '../../session/testing'
 import { AssetCacheProvider, useAssetCache } from './asset-cache-context'
 
 afterEach(cleanup)

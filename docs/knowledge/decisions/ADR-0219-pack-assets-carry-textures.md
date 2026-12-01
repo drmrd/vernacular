@@ -214,7 +214,7 @@ These do not change:
 
 ### The library hides what it cannot place
 
-- A library item has a footprint and a height (`LibraryItem` in `storage/assets/asset-source.ts`).
+- A library item has a footprint and a height (`LibraryItem` in `core/assets/library-item.ts`).
   Only a model has those. The pack source therefore turns only model assets into library items.
 - The furniture library shows only assets of kind `furniture`. A model of another kind does not
   reach the place-furniture tool.

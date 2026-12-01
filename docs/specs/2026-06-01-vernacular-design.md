@@ -68,7 +68,7 @@ Seven top-level layers with hard boundaries; each depends only on layers below i
 - `session/` imports no React and no Three.js and uses no DOM global. It holds the editor session, dirty tracking, the discard guard, the load helper, and autosave.
 - `bridge/` is the only place that touches both React state and Three.js scene state. It owns the command dispatch boundary: UI events → commands → `core/` mutations → engine sync.
 - `storage/` is provider-shaped from day one: `ProjectStore`, `LibraryStore`, `AssetCache` interfaces with multiple implementations.
-- `bridge/` and `editor/` reach `storage/` only through `session/`. A file that still imports `storage/` is on the lint exception list with the issue that removes it.
+- `bridge/` and `editor/` reach `storage/` only through `session/`. No file is excepted from this rule (ADR-0185).
 
 ### 2.2 Extension points (designed in, not added later)
 
@@ -999,7 +999,7 @@ Configured in `eslint.config.js`. Each rule has one limit, and lint fails above 
 
 Duplicate detection is not an ESLint rule. `pnpm dup` runs `jscpd` and only reports.
 
-Exceptions sit in one list in `eslint.config.js`, the only place in the config where a limit is raised or a rule is turned off for a file. Each entry names a file and the issue that removes the entry. It also names either a rule or one layer that the file may import beyond the list of its own layer (`allowImportOf`). An entry for a size rule also gives the measured limit of that file. A test fails an entry that is no longer needed. An inline disable comment is also allowed, and it needs a reason (ADR-0185).
+Exceptions sit in one list in `eslint.config.js`, the only place in the config where a limit is raised or a rule is turned off for a file. Each entry names a file, a rule, and the issue that removes the entry. An entry for a size rule also gives the measured limit of that file. A test fails an entry that is no longer needed. An inline disable comment is also allowed, and it needs a reason (ADR-0185).
 
 Lint holds the purity rules of each layer. `core/` imports no React or Three.js package, and its production files use no global that exists only in a browser. `storage/` imports no React or Three.js package. `session/` imports no React or Three.js package, and its production files use no global that exists only in a browser. `engine/` imports no React package. Only `engine/` imports `three`, and only `bridge/` imports `@react-three/*`. The engine testing entry (`engine/testing`) is for test files only, and lint fails a production file of `bridge/`, `editor/`, `app/`, or `src/`, or of `engine/` outside `engine/testing/`, that imports it, except that a file of `engine/` named `*-test-support.ts` or `*-test-support.tsx` counts as test support. The session testing entry (`session/testing`) is for test and story files only, and lint fails a production file of `bridge/`, `editor/`, `app/`, or `src/`, or of `session/` outside `session/testing/`, that imports it.
 

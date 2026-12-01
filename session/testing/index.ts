@@ -21,3 +21,5 @@ export {
 } from '../handle/handle-test-kit'
 export { gateSaves, settle } from '../autosave/save-gate-test-kit'
 export { InMemorySettingsPort } from '../../storage'
+export { AssetRegistry, UserSource, PackSource, createFetchPackReader } from '../../storage'
+export type { AssetSource, ScopedAssetSource, UserLibraryIndex } from '../../storage'

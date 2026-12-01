@@ -1,9 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
-import type { FurnitureSceneNode, SceneGraph } from '../../core'
-import type { AssetSource, LibraryItem } from '../../storage'
-import { AssetRegistry } from '../../storage'
+import type { FurnitureSceneNode, LibraryItem, SceneGraph } from '../../core'
+import type { AssetSource } from '../../session/testing'
+import { AssetRegistry } from '../../session/testing'
 import { createSelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { SelectionProvider } from './selection-provider'
@@ -74,9 +74,6 @@ function SceneProxiesProbe({
   return null
 }
 
-// This test stays in this file on purpose: it imports AssetRegistry from storage, and the
-// lint exception that allows that (eslint.config.js, issue 717) is keyed to this file name.
-// Moving it would mean editing shared lint config.
 describe('useSceneProxies', () => {
   it('joins injected screen positions with catalog-resolved labels', async () => {
     const stubSource: AssetSource = {
