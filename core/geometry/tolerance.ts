@@ -44,8 +44,8 @@ export const SMALLEST_IMPERIAL_DISPLAY_STEP_MM = MM_PER_INCH / FINEST_INCH_DENOM
 export const SMALLEST_METRIC_DISPLAY_STEP_MM = 0.1
 
 /**
- * Two plan points no farther apart than this are joined: the merge distance of the wall graph and
- * the derivation.
+ * The input rule's join distance for two plan points. No production code reads it: the wall graph
+ * and the derivation compare with the length tolerance.
  */
 export const JOIN_DISTANCE_MM = 1
 
@@ -144,10 +144,7 @@ export const FADE_RUN_REACH_MM = 1
  */
 export const OUTLINE_TOLERANCE_MM = 1
 
-/**
- * A cross product below this means two plan segments are parallel (core/geometry/segment.ts,
- * polygon.ts).
- */
+/** A cross product below this means two plan segments are parallel (core/geometry/segment.ts). */
 export const CROSS_PRODUCT_PARALLEL_LIMIT = 1e-9
 
 /**
