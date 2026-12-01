@@ -40,7 +40,7 @@ function decideDocument(restored: DecodeResult): OpenedProject | Refused {
 }
 
 /**
- * Reads the newest snapshot and builds the new session, before the current handle gives anything
+ * Reads the snapshot to restore and builds the new session, before the current handle gives anything
  * up. A failure here leaves the current handle open and its project unchanged. One step can still
  * change it: when a refused copy cannot be moved to the backups, the handle stops its snapshot
  * writes and prunes, so that the copy outlives its saves.
@@ -68,14 +68,15 @@ async function prepareRestore(current: DocumentHandle): Promise<Prepared> {
 }
 
 /**
- * Replaces the open project with its newest recovery snapshot. The current handle writes what is
- * unsaved and ends, and its lock passes to a new handle on the same id, location, and store, so the
- * lock is held at every moment and two handles never write at once. The restored document is
- * saved at once; the result holds the new handle whatever that save's outcome. The new handle reuses
- * the snapshots object of the current one, so the restore asks the store for nothing after the
- * hand-over. A failure leaves the current handle open, with one exception: when the restore
- * overlaps a close of the same handle, the result is flush-failed although the handle is closed.
- * The promise never rejects.
+ * Replaces the open project with its recovered copy, or else its newest recovery snapshot. The
+ * current handle writes what is unsaved and ends, and its lock passes to a new handle on the same
+ * id, location, and store, so the lock is held at every moment and two handles never write at once.
+ * The restored document is saved at once; the result holds the new handle whatever that save's
+ * outcome. Only a save that succeeds removes the recovered copy, and a removal that fails is only
+ * logged. The new handle reuses the snapshots object of the current one, so the restore asks the
+ * store for no new one after the hand-over. A failure leaves the current handle open, with one
+ * exception: when the restore overlaps a close of the same handle, the result is flush-failed
+ * although the handle is closed. The promise never rejects.
  */
 export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreResult> {
   const prepared = await prepareRestore(current)
@@ -98,6 +99,7 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
       session,
       snapshots: current.snapshots,
       records,
+      leaveSnapshots: internals.leavesSnapshots(),
       stored: internals.stored(),
     })
   } catch (error) {
@@ -108,6 +110,9 @@ export async function restoreSnapshot(current: DocumentHandle): Promise<RestoreR
     await callGuardedAsync(() => handedOver.hold.release())
     return storageUnavailable(error)
   }
-  await handle.save()
+  const saved = await handle.save()
+  if (saved.ok) {
+    await callGuardedAsync(() => handle.snapshots.removeRecoveredCopy())
+  }
   return { ok: true, handle }
 }

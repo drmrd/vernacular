@@ -17,6 +17,7 @@ export type BackupKind =
   | 'unreadable-previous'
   | 'replaced-by-second-file'
   | 'set-aside-second-file'
+  | 'earlier-recovered-copy'
 
 /** The version of bytes that carry no readable schema version. */
 const UNKNOWN_VERSION = 0
@@ -39,7 +40,8 @@ export interface StoredDocumentBytes {
 /**
  * Keeps a verbatim copy of stored bytes as `<kind>-v<version>-<digest>.json` in the backup
  * directory. The name carries the version the file was stored at and a digest of its bytes, so the
- * same bytes give one backup, different bytes give another, and a write never replaces a file.
+ * same bytes give one backup and different bytes give another. A write replaces no file but an
+ * empty one, which a stopped write leaves and which therefore is not yet a backup.
  */
 export async function writeBackup(
   directory: DirectoryPort,
@@ -48,7 +50,7 @@ export async function writeBackup(
 ): Promise<void> {
   const digest = await sha256Hex(stored.bytes)
   const path = `${BACKUP_DIRECTORY}/${kind}-v${stored.version}-${digest}.json`
-  if ((await directory.readFile(path)) === undefined) {
+  if (!(await directory.readFile(path))?.length) {
     await directory.writeFile(path, stored.bytes)
   }
 }

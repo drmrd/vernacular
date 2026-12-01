@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test'
-import { gotoEditor } from './journeys/support'
+import { test, expect, type Page } from '@playwright/test'
+import { drawWall, gotoEditor, selectors } from './journeys/support'
 
 // Crash recovery is wired into the production app through the write-ahead autosave
 // model: each autosave writes a recovery snapshot, saves the canonical store, then
@@ -55,4 +55,56 @@ test.describe('Crash recovery', () => {
     await expect(page.getByLabel('Floor plan')).toBeVisible()
     await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
   })
+
+  test('a save before the answer keeps the crash copy, and Restore brings it back', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit lacks main-thread OPFS createWritable')
+
+    await plantCrashCopyAndBoot(page)
+    await saveBeforeTheAnswer(page)
+
+    await page.getByRole('button', { name: 'Restore', exact: true }).click()
+
+    await expect(selectors.breadcrumb(page)).toContainText('Recovered House')
+  })
+
+  test('a reload before the answer offers the same crash copy again', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'WebKit lacks main-thread OPFS createWritable')
+
+    await plantCrashCopyAndBoot(page)
+    await saveBeforeTheAnswer(page)
+
+    await page.reload()
+
+    await expect(selectors.planCanvas(page)).toBeVisible()
+    await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
+  })
 })
+
+// Plants a recovery snapshot of a project named 'Recovered House', as a crash leaves it, boots
+// the app, and waits for the recovery prompt.
+async function plantCrashCopyAndBoot(page: Page): Promise<void> {
+  await page.goto('/?e2e-storage')
+  await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
+  const planted = await page.evaluate(() => window.vernacularE2eStorage!.plantRecoverySnapshot())
+  expect(planted).toBe(true)
+
+  await page.goto('/')
+  await expect(selectors.planCanvas(page)).toBeVisible()
+  await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
+}
+
+// Draws a wall while the prompt waits, saves it through the keyboard, and waits until it is
+// stored. The edit makes sure the save writes the document, and the status that leaves the saved
+// text after the edit shows that the saved text read after the key press belongs to that save.
+async function saveBeforeTheAnswer(page: Page): Promise<void> {
+  await drawWall(page, { x: 120, y: 200 }, { x: 520, y: 200 })
+  await expect(selectors.savedStatus(page)).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+s')
+  await expect(selectors.savedStatus(page)).toBeVisible()
+}

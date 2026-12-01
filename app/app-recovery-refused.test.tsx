@@ -9,6 +9,7 @@ import {
 } from '../session/handle/handle-refused-snapshots-test-kit'
 import { createTestPorts, type TestPorts } from '../session/handle/handle-test-kit'
 import {
+  AUTOSAVE_TIMEOUT_MS,
   START_ID,
   expectOpenProject,
   plantProject,
@@ -23,7 +24,8 @@ const RECOVERED_NAME = 'Recovered'
 const COPY_KEPT_SENTENCE =
   "A recovery copy could not be read. It is kept with the project's backups."
 const RESTORE_BUTTON = { name: /restore/i }
-const SNAPSHOT_PREFIX = 'snapshot-'
+/** The name prefixes of the rolling snapshots and of the recovered copy. */
+const COPY_PREFIXES = ['snapshot-', 'recovered-']
 
 afterEach(() => {
   cleanup()
@@ -42,7 +44,9 @@ async function portsWithReadableCopy(): Promise<TestPorts> {
 /** Puts a copy that is not JSON in the place of each recovery copy that the start project holds. */
 async function makeEachCopyUnreadable(ports: TestPorts): Promise<void> {
   const folder = autosaveFolderOf(START_ID)
-  const copies = (await ports.root.list(folder)).filter((name) => name.startsWith(SNAPSHOT_PREFIX))
+  const copies = (await ports.root.list(folder)).filter((name) =>
+    COPY_PREFIXES.some((prefix) => name.startsWith(prefix)),
+  )
   await Promise.all(copies.map((name) => ports.root.writeFile(`${folder}/${name}`, refusedBytes())))
 }
 
@@ -66,7 +70,9 @@ describe('The application when a recovery copy cannot be read', () => {
     stubCapableStorage()
     const ports = await portsWithReadableCopy()
     renderApp(ports)
-    const restore = await screen.findByRole('button', RESTORE_BUTTON)
+    const restore = await screen.findByRole('button', RESTORE_BUTTON, {
+      timeout: AUTOSAVE_TIMEOUT_MS,
+    })
     // The open moved nothing, so the copy that the prompt offers goes bad only now.
     await makeEachCopyUnreadable(ports)
 

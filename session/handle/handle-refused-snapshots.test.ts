@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { DirectoryPort } from '../../storage'
 import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { DEFAULT_AUTOSAVE_DELAY_MS } from '../autosave/create-autosave'
 import { settle } from '../autosave/save-gate-test-kit'
@@ -54,6 +55,12 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** The names of the rolling snapshots and the session start copy of the project `a`, in order. */
+async function rollingNamesOf(root: DirectoryPort): Promise<string[]> {
+  const names = await namesIn(root, autosaveFolderOf(PROJECT_ID))
+  return names.filter((name) => name.startsWith('snapshot-') || name === 'session-start.json')
+}
+
 describe('an open of a project with a recovery copy that cannot be read', () => {
   it('an open moves a recovery copy that does not decode to the backups, byte for byte', async () => {
     const ports = await portsWithRefusedCopy()
@@ -81,11 +88,11 @@ describe('an open of a project with a recovery copy that cannot be read', () => 
     const ports = createTestPorts()
     await placeDocument(ports, PROJECT_ID, currentBytes())
     await writeReadableCopy(ports)
-    const before = await namesIn(ports.root, autosaveFolderOf(PROJECT_ID))
+    const before = await rollingNamesOf(ports.root)
 
     const handle = await openProject(ports)
 
-    expect(await namesIn(ports.root, autosaveFolderOf(PROJECT_ID))).toEqual(before)
+    expect(await rollingNamesOf(ports.root)).toEqual(before)
     expect(await refusedBackupsIn(ports.root, backupFolderOf(PROJECT_ID))).toEqual([])
     expect(noticesOf(handle)).toEqual([])
   })
@@ -158,6 +165,19 @@ describe('an open whose move of a recovery copy rejects', () => {
     expect(consoleError).toHaveBeenCalledTimes(1)
     expect(snapshotCalls).toEqual([])
     expect(await storedName(ports.workspace, PROJECT_ID)).toBe(EDITED_NAME)
+    expect(await ports.root.list(autosaveFolderOf(PROJECT_ID))).toContain(REFUSED_COPY_NAME)
+  })
+
+  it('a restore from a handle whose move rejects keeps the refused copy through a save', async () => {
+    const ports = await portsWithRefusedCopy()
+    await writeReadableCopy(ports)
+    rejectSetAside(ports.workspace, new Error(DISK_FULL))
+    const handle = await openProject(ports)
+
+    const restored = handleOf(await restoreSnapshot(handle))
+    rename(restored, EDITED_NAME)
+    await restored.save()
+
     expect(await ports.root.list(autosaveFolderOf(PROJECT_ID))).toContain(REFUSED_COPY_NAME)
   })
 })

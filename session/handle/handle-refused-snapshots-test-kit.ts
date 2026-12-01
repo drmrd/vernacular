@@ -81,6 +81,46 @@ export async function writeReadableCopy(ports: TestPorts): Promise<void> {
   await ports.workspace.snapshots(PROJECT_ID).writeSnapshot(renamed(project, READABLE_NAME))
 }
 
+/** The directory of the recovery copies of the project `a`. */
+export const AUTOSAVE_PATH = autosaveFolderOf(PROJECT_ID)
+
+/** How the name of a rolling snapshot starts. */
+export const ROLLING_PREFIX = 'snapshot-'
+
+/** How the name of a recovery copy that was set aside starts. */
+export const RECOVERED_PREFIX = 'recovered-'
+
+/** Ports with a stored sound document of the project `a` and nothing to recover. */
+export async function portsWithStoredProject(): Promise<TestPorts> {
+  const ports = createTestPorts()
+  await placeDocument(ports, PROJECT_ID, currentBytes())
+  return ports
+}
+
+/** Ports with a stored project and the recovery snapshot that a crash left behind. */
+export async function portsAfterACrash(): Promise<TestPorts> {
+  const ports = await portsWithStoredProject()
+  await writeReadableCopy(ports)
+  return ports
+}
+
+/** The names of the recovery copies of the project `a` that start with `prefix`, in order. */
+export async function autosaveNames(ports: TestPorts, prefix: string): Promise<string[]> {
+  const names = await namesIn(ports.root, AUTOSAVE_PATH)
+  return names.filter((name) => name.startsWith(prefix))
+}
+
+/** The one rolling snapshot of the project `a`: its name, the name of its copy, and its bytes. */
+export async function onlyRollingCopy(ports: TestPorts) {
+  const [name, ...others] = await autosaveNames(ports, ROLLING_PREFIX)
+  if (name === undefined || others.length > 0) throw new Error('Expected one rolling snapshot')
+  return {
+    name,
+    recoveredName: name.replace(ROLLING_PREFIX, RECOVERED_PREFIX),
+    bytes: await ports.root.readFile(`${AUTOSAVE_PATH}/${name}`),
+  }
+}
+
 /** What a backup of a recovery copy that cannot be read looks like in a directory listing. */
 export interface BackedUpCopy {
   readonly name: string
@@ -161,6 +201,9 @@ export function logSnapshotCalls(
       isRecoverable: () => real.isRecoverable(),
       restore: () => real.restore(),
       setAsideRefused: setAside ?? (() => real.setAsideRefused()),
+      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
+      removeRecoveredCopy: () => real.removeRecoveredCopy(),
+      discardRecoveredCopy: () => real.discardRecoveredCopy(),
     }
   }
   return log

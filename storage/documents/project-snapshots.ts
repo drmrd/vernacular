@@ -9,15 +9,33 @@ export interface ProjectSnapshots {
   /** Removes the snapshot files and nothing else. */
   prune(): Promise<void>
   isRecoverable(): Promise<boolean>
-  /** The codec's verdict on the newest snapshot; undefined when none exists. */
+  /**
+   * The codec's verdict on the recovered copy, or else the newest rolling snapshot; undefined when
+   * neither exists.
+   */
   restore(): Promise<DecodeResult | undefined>
-  /** Moves each rolling snapshot that does not decode to the backups; resolves with the count. */
+  /**
+   * Moves each rolling snapshot or recovered copy that does not decode to the backups; resolves
+   * with the count.
+   */
   setAsideRefused(): Promise<number>
+  /** Copies the newest rolling snapshot to a recovered copy, which prune leaves. */
+  setAsideRecoveredCopy(): Promise<void>
+  /**
+   * Removes the newest recovered copy that is not empty, after moving the other non-empty ones to
+   * the backups. A move that fails rejects and keeps both that copy and the newest one.
+   */
+  removeRecoveredCopy(): Promise<void>
+  /**
+   * Removes the recovered copy that was offered and then the snapshots that are not newer than it;
+   * with no recovered copy, every snapshot.
+   */
+  discardRecoveredCopy(): Promise<void>
 }
 
 /**
  * The snapshots of the project whose directory is `directory`. The snapshot store encodes and
- * decodes through the codec itself; this wrapper hands its newest snapshot back as the codec's
+ * decodes through the codec itself; this wrapper hands what restore reads back as the codec's
  * verdict, the shape that the document store gives for a document.
  */
 export function createProjectSnapshots(
@@ -31,5 +49,8 @@ export function createProjectSnapshots(
     isRecoverable: () => store.isRecoverable(),
     restore: () => store.restoreDecoded(),
     setAsideRefused: () => store.setAsideRefused(),
+    setAsideRecoveredCopy: () => store.setAsideRecoveredCopy(),
+    removeRecoveredCopy: () => store.removeRecoveredCopy(),
+    discardRecoveredCopy: () => store.discardRecoveredCopy(),
   }
 }

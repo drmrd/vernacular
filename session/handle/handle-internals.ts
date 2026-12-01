@@ -17,6 +17,8 @@ export interface HandleInternals {
   handOver(): Promise<HandOver>
   /** From now on the handle writes no recovery snapshot and removes none; its saves go on. */
   leaveSnapshots(): void
+  /** Whether the handle writes and removes no recovery snapshot. Reads memory only. */
+  readonly leavesSnapshots: () => boolean
   /** Whether the store holds the project of the handle. Reads memory only. */
   readonly stored: () => boolean
 }

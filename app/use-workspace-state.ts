@@ -112,6 +112,15 @@ async function dismissUnlessRecoverable(
   }
 }
 
+/**
+ * Removes the offered copy and the snapshots that are not newer than it, so a newer crash copy
+ * stays for the next start. A handle that leaves its snapshots removes only the offered copy and
+ * keeps every snapshot.
+ */
+function discardRecoveryCopies(snapshots: ProjectSnapshots): Promise<void> {
+  return snapshots.discardRecoveredCopy()
+}
+
 interface RecoveryHandlersContext extends Omit<CrashRecoveryContext, 'handle' | 'offered'> {
   snapshots: ProjectSnapshots
   dismiss: () => void
@@ -146,23 +155,23 @@ function buildRecovery(context: RecoveryHandlersContext): Recovery {
           }
         },
       }),
-    // Pruning deletes every recovered snapshot, so it is gated behind the ADR-0104
-    // confirm seam: prune (and clear recovery) only when the user confirms.
+    // A discard deletes the recovered copy and older snapshots (ADR-0240), so it is gated behind
+    // the ADR-0104 confirm seam: delete (and clear recovery) only when the user confirms. A handle
+    // that leaves its snapshots keeps them all and deletes only the recovered copy.
     onDiscard: () =>
       confirmDiscard()
         .then((confirmed) => {
           if (!confirmed) {
             return
           }
-          return snapshots.prune().then(() => {
+          return discardRecoveryCopies(snapshots).then(() => {
             if (isLive()) {
               dismiss()
             }
           })
         })
-        // A prune I/O failure (disk full, OPFS error, permission loss) is logged
-        // rather than swallowed; the recovered snapshots survive so the user can
-        // retry the discard.
+        // An I/O failure (disk full, OPFS error, permission loss) is logged rather
+        // than swallowed; the prompt stays so the user can retry the discard.
         .catch((error: unknown) => console.error('discard snapshots failed', error)),
   }
 }
