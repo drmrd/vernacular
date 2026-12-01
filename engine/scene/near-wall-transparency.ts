@@ -348,6 +348,7 @@ export function prepareNearWallTransparency(
   exterior: ExteriorWall[],
   fadeGroups: JunctionFadeGroup[] = [],
 ): NearWallTarget[] {
+  root.updateMatrixWorld(true)
   const wallIds = new Set(exterior.map((run) => run.wallId))
   const wallMeshes = findMeshesBy(root, (node) => wallIds.has(node.userData.entityId as string))
   const meshesByRunIndex = ownedMeshesByRunIndex(wallMeshes, exterior)
