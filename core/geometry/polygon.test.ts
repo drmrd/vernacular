@@ -170,6 +170,24 @@ describe('insetPolygon', () => {
     expect(inset[0]?.x).toBeCloseTo(100 / Math.tan(apexAngle / 2), 3)
     expect(inset[0]?.y).toBeCloseTo(100, 3)
   })
+  it('miters the corner where a very short edge turns by a clear angle', () => {
+    const turn = 0.05
+    const shortEdgeEnd = { x: 4000 + 0.01 * Math.cos(turn), y: 0.01 * Math.sin(turn) }
+    const ringWithShortEdge: Point[] = [
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      shortEdgeEnd,
+      { x: shortEdgeEnd.x, y: 3000 },
+      { x: 0, y: 3000 },
+    ]
+
+    const inset = insetPolygon(ringWithShortEdge, [10, 10, 10, 10, 10])
+
+    expect(inset).toHaveLength(5)
+    expect(inset[1]?.x).toBeCloseTo(4000 - 10 * Math.tan(turn / 2), 3)
+    expect(inset[1]?.y).toBeCloseTo(10, 3)
+  })
+
   it('keeps one corner where two zero offsets meet at a forward turn', () => {
     const hexagon = regularHexagon(1000)
 
