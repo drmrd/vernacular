@@ -47,7 +47,8 @@ ADR-0012. The lint configuration changed with #683, and every rule is now at err
 > Updated on 2026-11-30. Issue #717 removed the last entries that named a layer, and
 > `eslint.config.js` no longer accepts that kind of entry (`allowImportOf`). Every entry names a
 > file, a rule, and an issue. This replaces what the amendment of 2026-11-18 above says about an
-> entry that names a layer. The rest of that amendment still holds.
+> entry that names a layer. The rest of that amendment still holds. Sections 2.1 and 9.8 of the
+> design specification no longer describe such an entry.
 
 ## Context
 
