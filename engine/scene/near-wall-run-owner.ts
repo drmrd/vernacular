@@ -1,13 +1,13 @@
 /**
  * Which exterior run owns a wall mesh. Each wall mesh belongs to at most one fade target:
  * the first run, in `exterior` order, of its wall whose stretch (widened by
- * `ROOM_RING_TOLERANCE_MM`) holds the middle of the mesh's recorded span. A wall mesh with
+ * `FADE_RUN_REACH_MM`) holds the middle of the mesh's recorded span. A wall mesh with
  * no recorded span belongs to the first run of its wall. A mesh whose span middle lies in
  * no run has no owner.
  */
 import type * as THREE from 'three'
 
-import { ROOM_RING_TOLERANCE_MM, type ExteriorWall } from '../../core'
+import { FADE_RUN_REACH_MM, type ExteriorWall } from '../../core'
 
 import { wallSpanOf } from './wall-span'
 
@@ -55,10 +55,7 @@ function ownerRunIndex(
   const middleMm = (span.fromMm + span.toMm) * SPAN_MIDDLE_FACTOR
   return wallRunIndexes.find((runIndex) => {
     const run = exterior[runIndex] as ExteriorWall
-    return (
-      middleMm >= run.fromMm - ROOM_RING_TOLERANCE_MM &&
-      middleMm <= run.toMm + ROOM_RING_TOLERANCE_MM
-    )
+    return middleMm >= run.fromMm - FADE_RUN_REACH_MM && middleMm <= run.toMm + FADE_RUN_REACH_MM
   })
 }
 

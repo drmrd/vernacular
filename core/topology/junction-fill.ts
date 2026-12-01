@@ -1,6 +1,7 @@
 import { distance } from '../geometry/point'
+import { polygonPerimeter } from '../geometry/polygon'
 import { lineIntersection } from '../geometry/segment'
-import { FILL_CORNER_MATCH_MM, MIN_FACE_AREA_MM2 } from '../geometry/tolerance'
+import { FILL_CORNER_MATCH_MM, isDegenerateFace } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { signedArea } from '../scene/winding'
@@ -78,7 +79,7 @@ export function junctionFills(
   for (const [vertexIndex, edgeIndexes] of fans) {
     if (edgeIndexes.length < MIN_FILL_INCIDENCE) continue
     const polygon = corePolygon(context, vertexIndex, edgeIndexes)
-    if (Math.abs(signedArea(polygon)) > MIN_FACE_AREA_MM2) {
+    if (!isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) {
       fills.push({ polygon, edgeIndexes: [...edgeIndexes].sort((left, right) => left - right) })
     }
   }

@@ -326,7 +326,7 @@ function buildWallTarget(
 /**
  * Yields one fade target for each entry of `exterior`, that is, for each exterior run.
  * Each wall mesh belongs to at most one fade target: the first run, in `exterior` order,
- * of its wall whose stretch (widened by `ROOM_RING_TOLERANCE_MM`) holds the middle of the
+ * of its wall whose stretch (widened by `FADE_RUN_REACH_MM`) holds the middle of the
  * mesh's recorded span. A wall mesh with no recorded span belongs to the first run of its
  * wall (see `near-wall-run-owner.ts`). A run's target clones the materials of the meshes
  * it owns, plus those of the run's hosted openings and of the furniture standing against it (`furnitureIds`, filled in

@@ -1,5 +1,9 @@
 import type { Point } from '../model/types'
-import { CROSS_PRODUCT_PARALLEL_LIMIT, DEGENERATE_SQUARED_LENGTH_MM2 } from './tolerance'
+import {
+  areParallel,
+  CROSS_PRODUCT_PARALLEL_LIMIT,
+  DEGENERATE_SQUARED_LENGTH_MM2,
+} from './tolerance'
 
 /**
  * Intersection point of the two closed segments [a1, a2] and [b1, b2], or null
@@ -14,8 +18,8 @@ export function segmentIntersection(a1: Point, a2: Point, b1: Point, b2: Point):
   const dbx = b2.x - b1.x
   const dby = b2.y - b1.y
 
+  if (areParallel(a1, a2, b1, b2)) return null
   const denominator = dax * dby - day * dbx
-  if (Math.abs(denominator) < CROSS_PRODUCT_PARALLEL_LIMIT) return null
 
   // Vector from the start of segment a to the start of segment b.
   const dabx = b1.x - a1.x

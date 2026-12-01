@@ -2,7 +2,7 @@ import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
 import {
-  CROSS_PRODUCT_PARALLEL_LIMIT,
+  areParallel,
   DEGENERATE_SQUARED_LENGTH_MM2,
   pointsCoincide,
   SNAP_UNITS_PER_MM,
@@ -37,6 +37,15 @@ export function polygonArea(points: readonly Point[]): number {
     sum += current.x * next.y - next.x * current.y
   }
   return sum / 2
+}
+
+/** Length of the closed boundary of a polygon, in millimeters. */
+export function polygonPerimeter(points: readonly Point[]): number {
+  return points.reduce(
+    (sum, current, index) =>
+      sum + distance(current, points[(index + 1) % points.length] ?? current),
+    0,
+  )
 }
 
 /** Arithmetic mean of the polygon vertices; the empty polygon yields the origin. */
@@ -94,8 +103,10 @@ export function pointInPolygon(point: Point, polygon: readonly Point[]): boolean
  * parallel. Solves `lineA.point + t * lineA.dir == lineB.point + s * lineB.dir`.
  */
 function intersectLines(lineA: Line, lineB: Line): Point | null {
+  const throughA = { x: lineA.point.x + lineA.dir.x, y: lineA.point.y + lineA.dir.y }
+  const throughB = { x: lineB.point.x + lineB.dir.x, y: lineB.point.y + lineB.dir.y }
+  if (areParallel(lineA.point, throughA, lineB.point, throughB)) return null
   const denominator = lineA.dir.x * lineB.dir.y - lineA.dir.y * lineB.dir.x
-  if (Math.abs(denominator) < CROSS_PRODUCT_PARALLEL_LIMIT) return null
 
   const offsetX = lineB.point.x - lineA.point.x
   const offsetY = lineB.point.y - lineA.point.y

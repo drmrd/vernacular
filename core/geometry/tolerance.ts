@@ -50,13 +50,10 @@ export const SMALLEST_METRIC_DISPLAY_STEP_MM = 0.1
 export const JOIN_DISTANCE_MM = 1
 
 /** The distance the wall graph merges nearby endpoints at (core/topology/wall-graph.ts). */
-export const DEFAULT_JUNCTION_TOLERANCE_MM = JOIN_DISTANCE_MM
+export const DEFAULT_JUNCTION_TOLERANCE_MM = LENGTH_TOLERANCE_MM
 
-/**
- * The length the derivation compares with; the graph merge distance until the
- * derivation switches to the length tolerance.
- */
-export const DERIVATION_LENGTH_TOLERANCE_MM = DEFAULT_JUNCTION_TOLERANCE_MM
+/** The length the derivation compares with. */
+export const DERIVATION_LENGTH_TOLERANCE_MM = LENGTH_TOLERANCE_MM
 
 /** The old wall graph's endpoint merge distance: migration to version 18, never changes. */
 export const LEGACY_JUNCTION_MERGE_MM = 1
@@ -75,6 +72,28 @@ export const LEGACY_TEE_SETTLED_MM = 1e-6
 
 export function pointsCoincide(a: Point, b: Point): boolean {
   return distance(a, b) <= DERIVATION_LENGTH_TOLERANCE_MM
+}
+
+/**
+ * Whether two segments are parallel: the shorter one, laid along the other's direction, ends
+ * within the length tolerance of it, so the answer is the same for a short wall and a long one.
+ */
+// eslint-disable-next-line max-params -- a pair of endpoints specifies each segment
+export function areParallel(a1: Point, a2: Point, b1: Point, b2: Point): boolean {
+  const directionA = subtract(a2, a1)
+  const directionB = subtract(b2, b1)
+  const [shorter, longer] =
+    dot(directionA, directionA) < dot(directionB, directionB)
+      ? [directionA, directionB]
+      : [directionB, directionA]
+  return (
+    Math.abs(dot(shorter, leftPerp(longer))) <= LENGTH_TOLERANCE_MM * Math.hypot(longer.x, longer.y)
+  )
+}
+
+/** Whether a face is degenerate: its mean width, area over perimeter, is below the length tolerance. */
+export function isDegenerateFace(area: number, perimeter: number): boolean {
+  return area <= LENGTH_TOLERANCE_MM * perimeter
 }
 
 /** Whether both ends of the shorter segment lie within tolerance of the other's line. */
@@ -102,10 +121,17 @@ export function onOneLine(
 }
 
 /**
- * How closely a room ring follows its walls (core/scene/wall-room-sides.ts); equals the graph
- * merge distance, so every corner of a derived room counts as on the walls it was traced from.
+ * How closely a room ring follows its walls (core/scene/wall-room-sides.ts); room corners are exact
+ * points on the walls they were traced from, so the length tolerance.
  */
-export const ROOM_RING_TOLERANCE_MM = DEFAULT_JUNCTION_TOLERANCE_MM
+export const ROOM_RING_TOLERANCE_MM = LENGTH_TOLERANCE_MM
+
+/**
+ * How far the near-wall fade widens each exterior run at both ends when it looks for the run that
+ * holds the middle of a wall mesh's span (engine/scene/near-wall-run-owner.ts); owned by the
+ * near-wall fade work.
+ */
+export const FADE_RUN_REACH_MM = 1
 
 /**
  * How far a point may lie from a daylight room outline and still count as on it; owned by the
