@@ -5,7 +5,6 @@ import {
   ANGLE_TOLERANCE_RAD,
   areParallel,
   CAP_AREA_LIMIT_MM2,
-  CROSS_PRODUCT_PARALLEL_LIMIT,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,
   DERIVATION_LENGTH_TOLERANCE_MM,
@@ -89,7 +88,6 @@ describe('the derived tolerance values', () => {
 })
 
 const todaysEntries = [
-  { name: 'CROSS_PRODUCT_PARALLEL_LIMIT', value: 1e-9, actual: CROSS_PRODUCT_PARALLEL_LIMIT },
   { name: 'REACH_RAY_PARALLEL_LIMIT', value: 1e-9, actual: REACH_RAY_PARALLEL_LIMIT },
   { name: 'DEGENERATE_SQUARED_LENGTH_MM2', value: 1e-9, actual: DEGENERATE_SQUARED_LENGTH_MM2 },
   { name: 'FILL_CORNER_MATCH_MM', value: 1e-6, actual: FILL_CORNER_MATCH_MM },
