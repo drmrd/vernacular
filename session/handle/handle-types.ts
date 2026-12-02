@@ -36,6 +36,7 @@ export type HandleNotice =
   | 'recovery-copy-kept'
   | 'saved-in-second-file'
   | 'unreadable-file-replaced'
+  | 'edit-refused-after-close'
 
 /** One open project: its session, its save state, and the lock that keeps it in this tab. */
 export interface DocumentHandle {
