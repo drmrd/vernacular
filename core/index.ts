@@ -605,7 +605,6 @@ export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vec
 export {
   ANGLE_TOLERANCE_RAD,
   CAP_AREA_LIMIT_MM2,
-  CROSS_PRODUCT_PARALLEL_LIMIT,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,
   DERIVATION_LENGTH_TOLERANCE_MM,

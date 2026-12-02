@@ -144,9 +144,6 @@ export const FADE_RUN_REACH_MM = 1
  */
 export const OUTLINE_TOLERANCE_MM = 1
 
-/** A cross product below this means two plan segments are parallel (core/geometry/segment.ts). */
-export const CROSS_PRODUCT_PARALLEL_LIMIT = 1e-9
-
 /**
  * A ray direction dotted with a plane normal below this means the ray runs along the plane
  * (core/scene/opening-reach.ts).
