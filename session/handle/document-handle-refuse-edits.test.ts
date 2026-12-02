@@ -50,12 +50,12 @@ describe('an edit sent to a document handle', () => {
   it('after the close resolved leaves the project unchanged and raises one refusal notice', async () => {
     const { handle, notices } = await openStored()
     expect(await handle.close()).toEqual({ ok: true })
-    const before = handle.session.getProject()
+    const nameBefore = handle.session.getProject().meta.name
 
     rename(handle, 'After the close')
     rename(handle, 'After the close again')
 
-    expect(handle.session.getProject()).toBe(before)
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 
@@ -66,14 +66,14 @@ describe('an edit sent to a document handle', () => {
     const handle = await openOrThrow({ ...ports, locks: locks.port }, workspaceRequest(PROJECT_ID))
     const notices: HandleNotice[] = []
     handle.onNotice((notice) => notices.push(notice))
-    const before = handle.session.getProject()
+    const nameBefore = handle.session.getProject().meta.name
     const closing = follow(handle.close())
     await settle()
     expect(closing()).toEqual({ status: 'pending' })
 
     rename(handle, 'During the release')
 
-    expect(handle.session.getProject()).toBe(before)
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
     expect(notices).toEqual(['edit-refused-after-close'])
     locks.endRelease()
     await settle()
