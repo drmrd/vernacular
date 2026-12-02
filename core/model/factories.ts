@@ -40,15 +40,16 @@ import type {
 // v16 adds an optional WeatherConditions.cloudCover field (a passthrough migration);
 // v17 rebinds dash-era `roomOverrides` keys onto the pipe-joined keys `roomKey`
 // derives today (a data-rewriting migration; the stored shape is unchanged).
-export const CURRENT_SCHEMA_VERSION = 17
+// v18 writes the junctions of the old 1 mm graph rule into the wall ends as exact points
+// (a data-rewriting migration; the stored shape is unchanged).
+export const CURRENT_SCHEMA_VERSION = 18
 
 /**
- * The additive revision of the current schema version that this build publishes.
- * Revision 1 of version 17 adds the optional `meta.schemaRevision` field. See ADR-0178.
- * Revision 2 adds the optional Opening.entrance field.
- * Revision 3 adds the optional Project.openingLight field.
+ * The additive revision of the current schema version that this build publishes. See ADR-0178.
+ * Revisions 1 to 3 of version 17 added the optional `meta.schemaRevision`, Opening.entrance,
+ * and Project.openingLight fields; version 18 has added no optional field yet.
  */
-export const CURRENT_SCHEMA_REVISION = 3
+export const CURRENT_SCHEMA_REVISION = 0
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

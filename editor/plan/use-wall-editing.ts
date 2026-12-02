@@ -9,6 +9,8 @@ import {
   type SetStateAction,
 } from 'react'
 import {
+  deriveWallNetwork,
+  joinPointerPoint,
   moveWallEndpoint,
   pathEnd,
   pathStart,
@@ -156,6 +158,7 @@ function useDragMoveHandler(
 /** Release: clear the drag and dispatch an undoable move unless the endpoint did not move. */
 function useReleaseHandler(
   session: EditorSession,
+  walls: DrawPlanOptions['walls'],
   control: DragControl,
 ): (event: PointerEvent<HTMLCanvasElement>) => void {
   const { drag, lastRawCursor, setPreview, snapping, viewport } = control
@@ -170,9 +173,11 @@ function useReleaseHandler(
         return
       }
       event.currentTarget.releasePointerCapture(event.pointerId)
-      dispatchMove(session, active, snapping.resolve(eventToWorld(event, viewport)))
+      const released = snapping.resolve(eventToWorld(event, viewport))
+      const otherWalls = walls.filter((wall) => wall.id !== active.wall.id)
+      dispatchMove(session, active, joinPointerPoint(released, deriveWallNetwork(otherWalls)))
     },
-    [session, drag, lastRawCursor, setPreview, snapping, viewport],
+    [session, walls, drag, lastRawCursor, setPreview, snapping, viewport],
   )
 }
 
@@ -217,7 +222,7 @@ export function useWallEditing({
   const control: DragControl = { drag, lastRawCursor, setPreview, snapping, viewport }
   const onPointerDown = useGrabHandler(selectedWall, control)
   const onPointerMove = useDragMoveHandler(control)
-  const onPointerUp = useReleaseHandler(session, control)
+  const onPointerUp = useReleaseHandler(session, walls, control)
   useReresolvePreviewOnFreeAngleToggle(control, freeAngle)
   const readout = preview ? dragReadout(preview.start, preview.end, preferences) : undefined
 

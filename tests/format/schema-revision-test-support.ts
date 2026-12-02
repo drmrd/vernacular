@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Json } from '../fixtures/projects/versions/fixture-documents'
-import { CURRENT_SCHEMA_VERSION, encodeDocument } from '../../core'
+import { encodeDocument } from '../../core'
 import type { DecodedDocument, DecodeResult, Project } from '../../core'
 import { schemaPath } from '../../scripts/schema/build-schema.mjs'
 
@@ -18,8 +18,12 @@ export function writtenDocument(project: Project): Json {
   return JSON.parse(new TextDecoder().decode(bytes))
 }
 
+/** The version whose published revisions the revision tests pin; a later version starts again at 0. */
+const VERSION_OF_THE_PINNED_REVISIONS = 17
+
 export function schemaAt(revision: number): Json {
-  const text = readFileSync(resolve(schemaPath(CURRENT_SCHEMA_VERSION, revision)), 'utf8')
+  const path = schemaPath(VERSION_OF_THE_PINNED_REVISIONS, revision)
+  const text = readFileSync(resolve(path), 'utf8')
   return JSON.parse(text)
 }
 

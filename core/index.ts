@@ -605,17 +605,16 @@ export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vec
 export {
   ANGLE_TOLERANCE_RAD,
   CAP_AREA_LIMIT_MM2,
-  CROSS_PRODUCT_PARALLEL_LIMIT,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,
   DERIVATION_LENGTH_TOLERANCE_MM,
   DERIVED_COORDINATE_GRID_MM,
+  FADE_RUN_REACH_MM,
   FILL_CORNER_MATCH_MM,
   FRONT_DIRECTION_TIE,
   GROUND_PICK_TIE_MM,
   JOIN_DISTANCE_MM,
   LENGTH_TOLERANCE_MM,
-  MIN_FACE_AREA_MM2,
   OUTLINE_TOLERANCE_MM,
   REACH_RAY_PARALLEL_LIMIT,
   ROOM_RING_TOLERANCE_MM,
@@ -673,6 +672,7 @@ export {
   deriveWallNetwork,
 } from './topology/floor-plan-geometry'
 export { wallNetworkBuildCount, wallNetworkFor } from './topology/wall-network-memo'
+export { joinPointerPoint } from './topology/join'
 export { junctionFanBuildCount } from './topology/junction-fans'
 export { stairWellPolygon } from './topology/stair-well'
 export type { ClipboardSnapshot, InstantiatedEntities } from './clipboard/clipboard'

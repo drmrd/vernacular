@@ -3,6 +3,7 @@ import { bytesOf, metaOf } from '../fixtures/projects/versions/fixture-documents
 import type { Json } from '../fixtures/projects/versions/fixture-documents'
 import {
   CURRENT_SCHEMA_REVISION,
+  CURRENT_SCHEMA_VERSION,
   createEmptyProject,
   createFloor,
   createOpening,
@@ -13,6 +14,7 @@ import {
 import type { Opening, Project } from '../../core'
 import { schemaAt, valueOf, writtenDocument } from './schema-revision-test-support'
 
+const VERSION_WITH_THE_ENTRANCE_FIELD = 17
 const REVISION_WITH_THE_ENTRANCE_FIELD = 2
 const REVISION_BEFORE_THE_ENTRANCE_FIELD = 1
 const WALL_LENGTH_MM = 4000
@@ -93,7 +95,11 @@ describe('the main entrance field on an opening', () => {
   })
 
   it('is at or below the revision of this build', () => {
-    expect(CURRENT_SCHEMA_REVISION).toBeGreaterThanOrEqual(REVISION_WITH_THE_ENTRANCE_FIELD)
+    // A later version carries every field of the revisions of version 17.
+    const inThisBuild =
+      CURRENT_SCHEMA_VERSION > VERSION_WITH_THE_ENTRANCE_FIELD ||
+      CURRENT_SCHEMA_REVISION >= REVISION_WITH_THE_ENTRANCE_FIELD
+    expect(inThisBuild).toBe(true)
   })
 
   it('is the only change between the published revision 1 and revision 2 of the schema', () => {

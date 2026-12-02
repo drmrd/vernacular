@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createWall } from '../model/factories'
+import type { Point, Wall } from '../model/types'
+import { deriveRooms } from './rooms'
 import { buildWallGraph } from './wall-graph'
 
 describe('buildWallGraph', () => {
@@ -61,5 +63,26 @@ describe('buildWallGraph', () => {
     const graph = buildWallGraph([createWall({ x: 0, y: 0 }, { x: 0, y: 0 })])
 
     expect(graph.edges).toHaveLength(0)
+  })
+})
+
+describe('typed wall ends under the length tolerance', () => {
+  function rectangleClosingAt(lastEnd: Point): Wall[] {
+    return [
+      createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }),
+      createWall({ x: 4000, y: 0 }, { x: 4000, y: 3000 }),
+      createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }),
+      createWall({ x: 0, y: 3000 }, lastEnd),
+    ]
+  }
+
+  it('joins ends 0.0005 mm apart into one junction and keeps ends 0.5 mm apart as two, leaving that room open', () => {
+    const joined = rectangleClosingAt({ x: 0, y: 0.0005 })
+    const apart = rectangleClosingAt({ x: 0, y: 0.5 })
+
+    expect(buildWallGraph(joined).vertices).toHaveLength(4)
+    expect(deriveRooms(joined)).toHaveLength(1)
+    expect(buildWallGraph(apart).vertices).toHaveLength(5)
+    expect(deriveRooms(apart)).toEqual([])
   })
 })

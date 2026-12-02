@@ -2,6 +2,10 @@ import fc from 'fast-check'
 import { expect, it } from 'vitest'
 import { createWall, drawnWallNote, uncoveredParts, type WallPart } from '../index'
 
+// One percent either side of the 0.001 mm length tolerance.
+const justInside = 0.00099
+const justOutside = 0.00101
+
 interface Drawing {
   label: string
   existing: readonly WallPart[]
@@ -14,35 +18,44 @@ function horizontal(from: number, to: number): WallPart {
   return { start: { x: from, y: 0 }, end: { x: to, y: 0 } }
 }
 
+function reversed({ start, end }: WallPart): WallPart {
+  return { start: end, end: start }
+}
+
+/** The stretch from 0.3 to 0.4 of the wall's length, moved a distance to its left. */
+function besideWall({ start, end }: WallPart, offset: number): WallPart {
+  const [dx, dy] = [end.x - start.x, end.y - start.y]
+  const side = offset / Math.hypot(dx, dy)
+  const at = (t: number) => ({ x: start.x + dx * t - dy * side, y: start.y + dy * t + dx * side })
+  return { start: at(0.3), end: at(0.4) }
+}
+
 it('honors the same overlap boundaries in either direction and drops gaps within tolerance', () => {
-  const diagonal = { start: { x: 0, y: 0 }, end: { x: 40, y: 30 } }
-  const oneMillimeterOff = { start: { x: 13, y: 11 }, end: { x: 17, y: 14 } }
-  const existing = horizontal(99.1, 200)
-  const forward = horizontal(0, 100.1)
-  const backward = horizontal(100.1, 0)
-  const level = horizontal(0, 2.5)
-  const tilted = { start: { x: 1, y: -0.75 }, end: { x: 3, y: 0.75 } }
-  const narrowGap = [horizontal(0, 64), horizontal(64.5, 128)]
-  const openGap = [horizontal(0, 64), horizontal(65.5, 128)]
+  const diagonal = { start: { x: 0, y: 0 }, end: { x: 0.04, y: 0.03 } }
+  const [inside, outside] = [besideWall(diagonal, justInside), besideWall(diagonal, justOutside)]
+  const existing = horizontal(0.0991, 0.2)
+  const sharesLess = horizontal(0, 0.0991 + justInside)
+  const sharesMore = horizontal(0, 0.0991 + justOutside)
+  const level = horizontal(0, 2.5 / 1024)
+  const tilted = { start: { x: 1 / 1024, y: -0.75 / 1024 }, end: { x: 3 / 1024, y: 0.75 / 1024 } }
+  const narrowGap = [horizontal(0, 0.064), horizontal(0.0645, 0.128)]
+  const openGap = [horizontal(0, 0.064), horizontal(0.0655, 0.128)]
   const cases: Drawing[] = [
     {
-      label: 'one millimeter perpendicular to an enclosing diagonal',
+      label: 'just inside the tolerance across an enclosing diagonal',
       existing: [diagonal],
-      drawn: oneMillimeterOff,
+      drawn: inside,
       exposed: [],
       note: 'This wall was already there.',
     },
+    { label: 'just outside it', existing: [diagonal], drawn: outside, exposed: [outside] },
+    { label: 'shared under it', existing: [existing], drawn: sharesLess, exposed: [sharesLess] },
     {
-      label: 'exactly one millimeter shared in the forward direction',
+      label: 'shared over it',
       existing: [existing],
-      drawn: forward,
-      exposed: [forward],
-    },
-    {
-      label: 'exactly one millimeter shared in the reverse direction',
-      existing: [existing],
-      drawn: backward,
-      exposed: [backward],
+      drawn: sharesMore,
+      exposed: [horizontal(0, 0.0991)],
+      note: 'Part of this wall was already there.',
     },
     {
       label: 'equal lengths with the tilted segment drawn second',
@@ -57,17 +70,17 @@ it('honors the same overlap boundaries in either direction and drops gaps within
       exposed: [level],
     },
     {
-      label: 'a half-millimeter gap between two covering walls',
+      label: 'a gap of half the tolerance between two covering walls',
       existing: narrowGap,
-      drawn: horizontal(0, 128),
+      drawn: horizontal(0, 0.128),
       exposed: [],
       note: 'This wall was already there.',
     },
     {
       label: 'an open gap longer than the tolerance between two covering walls',
       existing: openGap,
-      drawn: horizontal(0, 128),
-      exposed: [horizontal(64, 65.5)],
+      drawn: horizontal(0, 0.128),
+      exposed: [horizontal(0.064, 0.0655)],
       note: 'Part of this wall was already there.',
     },
   ]
@@ -77,14 +90,19 @@ it('honors the same overlap boundaries in either direction and drops gaps within
       createWall(start, end, { id: `wall-${index}` }),
     )
 
-    expect.soft(uncoveredParts(walls, drawn), label).toEqual(exposed)
-    expect.soft(drawnWallNote(walls, drawn), label).toBe(note)
+    for (const [direction, draw, parts] of [
+      ['forward', drawn, exposed],
+      ['reverse', reversed(drawn), [...exposed].reverse().map(reversed)],
+    ] as const) {
+      expect.soft(uncoveredParts(walls, draw), `${label}, ${direction}`).toEqual(parts)
+      expect.soft(drawnWallNote(walls, draw), `${label}, ${direction}`).toBe(note)
+    }
   }
 })
 
 it('preserves physical wall coverage across drawing order and direction at numeric boundaries', () => {
-  const level = horizontal(0, 1.625)
-  const tilted = { start: { x: 0.625, y: -0.25 }, end: { x: 2.125, y: 0.375 } }
+  const level = horizontal(0, 1.625 / 1024)
+  const tilted = { start: { x: 5 / 8192, y: -2 / 8192 }, end: { x: 17 / 8192, y: 3 / 8192 } }
 
   for (const { existing, drawn, label } of [
     { existing: level, drawn: tilted, label: 'tilted wall drawn second' },
@@ -96,11 +114,13 @@ it('preserves physical wall coverage across drawing order and direction at numer
     expect.soft(drawnWallNote(walls, drawn), label).toBeUndefined()
   }
 
-  const diagonal = createWall({ x: 0, y: 0 }, { x: 99, y: 20 }, { id: 'diagonal' })
-  const oneMillimeterOff = { start: { x: 14.75, y: 4 }, end: { x: 39.5, y: 9 } }
+  const diagonal = createWall({ x: 0, y: 0 }, { x: 0.099, y: 0.02 }, { id: 'diagonal' })
+  const [inside, outside] = [besideWall(diagonal, -justInside), besideWall(diagonal, -justOutside)]
 
-  expect.soft(uncoveredParts([diagonal], oneMillimeterOff)).toEqual([])
-  expect.soft(drawnWallNote([diagonal], oneMillimeterOff)).toBe('This wall was already there.')
+  expect.soft(uncoveredParts([diagonal], inside)).toEqual([])
+  expect.soft(drawnWallNote([diagonal], inside)).toBe('This wall was already there.')
+  expect.soft(uncoveredParts([diagonal], outside)).toEqual([outside])
+  expect.soft(drawnWallNote([diagonal], outside)).toBeUndefined()
 
   const nextCoordinate = 1 + Number.EPSILON
   const covering = horizontal(100, nextCoordinate)
@@ -119,19 +139,19 @@ it('fully covers an offset draw across the shared endpoint of adjacent walls', (
   const cases = [
     {
       label: 'equal wall lengths',
-      left: -10.2,
-      junction: -0.2,
-      right: 9.8,
-      drawStart: -1.3,
-      drawEnd: 0.9,
+      left: -0.0102,
+      junction: -0.0002,
+      right: 0.0098,
+      drawStart: -0.0013,
+      drawEnd: 0.0009,
     },
     {
       label: 'unequal wall lengths',
-      left: -1,
-      junction: 2.1,
-      right: 34.1,
-      drawStart: -0.5,
-      drawEnd: 10,
+      left: -0.001,
+      junction: 0.0021,
+      right: 0.0341,
+      drawStart: -0.0005,
+      drawEnd: 0.01,
     },
   ]
 
@@ -141,8 +161,8 @@ it('fully covers an offset draw across the shared endpoint of adjacent walls', (
       createWall({ x: left, y: 0 }, sharedEnd, { id: 'left-wall' }),
       createWall(sharedEnd, { x: right, y: 0 }, { id: 'right-wall' }),
     ]
-    const start = { x: drawStart, y: 0.5 }
-    const end = { x: drawEnd, y: 0.5 }
+    const start = { x: drawStart, y: 0.0005 }
+    const end = { x: drawEnd, y: 0.0005 }
 
     for (const { direction, draw } of [
       { direction: 'left to right', draw: { start, end } },
@@ -191,9 +211,10 @@ it('preserves full coverage when a wall is split into collinear pieces', () => {
           [0, 1],
           [4, 3],
         ] as const) {
+          // A power-of-two scale keeps every coordinate exact at the length tolerance.
           const at = (station: number, across = 0) => ({
-            x: dx * station - (dy * across) / 64,
-            y: dy * station + (dx * across) / 64,
+            x: (dx * station - (dy * across) / 64) / 1024,
+            y: (dy * station + (dx * across) / 64) / 1024,
           })
           const whole = createWall(at(first), at(last), { id: 'whole' })
           let previous = first
@@ -240,12 +261,12 @@ it('preserves full coverage when a wall is split into collinear pieces', () => {
 
 it('fully covers an offset draw across a shared endpoint of near-collinear walls', () => {
   const junction = { x: 0, y: 0 }
-  const left = createWall({ x: -100, y: 0 }, junction, { id: 'left-wall' })
-  const shallow = createWall(junction, { x: 100, y: 1 }, { id: 'shallow-wall' })
-  const steep = createWall(junction, { x: 100, y: 16 }, { id: 'steep-wall' })
-  const start = { x: -10, y: -0.5 }
-  const end = { x: 10, y: -0.5 }
-  const seam = { x: 0, y: -0.5 }
+  const left = createWall({ x: -0.1, y: 0 }, junction, { id: 'left-wall' })
+  const shallow = createWall(junction, { x: 0.1, y: 0.001 }, { id: 'shallow-wall' })
+  const steep = createWall(junction, { x: 0.1, y: 0.016 }, { id: 'steep-wall' })
+  const start = { x: -0.01, y: -0.0005 }
+  const end = { x: 0.01, y: -0.0005 }
+  const seam = { x: 0, y: -0.0005 }
 
   for (const { label, draw, uncovered } of [
     {
@@ -270,11 +291,15 @@ it('fully covers an offset draw across a shared endpoint of near-collinear walls
 
 it('keeps a draw fully covered when another nearby wall overlaps it', () => {
   const junction = { x: 0, y: 0 }
-  const left = createWall({ x: -100, y: 0 }, junction, { id: 'left-wall' })
-  const right = createWall(junction, { x: 100, y: 1 }, { id: 'right-wall' })
-  const nearby = createWall({ x: -5, y: -1.4 }, { x: 0.002, y: -1.4 }, { id: 'nearby-wall' })
-  const start = { x: -10, y: -0.5 }
-  const end = { x: 10, y: -0.5 }
+  const left = createWall({ x: -0.1, y: 0 }, junction, { id: 'left-wall' })
+  const right = createWall(junction, { x: 0.1, y: 0.001 }, { id: 'right-wall' })
+  const nearby = createWall(
+    { x: -0.005, y: -0.0014 },
+    { x: 0.000002, y: -0.0014 },
+    { id: 'nearby-wall' },
+  )
+  const start = { x: -0.01, y: -0.0005 }
+  const end = { x: 0.01, y: -0.0005 }
 
   for (const draw of [
     { start, end },

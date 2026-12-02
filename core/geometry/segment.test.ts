@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lineIntersection, pointOnSegment, segmentIntersection } from './segment'
+import { ANGLE_TOLERANCE_RAD } from './tolerance'
 
 describe('segmentIntersection', () => {
   it('returns the crossing point of two segments that intersect', () => {
@@ -37,6 +38,31 @@ describe('lineIntersection', () => {
   it('returns null for collinear lines', () => {
     expect(
       lineIntersection({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 9, y: 0 }, { x: 2, y: 0 }),
+    ).toBeNull()
+  })
+
+  it('finds the crossing of perpendicular lines however short their direction vectors are', () => {
+    const crossing = lineIntersection(
+      { x: 0, y: 0 },
+      { x: 1e-6, y: 0 },
+      { x: 5, y: -3 },
+      { x: 0, y: 1e-6 },
+    )
+
+    expect(crossing?.x).toBeCloseTo(5, 9)
+    expect(crossing?.y).toBeCloseTo(0, 9)
+  })
+
+  it('treats lines within the angle tolerance as parallel however long their directions are', () => {
+    const angle = ANGLE_TOLERANCE_RAD / 2
+
+    expect(
+      lineIntersection(
+        { x: 0, y: 0 },
+        { x: 1000, y: 0 },
+        { x: 0, y: 2 },
+        { x: 1000 * Math.cos(angle), y: 1000 * Math.sin(angle) },
+      ),
     ).toBeNull()
   })
 })

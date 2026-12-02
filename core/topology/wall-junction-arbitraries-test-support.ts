@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { expect } from 'vitest'
 import { distance } from '../geometry/point'
-import { DERIVATION_LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point, Wall } from '../model/types'
 import { cornersAtVertex } from './derivation-property-checks-test-support'
 import { wallFootprints } from './wall-footprint'
@@ -97,7 +97,7 @@ export function expectSharedCorners({ walls, thicknesses, junction }: MeetingWal
   const graph = buildWallGraph(walls)
   const footprints = wallFootprints(graph, thicknesses)
   const vertex = graph.vertices.findIndex(
-    (candidate) => distance(candidate, junction) <= DERIVATION_LENGTH_TOLERANCE_MM,
+    (candidate) => distance(candidate, junction) <= LENGTH_TOLERANCE_MM,
   )
 
   expect(cornersAtVertex(graph, footprints, { edgeIndex: 0, vertexIndex: vertex })).toEqual(

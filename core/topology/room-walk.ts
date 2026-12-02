@@ -1,5 +1,5 @@
-import { insetPolygon, outsetPolygon, polygonArea } from '../geometry/polygon'
-import { MIN_FACE_AREA_MM2 } from '../geometry/tolerance'
+import { insetPolygon, outsetPolygon, polygonArea, polygonPerimeter } from '../geometry/polygon'
+import { isDegenerateFace } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { JunctionFans } from './junction-fans'
 import { assignHoles, immediateContainer } from './room-holes'
@@ -76,7 +76,7 @@ export function roomsOfGraph(
 
 /**
  * The rooms that the faces became, and the index of each kept face's room. A face becomes a room
- * when its centerline polygon clears the minimum area; the negative-area outer (unbounded) face is
+ * when its centerline polygon is not degenerate; the negative-area outer (unbounded) face is
  * excluded. An edge is shared when its twin belongs to one of these kept room faces.
  */
 function roomsOfFaces(boundaries: readonly FaceBoundary[]): {
@@ -85,7 +85,8 @@ function roomsOfFaces(boundaries: readonly FaceBoundary[]): {
 } {
   const roomFaces = new Set<number>()
   boundaries.forEach((boundary, index) => {
-    if (polygonArea(boundary.polygon) > MIN_FACE_AREA_MM2) roomFaces.add(index)
+    const { polygon } = boundary
+    if (!isDegenerateFace(polygonArea(polygon), polygonPerimeter(polygon))) roomFaces.add(index)
   })
   const rooms: Room[] = []
   const roomOfFace = new Map<number, number>()

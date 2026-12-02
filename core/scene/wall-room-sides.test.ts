@@ -132,7 +132,7 @@ describe('wallStretches', () => {
 
   it('treats two room corners closer together than the tolerance as one cut and returns no stretch shorter than it', () => {
     const left = roomNode([pt(0, 0), pt(2000, 0), pt(2000, 3000), pt(0, 3000)])
-    const below = roomNode([pt(2000.5, -3000), pt(4000, -3000), pt(4000, 0), pt(2000.5, 0)])
+    const below = roomNode([pt(2000.0005, -3000), pt(4000, -3000), pt(4000, 0), pt(2000.0005, 0)])
 
     const stretches = wallStretches(wallNode('wall:s', pt(0, 0), pt(4000, 0)), [left, below])
 
@@ -143,8 +143,8 @@ describe('wallStretches', () => {
     expect(first.fromMm).toBe(0)
     expect(second.toMm).toBe(4000)
     expect(first.toMm).toBe(second.fromMm)
-    expect(first.toMm).toBeGreaterThan(1999)
-    expect(first.toMm).toBeLessThan(2001.5)
+    expect(first.toMm).toBeGreaterThan(1999.999)
+    expect(first.toMm).toBeLessThan(2000.0015)
     for (const stretch of stretches) {
       expect(stretch.toMm - stretch.fromMm).toBeGreaterThanOrEqual(ROOM_RING_TOLERANCE_MM)
     }
@@ -166,13 +166,13 @@ describe('wallStretches', () => {
     expectStretches(stretchesOfWall(floor, 'south'), [[0, 4000, 'positive']])
   })
 
-  it('counts a wall within a millimeter of a room boundary as along it and a wall two millimeters off as not', () => {
+  it('counts a wall as part of a room boundary only when it is within the length tolerance of it', () => {
     const { rooms } = nodesOf(longNorthWallFloor())
 
-    expectStretches(wallStretches(wallNode('wall:near', pt(0, 0.5), pt(4000, 0.5)), rooms), [
+    expectStretches(wallStretches(wallNode('wall:near', pt(0, 0.0005), pt(4000, 0.0005)), rooms), [
       [0, 4000, 'positive'],
     ])
-    expectStretches(wallStretches(wallNode('wall:far', pt(0, 2), pt(4000, 2)), rooms), [
+    expectStretches(wallStretches(wallNode('wall:far', pt(0, 0.002), pt(4000, 0.002)), rooms), [
       [0, 4000, 'neither'],
     ])
   })

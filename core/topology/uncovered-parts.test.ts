@@ -162,16 +162,16 @@ it('drops an extension within the length tolerance and ends a longer one at the 
 
 it('uses only the physical stretches of saved walls to cover a new draw', () => {
   const owner = createWall({ x: 0, y: 0 }, { x: 100, y: 0 }, { id: 'owner' })
-  const covered = createWall({ x: 0, y: 0.75 }, { x: 100, y: 0.75 }, { id: 'covered' })
-  const withExposedTail = createWall(covered.start, { x: 200, y: 0.75 }, { id: 'longer' })
-  const independent = horizontal(20, 80, 1.5)
+  const covered = createWall({ x: 0, y: 0.00075 }, { x: 100, y: 0.00075 }, { id: 'covered' })
+  const withExposedTail = createWall(covered.start, { x: 200, y: 0.00075 }, { id: 'longer' })
+  const independent = horizontal(20, 80, 0.0015)
 
   for (const wall of [covered, withExposedTail]) {
     expect.soft(uncoveredParts([owner, wall], independent), wall.id).toEqual([independent])
     expect.soft(drawnWallNote([owner, wall], independent), wall.id).toBeUndefined()
   }
 
-  const alongTail = horizontal(175, 190, 1.5)
+  const alongTail = horizontal(175, 190, 0.0015)
   expect.soft(uncoveredParts([owner, withExposedTail], alongTail)).toEqual([])
   expect.soft(drawnWallNote([owner, withExposedTail], alongTail)).toBe(coveredNote)
 })
@@ -179,10 +179,10 @@ it('uses only the physical stretches of saved walls to cover a new draw', () => 
 it('uses the wall line after existing endpoints merge to decide what a new draw adds', () => {
   const walls = [
     createWall({ x: 0, y: -4000 }, { x: 0, y: 0 }, { id: 'vertical' }),
-    createWall({ x: 0, y: 0.9 }, { x: 4000, y: 0.9 }, { id: 'horizontal' }),
+    createWall({ x: 0, y: 0.0009 }, { x: 4000, y: 0.0009 }, { id: 'horizontal' }),
   ]
-  const covered = horizontal(100, 400, -0.8)
-  const separate = horizontal(100, 400, 1.7)
+  const covered = horizontal(100, 400, -0.0008)
+  const separate = horizontal(100, 400, 0.0017)
   const coveredWall = createWall(covered.start, covered.end, { id: 'covered-draw' })
   const separateWall = createWall(separate.start, separate.end, { id: 'separate-draw' })
 
@@ -201,10 +201,10 @@ it('uses the wall line after existing endpoints merge to decide what a new draw 
 
 it('adds nothing when a new draw retraces a wall between its merged endpoints', () => {
   const junction = { x: 0, y: 0 }
-  const farEnd = { x: 4000, y: 0.9 }
+  const farEnd = { x: 4000, y: 0.0009 }
   const walls = [
     createWall({ x: 0, y: -4000 }, junction, { id: 'vertical' }),
-    createWall({ x: 0, y: 0.9 }, farEnd, { id: 'horizontal' }),
+    createWall({ x: 0, y: 0.0009 }, farEnd, { id: 'horizontal' }),
   ]
 
   for (const { label, draw } of [
@@ -227,13 +227,13 @@ it('adds nothing when a new draw repeats the saved endpoints of a wall merged at
   const junction = { x: 0, y: 0 }
   const anchor = createWall({ x: 0, y: -4000 }, junction, { id: 'anchor' })
   const retraces = [
-    { label: 'saved start before the junction', savedX: -0.5, start: { x: -0.5, y: 0.5 } },
-    { label: 'saved start past the junction', savedX: 0.5, start: { x: 0.5, y: 0.5 } },
-    { label: 'merged start inside the saved extent', savedX: -0.5, start: junction },
+    { label: 'saved start before the junction', savedX: -0.0005, start: { x: -0.0005, y: 0.0005 } },
+    { label: 'saved start past the junction', savedX: 0.0005, start: { x: 0.0005, y: 0.0005 } },
+    { label: 'merged start inside the saved extent', savedX: -0.0005, start: junction },
   ]
 
   for (const { label, savedX, start } of retraces) {
-    const saved = horizontal(savedX, savedX + 4000, 0.5)
+    const saved = horizontal(savedX, savedX + 4000, 0.0005)
     const walls = [anchor, createWall(saved.start, saved.end, { id: 'saved-wall' })]
 
     for (const { direction, draw } of [
@@ -257,12 +257,12 @@ it('adds nothing when a new draw repeats the saved endpoints of a wall merged at
 it('keeps a tilted draw up to the saved end plane of a wall merged at a junction', () => {
   const walls = [
     createWall({ x: 0, y: -4000 }, { x: 0, y: 0 }, { id: 'anchor' }),
-    createWall({ x: 0.5, y: 0.5 }, { x: 64, y: 0.5 }, { id: 'saved-wall' }),
+    createWall({ x: 1 / 2048, y: 1 / 2048 }, { x: 1 / 16, y: 1 / 2048 }, { id: 'saved-wall' }),
   ]
-  const outside = { x: -1.75, y: 15 / 128 }
-  const inside = { x: 32.25, y: 0.25 }
-  // The saved horizontal wall starts at x = 0.5. The draw rises 1/256 mm per mm.
-  const boundary = { x: 0.5, y: 129 / 1024 }
+  const outside = { x: -1.75 / 1024, y: 15 / 131072 }
+  const inside = { x: 32.25 / 1024, y: 1 / 4096 }
+  // The saved horizontal wall starts at x = 1/2048 mm. The draw rises 1/256 mm per mm.
+  const boundary = { x: 1 / 2048, y: 129 / 1048576 }
 
   for (const { label, draw, exposed } of [
     {

@@ -84,6 +84,7 @@ const SUPPORTED_KEYWORDS = new Set([
   'items',
   'anyOf',
   'const',
+  'minimum',
 ])
 const ROOT_ONLY_KEYWORDS = new Set(['$schema', '$id', 'title', 'definitions'])
 const PATH_SUFFIX = { leaf: '', object: '', union: '', array: '[]', map: '{}' }

@@ -1,6 +1,7 @@
 import { distance } from '../geometry/point'
+import { polygonPerimeter } from '../geometry/polygon'
 import { lineIntersection } from '../geometry/segment'
-import { FILL_CORNER_MATCH_MM, MIN_FACE_AREA_MM2 } from '../geometry/tolerance'
+import { FILL_CORNER_MATCH_MM, isDegenerateFace } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, negate, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { signedArea } from '../scene/winding'
@@ -78,7 +79,7 @@ export function junctionFills(
   for (const [vertexIndex, edgeIndexes] of fans) {
     if (edgeIndexes.length < MIN_FILL_INCIDENCE) continue
     const polygon = corePolygon(context, vertexIndex, edgeIndexes)
-    if (Math.abs(signedArea(polygon)) > MIN_FACE_AREA_MM2) {
+    if (!isDegenerateFace(Math.abs(signedArea(polygon)), polygonPerimeter(polygon))) {
       fills.push({ polygon, edgeIndexes: [...edgeIndexes].sort((left, right) => left - right) })
     }
   }
@@ -137,7 +138,7 @@ function wallCap(footprint: WallFootprint, spoke: Spoke): WallCap {
  *
  * The crossing falls back to the midpoint of the two corners that bound this wedge
  * (`a`'s counter-clockwise-side corner and `b`'s clockwise-side corner) in two cases:
- * when the cap lines are exactly parallel (collinear walls, no crossing), and when they
+ * when the cap lines are parallel (collinear walls, no crossing), and when they
  * are near-parallel (a very wide wedge between two nearly-collinear walls, close to 180
  * degrees) so the crossing runs away far from the vertex. The runaway is detected by the
  * crossing landing more than {@link MAX_CROSSING_SPANS} bounding-corner spans from that

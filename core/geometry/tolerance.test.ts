@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as core from '../index'
+import type { Point } from '../model/types'
 import {
   ANGLE_TOLERANCE_RAD,
+  areParallel,
   CAP_AREA_LIMIT_MM2,
-  CROSS_PRODUCT_PARALLEL_LIMIT,
   DEFAULT_JUNCTION_TOLERANCE_MM,
   DEGENERATE_SQUARED_LENGTH_MM2,
   DERIVATION_LENGTH_TOLERANCE_MM,
@@ -11,9 +12,12 @@ import {
   FILL_CORNER_MATCH_MM,
   FRONT_DIRECTION_TIE,
   GROUND_PICK_TIE_MM,
+  isDegenerateFace,
   JOIN_DISTANCE_MM,
+  LEGACY_JUNCTION_MERGE_MM,
+  LEGACY_PARALLEL_CROSS_LIMIT,
+  LEGACY_TEE_SETTLED_MM,
   LENGTH_TOLERANCE_MM,
-  MIN_FACE_AREA_MM2,
   OUTLINE_TOLERANCE_MM,
   pointsCoincide,
   REACH_RAY_PARALLEL_LIMIT,
@@ -84,10 +88,8 @@ describe('the derived tolerance values', () => {
 })
 
 const todaysEntries = [
-  { name: 'CROSS_PRODUCT_PARALLEL_LIMIT', value: 1e-9, actual: CROSS_PRODUCT_PARALLEL_LIMIT },
   { name: 'REACH_RAY_PARALLEL_LIMIT', value: 1e-9, actual: REACH_RAY_PARALLEL_LIMIT },
   { name: 'DEGENERATE_SQUARED_LENGTH_MM2', value: 1e-9, actual: DEGENERATE_SQUARED_LENGTH_MM2 },
-  { name: 'MIN_FACE_AREA_MM2', value: 1, actual: MIN_FACE_AREA_MM2 },
   { name: 'FILL_CORNER_MATCH_MM', value: 1e-6, actual: FILL_CORNER_MATCH_MM },
   { name: 'VOID_SAME_POINT_MM', value: 1e-9, actual: VOID_SAME_POINT_MM },
   { name: 'WALK_CONTACT_MM', value: 1e-6, actual: WALK_CONTACT_MM },
@@ -104,21 +106,18 @@ describe("today's geometric constants in the tolerance module", () => {
     expect(JOIN_DISTANCE_MM).toBe(1)
   })
 
-  it('treats points as coincident up to and including one millimeter apart', () => {
+  it('treats points as coincident up to and including 0.001 mm apart', () => {
     const point = { x: 0, y: 0 }
 
-    expect(pointsCoincide(point, { x: 1, y: 0 })).toBe(true)
-    expect(pointsCoincide(point, { x: 1 + Number.EPSILON, y: 0 })).toBe(false)
+    expect(pointsCoincide(point, { x: LENGTH_TOLERANCE_MM, y: 0 })).toBe(true)
+    expect(pointsCoincide(point, { x: LENGTH_TOLERANCE_MM + Number.EPSILON, y: 0 })).toBe(false)
+    expect(pointsCoincide(point, { x: 0.5, y: 0 })).toBe(false)
   })
 
-  it('ties the graph merge distance, the derivation length, and the room ring to the join distance', () => {
-    for (const distance of [
-      DEFAULT_JUNCTION_TOLERANCE_MM,
-      DERIVATION_LENGTH_TOLERANCE_MM,
-      ROOM_RING_TOLERANCE_MM,
-    ]) {
-      expect(distance).toBe(JOIN_DISTANCE_MM)
-      expect(distance).toBe(1)
+  it('ties the derivation length and the room ring to the length tolerance', () => {
+    for (const distance of [DERIVATION_LENGTH_TOLERANCE_MM, ROOM_RING_TOLERANCE_MM]) {
+      expect(distance).toBe(LENGTH_TOLERANCE_MM)
+      expect(distance).toBe(0.001)
     }
   })
 
@@ -144,5 +143,51 @@ describe("today's geometric constants in the tolerance module", () => {
       expect(actual, name).toBeTypeOf('number')
       expect(exports[name], name).toBe(actual)
     }
+  })
+})
+
+describe('the parallel test by length', () => {
+  const oneMeterWall: readonly [Point, Point] = [
+    { x: 0, y: 0 },
+    { x: 1000, y: 0 },
+  ]
+
+  function parallelToOneMeterWall(angle: number, length: number): boolean {
+    const end = { x: 2000 + length * Math.cos(angle), y: 500 + length * Math.sin(angle) }
+    return areParallel(...oneMeterWall, { x: 2000, y: 500 }, end)
+  }
+
+  it('answers the same for a 1 m and a 100 m wall at the same angle', () => {
+    const answers = (angle: number): boolean[] =>
+      [1000, 100_000].map((length) => parallelToOneMeterWall(angle, length))
+
+    expect(answers(5e-7)).toEqual([true, true])
+    expect(answers(2e-6)).toEqual([false, false])
+  })
+})
+
+describe('the degenerate face rule', () => {
+  it('takes a face as degenerate when its area is at most the length tolerance times its perimeter', () => {
+    expect(isDegenerateFace(LENGTH_TOLERANCE_MM * 2000, 2000)).toBe(true)
+    expect(isDegenerateFace(LENGTH_TOLERANCE_MM * 2000 * 1.0001, 2000)).toBe(false)
+  })
+
+  it('keeps a face of 1 mm by 0.9 mm and sets aside a sliver 10 m long and 0.0004 mm wide', () => {
+    expect(isDegenerateFace(1 * 0.9, 2 * (1 + 0.9))).toBe(false)
+    expect(isDegenerateFace(10_000 * 0.0004, 2 * (10_000 + 0.0004))).toBe(true)
+  })
+})
+
+describe('the frozen entries for the migration to exact junctions', () => {
+  it('keeps the old junction merge at 1 mm', () => {
+    expect(LEGACY_JUNCTION_MERGE_MM).toBe(1)
+  })
+
+  it('keeps the old parallel cross product limit at 1e-9', () => {
+    expect(LEGACY_PARALLEL_CROSS_LIMIT).toBe(1e-9)
+  })
+
+  it('keeps the distance at which a pass of tee moves counts as settled at 1e-6 mm', () => {
+    expect(LEGACY_TEE_SETTLED_MM).toBe(1e-6)
   })
 })

@@ -106,8 +106,8 @@ describe('createFloor dimensions', () => {
 })
 
 describe('CURRENT_SCHEMA_VERSION', () => {
-  it('is 17', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(17)
+  it('is 18', () => {
+    expect(CURRENT_SCHEMA_VERSION).toBe(18)
   })
 })
 
