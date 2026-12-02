@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 import { addWall, createEmptyProject, createFloor, type Point } from '../../core'
 import { createEditorSession } from '../../session/testing'
-import { useWallRun, type WallRunDeps } from './use-wall-run'
+import { useWallRun, type WallCornerOutcome, type WallRunDeps } from './use-wall-run'
 
 afterEach(cleanup)
 
@@ -104,5 +104,40 @@ describe('useWallRun', () => {
 
     expect(mounted.result.current.state.phase).toBe('idle')
     expect(wallsOn(GROUND)).toBe(1)
+  })
+
+  it('ends the run and keeps its walls on finish', () => {
+    const { mounted, wallsOn, place } = mountRun()
+    place(FIRST)
+    place(SECOND)
+
+    act(() => mounted.result.current.finish())
+
+    expect(mounted.result.current.state.phase).toBe('idle')
+    expect(wallsOn(GROUND)).toBe(1)
+  })
+})
+
+describe('useWallRun on a project with no floor', () => {
+  it('places no corner and leaves the run at rest', () => {
+    const session = createEditorSession(
+      createEmptyProject({
+        name: 'Sample plan',
+        units: 'metric',
+        period: 'modern',
+        appVersion: '0.0.0',
+      }),
+    )
+    const mounted = renderHook(() =>
+      useWallRun({ session, tool: 'draw-wall', activeFloorId: null }),
+    )
+    let outcome: WallCornerOutcome | undefined
+
+    act(() => {
+      outcome = mounted.result.current.placeCorner(FIRST)
+    })
+
+    expect(outcome).toEqual({ placedSegment: false, ended: false, note: undefined })
+    expect(mounted.result.current.state.phase).toBe('idle')
   })
 })
