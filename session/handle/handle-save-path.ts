@@ -32,7 +32,11 @@ export interface SavePath {
   flush(): Promise<SaveOutcome>
   close(): Promise<SaveOutcome>
   handOver(): Promise<HandOver>
-  /** True once the handle is closed. Edits sent while the close still flushes are written. */
+  /**
+   * True once the handle is closed. Edits sent while the close still flushes are written. A hand-over
+   * (snapshot restore, lock hand-off) also sets it, so a stray dispatch to the old session after a
+   * hand-over is refused too.
+   */
   isClosed(): boolean
 }
 
