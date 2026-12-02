@@ -104,4 +104,16 @@ describe('dragging a wall end with the pointer near a junction', () => {
 
     expect(draggedWall()).toMatchObject({ start: DRAGGED_START, end: JUNCTION })
   })
+
+  it("keeps an end released 0.5 mm from the wall's own other end where it was released", () => {
+    const { hook, draggedWall } = mountWithSnappingOff()
+    const nearOwnStart: Point = { x: DRAGGED_START.x + 0.3, y: DRAGGED_START.y + 0.4 }
+
+    act(() => void hook.result.current.onPointerDown(pointerAt(DRAGGED_END)))
+    act(() => hook.result.current.onPointerUp(pointerAt(nearOwnStart)))
+
+    expect(draggedWall().start).toEqual(DRAGGED_START)
+    expect(draggedWall().end.x).toBeCloseTo(nearOwnStart.x, 6)
+    expect(draggedWall().end.y).toBeCloseTo(nearOwnStart.y, 6)
+  })
 })
