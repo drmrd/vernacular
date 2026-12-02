@@ -3,7 +3,14 @@ import { renameProject } from '../../core'
 import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
 import { settle } from '../autosave/save-gate-test-kit'
 import type { DocumentHandle, HandleNotice } from './handle-types'
-import { createTestPorts, openOrThrow, placeDocument, workspaceRequest } from './handle-test-kit'
+import {
+  createControlledLocks,
+  createTestPorts,
+  follow,
+  openOrThrow,
+  placeDocument,
+  workspaceRequest,
+} from './handle-test-kit'
 
 const PROJECT_ID = 'a'
 
@@ -52,16 +59,24 @@ describe('an edit sent to a document handle', () => {
     expect(notices).toEqual(['edit-refused-after-close'])
   })
 
-  it('while the close is still pending is refused as well', async () => {
-    const { handle, notices } = await openStored()
+  it('after the last flush while the lock is not yet released is refused', async () => {
+    const locks = createControlledLocks()
+    const ports = createTestPorts()
+    await placeDocument(ports, PROJECT_ID, currentBytes())
+    const handle = await openOrThrow({ ...ports, locks: locks.port }, workspaceRequest(PROJECT_ID))
+    const notices: HandleNotice[] = []
+    handle.onNotice((notice) => notices.push(notice))
     const before = handle.session.getProject()
-    const closing = handle.close()
-
-    rename(handle, 'During the close')
-    await closing
+    const closing = follow(handle.close())
     await settle()
+    expect(closing()).toEqual({ status: 'pending' })
+
+    rename(handle, 'During the release')
 
     expect(handle.session.getProject()).toBe(before)
     expect(notices).toEqual(['edit-refused-after-close'])
+    locks.endRelease()
+    await settle()
+    expect(closing()).toEqual({ status: 'resolved', outcome: { ok: true } })
   })
 })
