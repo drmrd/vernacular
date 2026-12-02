@@ -672,6 +672,7 @@ export {
   deriveWallNetwork,
 } from './topology/floor-plan-geometry'
 export { wallNetworkBuildCount, wallNetworkFor } from './topology/wall-network-memo'
+export { joinPointerPoint } from './topology/join'
 export { junctionFanBuildCount } from './topology/junction-fans'
 export { stairWellPolygon } from './topology/stair-well'
 export type { ClipboardSnapshot, InstantiatedEntities } from './clipboard/clipboard'
