@@ -128,8 +128,9 @@ spatial index is the deferred optimization behind the same signature.
   no special-casing.
   Note (2026-12-01): the area threshold no longer exists. A face is degenerate when its
   mean width (area over perimeter) is below the 0.001 mm length tolerance
-  (`isDegenerateFace`), and lines are parallel by angle (`ANGLE_TOLERANCE_RAD`) rather
-  than by a cross-product limit.
+  (`isDegenerateFace`), and two directions are parallel by angle (`ANGLE_TOLERANCE_RAD`) in
+  `lineIntersection`, and by length in `segmentIntersection` (the offset of the shorter segment from
+  the longer one's line, at most the length tolerance), rather than by a cross-product limit.
 - Remove dangling-stub spikes: a `v -> s -> v` back-and-forth excursion (a wall stub
   the walk enters and immediately exits) is collapsed so stub endpoints never appear
   as room corners.

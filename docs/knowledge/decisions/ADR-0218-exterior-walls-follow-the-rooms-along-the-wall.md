@@ -270,7 +270,7 @@ reads it back.
 `prepareNearWallTransparency` in `engine/scene/near-wall-transparency.ts` builds one target for
 each run. `ownedMeshesByRunIndex` in `engine/scene/near-wall-run-owner.ts` gives each wall mesh at
 most one owner run. The owner is the first run of the mesh's wall, in `exterior` order, whose
-stretch, widened by `ROOM_RING_TOLERANCE_MM` at each end, holds the middle of the mesh's recorded
+stretch, widened by `FADE_RUN_REACH_MM` at each end, holds the middle of the mesh's recorded
 span. A wall mesh with no recorded span belongs to the first run of its wall. A mesh whose span
 middle lies in no run has no owner and stays solid. A run's target holds the meshes it owns, the
 openings on the run, and the furniture paired with it. Its facing point is the center of the bounds
@@ -482,5 +482,5 @@ Decision names is out of date: both constants are defined in the module now, not
 `core/topology/wall-graph.ts`. `core/scene/wall-room-sides.ts` imports the ring from the module,
 `core/topology/wall-graph.ts` imports the merge distance, and `core/index.ts` still exports both.
 Under ADR-0199, the ring changes to the 0.001 mm length tolerance in the later step that switches
-the derivation. After that step, `ownedMeshesByRunIndex` widens each run by 0.001 mm at each end
-instead of 1 mm.
+the derivation. The fade does not follow it: `ownedMeshesByRunIndex` widens each run by its own
+`FADE_RUN_REACH_MM`, 1 mm, at each end, before and after that step.

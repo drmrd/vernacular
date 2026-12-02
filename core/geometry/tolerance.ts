@@ -44,8 +44,8 @@ export const SMALLEST_IMPERIAL_DISPLAY_STEP_MM = MM_PER_INCH / FINEST_INCH_DENOM
 export const SMALLEST_METRIC_DISPLAY_STEP_MM = 0.1
 
 /**
- * The input rule's join distance for two plan points. No production code reads it: the wall graph
- * and the derivation compare with the length tolerance.
+ * The input rule's join distance for two plan points. The join step of the wall graph
+ * (core/topology/join.ts) reads it; the derivation compares with the length tolerance.
  */
 export const JOIN_DISTANCE_MM = 1
 

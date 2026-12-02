@@ -149,8 +149,8 @@ Two distances are rules and live in the module as named entries of their own:
 
 The room ring of ADR-0218 (`ROOM_RING_TOLERANCE_MM`) moves into the module at 1 mm, still tied to
 the graph's merge. When the derivation switches, room corners become exact points on the walls they
-were traced from, so the ring switches to the length tolerance in the same step. That narrows the
-near-wall fade's window from 1 mm to 0.001 mm, and the fade's tests are pinned across the switch.
+were traced from, so the ring switches to the length tolerance in the same step. The ring no longer sets the near-wall fade's window. The fade widens each run by its own
+`FADE_RUN_REACH_MM`, 1 mm, so the window stays at 1 mm and the fade's tests are pinned across the switch.
 
 ### The join rule moves to input
 
