@@ -174,7 +174,8 @@ function useReleaseHandler(
       }
       event.currentTarget.releasePointerCapture(event.pointerId)
       const released = snapping.resolve(eventToWorld(event, viewport))
-      dispatchMove(session, active, joinPointerPoint(released, deriveWallNetwork(walls)))
+      const otherWalls = walls.filter((wall) => wall.id !== active.wall.id)
+      dispatchMove(session, active, joinPointerPoint(released, deriveWallNetwork(otherWalls)))
     },
     [session, walls, drag, lastRawCursor, setPreview, snapping, viewport],
   )
