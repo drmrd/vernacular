@@ -361,3 +361,9 @@ now reads wrong. Run the `humanizer` skill on the ADR. Then `/review`.
   explains the hazard.
 - A release that lands outside the canvas still arrives (pointer capture), and other tools' press
   handlers are untouched.
+
+## Owner rulings
+
+The owner chose the recommended option for all five decisions on 2026-12-02: a 4 CSS pixel mouse
+threshold, a 10 CSS pixel touch and pen threshold, no new drag preview, a run that continues after a
+release, and a keyboard candidate that follows each placed corner.
