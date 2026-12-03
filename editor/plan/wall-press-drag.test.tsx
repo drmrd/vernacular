@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { WALL_TOUCH_CLICK_THRESHOLD_PX } from './wall-press-gesture'
 import { mountPlan, point, press } from './plan-view-wall-test-support'
 import { worldToScreen } from './viewport'
 
@@ -222,4 +223,63 @@ it('places nothing on release once the tool is no longer the wall tool', () => {
   clickAt(NEXT_CORNER_MM)
 
   expect(plan.allWallCount()).toBe(0)
+})
+
+// The press sits just below a grid line so that any travel in range still snaps to the next one.
+const JUST_BELOW_SNAP_MM = 46
+const BETWEEN_THRESHOLDS_PX = WALL_TOUCH_CLICK_THRESHOLD_PX - 2
+
+function pointerEvent(type: string, init: MouseEventInit, pointerType: string): MouseEvent {
+  const event = new MouseEvent(type, init)
+  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  return event
+}
+
+function pointerDrag(pointerType: string, travelPx: number): void {
+  const canvas = screen.getByLabelText('Floor plan') as HTMLCanvasElement
+  canvas.setPointerCapture = () => {}
+  canvas.releasePointerCapture = () => {}
+  const to = JUST_BELOW_SNAP_MM + travelPx
+  fireEvent(canvas, pointerEvent('pointermove', clientAt(JUST_BELOW_SNAP_MM), pointerType))
+  fireEvent(
+    canvas,
+    pointerEvent('pointerdown', { ...clientAt(JUST_BELOW_SNAP_MM), buttons: 1 }, pointerType),
+  )
+  fireEvent(canvas, pointerEvent('pointermove', { ...clientAt(to), buttons: 1 }, pointerType))
+  fireEvent(canvas, pointerEvent('pointerup', clientAt(to), pointerType))
+}
+
+it.each(['touch', 'pen'])(
+  'treats a %s press that moves past the mouse threshold but not the touch one as a click',
+  (pointerType) => {
+    const plan = mountEmptyPlan()
+
+    pointerDrag(pointerType, BETWEEN_THRESHOLDS_PX)
+
+    expect(plan.walls()).toHaveLength(0)
+  },
+)
+
+it('draws a wall from a touch press that moves past the touch threshold', () => {
+  const plan = mountEmptyPlan()
+
+  pointerDrag('touch', WALL_TOUCH_CLICK_THRESHOLD_PX + 1)
+
+  expect(plan.walls()).toHaveLength(1)
+})
+
+it('places nothing on a pointercancel during a drag, keeps the press corner, and draws from it next', () => {
+  const plan = mountEmptyPlan()
+  pressAt(START_MM)
+  dragTo(RELEASE_MM)
+
+  fireEvent(
+    screen.getByLabelText('Floor plan'),
+    new MouseEvent('pointercancel', clientAt(RELEASE_MM)),
+  )
+  expect(plan.walls()).toHaveLength(0)
+
+  clickAt(NEXT_CORNER_MM)
+  expect(plan.walls()).toHaveLength(1)
+  expect(plan.walls()[0]?.start).toEqual(point(START_MM))
 })
