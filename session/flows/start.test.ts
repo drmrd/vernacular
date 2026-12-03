@@ -10,11 +10,16 @@ import {
   idsOf,
   placeSound,
   rebuildPorts,
+  soundDocumentOf,
   soundRecordOf,
 } from '../projects/rebuild-test-kit'
 import { startProject } from './start'
 
 const FOLDER_ID = 'in-a-folder'
+
+/** Times of the recovery snapshots of two never-saved projects, in milliseconds. */
+const OLDER_SNAPSHOT_TIME = 1000
+const NEWER_SNAPSHOT_TIME = 2000
 
 /** Times of use, from the oldest to the latest. */
 const LONG_AGO = '2026-09-01T10:00:00.000Z'
@@ -76,6 +81,22 @@ describe('the request that the bare address opens', () => {
     const request = await startProject(ports, create)
 
     expect(request).toEqual({ id: 'never-saved', location: IN_WORKSPACE, create })
+  })
+
+  it('gives the never-saved project whose recovery snapshot is the newest, whatever the order of the ids', async () => {
+    const ports = rebuildPorts()
+    await ports.root.writeFile(
+      `zulu/.house-autosave/snapshot-${OLDER_SNAPSHOT_TIME}.json`,
+      soundDocumentOf('zulu'),
+    )
+    await ports.root.writeFile(
+      `alpha/.house-autosave/snapshot-${NEWER_SNAPSHOT_TIME}.json`,
+      soundDocumentOf('alpha'),
+    )
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: 'alpha', location: IN_WORKSPACE, create })
   })
 
   it('gives a new project under a new id when the index holds no record', async () => {

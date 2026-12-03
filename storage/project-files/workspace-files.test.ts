@@ -3,6 +3,9 @@ import { ASSET_DIRECTORY_PREFIX } from '../directory-asset-cache'
 import { ReadCountingDirectory } from '../documents/document-store-test-kit'
 import type { DirectoryPort } from '../fs/directory-port'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
+import { SubdirectoryPort } from '../fs/subdirectory-port'
+import { SnapshotStore } from '../snapshots/snapshot-store'
+import { createEmptyProject } from '../../core'
 import { InvalidProjectIdError } from './project-id-guard'
 import { WorkspaceFiles } from './workspace-files'
 
@@ -221,5 +224,26 @@ describe('WorkspaceFiles', () => {
 
       expectInvalidProjectId(thrown, id)
     })
+  })
+
+  it('lists recoverable ids from the oldest to the newest snapshot, not by id', async () => {
+    const root = new InMemoryDirectory()
+    const project = createEmptyProject({
+      name: 'Snap',
+      units: 'imperial',
+      period: 'modern',
+      appVersion: '0.0.0',
+    })
+    await new SnapshotStore(new SubdirectoryPort(root, 'zulu'), { now: () => 1000 }).writeSnapshot(
+      project,
+    )
+    await new SnapshotStore(new SubdirectoryPort(root, 'alpha'), { now: () => 2000 }).writeSnapshot(
+      project,
+    )
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
+      'zulu',
+      'alpha',
+    ])
   })
 })
