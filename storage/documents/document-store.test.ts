@@ -10,9 +10,11 @@ import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
 import { projectOf } from '../../tests/fixtures/projects/versions/fixture-documents'
 import { ASSET_DIRECTORY_PREFIX } from '../directory-asset-cache'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
+import { SubdirectoryPort } from '../fs/subdirectory-port'
 import { InMemoryAssetCache } from '../in-memory-asset-cache'
 import { FolderFiles } from '../project-files/folder-files'
 import { DocumentStore } from './document-store'
+import { createProjectSnapshots } from './project-snapshots'
 import { ReadCountingDirectory, storeOver, treeOf } from './document-store-test-kit'
 
 const HASH = 'ab'.repeat(32)
@@ -101,6 +103,17 @@ describe('listing the projects of a store', () => {
       { id: 'a', lastChangedAt: await inner.modifiedAt('a/vernacular.json') },
       { id: 'b', lastChangedAt: undefined },
     ])
+  })
+
+  it('names a project that holds a recovery snapshot and no document, so a never-saved project can be offered', async () => {
+    const root = new InMemoryDirectory()
+    await createProjectSnapshots(new SubdirectoryPort(root, 'new-project')).writeSnapshot(
+      createEmptyProject('Never saved'),
+    )
+
+    const ids = (await storeOver(root).list()).map((summary) => summary.id)
+
+    expect(ids).toEqual(['new-project'])
   })
 })
 
