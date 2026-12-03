@@ -24,6 +24,27 @@ const NOT_JSON = new TextEncoder().encode('{ not json')
 const FIRST_WRITE = Date.UTC(2026, 0, 1)
 const ONE_SECOND = 1000
 
+/** Like the browser file system: removing a folder's files leaves the empty folder listed. */
+class EmptyDirectoryLeavingDirectory extends InMemoryDirectory {
+  private readonly emptied = new Set<string>()
+
+  override async removeTree(prefix: string): Promise<void> {
+    await super.removeTree(prefix)
+    this.emptied.add(prefix)
+  }
+
+  override async list(prefix: string): Promise<string[]> {
+    const names = new Set(await super.list(prefix))
+    const parent = prefix === '' ? '' : `${prefix}/`
+    for (const path of this.emptied) {
+      if (path.startsWith(parent)) {
+        names.add(path.slice(parent.length).split('/')[0] ?? '')
+      }
+    }
+    return [...names]
+  }
+}
+
 /** A clock that moves one second on each call, so each write has its own time. */
 function steppingClock(): () => Date {
   let writes = 0
@@ -119,6 +140,23 @@ describe('listing the projects of a store', () => {
 
     expect(await store.recoverableIds()).toEqual(['new-project'])
     expect(await store.list()).toEqual([])
+  })
+
+  it('does not name a project as recoverable once its snapshot folder is left empty', async () => {
+    const root = new EmptyDirectoryLeavingDirectory()
+    const snapshots = createProjectSnapshots(new SubdirectoryPort(root, 'new-project'))
+    await snapshots.writeSnapshot(
+      createEmptyProject({
+        name: 'Never saved',
+        units: 'imperial',
+        period: 'victorian',
+        appVersion: '0.0.0',
+      }),
+    )
+    await root.removeTree('new-project/.house-autosave')
+
+    expect(await root.list('new-project')).toEqual(['.house-autosave'])
+    expect(await storeOver(root).recoverableIds()).toEqual([])
   })
 })
 
