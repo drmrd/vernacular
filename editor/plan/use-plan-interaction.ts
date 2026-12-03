@@ -136,33 +136,32 @@ interface WallGestureDeps {
   tool: ToolId
   snapping: Snapping
   setPointer: (pointer: Point | null) => void
-  viewport: Viewport
+  resolveEvent: (event: PointerEvent<HTMLCanvasElement>) => Point
   wallRun: WallRun
   onPress: WallPressDrag['onPress']
 }
 
 type WallGesture = Pick<PlanInteraction, 'onPointerDown' | 'onDoubleClick'>
 
-/** A click drops a corner on the wall run and reports the wall note of any segment it placed. */
+/** A press drops a corner, reports the wall note of any segment it placed, and may start a drag. */
 function useWallClick({
   tool,
-  snapping,
-  viewport,
+  resolveEvent,
   wallRun,
   onPress,
-}: Omit<WallGestureDeps, 'setPointer'>): WallGesture['onPointerDown'] {
+}: Omit<WallGestureDeps, 'setPointer' | 'snapping'>): WallGesture['onPointerDown'] {
   return useCallback<WallGesture['onPointerDown']>(
     (event, reportWallDraw) => {
       if (tool !== 'draw-wall') {
         return
       }
-      const outcome = wallRun.placeCorner(snapping.resolve(eventToWorld(event, viewport)))
+      const outcome = wallRun.placeCorner(resolveEvent(event))
       if (outcome.placedSegment) {
         reportWallDraw?.(outcome.note)
       }
       onPress(event)
     },
-    [tool, snapping, viewport, wallRun, onPress],
+    [tool, resolveEvent, wallRun, onPress],
   )
 }
 
@@ -185,19 +184,19 @@ function useClearPointerWhenRunRests(
 }
 
 /**
- * Wires the pointer to the shared wall run: a click drops a corner and a double-click
- * ends the run. The double-click clears the cursor and the snap indicator at once;
- * `useClearPointerWhenRunRests` clears them however else the run comes to rest.
+ * Wires the pointer to the shared wall run: a press drops a corner and may start a drag,
+ * a double-click ends the run. The double-click clears the cursor and the snap indicator
+ * at once; `useClearPointerWhenRunRests` clears them however else the run comes to rest.
  */
 function useWallGesture({
   tool,
   snapping,
   setPointer,
-  viewport,
+  resolveEvent,
   wallRun,
   onPress,
 }: WallGestureDeps): WallGesture {
-  const onPointerDown = useWallClick({ tool, snapping, viewport, wallRun, onPress })
+  const onPointerDown = useWallClick({ tool, resolveEvent, wallRun, onPress })
 
   const finish = useCallback(() => {
     wallRun.finish()
@@ -227,12 +226,13 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
   const recordRawCursor = useReresolveOnFreeAngleToggle({ tool, freeAngle, snapping, setPointer })
   useDiscardPointerWallRun(deps, { setPointer, clearSnap: snapping.clear })
 
-  const pressDrag = useWallPressDrag({
-    tool,
-    wallRun,
-    resolve: (event) => snapping.resolve(eventToWorld(event, viewport)),
-  })
-  const gesture = { tool, snapping, setPointer, viewport, wallRun, onPress: pressDrag.onPress }
+  const resolveEvent = useCallback(
+    (event: PointerEvent<HTMLCanvasElement>) => snapping.resolve(eventToWorld(event, viewport)),
+    [snapping, viewport],
+  )
+  const press = useWallPressDrag({ tool, wallRun, resolve: resolveEvent })
+  const { onMove: onPressMove, onPress, onRelease } = press
+  const gesture = { tool, snapping, setPointer, resolveEvent, wallRun, onPress }
   const { onDoubleClick, onPointerDown } = useWallGesture(gesture)
 
   // Track the cursor only while the wall tool is active; this drives the live
@@ -243,10 +243,10 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
         const raw = eventToWorld(event, viewport)
         recordRawCursor(raw)
         setPointer(snapping.resolve(raw))
-        pressDrag.onMove(event)
+        onPressMove(event)
       }
     },
-    [tool, viewport, snapping, recordRawCursor, pressDrag],
+    [tool, viewport, snapping, recordRawCursor, onPressMove],
   )
 
   const onPointerLeave = useCallback(() => {
@@ -260,5 +260,5 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
   const snap = tool === 'draw-wall' ? snapping.snap : null
 
   const handlers = { onPointerDown, onPointerMove, onDoubleClick, onPointerLeave }
-  return { preview, ghost, snap, ...handlers, onPointerUp: pressDrag.onRelease }
+  return { preview, ghost, snap, ...handlers, onPointerUp: onRelease }
 }
