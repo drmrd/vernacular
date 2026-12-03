@@ -85,7 +85,7 @@ also clicks finds the candidate moved to the clicked corner.
 The press places its corner through the click path. If the pointer then travels past the click
 threshold while a button is held, the release places a second corner at the snapped release
 point. A drag from A to B therefore draws one wall from A to B as one undo step and leaves the run
-open at B, so chains still work as ADR-0060 describes. The rubber band and the live length readout
+open at B, so chains still work as ADR-0055 describes. The rubber band and the live length readout
 already follow the pointer from the draw-from corner, which during a drag is the press corner, so
 a drag has no preview of its own. The canvas captures the pointer when the press becomes a drag
 and not at the press, which leaves a plain click untouched and still delivers a release that
