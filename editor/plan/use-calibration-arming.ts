@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { IDLE_CALIBRATION_TOOL, type CalibrationToolState } from './calibration-tool'
-import { claimKeystroke, ownsKeystroke } from './keyboard-guard'
+import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-guard'
 
 /** Everything the calibration arming owns: the armed underlay, the two-click
  *  measurement, and the distance entered against it. */
@@ -26,36 +26,22 @@ export interface CalibrationArming {
  * stays armed, and leaves an Escape at rest to the rung that returns to select. The
  * entered known distance is untouched, so the flyout keeps what the user typed.
  *
- * The measurement is read through a ref refreshed every render, so the window
- * listener subscribes once per tool change rather than on every render, as in the
- * wall and dimension tools. A render-scoped subscription would re-add the listener
- * mid-keystroke whenever a sibling hook updates state inside the same keydown, and
- * the DOM drops a listener re-added during dispatch, which would swallow the cancel.
- * setToolState comes from useState, so it is stable and never re-subscribes.
+ * useArmedToolKeydown keeps the window listener stable across renders.
  */
 function useCalibrationCancel(
   tool: ToolId,
   toolState: CalibrationToolState,
   setToolState: (state: CalibrationToolState) => void,
 ): void {
-  const measurementRef = useRef(toolState)
-  measurementRef.current = toolState
-  useEffect(() => {
-    if (tool !== 'calibrate') {
-      return undefined
+  useArmedToolKeydown(tool === 'calibrate', (event) => {
+    if (event.key !== 'Escape' || ownsKeystroke(event.target, event.key)) {
+      return
     }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || ownsKeystroke(event.target, event.key)) {
-        return
-      }
-      if (measurementRef.current.phase === 'measuring') {
-        claimKeystroke(event)
-        setToolState(IDLE_CALIBRATION_TOOL)
-      }
+    if (toolState.phase === 'measuring') {
+      claimKeystroke(event)
+      setToolState(IDLE_CALIBRATION_TOOL)
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [tool, setToolState])
+  })
 }
 
 export function useCalibrationArming(activeTool: ActiveToolValue): CalibrationArming {
