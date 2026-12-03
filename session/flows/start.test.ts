@@ -69,6 +69,15 @@ describe('the request that the bare address opens', () => {
     expect(await ports.locks.heldIds()).toEqual(new Set())
   })
 
+  it('gives the project that holds only a recovery snapshot, so a never-saved project is offered its recovery', async () => {
+    const ports = rebuildPorts()
+    await ports.workspace.snapshots('never-saved').writeSnapshot(soundProject())
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: 'never-saved', location: IN_WORKSPACE, create })
+  })
+
   it('gives a new project under a new id when the index holds no record', async () => {
     const ports = rebuildPorts()
 
