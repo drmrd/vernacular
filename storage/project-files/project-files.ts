@@ -32,7 +32,10 @@ export interface ProjectFiles {
 export interface RemovableProjectFiles extends ProjectFiles {
   /** Removes every file of the project and leaves no empty directory. */
   remove(id: string): Promise<void>
-  /** The ids whose directory holds recovery snapshots and no document file, sorted by id. */
+  /**
+   * The ids whose directory holds at least one recovery snapshot or recovered copy and no document
+   * file, sorted by id. An emptied autosave directory does not count.
+   */
   recoverableIds(): Promise<string[]>
   /**
    * Removes the named assets from the shared pool. A value that is not a content hash is skipped.
