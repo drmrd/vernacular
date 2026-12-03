@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
-import { createActiveFloorStore } from '../../bridge'
+import { createActiveFloorStore, type EditorSession } from '../../bridge'
 import { createEmptyProject, createFloor, createWall, type Point, type Wall } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
@@ -44,6 +44,26 @@ function stubCanvasBounds(canvas: HTMLElement): void {
   Object.defineProperty(canvas, 'hasPointerCapture', { value: () => false })
 }
 
+function placeViewport(view: ViewportValue | undefined): ViewportValue {
+  if (view === undefined) throw new Error('expected a viewport for the plan')
+  act(() => view.setViewport({ scale: 1, offset: { x: PLAN_OFFSET, y: PLAN_OFFSET } }))
+  return view
+}
+
+function wallQueries(session: EditorSession) {
+  return {
+    walls(): readonly Wall[] {
+      return session.getProject().floors[0]?.walls ?? []
+    },
+    lastWallEnd() {
+      return session.getProject().floors[0]?.walls.at(-1)?.end
+    },
+    allWallCount(): number {
+      return session.getProject().floors.reduce((total, floor) => total + floor.walls.length, 0)
+    },
+  }
+}
+
 /** Mounts the whole plan under the wall tool on a ground floor holding `walls`. */
 export function mountPlan(walls: Wall[] = [hostWall()]) {
   const session = createEditorSession(projectWith(walls))
@@ -58,9 +78,7 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
       reportTool={(value) => (tools = value)}
     />,
   )
-  const initialView = view
-  if (initialView === undefined) throw new Error('expected a viewport for the plan')
-  act(() => initialView.setViewport({ scale: 1, offset: { x: PLAN_OFFSET, y: PLAN_OFFSET } }))
+  const initialView = placeViewport(view)
   const canvas = screen.getByLabelText('Floor plan')
   stubCanvasBounds(canvas)
   const clientPoint = (x: number) => {
@@ -77,15 +95,7 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
     doubleClickAt(x: number) {
       fireEvent.doubleClick(canvas, clientPoint(x))
     },
-    walls(): readonly Wall[] {
-      return session.getProject().floors[0]?.walls ?? []
-    },
-    lastWallEnd() {
-      return session.getProject().floors[0]?.walls.at(-1)?.end
-    },
-    allWallCount(): number {
-      return session.getProject().floors.reduce((total, floor) => total + floor.walls.length, 0)
-    },
+    ...wallQueries(session),
     changeTool(tool: ToolId = 'select') {
       act(() => tools?.setTool(tool))
     },
