@@ -45,3 +45,10 @@ it('keeps travel between the mouse and touch thresholds a click for touch but a 
   expect(pressBecameDrag(PRESS, current, 'mouse')).toBe(true)
   expect(pressBecameDrag(PRESS, current, 'touch')).toBe(false)
 })
+
+it.each(['', 'unknown'])('uses the mouse threshold for the pointer type "%s"', (pointerType) => {
+  const at = (travel: number) => ({ x: PRESS.x + travel, y: PRESS.y })
+
+  expect(pressBecameDrag(PRESS, at(WALL_CLICK_THRESHOLD_PX - 1), pointerType)).toBe(false)
+  expect(pressBecameDrag(PRESS, at(WALL_CLICK_THRESHOLD_PX), pointerType)).toBe(true)
+})
