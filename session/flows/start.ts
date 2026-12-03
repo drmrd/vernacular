@@ -12,6 +12,23 @@ export function newProjectRequest(create: () => Project): OpenRequest {
   return { id: newProjectId([]), location: WORKSPACE, create }
 }
 
+const RECOVERY_LOOKUP_WARNING =
+  'The projects holding only a recovery snapshot could not be listed; the start goes on without them.'
+
+/** The ids of the projects that hold only a recovery snapshot; none when the lookup fails. */
+async function recoverableIds(ports: SessionPorts): Promise<string[]> {
+  try {
+    return await ports.workspace.recoverableIds()
+  } catch (error) {
+    try {
+      console.warn(RECOVERY_LOOKUP_WARNING, error)
+    } catch {
+      // The warning only reports; a console that cannot take it must not change the result.
+    }
+    return []
+  }
+}
+
 /**
  * The request of the start: the project used last. When the index holds no record, the project
  * that holds only a recovery snapshot, so that a project never saved is offered its recovery; the
@@ -24,7 +41,7 @@ export async function startProject(
 ): Promise<OpenRequest> {
   const latest = recentRecords(await reconcileIndex(ports))[0]
   if (latest === undefined) {
-    const recoverable = (await ports.workspace.recoverableIds().catch(() => [])).at(-1)
+    const recoverable = (await recoverableIds(ports)).at(-1)
     return recoverable === undefined
       ? newProjectRequest(create)
       : { id: recoverable, location: WORKSPACE, create }
