@@ -506,6 +506,7 @@ export function PlanView() {
           pointerHandlers.onPointerMove(event)
         }}
         onPointerUp={pointerHandlers.onPointerUp}
+        onPointerCancel={pointerHandlers.onPointerCancel}
         onDoubleClick={pointerHandlers.onDoubleClick}
         onPointerLeave={() => {
           reportPointer(null)

@@ -55,6 +55,7 @@ export interface PlanInteraction {
   ) => void
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => void
   onPointerUp: WallPressDrag['onRelease']
+  onPointerCancel: WallPressDrag['onCancel']
   onDoubleClick: () => void
   onPointerLeave: () => void
 }
@@ -233,7 +234,7 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
     [snapping, viewport],
   )
   const press = useWallPressDrag({ tool, wallRun, resolve: resolveEvent })
-  const { onMove: onPressMove, onPress, onRelease } = press
+  const { onMove: onPressMove, onPress, onRelease, onCancel } = press
   const gesture = { tool, snapping, setPointer, resolveEvent, wallRun, onPress }
   const { onDoubleClick, onPointerDown } = useWallGesture(gesture)
 
@@ -262,5 +263,5 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
   const snap = tool === 'draw-wall' ? snapping.snap : null
 
   const handlers = { onPointerDown, onPointerMove, onDoubleClick, onPointerLeave }
-  return { preview, ghost, snap, ...handlers, onPointerUp: onRelease }
+  return { preview, ghost, snap, ...handlers, onPointerUp: onRelease, onPointerCancel: onCancel }
 }

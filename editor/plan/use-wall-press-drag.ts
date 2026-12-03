@@ -25,10 +25,13 @@ export interface WallPressDrag {
     event: CanvasPointerEvent,
     reportWallDraw?: (note: string | undefined) => void,
   ) => void
+  // A cancelled pointer places nothing; the corner placed at the press stays.
+  onCancel: (event?: CanvasPointerEvent) => void
 }
 
 interface PendingPress {
   origin: ScreenPoint
+  pointerType: string
   dragging: boolean
 }
 
@@ -44,9 +47,19 @@ function useDropPressWhenRunEnds(
   }, [pressRef, phase])
 }
 
+function useDropPress(pressRef: RefObject<PendingPress | null>): () => void {
+  return useCallback(() => {
+    pressRef.current = null
+  }, [pressRef])
+}
+
 function promotePressToDrag(press: PendingPress, event: CanvasPointerEvent): void {
   if (!press.dragging && event.buttons !== NO_BUTTONS) {
-    press.dragging = pressBecameDrag(press.origin, { x: event.clientX, y: event.clientY })
+    press.dragging = pressBecameDrag(
+      press.origin,
+      { x: event.clientX, y: event.clientY },
+      press.pointerType,
+    )
     // Capturing at the drag rather than the press leaves a plain click untouched.
     if (press.dragging) {
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -68,6 +81,7 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
       if (tool === 'draw-wall' && event.button === PRIMARY_BUTTON) {
         pressRef.current = {
           origin: { x: event.clientX, y: event.clientY },
+          pointerType: event.pointerType,
           dragging: false,
         }
       }
@@ -99,5 +113,5 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
     [tool, wallRun, resolve],
   )
 
-  return { onPress, onMove, onRelease }
+  return { onPress, onMove, onRelease, onCancel: useDropPress(pressRef) }
 }
