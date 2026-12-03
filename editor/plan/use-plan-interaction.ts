@@ -6,8 +6,7 @@ import type { DrawPlanOptions } from './draw-plan'
 import type { SnapResult } from './snap'
 import { useDiscardPointerWallRun } from './use-discard-pointer-wall-run'
 import { useHeldAltKey } from './use-held-alt-key'
-import { useWallKeyboard } from './use-wall-keyboard'
-import { useWallRun, type WallRun } from './use-wall-run'
+import type { WallRun } from './use-wall-run'
 import { useSnapping, type Snapping } from './use-snapping'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
@@ -39,6 +38,8 @@ export interface PlanInteractionDeps {
   viewport: Viewport
   // The floor a new wall is drawn on (the active floor); null before any floor is selected.
   activeFloorId: string | null
+  // The one wall run the keyboard also draws on.
+  wallRun: WallRun
   // Underlay footprint corners to snap to in trace mode; absent when off.
   tracePoints?: readonly Point[]
 }
@@ -161,9 +162,26 @@ function useWallClick({
 }
 
 /**
- * Wires the pointer and the keyboard to the shared wall run: a click drops a corner,
- * Backspace steps a segment back, and Enter, a double-click, or Escape ends the run.
- * Ending or abandoning the run also clears the cursor and the snap indicator, which
+ * Clears the cursor and the snap indicator whenever the run is at rest, so a run the
+ * keyboard ends with Enter or Escape leaves no rubber band or snap marker behind.
+ * They belong to the pointer rather than to the run, so `useWallRun` stays free of them.
+ */
+function useClearPointerWhenRunRests(
+  phase: WallToolState['phase'],
+  setPointer: (pointer: Point | null) => void,
+  clearSnap: () => void,
+): void {
+  useEffect(() => {
+    if (phase === 'idle') {
+      setPointer(null)
+      clearSnap()
+    }
+  }, [phase, setPointer, clearSnap])
+}
+
+/**
+ * Wires the pointer to the shared wall run: a click drops a corner and a double-click
+ * ends the run. Ending the run also clears the cursor and the snap indicator, which
  * belong to the pointer rather than to the run.
  */
 function useWallGesture({
@@ -181,14 +199,7 @@ function useWallGesture({
     snapping.clear()
   }, [wallRun, setPointer, snapping])
 
-  const cancel = useCallback(() => {
-    const wasOpen = wallRun.cancel()
-    setPointer(null)
-    snapping.clear()
-    return wasOpen
-  }, [wallRun, setPointer, snapping])
-
-  useWallKeyboard({ tool, finish, backspace: wallRun.stepBack, cancel })
+  useClearPointerWhenRunRests(wallRun.state.phase, setPointer, snapping.clear)
 
   const onDoubleClick = useCallback(() => {
     if (tool === 'draw-wall') {
@@ -201,8 +212,7 @@ function useWallGesture({
 
 /** Translates pointer events into wall-tool actions, the live preview, and the snap indicator. */
 export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
-  const { session, walls, tool, viewport, tracePoints, activeFloorId } = deps
-  const wallRun = useWallRun({ session, tool, activeFloorId })
+  const { walls, tool, viewport, tracePoints, wallRun } = deps
   const [pointer, setPointer] = useState<Point | null>(null)
   const freeAngle = useFreeAngleModifier(tool)
   const snapping = useSnapping(
