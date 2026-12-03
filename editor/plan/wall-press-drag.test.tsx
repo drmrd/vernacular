@@ -196,3 +196,30 @@ it('draws from the release corner when the keys follow a drag', () => {
   expect(plan.walls()[1]?.start.x).toBeCloseTo(RELEASE_MM, 6)
   expect(plan.walls()[1]?.end.x).toBeGreaterThan(RELEASE_MM)
 })
+
+it('starts no drag from a press that closed the loop', () => {
+  const plan = mountEmptyPlan()
+  clickAt(START_MM, START_MM)
+  clickAt(RELEASE_MM, START_MM)
+  clickAt(RELEASE_MM, RELEASE_MM)
+  pressAt(START_MM, START_MM)
+  const wallsAfterPress = plan.allWallCount()
+
+  dragTo(NEXT_CORNER_MM)
+  releaseAt(NEXT_CORNER_MM)
+
+  expect(plan.allWallCount()).toBe(wallsAfterPress)
+})
+
+it('places nothing on release once the tool is no longer the wall tool', () => {
+  const plan = mountEmptyPlan()
+  pressAt(START_MM)
+  dragTo(RELEASE_MM)
+
+  plan.changeTool()
+  releaseAt(RELEASE_MM)
+  plan.changeTool('draw-wall')
+  clickAt(NEXT_CORNER_MM)
+
+  expect(plan.allWallCount()).toBe(0)
+})
