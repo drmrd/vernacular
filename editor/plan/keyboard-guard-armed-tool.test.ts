@@ -37,4 +37,31 @@ describe('useArmedToolKeydown', () => {
     press('d')
     expect(second).toHaveBeenCalledTimes(1)
   })
+
+  it('keeps one window listener when the handler changes while armed', () => {
+    const handlerA = vi.fn()
+    const handlerB = vi.fn()
+    const add = vi.spyOn(window, 'addEventListener')
+    const remove = vi.spyOn(window, 'removeEventListener')
+    try {
+      const { rerender } = renderHook(
+        ({ handler }) => {
+          useArmedToolKeydown(true, handler)
+        },
+        { initialProps: { handler: handlerA } },
+      )
+      rerender({ handler: handlerB })
+
+      const keydownAdds = add.mock.calls.filter(([type]) => type === 'keydown')
+      expect(keydownAdds).toHaveLength(1)
+      expect(remove).not.toHaveBeenCalled()
+
+      press('x')
+      expect(handlerA).not.toHaveBeenCalled()
+      expect(handlerB).toHaveBeenCalledTimes(1)
+    } finally {
+      add.mockRestore()
+      remove.mockRestore()
+    }
+  })
 })
