@@ -353,8 +353,9 @@ export class WorkspaceDocumentStore extends DocumentStore {
   }
 
   /**
-   * The projects that hold a recovery snapshot and no document, sorted by id: a project that was
-   * never saved. `list` leaves them out.
+   * The projects that hold a recovery snapshot and no document, from the oldest to the newest by
+   * the time of each project's newest snapshot, ties by id: a project that was never saved. `list`
+   * leaves them out.
    */
   recoverableIds(): Promise<string[]> {
     return this.removableFiles.recoverableIds()
