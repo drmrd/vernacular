@@ -80,7 +80,7 @@ export interface StairKeyContext extends AuthoringRun {
 
 // The floor the dropped entity lands on: the active floor when one is selected,
 // otherwise the project's first floor; undefined when the project has no floors.
-function resolveFloorId(ctx: AuthoringRun): string | undefined {
+export function resolveFloorId(ctx: AuthoringRun): string | undefined {
   return ctx.activeFloorId ?? ctx.session.getProject().floors[0]?.id
 }
 

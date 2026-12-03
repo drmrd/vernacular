@@ -1,4 +1,4 @@
-import type { AuthoringRun } from './authoring-tool-handlers'
+import { resolveFloorId, type AuthoringRun } from './authoring-tool-handlers'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
 import { claimKeystroke } from './keyboard-guard'
 import type { WallRun } from './use-wall-run'
@@ -25,6 +25,9 @@ function nudgeWallCandidate(ctx: WallKeyContext): boolean {
 // Place a corner at the candidate. A corner on the draw-from corner ends the run,
 // so announce the finish; any other corner keeps drawing.
 function placeCornerAtCandidate(ctx: WallKeyContext): void {
+  if (resolveFloorId(ctx) === undefined) {
+    return
+  }
   ctx.event.preventDefault()
   const outcome = ctx.wallRun.placeCorner(ctx.candidate)
   ctx.reportWallDraw?.(outcome.note)
