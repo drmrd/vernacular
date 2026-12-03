@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useState, type PointerEvent } from 'react'
 import type { Point } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -10,7 +10,7 @@ import {
   type DimensionToolState,
 } from './dimension-tool'
 import type { PreviewSegment } from './draw-plan'
-import { claimKeystroke, ownsKeystroke } from './keyboard-guard'
+import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-guard'
 import type { RunScope } from './run-scope'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
@@ -61,37 +61,19 @@ interface DimensionCancelDeps {
  * measurement whose start point is already down, claims the keystroke so the tool
  * stays armed, and leaves an Escape at rest to the rung that returns to select.
  *
- * The measurement is read through a ref refreshed every render, so the window
- * listener subscribes once per tool change rather than on every render. A
- * render-scoped subscription would re-add the listener mid-keystroke whenever a
- * sibling hook updates state inside the same keydown, and the DOM drops a listener
- * re-added during dispatch, which would swallow the cancel. This mirrors
- * useWallKeyboard. setToolState comes from useState, so it is stable and never
- * re-subscribes.
+ * useArmedToolKeydown keeps the window listener stable across renders.
  */
 function useDimensionCancel({ tool, toolState, setToolState }: DimensionCancelDeps): void {
-  const measurementRef = useRef(toolState)
-  measurementRef.current = toolState
-  useEffect(() => {
-    if (tool !== 'dimension') {
-      return undefined
+  useArmedToolKeydown(tool === 'dimension', (event) => {
+    if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) {
+      return
     }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) {
-        return
-      }
-      const measurement = measurementRef.current
-      if (measurement.phase !== 'measuring') {
-        return
-      }
-      claimKeystroke(event)
-      setToolState(cancelDimensionTool(measurement))
+    if (toolState.phase !== 'measuring') {
+      return
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [tool, setToolState])
+    claimKeystroke(event)
+    setToolState(cancelDimensionTool(toolState))
+  })
 }
 
 /**
