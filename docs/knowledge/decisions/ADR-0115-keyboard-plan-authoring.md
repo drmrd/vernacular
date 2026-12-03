@@ -8,6 +8,7 @@ related:
     decisions/ADR-0112-minimum-interactive-target-sizes,
     decisions/ADR-0113-component-local-contrast-guards,
     decisions/ADR-0114-responsive-strategy-below-1024,
+    decisions/ADR-0243-one-wall-run-shared-by-keyboard-and-pointer,
   ]
 sourceFiles:
   [
@@ -18,7 +19,7 @@ sourceFiles:
     editor/plan/plan-overlay.tsx,
   ]
 status: current
-updated: 2026-06-20
+updated: 2026-12-02
 ---
 
 # ADR-0115: Keyboard authoring path for plan drawing
@@ -72,8 +73,10 @@ active.
 ### Drop geometry on Enter through the existing commands
 
 On Enter, each tool branch runs the existing pure transition and dispatches whatever command it
-returns. The wall branch calls `advanceWallTool` and dispatches its `addWall` command, a second Enter
-on the same candidate ends the run, and Escape cancels it. The dimension branch calls
+returns. The wall branch places a corner at the candidate in the one wall run that the pointer also
+draws on, which dispatches the same `addWall` command a click does. The candidate follows each placed
+corner, so Enter right after a corner ends the run, and Escape cancels it. ADR-0243 records that
+shared run, which replaces the self-owned wall run described below. The dimension branch calls
 `advanceDimensionTool` across two Enters. The opening branch projects the candidate onto the nearest
 wall with `placeOpeningTarget` and dispatches `placeOpening` on a hit. The furniture branch builds an
 instance with `createFurnitureInstance` and dispatches `placeFurniture` when an item is armed. Every
