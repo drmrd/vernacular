@@ -23,7 +23,7 @@ sourceFiles:
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-02
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -109,3 +109,7 @@ remove this copy.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
   document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
   rolling snapshots.
+  The start without a document (#994) is partly done. With an empty project index, the start now
+  opens the project that holds only a recovery snapshot. A browser that already has an index record
+  still opens the latest record, so a never-saved project beside a saved one stays unfound, and
+  #994 stays open.
