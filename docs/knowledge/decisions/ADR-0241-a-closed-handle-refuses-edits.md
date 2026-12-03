@@ -45,19 +45,20 @@ work was lost.
   on as before.
 - A refused edit leaves the project unchanged and raises the handle notice
   `edit-refused-after-close`. The application shows it as a warning toast: "This project is
-  closed, so the edit was not applied." The notice is raised once per handle, however many edits
-  are refused.
+  closed, so the edit was not applied." The notice is raised once per handle, however many edits,
+  undos, and redos are refused.
 - A hand-over, as in a snapshot restore, marks the old handle closed as well. A stray edit to the
   old session after a restore is refused with the same notice, and it cannot change a project
   that the restored handle has replaced.
-- Only dispatched commands are refused. `undo()` and `redo()` are not guarded for now.
+- Dispatch, `undo()`, and `redo()` are all refused once the handle is closed. `undo()` and
+  `redo()` return false, change nothing, and raise the same notice.
 
 ## Consequences
 
 - An edit after the close can no longer look applied while nothing saves it.
 - Guarding at the closed state, rather than at the start of the close, means no edit the user
   makes before the final flush ends is lost.
-- An undo or a redo on a closed handle still changes the project in memory. It stores nothing and
-  raises no notice. This is a known gap, and a follow-up issue tracks it.
+- An undo or a redo on a closed handle cannot change the project in memory either, so the undo
+  history cannot drift from what is stored.
 - The design spec for the session layer, section on the document handle, points 3, 9, and 10,
-  describes the refusal, the gap, and the notice text.
+  describes the refusal and the notice text.
