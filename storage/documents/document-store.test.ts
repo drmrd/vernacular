@@ -108,7 +108,12 @@ describe('listing the projects of a store', () => {
   it('names a project that holds a recovery snapshot and no document as recoverable, and does not list it', async () => {
     const root = new InMemoryDirectory()
     await createProjectSnapshots(new SubdirectoryPort(root, 'new-project')).writeSnapshot(
-      createEmptyProject('Never saved'),
+      createEmptyProject({
+        name: 'Never saved',
+        units: 'imperial',
+        period: 'victorian',
+        appVersion: '0.0.0',
+      }),
     )
     const store = storeOver(root)
 
