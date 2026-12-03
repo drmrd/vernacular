@@ -1,5 +1,20 @@
 import { test, expect } from '@playwright/test'
-import { gotoEditor, webFontsSettled } from './journeys/support'
+import {
+  canvasPoint,
+  expectWallCount,
+  gotoEditor,
+  selectWallTool,
+  selectors,
+  webFontsSettled,
+} from './journeys/support'
+
+// Where the press-and-drag specs aim, in canvas pixels: a horizontal drag, then a corner below it.
+const DRAG_START = { x: 120, y: 200 }
+const DRAG_END = { x: 520, y: 200 }
+const NEXT_CORNER = { x: 520, y: 360 }
+const DRAG_STEPS = 12
+// A release this close to the press is a click that wobbled, not a drag.
+const JITTER_PX = 2
 
 test.describe('Wall-drawing proof of life', () => {
   test('draws a wall, autosaves it, and restores it after reload', async ({ page }) => {
@@ -29,5 +44,65 @@ test.describe('Wall-drawing proof of life', () => {
     if (!box) throw new Error('Floor plan canvas has no bounding box')
     await restored.click({ position: { x: box.width / 2, y: box.height / 2 } })
     await expect(page.getByRole('textbox', { name: /thickness/i })).toBeVisible()
+  })
+
+  test('draws a wall with a press, a drag, and a release, and restores it after reload', async ({
+    page,
+  }) => {
+    await gotoEditor(page)
+    await selectWallTool(page)
+
+    const start = await canvasPoint(page, DRAG_START)
+    const end = await canvasPoint(page, DRAG_END)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: DRAG_STEPS })
+    await page.mouse.up()
+    // The release placed the second corner; Enter ends the run that stays open after it.
+    await page.keyboard.press('Enter')
+
+    await expect(selectors.savedStatus(page)).toBeVisible()
+    await expectWallCount(page, 1)
+
+    await page.reload()
+
+    await webFontsSettled(page)
+    await expectWallCount(page, 1)
+  })
+
+  test('draws no wall when the pointer only jitters between press and release', async ({
+    page,
+  }) => {
+    await gotoEditor(page)
+    await selectWallTool(page)
+
+    const start = await canvasPoint(page, DRAG_START)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(start.x + JITTER_PX, start.y, { steps: 2 })
+    await page.mouse.up()
+    await page.keyboard.press('Escape')
+
+    await expectWallCount(page, 0)
+  })
+
+  test('keeps the run open when a click follows a drag within the double-click window', async ({
+    page,
+  }) => {
+    await gotoEditor(page)
+    await selectWallTool(page)
+
+    const start = await canvasPoint(page, DRAG_START)
+    const end = await canvasPoint(page, DRAG_END)
+    const next = await canvasPoint(page, NEXT_CORNER)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    await page.mouse.move(end.x, end.y, { steps: DRAG_STEPS })
+    await page.mouse.up()
+    // No wait: the click lands well inside the 500 ms double-click window of the release.
+    await page.mouse.click(next.x, next.y)
+    await page.keyboard.press('Enter')
+
+    await expectWallCount(page, 2)
   })
 })
