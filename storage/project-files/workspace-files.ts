@@ -25,19 +25,23 @@ export class WorkspaceFiles implements RemovableProjectFiles {
   }
 
   async ids(): Promise<string[]> {
-    const { candidates, listings } = await this.projectListings()
+    const { candidates, listings } = await this.projectListings((name) => this.root.list(name))
     return candidates.filter((_name, index) => listings[index]?.includes(PROJECT_FILE)).sort()
   }
 
   async recoverableIds(): Promise<string[]> {
-    const { candidates, listings } = await this.projectListings()
+    const { candidates, listings } = await this.projectListings((name) =>
+      this.root.list(name).catch((): string[] => []),
+    )
     const withoutDocument = candidates.filter((_name, index) => {
       const listing = listings[index] ?? []
       return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
     })
     const newestTimes = await Promise.all(
       withoutDocument.map((name) =>
-        new SnapshotStore(new SubdirectoryPort(this.root, name)).newestSnapshotTime(),
+        new SnapshotStore(new SubdirectoryPort(this.root, name))
+          .newestSnapshotTime()
+          .catch(() => undefined),
       ),
     )
     return withoutDocument
@@ -48,10 +52,12 @@ export class WorkspaceFiles implements RemovableProjectFiles {
   }
 
   /** The project directories of the root, each with its listing at the same index. */
-  private async projectListings(): Promise<{ candidates: string[]; listings: string[][] }> {
+  private async projectListings(
+    listProject: (name: string) => Promise<string[]>,
+  ): Promise<{ candidates: string[]; listings: string[][] }> {
     const names = await this.root.list('')
     const candidates = names.filter((name) => name !== ASSET_DIRECTORY_PREFIX)
-    const listings = await Promise.all(candidates.map((name) => this.root.list(name)))
+    const listings = await Promise.all(candidates.map(listProject))
     return { candidates, listings }
   }
 

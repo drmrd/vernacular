@@ -71,14 +71,15 @@ export class SnapshotStore {
     )
   }
 
-  /** The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. */
+  /**
+   * The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. A
+   * snapshot name without a timestamp counts as time zero, so it still lists and sorts first.
+   */
   async newestSnapshotTime(): Promise<number | undefined> {
     const [newest] = await this.rollingNamesNewestFirst()
+    const untimed = (await this.rollingSnapshotNames()).length > 0 ? 0 : undefined
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
-    const times = [
-      newest === undefined ? undefined : this.timestampOf(newest),
-      recovered?.timestamp,
-    ]
+    const times = [newest === undefined ? untimed : this.timestampOf(newest), recovered?.timestamp]
     const present = times.filter((time): time is number => time !== undefined)
     return present.length === 0 ? undefined : Math.max(...present)
   }
@@ -190,8 +191,8 @@ export class SnapshotStore {
   }
 
   /**
-   * The names with the snapshot prefix. isRecoverable uses this wide rule as
-   * it is; restore and prune narrow it to names with a timestamp.
+   * The names with the snapshot prefix. isRecoverable and newestSnapshotTime use this wide rule;
+   * restore and prune narrow it to names with a timestamp.
    */
   private async rollingSnapshotNames(): Promise<string[]> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
