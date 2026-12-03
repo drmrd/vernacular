@@ -2,9 +2,9 @@ import { useCallback, useRef, type PointerEvent } from 'react'
 import type { Point } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
 import type { WallRun } from './use-wall-run'
+import type { ScreenPoint } from './viewport'
+import { pressBecameDrag } from './wall-press-gesture'
 
-// How far, in canvas CSS pixels, a press must travel before its release places a corner.
-export const WALL_CLICK_THRESHOLD_PX = 4
 const PRIMARY_BUTTON = 0
 const NO_BUTTONS = 0
 
@@ -27,8 +27,7 @@ export interface WallPressDrag {
 }
 
 interface PendingPress {
-  clientX: number
-  clientY: number
+  origin: ScreenPoint
   dragging: boolean
 }
 
@@ -43,7 +42,10 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
   const onPress = useCallback(
     (event: CanvasPointerEvent) => {
       if (tool === 'draw-wall' && event.button === PRIMARY_BUTTON) {
-        pressRef.current = { clientX: event.clientX, clientY: event.clientY, dragging: false }
+        pressRef.current = {
+          origin: { x: event.clientX, y: event.clientY },
+          dragging: false,
+        }
       }
     },
     [tool],
@@ -52,8 +54,7 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
   const onMove = useCallback((event: CanvasPointerEvent) => {
     const press = pressRef.current
     if (press && !press.dragging && event.buttons !== NO_BUTTONS) {
-      const travel = Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY)
-      press.dragging = travel >= WALL_CLICK_THRESHOLD_PX
+      press.dragging = pressBecameDrag(press.origin, { x: event.clientX, y: event.clientY })
       // Capturing at the drag rather than the press leaves a plain click untouched.
       if (press.dragging) {
         event.currentTarget.setPointerCapture(event.pointerId)
