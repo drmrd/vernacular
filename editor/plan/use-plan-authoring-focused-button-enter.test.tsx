@@ -8,7 +8,7 @@ import type { EditorSession } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import type { ToolId } from '../tools/active-tool-context'
 import { OpeningToolProvider } from './opening-tool-context'
-import { usePlanAuthoring } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -45,7 +45,7 @@ interface PlanProps {
 // chip of the Edit layer group, which looks like a tool chip but is not one.
 function Plan({ session, tool }: PlanProps) {
   const [selection] = useState(createSelectionStore)
-  const { announcement } = usePlanAuthoring({
+  const { announcement } = useAuthoringWithWallRun({
     session,
     selection,
     tool,

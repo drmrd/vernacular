@@ -9,7 +9,8 @@ import { createEditorSession } from '../../session/testing'
 import type { ToolId } from '../tools/active-tool-context'
 import { EntityProxy } from './entity-proxy'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
-import { usePlanAuthoring, type PlanAuthoringDeps } from './use-plan-authoring'
+import type { PlanAuthoringDeps } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
 
 afterEach(cleanup)
@@ -69,7 +70,7 @@ interface PlanProps {
 // listbox whose real key handler prevents the default of Escape.
 function Plan({ session, tool, onSelect }: PlanProps) {
   const [selection] = useState(createSelectionStore)
-  const { announcement } = usePlanAuthoring({
+  const { announcement } = useAuthoringWithWallRun({
     session,
     selection,
     tool,

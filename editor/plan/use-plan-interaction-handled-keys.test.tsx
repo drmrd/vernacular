@@ -4,7 +4,7 @@ import type { PointerEvent } from 'react'
 import { createEditorSession } from '../../session/testing'
 import { addFloor, createEmptyProject } from '../../core'
 import { EntityProxy } from './entity-proxy'
-import { usePlanInteraction } from './use-plan-interaction'
+import { useWallDrawing } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -39,7 +39,7 @@ function openPointerWallRun() {
   session.dispatch(addFloor('Ground'))
   const floorId = session.getProject().floors[0]!.id
   const interaction = renderHook(() =>
-    usePlanInteraction({
+    useWallDrawing({
       session,
       walls: [],
       tool: 'draw-wall',
@@ -50,7 +50,7 @@ function openPointerWallRun() {
   const canvas = buildCanvas()
   const dropCorner = (at: ScreenPoint): void => {
     act(() => {
-      interaction.result.current.onPointerDown({
+      interaction.result.current.interaction.onPointerDown({
         clientX: at.x,
         clientY: at.y,
         currentTarget: canvas,

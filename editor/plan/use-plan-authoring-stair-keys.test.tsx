@@ -5,7 +5,7 @@ import type { AddStairParams, Command, Floor } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
-import { usePlanAuthoring } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -39,7 +39,7 @@ function renderStairAuthoring(floors: readonly Floor[], activeFloorId: string) {
   const graph = session.getSceneGraph()
   const { result } = renderHook(
     () => ({
-      authoring: usePlanAuthoring({
+      authoring: useAuthoringWithWallRun({
         session,
         selection,
         tool: 'place-stair',

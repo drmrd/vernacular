@@ -6,7 +6,7 @@ import type { Opening, SceneGraph, WallSceneNode } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
-import { usePlanAuthoring } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -57,7 +57,7 @@ function renderOpeningAuthoring(session: EditorSession) {
     createElement(OpeningToolProvider, null, children)
   return renderHook(
     () => ({
-      authoring: usePlanAuthoring({
+      authoring: useAuthoringWithWallRun({
         session,
         tool: 'place-opening',
         activeFloorId: FLOOR_ID,

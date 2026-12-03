@@ -6,7 +6,7 @@ import { createSelectionStore, type EditorSession, type SelectionStore } from '.
 import { createEditorSession } from '../../session/testing'
 import { OpeningToolProvider, useOpeningTool, useRetireStaleRefusal } from './opening-tool-context'
 import { placementRefusalMessage } from './overlay-announce'
-import { usePlanAuthoring } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -42,7 +42,7 @@ function renderKeyboardOpeningPath(session: EditorSession, selection: SelectionS
       const graph = useSyncExternalStore(session.subscribe, session.getSceneGraph)
       const selectedIds = useSyncExternalStore(selection.subscribe, selection.getSelectedIds)
       const openingTool = useOpeningTool()
-      const authoring = usePlanAuthoring({
+      const authoring = useAuthoringWithWallRun({
         session,
         selection,
         tool: 'place-opening',

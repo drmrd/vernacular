@@ -4,7 +4,7 @@ import type { PointerEvent } from 'react'
 import { createEditorSession } from '../../session/testing'
 import { addFloor, createEmptyProject } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
-import { usePlanInteraction } from './use-plan-interaction'
+import { useWallDrawing } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -64,15 +64,15 @@ function openPointerWallRun() {
   const upperId = floors[SECOND_FLOOR_INDEX]!.id
   const interaction = renderHook(
     ({ tool, activeFloorId }: HookProps) =>
-      usePlanInteraction({ session, walls: [], tool, viewport: VIEWPORT, activeFloorId }),
+      useWallDrawing({ session, walls: [], tool, viewport: VIEWPORT, activeFloorId }),
     { initialProps: { tool: WALL_TOOL, activeFloorId: groundId } },
   )
   const canvas = buildCanvas()
   const dropCorner = (at: ScreenPoint): void => {
-    act(() => interaction.result.current.onPointerDown(pointerAt(at, canvas)))
+    act(() => interaction.result.current.interaction.onPointerDown(pointerAt(at, canvas)))
   }
   const moveTo = (at: ScreenPoint): void => {
-    act(() => interaction.result.current.onPointerMove(pointerAt(at, canvas)))
+    act(() => interaction.result.current.interaction.onPointerMove(pointerAt(at, canvas)))
   }
   dropCorner(FIRST_CORNER)
   dropCorner(SECOND_CORNER)
@@ -88,7 +88,7 @@ function openPointerWallRun() {
   const wallCountOnGround = (): number =>
     session.getProject().floors.find((floor) => floor.id === groundId)!.walls.length
   return {
-    current: () => interaction.result.current,
+    current: () => interaction.result.current.interaction,
     dropCorner,
     moveTo,
     changeToolAndBack,
