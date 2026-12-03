@@ -11,6 +11,7 @@ export const UNREADABLE_FILE_REPLACED =
   "The stored plan file could not be read. A copy of it is kept with the project's backups."
 export const SAVED_BY_NEWER_BUILD =
   'A newer version of Vernacular saved this project. The data it added is kept.'
+export const EDIT_REFUSED_AFTER_CLOSE = 'This project is closed, so the edit was not applied.'
 
 /**
  * Shows each notice of the handle once. A notice held before this hook subscribes goes to its first
@@ -48,6 +49,9 @@ function showNotice(
       return
     case 'unreadable-file-replaced':
       warning(UNREADABLE_FILE_REPLACED)
+      return
+    case 'edit-refused-after-close':
+      warning(EDIT_REFUSED_AFTER_CLOSE)
       return
     default:
       return assertNever(notice)

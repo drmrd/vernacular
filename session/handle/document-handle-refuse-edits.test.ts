@@ -1,0 +1,132 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { renameProject } from '../../core'
+import { currentBytes } from '../../tests/storage/conformance/conformance-documents'
+import { settle } from '../autosave/save-gate-test-kit'
+import type { DocumentHandle, HandleNotice } from './handle-types'
+import {
+  createControlledLocks,
+  createTestPorts,
+  follow,
+  openOrThrow,
+  placeDocument,
+  workspaceRequest,
+} from './handle-test-kit'
+
+const PROJECT_ID = 'a'
+
+async function openStored(): Promise<{ handle: DocumentHandle; notices: HandleNotice[] }> {
+  const ports = createTestPorts()
+  await placeDocument(ports, PROJECT_ID, currentBytes())
+  const handle = await openOrThrow(ports, workspaceRequest(PROJECT_ID))
+  const notices: HandleNotice[] = []
+  handle.onNotice((notice) => notices.push(notice))
+  return { handle, notices }
+}
+
+function rename(handle: DocumentHandle, name: string): void {
+  handle.session.dispatch(renameProject(name))
+}
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+describe('an edit sent to a document handle', () => {
+  it('before the close applies and raises no refusal notice', async () => {
+    const { handle, notices } = await openStored()
+
+    rename(handle, 'Before the close')
+
+    expect(handle.session.getProject().meta.name).toBe('Before the close')
+    expect(notices).toEqual([])
+  })
+
+  it('after the close resolved leaves the project unchanged and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    rename(handle, 'After the close')
+    rename(handle, 'After the close again')
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('after the last flush while the lock is not yet released is refused', async () => {
+    const locks = createControlledLocks()
+    const ports = createTestPorts()
+    await placeDocument(ports, PROJECT_ID, currentBytes())
+    const handle = await openOrThrow({ ...ports, locks: locks.port }, workspaceRequest(PROJECT_ID))
+    const notices: HandleNotice[] = []
+    handle.onNotice((notice) => notices.push(notice))
+    const nameBefore = handle.session.getProject().meta.name
+    const closing = follow(handle.close())
+    await settle()
+    expect(closing()).toEqual({ status: 'pending' })
+
+    rename(handle, 'During the release')
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+    locks.endRelease()
+    await settle()
+    expect(closing()).toEqual({ status: 'resolved', outcome: { ok: true } })
+  })
+})
+
+describe('an undo or redo sent to a document handle', () => {
+  it('before the close undoes the rename and raises no refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    const original = handle.session.getProject().meta.name
+    rename(handle, 'Renamed')
+
+    expect(handle.session.undo()).toBe(true)
+
+    expect(handle.session.getProject().meta.name).toBe(original)
+    expect(notices).toEqual([])
+  })
+
+  it('before the close redoes an undone rename and raises no refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(handle.session.undo()).toBe(true)
+
+    expect(handle.session.redo()).toBe(true)
+
+    expect(handle.session.getProject().meta.name).toBe('Renamed')
+    expect(notices).toEqual([])
+  })
+
+  it('after the close resolved refuses the undo and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    expect(handle.session.undo()).toBe(false)
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('after the close resolved refuses the redo and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(handle.session.undo()).toBe(true)
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    expect(handle.session.redo()).toBe(false)
+    expect(handle.session.undo()).toBe(false)
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+})

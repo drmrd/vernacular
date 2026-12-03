@@ -9,6 +9,7 @@ import { createSavePath } from './handle-save-path'
 import { createStoredFlag, type StoredFlag } from './handle-stored'
 import type { DocumentHandle, OpenRequest, SaveStatus } from './handle-types'
 import { openedFromSecondFile, type OpenedProject } from './read-for-open'
+import { refuseEditsAfterClose } from './refuse-edits-after-close'
 import { markSession } from './session-mark'
 
 /** What an open found, from which a handle is built. */
@@ -190,7 +191,8 @@ export function createDocumentHandle(parts: DocumentHandleParts): DocumentHandle
   const writes = listenToWrites({ session, status, reportNotices, records, storedFlag })
   const autosave = createHandleAutosave(parts, session, writes)
   const snapshots = snapshotsOfHandle(parts.snapshots, autosave)
-  const { save, flush, close, handOver } = createSavePath({ autosave, hold, records })
+  const { save, flush, close, handOver, isClosed } = createSavePath({ autosave, hold, records })
+  refuseEditsAfterClose(session, isClosed, notices)
   const handle: DocumentHandle = {
     id: request.id,
     location: request.location,

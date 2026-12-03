@@ -216,7 +216,7 @@ describe('a document handle after a close', () => {
     rename(handle, 'After the close')
     await vi.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_DELAY_MS)
     await settle()
-    expect(handle.session.getProject().meta.name).toBe('After the close')
+    expect(handle.session.getProject().meta.name).toBe('Stored at close')
     expect(save).not.toHaveBeenCalled()
     expect(await storedName(ports)).toBe('Stored at close')
   })

@@ -22,6 +22,7 @@ import {
 } from '../session/handle/second-file-test-kit'
 import { createInitialProject } from './create-initial-project'
 import {
+  EDIT_REFUSED_AFTER_CLOSE,
   SAVED_BY_NEWER_BUILD,
   SAVED_IN_SECOND_FILE,
   SAVED_WITH_FAULTS,
@@ -140,6 +141,20 @@ describe('useHandleNotices', () => {
     const { result } = renderNotices(handle, WithNotificationsInStrictMode)
 
     expect(shown(result.current)).toEqual([NEWER_BUILD_NOTIFICATION])
+  })
+
+  it('shows a warning when an edit is refused after the project closed', async () => {
+    const handle = await openSound(createTestPorts())
+    const { result } = renderNotices(handle)
+
+    await act(async () => {
+      await handle.close()
+      handle.session.dispatch(renameProject('After the close'))
+    })
+
+    expect(shown(result.current)).toEqual([
+      { severity: 'warning', message: EDIT_REFUSED_AFTER_CLOSE },
+    ])
   })
 
   it('shows a notice that was raised before the hook mounted when it mounts', async () => {
