@@ -352,6 +352,14 @@ export class WorkspaceDocumentStore extends DocumentStore {
     return this.removableFiles.remove(id)
   }
 
+  /**
+   * The projects that hold a recovery snapshot and no document, sorted by id: a project that was
+   * never saved. `list` leaves them out.
+   */
+  recoverableIds(): Promise<string[]> {
+    return this.removableFiles.recoverableIds()
+  }
+
   /** Removes the named assets from the shared pool, and no file of any project. */
   removeAssets(contentHashes: readonly string[]): Promise<void> {
     return this.removableFiles.removeAssets(contentHashes)

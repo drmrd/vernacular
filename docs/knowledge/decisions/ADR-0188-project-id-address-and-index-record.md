@@ -23,7 +23,7 @@ sourceFiles:
     core/export/svg/svg-plan-exporter.ts,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-02
 ---
 
 # ADR-0188: A project has a random id, an address, and a record in the project index
@@ -84,8 +84,8 @@ the recent-project store holds one entry at most.
 > browser or from a folder. A folder project opens with no click only when the browser still
 > reports access as granted. Otherwise the start shows the permission sentence with Retry, which
 > asks for access inside the click. With no record, the
-> start makes a new project under a new random id, so the id `current` belongs only to a project
-> that an older build stored. A project that a flow of the editor opens adds a step to the browser
+> start makes a new project under a new random id (the 2026-12-02 note below adds one exception),
+> so the id `current` belongs only to a project that an older build stored. A project that a flow of the editor opens adds a step to the browser
 > history, and Back and Forward switch projects with the same switch, which writes the open project
 > first. Until the Projects page exists, `#/projects` shows an interim view that says the list of
 > projects is not available yet. Section 5.3 of the design specification now describes the id, the
@@ -96,6 +96,16 @@ the recent-project store holds one entry at most.
 > Updated on 2026-11-21. The Projects page exists, and `#/projects` shows it in place of the
 > interim view. The page lists the stored projects, one card for each. The menu entry that read
 > "Open file" now reads "Import file".
+
+> Updated on 2026-12-02. With no record in the index, the start no longer always makes a new
+> project. It first asks the workspace for `recoverableIds()`: the folders that hold a real
+> recovery snapshot file and no `vernacular.json`. That is a project that was never saved, so it
+> has no record. If there are any, the start opens the last id in string order and offers the
+> snapshot through the recovery prompt. Only when there are none does it make a new project. An
+> emptied snapshot folder does not count, and a failed lookup is logged and treated as none. This
+> covers only the empty index. When the browser already has a record, the start still opens the
+> latest record, so a project that was never saved and sits beside a saved one is not found
+> (a follow-up issue tracks this). Issue #994 stays open for that reason.
 
 ## Context
 
@@ -141,8 +151,9 @@ them loads, including a folder project whose folder the browser has not yet gran
   read before any project loads, and it is not a project.
 - The index replaces the recent-project store. It also takes over the remembered id of ADR-0183.
   The port of the first stage becomes an adapter over the index or goes away.
-- At start the application opens the record with the latest use. With no record, it starts in an
-  empty project.
+- At start the application opens the record with the latest use. With no record, it opens the
+  project that holds only a recovery snapshot if one exists, and otherwise starts in an empty
+  project.
 - Each project has its own address, which carries its id. A reload opens the same project. The
   address works on a static host with no rewrite rule. It asks the server for nothing but the
   application shell, so it works offline wherever the shell is served offline.

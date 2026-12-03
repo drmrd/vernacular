@@ -2,6 +2,7 @@ import type { AssetCache } from '../asset-cache'
 import { ASSET_DIRECTORY_PREFIX, assetPathFor, DirectoryAssetCache } from '../directory-asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { SubdirectoryPort } from '../fs/subdirectory-port'
+import { AUTOSAVE_DIRECTORY, SnapshotStore } from '../snapshots/snapshot-store'
 import { isContentHash } from '../zip/archive-layout'
 import { assertProjectId } from './project-id-guard'
 import { PROJECT_FILE } from './project-file-name'
@@ -24,12 +25,30 @@ export class WorkspaceFiles implements RemovableProjectFiles {
   }
 
   async ids(): Promise<string[]> {
+    const { candidates, listings } = await this.projectListings()
+    return candidates.filter((_name, index) => listings[index]?.includes(PROJECT_FILE)).sort()
+  }
+
+  async recoverableIds(): Promise<string[]> {
+    const { candidates, listings } = await this.projectListings()
+    const withoutDocument = candidates.filter((_name, index) => {
+      const listing = listings[index] ?? []
+      return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
+    })
+    const recoverableFlags = await Promise.all(
+      withoutDocument.map((name) =>
+        new SnapshotStore(new SubdirectoryPort(this.root, name)).isRecoverable(),
+      ),
+    )
+    return withoutDocument.filter((_name, index) => recoverableFlags[index]).sort()
+  }
+
+  /** The project directories of the root, each with its listing at the same index. */
+  private async projectListings(): Promise<{ candidates: string[]; listings: string[][] }> {
     const names = await this.root.list('')
     const candidates = names.filter((name) => name !== ASSET_DIRECTORY_PREFIX)
-    const documentFlags = await Promise.all(
-      candidates.map(async (name) => (await this.root.list(name)).includes(PROJECT_FILE)),
-    )
-    return candidates.filter((_name, index) => documentFlags[index]).sort()
+    const listings = await Promise.all(candidates.map((name) => this.root.list(name)))
+    return { candidates, listings }
   }
 
   /**

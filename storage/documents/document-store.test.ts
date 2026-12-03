@@ -10,9 +10,11 @@ import { versionFixtureBytes } from '../../tests/fixtures/projects/versions'
 import { projectOf } from '../../tests/fixtures/projects/versions/fixture-documents'
 import { ASSET_DIRECTORY_PREFIX } from '../directory-asset-cache'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
+import { SubdirectoryPort } from '../fs/subdirectory-port'
 import { InMemoryAssetCache } from '../in-memory-asset-cache'
 import { FolderFiles } from '../project-files/folder-files'
 import { DocumentStore } from './document-store'
+import { createProjectSnapshots } from './project-snapshots'
 import { ReadCountingDirectory, storeOver, treeOf } from './document-store-test-kit'
 
 const HASH = 'ab'.repeat(32)
@@ -21,6 +23,27 @@ const ASSET_BYTES = Uint8Array.of(7, 8, 9)
 const NOT_JSON = new TextEncoder().encode('{ not json')
 const FIRST_WRITE = Date.UTC(2026, 0, 1)
 const ONE_SECOND = 1000
+
+/** Like the browser file system: removing a folder's files leaves the empty folder listed. */
+class EmptyDirectoryLeavingDirectory extends InMemoryDirectory {
+  private readonly emptied = new Set<string>()
+
+  override async removeTree(prefix: string): Promise<void> {
+    await super.removeTree(prefix)
+    this.emptied.add(prefix)
+  }
+
+  override async list(prefix: string): Promise<string[]> {
+    const names = new Set(await super.list(prefix))
+    const parent = prefix === '' ? '' : `${prefix}/`
+    for (const path of this.emptied) {
+      if (path.startsWith(parent)) {
+        names.add(path.slice(parent.length).split('/')[0] ?? '')
+      }
+    }
+    return [...names]
+  }
+}
 
 /** A clock that moves one second on each call, so each write has its own time. */
 function steppingClock(): () => Date {
@@ -101,6 +124,39 @@ describe('listing the projects of a store', () => {
       { id: 'a', lastChangedAt: await inner.modifiedAt('a/vernacular.json') },
       { id: 'b', lastChangedAt: undefined },
     ])
+  })
+
+  it('names a project that holds a recovery snapshot and no document as recoverable, and does not list it', async () => {
+    const root = new InMemoryDirectory()
+    await createProjectSnapshots(new SubdirectoryPort(root, 'new-project')).writeSnapshot(
+      createEmptyProject({
+        name: 'Never saved',
+        units: 'imperial',
+        period: 'victorian',
+        appVersion: '0.0.0',
+      }),
+    )
+    const store = storeOver(root)
+
+    expect(await store.recoverableIds()).toEqual(['new-project'])
+    expect(await store.list()).toEqual([])
+  })
+
+  it('does not name a project as recoverable once its snapshot folder is left empty', async () => {
+    const root = new EmptyDirectoryLeavingDirectory()
+    const snapshots = createProjectSnapshots(new SubdirectoryPort(root, 'new-project'))
+    await snapshots.writeSnapshot(
+      createEmptyProject({
+        name: 'Never saved',
+        units: 'imperial',
+        period: 'victorian',
+        appVersion: '0.0.0',
+      }),
+    )
+    await root.removeTree('new-project/.house-autosave')
+
+    expect(await root.list('new-project')).toEqual(['.house-autosave'])
+    expect(await storeOver(root).recoverableIds()).toEqual([])
   })
 })
 
