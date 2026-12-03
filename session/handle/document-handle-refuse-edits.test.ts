@@ -93,6 +93,17 @@ describe('an undo or redo sent to a document handle', () => {
     expect(notices).toEqual([])
   })
 
+  it('before the close redoes an undone rename and raises no refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(handle.session.undo()).toBe(true)
+
+    expect(handle.session.redo()).toBe(true)
+
+    expect(handle.session.getProject().meta.name).toBe('Renamed')
+    expect(notices).toEqual([])
+  })
+
   it('after the close resolved refuses the undo and raises one refusal notice', async () => {
     const { handle, notices } = await openStored()
     rename(handle, 'Renamed')
