@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+
 // Fields that swallow whatever is typed into them: editing a name, a thickness,
 // or an angle, and choosing from a menu, all belong to the control rather than to
 // a tool shortcut.
@@ -95,4 +97,27 @@ export function claimKeystroke(event: KeyboardEvent): void {
 /** Whether any tool has already answered this keystroke. */
 export function wasKeystrokeClaimed(event: KeyboardEvent): boolean {
   return claimedKeystrokes.has(event)
+}
+
+/**
+ * Subscribes one window keydown listener while a tool is armed. The handler is read
+ * through a ref refreshed every render, so the subscription changes only when the
+ * tool arms or disarms. A render-scoped subscription would re-add the listener
+ * mid-keystroke when a sibling hook updates state inside the same keydown, and the
+ * DOM drops a listener re-added during dispatch, silently swallowing the key.
+ */
+export function useArmedToolKeydown(
+  armed: boolean,
+  onKeyDown: (event: KeyboardEvent) => void,
+): void {
+  const handlerRef = useRef(onKeyDown)
+  handlerRef.current = onKeyDown
+  useEffect(() => {
+    if (!armed) {
+      return undefined
+    }
+    const listener = (event: KeyboardEvent): void => handlerRef.current(event)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [armed])
 }
