@@ -2,6 +2,7 @@ import type { AssetCache } from '../asset-cache'
 import { ASSET_DIRECTORY_PREFIX, assetPathFor, DirectoryAssetCache } from '../directory-asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { SubdirectoryPort } from '../fs/subdirectory-port'
+import { AUTOSAVE_DIRECTORY } from '../snapshots/snapshot-store'
 import { isContentHash } from '../zip/archive-layout'
 import { assertProjectId } from './project-id-guard'
 import { PROJECT_FILE } from './project-file-name'
@@ -30,6 +31,18 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       candidates.map(async (name) => (await this.root.list(name)).includes(PROJECT_FILE)),
     )
     return candidates.filter((_name, index) => documentFlags[index]).sort()
+  }
+
+  async recoverableIds(): Promise<string[]> {
+    const names = await this.root.list('')
+    const candidates = names.filter((name) => name !== ASSET_DIRECTORY_PREFIX)
+    const listings = await Promise.all(candidates.map((name) => this.root.list(name)))
+    return candidates
+      .filter((_name, index) => {
+        const listing = listings[index] ?? []
+        return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
+      })
+      .sort()
   }
 
   /**
