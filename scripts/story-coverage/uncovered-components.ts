@@ -350,6 +350,12 @@ export const UNCOVERED_COMPONENTS: {
       'renders the plan canvas and reads eight editor contexts; it requires the full editor provider tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'PlanHarness',
+    file: 'editor/plan/plan-view-wall-harness-test-support.tsx',
+    reason:
+      'a test harness that wraps the plan view in the full editor provider tree under the wall tool so the wall tests can mount it; it renders PlanView, which has no isolated story, so a story of the harness would be a contrived wrapper around an untestable subject (see ADR-0111).',
+  },
+  {
     component: 'SnapPreferencesProvider',
     file: 'editor/plan/snap-preferences-provider.tsx',
     reason:
