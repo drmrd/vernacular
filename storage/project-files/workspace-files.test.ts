@@ -247,3 +247,80 @@ describe('WorkspaceFiles', () => {
     ])
   })
 })
+
+describe('recoverableIds with awkward snapshots', () => {
+  const project = createEmptyProject({
+    name: 'Snap',
+    units: 'imperial',
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+
+  async function snapshotAt(root: DirectoryPort, id: string, time: number): Promise<void> {
+    await new SnapshotStore(new SubdirectoryPort(root, id), { now: () => time }).writeSnapshot(
+      project,
+    )
+  }
+
+  it('still lists a project whose only snapshot name has no timestamp, before timestamped ones', async () => {
+    const root = new InMemoryDirectory()
+    await root.writeFile('zulu/.house-autosave/snapshot-x.json', Uint8Array.of(1))
+    await snapshotAt(root, 'alpha', 2000)
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
+      'zulu',
+      'alpha',
+    ])
+  })
+
+  it('still lists the other recoverable projects when one project snapshot cannot be read', async () => {
+    const inner = new InMemoryDirectory()
+    await snapshotAt(inner, 'broken', 1000)
+    await snapshotAt(inner, 'alpha', 2000)
+    const failing: DirectoryPort = {
+      readFile: (path) =>
+        path.startsWith('broken/') ? Promise.reject(new Error('unreadable')) : inner.readFile(path),
+      writeFile: (path, bytes) => inner.writeFile(path, bytes),
+      removeFile: (path) => inner.removeFile(path),
+      list: (prefix) =>
+        prefix.startsWith('broken') ? Promise.reject(new Error('unreadable')) : inner.list(prefix),
+      modifiedAt: (path) =>
+        path.startsWith('broken/')
+          ? Promise.reject(new Error('unreadable'))
+          : inner.modifiedAt(path),
+      removeTree: (prefix) => inner.removeTree(prefix),
+    }
+
+    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+
+    expect(ids).toContain('alpha')
+  })
+
+  it('skips a project whose recovered copy is listed but cannot be read, and lists the healthy one', async () => {
+    const inner = new InMemoryDirectory()
+    await snapshotAt(inner, 'alpha', 2000)
+    await inner.writeFile('broken/.house-autosave/recovered-1000.json', Uint8Array.of(1))
+    const failing: DirectoryPort = {
+      readFile: (path) =>
+        path.startsWith('broken/') ? Promise.reject(new Error('unreadable')) : inner.readFile(path),
+      writeFile: (path, bytes) => inner.writeFile(path, bytes),
+      removeFile: (path) => inner.removeFile(path),
+      list: (prefix) => inner.list(prefix),
+      modifiedAt: (path) => inner.modifiedAt(path),
+      removeTree: (prefix) => inner.removeTree(prefix),
+    }
+
+    expect(await new WorkspaceFiles(failing, { durable: true }).recoverableIds()).toEqual(['alpha'])
+  })
+
+  it('lists projects with equal newest snapshot times by id ascending', async () => {
+    const root = new InMemoryDirectory()
+    await snapshotAt(root, 'zulu', 1000)
+    await snapshotAt(root, 'alpha', 1000)
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
+      'alpha',
+      'zulu',
+    ])
+  })
+})
