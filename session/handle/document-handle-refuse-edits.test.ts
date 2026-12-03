@@ -80,3 +80,42 @@ describe('an edit sent to a document handle', () => {
     expect(closing()).toEqual({ status: 'resolved', outcome: { ok: true } })
   })
 })
+
+describe('an undo or redo sent to a document handle', () => {
+  it('before the close undoes the rename and raises no refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    const original = handle.session.getProject().meta.name
+    rename(handle, 'Renamed')
+
+    expect(handle.session.undo()).toBe(true)
+
+    expect(handle.session.getProject().meta.name).toBe(original)
+    expect(notices).toEqual([])
+  })
+
+  it('after the close resolved refuses the undo and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    expect(handle.session.undo()).toBe(false)
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+
+  it('after the close resolved refuses the redo and raises one refusal notice', async () => {
+    const { handle, notices } = await openStored()
+    rename(handle, 'Renamed')
+    expect(handle.session.undo()).toBe(true)
+    expect(await handle.close()).toEqual({ ok: true })
+    const nameBefore = handle.session.getProject().meta.name
+
+    expect(handle.session.redo()).toBe(false)
+    expect(handle.session.undo()).toBe(false)
+
+    expect(handle.session.getProject().meta.name).toBe(nameBefore)
+    expect(notices).toEqual(['edit-refused-after-close'])
+  })
+})
