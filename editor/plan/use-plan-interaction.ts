@@ -8,6 +8,7 @@ import { useDiscardPointerWallRun } from './use-discard-pointer-wall-run'
 import { useHeldAltKey } from './use-held-alt-key'
 import type { WallRun } from './use-wall-run'
 import { useSnapping, type Snapping } from './use-snapping'
+import { useWallPressDrag, type WallPressDrag } from './use-wall-press-drag'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 import {
@@ -53,6 +54,7 @@ export interface PlanInteraction {
     reportWallDraw?: (note: string | undefined) => void,
   ) => void
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => void
+  onPointerUp: WallPressDrag['onRelease']
   onDoubleClick: () => void
   onPointerLeave: () => void
 }
@@ -136,6 +138,7 @@ interface WallGestureDeps {
   setPointer: (pointer: Point | null) => void
   viewport: Viewport
   wallRun: WallRun
+  onPress: WallPressDrag['onPress']
 }
 
 type WallGesture = Pick<PlanInteraction, 'onPointerDown' | 'onDoubleClick'>
@@ -146,6 +149,7 @@ function useWallClick({
   snapping,
   viewport,
   wallRun,
+  onPress,
 }: Omit<WallGestureDeps, 'setPointer'>): WallGesture['onPointerDown'] {
   return useCallback<WallGesture['onPointerDown']>(
     (event, reportWallDraw) => {
@@ -156,8 +160,9 @@ function useWallClick({
       if (outcome.placedSegment) {
         reportWallDraw?.(outcome.note)
       }
+      onPress(event)
     },
-    [tool, snapping, viewport, wallRun],
+    [tool, snapping, viewport, wallRun, onPress],
   )
 }
 
@@ -190,8 +195,9 @@ function useWallGesture({
   setPointer,
   viewport,
   wallRun,
+  onPress,
 }: WallGestureDeps): WallGesture {
-  const onPointerDown = useWallClick({ tool, snapping, viewport, wallRun })
+  const onPointerDown = useWallClick({ tool, snapping, viewport, wallRun, onPress })
 
   const finish = useCallback(() => {
     wallRun.finish()
@@ -221,7 +227,12 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
   const recordRawCursor = useReresolveOnFreeAngleToggle({ tool, freeAngle, snapping, setPointer })
   useDiscardPointerWallRun(deps, { setPointer, clearSnap: snapping.clear })
 
-  const gesture = { tool, snapping, setPointer, viewport, wallRun }
+  const pressDrag = useWallPressDrag({
+    tool,
+    wallRun,
+    resolve: (event) => snapping.resolve(eventToWorld(event, viewport)),
+  })
+  const gesture = { tool, snapping, setPointer, viewport, wallRun, onPress: pressDrag.onPress }
   const { onDoubleClick, onPointerDown } = useWallGesture(gesture)
 
   // Track the cursor only while the wall tool is active; this drives the live
@@ -232,9 +243,10 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
         const raw = eventToWorld(event, viewport)
         recordRawCursor(raw)
         setPointer(snapping.resolve(raw))
+        pressDrag.onMove(event)
       }
     },
-    [tool, viewport, snapping, recordRawCursor],
+    [tool, viewport, snapping, recordRawCursor, pressDrag],
   )
 
   const onPointerLeave = useCallback(() => {
@@ -247,5 +259,6 @@ export function usePlanInteraction(deps: PlanInteractionDeps): PlanInteraction {
   const ghost = tool === 'draw-wall' ? wallGhostSegments(wallRun.state) : []
   const snap = tool === 'draw-wall' ? snapping.snap : null
 
-  return { preview, ghost, snap, onPointerDown, onPointerMove, onDoubleClick, onPointerLeave }
+  const handlers = { onPointerDown, onPointerMove, onDoubleClick, onPointerLeave }
+  return { preview, ghost, snap, ...handlers, onPointerUp: pressDrag.onRelease }
 }

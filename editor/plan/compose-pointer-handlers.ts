@@ -151,6 +151,7 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       openingEditing.onPointerUp(event)
       furnitureEditing.onPointerUp(event)
       stairEditing.onPointerUp(event)
+      interaction.onPointerUp(event, sources.reportWallDraw)
       if (selectionMove.onPointerUp(event) || sources.underlayMove.onPointerUp(event)) return
       selection.onPointerUp(event)
     },
