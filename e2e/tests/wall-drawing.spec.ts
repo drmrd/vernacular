@@ -12,6 +12,7 @@ import {
 const DRAG_START = { x: 120, y: 200 }
 const DRAG_END = { x: 520, y: 200 }
 const NEXT_CORNER = { x: 520, y: 360 }
+const LAST_CORNER = { x: 120, y: 360 }
 const DRAG_STEPS = 12
 // A release this close to the press is a click that wobbled, not a drag.
 const JITTER_PX = 2
@@ -75,6 +76,11 @@ test.describe('Wall-drawing proof of life', () => {
   }) => {
     await gotoEditor(page)
     await selectWallTool(page)
+    // With snapping on, the 12 px catch radius pulls a release this close back onto the
+    // corner placed at the press, so no wall could appear even if the jitter counted as
+    // a drag. Snapping off lets the release land 2 px away, where only the click
+    // threshold keeps it from drawing a short wall.
+    await page.keyboard.press('ControlOrMeta+Shift+S')
 
     const start = await canvasPoint(page, DRAG_START)
     await page.mouse.move(start.x, start.y)
@@ -95,14 +101,18 @@ test.describe('Wall-drawing proof of life', () => {
     const start = await canvasPoint(page, DRAG_START)
     const end = await canvasPoint(page, DRAG_END)
     const next = await canvasPoint(page, NEXT_CORNER)
+    const last = await canvasPoint(page, LAST_CORNER)
     await page.mouse.move(start.x, start.y)
     await page.mouse.down()
     await page.mouse.move(end.x, end.y, { steps: DRAG_STEPS })
     await page.mouse.up()
     // No wait: the click lands well inside the 500 ms double-click window of the release.
     await page.mouse.click(next.x, next.y)
+    // Only a run still open after that click draws a third wall here; had the click ended
+    // the run, this corner would anchor a new run and the Enter would end it with no wall.
+    await page.mouse.click(last.x, last.y)
     await page.keyboard.press('Enter')
 
-    await expectWallCount(page, 2)
+    await expectWallCount(page, 3)
   })
 })
