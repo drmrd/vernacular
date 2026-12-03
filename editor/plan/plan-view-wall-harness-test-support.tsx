@@ -20,10 +20,11 @@ function ReportViewport({
   reportTool,
 }: {
   report: (viewport: ViewportValue) => void
-  reportTool?: (tool: ActiveToolValue) => void
+  reportTool?: ((tool: ActiveToolValue) => void) | undefined
 }) {
+  const tool = useActiveTool()
   report(useViewport())
-  reportTool?.(useActiveTool())
+  reportTool?.(tool)
   return null
 }
 
@@ -31,7 +32,7 @@ interface PlanHarnessProps {
   session: EditorSession
   activeFloor: ActiveFloorStore
   report: (viewport: ViewportValue) => void
-  reportTool?: (tool: ActiveToolValue) => void
+  reportTool?: ((tool: ActiveToolValue) => void) | undefined
 }
 
 /** The plan view under the wall tool with every provider it needs; reports each viewport. */
