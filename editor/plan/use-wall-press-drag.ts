@@ -26,7 +26,7 @@ export interface WallPressDrag {
     reportWallDraw?: (note: string | undefined) => void,
   ) => void
   // A cancelled pointer places nothing; the corner placed at the press stays.
-  onCancel: (event?: CanvasPointerEvent) => void
+  onCancel: () => void
 }
 
 interface PendingPress {
@@ -95,6 +95,8 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
     }
   }, [])
 
+  const onCancel = useDropPress(pressRef)
+
   const onRelease = useCallback<WallPressDrag['onRelease']>(
     (event, reportWallDraw) => {
       const press = pressRef.current
@@ -113,5 +115,5 @@ export function useWallPressDrag({ tool, wallRun, resolve }: WallPressDragDeps):
     [tool, wallRun, resolve],
   )
 
-  return { onPress, onMove, onRelease, onCancel: useDropPress(pressRef) }
+  return { onPress, onMove, onRelease, onCancel }
 }
