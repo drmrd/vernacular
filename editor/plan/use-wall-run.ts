@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { Point, SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -76,37 +76,38 @@ function useHistoryOwnership(session: EditorSession): HistoryOwnership {
  */
 function useRunState(tool: ToolId, activeFloorId: string | null) {
   const [state, setState] = useState<WallToolState>(IDLE_WALL_TOOL)
-  const live = useRef<WallToolState>(state)
+  const latestState = useRef<WallToolState>(state)
   const setRun = useCallback((next: WallToolState) => {
-    live.current = next
+    latestState.current = next
     setState(next)
   }, [])
   useEffect(() => {
     setRun(IDLE_WALL_TOOL)
   }, [tool, activeFloorId, setRun])
-  return { state, live, setRun }
+  return { state, latestState, setRun }
 }
 
-interface RunParts {
+/** What the corner and step-back hooks share: the run's state and its history record. */
+interface WallRunInternals {
   session: EditorSession
   activeFloorId: string | null
-  live: { current: WallToolState }
+  latestState: RefObject<WallToolState>
   setRun: (next: WallToolState) => void
   history: HistoryOwnership
   // By corner position: whether the segment ending at that corner added a wall.
   // Each placed segment overwrites its entry, so no earlier run's entry is read.
-  addedWallAt: { current: boolean[] }
+  addedWallAt: RefObject<boolean[]>
 }
 
-function usePlaceCorner(parts: RunParts): WallRun['placeCorner'] {
-  const { session, activeFloorId, live, setRun, history, addedWallAt } = parts
+function usePlaceCorner(internals: WallRunInternals): WallRun['placeCorner'] {
+  const { session, activeFloorId, latestState, setRun, history, addedWallAt } = internals
   return useCallback(
     (point) => {
       const floorId = activeFloorId ?? session.getProject().floors[0]?.id
       if (floorId === undefined) {
         return NO_CORNER
       }
-      const result = dispatchWallVertex({ session, toolState: live.current }, point, floorId)
+      const result = dispatchWallVertex({ session, toolState: latestState.current }, point, floorId)
       if (result.dispatched) {
         history.markCommitted()
       }
@@ -117,14 +118,14 @@ function usePlaceCorner(parts: RunParts): WallRun['placeCorner'] {
       setRun(result.state)
       return { placedSegment, ended: result.state.phase === 'idle', note: result.note }
     },
-    [session, activeFloorId, live, setRun, history, addedWallAt],
+    [session, activeFloorId, latestState, setRun, history, addedWallAt],
   )
 }
 
-function useStepBack(parts: RunParts): WallRun['stepBack'] {
-  const { session, live, setRun, history, addedWallAt } = parts
+function useStepBack(internals: WallRunInternals): WallRun['stepBack'] {
+  const { session, latestState, setRun, history, addedWallAt } = internals
   return useCallback(() => {
-    const current = live.current
+    const current = latestState.current
     if (current.phase === 'drawing' && addedWallAt.current[current.vertices.length - 1]) {
       if (!history.ownsNewestChange()) {
         return
@@ -134,7 +135,7 @@ function useStepBack(parts: RunParts): WallRun['stepBack'] {
       history.markCommitted()
     }
     setRun(backspaceWallTool(current))
-  }, [session, live, setRun, history, addedWallAt])
+  }, [session, latestState, setRun, history, addedWallAt])
 }
 
 /**
@@ -144,22 +145,22 @@ function useStepBack(parts: RunParts): WallRun['stepBack'] {
  * it still owns the newest entry in history.
  */
 export function useWallRun({ session, tool, activeFloorId }: WallRunDeps): WallRun {
-  const { state, live, setRun } = useRunState(tool, activeFloorId)
+  const { state, latestState, setRun } = useRunState(tool, activeFloorId)
   const history = useHistoryOwnership(session)
   const addedWallAt = useRef<boolean[]>([])
-  const parts = { session, activeFloorId, live, setRun, history, addedWallAt }
-  const placeCorner = usePlaceCorner(parts)
-  const stepBack = useStepBack(parts)
+  const internals = { session, activeFloorId, latestState, setRun, history, addedWallAt }
+  const placeCorner = usePlaceCorner(internals)
+  const stepBack = useStepBack(internals)
 
   const finish = useCallback(() => {
-    setRun(finishWallTool(live.current).state)
-  }, [live, setRun])
+    setRun(finishWallTool(latestState.current).state)
+  }, [latestState, setRun])
 
   const cancel = useCallback(() => {
-    const wasDrawing = live.current.phase === 'drawing'
-    setRun(cancelWallTool(live.current))
+    const wasDrawing = latestState.current.phase === 'drawing'
+    setRun(cancelWallTool(latestState.current))
     return wasDrawing
-  }, [live, setRun])
+  }, [latestState, setRun])
 
   return { state, placeCorner, finish, stepBack, cancel }
 }
