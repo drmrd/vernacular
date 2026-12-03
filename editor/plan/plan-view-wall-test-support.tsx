@@ -3,6 +3,7 @@ import { vi } from 'vitest'
 import { createActiveFloorStore } from '../../bridge'
 import { createEmptyProject, createFloor, createWall, type Point, type Wall } from '../../core'
 import { createEditorSession } from '../../session/testing'
+import type { ActiveToolValue, ToolId } from '../tools/active-tool-context'
 import { PlanHarness } from './plan-view-wall-harness-test-support'
 import type { ViewportValue } from './viewport-context'
 import { worldToScreen } from './viewport'
@@ -48,8 +49,14 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
   const session = createEditorSession(projectWith(walls))
   const activeFloor = createActiveFloorStore(GROUND)
   let view: ViewportValue | undefined
+  let tools: ActiveToolValue | undefined
   const { unmount } = render(
-    <PlanHarness session={session} activeFloor={activeFloor} report={(value) => (view = value)} />,
+    <PlanHarness
+      session={session}
+      activeFloor={activeFloor}
+      report={(value) => (view = value)}
+      reportTool={(value) => (tools = value)}
+    />,
   )
   const initialView = view
   if (initialView === undefined) throw new Error('expected a viewport for the plan')
@@ -75,6 +82,12 @@ export function mountPlan(walls: Wall[] = [hostWall()]) {
     },
     lastWallEnd() {
       return session.getProject().floors[0]?.walls.at(-1)?.end
+    },
+    allWallCount(): number {
+      return session.getProject().floors.reduce((total, floor) => total + floor.walls.length, 0)
+    },
+    changeTool(tool: ToolId = 'select') {
+      act(() => tools?.setTool(tool))
     },
     changeFloor() {
       act(() => activeFloor.setActiveFloorId(UPPER))

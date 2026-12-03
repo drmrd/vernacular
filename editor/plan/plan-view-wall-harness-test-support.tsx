@@ -10,12 +10,20 @@ import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 import { ShellProviders } from '../shell/shell-providers'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
+import { useActiveTool, type ActiveToolValue } from '../tools/active-tool-context'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { PlanView } from './plan-view'
 import { useViewport, type ViewportValue } from './viewport-context'
 
-function ReportViewport({ report }: { report: (viewport: ViewportValue) => void }) {
+function ReportViewport({
+  report,
+  reportTool,
+}: {
+  report: (viewport: ViewportValue) => void
+  reportTool?: (tool: ActiveToolValue) => void
+}) {
   report(useViewport())
+  reportTool?.(useActiveTool())
   return null
 }
 
@@ -23,10 +31,11 @@ interface PlanHarnessProps {
   session: EditorSession
   activeFloor: ActiveFloorStore
   report: (viewport: ViewportValue) => void
+  reportTool?: (tool: ActiveToolValue) => void
 }
 
 /** The plan view under the wall tool with every provider it needs; reports each viewport. */
-export function PlanHarness({ session, activeFloor, report }: PlanHarnessProps) {
+export function PlanHarness({ session, activeFloor, report, reportTool }: PlanHarnessProps) {
   return (
     <NotificationProvider>
       <ThemeProvider>
@@ -36,7 +45,7 @@ export function PlanHarness({ session, activeFloor, report }: PlanHarnessProps) 
               <ActiveToolProvider initialTool="draw-wall">
                 <EditLayerProvider>
                   <ShellProviders>
-                    <ReportViewport report={report} />
+                    <ReportViewport report={report} reportTool={reportTool} />
                     <PlanView />
                   </ShellProviders>
                 </EditLayerProvider>
