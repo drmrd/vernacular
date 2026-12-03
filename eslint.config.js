@@ -369,7 +369,7 @@ export const lintExceptions = [
     file: 'editor/plan/use-plan-authoring.test.ts',
     rule: 'max-lines-per-function',
     issue: 691,
-    max: 201,
+    max: 185,
   },
   { file: 'editor/shell/editor-shell.test.tsx', rule: 'max-lines', issue: 691, max: 410 },
   {
