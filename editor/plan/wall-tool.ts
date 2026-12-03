@@ -41,6 +41,12 @@ export function drawingVertex(state: WallToolState): Point | undefined {
   return state.phase === 'drawing' ? lastVertex(state.vertices) : undefined
 }
 
+/** A point on the active corner would end the run rather than extend it. */
+export function repeatsDrawingVertex(state: WallToolState, point: Point): boolean {
+  const corner = drawingVertex(state)
+  return corner !== undefined && samePoint(corner, point)
+}
+
 function commitSegment(from: Point, to: Point, floorId: string): ReturnType<typeof addWall>[] {
   return [addWall(floorId, from, to)]
 }
@@ -62,7 +68,7 @@ export function advanceWallTool(
   }
   const { vertices } = state
   const from = lastVertex(vertices)
-  if (samePoint(point, from)) {
+  if (repeatsDrawingVertex(state, point)) {
     return { state: IDLE_WALL_TOOL }
   }
   if (vertices.length >= MIN_LOOP_VERTICES && samePoint(point, firstVertex(vertices))) {
