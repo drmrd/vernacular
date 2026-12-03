@@ -181,8 +181,8 @@ function useClearPointerWhenRunRests(
 
 /**
  * Wires the pointer to the shared wall run: a click drops a corner and a double-click
- * ends the run. Ending the run also clears the cursor and the snap indicator, which
- * belong to the pointer rather than to the run.
+ * ends the run. The double-click clears the cursor and the snap indicator at once;
+ * `useClearPointerWhenRunRests` clears them however else the run comes to rest.
  */
 function useWallGesture({
   tool,

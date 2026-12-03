@@ -1,5 +1,4 @@
-import { resolveFloorId, type AuthoringRun } from './authoring-tool-handlers'
-import { CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
+import { handleNudge, resolveFloorId, type AuthoringRun } from './authoring-tool-handlers'
 import { claimKeystroke } from './keyboard-guard'
 import type { WallRun } from './use-wall-run'
 
@@ -9,21 +8,9 @@ export type WallKeyContext = AuthoringRun & { event: KeyboardEvent; wallRun: Wal
 
 type WallKeyAction = (ctx: WallKeyContext) => void
 
-// An arrow key moves the candidate one grid step and announces where it now sits.
-// Returns true when it handled the keystroke.
-function nudgeWallCandidate(ctx: WallKeyContext): boolean {
-  const next = nudgeCandidate(ctx.candidate, ctx.event.key, CANDIDATE_STEP_MM)
-  if (next === null) {
-    return false
-  }
-  ctx.event.preventDefault()
-  ctx.setCandidate(next)
-  ctx.setAnnouncement(`Candidate at ${next.x}, ${next.y}`)
-  return true
-}
-
-// Place a corner at the candidate. A corner on the draw-from corner ends the run,
-// so announce the finish; any other corner keeps drawing.
+// Place a corner at the candidate. A corner on the draw-from corner, or one that
+// closes the loop, ends the run, so announce the finish; any other corner keeps
+// drawing.
 function placeCornerAtCandidate(ctx: WallKeyContext): void {
   if (resolveFloorId(ctx) === undefined) {
     return
@@ -59,7 +46,7 @@ const WALL_KEY_ACTIONS: ReadonlyMap<string, WallKeyAction> = new Map([
 // candidate, Enter places a corner, Backspace steps the run back, and Escape
 // cancels an open run. Any other key falls through.
 export function handleWallKey(ctx: WallKeyContext): void {
-  if (nudgeWallCandidate(ctx)) {
+  if (handleNudge(ctx, ctx.event)) {
     return
   }
   WALL_KEY_ACTIONS.get(ctx.event.key)?.(ctx)

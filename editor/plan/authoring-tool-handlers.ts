@@ -15,8 +15,6 @@ import type { PlacementRefusal } from './overlay-announce'
 import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
 import { stairPlacementCommand } from './place-stair'
 import { selectPlacedEntity, selectPlacedOpening, selectPlacedStair } from './select-placed-entity'
-import { dispatchWallVertex } from './dispatch-wall-vertex'
-import { cancelWallTool, wallRunEnded, type WallToolState } from './wall-tool'
 import {
   advanceDimensionTool,
   cancelDimensionTool,
@@ -48,7 +46,6 @@ interface ToolKeyContext<State> extends AuthoringRun {
   setToolState: (state: State) => void
 }
 
-export type WallKeyContext = ToolKeyContext<WallToolState>
 export type DimensionKeyContext = ToolKeyContext<DimensionToolState>
 
 // One keystroke while the opening tool is active: the shared run plus the event
@@ -110,7 +107,7 @@ function openingAnnouncement(placementType: string): string {
 // The arrow-key prologue shared by every tool handler: nudge the candidate, and
 // when an arrow key moved it, consume the event and announce the new position.
 // Returns true when it handled the keystroke so the caller can return early.
-function handleNudge(ctx: AuthoringRun, event: KeyboardEvent): boolean {
+export function handleNudge(ctx: AuthoringRun, event: KeyboardEvent): boolean {
   const next = nudgeCandidate(ctx.candidate, event.key, CANDIDATE_STEP_MM)
   if (next === null) {
     return false
@@ -119,53 +116,6 @@ function handleNudge(ctx: AuthoringRun, event: KeyboardEvent): boolean {
   ctx.setCandidate(next)
   ctx.setAnnouncement(candidateMessage(next))
   return true
-}
-
-// Drop a wall vertex at the candidate, dispatching the same commands the pointer
-// path dispatches, then advance the wall tool state. A same-point Enter ends the
-// run (the tool returns to idle with no command), so announce the finish; any
-// other advance keeps drawing, so announce the dropped vertex.
-function dropWallVertex(ctx: WallKeyContext): void {
-  const floorId = resolveFloorId(ctx)
-  if (floorId === undefined) {
-    return
-  }
-  ctx.event.preventDefault()
-  const result = dispatchWallVertex(ctx, ctx.candidate, floorId)
-  ctx.reportWallDraw?.(result.note)
-  ctx.setToolState(result.state)
-  ctx.setAnnouncement(
-    result.note ?? (wallRunEnded(result) ? 'Wall run finished' : 'Wall vertex dropped'),
-  )
-}
-
-// Abandon the in-progress run, returning the tool to idle and committing nothing.
-// The keystroke is claimed so the Escape ladder stops here and leaves the wall tool
-// armed, ready for the next run.
-function cancelWallRun(ctx: WallKeyContext): void {
-  ctx.event.preventDefault()
-  claimKeystroke(ctx.event)
-  ctx.setToolState(cancelWallTool(ctx.toolState))
-  ctx.setAnnouncement('Wall run cancelled')
-}
-
-// Handle one keystroke while the wall tool is active: arrow keys move the
-// candidate, Enter drops a vertex or finishes the run, Escape cancels a run that
-// is in progress, any other key falls through.
-export function handleWallKey(ctx: WallKeyContext): void {
-  if (handleNudge(ctx, ctx.event)) {
-    return
-  }
-  if (ctx.event.key === 'Enter') {
-    dropWallVertex(ctx)
-    return
-  }
-  // Only cancel a keyboard run that is actually open. With no keyboard run in
-  // progress, Escape is left untouched so it neither announces a phantom cancel
-  // nor disturbs the pointer wall tool's own Escape handling on the same event.
-  if (ctx.event.key === 'Escape' && ctx.toolState.phase === 'drawing') {
-    cancelWallRun(ctx)
-  }
 }
 
 // Drop a dimension endpoint at the candidate. The first Enter anchors the start

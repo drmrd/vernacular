@@ -85,9 +85,9 @@ interface AuthoringTools {
   setPlacementRefusal: OpeningKeyContext['setPlacementRefusal']
 }
 
-// A tool-state slot's current value and setter, paired so the call site can
-// pass the dimension tool's state and setter as one
-// nested, single-line argument instead of two flat properties.
+// A tool-state slot's current value and setter, paired so the call site can pass
+// the dimension tool's state and setter as one nested, single-line argument
+// instead of two flat properties.
 interface ToolStateSlot<State> {
   state: State
   setState: (state: State) => void
@@ -110,7 +110,7 @@ interface AuthoringPlacementDeps {
 function buildAuthoringTools(
   run: AuthoringRun,
   tool: ToolId,
-  toolState: {
+  perToolInputs: {
     wallRun: WallRun
     dimension: ToolStateSlot<DimensionToolState>
     placement: AuthoringPlacementDeps
@@ -119,14 +119,14 @@ function buildAuthoringTools(
   return {
     tool,
     run,
-    wallRun: toolState.wallRun,
-    dimensionState: toolState.dimension.state,
-    setDimensionState: toolState.dimension.setState,
-    graph: toolState.placement.graph,
-    placementType: toolState.placement.placementType,
-    armed: toolState.placement.armed,
-    rotation: toolState.placement.rotation,
-    setPlacementRefusal: toolState.placement.setPlacementRefusal,
+    wallRun: perToolInputs.wallRun,
+    dimensionState: perToolInputs.dimension.state,
+    setDimensionState: perToolInputs.dimension.setState,
+    graph: perToolInputs.placement.graph,
+    placementType: perToolInputs.placement.placementType,
+    armed: perToolInputs.placement.armed,
+    rotation: perToolInputs.placement.rotation,
+    setPlacementRefusal: perToolInputs.placement.setPlacementRefusal,
   }
 }
 

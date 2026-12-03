@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import type { Point, SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -162,5 +162,10 @@ export function useWallRun({ session, tool, activeFloorId }: WallRunDeps): WallR
     return wasDrawing
   }, [latestState, setRun])
 
-  return { state, placeCorner, finish, stepBack, cancel }
+  // One object per run state, so the keydown listener that lists it is not
+  // reinstalled on every render.
+  return useMemo(
+    () => ({ state, placeCorner, finish, stepBack, cancel }),
+    [state, placeCorner, finish, stepBack, cancel],
+  )
 }
