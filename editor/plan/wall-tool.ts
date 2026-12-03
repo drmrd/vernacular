@@ -13,13 +13,6 @@ export interface WallToolResult {
   commands?: readonly ReturnType<typeof addWall>[]
 }
 
-// A run ends when an advance returns to idle without committing a wall: the only
-// such transition is a same-point Enter on the active corner. Owning this
-// invariant here keeps callers from inspecting the result shape themselves.
-export function wallRunEnded(result: WallToolResult): boolean {
-  return result.state.phase === 'idle' && result.commands === undefined
-}
-
 export interface PreviewSegment {
   start: Point
   end: Point
@@ -48,6 +41,12 @@ export function drawingVertex(state: WallToolState): Point | undefined {
   return state.phase === 'drawing' ? lastVertex(state.vertices) : undefined
 }
 
+/** A point on the active corner would end the run rather than extend it. */
+export function repeatsDrawingVertex(state: WallToolState, point: Point): boolean {
+  const corner = drawingVertex(state)
+  return corner !== undefined && samePoint(corner, point)
+}
+
 function commitSegment(from: Point, to: Point, floorId: string): ReturnType<typeof addWall>[] {
   return [addWall(floorId, from, to)]
 }
@@ -69,7 +68,7 @@ export function advanceWallTool(
   }
   const { vertices } = state
   const from = lastVertex(vertices)
-  if (samePoint(point, from)) {
+  if (repeatsDrawingVertex(state, point)) {
     return { state: IDLE_WALL_TOOL }
   }
   if (vertices.length >= MIN_LOOP_VERTICES && samePoint(point, firstVertex(vertices))) {

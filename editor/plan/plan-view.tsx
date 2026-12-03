@@ -58,6 +58,7 @@ import { useFurniturePlacement } from './furniture-placement-context'
 import { useSelectionMove, type SelectionMove } from './use-selection-move'
 import { useUnderlayMove, type UnderlayMove } from './use-underlay-move'
 import { useWallEditing, type WallEditing } from './use-wall-editing'
+import { useWallRun } from './use-wall-run'
 import { useStairEditing, type StairEditing } from './use-stair-editing'
 import { useStairPlacement, type StairPlacement } from './use-stair-placement'
 import { singleSelectedStair } from './selected-stair'
@@ -228,7 +229,9 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   // furniture is rebuilt each render (a fresh array from the project lookup), so
   // narrowing it inline matches how its other consumers already read it; no useMemo.
   const selectableFurniture = scopeFurnitureToLayer(furniture, layer)
-  const deps = planInteractionDeps({ session, tool, viewport, activeFloorId }, graph, traceEnabled)
+  const wallRun = useWallRun({ session, tool, activeFloorId })
+  const base = { session, tool, viewport, activeFloorId, wallRun }
+  const deps = planInteractionDeps(base, graph, traceEnabled)
   const interaction = usePlanInteraction(deps)
   const dimensionTool = useDimensionTool({ session, tool, viewport, activeFloorId })
   const planSelection = usePlanSelection({
@@ -277,6 +280,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selection,
     tool,
     activeFloorId,
+    wallRun,
     graph,
     placementType,
     armed,
@@ -502,6 +506,7 @@ export function PlanView() {
           pointerHandlers.onPointerMove(event)
         }}
         onPointerUp={pointerHandlers.onPointerUp}
+        onPointerCancel={pointerHandlers.onPointerCancel}
         onDoubleClick={pointerHandlers.onDoubleClick}
         onPointerLeave={() => {
           reportPointer(null)

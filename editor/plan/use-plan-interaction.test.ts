@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, type RenderHookResult } from '@testing-librar
 import type { PointerEvent } from 'react'
 import { createEditorSession } from '../../session/testing'
 import { addFloor, addWall, createEmptyProject } from '../../core'
-import { usePlanInteraction, type PlanInteraction } from './use-plan-interaction'
+import { useWallDrawing, type WallDrawing } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -35,11 +35,11 @@ function buildCanvas(): HTMLCanvasElement {
   return canvas
 }
 
-type Interaction = RenderHookResult<PlanInteraction, unknown>
+type Interaction = RenderHookResult<WallDrawing, unknown>
 
 function mountWallTool({ session, floorId }: Editor): Interaction {
   return renderHook(() =>
-    usePlanInteraction({
+    useWallDrawing({
       session,
       walls: [],
       tool: 'draw-wall',
@@ -53,7 +53,7 @@ function mountWallTool({ session, floorId }: Editor): Interaction {
 // nothing; each later one commits the segment back to the previous corner.
 function dropCorner(interaction: Interaction, canvas: HTMLCanvasElement, at: ScreenPoint): void {
   act(() => {
-    interaction.result.current.onPointerDown({
+    interaction.result.current.interaction.onPointerDown({
       clientX: at.x,
       clientY: at.y,
       currentTarget: canvas,

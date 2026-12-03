@@ -4,7 +4,7 @@ import { ADD_DIMENSION, ADD_WALL } from '../../core'
 import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { usePlanAuthoring } from './use-plan-authoring'
+import { useAuthoringWithWallRun } from './wall-drawing-test-support'
 
 afterEach(cleanup)
 
@@ -23,10 +23,14 @@ function pressKey(key: string): void {
   })
 }
 
+const FAKE_SCENE_GRAPH = {}
+
 function fakeSession(dispatch: ReturnType<typeof vi.fn>): EditorSession {
   return {
     dispatch,
     getProject: () => ({ floors: [{ id: FLOOR_ID }, { id: UPPER_FLOOR_ID }] }),
+    // The wall run records the graph it saw after each commit; one stable graph stands in.
+    getSceneGraph: () => FAKE_SCENE_GRAPH,
     undo: vi.fn(),
   } as unknown as EditorSession
 }
@@ -36,7 +40,7 @@ function renderAuthoring(dispatch: ReturnType<typeof vi.fn>, tool: ToolId) {
   const selection = createSelectionStore()
   return renderHook(
     ({ tool: activeTool }: { tool: ToolId }) =>
-      usePlanAuthoring({ session, selection, tool: activeTool, activeFloorId: FLOOR_ID }),
+      useAuthoringWithWallRun({ session, selection, tool: activeTool, activeFloorId: FLOOR_ID }),
     { initialProps: { tool } },
   )
 }
@@ -51,7 +55,7 @@ function renderAuthoringOnFloor(dispatch: ReturnType<typeof vi.fn>, tool: ToolId
   const selection = createSelectionStore()
   return renderHook(
     ({ tool: activeTool, activeFloorId }: AuthoringProps) =>
-      usePlanAuthoring({ session, selection, tool: activeTool, activeFloorId }),
+      useAuthoringWithWallRun({ session, selection, tool: activeTool, activeFloorId }),
     { initialProps: { tool, activeFloorId: FLOOR_ID } as AuthoringProps },
   )
 }

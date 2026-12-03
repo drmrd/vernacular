@@ -4,19 +4,19 @@ import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { isActivationPressAlreadyHandled } from './activation-keys'
 import { buttonOwnsEnter, isTextEntry } from './keyboard-guard'
-import { IDLE_WALL_TOOL, type WallToolState } from './wall-tool'
 import { IDLE_DIMENSION_TOOL, type DimensionToolState } from './dimension-tool'
 import {
   handleDimensionKey,
   handleFurnitureKey,
   handleOpeningKey,
   handleStairKey,
-  handleWallKey,
   type AuthoringRun,
   type DimensionKeyContext,
   type OpeningKeyContext,
-  type WallKeyContext,
 } from './authoring-tool-handlers'
+import type { WallRun } from './use-wall-run'
+import { handleWallKey } from './wall-key-handler'
+import { drawingVertex } from './wall-tool'
 import { useOpeningTool } from './opening-tool-context'
 import type { RunScope } from './run-scope'
 
@@ -29,6 +29,8 @@ export interface PlanAuthoringDeps {
   selection: SelectionStore
   tool: ToolId
   activeFloorId: string | null
+  /** The one wall run the pointer also draws on. */
+  wallRun: WallRun
   /** Wall graph the opening branch projects the candidate onto via placeOpeningTarget. */
   graph?: SceneGraph
   /** Element-type id the opening branch places (e.g. 'single-swing-door'). */
@@ -73,8 +75,7 @@ function isAuthoringTool(tool: ToolId): tool is AuthoringTool {
 interface AuthoringTools {
   tool: ToolId
   run: AuthoringRun
-  wallState: WallKeyContext['toolState']
-  setWallState: WallKeyContext['setToolState']
+  wallRun: WallRun
   dimensionState: DimensionKeyContext['toolState']
   setDimensionState: DimensionKeyContext['setToolState']
   graph: SceneGraph | undefined
@@ -84,9 +85,9 @@ interface AuthoringTools {
   setPlacementRefusal: OpeningKeyContext['setPlacementRefusal']
 }
 
-// A tool-state slot's current value and setter, paired so the call site can
-// pass wallToolState/setWallToolState (or the dimension equivalent) as one
-// nested, single-line argument instead of two flat properties.
+// A tool-state slot's current value and setter, paired so the call site can pass
+// the dimension tool's state and setter as one nested, single-line argument
+// instead of two flat properties.
 interface ToolStateSlot<State> {
   state: State
   setState: (state: State) => void
@@ -109,8 +110,8 @@ interface AuthoringPlacementDeps {
 function buildAuthoringTools(
   run: AuthoringRun,
   tool: ToolId,
-  toolState: {
-    wall: ToolStateSlot<WallToolState>
+  perToolInputs: {
+    wallRun: WallRun
     dimension: ToolStateSlot<DimensionToolState>
     placement: AuthoringPlacementDeps
   },
@@ -118,15 +119,14 @@ function buildAuthoringTools(
   return {
     tool,
     run,
-    wallState: toolState.wall.state,
-    setWallState: toolState.wall.setState,
-    dimensionState: toolState.dimension.state,
-    setDimensionState: toolState.dimension.setState,
-    graph: toolState.placement.graph,
-    placementType: toolState.placement.placementType,
-    armed: toolState.placement.armed,
-    rotation: toolState.placement.rotation,
-    setPlacementRefusal: toolState.placement.setPlacementRefusal,
+    wallRun: perToolInputs.wallRun,
+    dimensionState: perToolInputs.dimension.state,
+    setDimensionState: perToolInputs.dimension.setState,
+    graph: perToolInputs.placement.graph,
+    placementType: perToolInputs.placement.placementType,
+    armed: perToolInputs.placement.armed,
+    rotation: perToolInputs.placement.rotation,
+    setPlacementRefusal: perToolInputs.placement.setPlacementRefusal,
   }
 }
 
@@ -160,7 +160,7 @@ function routeAuthoringKey(tools: AuthoringTools, event: KeyboardEvent): void {
   const { run } = tools
   switch (tools.tool) {
     case 'draw-wall':
-      handleWallKey({ ...run, event, toolState: tools.wallState, setToolState: tools.setWallState })
+      handleWallKey({ ...run, event, wallRun: tools.wallRun })
       return
     case 'place-opening':
       handleOpeningKey({
@@ -209,18 +209,16 @@ function usePlacementDeps(deps: PlanAuthoringDeps): AuthoringPlacementDeps {
 // they began under. The setters and the callback are stable, so each effect runs
 // on a change of tool or floor and one time at mount, where it changes nothing.
 
-// A run left open would continue, unseen, when the tool is armed again or on
-// the other floor. `useDiscardPointerWallRun` and `useDiscardPointerMeasurement`
-// do the same for the pointer runs.
+// A measurement left open would continue, unseen, when the tool is armed again or
+// on the other floor. `useDiscardPointerMeasurement` does the same for the pointer
+// measurement, and `useWallRun` ends the one wall run both inputs share.
 function useDiscardKeyboardRuns(
   { tool, activeFloorId }: RunScope,
-  setWallState: (state: WallToolState) => void,
   setDimensionState: (state: DimensionToolState) => void,
 ): void {
   useEffect(() => {
-    setWallState(IDLE_WALL_TOOL)
     setDimensionState(IDLE_DIMENSION_TOOL)
-  }, [tool, activeFloorId, setWallState, setDimensionState])
+  }, [tool, activeFloorId, setDimensionState])
 }
 
 function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
@@ -235,6 +233,20 @@ function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
   return { announcement, wallNotice, reportWallDraw, clearAnnouncement, setAnnouncement }
 }
 
+// After a corner is placed by either input, the keyboard candidate sits on it, so
+// Enter right away lands on the draw-from corner and ends the run.
+function useCandidateFollowsWallCorner(
+  wallRun: WallRun,
+  setCandidate: (point: Point) => void,
+): void {
+  const corner = drawingVertex(wallRun.state)
+  useEffect(() => {
+    if (corner !== undefined) {
+      setCandidate(corner)
+    }
+  }, [corner, setCandidate])
+}
+
 /**
  * Binds the creative-tool authoring keystrokes to the window. While the
  * draw-wall, dimension, place-opening, place-furniture, or place-stair tool is
@@ -245,15 +257,15 @@ function useAuthoringFeedback({ tool, activeFloorId }: RunScope) {
  * selection and furniture keyboard hooks.
  */
 export function usePlanAuthoring(deps: PlanAuthoringDeps): PlanAuthoringResult {
-  const { session, selection, tool, activeFloorId } = deps
+  const { session, selection, tool, activeFloorId, wallRun } = deps
   const placement = usePlacementDeps(deps)
   const [candidate, setCandidate] = useState<Point>(ORIGIN)
-  const [wallToolState, setWallToolState] = useState<WallToolState>(IDLE_WALL_TOOL)
   const [dimensionToolState, setDimensionToolState] =
     useState<DimensionToolState>(IDLE_DIMENSION_TOOL)
   const feedback = useAuthoringFeedback(deps)
   const { setAnnouncement, reportWallDraw } = feedback
-  useDiscardKeyboardRuns(deps, setWallToolState, setDimensionToolState)
+  useDiscardKeyboardRuns(deps, setDimensionToolState)
+  useCandidateFollowsWallCorner(wallRun, setCandidate)
 
   useEffect(() => {
     if (!isAuthoringTool(tool)) {
@@ -262,7 +274,7 @@ export function usePlanAuthoring(deps: PlanAuthoringDeps): PlanAuthoringResult {
     const run = { session, selection, activeFloorId, candidate, setCandidate, setAnnouncement }
     return listenForAuthoringKeys(
       buildAuthoringTools({ ...run, reportWallDraw }, tool, {
-        wall: { state: wallToolState, setState: setWallToolState },
+        wallRun,
         dimension: { state: dimensionToolState, setState: setDimensionToolState },
         placement,
       }),
@@ -273,7 +285,7 @@ export function usePlanAuthoring(deps: PlanAuthoringDeps): PlanAuthoringResult {
     tool,
     activeFloorId,
     candidate,
-    wallToolState,
+    wallRun,
     dimensionToolState,
     reportWallDraw,
     setAnnouncement,

@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 import { createEditorSession } from '../../session/testing'
 import { addFloor, addWall, createEmptyProject } from '../../core'
-import { usePlanInteraction } from './use-plan-interaction'
+import { useWallDrawing } from './wall-drawing-test-support'
 import { screenToWorld } from './viewport'
 
 afterEach(cleanup)
@@ -48,7 +48,7 @@ function openFloorWithExistingWall() {
   }
   addGroundWall(EXISTING_START, EXISTING_END)
   const interaction = renderHook(() =>
-    usePlanInteraction({
+    useWallDrawing({
       session,
       walls: [],
       tool: 'draw-wall',
@@ -66,7 +66,7 @@ function openFloorWithExistingWall() {
   return {
     addGroundWall,
     dropCorner(at: ScreenPoint, report?: (note: string | undefined) => void): void {
-      act(() => interaction.result.current.onPointerDown(pointerAt(at), report))
+      act(() => interaction.result.current.interaction.onPointerDown(pointerAt(at), report))
     },
     pressBackspace(): void {
       act(() => {
@@ -74,8 +74,8 @@ function openFloorWithExistingWall() {
       })
     },
     drawFromCorner() {
-      act(() => interaction.result.current.onPointerMove(pointerAt(HOVER_POINT)))
-      return interaction.result.current.preview?.start
+      act(() => interaction.result.current.interaction.onPointerMove(pointerAt(HOVER_POINT)))
+      return interaction.result.current.interaction.preview?.start
     },
     walls: () => session.getProject().floors[0]!.walls,
   }

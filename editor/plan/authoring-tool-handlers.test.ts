@@ -7,7 +7,6 @@ import {
   handleDimensionKey,
   handleFurnitureKey,
   handleOpeningKey,
-  handleWallKey,
   type AuthoringRun,
 } from './authoring-tool-handlers'
 import {
@@ -19,7 +18,6 @@ import {
   WALL_MIDPOINT_X,
 } from './authoring-tool-handlers-test-fixtures'
 import { advanceDimensionTool, IDLE_DIMENSION_TOOL } from './dimension-tool'
-import { advanceWallTool, IDLE_WALL_TOOL } from './wall-tool'
 import { wasKeystrokeClaimed } from './keyboard-guard'
 
 const NO_ROTATION_DEGREES = 0
@@ -109,32 +107,6 @@ describe('handleDimensionKey', () => {
     })
 
     expect(setToolState).not.toHaveBeenCalled()
-    expect(wasKeystrokeClaimed(event)).toBe(false)
-  })
-})
-
-describe('handleWallKey', () => {
-  it('claims the Escape that cancelled an open run', () => {
-    const session = fakeSession()
-    const drawing = advanceWallTool(IDLE_WALL_TOOL, { x: 0, y: 0 }, 'g').state
-    const event = escapeEvent()
-
-    handleWallKey({ ...authoringRun(session), event, toolState: drawing, setToolState: vi.fn() })
-
-    expect(wasKeystrokeClaimed(event)).toBe(true)
-  })
-
-  it('leaves an idle wall tool to the Escape ladder', () => {
-    const session = fakeSession()
-    const event = escapeEvent()
-
-    handleWallKey({
-      ...authoringRun(session),
-      event,
-      toolState: IDLE_WALL_TOOL,
-      setToolState: vi.fn(),
-    })
-
     expect(wasKeystrokeClaimed(event)).toBe(false)
   })
 })

@@ -1,34 +1,14 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import {
-  ActiveFloorProvider,
-  createActiveFloorStore,
-  createSelectionStore,
-  EditorSessionProvider,
-  SelectionProvider,
-} from '../../bridge'
-import { createEmptyProject, createFloor, createWall, linePath, type Point } from '../../core'
-import { createEditorSession } from '../../session/testing'
-import { ThemeProvider } from '../design-system'
-import { NotificationProvider } from '../design-system/notifications/use-notifications'
-import { ShellProviders } from '../shell/shell-providers'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
-import { EditLayerProvider } from '../tools/edit-layer-provider'
+import { linePath, type Point } from '../../core'
 import { drawPlan } from './draw-plan'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
-import { PlanView } from './plan-view'
-import { useViewport, type ViewportValue } from './viewport-context'
+import { announcementRegion, mountPlan, point, press } from './plan-view-wall-test-support'
 import { worldToScreen } from './viewport'
 
 const PARTIAL = 'Part of this wall was already there.'
 const FULL = 'This wall was already there.'
-const GROUND = 'ground'
-const UPPER = 'upper'
-
-function point(x: number, y = 0): Point {
-  return { x, y }
-}
 
 function segment(from: number, to: number, y = 0) {
   return { start: point(from, y), end: point(to, y) }
@@ -69,84 +49,6 @@ function expectExposedGuides(): void {
       expect.soft(recorder.arcs).toEqual([expect.objectContaining({ x, y })])
     }
   }
-}
-
-function ReportViewport({ report }: { report: (viewport: ViewportValue) => void }) {
-  report(useViewport())
-  return null
-}
-
-function mountPlan() {
-  const project = createEmptyProject({
-    name: 'House',
-    period: 'modern',
-    units: 'metric',
-    appVersion: '0.0.0',
-  })
-  project.floors = [
-    createFloor('Ground', {
-      id: GROUND,
-      walls: [createWall(point(0), point(150), { id: 'host' })],
-    }),
-    createFloor('Upper', { id: UPPER }),
-  ]
-  const session = createEditorSession(project)
-  const activeFloor = createActiveFloorStore(GROUND)
-  let view: ViewportValue | undefined
-  const { unmount } = render(
-    <NotificationProvider>
-      <ThemeProvider>
-        <EditorSessionProvider session={session}>
-          <SelectionProvider store={createSelectionStore()}>
-            <ActiveFloorProvider store={activeFloor}>
-              <ActiveToolProvider initialTool="draw-wall">
-                <EditLayerProvider>
-                  <ShellProviders>
-                    <ReportViewport report={(value) => (view = value)} />
-                    <PlanView />
-                  </ShellProviders>
-                </EditLayerProvider>
-              </ActiveToolProvider>
-            </ActiveFloorProvider>
-          </SelectionProvider>
-        </EditorSessionProvider>
-      </ThemeProvider>
-    </NotificationProvider>,
-  )
-  const initialView = view
-  if (initialView === undefined) throw new Error('expected a viewport for the plan')
-  act(() => initialView.setViewport({ scale: 1, offset: { x: 200, y: 200 } }))
-  const canvas = screen.getByLabelText('Floor plan')
-  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600))
-  Object.defineProperty(canvas, 'hasPointerCapture', { value: () => false })
-  return {
-    clickAt(x: number) {
-      const at = worldToScreen(point(x), view?.viewport ?? initialView.viewport)
-      const pointer = { bubbles: true, clientX: at.x, clientY: at.y, button: 0 }
-      fireEvent(canvas, new MouseEvent('pointermove', pointer))
-      fireEvent(canvas, new MouseEvent('pointerdown', { ...pointer, buttons: 1 }))
-      fireEvent(canvas, new MouseEvent('pointerup', pointer))
-    },
-    lastWallEnd() {
-      return session.getProject().floors[0]?.walls.at(-1)?.end
-    },
-    changeFloor() {
-      act(() => activeFloor.setActiveFloorId(UPPER))
-    },
-    unmount,
-  }
-}
-
-function press(key: string): void {
-  fireEvent.keyDown(window, { key })
-}
-
-function announcementRegion(): HTMLElement {
-  const status = screen
-    .getAllByRole('status')
-    .find((region) => region.getAttribute('aria-live') === 'polite')
-  if (status === undefined) throw new Error('expected a polite announcement region for the plan')
-  return status
 }
 
 function expectNote(note: string, input: string): void {
