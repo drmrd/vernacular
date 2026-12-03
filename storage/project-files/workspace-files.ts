@@ -35,12 +35,16 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       const listing = listings[index] ?? []
       return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
     })
-    const recoverableFlags = await Promise.all(
+    const newestTimes = await Promise.all(
       withoutDocument.map((name) =>
-        new SnapshotStore(new SubdirectoryPort(this.root, name)).isRecoverable(),
+        new SnapshotStore(new SubdirectoryPort(this.root, name)).newestSnapshotTime(),
       ),
     )
-    return withoutDocument.filter((_name, index) => recoverableFlags[index]).sort()
+    return withoutDocument
+      .map((id, index) => ({ id, time: newestTimes[index] }))
+      .filter((entry): entry is { id: string; time: number } => entry.time !== undefined)
+      .sort((left, right) => left.time - right.time || (left.id < right.id ? -1 : 1))
+      .map((entry) => entry.id)
   }
 
   /** The project directories of the root, each with its listing at the same index. */

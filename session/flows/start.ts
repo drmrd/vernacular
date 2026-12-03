@@ -32,7 +32,7 @@ async function recoverableIds(ports: SessionPorts): Promise<string[]> {
 /**
  * The request of the start: the project used last. When the index holds no record, the project
  * that holds only a recovery snapshot, so that a project never saved is offered its recovery; the
- * last by id when there are several. Otherwise a new project under a new id. The promise never
+ * newest snapshot when there are several. Otherwise a new project under a new id. The promise never
  * rejects.
  */
 export async function startProject(
