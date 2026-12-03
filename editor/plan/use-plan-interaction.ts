@@ -159,7 +159,9 @@ function useWallClick({
       if (outcome.placedSegment) {
         reportWallDraw?.(outcome.note)
       }
-      onPress(event)
+      if (!outcome.ended) {
+        onPress(event)
+      }
     },
     [tool, resolveEvent, wallRun, onPress],
   )
