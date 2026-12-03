@@ -7,6 +7,7 @@ const PLAN_OFFSET = 200
 const START_MM = 0
 const RELEASE_MM = 1000
 const NEXT_CORNER_MM = 2000
+const SHORT_TRAVEL_MM = 2
 
 afterEach(() => {
   cleanup()
@@ -54,4 +55,17 @@ it('draws one wall from the press to the release, keeps the run open there, and 
   expect(plan.walls()).toHaveLength(1)
   undo()
   expect(plan.walls()).toHaveLength(0)
+})
+
+it('keeps the click behavior when the pointer moves less than the threshold before release', () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const plan = mountPlan([])
+
+  dragFromTo(START_MM, START_MM + SHORT_TRAVEL_MM)
+
+  expect(plan.walls()).toHaveLength(0)
+
+  plan.clickAt(NEXT_CORNER_MM)
+  expect(plan.walls()).toHaveLength(1)
+  expect(plan.walls()[0]?.start).toEqual(point(START_MM))
 })
