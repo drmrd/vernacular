@@ -19,6 +19,7 @@ import { SceneLighting } from './scene-lighting'
 // provider, so the test reads the lighting the view would render without a GPU.
 const collaborators = vi.hoisted(() => ({
   solarUpdates: [] as unknown[],
+  solarOptions: [] as unknown[],
 }))
 
 vi.mock('@react-three/fiber', () => ({
@@ -39,6 +40,9 @@ vi.mock('../../engine', () => ({
   },
   // eslint-disable-next-line @typescript-eslint/naming-convention
   SolarLightingProvider: class {
+    constructor(options: unknown) {
+      collaborators.solarOptions.push(options)
+    }
     apply() {}
     update(_scene: unknown, lighting: unknown) {
       collaborators.solarUpdates.push(lighting)
@@ -52,6 +56,7 @@ const NEUTRAL_COLOR_TEMPERATURE_K = 6500
 
 beforeEach(() => {
   collaborators.solarUpdates.length = 0
+  collaborators.solarOptions.length = 0
 })
 
 afterEach(cleanup)
@@ -133,5 +138,13 @@ describe('SceneLighting', () => {
     expect(latestSunDirection()).toEqual(
       computeEnvironmentLighting(referenceLightingInput()).sunDirection,
     )
+  })
+
+  it('runs the daylight provider with its sky and shadows on a 2048 shadow map', () => {
+    renderRealistic(PLAN_DOWN, OBSERVED_AT)
+
+    expect(collaborators.solarOptions).toEqual([
+      { sky: true, castShadow: true, shadowMapSize: 2048 },
+    ])
   })
 })

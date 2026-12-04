@@ -15,7 +15,10 @@ const countHemisphere = (scene: THREE.Object3D): number =>
 
 const providers: ReadonlyArray<[string, () => LightingProvider]> = [
   ['BasicLightingProvider', () => new BasicLightingProvider()],
-  ['SolarLightingProvider', () => new SolarLightingProvider()],
+  [
+    'SolarLightingProvider',
+    () => new SolarLightingProvider({ sky: true, castShadow: true, shadowMapSize: 2048 }),
+  ],
 ]
 
 // Teardown belongs to the provider that built the rig: swapping providers must
