@@ -1,116 +1,29 @@
 import { describe, it, expect } from 'vitest'
-import type { Site } from '../model/site'
-import type { OpeningConditions } from '../environment/opening-instant'
-import { daylightSiteFor } from '../environment/daylight-site'
-import { solarPosition } from '../environment/solar-position'
-import { sunWorldDirection } from '../environment/sun-world-direction'
-import { DEFAULT_CLOUD_COVER } from '../environment/sky-model'
 import type { PlanDirection } from './front-direction'
-import type { Vector3 } from './vector3'
-import { shadedSide, type Side } from './entry-pose'
-
-const COSINE_DIGITS = 4
-const MORNING = 630
-const TEN_O_CLOCK = 600
-const TWO_O_CLOCK = 840
-const SYDNEY_MORNING = 682
-
-const SOUTH: PlanDirection = { x: 0, y: -1 }
-const NORTH: PlanDirection = { x: 0, y: 1 }
-const EAST: PlanDirection = { x: 1, y: 0 }
-const WEST: PlanDirection = { x: -1, y: 0 }
-
-const NORTH_UP: Site = { northBearing: 0 }
-const SYDNEY: Site = {
-  latLong: { latitude: -33.87, longitude: 151.21 },
-  timezone: 'Australia/Sydney',
-  northBearing: 0,
-}
-
-function lightAt(date: string, minutesSinceMidnight: number): OpeningConditions {
-  return { observedAt: { date, minutesSinceMidnight }, cloudCover: DEFAULT_CLOUD_COVER }
-}
-
-/** The direction toward the sun that the light on screen uses. */
-function sunToward(site: Site | undefined, front: PlanDirection, light: OpeningConditions) {
-  const { date } = light.observedAt
-  const daylight = daylightSiteFor(site, front, date)
-  const angles = solarPosition({
-    latitude: daylight.latLong.latitude,
-    longitude: daylight.latLong.longitude,
-    observedAt: light.observedAt,
-    utcOffsetMinutes: daylight.utcOffsetMinutes,
-  })
-  return sunWorldDirection(angles, daylight.northBearing)
-}
-
-/** The sun's cosine on the face of the plan-left side of the front: plan (y, -x) is world (y, 0, x). */
-function planLeftCosine(site: Site | undefined, front: PlanDirection, light: OpeningConditions) {
-  const sun: Vector3 = sunToward(site, front, light)
-  return sun.x * front.y + sun.z * front.x
-}
-
-interface SideCase {
-  readonly name: string
-  readonly site: Site | undefined
-  readonly front: PlanDirection
-  readonly light: OpeningConditions
-  readonly side: Side
-  readonly planLeftCosine: number
-}
-
-const march = (minutes: number) => lightAt('2026-03-20', minutes)
-
-const tableRows: readonly SideCase[] = [
-  {
-    name: 'no site, front south, 10:30',
-    site: undefined,
-    front: SOUTH,
-    light: march(MORNING),
-    side: 'left',
-    planLeftCosine: -0.3827,
-  },
-  {
-    name: 'no site, front east, 10:30',
-    site: undefined,
-    front: EAST,
-    light: march(MORNING),
-    side: 'left',
-    planLeftCosine: -0.3827,
-  },
-  {
-    name: 'north up, front east, 10:00',
-    site: NORTH_UP,
-    front: EAST,
-    light: march(TEN_O_CLOCK),
-    side: 'right',
-    planLeftCosine: 0.5577,
-  },
-  {
-    name: 'north up, front west, 14:00',
-    site: NORTH_UP,
-    front: WEST,
-    light: march(TWO_O_CLOCK),
-    side: 'left',
-    planLeftCosine: -0.5568,
-  },
-  {
-    name: 'north up, front north, 10:30',
-    site: NORTH_UP,
-    front: NORTH,
-    light: march(MORNING),
-    side: 'right',
-    planLeftCosine: 0.3827,
-  },
-  {
-    name: 'Sydney, front north, 11:22',
-    site: SYDNEY,
-    front: NORTH,
-    light: march(SYDNEY_MORNING),
-    side: 'right',
-    planLeftCosine: 0.4255,
-  },
-]
+import { DEFAULT_CAMERA_POSE, cameraDepthRange, cameraFitDistance } from './camera-framing'
+import { entryPose, shadedSide, type Side } from './entry-pose'
+import {
+  COSINE_DIGITS,
+  EAST,
+  HOUSE_BOUNDS,
+  HOUSE_CENTER,
+  HOUSE_DIAGONAL,
+  MORNING,
+  NORTH,
+  NORTH_UP,
+  SOUTH,
+  VIEWPORT,
+  WEST,
+  boundsCorners,
+  difference,
+  expectedViewDirection,
+  isInsideFrustum,
+  lightAt,
+  march,
+  planLeftCosine,
+  sunToward,
+  tableRows,
+} from './entry-pose-test-support'
 
 describe('shadedSide', () => {
   it.each(tableRows)(
@@ -139,5 +52,49 @@ describe('shadedSide', () => {
 
     expect(Math.abs(planLeftCosine(NORTH_UP, alongTheSun, light))).toBeLessThan(1e-9)
     expect(shadedSide({ site: NORTH_UP, front: alongTheSun, light })).toBe('left')
+  })
+})
+
+const DIRECTION_PRECISION = 9
+const SLANTED_FRONT: PlanDirection = { x: 0.6, y: -0.8 }
+const SIDES: readonly Side[] = ['left', 'right']
+
+const frontCases = [
+  { name: 'south', front: SOUTH },
+  { name: 'north', front: NORTH },
+  { name: 'east', front: EAST },
+  { name: 'west', front: WEST },
+  { name: 'slanted', front: SLANTED_FRONT },
+].flatMap((frontCase) => SIDES.map((side) => ({ ...frontCase, side })))
+
+describe('entryPose', () => {
+  it.each(frontCases)(
+    'stands in front of the house, 30 degrees toward the given side and 20 degrees above, at the fit distance: $name front, $side',
+    ({ front, side }) => {
+      const pose = entryPose(HOUSE_BOUNDS, front, side, VIEWPORT)
+      const offset = difference(pose.position, pose.target)
+      const distance = Math.hypot(offset.x, offset.y, offset.z)
+      const expected = expectedViewDirection(front, side)
+
+      expect(pose.target).toEqual(HOUSE_CENTER)
+      expect(distance).toBeCloseTo(cameraFitDistance(HOUSE_DIAGONAL, VIEWPORT), DIRECTION_PRECISION)
+      expect(offset.x / distance).toBeCloseTo(expected.x, DIRECTION_PRECISION)
+      expect(offset.y / distance).toBeCloseTo(expected.y, DIRECTION_PRECISION)
+      expect(offset.z / distance).toBeCloseTo(expected.z, DIRECTION_PRECISION)
+      expect({ near: pose.near, far: pose.far }).toEqual(cameraDepthRange(HOUSE_DIAGONAL))
+      for (const corner of boundsCorners(HOUSE_BOUNDS)) {
+        expect(isInsideFrustum(pose, VIEWPORT, corner)).toBe(true)
+      }
+    },
+  )
+
+  it.each([
+    { name: 'no bounds', bounds: null },
+    {
+      name: 'zero-size bounds',
+      bounds: { min: { x: 1, y: 2, z: 3 }, max: { x: 1, y: 2, z: 3 } },
+    },
+  ])('falls back to the default pose for $name', ({ bounds }) => {
+    expect(entryPose(bounds, SOUTH, 'left', VIEWPORT)).toEqual(DEFAULT_CAMERA_POSE)
   })
 })
