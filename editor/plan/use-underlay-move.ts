@@ -1,12 +1,15 @@
-import { useRef, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { UNDERLAY_NODE_PREFIX, type Point, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import type { DrawableUnderlay } from './draw-underlay'
 import { hitTestUnderlay } from './hit-test-underlay'
 import {
   beginUnderlayMoveDrag,
   endUnderlayMoveDrag,
   IDLE_UNDERLAY_MOVE_DRAG,
+  previewUnderlayMoveDrag,
+  updateUnderlayMoveDrag,
   type UnderlayMoveDragState,
 } from './underlay-move-drag'
 import { eventToCanvas } from './use-viewport-controls'
@@ -30,6 +33,7 @@ export interface UnderlayMove {
   onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
+  previewUnderlays: (underlays: readonly DrawableUnderlay[]) => readonly DrawableUnderlay[]
 }
 
 type StateRef = { current: UnderlayMoveDragState }
@@ -100,9 +104,19 @@ function pointerUp(
  */
 export function useUnderlayMove(deps: UnderlayMoveDeps): UnderlayMove {
   const stateRef = useRef<UnderlayMoveDragState>(IDLE_UNDERLAY_MOVE_DRAG)
+  const [, setPreviewRevision] = useState(0)
   return {
     onPointerDown: (event) => pointerDown(deps, stateRef, event),
-    onPointerMove: () => stateRef.current.phase === 'dragging',
+    onPointerMove: (event) => {
+      if (stateRef.current.phase !== 'dragging') return false
+      stateRef.current = updateUnderlayMoveDrag(
+        stateRef.current,
+        eventToWorld(event, deps.viewport),
+      )
+      setPreviewRevision((revision) => revision + 1)
+      return true
+    },
     onPointerUp: (event) => pointerUp(deps, stateRef, event),
+    previewUnderlays: (underlays) => previewUnderlayMoveDrag(underlays, stateRef.current),
   }
 }
