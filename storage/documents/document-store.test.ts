@@ -138,7 +138,9 @@ describe('listing the projects of a store', () => {
     )
     const store = storeOver(root)
 
-    expect(await store.recoverableIds()).toEqual(['new-project'])
+    expect((await store.recoverableProjects()).map((project) => project.id)).toEqual([
+      'new-project',
+    ])
     expect(await store.list()).toEqual([])
   })
 
@@ -156,7 +158,7 @@ describe('listing the projects of a store', () => {
     await root.removeTree('new-project/.house-autosave')
 
     expect(await root.list('new-project')).toEqual(['.house-autosave'])
-    expect(await storeOver(root).recoverableIds()).toEqual([])
+    expect(await storeOver(root).recoverableProjects()).toEqual([])
   })
 })
 

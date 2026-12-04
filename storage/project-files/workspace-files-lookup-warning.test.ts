@@ -49,7 +49,7 @@ function failingUnder(
   }
 }
 
-describe('recoverableIds when the lookup of a never-saved project fails', () => {
+describe('recoverableProjects when the lookup of a never-saved project fails', () => {
   let warn: MockInstance<typeof console.warn>
 
   function silenceWarnings(): void {
@@ -73,9 +73,9 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
       lists: (prefix) => prefix.startsWith(`${BROKEN_ID}/`),
     })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
 
@@ -85,9 +85,9 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
       lists: (prefix) => prefix === BROKEN_ID,
     })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
 
@@ -101,9 +101,9 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
     )
     const failing = failingUnder(root, { reads: (path) => path.startsWith(`${BROKEN_ID}/`) })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
 })

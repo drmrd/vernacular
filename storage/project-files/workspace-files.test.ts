@@ -97,6 +97,11 @@ function expectInvalidProjectId(error: unknown, id: string): void {
   expect(message.toLowerCase()).toContain('project id')
 }
 
+async function recoverableIdsOf(root: DirectoryPort): Promise<string[]> {
+  const projects = await new WorkspaceFiles(root, { durable: true }).recoverableProjects()
+  return projects.map((project) => project.id)
+}
+
 describe('WorkspaceFiles', () => {
   it('lists the ids of the directories that hold a document, sorted', async () => {
     const files = new WorkspaceFiles(await seededRoot(), { durable: true })
@@ -241,10 +246,7 @@ describe('WorkspaceFiles', () => {
       project,
     )
 
-    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
-      'zulu',
-      'alpha',
-    ])
+    expect(await recoverableIdsOf(root)).toEqual(['zulu', 'alpha'])
   })
 })
 
@@ -271,7 +273,7 @@ function failingDirectory(inner: DirectoryPort, failing: FailingPaths): Director
   }
 }
 
-describe('recoverableIds with awkward snapshots', () => {
+describe('recoverableProjects with awkward snapshots', () => {
   const project = createEmptyProject({
     name: 'Snap',
     units: 'imperial',
@@ -290,10 +292,7 @@ describe('recoverableIds with awkward snapshots', () => {
     await root.writeFile('zulu/.house-autosave/snapshot-x.json', Uint8Array.of(1))
     await snapshotAt(root, 'alpha', 2000)
 
-    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
-      'zulu',
-      'alpha',
-    ])
+    expect(await recoverableIdsOf(root)).toEqual(['zulu', 'alpha'])
   })
 
   it('still lists the other recoverable projects when one project snapshot cannot be read', async () => {
@@ -306,9 +305,9 @@ describe('recoverableIds with awkward snapshots', () => {
       times: (path) => path.startsWith('broken/'),
     })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain('alpha')
+    expect(projects.map((entry) => entry.id)).toContain('alpha')
   })
 
   it('lists a project by its rolling snapshot when its recovered copy cannot be read', async () => {
@@ -318,10 +317,7 @@ describe('recoverableIds with awkward snapshots', () => {
     await inner.writeFile('broken/.house-autosave/recovered-3000.json', Uint8Array.of(1))
     const failing = failingDirectory(inner, { reads: (path) => path.includes('/recovered-') })
 
-    expect(await new WorkspaceFiles(failing, { durable: true }).recoverableIds()).toEqual([
-      'broken',
-      'alpha',
-    ])
+    expect(await recoverableIdsOf(failing)).toEqual(['broken', 'alpha'])
   })
 
   it('skips a project whose recovered copy is listed but cannot be read, and lists the healthy one', async () => {
@@ -330,7 +326,7 @@ describe('recoverableIds with awkward snapshots', () => {
     await inner.writeFile('broken/.house-autosave/recovered-1000.json', Uint8Array.of(1))
     const failing = failingDirectory(inner, { reads: (path) => path.startsWith('broken/') })
 
-    expect(await new WorkspaceFiles(failing, { durable: true }).recoverableIds()).toEqual(['alpha'])
+    expect(await recoverableIdsOf(failing)).toEqual(['alpha'])
   })
 
   it('lists projects with equal newest snapshot times by id ascending', async () => {
@@ -338,9 +334,31 @@ describe('recoverableIds with awkward snapshots', () => {
     await snapshotAt(root, 'zulu', 1000)
     await snapshotAt(root, 'alpha', 1000)
 
-    expect(await new WorkspaceFiles(root, { durable: true }).recoverableIds()).toEqual([
-      'alpha',
-      'zulu',
+    expect(await recoverableIdsOf(root)).toEqual(['alpha', 'zulu'])
+  })
+
+  it('gives each never-saved project with the time of its newest snapshot', async () => {
+    const root = new InMemoryDirectory()
+    await snapshotAt(root, 'zulu', 1000)
+    await snapshotAt(root, 'alpha', 2000)
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableProjects()).toEqual([
+      { id: 'zulu', newestSnapshotAt: 1000 },
+      { id: 'alpha', newestSnapshotAt: 2000 },
+    ])
+  })
+
+  it('gives the time of a recovered copy that is newer than the rolling snapshots', async () => {
+    const root = new InMemoryDirectory()
+    await snapshotAt(root, 'alpha', 1000)
+    const snapshotBytes = await root.readFile('alpha/.house-autosave/snapshot-1000.json')
+    await root.writeFile(
+      'alpha/.house-autosave/recovered-3000.json',
+      snapshotBytes ?? new Uint8Array(),
+    )
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableProjects()).toEqual([
+      { id: 'alpha', newestSnapshotAt: 3000 },
     ])
   })
 })
