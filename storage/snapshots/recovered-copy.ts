@@ -43,6 +43,25 @@ export async function readNewestRecoveredCopy(
   return undefined
 }
 
+/** Every recovered copy that is not empty, newest first. A read that rejects rejects the call. */
+export async function readRecoveredCopiesNewestFirst(
+  directory: DirectoryPort,
+  autosaveDirectory: string,
+): Promise<RecoveredCopy[]> {
+  const names = await directory.list(autosaveDirectory)
+  const newestFirst = names
+    .filter(isRecoveredCopyName)
+    .sort((left, right) => recoveredTimestampOf(right)! - recoveredTimestampOf(left)!)
+  const copies: RecoveredCopy[] = []
+  for (const name of newestFirst) {
+    const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
+    if (bytes?.length) {
+      copies.push({ timestamp: recoveredTimestampOf(name)!, bytes })
+    }
+  }
+  return copies
+}
+
 /**
  * Removes the newest recovered copy, the one the answer was given for. Every earlier copy moves to
  * the backups first, so a fault there rejects and keeps both that copy and the newest one.

@@ -5,6 +5,7 @@ import { encodeForWrite, openDecodedDocument } from '../documents/open-decoded'
 import {
   isRecoveredCopyName,
   readNewestRecoveredCopy,
+  readRecoveredCopiesNewestFirst,
   removeAnsweredRecoveredCopy,
   writeRecoveredCopy,
 } from './recovered-copy'
@@ -72,16 +73,33 @@ export class SnapshotStore {
   }
 
   /**
-   * The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. A
-   * snapshot name without a timestamp counts as time zero, so it still lists and sorts first. A
-   * recovered copy that cannot be read counts as absent while a rolling snapshot gives the time;
-   * with no rolling snapshot, the read failure rejects.
+   * Whether a recovered copy or a rolling snapshot with a timestamp decodes. It reads the recovered
+   * copies first, newest first, then the snapshots, and stops at the first that decodes. A read
+   * that rejects rejects the call: it says nothing about the bytes.
+   */
+  async hasRestorableCopy(): Promise<boolean> {
+    const copies = await readRecoveredCopiesNewestFirst(this.directory, AUTOSAVE_DIRECTORY)
+    if (copies.some((copy) => decodeDocument(copy.bytes, this.codec).ok)) {
+      return true
+    }
+    for (const name of await this.rollingNamesNewestFirst()) {
+      const bytes = await this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${name}`)
+      if (bytes !== undefined && decodeDocument(bytes, this.codec).ok) {
+        return true
+      }
+    }
+    return false
+  }
+
+  /**
+   * The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. Only a
+   * snapshot name with a timestamp gives a rolling time. A recovered copy that cannot be read
+   * counts as absent while a rolling snapshot gives the time; with no rolling time, the read
+   * failure rejects.
    */
   async newestSnapshotTime(): Promise<number | undefined> {
-    const names = await this.rollingSnapshotNames()
-    const [newest] = this.newestFirst(names)
-    const untimed = names.length > 0 ? 0 : undefined
-    const rollingTime = newest === undefined ? untimed : this.timestampOf(newest)
+    const [newest] = this.newestFirst(await this.rollingSnapshotNames())
+    const rollingTime = newest === undefined ? undefined : this.timestampOf(newest)
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
       (error: unknown): undefined => {
         if (rollingTime === undefined) throw error
@@ -199,8 +217,8 @@ export class SnapshotStore {
   }
 
   /**
-   * The names with the snapshot prefix. isRecoverable and newestSnapshotTime use this wide rule;
-   * restore and prune narrow it to names with a timestamp.
+   * The names with the snapshot prefix. isRecoverable uses this wide rule; newestSnapshotTime,
+   * restore, and prune narrow it to names with a timestamp.
    */
   private async rollingSnapshotNames(): Promise<string[]> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)

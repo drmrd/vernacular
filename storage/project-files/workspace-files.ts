@@ -43,9 +43,14 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     const newestTimes = await Promise.all(
       withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
-    return withoutDocument
+    const timed = withoutDocument
       .map((id, index) => ({ id, newestSnapshotAt: newestTimes[index] }))
       .filter((entry): entry is RecoverableProject => entry.newestSnapshotAt !== undefined)
+    const restorable = await Promise.all(
+      timed.map((entry) => this.hasRestorableCopyOrKeep(entry.id)),
+    )
+    return timed
+      .filter((_entry, index) => restorable[index])
       .sort(
         (left, right) =>
           left.newestSnapshotAt - right.newestSnapshotAt || (left.id < right.id ? -1 : 1),
@@ -60,6 +65,13 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       )
       return []
     })
+  }
+
+  /** A read that rejects is no verdict on the bytes, so the project stays listed. */
+  private hasRestorableCopyOrKeep(name: string): Promise<boolean> {
+    return new SnapshotStore(new SubdirectoryPort(this.root, name))
+      .hasRestorableCopy()
+      .catch(() => true)
   }
 
   private newestTimeOrWarn(name: string): Promise<number | undefined> {
