@@ -149,6 +149,17 @@ function newestFirst(left: RecoveryCopy, right: RecoveryCopy): number {
   return left.path < right.path ? -1 : 1
 }
 
+/** Keeps the first copy of each digest; an unreadable copy has no digest to repeat. */
+function withoutRepeatedBytes(sorted: RecoveryCopy[]): RecoveryCopy[] {
+  const seen = new Set<string>()
+  return sorted.filter((copy) => {
+    if (copy.digest === '') return true
+    if (seen.has(copy.digest)) return false
+    seen.add(copy.digest)
+    return true
+  })
+}
+
 /**
  * Every backup and recovery copy under the project directory, newest first. An empty file is what
  * a stopped write leaves, so it is not listed. Each copy is decoded in memory with `options`, so an
@@ -163,5 +174,5 @@ export async function listRecoveryCopies(
     ...(await copiesIn(directory, { folder: AUTOSAVE_DIRECTORY, kindOf: autosaveKindOf }, options)),
     ...(await copiesIn(directory, { folder: BACKUP_DIRECTORY, kindOf: backupKindOf }, options)),
   ]
-  return copies.sort(newestFirst)
+  return withoutRepeatedBytes(copies.sort(newestFirst))
 }
