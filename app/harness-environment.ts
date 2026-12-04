@@ -75,11 +75,9 @@ const WINDOW_LIGHT_CAMERA_POSE: CameraPose = {
   far: 10000,
 }
 
-// The south window (plan x 300 to 1300 in the wall at plan y 0, glass 900 to 2100 mm up)
-// lets the equinox-noon sun, about 47 degrees up and 25 degrees east of south, throw a
-// patch on the floor (plan y about 755 to 1762). This vantage stands in the north-east part
-// of the room and aims at a floor point the patch covers, so the frame holds the window and
-// the lit floor. Starting values; tuned against the capture.
+// The equinox-noon sun throws a patch on the floor through the south window. This vantage
+// stands in the north-east part of the room and aims at a floor point the patch covers, so
+// the frame holds the window and the lit floor.
 const SOUTH_WINDOW_LIGHT_CAMERA_POSE: CameraPose = {
   position: { x: 3600, y: 1800, z: -2700 },
   target: { x: 530, y: 0, z: -1000 },
