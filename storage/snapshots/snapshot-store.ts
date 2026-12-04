@@ -77,8 +77,10 @@ export class SnapshotStore {
    * recovered copy that cannot be read counts as absent, so a rolling snapshot still gives the time.
    */
   async newestSnapshotTime(): Promise<number | undefined> {
-    const [newest] = await this.rollingNamesNewestFirst()
-    const untimed = (await this.rollingSnapshotNames()).length > 0 ? 0 : undefined
+    const names = await this.rollingSnapshotNames()
+    const [newest] = this.newestFirst(names)
+    const untimed = names.length > 0 ? 0 : undefined
+    // Any rejection of the recovered-copy read counts as no recovered copy.
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
       () => undefined,
     )
@@ -208,7 +210,10 @@ export class SnapshotStore {
    * newest-snapshot selection.
    */
   private async rollingNamesNewestFirst(): Promise<string[]> {
-    const names = await this.rollingSnapshotNames()
+    return this.newestFirst(await this.rollingSnapshotNames())
+  }
+
+  private newestFirst(names: string[]): string[] {
     return names
       .filter((name) => Number.isFinite(this.timestampOf(name)))
       .sort((left, right) => this.timestampOf(right) - this.timestampOf(left))
