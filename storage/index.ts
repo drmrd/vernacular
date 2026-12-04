@@ -41,7 +41,11 @@ export type { DirectoryPort } from './fs/directory-port'
 export { InMemoryDirectory } from './fs/in-memory-directory'
 export { FileSystemDirectory } from './fs/file-system-directory'
 export { SubdirectoryPort } from './fs/subdirectory-port'
-export type { ProjectFiles, RemovableProjectFiles } from './project-files/project-files'
+export type {
+  ProjectFiles,
+  RecoverableProject,
+  RemovableProjectFiles,
+} from './project-files/project-files'
 export type { ProjectLocation } from './project-files/project-location'
 export {
   PROJECT_FILE,

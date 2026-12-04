@@ -1,5 +1,6 @@
 import type { Project } from '../../core'
 import { newProjectId } from '../../storage'
+import type { ProjectRecord, RecoverableProject } from '../../storage'
 import type { OpenRequest } from '../handle/handle-types'
 import type { SessionPorts } from '../ports'
 import { reconcileIndex } from '../projects/reconcile-index'
@@ -15,36 +16,45 @@ export function newProjectRequest(create: () => Project): OpenRequest {
 const RECOVERY_LOOKUP_WARNING =
   'The projects holding only a recovery snapshot could not be listed; the start goes on without them.'
 
-/** The ids of the projects that hold only a recovery snapshot; none when the lookup fails. */
-async function recoverableIds(ports: SessionPorts): Promise<string[]> {
+function usedAfter(record: ProjectRecord, project: RecoverableProject): boolean {
+  return record.lastUsedAt !== undefined && Date.parse(record.lastUsedAt) > project.newestSnapshotAt
+}
+
+/** The newest project that holds only a recovery snapshot; none when the lookup fails. */
+async function newestNeverSavedProject(
+  ports: SessionPorts,
+): Promise<RecoverableProject | undefined> {
   try {
-    return await ports.workspace.recoverableIds()
+    return (await ports.workspace.recoverableProjects()).at(-1)
   } catch (error) {
     try {
       console.warn(RECOVERY_LOOKUP_WARNING, error)
     } catch {
       // The warning only reports; a console that cannot take it must not change the result.
     }
-    return []
+    return undefined
   }
 }
 
 /**
- * The request of the start: the project used last. When the index holds no record, the project
- * that holds only a recovery snapshot, so that a project never saved is offered its recovery; the
- * project with the newest snapshot when there are several. Otherwise a new project under a new id.
- * The promise never rejects.
+ * The request of the start. The never-saved project is the newest project that holds only a
+ * recovery snapshot. It opens, with its recovery offered, when no record exists or when the
+ * latest record was not used after the project's newest snapshot; a tie, an absent
+ * `lastUsedAt`, and an unparsable one all go to the never-saved project. Otherwise the latest
+ * record opens, and with neither a record nor a never-saved project a new project under a new
+ * id opens. The promise never rejects.
  */
 export async function startProject(
   ports: SessionPorts,
   create: () => Project,
 ): Promise<OpenRequest> {
   const latest = recentRecords(await reconcileIndex(ports))[0]
+  const neverSaved = await newestNeverSavedProject(ports)
+  if (neverSaved !== undefined && (latest === undefined || !usedAfter(latest, neverSaved))) {
+    return { id: neverSaved.id, location: WORKSPACE, create }
+  }
   if (latest === undefined) {
-    const recoverable = (await recoverableIds(ports)).at(-1)
-    return recoverable === undefined
-      ? newProjectRequest(create)
-      : { id: recoverable, location: WORKSPACE, create }
+    return newProjectRequest(create)
   }
   if (latest.location.kind === 'folder') {
     return { id: latest.id, location: latest.location }
