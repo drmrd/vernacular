@@ -22,6 +22,17 @@ function dragDelta(origin: Point, pointer: Point): Point {
   return { x: pointer.x - origin.x, y: pointer.y - origin.y }
 }
 
+function isZeroDelta(delta: Point): boolean {
+  return delta.x === 0 && delta.y === 0
+}
+
+function offsetDrawable(drawable: DrawableUnderlay, delta: Point): DrawableUnderlay {
+  const { offset } = drawable.node.placement
+  const movedOffset = { x: offset.x + delta.x, y: offset.y + delta.y }
+  const placement = { ...drawable.node.placement, offset: movedOffset }
+  return { ...drawable, node: { ...drawable.node, placement } }
+}
+
 /** Begins a rigid drag of the underlay, carrying the grab origin and its model id. */
 export function beginUnderlayMoveDrag(origin: Point, underlayId: string): UnderlayMoveDragState {
   return { phase: 'dragging', origin, pointer: origin, underlayId }
@@ -37,8 +48,8 @@ export function updateUnderlayMoveDrag(
 }
 
 /**
- * Paints the grabbed underlay at its in-progress offset. When nothing moves it returns
- * the input array itself, so the plan redraw effect sees no change.
+ * Returns the underlays with the grabbed one moved to its in-progress offset. When nothing
+ * moves it returns the input array itself, so the plan redraw effect sees no change.
  */
 export function previewUnderlayMoveDrag(
   underlays: readonly DrawableUnderlay[],
@@ -46,15 +57,11 @@ export function previewUnderlayMoveDrag(
 ): readonly DrawableUnderlay[] {
   if (state.phase !== 'dragging') return underlays
   const delta = dragDelta(state.origin, state.pointer)
-  if (delta.x === 0 && delta.y === 0) return underlays
+  if (isZeroDelta(delta)) return underlays
   const grabbedNodeId = UNDERLAY_NODE_PREFIX + state.underlayId
-  return underlays.map((drawable) => {
-    if (drawable.node.id !== grabbedNodeId) return drawable
-    const { offset } = drawable.node.placement
-    const movedOffset = { x: offset.x + delta.x, y: offset.y + delta.y }
-    const placement = { ...drawable.node.placement, offset: movedOffset }
-    return { ...drawable, node: { ...drawable.node, placement } }
-  })
+  return underlays.map((drawable) =>
+    drawable.node.id === grabbedNodeId ? offsetDrawable(drawable, delta) : drawable,
+  )
 }
 
 /**
@@ -69,6 +76,6 @@ export function endUnderlayMoveDrag(
 ): UnderlayMoveDragResult {
   if (state.phase !== 'dragging') return { state: IDLE_UNDERLAY_MOVE_DRAG }
   const delta = dragDelta(state.origin, pointer)
-  if (delta.x === 0 && delta.y === 0) return { state: IDLE_UNDERLAY_MOVE_DRAG }
+  if (isZeroDelta(delta)) return { state: IDLE_UNDERLAY_MOVE_DRAG }
   return { state: IDLE_UNDERLAY_MOVE_DRAG, command: moveUnderlay(floorId, state.underlayId, delta) }
 }
