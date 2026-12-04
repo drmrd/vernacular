@@ -9,6 +9,7 @@ import { PROJECT_FILE } from './project-file-name'
 import type { RemovableProjectFiles } from './project-files'
 
 const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
+const DIRECTORY_LISTING_FAILED = 'Could not list the files of project directory'
 
 /**
  * Many projects in one root: each project lives in a directory named by its id,
@@ -33,7 +34,10 @@ export class WorkspaceFiles implements RemovableProjectFiles {
 
   async recoverableIds(): Promise<string[]> {
     const { candidates, listings } = await this.projectListings((name) =>
-      this.root.list(name).catch((): string[] => []),
+      this.root.list(name).catch((error: unknown): string[] => {
+        console.warn(`${DIRECTORY_LISTING_FAILED} "${name}"`, error)
+        return []
+      }),
     )
     const withoutDocument = candidates.filter((_name, index) => {
       const listing = listings[index] ?? []
