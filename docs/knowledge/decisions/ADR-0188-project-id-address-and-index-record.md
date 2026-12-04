@@ -23,7 +23,7 @@ sourceFiles:
     core/export/svg/svg-plan-exporter.ts,
   ]
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # ADR-0188: A project has a random id, an address, and a record in the project index
@@ -98,14 +98,13 @@ the recent-project store holds one entry at most.
 > "Open file" now reads "Import file".
 
 > Updated on 2026-12-02. With no record in the index, the start no longer always makes a new
-> project. It first asks the workspace for `recoverableIds()`: the folders that hold a real
+> project. It first asks the workspace for `recoverableProjects()`: the folders that hold a real
 > recovery snapshot file and no `vernacular.json`. That is a project that was never saved, so it
 > has no record. If there are any, the start opens the last id in string order and offers the
 > snapshot through the recovery prompt. Only when there are none does it make a new project. An
 > emptied snapshot folder does not count, and a failed lookup is logged and treated as none. This
-> covers only the empty index. When the browser already has a record, the start still opens the
-> latest record, so a project that was never saved and sits beside a saved one is not found
-> (a follow-up issue tracks this). Issue #994 stays open for that reason.
+> covers only the empty index. The note of 2026-12-04 below extends it to an index with
+> records. Issue #994 stays open.
 
 > Updated on 2026-12-03. When several never-saved projects hold recovery snapshots, the start
 > opens the one with the newest snapshot, not the last id in string order. A project's time is the
@@ -115,6 +114,14 @@ the recent-project store holds one entry at most.
 > rolling snapshot still sets the time (see ADR-0240). When one project folder cannot be listed or
 > its snapshots cannot be read, the start logs a warning that names it and still offers the
 > others. Issue #1246 tracked this.
+
+> Updated on 2026-12-04. The lookup is now `recoverableProjects()` and returns each id with the
+> time of its newest snapshot. The start also weighs never-saved projects when the index has
+> records. It opens the newest never-saved project when the latest record's `lastUsedAt` is
+> absent, cannot be parsed, or is not later than that snapshot time. A tie goes to the
+> never-saved project. Otherwise it opens the latest record. The owner chose this rule, newest
+> activity wins, on 3 December 2026 (issue #1245; spec
+> `docs/specs/2026-12-03-start-offers-newest-never-saved-project.md`).
 
 ## Context
 

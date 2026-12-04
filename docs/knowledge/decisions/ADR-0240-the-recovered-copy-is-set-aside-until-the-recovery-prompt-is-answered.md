@@ -23,7 +23,7 @@ sourceFiles:
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -35,6 +35,9 @@ answers the recovery prompt, and later chose to move an older recovered copy to 
 a second crash comes before an answer. On 29 November 2026 the owner also decided that a discard
 on a handle that leaves its snapshots keeps every rolling snapshot. Landed with the branch
 `fix/keep-crash-copy-until-answered`.
+
+Updated on 2026-12-04. The start now also weighs never-saved projects when the index has records.
+See the bullet on how the start picks among never-saved projects, and issue #1245.
 
 ## Context
 
@@ -56,10 +59,14 @@ The crash copy is kept in a file of its own until the user answers.
   prune of the handle covers or removes the recovered copy.
 - Restore reads the newest non-empty recovered copy first, even when a rolling snapshot is newer,
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
-- When the start picks among never-saved projects, it treats a recovered copy that cannot be
-  read as absent. The start places that project by its newest rolling snapshot. When the project
-  has no rolling snapshot, the start leaves it out and logs a warning that names it. Restore does
-  not fall back this way. When it cannot read the recovered copy, it shows the
+- When the start picks among never-saved projects, it takes the newest by snapshot time. When
+  the index has records, it opens that project instead of the latest record if the record's
+  `lastUsedAt` is absent, cannot be parsed, or is not later than the project's newest snapshot
+  time. A tie goes to the never-saved project. On 3 December 2026 the owner chose this rule,
+  newest activity wins, over always opening unsaved work first. A recovered copy that cannot be
+  read counts as absent, and the start places that project by its newest rolling snapshot. When
+  the project has no rolling snapshot, the start leaves it out and logs a warning that names it.
+  Restore does not fall back this way. When it cannot read the recovered copy, it shows the
   storage-unavailable notice and deletes nothing. A fallback to the rolling snapshot would delete
   a copy that nobody read, because of the removal described in the next item. The owner chose the
   notice on 3 December 2026.
@@ -118,5 +125,5 @@ remove this copy.
   rolling snapshots.
   The start without a document (#994) is partly done. With an empty project index, the start now
   opens the project that holds only a recovery snapshot. A browser that already has an index record
-  still opens the latest record, so a never-saved project beside a saved one stays unfound, and
+  still opens the latest record unless a never-saved project has newer activity (#1245), and
   #994 stays open.
