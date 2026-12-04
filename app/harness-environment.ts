@@ -75,6 +75,18 @@ const WINDOW_LIGHT_CAMERA_POSE: CameraPose = {
   far: 10000,
 }
 
+// The south window (plan x 300 to 1300 in the wall at plan y 0, glass 900 to 2100 mm up)
+// lets the equinox-noon sun, about 47 degrees up and 25 degrees east of south, throw a
+// patch on the floor (plan y about 755 to 1762). This vantage stands in the north-east part
+// of the room and aims at a floor point the patch covers, so the frame holds the window and
+// the lit floor. Starting values; tuned against the capture.
+const SOUTH_WINDOW_LIGHT_CAMERA_POSE: CameraPose = {
+  position: { x: 3600, y: 1800, z: -2700 },
+  target: { x: 530, y: 0, z: -1000 },
+  near: 100,
+  far: 10000,
+}
+
 // The shadow-on-lawn state looks from the north and above, back toward the shell, down at
 // the lawn north of the shell's north wall (plan y 3000 maps to world z -3000, so the lawn
 // begins past z -3060). The target stands on the ground 4.2 m north of the plan origin, where
@@ -259,6 +271,16 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       realistic: true,
       scene: 'shell',
       cameraPose: WINDOW_LIGHT_CAMERA_POSE,
+    },
+  ],
+  [
+    'south-window-light',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'shell-south-window',
+      cameraPose: SOUTH_WINDOW_LIGHT_CAMERA_POSE,
     },
   ],
 ])
