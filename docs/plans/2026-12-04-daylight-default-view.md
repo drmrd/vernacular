@@ -368,11 +368,14 @@ Added after the cycle 4 review. The depth bias, the normal bias, and the provide
 shadow fit radius all derive from the 2048 `SHADOW_MAP_SIZE` constant (ADR-0158 derives the
 bias from one texel diagonal). Cycle 20 passes 1024 at the plain level, so at 1024 the bias
 would be half a texel too small (shadow acne) and the fit radius would allow texels twice the
-`MAX_SHADOW_TEXEL_MM` cap. This cycle runs before cycle 5, after the cycle 4 BLUE has given
-`buildLightingRig` a shadow options object in place of the `castShadow` boolean.
+`MAX_SHADOW_TEXEL_MM` cap. This cycle runs before cycle 5. The cycle 4 review also asked for a
+shadow options object in place of the `castShadow` boolean of `buildLightingRig`, so the rig sets
+`shadow.mapSize` itself; that change lands in this cycle's GREEN, because the rig needs the map size
+here. The 2048 literal in `scene-lighting.tsx` stays until cycle 20 replaces it with the hook's
+`shadowMapSize`.
 
 **Files:** `engine/lighting/lighting-rig.ts`, its test, `engine/lighting/solar-lighting-provider.ts`,
-its test.
+its test, `engine/lighting/basic-lighting-provider.ts`.
 
 **RED:**
 
@@ -383,8 +386,11 @@ its test.
   1024 cap (the shadow camera's half-width equals `MAX_SHADOW_TEXEL_MM * 512`); at 2048 the same
   scene fits unclamped.
 
-**GREEN:** the texel diagonal, both biases, and the fit-radius cap take the map size from the rig's
-shadow options; `SHADOW_MAP_SIZE` stays only as the full-level default.
+**GREEN:** `buildLightingRig` takes a shadow options object (`castShadow`, `shadowMapSize`) in place
+of its `castShadow` boolean, sets `shadow.mapSize` from it, and both providers pass it (the solar
+provider drops its `mapSize` overwrite after the build). The texel diagonal, both biases, and the
+fit-radius cap take the map size from those options; `SHADOW_MAP_SIZE` stays only as the full-level
+default.
 
 **Commits:** `test: scale the shadow bias and fit radius with the shadow map size`,
 `fix: scale the shadow bias and fit radius with the shadow map size`, `refactor: ...`.
