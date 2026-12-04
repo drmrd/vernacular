@@ -17,7 +17,7 @@ export function formatCoords(world: Point, preferences: UnitPreferences): string
   return `${formatAdaptiveLength(world.x, preferences)}, ${formatAdaptiveLength(world.y, preferences)}`
 }
 
-const MINUS_SIGN = '\u2212'
+export const MINUS_SIGN = '\u2212'
 
 export interface CoordinateCell {
   readonly sign: string
@@ -39,6 +39,11 @@ export interface CoordinateCells {
   readonly x: CoordinateCell
   readonly y: CoordinateCell
 }
+
+const EMPTY_CELL: CoordinateCell = { sign: '', magnitude: '' }
+
+/** The cells of a readout with no pointer position: both axes blank. */
+export const EMPTY_COORDINATE_CELLS: CoordinateCells = { x: EMPTY_CELL, y: EMPTY_CELL }
 
 /**
  * Splits a world point into per-axis sign and magnitude, so the readout can reserve a fixed

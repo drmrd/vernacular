@@ -1,11 +1,13 @@
 import type { ReactElement } from 'react'
 import { useEditorSession } from '../../bridge'
 import { preferencesForUnits } from '../../core'
-import { coordinateCells, coordinateReserve } from '../plan/format-coords'
+import {
+  coordinateCells,
+  coordinateReserve,
+  EMPTY_COORDINATE_CELLS,
+  MINUS_SIGN,
+} from '../plan/format-coords'
 import { usePointerReadout } from '../plan/pointer-readout'
-
-const MINUS_SIGN = '−'
-const EMPTY_AXIS = { sign: '', magnitude: '' }
 
 interface SlotProps {
   readonly className: string
@@ -57,8 +59,7 @@ export function CoordsReadout(): ReactElement {
   const session = useEditorSession()
   const preferences = preferencesForUnits(session.getProject().meta.units)
   const reserve = coordinateReserve(preferences)
-  const { x, y } =
-    world === null ? { x: EMPTY_AXIS, y: EMPTY_AXIS } : coordinateCells(world, preferences)
+  const { x, y } = world === null ? EMPTY_COORDINATE_CELLS : coordinateCells(world, preferences)
   return (
     <>
       <Cell {...x} reserve={reserve} />
