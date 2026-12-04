@@ -241,6 +241,16 @@ describe('the request when a never-saved project and a record both exist', () =>
     expect(request).toEqual({ id: 'saved', location: IN_WORKSPACE, create })
     expect(console.warn).toHaveBeenCalledWith(expect.any(String), failure)
   })
+
+  it('gives a new project when the lookup of never-saved projects fails and the index holds no record', async () => {
+    const ports = rebuildPorts()
+    vi.spyOn(ports.workspace, 'recoverableProjects').mockRejectedValue(new Error('lookup failed'))
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: request.id, location: IN_WORKSPACE, create })
+    expect(request.id).toMatch(NEW_PROJECT_ID_PATTERN)
+  })
 })
 
 describe('what the start leaves alone', () => {
