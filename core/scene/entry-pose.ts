@@ -7,10 +7,8 @@ import type { Site } from '../model/site'
 import type { Bounds3, Vector3 } from './vector3'
 import type { PlanDirection } from './front-direction'
 import {
-  cameraDepthRange,
   cameraFitDistance,
-  centerAndDiagonal,
-  DEFAULT_CAMERA_POSE,
+  poseFromOffset,
   type CameraPose,
   type CameraViewport,
 } from './camera-framing'
@@ -28,8 +26,8 @@ export type ShadedSideInput = {
 const SIDE_COSINE_TIE_TOLERANCE = 1e-9
 
 function planLeftSunCosine(sun: Vector3, front: PlanDirection): number {
-  // Plan-left (front.y, -front.x) maps to world (front.y, 0, front.x).
-  return sun.x * front.y + sun.z * front.x
+  const planLeft = worldPlanLeft(front)
+  return sun.x * planLeft.x + sun.z * planLeft.z
 }
 
 /**
@@ -52,21 +50,35 @@ const ENTRY_ELEVATION_DEGREES = 20
 const ENTRY_TURN_RADIANS = toRadians(ENTRY_TURN_DEGREES)
 const ENTRY_ELEVATION_RADIANS = toRadians(ENTRY_ELEVATION_DEGREES)
 
+/** The unit vector in the ground plane from the target straight out of the house front. */
+function worldAhead(front: PlanDirection): Vector3 {
+  return { x: front.x, y: 0, z: -front.y }
+}
+
+/** The unit vector in the ground plane toward plan-left of the front, `(front.y, -front.x)` in plan. */
+function worldPlanLeft(front: PlanDirection): Vector3 {
+  return { x: front.y, y: 0, z: front.x }
+}
+
 /** The unit vector from the target toward the camera of the entry view. */
 function entryDirection(front: PlanDirection, side: Side): Vector3 {
   const sideSign = side === 'left' ? 1 : -1
-  const turn = Math.cos(ENTRY_TURN_RADIANS)
-  const lean = Math.sin(ENTRY_TURN_RADIANS) * sideSign
-  const horizontalX = turn * front.x + lean * front.y
-  const horizontalZ = -turn * front.y + lean * front.x
-  const level = Math.cos(ENTRY_ELEVATION_RADIANS)
-  return { x: level * horizontalX, y: Math.sin(ENTRY_ELEVATION_RADIANS), z: level * horizontalZ }
+  const aheadShare = Math.cos(ENTRY_TURN_RADIANS)
+  const sideShare = Math.sin(ENTRY_TURN_RADIANS) * sideSign
+  const groundShare = Math.cos(ENTRY_ELEVATION_RADIANS)
+  const ahead = worldAhead(front)
+  const planLeft = worldPlanLeft(front)
+  return {
+    x: groundShare * (aheadShare * ahead.x + sideShare * planLeft.x),
+    y: Math.sin(ENTRY_ELEVATION_RADIANS),
+    z: groundShare * (aheadShare * ahead.z + sideShare * planLeft.z),
+  }
 }
 
 /**
- * The pose that stands in front of the house, turned 30 degrees toward `side` and 20 degrees
- * above the horizontal, at the distance that fits the bounds. Null or zero-size bounds give
- * the default pose.
+ * The pose that stands in front of the house, turned `ENTRY_TURN_DEGREES` toward `side` and
+ * `ENTRY_ELEVATION_DEGREES` above the horizontal, at the distance that fits the bounds. Null or
+ * zero-size bounds give the default pose.
  */
 // eslint-disable-next-line max-params -- the bounds, the front, the side, and the viewport are the inputs the entry view is defined by
 export function entryPose(
@@ -75,18 +87,9 @@ export function entryPose(
   side: Side,
   viewport: CameraViewport,
 ): CameraPose {
-  if (bounds === null) return DEFAULT_CAMERA_POSE
-  const { center: target, diagonal } = centerAndDiagonal(bounds)
-  if (diagonal === 0) return DEFAULT_CAMERA_POSE
-  const distance = cameraFitDistance(diagonal, viewport)
   const direction = entryDirection(front, side)
-  return {
-    target,
-    position: {
-      x: target.x + distance * direction.x,
-      y: target.y + distance * direction.y,
-      z: target.z + distance * direction.z,
-    },
-    ...cameraDepthRange(diagonal),
-  }
+  return poseFromOffset(bounds, (diagonal) => {
+    const distance = cameraFitDistance(diagonal, viewport)
+    return { x: distance * direction.x, y: distance * direction.y, z: distance * direction.z }
+  })
 }
