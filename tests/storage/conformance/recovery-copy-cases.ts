@@ -5,12 +5,23 @@ import { PROJECT_FILE } from '../../../storage/project-files/project-file-name'
 import { PROJECT_ID, filesUnder } from './conformance-run'
 import type { BeginRun, NamedBytes } from './conformance-run'
 import type { DirectoryPort } from '../../../storage/fs/directory-port'
-import { currentBytes } from './conformance-documents'
+import {
+  bytesOf,
+  fixtureDocument,
+  metaOf,
+} from '../../fixtures/projects/versions/fixture-documents'
 
 const AUTOSAVE = '.house-autosave'
 const BACKUPS = '.house-backups'
 const EARLIER = 1_764_576_000_000
 const LATER = 1_764_579_600_000
+
+/** A current document that differs from every other `documentNamed` in its bytes, so that no two copies merge. */
+function documentNamed(name: string): Uint8Array {
+  const document = fixtureDocument(CURRENT_SCHEMA_VERSION)
+  metaOf(document).name = name
+  return bytesOf(document)
+}
 
 /** The files of the project directory and of its two sidecar directories, with their bytes. */
 function filesOfProject(root: DirectoryPort, inProject: string): Promise<NamedBytes[][]> {
@@ -25,11 +36,18 @@ export function describeRecoveryCopies(begin: BeginRun): void {
       const run = await begin()
       const inProject = run.documentPath().slice(0, -PROJECT_FILE.length)
       const snapshotPath = (time: number): string => `${AUTOSAVE}/snapshot-${time}.json`
-      const backupPath = `${BACKUPS}/${await backupNameOf('last-valid', CURRENT_SCHEMA_VERSION, currentBytes())}`
-      await run.place(currentBytes())
-      await run.root.writeFile(`${inProject}${snapshotPath(LATER)}`, currentBytes())
-      await run.root.writeFile(`${inProject}${snapshotPath(EARLIER)}`, currentBytes())
-      await run.root.writeFile(`${inProject}${backupPath}`, currentBytes())
+      const backupBytes = documentNamed('The backup')
+      const backupPath = `${BACKUPS}/${await backupNameOf('last-valid', CURRENT_SCHEMA_VERSION, backupBytes)}`
+      await run.place(documentNamed('The main document'))
+      await run.root.writeFile(
+        `${inProject}${snapshotPath(LATER)}`,
+        documentNamed('The later snapshot'),
+      )
+      await run.root.writeFile(
+        `${inProject}${snapshotPath(EARLIER)}`,
+        documentNamed('The earlier snapshot'),
+      )
+      await run.root.writeFile(`${inProject}${backupPath}`, backupBytes)
       const filesBefore = await filesOfProject(run.root, inProject)
 
       const copies = await run.open().recoveryCopies(PROJECT_ID)
