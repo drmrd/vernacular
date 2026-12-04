@@ -3,9 +3,12 @@ import { useLayoutEffect, useRef } from 'react'
 import {
   cameraPresetPose,
   doorwayPose,
+  entryPose,
   frameSceneCamera,
   withDepthRangeOf,
   type CameraPose,
+  type PlanDirection,
+  type Side,
 } from '../../core'
 import { applyCameraPose, cameraViewport, type FittableCamera } from './fit-camera'
 import type { FramingBoxes } from './framed-scene'
@@ -24,16 +27,32 @@ import type { DoorwayTarget } from './use-doorway-target'
 // a stale frame. Once the user orbits or walks, `active` goes false and the fit stops being
 // applied, so an edit no longer yanks a navigated camera; clearing user control (the reset
 // button) makes `active` true again, which reframes. The live Canvas is set to
-// frameloop="always" so interactive camera moves render continuously.
-export function FrameCamera({ boxes, active }: { boxes: FramingBoxes; active: boolean }) {
+// frameloop="always" so interactive camera moves render continuously. Given a front and a
+// side, the fit is the entry pose that stands in front of the house; without them it is the
+// corner fit.
+export function FrameCamera({
+  boxes,
+  active,
+  front,
+  side,
+}: {
+  boxes: FramingBoxes
+  active: boolean
+  front?: PlanDirection | undefined
+  side?: Side | undefined
+}) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   const { framingBounds, bounds } = boxes
   useLayoutEffect(() => {
     if (!active) return
-    const fit = frameSceneCamera(framingBounds, cameraViewport(camera, size))
+    const viewport = cameraViewport(camera, size)
+    const fit =
+      front === undefined || side === undefined
+        ? frameSceneCamera(framingBounds, viewport)
+        : entryPose(framingBounds, front, side, viewport)
     applyCameraPose(camera, withDepthRangeOf(fit, bounds))
-  }, [camera, framingBounds, bounds, active, size])
+  }, [camera, framingBounds, bounds, active, size, front, side])
   return null
 }
 
