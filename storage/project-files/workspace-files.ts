@@ -8,6 +8,8 @@ import { assertProjectId } from './project-id-guard'
 import { PROJECT_FILE } from './project-file-name'
 import type { RemovableProjectFiles } from './project-files'
 
+const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
+
 /**
  * Many projects in one root: each project lives in a directory named by its id,
  * and one asset pool at `assets/` is shared by all of them.
@@ -41,7 +43,10 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       withoutDocument.map((name) =>
         new SnapshotStore(new SubdirectoryPort(this.root, name))
           .newestSnapshotTime()
-          .catch(() => undefined),
+          .catch((error: unknown) => {
+            console.warn(`${RECOVERY_LOOKUP_FAILED} ${name}`, error)
+            return undefined
+          }),
       ),
     )
     return withoutDocument

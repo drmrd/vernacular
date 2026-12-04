@@ -80,11 +80,15 @@ export class SnapshotStore {
     const names = await this.rollingSnapshotNames()
     const [newest] = this.newestFirst(names)
     const untimed = names.length > 0 ? 0 : undefined
-    // Any rejection of the recovered-copy read counts as no recovered copy.
+    const rollingTime = newest === undefined ? untimed : this.timestampOf(newest)
+    // A rejected recovered-copy read counts as no recovered copy while a rolling snapshot gives a
+    // time; with no rolling snapshot the rejection is the caller's to report.
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
-      () => undefined,
+      (error: unknown): undefined => {
+        if (rollingTime === undefined) throw error
+      },
     )
-    const times = [newest === undefined ? untimed : this.timestampOf(newest), recovered?.timestamp]
+    const times = [rollingTime, recovered?.timestamp]
     const present = times.filter((time): time is number => time !== undefined)
     return present.length === 0 ? undefined : Math.max(...present)
   }
