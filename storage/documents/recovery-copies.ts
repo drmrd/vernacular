@@ -143,9 +143,16 @@ function timeOf(copy: RecoveryCopy): number {
   return copy.keptAt === undefined ? Number.NEGATIVE_INFINITY : Date.parse(copy.keptAt)
 }
 
+/** On an equal time the autosave folder comes first, so its copy is the one kept among repeats. */
+function folderRankOf(copy: RecoveryCopy): number {
+  return copy.path.startsWith(`${AUTOSAVE_DIRECTORY}/`) ? 0 : 1
+}
+
 function newestFirst(left: RecoveryCopy, right: RecoveryCopy): number {
   const byTime = timeOf(right) - timeOf(left)
   if (byTime !== 0 && !Number.isNaN(byTime)) return byTime
+  const byFolder = folderRankOf(left) - folderRankOf(right)
+  if (byFolder !== 0) return byFolder
   return left.path < right.path ? -1 : 1
 }
 
@@ -153,7 +160,7 @@ function newestFirst(left: RecoveryCopy, right: RecoveryCopy): number {
 function withoutRepeatedBytes(sorted: RecoveryCopy[]): RecoveryCopy[] {
   const seen = new Set<string>()
   return sorted.filter((copy) => {
-    if (copy.digest === '') return true
+    if (copy.digest === UNREADABLE.digest) return true
     if (seen.has(copy.digest)) return false
     seen.add(copy.digest)
     return true
@@ -162,9 +169,10 @@ function withoutRepeatedBytes(sorted: RecoveryCopy[]): RecoveryCopy[] {
 
 /**
  * Every backup and recovery copy under the project directory, newest first. An empty file is what
- * a stopped write leaves, so it is not listed. Each copy is decoded in memory with `options`, so an
- * older copy migrates there and is judged as the store would open it. Writes nothing, not even a
- * pre-migration backup.
+ * a stopped write leaves, so it is not listed. Copies with the same bytes are listed once, as the
+ * newest, and the autosave copy wins a tie; an unreadable copy is never merged with another. Each
+ * copy is decoded in memory with `options`, so an older copy migrates there and is judged as the
+ * store would open it. Writes nothing, not even a pre-migration backup.
  */
 export async function listRecoveryCopies(
   directory: DirectoryPort,
