@@ -37,8 +37,12 @@ describe('coordinateCells', () => {
 })
 
 describe('coordinateReserve', () => {
-  it('reserves one widest magnitude per adaptive form in metric', () => {
-    expect(coordinateReserve(DEFAULT_METRIC_PREFERENCES)).toEqual(['999.99 m', '99.9 cm', '99 mm'])
+  it('reserves the rounding edge of each adaptive form in metric', () => {
+    expect(coordinateReserve(DEFAULT_METRIC_PREFERENCES)).toEqual([
+      '1000.00 m',
+      '100.0 cm',
+      '100 mm',
+    ])
   })
 
   it('reserves the reading of 1000 feet less one precision step in imperial', () => {
