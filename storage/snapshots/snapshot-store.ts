@@ -73,12 +73,15 @@ export class SnapshotStore {
 
   /**
    * The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. A
-   * snapshot name without a timestamp counts as time zero, so it still lists and sorts first.
+   * snapshot name without a timestamp counts as time zero, so it still lists and sorts first. A
+   * recovered copy that cannot be read counts as absent, so a rolling snapshot still gives the time.
    */
   async newestSnapshotTime(): Promise<number | undefined> {
     const [newest] = await this.rollingNamesNewestFirst()
     const untimed = (await this.rollingSnapshotNames()).length > 0 ? 0 : undefined
-    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
+    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
+      () => undefined,
+    )
     const times = [newest === undefined ? untimed : this.timestampOf(newest), recovered?.timestamp]
     const present = times.filter((time): time is number => time !== undefined)
     return present.length === 0 ? undefined : Math.max(...present)
