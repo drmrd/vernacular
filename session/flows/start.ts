@@ -16,8 +16,22 @@ export function newProjectRequest(create: () => Project): OpenRequest {
 const RECOVERY_LOOKUP_WARNING =
   'The projects holding only a recovery snapshot could not be listed; the start goes on without them.'
 
-function usedAfter(record: ProjectRecord, project: RecoverableProject): boolean {
-  return record.lastUsedAt !== undefined && Date.parse(record.lastUsedAt) > project.newestSnapshotAt
+/** Whether the latest record was used after the never-saved project's newest snapshot. */
+function usedAfterNewestSnapshot(record: ProjectRecord, neverSaved: RecoverableProject): boolean {
+  return (
+    record.lastUsedAt !== undefined && Date.parse(record.lastUsedAt) > neverSaved.newestSnapshotAt
+  )
+}
+
+/** Whether the start opens the never-saved project: no record exists, or none was used since. */
+function opensNeverSaved(
+  latest: ProjectRecord | undefined,
+  neverSaved: RecoverableProject | undefined,
+): neverSaved is RecoverableProject {
+  return (
+    neverSaved !== undefined &&
+    (latest === undefined || !usedAfterNewestSnapshot(latest, neverSaved))
+  )
 }
 
 /** The newest project that holds only a recovery snapshot; none when the lookup fails. */
@@ -50,7 +64,7 @@ export async function startProject(
 ): Promise<OpenRequest> {
   const latest = recentRecords(await reconcileIndex(ports))[0]
   const neverSaved = await newestNeverSavedProject(ports)
-  if (neverSaved !== undefined && (latest === undefined || !usedAfter(latest, neverSaved))) {
+  if (opensNeverSaved(latest, neverSaved)) {
     return { id: neverSaved.id, location: WORKSPACE, create }
   }
   if (latest === undefined) {

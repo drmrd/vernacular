@@ -44,10 +44,12 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
     return withoutDocument
-      .map((id, index) => ({ id, time: newestTimes[index] }))
-      .filter((entry): entry is { id: string; time: number } => entry.time !== undefined)
-      .sort((left, right) => left.time - right.time || (left.id < right.id ? -1 : 1))
-      .map((entry) => ({ id: entry.id, newestSnapshotAt: entry.time }))
+      .map((id, index) => ({ id, newestSnapshotAt: newestTimes[index] }))
+      .filter((entry): entry is RecoverableProject => entry.newestSnapshotAt !== undefined)
+      .sort(
+        (left, right) =>
+          left.newestSnapshotAt - right.newestSnapshotAt || (left.id < right.id ? -1 : 1),
+      )
   }
 
   private listProjectOrWarn(name: string): Promise<string[]> {
