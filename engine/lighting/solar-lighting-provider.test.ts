@@ -13,19 +13,14 @@ import {
 import { addGroundPlane, groundExtent } from '../scene/ground-plane'
 import { SolarLightingProvider } from './solar-lighting-provider'
 import { SHADOW_MAP_SIZE } from './lighting-rig'
+import {
+  RELATIVE_PRECISION,
+  SMALLER_SHADOW_MAP_SIZE,
+  findSun,
+  overheadSunLighting,
+  winterAfternoonLighting,
+} from './solar-lighting-test-support'
 
-// Fabricated environments: a deliberately loud warm sun under a cool sky. The
-// solar math that would produce real values is core-tested; here we only care
-// that the rig faithfully applies whatever environment it is handed.
-const fabricatedCloudCover = 0.3
-const overheadSunLighting: EnvironmentLighting = {
-  sunDirection: { x: 0, y: 1, z: 0 },
-  sunColor: { r: 1, g: 0.5, b: 0.25 },
-  skyColor: { r: 0.2, g: 0.4, b: 0.9 },
-  sunLevel: 1,
-  cloudCover: fabricatedCloudCover,
-  skyAmbient: NEUTRAL_DOME_SPHERICAL_HARMONICS,
-}
 const duskSunLighting: EnvironmentLighting = { ...overheadSunLighting, sunLevel: 0.5 }
 const sunDownLighting: EnvironmentLighting = { ...overheadSunLighting, sunLevel: 0 }
 
@@ -45,7 +40,6 @@ const skyLitLighting: EnvironmentLighting = {
 }
 
 const FULL_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 }
-const SMALLER_SHADOW_MAP_SIZE = 1024
 const SKY_ADDON_PATH = 'three/examples/jsm/objects/SkyMesh.js'
 
 const bounds: Bounds3 = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
@@ -55,12 +49,6 @@ const boundsRadius = Math.hypot(4000, 2600, 3000) / 2
 // daylight plan, supplied as the direction of `EnvironmentLighting`. The sun is normalized here so
 // the expected fit is computed from exactly the direction the provider receives.
 const shellCasters: Bounds3 = { min: { x: 0, y: 0, z: -3000 }, max: { x: 4000, y: 2600, z: 0 } }
-const winterAfternoonSun = new THREE.Vector3(-0.798, 0.0911, 0.5957).normalize()
-const winterAfternoonLighting: EnvironmentLighting = {
-  ...overheadSunLighting,
-  sunDirection: { x: winterAfternoonSun.x, y: winterAfternoonSun.y, z: winterAfternoonSun.z },
-}
-const RELATIVE_PRECISION = 6
 
 /** A scene holding a building over the shell's footprint, with a ground plane when asked for. */
 const shellScene = (withGround: boolean): THREE.Scene => {
@@ -71,9 +59,6 @@ const shellScene = (withGround: boolean): THREE.Scene => {
   if (withGround) addGroundPlane(scene)
   return scene
 }
-
-const findSun = (scene: THREE.Object3D): THREE.DirectionalLight =>
-  scene.children.find((child) => child instanceof THREE.DirectionalLight) as THREE.DirectionalLight
 
 const findSky = (scene: THREE.Object3D): THREE.HemisphereLight =>
   scene.children.find((child) => child instanceof THREE.HemisphereLight) as THREE.HemisphereLight
