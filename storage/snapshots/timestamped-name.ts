@@ -4,7 +4,7 @@ function escapeForPattern(text: string): string {
 
 /**
  * A parser for names of the form `<prefix><digits><suffix>`: it returns the number the digits
- * spell, or undefined for any other name, so an empty, hex, exponent, or padded time is not one.
+ * spell, or undefined for any other name, so an empty, hex, exponent, or space-padded time is not one. Zero padding is accepted: `007` is 7.
  */
 export function timestampedNameParser(
   prefix: string,
