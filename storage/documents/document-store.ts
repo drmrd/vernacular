@@ -351,7 +351,7 @@ export class DocumentStore {
     if (!this.files.holds(id)) {
       return []
     }
-    return listRecoveryCopies(this.files.projectDirectory(id))
+    return listRecoveryCopies(this.files.projectDirectory(id), this.options)
   }
 }
 
