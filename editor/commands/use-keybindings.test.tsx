@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { useKeybindings } from './use-keybindings'
@@ -174,5 +175,36 @@ describe('useKeybindings and the browser default', () => {
 
     expect(fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })).toBe(true)
     expect(undo).not.toHaveBeenCalled()
+  })
+})
+
+// Presses a key from a layout effect: React runs it in the same commit that puts the tree on the
+// page, before the browser paints and before any passive effect, which is the earliest moment a
+// user or a test can see the editor and act on it.
+function PressOnCommit({ press }: { press: () => void }) {
+  useLayoutEffect(press, [press])
+  return null
+}
+
+describe('useKeybindings at the first commit', () => {
+  it('runs a bound command for a key pressed in the commit that shows the editor', () => {
+    const openPalette = vi.fn()
+    let pressedDefaultKept: boolean | null = null
+    const press = () => {
+      const chord = { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }
+      pressedDefaultKept = document.body.dispatchEvent(new KeyboardEvent('keydown', chord))
+    }
+    render(
+      <>
+        <Probe
+          commands={[bind('open-command-palette', 'Mod+K', openPalette)]}
+          context={{} as CommandContext}
+        />
+        <PressOnCommit press={press} />
+      </>,
+    )
+
+    expect(openPalette).toHaveBeenCalledTimes(1)
+    expect(pressedDefaultKept).toBe(false)
   })
 })
