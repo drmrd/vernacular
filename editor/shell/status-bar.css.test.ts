@@ -6,18 +6,27 @@ import { describe, it, expect } from 'vitest'
 const css = readFileSync(resolve(process.cwd(), 'editor/shell/status-bar.css'), 'utf8')
 
 describe('status-bar.css', () => {
-  it('reserves a steady footprint for the footer coordinate readout', () => {
-    // The footer coordinate cell shows live hover coordinates whose width
-    // changes as digits and the sign appear/disappear, and collapses to zero
-    // when the pointer leaves the canvas. Both shift the snap indicator and the
-    // units control to the right. The .status-bar__coords rule must hold a
-    // stable box: font-variant-numeric: tabular-nums keeps every digit the same
-    // width, and a min-width reservation keeps the cell from growing, shrinking,
-    // or collapsing. The exact min-width value is the implementer's call.
+  it('keeps digits the same width in the footer coordinate readout', () => {
+    // Each coordinate slot reserves its own width (see the slot rules below), so
+    // the .status-bar__coords rule only has to keep every digit the same width.
     const block = css.match(/\.status-bar__coords\s*\{[^}]*\}/)?.[0] ?? ''
     expect(block).not.toBe('')
     expect(block).toMatch(/font-variant-numeric:\s*tabular-nums/)
-    expect(block).toMatch(/min-width:/)
+  })
+
+  it('stacks each coordinate slot live text and reserve ghosts in one grid area', () => {
+    // The slot is as wide as its widest reserve ghost, whatever the live value
+    // is, so the readout never shifts the Snap and Units controls.
+    const slot = css.match(/\.status-bar__coords-slot\s*\{[^}]*\}/)?.[0] ?? ''
+    const children = css.match(/\.status-bar__coords-slot\s*>\s*\*\s*\{[^}]*\}/)?.[0] ?? ''
+    const ghost = css.match(/\.status-bar__coords-ghost\s*\{[^}]*\}/)?.[0] ?? ''
+    const magnitude = css.match(/\.status-bar__coords-magnitude\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(slot).toMatch(/display:\s*inline-grid/)
+    expect(slot).toMatch(/white-space:\s*nowrap/)
+    expect(slot).toMatch(/font-variant-numeric:\s*tabular-nums/)
+    expect(children).toMatch(/grid-area:\s*1\s*\/\s*1/)
+    expect(ghost).toMatch(/visibility:\s*hidden/)
+    expect(magnitude).toMatch(/justify-items:\s*end/)
   })
 
   it('presents the tool readout as a static readout rather than a control', () => {

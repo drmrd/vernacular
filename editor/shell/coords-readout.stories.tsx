@@ -1,6 +1,6 @@
 import { useEffect, useMemo, type ReactElement } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { within, expect } from 'storybook/test'
+import { expect, waitFor } from 'storybook/test'
 import { EditorSessionProvider } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import { createEmptyProject, feetToMillimeters, type Point } from '../../core'
@@ -55,11 +55,18 @@ function CoordsReadoutHarness({ units, world }: CoordsReadoutHarnessProps): Reac
   )
 }
 
+// The readout stacks aria-hidden reserve ghosts over each live value, so the text
+// a user reads is the canvas text without the ghosts.
+function visibleText(canvasElement: HTMLElement): string {
+  const clone = canvasElement.cloneNode(true) as HTMLElement
+  clone.querySelectorAll('[aria-hidden="true"]').forEach((ghost) => ghost.remove())
+  return clone.textContent ?? ''
+}
+
 export const Metric: Story = {
   render: () => <CoordsReadoutHarness units="metric" world={{ x: 1000, y: 2000 }} />,
   play: async ({ canvasElement }) => {
-    const screen = within(canvasElement)
-    await expect(await screen.findByText('1.00 m, 2.00 m')).toBeInTheDocument()
+    await waitFor(() => expect(visibleText(canvasElement)).toBe('1.00 m, 2.00 m'))
   },
 }
 
@@ -71,7 +78,6 @@ export const Imperial: Story = {
     />
   ),
   play: async ({ canvasElement }) => {
-    const screen = within(canvasElement)
-    await expect(await screen.findByText("3', 4'")).toBeInTheDocument()
+    await waitFor(() => expect(visibleText(canvasElement)).toBe("3', 4'"))
   },
 }
