@@ -1,3 +1,8 @@
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join, relative, sep } from 'node:path'
+import { precacheAddresses, precacheManifest } from './precache-list.mjs'
+
+const WORKER_FILE_NAME = 'service-worker.js'
 const PLACEHOLDER = '__VERNACULAR_PRECACHE_MANIFEST__'
 const QUOTED_PLACEHOLDER = new RegExp(`(['"\`])${PLACEHOLDER}\\1`, 'g')
 const MODULE_IMPORT = /\bimport\s*(?:\(|['"`{*]|\s[\w$]+\s*(?:,|\bfrom\b))/
@@ -18,4 +23,30 @@ export function stampWorkerSource(source, manifest) {
   }
   const literal = JSON.stringify(JSON.stringify(manifest))
   return source.replace(QUOTED_PLACEHOLDER, () => literal)
+}
+
+/**
+ * @param {string} distDir the build folder
+ * @returns {Promise<import('./precache-list.mjs').PrecacheManifest>} the list written into the worker
+ */
+export async function stampDist(distDir) {
+  const addresses = precacheAddresses(await listFiles(distDir))
+  const files = await Promise.all(
+    addresses.map(async (address) => ({
+      url: address.url,
+      bytes: await readFile(join(distDir, address.path)),
+    })),
+  )
+  const manifest = precacheManifest(files)
+  const workerPath = join(distDir, WORKER_FILE_NAME)
+  const stamped = stampWorkerSource(await readFile(workerPath, 'utf8'), manifest)
+  await writeFile(workerPath, stamped)
+  return manifest
+}
+
+async function listFiles(distDir) {
+  const entries = await readdir(distDir, { recursive: true, withFileTypes: true })
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(distDir, join(entry.parentPath, entry.name)).split(sep).join('/'))
 }
