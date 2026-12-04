@@ -30,6 +30,8 @@ export function stampWorkerSource(source, manifest) {
  * @returns {Promise<import('./precache-list.mjs').PrecacheManifest>} the list written into the worker
  */
 export async function stampDist(distDir) {
+  const workerPath = join(distDir, WORKER_FILE_NAME)
+  const workerSource = await readWorkerSource(workerPath, distDir)
   const addresses = precacheAddresses(await listFiles(distDir))
   const files = await Promise.all(
     addresses.map(async (address) => ({
@@ -38,10 +40,22 @@ export async function stampDist(distDir) {
     })),
   )
   const manifest = precacheManifest(files)
-  const workerPath = join(distDir, WORKER_FILE_NAME)
-  const stamped = stampWorkerSource(await readFile(workerPath, 'utf8'), manifest)
+  const stamped = stampWorkerSource(workerSource, manifest)
   await writeFile(workerPath, stamped)
   return manifest
+}
+
+async function readWorkerSource(workerPath, distDir) {
+  try {
+    return await readFile(workerPath, 'utf8')
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      throw new Error(`${distDir} has no ${WORKER_FILE_NAME}; run the build first`, {
+        cause: error,
+      })
+    }
+    throw error
+  }
 }
 
 async function listFiles(distDir) {
