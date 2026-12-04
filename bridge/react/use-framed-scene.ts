@@ -60,6 +60,11 @@ function disposeSupersededExcept(state: SceneReleaseState, current: FramedSceneR
   }
 }
 
+function freeRetiredTextures(state: SceneReleaseState) {
+  for (const free of state.pendingTextureDisposals) free()
+  state.pendingTextureDisposals.clear()
+}
+
 // The release rule: what the current reconciler replaced, every reconciler a flip replaced,
 // and every retired ground texture is freed once `scene` is the one drawn or nothing draws.
 function releaseReplaced(
@@ -69,8 +74,7 @@ function releaseReplaced(
 ) {
   disposeSupersededExcept(state, reconciler)
   reconciler.releaseRetired(scene)
-  for (const free of state.pendingTextureDisposals) free()
-  state.pendingTextureDisposals.clear()
+  freeRetiredTextures(state)
 }
 
 function adoptReconciler(state: SceneReleaseState, reconciler: FramedSceneReconciler) {
@@ -79,19 +83,19 @@ function adoptReconciler(state: SceneReleaseState, reconciler: FramedSceneReconc
 }
 
 // A cleanup that no setup follows before the microtask is an unmount, not a flip or a
-// StrictMode remount; then every waiting reconciler is disposed.
+// StrictMode remount; then every waiting reconciler is disposed and every retired ground
+// texture is freed.
 function retireReconciler(state: SceneReleaseState, reconciler: FramedSceneReconciler) {
   state.mounted = false
   state.superseded.add(reconciler)
-  queueMicrotask(() => disposeAllIfUnmounted(state))
+  queueMicrotask(() => releaseEverythingIfUnmounted(state))
 }
 
-function disposeAllIfUnmounted(state: SceneReleaseState) {
+function releaseEverythingIfUnmounted(state: SceneReleaseState) {
   if (state.mounted) return
   for (const waiting of state.superseded) waiting.dispose()
   state.superseded.clear()
-  for (const free of state.pendingTextureDisposals) free()
-  state.pendingTextureDisposals.clear()
+  freeRetiredTextures(state)
 }
 
 function retireTexture(state: SceneReleaseState, free: () => void) {
@@ -120,9 +124,9 @@ interface ReconcilerLifetime {
  * rebuilding on every edit (foundation spec 5.5). Flipping the edge overlay constructs a fresh
  * reconciler, since every cached sub-group baked the previous setting in. Nothing is freed
  * during render: the flipped-away reconciler waits in the release state until useSceneRelease
- * frees it. On unmount the live reconciler and every waiting one are disposed a microtask later,
- * and a StrictMode remount, which runs the effect again at once, cancels that disposal. Activity
- * hiding counts as an unmount here; see useFramedScene.
+ * frees it. On unmount the live reconciler, every waiting one, and every retired ground texture
+ * are released a microtask later, and a StrictMode remount, which runs the effect again at once,
+ * cancels that release. Activity hiding counts as an unmount here; see useFramedScene.
  */
 function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
   const reconciler = useMemo(() => createFramedSceneReconciler({ edgeOverlay }), [edgeOverlay])
