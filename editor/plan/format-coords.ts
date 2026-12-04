@@ -8,26 +8,33 @@ export function formatCoords(world: Point, preferences: UnitPreferences): string
   return `${formatAdaptiveLength(world.x, preferences)}, ${formatAdaptiveLength(world.y, preferences)}`
 }
 
-const MINUS_SIGN = '−'
+const MINUS_SIGN = '\u2212'
 
 export interface CoordinateCell {
   readonly sign: string
   readonly magnitude: string
 }
 
+/** Unit labels carry no digits 1-9, so any such digit means the formatted length is not zero. */
+function printsAsZero(formattedLength: string): boolean {
+  return !/[1-9]/.test(formattedLength)
+}
+
 function coordinateCell(value: number, preferences: UnitPreferences): CoordinateCell {
   const magnitude = formatAdaptiveLength(Math.abs(value), preferences)
-  const isNonZeroNegative = value < 0 && /[1-9]/.test(magnitude)
-  return { sign: isNonZeroNegative ? MINUS_SIGN : '', magnitude }
+  const showsMinus = value < 0 && !printsAsZero(magnitude)
+  return { sign: showsMinus ? MINUS_SIGN : '', magnitude }
+}
+
+export interface CoordinateCells {
+  readonly x: CoordinateCell
+  readonly y: CoordinateCell
 }
 
 /**
  * Splits a world point into per-axis sign and magnitude, so the readout can reserve a fixed
  * slot for each. A negative value whose magnitude prints as zero carries no sign.
  */
-export function coordinateCells(
-  world: Point,
-  preferences: UnitPreferences,
-): { readonly x: CoordinateCell; readonly y: CoordinateCell } {
+export function coordinateCells(world: Point, preferences: UnitPreferences): CoordinateCells {
   return { x: coordinateCell(world.x, preferences), y: coordinateCell(world.y, preferences) }
 }
