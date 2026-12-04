@@ -65,4 +65,24 @@ describe('a replaced ground texture with a scene attached', () => {
     expect(decoded[0]?.close).toHaveBeenCalledTimes(1)
     expect(decoded[1]?.close).not.toHaveBeenCalled()
   })
+
+  it('is closed after the commit when only the texture changes and no new scene is attached', async () => {
+    const decoded = stubImageDecoding()
+    const env = framedSceneEnvironment()
+    const { result, rerender } = renderHook(() => useFramedScene(), { wrapper: env.wrapper })
+    await settleTextureLoad()
+    act(() => {
+      result.current.onSceneAttached(result.current.framed)
+    })
+    const attached = result.current.framed
+
+    shownReference = otherReference
+    rerender()
+    await settleTextureLoad()
+
+    expect(result.current.framed).toBe(attached)
+    expect(decoded).toHaveLength(2)
+    expect(decoded[0]?.close).toHaveBeenCalledTimes(1)
+    expect(decoded[1]?.close).not.toHaveBeenCalled()
+  })
 })
