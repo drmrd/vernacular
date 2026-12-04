@@ -21,7 +21,7 @@
 ## Review Focus
 
 1. A latest record whose `lastUsedAt` does not parse (`Date.parse` gives `NaN`): treat as no time of use, so the never-saved project opens. Pinned in Task 2.
-2. A never-saved project whose only snapshot has no timestamp in its name (time `0`): a record with any parsable `lastUsedAt` wins. Pinned in Task 2.
+2. A never-saved project whose only snapshot has no timestamp in its name: it has no time and no copy that counts, so the start leaves it out and the latest record opens. Pinned in Task 2.
 3. A latest record of a folder project that is older than the never-saved snapshot: the never-saved project opens. Pinned in Task 2.
 4. The lookup rejects while records exist: the latest record opens and the existing warning is logged. Pinned in Task 2.
 5. A never-saved project whose recovered copy is newer than its rolling snapshots: its time is the recovered copy's timestamp (already the rule of `newestSnapshotTime`). Pinned in Task 1.
@@ -47,6 +47,8 @@
 - [ ] **Step 3 (GREEN): Rename and reshape in the files listed above. `startProject` maps the entries to their ids and keeps today's rule.**
 - [ ] **Step 4: Run the same command plus `pnpm typecheck`. Expected: PASS.**
 - [ ] **Step 5: Commit `test:`, then `fix:`, then BLUE review (Opus: storage) and `refactor:` or an empty marker.**
+
+Tasks 1 and 2 landed as one cycle, because the rename forces an edit in `session/flows/start.ts` and `green:proof` needs a RED test for each added line.
 
 ### Task 2: The start opens the project with the newest activity
 

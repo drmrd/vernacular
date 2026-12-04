@@ -31,6 +31,13 @@ The start opens the never-saved project when:
 Otherwise the start opens the latest record, as it does today. Both moments come from the same
 clock (`ports.now()` and the snapshot timestamp).
 
+Only a never-saved project that holds a copy that restores takes part. That means a rolling
+snapshot with a timestamp in its name, or a non-empty recovered copy, whose bytes decode. A
+project whose copies are all empty or do not decode is passed over, and its files stay on disk. A
+copy that cannot be read gives no verdict on its bytes, so that project stays in the choice. A
+snapshot name with no timestamp does not give the project a time, so a project with only such
+snapshots is left out. The start logs one warning when it finds no time.
+
 When the lookup of never-saved projects fails, the start logs the existing warning and opens the
 latest record, or a new project when the index is empty. The start promise still never rejects.
 
@@ -38,8 +45,8 @@ latest record, or a new project when the index is empty. The start promise still
 
 - The workspace lookup returns each never-saved project with its time, not only its id:
   `recoverableProjects(): Promise<RecoverableProject[]>`, where a `RecoverableProject` is
-  `{ id: string; newestSnapshotAt: number }`. It replaces `recoverableIds()`. Order, exclusions, and
-  warnings stay as they are: oldest first, id ascending on a tie.
+  `{ id: string; newestSnapshotAt: number }`. It replaces `recoverableIds()`. Order stays as it is:
+  oldest first, id ascending on a tie. The exclusions are those of the Rule section.
 - `ProjectFiles` and `DocumentStore` pass the entries through.
 - `startProject` in `session/flows/start.ts` applies the rule above.
 
@@ -57,7 +64,8 @@ latest record, or a new project when the index is empty. The start promise still
 - The projects page and the recovery prompt do not change.
 - Crash copies of saved projects are out of scope; their recovery already runs at open.
 - A never-saved project that loses the comparison is not offered at start. Its snapshots stay on
-  disk, and a later start offers it when it is the newest.
+  disk, and a later start offers it when it is the newest. A project passed over because no copy
+  of it restores is not offered either, and its files stay on disk too.
 
 ## Documents
 

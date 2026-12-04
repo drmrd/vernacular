@@ -20,6 +20,8 @@ sourceFiles:
     session/handle/document-handle.ts,
     session/handle/set-aside-recovered-copy.ts,
     session/flows/restore-snapshot.ts,
+    session/flows/start.ts,
+    storage/project-files/workspace-files.ts,
     app/use-workspace-state.ts,
   ]
 status: current
@@ -59,8 +61,12 @@ The crash copy is kept in a file of its own until the user answers.
   prune of the handle covers or removes the recovered copy.
 - Restore reads the newest non-empty recovered copy first, even when a rolling snapshot is newer,
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
-- When the start picks among never-saved projects, it takes the newest by snapshot time. When
-  the index has records, it opens that project instead of the latest record if the record's
+- The start picks among the never-saved projects that hold a copy that restores: a timestamped
+  rolling snapshot or a non-empty recovered copy whose bytes decode. A project whose copies are
+  all empty or do not decode is passed over, and its files stay. A copy that cannot be read gives
+  no verdict, so that project stays in the choice. A snapshot name with no timestamp no longer
+  counts as time zero, so a project with only such snapshots is left out. Of those that remain,
+  the start takes the newest by snapshot time. When the index has records, it opens that project instead of the latest record if the record's
   `lastUsedAt` is absent, cannot be parsed, or is not later than the project's newest snapshot
   time. A tie goes to the never-saved project. On 3 December 2026 the owner chose this rule,
   newest activity wins, over always opening unsaved work first. A recovered copy that cannot be
@@ -123,7 +129,6 @@ remove this copy.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
   document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
   rolling snapshots.
-  The start without a document (#994) is partly done. With an empty project index, the start now
-  opens the project that holds only a recovery snapshot. A browser that already has an index record
-  still opens the latest record unless a never-saved project has newer activity (#1245), and
-  #994 stays open.
+  The start without a document (#994) is done. With an empty project index, the start opens the project that holds
+  only a recovery snapshot. A browser that already has an index record still opens the latest record unless a never-saved project has newer activity (#1245), and
+  #994 is closed by the pull request that adds this.

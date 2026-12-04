@@ -98,13 +98,13 @@ the recent-project store holds one entry at most.
 > "Open file" now reads "Import file".
 
 > Updated on 2026-12-02. With no record in the index, the start no longer always makes a new
-> project. It first asks the workspace for `recoverableProjects()`: the folders that hold a real
+> project. It first asks the workspace for `recoverableIds()`: the folders that hold a real
 > recovery snapshot file and no `vernacular.json`. That is a project that was never saved, so it
 > has no record. If there are any, the start opens the last id in string order and offers the
 > snapshot through the recovery prompt. Only when there are none does it make a new project. An
 > emptied snapshot folder does not count, and a failed lookup is logged and treated as none. This
 > covers only the empty index. The note of 2026-12-04 below extends it to an index with
-> records. Issue #994 stays open.
+> records. Issue #994 is closed by the pull request that makes that extension.
 
 > Updated on 2026-12-03. When several never-saved projects hold recovery snapshots, the start
 > opens the one with the newest snapshot, not the last id in string order. A project's time is the
@@ -121,7 +121,11 @@ the recent-project store holds one entry at most.
 > absent, cannot be parsed, or is not later than that snapshot time. A tie goes to the
 > never-saved project. Otherwise it opens the latest record. The owner chose this rule, newest
 > activity wins, on 3 December 2026 (issue #1245; spec
-> `docs/specs/2026-12-03-start-offers-newest-never-saved-project.md`).
+> `docs/specs/2026-12-03-start-offers-newest-never-saved-project.md`). The start passes over a
+> never-saved project in which no timestamped rolling snapshot and no non-empty recovered copy
+> decodes, and that project's files stay. This replaces the time-zero rule of the 3 December
+> note, so a project with only untimed snapshots is left out. A copy that cannot be read gives no
+> verdict, and that project stays in the choice.
 
 ## Context
 
