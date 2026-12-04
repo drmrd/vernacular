@@ -9,13 +9,15 @@
 
 **Goal:** after one online visit, the application opens with no network at any project address
 (issue #719). The service worker keeps the shell document, the built scripts and styles, the
-icons, and the manifest and thumbnails of each bundled pack, in one cache per build.
+icons, the manifest and thumbnails of each bundled pack, and the models and textures of the
+newest pack version, in one cache per build.
 
 **Decision record:** ADR-0242
 (`docs/knowledge/decisions/ADR-0242-the-service-worker-serves-the-shell-from-a-build-hash-precache.md`).
-Read it first. This plan does not repeat its reasons. ADR-0242 is `proposed` and lists four open
-questions for the owner. Do not start cycle 2 until the owner has answered question 1 (network
-first or cache first for the document), because cycles 10 and 12 depend on it.
+Read it first. This plan does not repeat its reasons. ADR-0242 is `proposed`. It records three
+owner rulings of 2 December 2026 and lists two open questions. Do not start cycle 2 until the
+owner has answered question 1 (network first or cache first for the document), because cycles
+10 and 12 depend on it.
 
 **Architecture:** a Node step under `scripts/build/` lists the files of `dist/`, hashes them, and
 writes the list into the built `dist/service-worker.js`. Pure functions under
@@ -137,8 +139,10 @@ those requests from the `page.route` calls in the scene specs.
 Input is every file of `dist/` as a relative path with forward slashes. Output is sorted by `url`.
 Listed: `index.html` as `/`; every path under `assets/`; `favicon.svg`, `favicon.ico`,
 `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest`;
-`packs/<pack>/manifest.json`; `packs/<pack>/thumbnails/<file>`. Nothing else. Throws
-`Error('dist has no index.html')` when `index.html` is absent.
+`packs/<pack>/manifest.json`; `packs/<pack>/thumbnails/<file>`; `packs/<pack>/assets/<file>` for
+the newest version of each pack only. A pack folder is `<name>-<major>.<minor>.<patch>`, and the
+newest version of a name is the highest, compared number by number (1.10.0 is above 1.9.0).
+Nothing else. Throws `Error('dist has no index.html')` when `index.html` is absent.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -147,7 +151,10 @@ it('lists the shell document at the root address') // index.html -> { path: 'ind
 it('lists every file under assets, including chunks that load on demand')
 it('lists the icons and the web manifest')
 it('lists the manifest and the thumbnails of every bundled pack version')
-it('leaves out the models and textures of a pack') // packs/p-1.0.0/assets/ab.glb -> not listed
+it('lists the models and textures of the newest version of a pack') // p-1.1.1 beside p-1.1.0 and p-1.0.0
+it('leaves out the models and textures of an older pack version')
+it('compares pack versions number by number') // p-1.10.0 is newer than p-1.9.0
+it('picks the newest version of each pack name on its own') // p-2.0.0 and q-1.0.0 are both listed
 it('leaves out the worker script, the mock worker, and pack license files')
 it('leaves out a file that no rule names') // robots.txt -> not listed
 it('sorts the list by address')
@@ -354,7 +361,7 @@ it('treats a navigation to the root with a query as the document') // /?e2e
 it('treats a navigation to /index.html as the document')
 it('treats a request for a listed file as precached, with or without a query')
 it('does not handle a navigation to another path')
-it('does not handle a pack model or texture') // /packs/p-1.0.0/assets/ab.glb
+it('does not handle a model of an older pack version') // /packs/p-1.0.0/assets/ab.glb is not in the list
 it('does not handle a request to another origin')
 it('does not handle a method other than GET')
 it('does not handle a script fetch of the root address') // mode 'cors', path '/'
@@ -524,11 +531,12 @@ the same port for Task 15).
       stop the server. Then the five checks below, each a `test.step`.
 - [ ] Check: a reload shows the plan canvas.
 - [ ] Check: a new page at `/#/projects` shows `main[aria-label="Projects"]`.
-- [ ] Check: `fetch` from the page succeeds for every file under `dist/assets/` and for each
-      `packs/<pack>/manifest.json`.
-- [ ] Check: `fetch` of one file under `packs/<pack>/assets/` rejects.
+- [ ] Check: `fetch` from the page succeeds for every file under `dist/assets/`, for each
+      `packs/<pack>/manifest.json`, and for every file under the `assets/` folder of the newest
+      pack version. The spec finds the pack folders by listing `dist/packs/`; it names no version.
+- [ ] Check: `fetch` of one file under the `assets/` folder of an older pack version rejects.
 - [ ] Check: `caches.keys()` has one name with the shell prefix, and none of its keys is under
-      `/packs/<pack>/assets/`.
+      the `assets/` folder of an older pack version.
 - [ ] Run it in the `chromium`, `firefox`, and `webkit` projects (sandbox off), three times each.
       If a browser fails for a reason in the test harness and not in the worker, stop and bring
       the evidence to the main thread. Do not add a skip on your own.
@@ -569,8 +577,8 @@ it('on a PR, does not run e2e for a change elsewhere in storage') // pins today'
 
 ### Task 17: documents (no RED)
 
-- [ ] Design specification: sections 4.10 and 5.9 say what the cache holds and that pack models
-      and textures are not in it; section 11 drops the two service worker items and points to
+- [ ] Design specification: sections 4.10 and 5.9 say what the cache holds, including the models
+      and textures of the newest pack version until the shared asset store exists; section 11 drops the two service worker items and points to
       ADR-0242.
 - [ ] `docs/specs/2026-11-15-session-layer-and-document-identity.md` section 3: replace "does not
       cache the shell yet" with the present behavior.
@@ -596,10 +604,10 @@ from a session. List the stale lines in the pull request description for the own
       `/#/projects`.
 - [ ] `/clean-code-review` and `/review` before the landing.
 
-## Follow-up (do not build here; the main thread files the issues once the owner answers)
+## Follow-up (do not build here; the main thread files the issues)
 
 - Serve the interface fonts from the application's own origin so they work offline (ADR-0242,
-  open question 4).
-- Starter pack models and textures offline before the shared asset store exists (open
-  question 3). If the owner wants them, it is one more rule and two tests in cycle 2.
+  owner ruling 3). The owner asked for this issue.
+- Tell the user to go online and reload when an offline build refuses a plan that a newer build
+  saved (ADR-0242, the version skew section; belongs with #848).
 - Copy unchanged entries from the previous shell cache at install, to spare the download.

@@ -10,6 +10,8 @@ related:
     decisions/ADR-0229-one-library-over-a-shared-hash-addressed-asset-store,
     decisions/ADR-0003-storage-provider-pattern,
     decisions/ADR-0171-live-view-ci-render-lane,
+    decisions/ADR-0214-a-save-keeps-a-newer-stored-file-and-writes-beside-it,
+    decisions/ADR-0178-schema-version-and-revision,
   ]
 sourceFiles:
   [
@@ -38,7 +40,8 @@ versioning approach. It amends ADR-0023 in two places. The worker no longer call
 when it installs, and the hand-bumped `SHELL_CACHE_VERSION` gives way to a build hash. The edits
 to sections 4.10, 5.9, and 11 of the design specification, and to section 3 of
 `docs/specs/2026-11-15-session-layer-and-document-identity.md`, land with the code and rest on
-this record. "Open questions for the owner" lists the choices the owner has not confirmed.
+this record. The owner ruled on three points on 2 December 2026 ("Owner rulings"). "Open questions
+for the owner" lists the two choices the owner has not confirmed.
 
 ## Context
 
@@ -92,6 +95,12 @@ list is an allowlist, so a file added to `public/` later is not cached until som
 | everything under `assets/`                                                                                   | `/assets/<file>`    |
 | `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `manifest.webmanifest` | `/<file>`           |
 | `packs/<pack>/manifest.json` and `packs/<pack>/thumbnails/*`, for every bundled pack version                 | the same path       |
+| `packs/<pack>/assets/*`, for the newest version of each bundled pack                                         | the same path       |
+
+A pack folder is named `<name>-<version>`. The newest version of a pack is the folder with the
+highest version number under that name, compared number by number. Today that is
+`vernacular-starter-1.1.1`, the version the library lists, and its models and textures come to
+about 0.8 MB.
 
 The registries need no row because they are inside the application script. The shell document is
 listed as `/`, not `/index.html`, because some static hosts redirect one to the other and a
@@ -182,9 +191,11 @@ server may no longer serve.
 - Project data. It lives in OPFS, IndexedDB, or a folder the user picked, and never travels
   through `fetch`.
 - Custom assets and the user library, for the same reason.
-- Models and textures of the starter pack (`/packs/<pack>/assets/`). The specification gives the
-  worker the manifest and the thumbnails only, and ADR-0229 gives asset bodies to the shared
-  asset store. Until that store exists, a starter pack model or texture needs the network.
+- Models and textures of older pack versions. A project that still names an item of an older
+  version needs the network for its model. The specification gives the worker the manifest and
+  the thumbnails only, and ADR-0229 gives asset bodies to the shared asset store. The owner ruled
+  that the newest version's models and textures are cached until that store exists. When it does,
+  the rule for `packs/<pack>/assets/*` leaves the allowlist.
 - The license, notice, and changelog files of a pack.
 - `service-worker.js` and `mockServiceWorker.js`.
 - Everything on another origin, including the font stylesheet and the font files. Offline, the
@@ -209,16 +220,17 @@ worker specs opt in with `test.use({ serviceWorkers: 'allow' })`.
 `e2e/tests/offline-shell.spec.ts` runs the real failure, not an emulation of it. The spec serves
 `dist/` from its own server (`createStaticServer` in `scripts/serve-static.mjs`) on a port the
 system picks. That server answers 404 for `/` today, so it first learns to answer a folder with
-its `index.html`. The spec loads the application, waits for `navigator.serviceWorker.ready`, which resolves
-only after the install has filled the cache, and then closes the server and its open connections.
-With the server gone it checks that:
+its `index.html`. The spec loads the application, waits for `navigator.serviceWorker.ready`,
+which resolves only after the install has filled the cache, and then closes the server and its
+open connections. With the server gone it checks that:
 
 1. a reload shows the start of the application;
 2. a new page at `/#/projects` shows the Projects page;
-3. every file under `dist/assets/` and each pack manifest can still be fetched from the page;
-4. a fetch of a starter pack model fails;
-5. the origin has one `vernacular-shell-` cache, and it holds no address under
-   `/packs/<pack>/assets/`.
+3. every file under `dist/assets/`, each pack manifest, and every model and texture of the newest
+   pack version can still be fetched from the page;
+4. a fetch of a model of an older pack version fails;
+5. the origin has one `vernacular-shell-` cache, and it holds no model or texture of an older
+   pack version.
 
 The spec runs in the Chromium, Firefox, and WebKit projects.
 
@@ -227,8 +239,57 @@ temporary folder by copying `dist/`, adding a marker to `index.html`, and runnin
 again. It loads the first build, restarts its server on the same port from the second folder, and
 reloads. The page shows the marker, a worker is waiting, and two shell caches exist. After the
 page closes and a new one opens, the old cache is gone, and the marker still shows with the
-server stopped. This spec runs on Chromium only. The unit tests cover the lifecycle logic, and
-one real browser is enough to check the wiring.
+server stopped. This spec runs on Chromium only, which the owner confirmed. The unit tests cover
+the lifecycle logic, and one real browser is enough to check the wiring.
+
+## Version skew between the cached build and stored plans
+
+Plan data is never in the shell cache. It lives in browser storage or in a folder the user
+picked, and every build that runs on the origin reads the same copy. So the worker opens one new
+way for an older build to meet a plan that a newer build has already brought up to its format
+(#848). Before this record, a start with no network showed the browser's error page. Now it runs
+the build in the cache, and that build can be older than the one that last saved the plan.
+
+In the usual case the two match: the new worker installs while the new page runs and takes over
+at the next start. They differ in two cases.
+
+- The connection dropped before the newer worker finished its install. The page came from the
+  network and saved in the newer format, and the cache still holds the build before it.
+- A tab reloads on a stalled connection while the older worker still controls it. After 3 seconds
+  that worker serves its own, older document.
+
+What the older build does today, read from the code at `1539b491`:
+
+- It refuses a `vernacular.json` at a higher `schemaVersion` than its own
+  (`core/format/codec/read-stored-document.ts`, failure `newer-version`). It has no read-only
+  mode (ADR-0190). The open fails with the sentence "A newer version of Vernacular made this
+  project." Other projects still open.
+- If the project folder holds a second plan file at or below the build's version
+  (`vernacular.format-<N>.json`), the project opens from that file
+  (`storage/documents/document-store.ts`).
+- It never writes over the newer file. A save goes to its own second plan file beside it
+  (`storage/documents/save-target.ts`, ADR-0214), and the user later chooses between the two.
+- A file at the same `schemaVersion` and a higher `schemaRevision` opens. The check is tolerant,
+  a notice says a newer build saved the file, and a save keeps the fields the older build does
+  not know (ADR-0178, ADR-0184).
+- The browser databases are at version 1 in every build so far. Once a build raises one, an
+  older build's open of that database rejects in the browser. No build has done that yet, and the
+  first one that does has to say what the older build shows.
+
+The worker changes none of these rules. It does not read plan data and has no schema check of its
+own. What changes is how often the rules apply: a case that needed a second device or a synced
+folder can now happen in one browser. The outcome is the one ADR-0214 already settled. The older
+build refuses the project and loses no data, and the next start with a working connection runs
+the newest build, which reads the plan.
+
+The skew also weighs on two choices in this record. Network first means an older build never
+runs while the network answers in time. With cache first, the older build would start every time
+until the new worker took over. And a short limit on the document fetch brings the older build
+back more often on slow connections, which is a reason not to go below 3 seconds.
+
+This record does not change the sentence the user reads when the open fails. Offline, "connect
+to the internet and reload to update Vernacular" would be more useful, and that belongs to #848,
+in the session and application layers. The worker needs no change for it.
 
 ## Alternatives considered
 
@@ -256,7 +317,7 @@ requests was not checked for each browser. A closed server fails the same way in
 ## Consequences
 
 - After one online visit, the application opens with no network, at any project address, with
-  the 3D view and the library thumbnails.
+  the 3D view, the library thumbnails, and the models and textures of the newest starter pack.
 - Online behavior does not change. The document comes from the network, and every cached file is
   identical, byte for byte, to the server's copy.
 - The first visit downloads the precache list in the background. Where the host sends cache
@@ -268,26 +329,37 @@ requests was not checked for each browser. A closed server fails the same way in
   offline copy, and only the browser console says so.
 - On a connection that stalls, an online start can run the cached build after 3 seconds. The next
   reload on a working connection gets the current one.
-- Offline, a starter pack model or texture does not load, and the interface falls back to system
-  fonts. Both are listed under open questions.
+- Offline, a model or texture of an older pack version does not load, and the interface falls
+  back to system fonts.
+- An offline start can run a build older than the one that last saved a plan. That build refuses
+  the plan and does not change it ("Version skew between the cached build and stored plans").
+- The pack models and textures add about 0.8 MB to the precache.
 - `pnpm build` gains a step. A `dist/` made by `vite build` alone has a worker that does nothing.
 - Journeys no longer run under the worker. The two worker specs are the only end-to-end coverage
   of it.
 - `scripts/build/` and `storage/service-worker/` shape what the end-to-end suite loads, so the CI
   path rules in `scripts/ci/decide.mjs` gain both.
 
+## Owner rulings
+
+The owner ruled on these on 2 December 2026.
+
+1. Starter pack models and textures. The worker caches those of the newest pack version, about
+   0.8 MB. This goes beyond sections 4.10 and 5.9 of the design specification, which name the
+   manifest and the thumbnails only, and the specification edit that lands with the code says so.
+2. The takeover spec runs in Chromium only.
+3. Fonts. Serving the font files from the application's own origin would put them under
+   `/assets/` and in the precache with no change to the worker. That is a change to the design
+   language, and it gets its own follow-up issue. Until then the interface uses fallback fonts
+   offline.
+
 ## Open questions for the owner
 
-1. Network first or cache first for the document. This record picks network first. Cache first
-   starts faster on a slow connection and needs the update notice described above.
+1. Network first or cache first for the document. This record proposes network first. Cache
+   first starts faster on a slow connection, needs the update notice described above, and runs
+   an older build more often (see the version skew section).
 2. The 3-second limit. A shorter limit shows the cached build more often on slow connections. A
    longer one leaves the tab blank longer.
-3. Starter pack models and textures. The current pack version has about 0.8 MB of them. Adding
-   its `assets/` folder to the allowlist would make placed starter items work offline before
-   ADR-0229's store exists. This record follows the specification and leaves them out.
-4. Fonts. Serving the font files from the application's own origin would put them under
-   `/assets/` and in the precache with no further change to the worker. That is a separate change
-   to the design language and needs its own issue.
 
 ## References
 
@@ -297,5 +369,7 @@ requests was not checked for each browser. A closed server fails the same way in
 - ADR-0023 (the scaffold this record builds on and amends).
 - ADR-0188 (project addresses are fragments).
 - ADR-0229 (asset bodies belong to the shared asset store).
+- ADR-0178, ADR-0184, ADR-0190, and ADR-0214 (what a build does with a plan a newer build saved).
+- Issue #848 (an older build that meets plan data a newer build migrated).
 - ADR-0171 (the open choices for the end-to-end path rules).
 - Plan: `docs/plans/2026-12-02-offline-application-shell.md`.
