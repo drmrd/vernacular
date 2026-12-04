@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+
 const SHELL_DOCUMENT_PATH = 'index.html'
 const SHELL_DOCUMENT_URL = '/'
 const SHELL_ASSETS_PREFIX = 'assets/'
@@ -15,6 +17,7 @@ const PACK_FILE_PATTERN = new RegExp(
 )
 const PACK_ASSETS_SEGMENT = 'assets'
 const PACK_ASSETS_SEGMENT_INDEX = 2
+const BUILD_HASH_LENGTH = 16
 
 /**
  * @param {readonly string[]} distPaths every file of dist/, relative with forward slashes
@@ -85,4 +88,20 @@ function urlFor(distPath) {
 function compareUrls(left, right) {
   if (left.url < right.url) return -1
   return left.url > right.url ? 1 : 0
+}
+
+/**
+ * @param {readonly { url: string, bytes: Uint8Array }[]} files the listed files with their contents
+ * @returns {{ buildHash: string, entries: { url: string, sha256: string }[] }} the manifest
+ */
+export function precacheManifest(files) {
+  const entries = files
+    .map((file) => ({ url: file.url, sha256: sha256Of(file.bytes) }))
+    .sort(compareUrls)
+  const lines = entries.map((entry) => `${entry.url} ${entry.sha256}`)
+  return { buildHash: sha256Of(lines.join('\n')).slice(0, BUILD_HASH_LENGTH), entries }
+}
+
+function sha256Of(data) {
+  return createHash('sha256').update(data).digest('hex')
 }
