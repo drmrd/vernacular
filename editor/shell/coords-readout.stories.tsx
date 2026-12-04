@@ -63,10 +63,21 @@ function visibleText(canvasElement: HTMLElement): string {
   return clone.textContent ?? ''
 }
 
+// The reserved cells only keep the readout's footprint; the story must hide
+// them itself because the status bar stylesheet is not loaded here.
+async function expectReservedCellsHidden(canvasElement: HTMLElement): Promise<void> {
+  const ghosts = Array.from(canvasElement.querySelectorAll('.status-bar__coords-ghost'))
+  await expect(ghosts.length).toBeGreaterThan(0)
+  for (const ghost of ghosts) {
+    await expect(ghost).not.toBeVisible()
+  }
+}
+
 export const Metric: Story = {
   render: () => <CoordsReadoutHarness units="metric" world={{ x: 1000, y: 2000 }} />,
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(visibleText(canvasElement)).toBe('1.00 m, 2.00 m'))
+    await expectReservedCellsHidden(canvasElement)
   },
 }
 
