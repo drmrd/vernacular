@@ -79,6 +79,18 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
     expectOneWarningNamingTheBrokenProject()
   })
 
+  it('warns once about the project and lists the others when its directory cannot be listed', async () => {
+    silenceWarnings()
+    const failing = failingUnder(await rootWithTwoNeverSavedProjects(), {
+      lists: (prefix) => prefix === BROKEN_ID,
+    })
+
+    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+
+    expect(ids).toContain(HEALTHY_ID)
+    expectOneWarningNamingTheBrokenProject()
+  })
+
   it('warns once about the project and lists the others when its recovery snapshot cannot be read', async () => {
     silenceWarnings()
     const root = new InMemoryDirectory()
