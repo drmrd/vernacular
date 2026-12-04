@@ -47,7 +47,7 @@ export function useEdgeOverlay(): EdgeOverlayState {
  */
 interface SceneReleaseState {
   superseded: Set<FramedSceneReconciler>
-  retiredTextureFrees: Set<() => void>
+  pendingTextureDisposals: Set<() => void>
   attachedScene: FramedScene | undefined
   mounted: boolean
 }
@@ -69,8 +69,8 @@ function releaseReplaced(
 ) {
   disposeSupersededExcept(state, reconciler)
   reconciler.releaseRetired(scene)
-  for (const free of state.retiredTextureFrees) free()
-  state.retiredTextureFrees.clear()
+  for (const free of state.pendingTextureDisposals) free()
+  state.pendingTextureDisposals.clear()
 }
 
 function adoptReconciler(state: SceneReleaseState, reconciler: FramedSceneReconciler) {
@@ -90,6 +90,10 @@ function disposeAllIfUnmounted(state: SceneReleaseState) {
   if (state.mounted) return
   for (const waiting of state.superseded) waiting.dispose()
   state.superseded.clear()
+}
+
+function retireTexture(state: SceneReleaseState, free: () => void) {
+  state.pendingTextureDisposals.add(free)
 }
 
 function attachScene(
@@ -122,7 +126,7 @@ function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
   const reconciler = useMemo(() => createFramedSceneReconciler({ edgeOverlay }), [edgeOverlay])
   const releaseState = useRef<SceneReleaseState>({
     superseded: new Set(),
-    retiredTextureFrees: new Set(),
+    pendingTextureDisposals: new Set(),
     attachedScene: undefined,
     mounted: false,
   })
@@ -132,6 +136,13 @@ function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
     return () => retireReconciler(state, reconciler)
   }, [reconciler])
   return { reconciler, releaseState }
+}
+
+function useTextureRetire({ releaseState }: ReconcilerLifetime): RetireTexture {
+  return useCallback<RetireTexture>(
+    (free) => retireTexture(releaseState.current, free),
+    [releaseState],
+  )
 }
 
 /**
@@ -192,13 +203,7 @@ export function useFramedScene(): FramedSceneState {
   const lifetime = useFramedSceneReconciler(edgeOverlay)
   const { reconciler } = lifetime
   const models = useFurnitureModelCache(graph)
-  const retireTexture = useCallback<RetireTexture>(
-    (free) => {
-      lifetime.releaseState.current.retiredTextureFrees.add(free)
-    },
-    [lifetime.releaseState],
-  )
-  const texture = useGroundGrass(retireTexture)
+  const texture = useGroundGrass(useTextureRetire(lifetime))
   const framed = useMemo(() => {
     // Set before reconcile so the scene it returns, even from a new reconciler after an
     // overlay flip, draws with it.
