@@ -65,7 +65,7 @@ the user to copy or export them first, and still asks them to close that tab and
 - [ ] RED: `test:` new `storage/indexeddb/open-attempt.test.ts`. One test: a fake attempt with
       never-settling `result` and `blocked`, `vi.useFakeTimers()`, advance past
       `totalMilliseconds`, expect the rejection to match `/edits made in that tab from now on are
-    not saved/i`, `/copy or export them first/i`, and `/close that tab and try again/i`. Assert
+not saved/i`, `/copy or export them first/i`, and `/close that tab and try again/i`. Assert
       the text literally; do not import the constant.
 - [ ] GREEN: `fix:` change `OPEN_HELD_UP_MESSAGE` to the wanted message.
 - [ ] BLUE: `/clean-code-review` (Sonnet, a one-line constant change), then `/refactor` or an
