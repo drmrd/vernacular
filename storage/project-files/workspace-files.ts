@@ -44,7 +44,7 @@ export class WorkspaceFiles implements RemovableProjectFiles {
         new SnapshotStore(new SubdirectoryPort(this.root, name))
           .newestSnapshotTime()
           .catch((error: unknown) => {
-            console.warn(`${RECOVERY_LOOKUP_FAILED} ${name}`, error)
+            console.warn(`${RECOVERY_LOOKUP_FAILED} "${name}"`, error)
             return undefined
           }),
       ),
