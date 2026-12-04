@@ -70,17 +70,22 @@ async function keptAtOf(
     : directory.modifiedAt(path)
 }
 
-interface Checked {
+/** What checking one copy found: the digest of its bytes and whether it opens. */
+interface CopyCheck {
   readonly digest: string
   readonly verdict: RecoveryCopyVerdict
 }
 
-const UNREADABLE: Checked = {
+const UNREADABLE: CopyCheck = {
   digest: '',
   verdict: { opens: false, reason: 'unreadable' },
 }
 
-async function checkedCopy(bytes: Uint8Array, options: CodecOptions | undefined): Promise<Checked> {
+/** Every copy is hashed, one that does not open too, so the digest names the bytes either way. */
+async function checkBytes(
+  bytes: Uint8Array,
+  options: CodecOptions | undefined,
+): Promise<CopyCheck> {
   const result = decodeDocument(bytes, options)
   return {
     digest: await sha256Hex(bytes),
@@ -92,17 +97,18 @@ async function checkedCopy(bytes: Uint8Array, options: CodecOptions | undefined)
  * The digest and verdict of a file; undefined for a missing or empty file, which is no copy. A
  * read that rejects gives the unreadable verdict, so one bad file does not hide the rest.
  */
-async function checkedFile(
+async function checkFile(
   directory: DirectoryPort,
   path: string,
   options: CodecOptions | undefined,
-): Promise<Checked | undefined> {
+): Promise<CopyCheck | undefined> {
+  let bytes: Uint8Array | undefined
   try {
-    const bytes = await directory.readFile(path)
-    return bytes?.length ? await checkedCopy(bytes, options) : undefined
+    bytes = await directory.readFile(path)
   } catch {
     return UNREADABLE
   }
+  return bytes?.length ? checkBytes(bytes, options) : undefined
 }
 
 /** A directory that holds recovery copies and how its file names give their kinds. */
@@ -119,7 +125,7 @@ async function copiesIn(
   const copies: RecoveryCopy[] = []
   for (const name of await directory.list(folder)) {
     const path = `${folder}/${name}`
-    const checked = await checkedFile(directory, path, options)
+    const checked = await checkFile(directory, path, options)
     if (checked !== undefined) {
       const kind = kindOf(name)
       copies.push({
@@ -145,7 +151,9 @@ function newestFirst(left: RecoveryCopy, right: RecoveryCopy): number {
 
 /**
  * Every backup and recovery copy under the project directory, newest first. An empty file is what
- * a stopped write leaves, so it is not listed. Writes nothing.
+ * a stopped write leaves, so it is not listed. Each copy is decoded in memory with `options`, so an
+ * older copy migrates there and is judged as the store would open it. Writes nothing, not even a
+ * pre-migration backup.
  */
 export async function listRecoveryCopies(
   directory: DirectoryPort,
