@@ -17,7 +17,7 @@ const SHELL_RADIUS = Math.hypot(4000, 2600, 3000) / 2
 
 /** Casting is spelled out because the schematic provider opts out of it (ADR-0153). */
 function castingSun(scene: THREE.Scene): THREE.DirectionalLight {
-  return buildLightingRig(scene, 1, true).sun
+  return buildLightingRig(scene, 1, { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }).sun
 }
 
 /** Millimeter-scale quantities compared against a derivation, so six decimals is ample. */
@@ -374,5 +374,23 @@ describe('fitSunShadowToDirection with a direction that cannot be used', () => {
     const long = sunAimedAlong({ x: 0, y: LONG_DIRECTION_LENGTH, z: 0 })
 
     expect(long.position.toArray()).toEqual(unit.position.toArray())
+  })
+})
+
+describe('buildLightingRig shadow map size', () => {
+  const fittedShadow = (shadowMapSize: number): THREE.LightShadow => {
+    const scene = new THREE.Scene()
+    const { sun } = buildLightingRig(scene, 1, { castShadow: true, shadowMapSize })
+    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    return sun.shadow
+  }
+
+  it('sizes the shadow map from the options and doubles both biases when it halves', () => {
+    const full = fittedShadow(SHADOW_MAP_SIZE)
+    const halved = fittedShadow(SHADOW_MAP_SIZE / 2)
+
+    expect(halved.mapSize.toArray()).toEqual([SHADOW_MAP_SIZE / 2, SHADOW_MAP_SIZE / 2])
+    // Halving a power-of-two map size doubles each bias exactly, with no rounding.
+    expect([halved.bias, halved.normalBias]).toEqual([full.bias * 2, full.normalBias * 2])
   })
 })
