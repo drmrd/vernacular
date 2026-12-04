@@ -5,7 +5,7 @@ import { encodeForWrite, openDecodedDocument } from '../documents/open-decoded'
 import {
   isRecoveredCopyName,
   readNewestRecoveredCopy,
-  readRecoveredCopiesNewestFirst,
+  recoveredCopiesNewestFirst,
   removeAnsweredRecoveredCopy,
   writeRecoveredCopy,
 } from './recovered-copy'
@@ -78,13 +78,14 @@ export class SnapshotStore {
    * that rejects rejects the call: it says nothing about the bytes.
    */
   async hasRestorableCopy(): Promise<boolean> {
-    const copies = await readRecoveredCopiesNewestFirst(this.directory, AUTOSAVE_DIRECTORY)
-    if (copies.some((copy) => decodeDocument(copy.bytes, this.codec).ok)) {
-      return true
+    for await (const copy of recoveredCopiesNewestFirst(this.directory, AUTOSAVE_DIRECTORY)) {
+      if (decodeDocument(copy.bytes, this.codec).ok) {
+        return true
+      }
     }
     for (const name of await this.rollingNamesNewestFirst()) {
       const bytes = await this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${name}`)
-      if (bytes !== undefined && decodeDocument(bytes, this.codec).ok) {
+      if (bytes?.length && decodeDocument(bytes, this.codec).ok) {
         return true
       }
     }

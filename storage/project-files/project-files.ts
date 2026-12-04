@@ -40,7 +40,7 @@ export interface RemovableProjectFiles extends ProjectFiles {
   remove(id: string): Promise<void>
   /**
    * The projects whose directory holds no document file and at least one copy that restores: a
-   * timestamped rolling snapshot or a non-empty recovered copy whose bytes decode. Each comes with
+   * timestamped rolling snapshot or a non-empty recovered copy, whose bytes decode. Each comes with
    * the time of its newest snapshot, ordered from oldest to newest by that time, with the id
    * ascending on a tie. A project whose copies are all empty or undecodable is left out. A copy
    * that cannot be read is no verdict on its bytes, so the project stays listed; a recovered copy

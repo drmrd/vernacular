@@ -67,7 +67,7 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     })
   }
 
-  /** A read that rejects is no verdict on the bytes, so the project stays listed. */
+  /** A rejected check is no verdict on the bytes, so the project stays listed. */
   private hasRestorableCopyOrKeep(name: string): Promise<boolean> {
     return new SnapshotStore(new SubdirectoryPort(this.root, name))
       .hasRestorableCopy()
