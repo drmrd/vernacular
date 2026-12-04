@@ -17,6 +17,9 @@ function sameInputs(a: TextureInputs, b: TextureInputs): boolean {
   return a.key === b.key && a.source === b.source
 }
 
+/** Takes the disposal of a texture the hook no longer shows, to run after its last frame. */
+export type RetireTexture = (free: () => void) => void
+
 /**
  * The cache lives inside one effect so that StrictMode's re-run builds a fresh cache, and a
  * load that settles after cleanup is ignored. `source` must keep the same identity across
@@ -26,9 +29,15 @@ function sameInputs(a: TextureInputs, b: TextureInputs): boolean {
  * carries the inputs of its effect run and shows only while they match, because a non-urgent
  * commit runs the old cleanup after the new inputs commit and the old load can settle in between.
  * The cleanup also drops the settled state, so a view that <Activity> hides and shows again
- * loads a fresh texture instead of returning the one freed at hide.
+ * loads a fresh texture instead of returning the one freed at hide. With `retire`, the cleanup
+ * hands the cache's disposal to the caller instead of running it, so the caller frees it after
+ * the last frame that drew the texture.
  */
-export function useGroundTexture(reference: AssetReference, source: TextureSource): TextureState {
+export function useGroundTexture(
+  reference: AssetReference,
+  source: TextureSource,
+  retire?: RetireTexture,
+): TextureState {
   const referenceKey = formatAssetReference(reference)
   const [settled, setSettled] = useState<SettledTexture | undefined>(undefined)
   const inputs: TextureInputs = { key: referenceKey, source }
@@ -56,10 +65,11 @@ export function useGroundTexture(reference: AssetReference, source: TextureSourc
     })
     return () => {
       cancelled = true
-      cache.dispose()
+      if (retire) retire(() => cache.dispose())
+      else cache.dispose()
       setSettled(undefined)
     }
-  }, [referenceKey, source])
+  }, [referenceKey, source, retire])
 
   const settledForCurrentInputs = settled !== undefined && sameInputs(settled.inputs, inputs)
   return settledForCurrentInputs ? settled.state : LOADING

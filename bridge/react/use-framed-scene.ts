@@ -16,6 +16,7 @@ import type { TextureStatus } from './texture-cache'
 import type { BuildingViewState } from './use-building-view-state'
 import { useFurnitureModelCache } from './use-furniture-model-cache'
 import { useGroundGrass } from './use-ground-grass'
+import type { RetireTexture } from './use-ground-texture'
 import { useProjectPaint } from './use-project-paint'
 import { useShownSceneGraph } from './use-view-scene-graph'
 
@@ -46,7 +47,8 @@ export function useEdgeOverlay(): EdgeOverlayState {
  */
 interface SceneReleaseState {
   superseded: Set<FramedSceneReconciler>
-  attached: boolean
+  retiredTextureFrees: Set<() => void>
+  attachedScene: FramedScene | undefined
   mounted: boolean
 }
 
@@ -58,8 +60,8 @@ function disposeSupersededExcept(state: SceneReleaseState, current: FramedSceneR
   }
 }
 
-// The release rule: what the current reconciler replaced, and every reconciler a flip
-// replaced, is freed once `scene` is the one drawn or nothing draws.
+// The release rule: what the current reconciler replaced, every reconciler a flip replaced,
+// and every retired ground texture is freed once `scene` is the one drawn or nothing draws.
 function releaseReplaced(
   state: SceneReleaseState,
   reconciler: FramedSceneReconciler,
@@ -67,6 +69,8 @@ function releaseReplaced(
 ) {
   disposeSupersededExcept(state, reconciler)
   reconciler.releaseRetired(scene)
+  for (const free of state.retiredTextureFrees) free()
+  state.retiredTextureFrees.clear()
 }
 
 function adoptReconciler(state: SceneReleaseState, reconciler: FramedSceneReconciler) {
@@ -93,10 +97,10 @@ function attachScene(
   reconciler: FramedSceneReconciler,
   scene: FramedScene,
 ): () => void {
-  state.attached = true
+  state.attachedScene = scene
   releaseReplaced(state, reconciler, scene)
   return () => {
-    state.attached = false
+    state.attachedScene = undefined
   }
 }
 
@@ -118,7 +122,8 @@ function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
   const reconciler = useMemo(() => createFramedSceneReconciler({ edgeOverlay }), [edgeOverlay])
   const releaseState = useRef<SceneReleaseState>({
     superseded: new Set(),
-    attached: false,
+    retiredTextureFrees: new Set(),
+    attachedScene: undefined,
     mounted: false,
   })
   useEffect(() => {
@@ -130,10 +135,11 @@ function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
 }
 
 /**
- * Frees what the reconcile replaced once it is no longer drawn. While no scene is attached (the
- * renderer is loading, starting, or could not start, or the hook runs without a Canvas), nothing
- * draws, so the effect frees after its own commit. While one is attached, the release waits for
- * onSceneAttached, which the renderer's React root calls in the commit that swaps the scene root.
+ * Frees what the reconcile replaced, and every retired ground texture, once it is no longer
+ * drawn. While no scene is attached (the renderer is loading, starting, or could not start, or
+ * the hook runs without a Canvas), nothing draws, so the effect frees after its own commit. While
+ * one is attached, the release waits for onSceneAttached, which the renderer's React root calls
+ * in the commit that swaps the scene root.
  */
 function useSceneRelease(
   { reconciler, releaseState }: ReconcilerLifetime,
@@ -141,8 +147,10 @@ function useSceneRelease(
 ): (scene: FramedScene) => () => void {
   useEffect(() => {
     const state = releaseState.current
-    if (!state.attached) releaseReplaced(state, reconciler, framed)
-  }, [reconciler, releaseState, framed])
+    if (state.attachedScene === undefined || state.attachedScene === framed) {
+      releaseReplaced(state, reconciler, framed)
+    }
+  })
   return useCallback(
     (scene: FramedScene) => attachScene(releaseState.current, reconciler, scene),
     [reconciler, releaseState],
@@ -184,7 +192,13 @@ export function useFramedScene(): FramedSceneState {
   const lifetime = useFramedSceneReconciler(edgeOverlay)
   const { reconciler } = lifetime
   const models = useFurnitureModelCache(graph)
-  const texture = useGroundGrass()
+  const retireTexture = useCallback<RetireTexture>(
+    (free) => {
+      lifetime.releaseState.current.retiredTextureFrees.add(free)
+    },
+    [lifetime.releaseState],
+  )
+  const texture = useGroundGrass(retireTexture)
   const framed = useMemo(() => {
     // Set before reconcile so the scene it returns, even from a new reconciler after an
     // overlay flip, draws with it.
