@@ -137,6 +137,9 @@ function useToneMapping(style: ViewStyle, colorCheck: boolean) {
   }, [renderer, style, colorCheck])
 }
 
+/** The daylight style's provider options: the visible sky and the sun's shadow at full quality. */
+const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 } as const
+
 /**
  * View-layer glue: applies the engine lighting rig to the persistent render scene once
  * per provider, then keeps it current without rebuilding geometry. The daylight style swaps
@@ -165,7 +168,8 @@ export function SceneLighting({
   const style: ViewStyle = realistic ? 'daylight' : 'drafting'
   const solar = style === 'daylight'
   const provider = useMemo<LightingProvider>(
-    () => (solar ? new SolarLightingProvider() : new BasicLightingProvider()),
+    () =>
+      solar ? new SolarLightingProvider(DAYLIGHT_PROVIDER_OPTIONS) : new BasicLightingProvider(),
     [solar],
   )
 
