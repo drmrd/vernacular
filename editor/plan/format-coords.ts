@@ -1,4 +1,13 @@
-import { formatAdaptiveLength, type Point, type UnitPreferences } from '../../core'
+import {
+  centimetersToMillimeters,
+  feetToMillimeters,
+  formatAdaptiveLength,
+  inchesToMillimeters,
+  metersToMillimeters,
+  type DisplayPrecision,
+  type Point,
+  type UnitPreferences,
+} from '../../core'
 
 /**
  * Formats a world point as an `x, y` coordinate readout in the project's units, each
@@ -37,4 +46,30 @@ export interface CoordinateCells {
  */
 export function coordinateCells(world: Point, preferences: UnitPreferences): CoordinateCells {
   return { x: coordinateCell(world.x, preferences), y: coordinateCell(world.y, preferences) }
+}
+
+const WIDEST_METRIC_METERS = 999.99
+const WIDEST_METRIC_CENTIMETERS = 99.9
+const WIDEST_METRIC_MILLIMETERS = 99
+const IMPERIAL_RESERVE_FEET = 1000
+const RADIX = 10
+
+function precisionStepInches(precision: DisplayPrecision): number {
+  return precision.kind === 'fraction' ? 1 / precision.denominator : RADIX ** -precision.places
+}
+
+/**
+ * The widest magnitude strings the readout prints for any value under 1000 m or 1000 ft,
+ * one per adaptive form, so a slot can reserve its width before any value arrives.
+ */
+export function coordinateReserve(preferences: UnitPreferences): string[] {
+  if (preferences.system === 'metric') {
+    return [
+      metersToMillimeters(WIDEST_METRIC_METERS),
+      centimetersToMillimeters(WIDEST_METRIC_CENTIMETERS),
+      WIDEST_METRIC_MILLIMETERS,
+    ].map((mm) => formatAdaptiveLength(mm, preferences))
+  }
+  const stepMm = inchesToMillimeters(precisionStepInches(preferences.imperialLengthPrecision))
+  return [formatAdaptiveLength(feetToMillimeters(IMPERIAL_RESERVE_FEET) - stepMm, preferences)]
 }
