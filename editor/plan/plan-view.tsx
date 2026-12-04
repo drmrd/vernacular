@@ -148,7 +148,7 @@ function buildScene(
     viewport: inputs.viewport,
     size: inputs.stageSize,
     preferences: inputs.preferences,
-    underlays: underlayLayer.underlays,
+    underlays: inputs.underlayMove.previewUnderlays(underlayLayer.underlays),
     openings: openingLayer.drawables,
     furniture: furnitureLayer.drawables,
     dimensions: inputs.dimensions,
