@@ -48,14 +48,15 @@ export function coordinateCells(world: Point, preferences: UnitPreferences): Coo
   return { x: coordinateCell(world.x, preferences), y: coordinateCell(world.y, preferences) }
 }
 
-const WIDEST_METRIC_METERS = 999.99
-const WIDEST_METRIC_CENTIMETERS = 99.9
-const WIDEST_METRIC_MILLIMETERS = 99
-const IMPERIAL_RESERVE_FEET = 1000
-const RADIX = 10
+// formatAdaptiveLength fixes the metric precision per form (2, 1, and 0 places), ignoring the
+// metric preference, so these widest magnitudes below the next form's threshold are constants.
+const WIDEST = { meters: 999.99, centimeters: 99.9, millimeters: 99, imperialReserveFeet: 1000 }
+const DECIMAL_BASE = 10
 
 function precisionStepInches(precision: DisplayPrecision): number {
-  return precision.kind === 'fraction' ? 1 / precision.denominator : RADIX ** -precision.places
+  return precision.kind === 'fraction'
+    ? 1 / precision.denominator
+    : DECIMAL_BASE ** -precision.places
 }
 
 /**
@@ -65,11 +66,11 @@ function precisionStepInches(precision: DisplayPrecision): number {
 export function coordinateReserve(preferences: UnitPreferences): string[] {
   if (preferences.system === 'metric') {
     return [
-      metersToMillimeters(WIDEST_METRIC_METERS),
-      centimetersToMillimeters(WIDEST_METRIC_CENTIMETERS),
-      WIDEST_METRIC_MILLIMETERS,
+      metersToMillimeters(WIDEST.meters),
+      centimetersToMillimeters(WIDEST.centimeters),
+      WIDEST.millimeters,
     ].map((mm) => formatAdaptiveLength(mm, preferences))
   }
   const stepMm = inchesToMillimeters(precisionStepInches(preferences.imperialLengthPrecision))
-  return [formatAdaptiveLength(feetToMillimeters(IMPERIAL_RESERVE_FEET) - stepMm, preferences)]
+  return [formatAdaptiveLength(feetToMillimeters(WIDEST.imperialReserveFeet) - stepMm, preferences)]
 }
