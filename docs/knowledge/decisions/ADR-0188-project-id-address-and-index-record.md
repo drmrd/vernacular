@@ -23,7 +23,7 @@ sourceFiles:
     core/export/svg/svg-plan-exporter.ts,
   ]
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # ADR-0188: A project has a random id, an address, and a record in the project index
@@ -106,6 +106,15 @@ the recent-project store holds one entry at most.
 > covers only the empty index. When the browser already has a record, the start still opens the
 > latest record, so a project that was never saved and sits beside a saved one is not found
 > (a follow-up issue tracks this). Issue #994 stays open for that reason.
+
+> Updated on 2026-12-03. When several never-saved projects hold recovery snapshots, the start
+> opens the one with the newest snapshot, not the last id in string order. A project's time is the
+> later of its newest rolling snapshot and its newest recovered copy. A snapshot whose name
+> carries no time counts as time zero, so the project still appears. When two times are equal, the
+> id that sorts last wins. A recovered copy that cannot be read is left out of this choice, so the
+> rolling snapshot still sets the time (see ADR-0240). When one project folder cannot be listed or
+> its snapshots cannot be read, the start logs a warning that names it and still offers the
+> others. Issue #1246 tracked this.
 
 ## Context
 

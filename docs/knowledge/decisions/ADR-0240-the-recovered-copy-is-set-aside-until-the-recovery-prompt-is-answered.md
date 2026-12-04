@@ -23,7 +23,7 @@ sourceFiles:
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -56,6 +56,13 @@ The crash copy is kept in a file of its own until the user answers.
   prune of the handle covers or removes the recovered copy.
 - Restore reads the newest non-empty recovered copy first, even when a rolling snapshot is newer,
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
+- When the start picks among never-saved projects, it treats a recovered copy that cannot be
+  read as absent. The start places that project by its newest rolling snapshot. When the project
+  has no rolling snapshot, the start leaves it out and logs a warning that names it. Restore does
+  not fall back this way. When it cannot read the recovered copy, it shows the
+  storage-unavailable notice and deletes nothing. A fallback to the rolling snapshot would delete
+  a copy that nobody read, because of the removal described in the next item. The owner chose the
+  notice on 3 December 2026.
 - Restore removes the recovered copy once the restored document is stored. A save that fails keeps
   it, and a removal that fails goes to the console and leaves the restored handle in place.
   "Delete recovered copy" removes the copy, then `session-start.json` and the rolling snapshots
