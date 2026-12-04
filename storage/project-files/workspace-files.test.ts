@@ -330,6 +330,20 @@ describe('recoverableProjects with awkward snapshots', () => {
     expect(await recoverableIdsOf(failing)).toEqual(['alpha'])
   })
 
+  it.each([
+    ['empty', new Uint8Array()],
+    ['not decodable', new TextEncoder().encode('not json')],
+  ])(
+    'leaves out a project whose newest rolling snapshot is %s, and lists the one that restores',
+    async (_label, badBytes) => {
+      const root = new InMemoryDirectory()
+      await snapshotAt(root, 'alpha', 1000)
+      await root.writeFile('zulu/.house-autosave/snapshot-2000.json', badBytes)
+
+      expect(await recoverableIdsOf(root)).toEqual(['alpha'])
+    },
+  )
+
   it('lists projects with equal newest snapshot times by id ascending', async () => {
     const root = new InMemoryDirectory()
     await snapshotAt(root, 'zulu', 1000)
