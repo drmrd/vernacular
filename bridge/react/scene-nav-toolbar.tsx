@@ -12,7 +12,7 @@ import './scene-nav-toolbar.css'
 
 export type NavMode = 'orbit' | 'walk'
 
-export type PresetChoice = CameraPreset | 'doorway'
+export type PresetChoice = CameraPreset | 'doorway' | 'entrance'
 
 /**
  * The door the Doorway preset would frame: what to call it, and whether it is there because
@@ -125,8 +125,8 @@ function doorwayUnavailableReason(
 /** What the available Doorway preset will frame, so the user knows which door it stands in. */
 function doorwayTitle(doorway: DoorwayChoice | null | undefined): string | undefined {
   if (doorwayMissing(doorway)) return undefined
-  if (doorway.selected) return `Frames the view from inside the ${doorway.name} you selected.`
-  return `Frames the view from inside the first ${doorway.name} in view.`
+  if (doorway.selected) return `Stands in the ${doorway.name} you selected and looks in.`
+  return `Stands in the first ${doorway.name} in view and looks in.`
 }
 
 interface CameraPresetButtonsProps {
@@ -161,6 +161,12 @@ function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsPro
         unavailableReason={doorwayUnavailableReason(doorway, inertInWalk)}
         title={doorwayTitle(doorway)}
         onActivate={() => onPreset?.('doorway')}
+      />
+      <ToolbarButton
+        label="Entrance"
+        unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.preset : undefined}
+        title="Looks at the front of the house from outside."
+        onActivate={() => onPreset?.('entrance')}
       />
     </div>
   )

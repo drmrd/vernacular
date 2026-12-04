@@ -73,6 +73,8 @@ interface PresetView {
   doorway: DoorwayStand | null
   size: { width: number; height: number }
   camera: FittableCamera
+  front: PlanDirection | undefined
+  side: Side | undefined
 }
 
 // Derives the pose for a preset request: the doorway view needs the resolved door and the
@@ -85,6 +87,12 @@ function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | 
     return view.doorway === null
       ? null
       : doorwayPose(view.doorway.opening, bounds, view.doorway.floorElevationMm)
+  }
+  if (request.preset === 'entrance') {
+    const { front, side } = view
+    if (front === undefined || side === undefined) return null
+    const viewport = cameraViewport(view.camera, view.size)
+    return withDepthRangeOf(entryPose(framingBounds, front, side, viewport), bounds)
   }
   const fit = cameraPresetPose(
     request.preset,
@@ -102,16 +110,20 @@ export function PresetCamera({
   boxes,
   doorway,
   onApplied,
+  front,
+  side,
 }: {
   request: PresetRequest | null
   boxes: FramingBoxes
   doorway: DoorwayStand | null
   onApplied: (pose: CameraPose) => void
+  front?: PlanDirection | undefined
+  side?: Side | undefined
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
-  const latest = useRef<PresetView>({ camera, size, boxes, doorway })
-  latest.current = { camera, size, boxes, doorway }
+  const latest = useRef<PresetView>({ camera, size, boxes, doorway, front, side })
+  latest.current = { camera, size, boxes, doorway, front, side }
   // Held in a ref alongside the view inputs so reporting the applied pose cannot become a
   // reason the effect re-fires; only a new request may move the camera.
   const report = useRef(onApplied)
