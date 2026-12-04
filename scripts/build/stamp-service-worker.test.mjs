@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { stampWorkerSource } from './stamp-service-worker.mjs'
+import { createHash } from 'node:crypto'
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { stampDist, stampWorkerSource } from './stamp-service-worker.mjs'
 
 const PLACEHOLDER = '__VERNACULAR_PRECACHE_MANIFEST__'
 
@@ -66,5 +70,75 @@ describe('stampWorkerSource', () => {
     expect(() => stampWorkerSource(source, MANIFEST)).toThrow(
       'the service worker must be one file with no imports',
     )
+  })
+})
+
+describe('stampDist', () => {
+  /** @type {string} */
+  let dist
+
+  beforeEach(async () => {
+    dist = await mkdtemp(join(tmpdir(), 'vernacular-stamp-'))
+  })
+
+  afterEach(async () => {
+    await rm(dist, { recursive: true, force: true })
+  })
+
+  /** @param {Record<string, string>} files relative path (forward slashes) to text content */
+  async function writeBuild(files) {
+    for (const [relativePath, text] of Object.entries(files)) {
+      const target = join(dist, ...relativePath.split('/'))
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, text)
+    }
+  }
+
+  const sha256Of = (text) => createHash('sha256').update(text).digest('hex')
+  const WORKER = workerQuoting("'")
+
+  it('stamps the worker of a build folder with the files that folder holds', async () => {
+    await writeBuild({
+      'index.html': '<!doctype html>',
+      'favicon.svg': '<svg/>',
+      'robots.txt': 'User-agent: *',
+      'service-worker.js': WORKER,
+    })
+
+    const manifest = await stampDist(dist)
+
+    expect(manifest.buildHash).toMatch(/^[0-9a-f]{16}$/)
+    expect(manifest.entries).toEqual([
+      { url: '/', sha256: sha256Of('<!doctype html>') },
+      { url: '/favicon.svg', sha256: sha256Of('<svg/>') },
+    ])
+    const stamped = await readFile(join(dist, 'service-worker.js'), 'utf8')
+    expect(listFrom(stamped)).toEqual(manifest)
+  })
+
+  it('lists a file in a nested assets folder with forward slashes', async () => {
+    await writeBuild({
+      'index.html': '<!doctype html>',
+      'assets/chunks/viewer-abc123.js': 'export {}',
+      'service-worker.js': WORKER,
+    })
+
+    const manifest = await stampDist(dist)
+
+    expect(manifest.entries.map((entry) => entry.url)).toContain('/assets/chunks/viewer-abc123.js')
+  })
+
+  it('fails and leaves the worker unchanged when the folder has no shell document', async () => {
+    await writeBuild({ 'favicon.svg': '<svg/>', 'service-worker.js': WORKER })
+
+    await expect(stampDist(dist)).rejects.toThrow('dist has no index.html')
+
+    expect(await readFile(join(dist, 'service-worker.js'), 'utf8')).toBe(WORKER)
+  })
+
+  it('fails when the folder has no worker script', async () => {
+    await writeBuild({ 'index.html': '<!doctype html>' })
+
+    await expect(stampDist(dist)).rejects.toThrow()
   })
 })
