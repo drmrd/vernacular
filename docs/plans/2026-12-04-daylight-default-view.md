@@ -362,6 +362,33 @@ needs it; otherwise it goes).
 **Commits:** `test: run the daylight provider without its sky and shadows`,
 `feat: configure the daylight provider per style`, `refactor: ...`.
 
+### Cycle 4a: the shadow bias and fit radius follow the shadow map size
+
+Added after the cycle 4 review. The depth bias, the normal bias, and the provider's largest
+shadow fit radius all derive from the 2048 `SHADOW_MAP_SIZE` constant (ADR-0158 derives the
+bias from one texel diagonal). Cycle 20 passes 1024 at the plain level, so at 1024 the bias
+would be half a texel too small (shadow acne) and the fit radius would allow texels twice the
+`MAX_SHADOW_TEXEL_MM` cap. This cycle runs before cycle 5, after the cycle 4 BLUE has given
+`buildLightingRig` a shadow options object in place of the `castShadow` boolean.
+
+**Files:** `engine/lighting/lighting-rig.ts`, its test, `engine/lighting/solar-lighting-provider.ts`,
+its test.
+
+**RED:**
+
+- `lighting-rig.test.ts`: a rig built with a 1024 shadow map has twice the depth bias and twice
+  the normal bias of a rig built with 2048 (same sign); at 2048 the values are unchanged.
+- `solar-lighting-provider.test.ts`: with `shadowMapSize: 1024`, a scene whose casters need a fit
+  radius between `MAX_SHADOW_TEXEL_MM * 512` and `MAX_SHADOW_TEXEL_MM * 1024` is clamped to the
+  1024 cap (the shadow camera's half-width equals `MAX_SHADOW_TEXEL_MM * 512`); at 2048 the same
+  scene fits unclamped.
+
+**GREEN:** the texel diagonal, both biases, and the fit-radius cap take the map size from the rig's
+shadow options; `SHADOW_MAP_SIZE` stays only as the full-level default.
+
+**Commits:** `test: scale the shadow bias and fit radius with the shadow map size`,
+`fix: scale the shadow bias and fit radius with the shadow map size`, `refactor: ...`.
+
 ### Cycle 5: the color-temperature slider leaves the toolbar
 
 **Files:** `bridge/react/environment-controls.tsx` (deleted if empty, else trimmed),
