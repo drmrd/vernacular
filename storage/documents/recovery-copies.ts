@@ -1,4 +1,5 @@
-import type { DecodeFailure } from '../../core'
+import { decodeDocument } from '../../core'
+import type { CodecOptions, DecodeFailure } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
 import {
   AUTOSAVE_DIRECTORY,
@@ -6,7 +7,7 @@ import {
   snapshotTimestampOf,
 } from '../snapshots/snapshot-store'
 import { recoveredTimestampOf } from '../snapshots/recovered-copy'
-import { BACKUP_DIRECTORY, BACKUP_KINDS } from './document-backups'
+import { BACKUP_DIRECTORY, BACKUP_KINDS, sha256Hex } from './document-backups'
 import type { BackupKind } from './document-backups'
 
 export type RecoveryCopyKind =
@@ -69,22 +70,63 @@ async function keptAtOf(
     : directory.modifiedAt(path)
 }
 
+interface Checked {
+  readonly digest: string
+  readonly verdict: RecoveryCopyVerdict
+}
+
+const UNREADABLE: Checked = {
+  digest: '',
+  verdict: { opens: false, reason: 'unreadable' },
+}
+
+async function checkedCopy(bytes: Uint8Array, options: CodecOptions | undefined): Promise<Checked> {
+  const result = decodeDocument(bytes, options)
+  return {
+    digest: await sha256Hex(bytes),
+    verdict: result.ok ? { opens: true } : { opens: false, reason: result.failure.kind },
+  }
+}
+
+/**
+ * The digest and verdict of a file; undefined for a missing or empty file, which is no copy. A
+ * read that rejects gives the unreadable verdict, so one bad file does not hide the rest.
+ */
+async function checkedFile(
+  directory: DirectoryPort,
+  path: string,
+  options: CodecOptions | undefined,
+): Promise<Checked | undefined> {
+  try {
+    const bytes = await directory.readFile(path)
+    return bytes?.length ? await checkedCopy(bytes, options) : undefined
+  } catch {
+    return UNREADABLE
+  }
+}
+
+/** A directory that holds recovery copies and how its file names give their kinds. */
+interface CopyFolder {
+  readonly folder: string
+  readonly kindOf: (name: string) => RecoveryCopyKind
+}
+
 async function copiesIn(
   directory: DirectoryPort,
-  folder: string,
-  kindOf: (name: string) => RecoveryCopyKind,
+  { folder, kindOf }: CopyFolder,
+  options: CodecOptions | undefined,
 ): Promise<RecoveryCopy[]> {
   const copies: RecoveryCopy[] = []
   for (const name of await directory.list(folder)) {
     const path = `${folder}/${name}`
-    if ((await directory.readFile(path))?.length) {
+    const checked = await checkedFile(directory, path, options)
+    if (checked !== undefined) {
       const kind = kindOf(name)
       copies.push({
         path,
         kind,
         keptAt: await keptAtOf(directory, path, timeInNameOf(kind, name)),
-        digest: '',
-        verdict: { opens: false, reason: 'unreadable' },
+        ...checked,
       })
     }
   }
@@ -105,10 +147,13 @@ function newestFirst(left: RecoveryCopy, right: RecoveryCopy): number {
  * Every backup and recovery copy under the project directory, newest first. An empty file is what
  * a stopped write leaves, so it is not listed. Writes nothing.
  */
-export async function listRecoveryCopies(directory: DirectoryPort): Promise<RecoveryCopy[]> {
+export async function listRecoveryCopies(
+  directory: DirectoryPort,
+  options?: CodecOptions,
+): Promise<RecoveryCopy[]> {
   const copies = [
-    ...(await copiesIn(directory, AUTOSAVE_DIRECTORY, autosaveKindOf)),
-    ...(await copiesIn(directory, BACKUP_DIRECTORY, backupKindOf)),
+    ...(await copiesIn(directory, { folder: AUTOSAVE_DIRECTORY, kindOf: autosaveKindOf }, options)),
+    ...(await copiesIn(directory, { folder: BACKUP_DIRECTORY, kindOf: backupKindOf }, options)),
   ]
   return copies.sort(newestFirst)
 }
