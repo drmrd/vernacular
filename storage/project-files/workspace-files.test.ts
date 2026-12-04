@@ -334,7 +334,7 @@ describe('recoverableProjects with awkward snapshots', () => {
     ['empty', new Uint8Array()],
     ['not decodable', new TextEncoder().encode('not json')],
   ])(
-    'leaves out a project whose newest rolling snapshot is %s, and lists the one that restores',
+    'leaves out a project whose only rolling snapshot is %s, and lists the one that restores',
     async (_label, badBytes) => {
       const root = new InMemoryDirectory()
       await snapshotAt(root, 'alpha', 1000)
