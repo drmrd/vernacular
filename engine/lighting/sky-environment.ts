@@ -157,12 +157,17 @@ interface ScalableColorNode {
 }
 
 /**
- * Builds the sky's environment map, records it on the rig, and hands it to the scene at the
- * calibration convention's unscaled intensity. Only a Scene carries an environment, so a
- * provider applied to a bare Object3D still gets its lights and the map simply has nowhere
- * to land; the rig keeps it either way so teardown has exactly one thing to free.
+ * Gives an applied rig the sky's ambient without the visible sky: zeroes the hemisphere fill
+ * (the map carries the ambient; running both double-counts it), builds the sky's environment
+ * map, records it on the rig, and hands it to the scene at the calibration convention's
+ * unscaled intensity. Only a Scene carries an environment, so a provider applied to a bare
+ * Object3D still gets its lights and the map simply has nowhere to land; the rig keeps it
+ * either way so teardown has exactly one thing to free.
+ *
+ * The map starts black and is filled by the first `updateSkyEnvironment`.
  */
-function attachEnvironmentMap(scene: THREE.Object3D, rig: LightingRig): void {
+export function attachSkyAmbient(scene: THREE.Object3D, rig: LightingRig): void {
+  rig.fill.intensity = 0
   const environment = createSkyEnvironmentTexture()
   rig.environment = environment
   const renderScene = asScene(scene)
@@ -198,11 +203,10 @@ function applySkyGain(sky: SkyMesh, rig: LightingRig, tsl: TslModule): void {
 }
 
 /**
- * Adds the visible sky and its environment map to an applied rig and zeroes the hemisphere
- * fill (the map carries the ambient; running both double-counts it). The map attaches and the
- * fill zeroes synchronously, before the SkyMesh and three/tsl modules load; the sky is then
- * constructed, given its gain, and added once both lazily imported modules resolve, with cloud
- * motion frozen (cloudSpeed 0) so scene baselines stay deterministic. A rig disposed while the
+ * Adds the visible sky and its ambient (`attachSkyAmbient`) to an applied rig. The map
+ * attaches and the fill zeroes synchronously, before the SkyMesh and three/tsl modules load;
+ * the sky is then constructed, given its gain, and added once both lazily imported modules
+ * resolve, with cloud motion frozen (cloudSpeed 0) so scene baselines stay deterministic. A rig disposed while the
  * modules are still loading abandons the attach: the sky never joins the scene and the promise
  * resolves without error.
  * A failed dynamic import (e.g. a stale chunk URL after a redeploy) is caught here rather than
@@ -214,8 +218,7 @@ function applySkyGain(sky: SkyMesh, rig: LightingRig, tsl: TslModule): void {
  * light probe it replaced started at zero harmonics.
  */
 export async function attachSkyEnvironment(scene: THREE.Object3D, rig: LightingRig): Promise<void> {
-  rig.fill.intensity = 0
-  attachEnvironmentMap(scene, rig)
+  attachSkyAmbient(scene, rig)
 
   let loadedModule: SkyMeshModule
   let tsl: TslModule
