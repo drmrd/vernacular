@@ -1,5 +1,4 @@
 import {
-  centimetersToMillimeters,
   feetToMillimeters,
   formatAdaptiveLength,
   inchesToMillimeters,
@@ -53,9 +52,16 @@ export function coordinateCells(world: Point, preferences: UnitPreferences): Coo
   return { x: coordinateCell(world.x, preferences), y: coordinateCell(world.y, preferences) }
 }
 
-// formatAdaptiveLength fixes the metric precision per form (2, 1, and 0 places), ignoring the
-// metric preference, so these widest magnitudes below the next form's threshold are constants.
-const WIDEST = { meters: 999.99, centimeters: 99.9, millimeters: 99, imperialReserveFeet: 1000 }
+// The upper edge of each metric form: the largest length the form's rounding can still carry
+// up a digit (99.99 mm prints "100 mm"), and 1000 m as the readout's range limit. Formatting
+// the edge gives the widest string the form prints, whatever the form's precision.
+const READOUT_RANGE_LIMIT_METERS = 1000
+const METRIC_UPPER_EDGE_MM = {
+  meters: metersToMillimeters(READOUT_RANGE_LIMIT_METERS),
+  centimeters: 999.99,
+  millimeters: 99.99,
+}
+const IMPERIAL_RESERVE_FEET = 1000
 const DECIMAL_BASE = 10
 
 function precisionStepInches(precision: DisplayPrecision): number {
@@ -70,12 +76,8 @@ function precisionStepInches(precision: DisplayPrecision): number {
  */
 export function coordinateReserve(preferences: UnitPreferences): string[] {
   if (preferences.system === 'metric') {
-    return [
-      metersToMillimeters(WIDEST.meters),
-      centimetersToMillimeters(WIDEST.centimeters),
-      WIDEST.millimeters,
-    ].map((mm) => formatAdaptiveLength(mm, preferences))
+    return Object.values(METRIC_UPPER_EDGE_MM).map((mm) => formatAdaptiveLength(mm, preferences))
   }
   const stepMm = inchesToMillimeters(precisionStepInches(preferences.imperialLengthPrecision))
-  return [formatAdaptiveLength(feetToMillimeters(WIDEST.imperialReserveFeet) - stepMm, preferences)]
+  return [formatAdaptiveLength(feetToMillimeters(IMPERIAL_RESERVE_FEET) - stepMm, preferences)]
 }
