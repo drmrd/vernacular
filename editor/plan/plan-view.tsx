@@ -121,8 +121,9 @@ interface PlanLayers {
 
 /**
  * Flattens the resolved hooks into the draw-meaningful scene leaves the redraw
- * depends on. A pure transform (no hooks) so the effect lists each leaf instead
- * of the per-render hook-result objects. The endpoint drag and the wall tool
+ * depends on. A transform with no hooks of its own (the underlay leaf reads the
+ * live drag state of the move hook) so the effect lists each leaf instead of
+ * the per-render hook-result objects. The endpoint drag and the wall tool
  * never preview at once, so a single resolved preview leaf covers both.
  */
 function buildScene(
