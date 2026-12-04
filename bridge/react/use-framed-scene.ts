@@ -90,6 +90,8 @@ function disposeAllIfUnmounted(state: SceneReleaseState) {
   if (state.mounted) return
   for (const waiting of state.superseded) waiting.dispose()
   state.superseded.clear()
+  for (const free of state.pendingTextureDisposals) free()
+  state.pendingTextureDisposals.clear()
 }
 
 function retireTexture(state: SceneReleaseState, free: () => void) {
