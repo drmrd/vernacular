@@ -290,12 +290,12 @@ describe('recoverableProjects with awkward snapshots', () => {
     )
   }
 
-  it('still lists a project whose only snapshot name has no timestamp, before timestamped ones', async () => {
+  it('leaves out a project whose only snapshot name has no timestamp', async () => {
     const root = new InMemoryDirectory()
     await root.writeFile('zulu/.house-autosave/snapshot-x.json', Uint8Array.of(1))
     await snapshotAt(root, 'alpha', 2000)
 
-    expect(await recoverableIdsOf(root)).toEqual(['zulu', 'alpha'])
+    expect(await recoverableIdsOf(root)).toEqual(['alpha'])
   })
 
   it('still lists the other recoverable projects when one project snapshot cannot be read', async () => {

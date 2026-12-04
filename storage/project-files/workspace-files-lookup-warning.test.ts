@@ -106,4 +106,51 @@ describe('recoverableProjects when the lookup of a never-saved project fails', (
     expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
+
+  it('warns once and leaves out a project whose only snapshot name has no timestamp and whose recovered copy cannot be read', async () => {
+    silenceWarnings()
+    const root = new InMemoryDirectory()
+    await neverSaved(root, HEALTHY_ID, HEALTHY_SNAPSHOT_TIME)
+    await root.writeFile(`${BROKEN_ID}/.house-autosave/snapshot-x.json`, Uint8Array.of(1))
+    await root.writeFile(
+      `${BROKEN_ID}/.house-autosave/recovered-${RECOVERED_COPY_TIME}.json`,
+      Uint8Array.of(1),
+    )
+    const failing = failingUnder(root, { reads: (path) => path.includes('/recovered-') })
+
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
+
+    expect(projects.map((project) => project.id)).toEqual([HEALTHY_ID])
+    expectOneWarningNamingTheBrokenProject()
+  })
+})
+
+describe('recoverableProjects when a copy of a never-saved project does not decode', () => {
+  const undecodable = new TextEncoder().encode('not json')
+
+  it('still lists a project whose newest rolling snapshot does not decode while an older one does', async () => {
+    const root = new InMemoryDirectory()
+    await neverSaved(root, HEALTHY_ID, BROKEN_SNAPSHOT_TIME)
+    await root.writeFile(
+      `${HEALTHY_ID}/.house-autosave/snapshot-${HEALTHY_SNAPSHOT_TIME}.json`,
+      undecodable,
+    )
+
+    expect(await new WorkspaceFiles(root, { durable: true }).recoverableProjects()).toEqual([
+      { id: HEALTHY_ID, newestSnapshotAt: HEALTHY_SNAPSHOT_TIME },
+    ])
+  })
+
+  it('still lists a project whose newer recovered copy does not decode while a rolling snapshot does', async () => {
+    const root = new InMemoryDirectory()
+    await neverSaved(root, HEALTHY_ID, BROKEN_SNAPSHOT_TIME)
+    await root.writeFile(
+      `${HEALTHY_ID}/.house-autosave/recovered-${RECOVERED_COPY_TIME}.json`,
+      undecodable,
+    )
+
+    const projects = await new WorkspaceFiles(root, { durable: true }).recoverableProjects()
+
+    expect(projects.map((project) => project.id)).toEqual([HEALTHY_ID])
+  })
 })
