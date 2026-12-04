@@ -26,7 +26,7 @@ sourceFiles:
     docs/plans/2026-12-02-offline-application-shell.md,
   ]
 status: proposed
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # ADR-0242: The service worker serves the shell from a precache named by a build hash
@@ -40,8 +40,8 @@ versioning approach. It amends ADR-0023 in two places. The worker no longer call
 when it installs, and the hand-bumped `SHELL_CACHE_VERSION` gives way to a build hash. The edits
 to sections 4.10, 5.9, and 11 of the design specification, and to section 3 of
 `docs/specs/2026-11-15-session-layer-and-document-identity.md`, land with the code and rest on
-this record. The owner ruled on three points on 2 December 2026 ("Owner rulings"). "Open questions
-for the owner" lists the two choices the owner has not confirmed.
+this record. The owner ruled on three points on 2 December 2026 and on the last two open choices
+on 4 December 2026 ("Owner rulings").
 
 ## Context
 
@@ -353,13 +353,11 @@ The owner ruled on these on 2 December 2026.
    language, and it gets its own follow-up issue. Until then the interface uses fallback fonts
    offline.
 
-## Open questions for the owner
+The owner ruled on the two choices this record had left open on 4 December 2026.
 
-1. Network first or cache first for the document. This record proposes network first. Cache
-   first starts faster on a slow connection, needs the update notice described above, and runs
-   an older build more often (see the version skew section).
-2. The 3-second limit. A shorter limit shows the cached build more often on slow connections. A
-   longer one leaves the tab blank longer.
+4. The document comes from the network first, as this record proposes. Cache first would start
+   faster on a slow connection, but it needs an update notice and runs an older build more often.
+5. The 3-second limit on the document fetch stays as written.
 
 ## References
 

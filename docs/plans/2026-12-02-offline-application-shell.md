@@ -15,9 +15,9 @@ newest pack version, in one cache per build.
 **Decision record:** ADR-0242
 (`docs/knowledge/decisions/ADR-0242-the-service-worker-serves-the-shell-from-a-build-hash-precache.md`).
 Read it first. This plan does not repeat its reasons. ADR-0242 is `proposed`. It records three
-owner rulings of 2 December 2026 and lists two open questions. Do not start cycle 2 until the
-owner has answered question 1 (network first or cache first for the document), because cycles
-10 and 12 depend on it.
+owner rulings of 2 December 2026 and two of 4 December 2026. The owner answered question 1 on
+4 December 2026: the document comes from the network first. Cycle 2 onward may start. Cycles 10
+and 12 follow that answer.
 
 **Architecture:** a Node step under `scripts/build/` lists the files of `dist/`, hashes them, and
 writes the list into the built `dist/service-worker.js`. Pure functions under
