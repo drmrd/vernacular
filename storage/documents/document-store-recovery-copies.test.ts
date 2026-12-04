@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { CURRENT_SCHEMA_VERSION } from '../../core'
+import { soundDocument, withMixedPaintEntries } from '../../core/repairs/repairs-test-kit'
+import { bytesOf, fixtureDocument } from '../../tests/fixtures/projects/versions/fixture-documents'
+import type { RecoveryCopyVerdict } from './recovery-copies'
 import type { DirectoryPort } from '../fs/directory-port'
 import { InMemoryDirectory } from '../fs/in-memory-directory'
 import { FolderFiles } from '../project-files/folder-files'
@@ -8,12 +11,17 @@ import { DocumentStore } from './document-store'
 import {
   NOT_JSON,
   PassThroughDirectory,
+  WriteLoggingDirectory,
+  newerVersionBytes,
   backupNameOf,
+  digestOf,
   rootHolding,
   storeOver,
+  treeOf,
 } from './document-store-test-kit'
 
 const OLDER_VERSION = 9
+const OLDER_SCHEMA_VERSION = 8
 const AUTOSAVE = 'a/.house-autosave'
 const BACKUPS = 'a/.house-backups'
 const COPY_BYTES = new TextEncoder().encode('{"a copy":true}')
@@ -44,6 +52,21 @@ class UnknownTimeDirectory extends PassThroughDirectory {
 
   override async modifiedAt(path: string): Promise<string | undefined> {
     return path.endsWith(this.unknownAt) ? undefined : super.modifiedAt(path)
+  }
+}
+
+/** Test support: rejects the read of the file whose path ends with `rejectedAt`. */
+class RejectingReadDirectory extends PassThroughDirectory {
+  constructor(
+    inner: DirectoryPort,
+    private readonly rejectedAt: string,
+  ) {
+    super(inner)
+  }
+
+  override readFile(path: string): Promise<Uint8Array | undefined> {
+    if (path.endsWith(this.rejectedAt)) return Promise.reject(new Error('the read failed'))
+    return super.readFile(path)
   }
 }
 
@@ -185,5 +208,94 @@ describe('the recovery copies of a stored project', () => {
     expect((await store.recoveryCopies('house')).map(({ path }) => path)).toEqual([
       '.house-autosave/snapshot-1.json',
     ])
+  })
+})
+
+describe('the verdict of each recovery copy of a stored project', () => {
+  const snapshotAt = (time: number): string => `${AUTOSAVE}/snapshot-${time}.json`
+
+  async function copiesOf(
+    root: DirectoryPort,
+  ): Promise<Record<string, { verdict: RecoveryCopyVerdict; digest: string }>> {
+    const copies = await storeOver(root).recoveryCopies('a')
+    return Object.fromEntries(
+      copies.map(({ path, verdict, digest }) => [path, { verdict, digest }]),
+    )
+  }
+
+  it('says which copies open and which do not', async () => {
+    const root = await rootHolding(NOT_JSON)
+    const notJson = await backupPath('last-valid')
+    await root.writeFile(snapshotAt(FOURTH), bytesOf(soundDocument()))
+    await root.writeFile(notJson, NOT_JSON)
+    await root.writeFile(snapshotAt(THIRD), bytesOf(withMixedPaintEntries()))
+    await root.writeFile(snapshotAt(SECOND), newerVersionBytes())
+
+    const copies = await copiesOf(root)
+
+    expect({
+      sound: copies[relative(snapshotAt(FOURTH))]?.verdict,
+      notJson: copies[relative(notJson)]?.verdict,
+      mixedPaint: copies[relative(snapshotAt(THIRD))]?.verdict,
+      newer: copies[relative(snapshotAt(SECOND))]?.verdict,
+    }).toEqual({
+      sound: { opens: true },
+      notJson: { opens: false, reason: 'not-json' },
+      mixedPaint: { opens: false, reason: 'format-rules' },
+      newer: { opens: false, reason: 'newer-version' },
+    })
+  })
+
+  it('opens a copy at an older version that migrates', async () => {
+    const root = await rootHolding(NOT_JSON)
+    const older = await backupPath('pre-migration', OLDER_SCHEMA_VERSION)
+    await root.writeFile(older, bytesOf(fixtureDocument(OLDER_SCHEMA_VERSION)))
+
+    const copies = await copiesOf(root)
+
+    expect(copies[relative(older)]?.verdict).toEqual({ opens: true })
+  })
+
+  it("gives the digest of each copy's bytes", async () => {
+    const root = await rootHolding(NOT_JSON)
+    const bytes = bytesOf(soundDocument())
+    await root.writeFile(snapshotAt(THIRD), bytes)
+
+    const copies = await copiesOf(root)
+
+    expect(copies[relative(snapshotAt(THIRD))]?.digest).toBe(await digestOf(bytes))
+  })
+
+  it('writes no file while it lists', async () => {
+    const root = await rootHolding(NOT_JSON)
+    await root.writeFile(
+      await backupPath('pre-migration', OLDER_SCHEMA_VERSION),
+      bytesOf(fixtureDocument(OLDER_SCHEMA_VERSION)),
+    )
+    await root.writeFile(await backupPath('last-valid'), COPY_BYTES)
+    const before = await treeOf(root)
+    const logged = new WriteLoggingDirectory(root)
+
+    const copies = await storeOver(logged).recoveryCopies('a')
+
+    expect(copies.map(({ verdict }) => verdict.opens).sort()).toEqual([false, true])
+    expect(logged.writes).toEqual([])
+    expect(await treeOf(root)).toEqual(before)
+  })
+
+  it('lists a copy whose read rejects as unreadable and lists the rest', async () => {
+    const root = await rootHolding(NOT_JSON)
+    const rejected = snapshotAt(THIRD)
+    const sound = snapshotAt(SECOND)
+    await root.writeFile(rejected, bytesOf(soundDocument()))
+    await root.writeFile(sound, bytesOf(soundDocument()))
+
+    const copies = await copiesOf(new RejectingReadDirectory(root, relative(rejected)))
+
+    expect(copies[relative(rejected)]).toEqual({
+      verdict: { opens: false, reason: 'unreadable' },
+      digest: '',
+    })
+    expect(copies[relative(sound)]?.verdict).toEqual({ opens: true })
   })
 })
