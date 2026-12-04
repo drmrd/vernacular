@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { precacheAddresses } from './precache-list.mjs'
+import { precacheAddresses, precacheManifest } from './precache-list.mjs'
 
 const SHELL = 'index.html'
 
@@ -100,5 +100,53 @@ describe('precacheAddresses', () => {
 
   it('fails when the build has no shell document', () => {
     expect(() => precacheAddresses(['assets/a.js'])).toThrow('dist has no index.html')
+  })
+})
+
+const ABC_SHA256 = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+const HASH_PATTERN = /^[0-9a-f]{16}$/
+
+/** @param {string} text */
+function bytesOf(text) {
+  return new TextEncoder().encode(text)
+}
+
+/** @param {readonly [string, string][]} pairs url and content for each file */
+function filesOf(pairs) {
+  return pairs.map(([url, text]) => ({ url, bytes: bytesOf(text) }))
+}
+
+describe('precacheManifest', () => {
+  const baseFiles = [
+    ['/', '<html></html>'],
+    ['/assets/a.js', 'one'],
+    ['/assets/b.js', 'two'],
+  ]
+
+  it('gives each entry the SHA-256 of its bytes', () => {
+    const manifest = precacheManifest(filesOf([['/assets/a.js', 'abc']]))
+    expect(manifest.entries).toEqual([{ url: '/assets/a.js', sha256: ABC_SHA256 }])
+  })
+
+  it('gives the same build hash for the same files in any order', () => {
+    const forward = precacheManifest(filesOf(baseFiles))
+    const backward = precacheManifest(filesOf([...baseFiles].reverse()))
+    expect(backward.buildHash).toBe(forward.buildHash)
+  })
+
+  it('changes the build hash when one byte of one file changes', () => {
+    const before = precacheManifest(filesOf(baseFiles))
+    const after = precacheManifest(filesOf([baseFiles[0], baseFiles[1], ['/assets/b.js', 'twp']]))
+    expect(after.buildHash).not.toBe(before.buildHash)
+  })
+
+  it('changes the build hash when a file is added', () => {
+    const before = precacheManifest(filesOf(baseFiles))
+    const after = precacheManifest(filesOf([...baseFiles, ['/favicon.svg', '<svg/>']]))
+    expect(after.buildHash).not.toBe(before.buildHash)
+  })
+
+  it('makes a build hash of 16 lowercase hexadecimal characters', () => {
+    expect(precacheManifest(filesOf(baseFiles)).buildHash).toMatch(HASH_PATTERN)
   })
 })
