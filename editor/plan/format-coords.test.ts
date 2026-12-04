@@ -97,4 +97,28 @@ describe('coordinateReserve', () => {
 
     expect(tooWide).toEqual([])
   })
+
+  const IMPERIAL_ROUNDS_UP_TO_BOUND_MM = imperialBoundMm - 0.1
+
+  it.each<[string, number, UnitPreferences]>([
+    ['metric millimeters', 99.5, DEFAULT_METRIC_PREFERENCES],
+    ['metric millimeters', 99.99, DEFAULT_METRIC_PREFERENCES],
+    ['metric centimeters', 999.5, DEFAULT_METRIC_PREFERENCES],
+    ['metric centimeters', 999.99, DEFAULT_METRIC_PREFERENCES],
+    ['metric meters', 999_995, DEFAULT_METRIC_PREFERENCES],
+    ['metric meters', 999_999.99, DEFAULT_METRIC_PREFERENCES],
+    ['imperial feet and inches', IMPERIAL_ROUNDS_UP_TO_BOUND_MM, DEFAULT_IMPERIAL_PREFERENCES],
+  ])(
+    'covers a %s magnitude that rounds up to the next form threshold (%f mm)',
+    (_, mm, preferences) => {
+      const { magnitude } = coordinateCells({ x: mm, y: 0 }, preferences).x
+      const widest = Math.max(
+        ...coordinateReserve(preferences)
+          .filter((r) => unitSymbol(r) === unitSymbol(magnitude))
+          .map((r) => r.length),
+      )
+
+      expect(magnitude.length).toBeLessThanOrEqual(widest)
+    },
+  )
 })
