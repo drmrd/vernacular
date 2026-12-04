@@ -85,8 +85,24 @@ async function clockedRoot(): Promise<{
   }
 }
 
-async function backupPath(kind: string, version = CURRENT_SCHEMA_VERSION): Promise<string> {
-  return `${BACKUPS}/${await backupNameOf(kind, version, COPY_BYTES)}`
+/** Bytes that differ from every other label's, so copies made from them stay separate entries. */
+function bytesLabeled(label: string): Uint8Array<ArrayBuffer> {
+  return new TextEncoder().encode(`{"a copy":"${label}"}`)
+}
+
+async function backupPath(
+  kind: string,
+  version = CURRENT_SCHEMA_VERSION,
+  bytes = COPY_BYTES,
+): Promise<string> {
+  return `${BACKUPS}/${await backupNameOf(kind, version, bytes)}`
+}
+
+async function writeBackup(root: DirectoryPort, kind: string, label: string): Promise<string> {
+  const bytes = bytesLabeled(label)
+  const path = await backupPath(kind, CURRENT_SCHEMA_VERSION, bytes)
+  await root.writeFile(path, bytes)
+  return path
 }
 
 function relative(path: string): string {
@@ -97,12 +113,11 @@ describe('the recovery copies of a stored project', () => {
   it('lists each backup and recovery snapshot of a project newest first with its time', async () => {
     const { root, at } = await clockedRoot()
     at(FIRST)
-    await root.writeFile(`${AUTOSAVE}/session-start.json`, COPY_BYTES)
-    await root.writeFile(`${AUTOSAVE}/recovered-${SECOND}.json`, COPY_BYTES)
-    await root.writeFile(`${AUTOSAVE}/snapshot-${THIRD}.json`, COPY_BYTES)
+    await root.writeFile(`${AUTOSAVE}/session-start.json`, bytesLabeled('session-start'))
+    await root.writeFile(`${AUTOSAVE}/recovered-${SECOND}.json`, bytesLabeled('recovered'))
+    await root.writeFile(`${AUTOSAVE}/snapshot-${THIRD}.json`, bytesLabeled('snapshot'))
     at(FOURTH)
-    const backup = await backupPath('last-valid')
-    await root.writeFile(backup, COPY_BYTES)
+    const backup = await writeBackup(root, 'last-valid', 'backup')
 
     const copies = await storeOver(root).recoveryCopies('a')
 
@@ -129,7 +144,7 @@ describe('the recovery copies of a stored project', () => {
   it('names the kind of every backup from its file name', async () => {
     const root = await rootHolding(NOT_JSON)
     const kinds: readonly string[] = EVERY_BACKUP_KIND
-    for (const kind of kinds) await root.writeFile(await backupPath(kind), COPY_BYTES)
+    for (const kind of kinds) await writeBackup(root, kind, kind)
 
     const copies = await storeOver(root).recoveryCopies('a')
 
@@ -142,8 +157,8 @@ describe('the recovery copies of a stored project', () => {
 
   it('lists a legacy pre-migration copy in the autosave folder and a foreign file', async () => {
     const root = await rootHolding(NOT_JSON)
-    await root.writeFile(`${AUTOSAVE}/pre-migration-v${OLDER_VERSION}.json`, COPY_BYTES)
-    await root.writeFile(`${BACKUPS}/notes.json`, COPY_BYTES)
+    await root.writeFile(`${AUTOSAVE}/pre-migration-v${OLDER_VERSION}.json`, bytesLabeled('legacy'))
+    await root.writeFile(`${BACKUPS}/notes.json`, bytesLabeled('foreign'))
 
     const copies = await storeOver(root).recoveryCopies('a')
 
@@ -166,10 +181,8 @@ describe('the recovery copies of a stored project', () => {
   it('puts a copy with no known time last', async () => {
     const { root, at } = await clockedRoot()
     at(FIRST)
-    const unknown = await backupPath('last-valid')
-    const known = await backupPath('pre-repair')
-    await root.writeFile(unknown, COPY_BYTES)
-    await root.writeFile(known, COPY_BYTES)
+    const unknown = await writeBackup(root, 'last-valid', 'unknown')
+    const known = await writeBackup(root, 'pre-repair', 'known')
 
     const copies = await storeOver(new UnknownTimeDirectory(root, unknown)).recoveryCopies('a')
 
@@ -182,10 +195,8 @@ describe('the recovery copies of a stored project', () => {
   it('lists the copies of two backups made at the same time by path, whichever was written first', async () => {
     const { root, at } = await clockedRoot()
     at(FIRST)
-    const later = await backupPath('pre-repair')
-    const earlier = await backupPath('last-valid')
-    await root.writeFile(later, COPY_BYTES)
-    await root.writeFile(earlier, COPY_BYTES)
+    const later = await writeBackup(root, 'pre-repair', 'later')
+    const earlier = await writeBackup(root, 'last-valid', 'earlier')
 
     const copies = await storeOver(root).recoveryCopies('a')
 
@@ -297,5 +308,54 @@ describe('the verdict of each recovery copy of a stored project', () => {
       digest: '',
     })
     expect(copies[relative(sound)]?.verdict).toEqual({ opens: true })
+  })
+})
+
+describe('the recovery copies of a stored project that hold the same bytes', () => {
+  const OTHER_BYTES = new TextEncoder().encode('{"another copy":true}')
+
+  it('lists one entry for copies with the same bytes', async () => {
+    const { root, at } = await clockedRoot()
+    at(FIRST)
+    await root.writeFile(`${AUTOSAVE}/recovered-${SECOND}.json`, COPY_BYTES)
+    await root.writeFile(`${AUTOSAVE}/snapshot-${SECOND}.json`, COPY_BYTES)
+    await root.writeFile(`${AUTOSAVE}/snapshot-${THIRD}.json`, OTHER_BYTES)
+    at(FOURTH)
+    const backup = await backupPath('last-valid')
+    await root.writeFile(backup, COPY_BYTES)
+
+    const copies = await storeOver(root).recoveryCopies('a')
+
+    expect(copies.map(({ path, keptAt }) => ({ path, keptAt }))).toEqual([
+      { path: relative(backup), keptAt: new Date(FOURTH).toISOString() },
+      { path: `.house-autosave/snapshot-${THIRD}.json`, keptAt: new Date(THIRD).toISOString() },
+    ])
+  })
+
+  it('keeps the autosave path of copies with the same bytes and the same time', async () => {
+    const { root, at } = await clockedRoot()
+    at(THIRD)
+    const backup = await backupPath('last-valid')
+    await root.writeFile(backup, COPY_BYTES)
+    await root.writeFile(`${AUTOSAVE}/snapshot-${THIRD}.json`, COPY_BYTES)
+
+    const copies = await storeOver(root).recoveryCopies('a')
+
+    expect(copies.map(({ path }) => path)).toEqual([`.house-autosave/snapshot-${THIRD}.json`])
+  })
+
+  it('never merges two copies whose reads rejected', async () => {
+    const root = await rootHolding(NOT_JSON)
+    await root.writeFile(`${BACKUPS}/one-same.json`, COPY_BYTES)
+    await root.writeFile(`${BACKUPS}/two-same.json`, COPY_BYTES)
+
+    const copies = await storeOver(new RejectingReadDirectory(root, '-same.json')).recoveryCopies(
+      'a',
+    )
+
+    expect(copies.map(({ path, digest }) => [path, digest]).sort()).toEqual([
+      ['.house-backups/one-same.json', ''],
+      ['.house-backups/two-same.json', ''],
+    ])
   })
 })
