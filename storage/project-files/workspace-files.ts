@@ -8,6 +8,9 @@ import { assertProjectId } from './project-id-guard'
 import { PROJECT_FILE } from './project-file-name'
 import type { RemovableProjectFiles } from './project-files'
 
+const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
+const DIRECTORY_LISTING_FAILED = 'Could not list the files of project directory'
+
 /**
  * Many projects in one root: each project lives in a directory named by its id,
  * and one asset pool at `assets/` is shared by all of them.
@@ -25,29 +28,57 @@ export class WorkspaceFiles implements RemovableProjectFiles {
   }
 
   async ids(): Promise<string[]> {
-    const { candidates, listings } = await this.projectListings()
+    const { candidates, listings } = await this.projectListings((name) => this.root.list(name))
     return candidates.filter((_name, index) => listings[index]?.includes(PROJECT_FILE)).sort()
   }
 
   async recoverableIds(): Promise<string[]> {
-    const { candidates, listings } = await this.projectListings()
+    const { candidates, listings } = await this.projectListings((name) =>
+      this.listProjectOrWarn(name),
+    )
     const withoutDocument = candidates.filter((_name, index) => {
       const listing = listings[index] ?? []
       return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
     })
-    const recoverableFlags = await Promise.all(
-      withoutDocument.map((name) =>
-        new SnapshotStore(new SubdirectoryPort(this.root, name)).isRecoverable(),
-      ),
+    const newestTimes = await Promise.all(
+      withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
-    return withoutDocument.filter((_name, index) => recoverableFlags[index]).sort()
+    return withoutDocument
+      .map((id, index) => ({ id, time: newestTimes[index] }))
+      .filter((entry): entry is { id: string; time: number } => entry.time !== undefined)
+      .sort((left, right) => left.time - right.time || (left.id < right.id ? -1 : 1))
+      .map((entry) => entry.id)
+  }
+
+  private listProjectOrWarn(name: string): Promise<string[]> {
+    return this.root.list(name).catch((error: unknown): string[] => {
+      console.warn(
+        `${DIRECTORY_LISTING_FAILED} "${name}"; it is left out of the recovery list`,
+        error,
+      )
+      return []
+    })
+  }
+
+  private newestTimeOrWarn(name: string): Promise<number | undefined> {
+    return new SnapshotStore(new SubdirectoryPort(this.root, name))
+      .newestSnapshotTime()
+      .catch((error: unknown) => {
+        console.warn(
+          `${RECOVERY_LOOKUP_FAILED} "${name}"; it is left out of the recovery list`,
+          error,
+        )
+        return undefined
+      })
   }
 
   /** The project directories of the root, each with its listing at the same index. */
-  private async projectListings(): Promise<{ candidates: string[]; listings: string[][] }> {
+  private async projectListings(
+    listProject: (name: string) => Promise<string[]>,
+  ): Promise<{ candidates: string[]; listings: string[][] }> {
     const names = await this.root.list('')
     const candidates = names.filter((name) => name !== ASSET_DIRECTORY_PREFIX)
-    const listings = await Promise.all(candidates.map((name) => this.root.list(name)))
+    const listings = await Promise.all(candidates.map(listProject))
     return { candidates, listings }
   }
 

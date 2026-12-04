@@ -34,7 +34,10 @@ export interface RemovableProjectFiles extends ProjectFiles {
   remove(id: string): Promise<void>
   /**
    * The ids whose directory holds at least one recovery snapshot or recovered copy and no document
-   * file, sorted by id. An emptied autosave directory does not count.
+   * file, ordered from oldest to newest by the time of each project's newest snapshot, with the id
+   * ascending on a tie. An emptied autosave directory does not count. A recovered copy that cannot
+   * be read counts as absent, so a rolling snapshot still gives the project its time. A project with
+   * no time to find, or whose listing fails, is skipped.
    */
   recoverableIds(): Promise<string[]>
   /**

@@ -71,6 +71,27 @@ export class SnapshotStore {
     )
   }
 
+  /**
+   * The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. A
+   * snapshot name without a timestamp counts as time zero, so it still lists and sorts first. A
+   * recovered copy that cannot be read counts as absent while a rolling snapshot gives the time;
+   * with no rolling snapshot, the read failure rejects.
+   */
+  async newestSnapshotTime(): Promise<number | undefined> {
+    const names = await this.rollingSnapshotNames()
+    const [newest] = this.newestFirst(names)
+    const untimed = names.length > 0 ? 0 : undefined
+    const rollingTime = newest === undefined ? untimed : this.timestampOf(newest)
+    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
+      (error: unknown): undefined => {
+        if (rollingTime === undefined) throw error
+      },
+    )
+    const times = [rollingTime, recovered?.timestamp]
+    const present = times.filter((time): time is number => time !== undefined)
+    return present.length === 0 ? undefined : Math.max(...present)
+  }
+
   async restore(): Promise<Project | undefined> {
     const bytes = await this.bytesToRestore()
     // A snapshot is a stored project document, so read it the way a project load does: through the
@@ -178,8 +199,8 @@ export class SnapshotStore {
   }
 
   /**
-   * The names with the snapshot prefix. isRecoverable uses this wide rule as
-   * it is; restore and prune narrow it to names with a timestamp.
+   * The names with the snapshot prefix. isRecoverable and newestSnapshotTime use this wide rule;
+   * restore and prune narrow it to names with a timestamp.
    */
   private async rollingSnapshotNames(): Promise<string[]> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
@@ -192,7 +213,10 @@ export class SnapshotStore {
    * newest-snapshot selection.
    */
   private async rollingNamesNewestFirst(): Promise<string[]> {
-    const names = await this.rollingSnapshotNames()
+    return this.newestFirst(await this.rollingSnapshotNames())
+  }
+
+  private newestFirst(names: string[]): string[] {
     return names
       .filter((name) => Number.isFinite(this.timestampOf(name)))
       .sort((left, right) => this.timestampOf(right) - this.timestampOf(left))
