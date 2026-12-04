@@ -1,5 +1,3 @@
-// Decides which files of the built dist/ folder the service worker keeps for offline use.
-
 const SHELL_DOCUMENT_PATH = 'index.html'
 const SHELL_DOCUMENT_URL = '/'
 const SHELL_ASSETS_PREFIX = 'assets/'
@@ -11,19 +9,47 @@ const ROOT_FILE_PATHS = new Set([
   'icon-512.png',
   'manifest.webmanifest',
 ])
-const PACK_FOLDER_PATTERN = /^(.+)-(\d+)\.(\d+)\.(\d+)$/
-const PACK_FILE_PATTERN =
-  /^packs\/([^/]+-\d+\.\d+\.\d+)\/(manifest\.json|thumbnails\/[^/]+|assets\/[^/]+)$/
-const PACK_ASSETS_PREFIX = 'assets/'
+const PACK_FOLDER_SOURCE = String.raw`[^/]+-\d+\.\d+\.\d+`
+const PACK_FILE_PATTERN = new RegExp(
+  `^packs/(${PACK_FOLDER_SOURCE})/(manifest\\.json|thumbnails/[^/]+|assets/[^/]+)$`,
+)
+const PACK_ASSETS_SEGMENT = 'assets'
+const PACK_ASSETS_SEGMENT_INDEX = 2
 
-function parsePackFolder(folder) {
-  const match = PACK_FOLDER_PATTERN.exec(folder)
-  return { name: match[1], version: [match[2], match[3], match[4]].map(Number) }
+/**
+ * @param {readonly string[]} distPaths every file of dist/, relative with forward slashes
+ * @returns {{ path: string, url: string }[]} the files to keep, sorted by url
+ */
+export function precacheAddresses(distPaths) {
+  if (!distPaths.includes(SHELL_DOCUMENT_PATH)) throw new Error('dist has no index.html')
+  const packFolders = distPaths.map(packFolderOf).filter((folder) => folder !== undefined)
+  const newestFolders = newestPackFolders(new Set(packFolders))
+  return distPaths
+    .filter((distPath) => isShellFile(distPath) || isKeptPackFile(distPath, newestFolders))
+    .map((distPath) => ({ path: distPath, url: urlFor(distPath) }))
+    .sort(compareUrls)
 }
 
-function isNewerVersion(candidate, current) {
-  const firstDifference = candidate.findIndex((part, index) => part !== current[index])
-  return candidate[firstDifference] > current[firstDifference]
+function isShellFile(distPath) {
+  return (
+    distPath === SHELL_DOCUMENT_PATH ||
+    distPath.startsWith(SHELL_ASSETS_PREFIX) ||
+    ROOT_FILE_PATHS.has(distPath)
+  )
+}
+
+function isKeptPackFile(distPath, newestFolders) {
+  const folder = packFolderOf(distPath)
+  if (folder === undefined) return false
+  return !isPackAssetPath(distPath) || newestFolders.has(folder)
+}
+
+function packFolderOf(distPath) {
+  return PACK_FILE_PATTERN.exec(distPath)?.[1]
+}
+
+function isPackAssetPath(packFilePath) {
+  return packFilePath.split('/')[PACK_ASSETS_SEGMENT_INDEX] === PACK_ASSETS_SEGMENT
 }
 
 function newestPackFolders(folders) {
@@ -38,19 +64,18 @@ function newestPackFolders(folders) {
   return new Set([...newestByName.values()].map((newest) => newest.folder))
 }
 
-function packFileMatch(distPath) {
-  const match = PACK_FILE_PATTERN.exec(distPath)
-  return match === null ? null : { folder: match[1], rest: match[2] }
+function parsePackFolder(folder) {
+  const versionStart = folder.lastIndexOf('-') + 1
+  return {
+    name: folder.slice(0, versionStart - 1),
+    version: folder.slice(versionStart).split('.').map(Number),
+  }
 }
 
-function isListed(distPath, newestFolders) {
-  if (distPath === SHELL_DOCUMENT_PATH) return true
-  if (distPath.startsWith(SHELL_ASSETS_PREFIX)) return true
-  if (ROOT_FILE_PATHS.has(distPath)) return true
-  const packFile = packFileMatch(distPath)
-  if (packFile === null) return false
-  if (!packFile.rest.startsWith(PACK_ASSETS_PREFIX)) return true
-  return newestFolders.has(packFile.folder)
+function isNewerVersion(candidate, current) {
+  const firstDifference = candidate.findIndex((part, index) => part !== current[index])
+  if (firstDifference === -1) return false
+  return candidate[firstDifference] > current[firstDifference]
 }
 
 function urlFor(distPath) {
@@ -60,18 +85,4 @@ function urlFor(distPath) {
 function compareUrls(left, right) {
   if (left.url < right.url) return -1
   return left.url > right.url ? 1 : 0
-}
-
-/**
- * @param {readonly string[]} distPaths every file of dist/, relative with forward slashes
- * @returns {{ path: string, url: string }[]} the files to keep, sorted by url
- */
-export function precacheAddresses(distPaths) {
-  if (!distPaths.includes(SHELL_DOCUMENT_PATH)) throw new Error('dist has no index.html')
-  const packFolders = distPaths.map((distPath) => packFileMatch(distPath)?.folder)
-  const newestFolders = newestPackFolders(new Set(packFolders.filter(Boolean)))
-  return distPaths
-    .filter((distPath) => isListed(distPath, newestFolders))
-    .map((distPath) => ({ path: distPath, url: urlFor(distPath) }))
-    .sort(compareUrls)
 }
