@@ -1,8 +1,15 @@
-import { moveUnderlay, type Command, type MoveUnderlayParams, type Point } from '../../core'
+import {
+  moveUnderlay,
+  UNDERLAY_NODE_PREFIX,
+  type Command,
+  type MoveUnderlayParams,
+  type Point,
+} from '../../core'
+import type { DrawableUnderlay } from './draw-underlay'
 
 export type UnderlayMoveDragState =
   | { phase: 'idle' }
-  | { phase: 'dragging'; origin: Point; underlayId: string }
+  | { phase: 'dragging'; origin: Point; pointer: Point; underlayId: string }
 
 export const IDLE_UNDERLAY_MOVE_DRAG: UnderlayMoveDragState = { phase: 'idle' }
 
@@ -17,7 +24,37 @@ function dragDelta(origin: Point, pointer: Point): Point {
 
 /** Begins a rigid drag of the underlay, carrying the grab origin and its model id. */
 export function beginUnderlayMoveDrag(origin: Point, underlayId: string): UnderlayMoveDragState {
-  return { phase: 'dragging', origin, underlayId }
+  return { phase: 'dragging', origin, pointer: origin, underlayId }
+}
+
+/** Records the current pointer of an in-progress drag so the preview can follow it. */
+export function updateUnderlayMoveDrag(
+  state: UnderlayMoveDragState,
+  pointer: Point,
+): UnderlayMoveDragState {
+  if (state.phase !== 'dragging') return state
+  return { ...state, pointer }
+}
+
+/**
+ * Paints the grabbed underlay at its in-progress offset. When nothing moves it returns
+ * the input array itself, so the plan redraw effect sees no change.
+ */
+export function previewUnderlayMoveDrag(
+  underlays: readonly DrawableUnderlay[],
+  state: UnderlayMoveDragState,
+): readonly DrawableUnderlay[] {
+  if (state.phase !== 'dragging') return underlays
+  const delta = dragDelta(state.origin, state.pointer)
+  if (delta.x === 0 && delta.y === 0) return underlays
+  const grabbedNodeId = UNDERLAY_NODE_PREFIX + state.underlayId
+  return underlays.map((drawable) => {
+    if (drawable.node.id !== grabbedNodeId) return drawable
+    const { offset } = drawable.node.placement
+    const movedOffset = { x: offset.x + delta.x, y: offset.y + delta.y }
+    const placement = { ...drawable.node.placement, offset: movedOffset }
+    return { ...drawable, node: { ...drawable.node, placement } }
+  })
 }
 
 /**
