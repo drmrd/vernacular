@@ -33,6 +33,22 @@ export function precacheAddresses(distPaths) {
     .sort(compareUrls)
 }
 
+/**
+ * @typedef {{ url: string, sha256: string }} PrecacheEntry
+ * @typedef {{ buildHash: string, entries: PrecacheEntry[] }} PrecacheManifest
+ */
+
+/**
+ * @param {readonly { url: string, bytes: Uint8Array }[]} files the listed files with their contents
+ * @returns {PrecacheManifest} the manifest
+ */
+export function precacheManifest(files) {
+  const entries = files
+    .map((file) => ({ url: file.url, sha256: sha256Of(file.bytes) }))
+    .sort(compareUrls)
+  return { buildHash: buildHashOf(entries), entries }
+}
+
 function isShellFile(distPath) {
   return (
     distPath === SHELL_DOCUMENT_PATH ||
@@ -90,16 +106,9 @@ function compareUrls(left, right) {
   return left.url > right.url ? 1 : 0
 }
 
-/**
- * @param {readonly { url: string, bytes: Uint8Array }[]} files the listed files with their contents
- * @returns {{ buildHash: string, entries: { url: string, sha256: string }[] }} the manifest
- */
-export function precacheManifest(files) {
-  const entries = files
-    .map((file) => ({ url: file.url, sha256: sha256Of(file.bytes) }))
-    .sort(compareUrls)
+function buildHashOf(entries) {
   const lines = entries.map((entry) => `${entry.url} ${entry.sha256}`)
-  return { buildHash: sha256Of(lines.join('\n')).slice(0, BUILD_HASH_LENGTH), entries }
+  return sha256Of(lines.join('\n')).slice(0, BUILD_HASH_LENGTH)
 }
 
 function sha256Of(data) {
