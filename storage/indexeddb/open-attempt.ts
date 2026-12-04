@@ -6,7 +6,7 @@ import { FILES_STORE } from './indexeddb-requests'
  * first request that waits for the other connection.
  */
 export const OPEN_HELD_UP_MESSAGE =
-  'The storage did not open. Another tab of the app may hold it open with an older version. Close that tab and try again.'
+  'The storage did not open. Another tab of the app may hold it open with an older version. Edits made in that tab from now on are not saved, so copy or export them first. Then close that tab and try again.'
 
 /**
  * How long a call waits for an open request that is already pending, before it
