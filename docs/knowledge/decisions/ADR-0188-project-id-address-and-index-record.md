@@ -125,7 +125,8 @@ the recent-project store holds one entry at most.
 > never-saved project in which no timestamped rolling snapshot and no non-empty recovered copy
 > decodes, and that project's files stay. This replaces the time-zero rule of the 3 December
 > note, so a project with only untimed snapshots is left out. A copy that cannot be read gives no
-> verdict, and that project stays in the choice.
+> verdict, and that project stays in the choice when a timestamped rolling snapshot gives it a
+> time. A project with only recovered copies whose read rejects is left out with one warning.
 
 ## Context
 

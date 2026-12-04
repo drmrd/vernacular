@@ -66,8 +66,8 @@ The crash copy is kept in a file of its own until the user answers.
   all empty or do not decode is passed over, and its files stay. A copy that cannot be read gives
   no verdict, so that project stays in the choice. A snapshot name with no timestamp no longer
   counts as time zero, so a project with only such snapshots is left out. Of those that remain,
-  the start takes the newest by snapshot time. When the index has records, it opens that project instead of the latest record if the record's
-  `lastUsedAt` is absent, cannot be parsed, or is not later than the project's newest snapshot
+  the start takes the newest by snapshot time. When the index has records, it opens that project
+  instead of the latest record if the record's `lastUsedAt` is absent, cannot be parsed, or is not later than the project's newest snapshot
   time. A tie goes to the never-saved project. On 3 December 2026 the owner chose this rule,
   newest activity wins, over always opening unsaved work first. A recovered copy that cannot be
   read counts as absent, and the start places that project by its newest rolling snapshot. When
@@ -93,9 +93,9 @@ The crash copy is kept in a file of its own until the user answers.
   the new recovered copy and then moves every other non-empty recovered copy to the backups under
   the kind `earlier-recovered-copy`. A copy with a higher timestamp counts as earlier too, because
   the rolling snapshot was written after it. Each earlier copy is removed only after its backup is
-  written, so a fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
-  again at the next set-aside, when the newer copy is already there, and again at the answer, which
-  moves every other copy before it removes the newest one. An earlier recovered copy is never
+  written, so a fault leaves the bytes in two places and never in none. A move that fails rejects
+  and is tried again at the next set-aside, when the newer copy is already there, and again at the
+  answer, which moves every other copy before it removes the newest one. An earlier recovered copy is never
   deleted unless its bytes are in the backups.
 
 Two other designs were set aside. Holding every save until the answer leaves edits unsaved in the
@@ -129,6 +129,7 @@ remove this copy.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
   document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
   rolling snapshots.
-  The start without a document (#994) is done. With an empty project index, the start opens the project that holds
-  only a recovery snapshot. A browser that already has an index record still opens the latest record unless a never-saved project has newer activity (#1245), and
-  #994 is closed by the pull request that adds this.
+  The start without a document (#994) is done. With an empty project index, the start opens the
+  project that holds only a recovery snapshot. A browser that already has an index record still
+  opens the latest record unless a never-saved project has newer activity (#1245), and #994 is
+  closed by the pull request that adds this.

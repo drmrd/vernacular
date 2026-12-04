@@ -34,9 +34,11 @@ clock (`ports.now()` and the snapshot timestamp).
 Only a never-saved project that holds a copy that restores takes part. That means a rolling
 snapshot with a timestamp in its name, or a non-empty recovered copy, whose bytes decode. A
 project whose copies are all empty or do not decode is passed over, and its files stay on disk. A
-copy that cannot be read gives no verdict on its bytes, so that project stays in the choice. A
-snapshot name with no timestamp does not give the project a time, so a project with only such
-snapshots is left out. The start logs one warning when it finds no time.
+copy that cannot be read gives no verdict on its bytes, so that project stays in the choice when a
+timestamped rolling snapshot gives it a time. A project with only recovered copies whose read
+rejects has no time and is left out with one warning. A snapshot name with no timestamp does not
+give the project a time, so a project with only such snapshots is left out silently. The one
+warning fires only when a read or a listing rejects and no rolling snapshot gives a time.
 
 When the lookup of never-saved projects fails, the start logs the existing warning and opens the
 latest record, or a new project when the index is empty. The start promise still never rejects.
