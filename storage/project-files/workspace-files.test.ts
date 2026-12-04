@@ -248,6 +248,29 @@ describe('WorkspaceFiles', () => {
   })
 })
 
+interface FailingPaths {
+  reads?: (path: string) => boolean
+  lists?: (prefix: string) => boolean
+  times?: (path: string) => boolean
+}
+
+/** Test support: passes every call through, but rejects the reads, listings, and times chosen. */
+function failingDirectory(inner: DirectoryPort, failing: FailingPaths): DirectoryPort {
+  const unreadable = <T>(
+    fails: ((path: string) => boolean) | undefined,
+    path: string,
+    ok: () => Promise<T>,
+  ) => (fails?.(path) ? Promise.reject(new Error('unreadable')) : ok())
+  return {
+    readFile: (path) => unreadable(failing.reads, path, () => inner.readFile(path)),
+    writeFile: (path, bytes) => inner.writeFile(path, bytes),
+    removeFile: (path) => inner.removeFile(path),
+    list: (prefix) => unreadable(failing.lists, prefix, () => inner.list(prefix)),
+    modifiedAt: (path) => unreadable(failing.times, path, () => inner.modifiedAt(path)),
+    removeTree: (prefix) => inner.removeTree(prefix),
+  }
+}
+
 describe('recoverableIds with awkward snapshots', () => {
   const project = createEmptyProject({
     name: 'Snap',
@@ -277,38 +300,35 @@ describe('recoverableIds with awkward snapshots', () => {
     const inner = new InMemoryDirectory()
     await snapshotAt(inner, 'broken', 1000)
     await snapshotAt(inner, 'alpha', 2000)
-    const failing: DirectoryPort = {
-      readFile: (path) =>
-        path.startsWith('broken/') ? Promise.reject(new Error('unreadable')) : inner.readFile(path),
-      writeFile: (path, bytes) => inner.writeFile(path, bytes),
-      removeFile: (path) => inner.removeFile(path),
-      list: (prefix) =>
-        prefix.startsWith('broken') ? Promise.reject(new Error('unreadable')) : inner.list(prefix),
-      modifiedAt: (path) =>
-        path.startsWith('broken/')
-          ? Promise.reject(new Error('unreadable'))
-          : inner.modifiedAt(path),
-      removeTree: (prefix) => inner.removeTree(prefix),
-    }
+    const failing = failingDirectory(inner, {
+      reads: (path) => path.startsWith('broken/'),
+      lists: (prefix) => prefix.startsWith('broken'),
+      times: (path) => path.startsWith('broken/'),
+    })
 
     const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
 
     expect(ids).toContain('alpha')
   })
 
+  it('lists a project by its rolling snapshot when its recovered copy cannot be read', async () => {
+    const inner = new InMemoryDirectory()
+    await snapshotAt(inner, 'alpha', 2000)
+    await snapshotAt(inner, 'broken', 1000)
+    await inner.writeFile('broken/.house-autosave/recovered-3000.json', Uint8Array.of(1))
+    const failing = failingDirectory(inner, { reads: (path) => path.includes('/recovered-') })
+
+    expect(await new WorkspaceFiles(failing, { durable: true }).recoverableIds()).toEqual([
+      'broken',
+      'alpha',
+    ])
+  })
+
   it('skips a project whose recovered copy is listed but cannot be read, and lists the healthy one', async () => {
     const inner = new InMemoryDirectory()
     await snapshotAt(inner, 'alpha', 2000)
     await inner.writeFile('broken/.house-autosave/recovered-1000.json', Uint8Array.of(1))
-    const failing: DirectoryPort = {
-      readFile: (path) =>
-        path.startsWith('broken/') ? Promise.reject(new Error('unreadable')) : inner.readFile(path),
-      writeFile: (path, bytes) => inner.writeFile(path, bytes),
-      removeFile: (path) => inner.removeFile(path),
-      list: (prefix) => inner.list(prefix),
-      modifiedAt: (path) => inner.modifiedAt(path),
-      removeTree: (prefix) => inner.removeTree(prefix),
-    }
+    const failing = failingDirectory(inner, { reads: (path) => path.startsWith('broken/') })
 
     expect(await new WorkspaceFiles(failing, { durable: true }).recoverableIds()).toEqual(['alpha'])
   })
