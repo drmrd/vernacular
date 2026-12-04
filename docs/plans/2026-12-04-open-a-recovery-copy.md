@@ -336,7 +336,7 @@ Commit type `test(e2e):` (exempt from the RED-GREEN order). No product code.
 
 ### Cycle 15: Documents (no RGB)
 
-- [ ] Knowledge curator writes ADR-0244 (content below), and in the same `docs:` commit: spec section 5.7 gains the list (the dialog bullets) and section 9 marks the #714 row done, with a pointer to ADR-0244; section 10's risk line about the refused copy points to the `1.0` issue that holds the export of a refused snapshot of a project that opens (owner decision 4 below); ADR-0191 gets a note that the copies it carries now also open from the dialog; ADR-0240's consequence "The backups list needs a label for `earlier-recovered-copy` (#1176)" is marked done; `ARCHITECTURE.md` adds one sentence after the `openRepairedAsNew` sentence naming `listRecoveryCopies` and `openRecoveryCopyAsNew` in `session/flows/recovery-copies.ts`. Run the humanizer pass on the ADR and spec prose.
+- [ ] Knowledge curator writes ADR-0244 (content below), and in the same `docs:` commit: spec section 5.7 gains the list (the dialog bullets) and section 9 marks the #714 row done, with a pointer to ADR-0244; section 10's risk line about the refused copy points to #1270, the `1.0` issue that holds the export of a refused snapshot of a project that opens (owner decision 4 below); ADR-0191 gets a note that the copies it carries now also open from the dialog; ADR-0240's consequence "The backups list needs a label for `earlier-recovered-copy` (#1176)" is marked done; `ARCHITECTURE.md` adds one sentence after the `openRepairedAsNew` sentence naming `listRecoveryCopies` and `openRecoveryCopyAsNew` in `session/flows/recovery-copies.ts`. Run the humanizer pass on the ADR and spec prose.
 - [ ] `/review` (pr-reviewer) on the whole branch before landing.
 
 ## End-to-end coverage
@@ -356,7 +356,7 @@ Commit type `test(e2e):` (exempt from the RED-GREEN order). No product code.
 - No lock is taken, as for the unchecked export (ADR-0191) and the repaired copy.
 - Copies with the same bytes show once, with the newest time.
 - The list does not show for a file that did not import, nor for storage or folder failures.
-- The #714 item "export a refused snapshot of a project that opens" is not in this build; it moves to a new issue in the `1.0` milestone, and #714 closes with this build.
+- The #714 item "export a refused snapshot of a project that opens" is not in this build; it moves to #1270 in the `1.0` milestone, and #714 closes with this build.
 - The recovery prompt says how old its copy is ("Unsaved changes from <time> were recovered."), through `newestSnapshotTime`; built in Cycle 14.
 - Amends: ADR-0191 (the copies it carries now open from the dialog), ADR-0240 (the label for `earlier-recovered-copy` exists), spec section 9 (#714 done).
 
@@ -378,5 +378,5 @@ The owner took the recommended option on each question.
 1. **Name of the new project:** "<name of the copy> (recovery copy)", the text `recoveryCopyName` returns (Cycles 6, 11, 13).
 2. **Order and time text:** one list, newest first, each row "<label>, from <time>" (Cycles 1, 8).
 3. **Copies with the same bytes:** shown once, with the newest time (Cycle 3 is in this build).
-4. **Export of a refused snapshot of a project that opens (#714 item):** not in this build; a new issue in the `1.0` milestone holds it, and #714 closes with this build.
+4. **Export of a refused snapshot of a project that opens (#714 item):** not in this build; #1270 in the `1.0` milestone holds it, and #714 closes with this build.
 5. **Age of the copy in the recovery prompt:** built here (Cycle 14 is in this build).
