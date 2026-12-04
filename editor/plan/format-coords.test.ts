@@ -3,8 +3,9 @@ import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   feetToMillimeters,
+  type UnitPreferences,
 } from '../../core'
-import { coordinateCells, formatCoords } from './format-coords'
+import { coordinateCells, coordinateReserve, formatCoords } from './format-coords'
 
 describe('formatCoords', () => {
   it('formats the world point as an x, y pair in metric', () => {
@@ -32,5 +33,68 @@ describe('coordinateCells', () => {
     const cells = coordinateCells({ x: -0.3, y: 0 }, DEFAULT_METRIC_PREFERENCES)
 
     expect(cells.x).toEqual({ sign: '', magnitude: '0 mm' })
+  })
+})
+
+describe('coordinateReserve', () => {
+  it('reserves one widest magnitude per adaptive form in metric', () => {
+    expect(coordinateReserve(DEFAULT_METRIC_PREFERENCES)).toEqual(['999.99 m', '99.9 cm', '99 mm'])
+  })
+
+  it('reserves the reading of 1000 feet less one precision step in imperial', () => {
+    expect(coordinateReserve(DEFAULT_IMPERIAL_PREFERENCES)).toEqual(['999\'11 7/8"'])
+  })
+
+  const MILLIMETERS_PER_INCH = 25.4
+  const EIGHTH_INCH_MM = MILLIMETERS_PER_INCH / 8
+  const SWEEP_START_MM = 0.1
+  const SWEEP_GROWTH = 1.37
+  const metricBoundMm = 1_000_000
+  const imperialBoundMm = feetToMillimeters(1000)
+
+  function unitSymbol(magnitude: string): string {
+    return /[a-z]+$/.exec(magnitude)?.[0] ?? 'feet-and-inches'
+  }
+
+  function sweepBelow(boundMm: number, stepMm: number): number[] {
+    const values: number[] = []
+    for (let mm = SWEEP_START_MM; mm < boundMm - stepMm; mm *= SWEEP_GROWTH) values.push(mm)
+    values.push(boundMm - stepMm)
+    return values
+  }
+
+  interface SweepCase {
+    readonly preferences: UnitPreferences
+    readonly boundMm: number
+    readonly stepMm: number
+  }
+
+  const METRIC_STEP_MM = 10
+
+  it.each<[string, SweepCase]>([
+    [
+      'metric',
+      { preferences: DEFAULT_METRIC_PREFERENCES, boundMm: metricBoundMm, stepMm: METRIC_STEP_MM },
+    ],
+    [
+      'imperial',
+      {
+        preferences: DEFAULT_IMPERIAL_PREFERENCES,
+        boundMm: imperialBoundMm,
+        stepMm: EIGHTH_INCH_MM,
+      },
+    ],
+  ])('covers every %s magnitude below the bound with a reserve of the same unit', (_, sweep) => {
+    const { preferences, boundMm, stepMm } = sweep
+    const reserve = coordinateReserve(preferences)
+    const tooWide = sweepBelow(boundMm, stepMm).flatMap((mm) => {
+      const { magnitude } = coordinateCells({ x: -mm, y: mm }, preferences).x
+      const widest = Math.max(
+        ...reserve.filter((r) => unitSymbol(r) === unitSymbol(magnitude)).map((r) => r.length),
+      )
+      return magnitude.length <= widest ? [] : [magnitude]
+    })
+
+    expect(tooWide).toEqual([])
   })
 })
