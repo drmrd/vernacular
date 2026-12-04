@@ -145,12 +145,17 @@ function useTextureRetire({ releaseState }: ReconcilerLifetime): RetireTexture {
   )
 }
 
+function drawsLatestOrNothing(state: SceneReleaseState, framed: FramedScene): boolean {
+  return state.attachedScene === undefined || state.attachedScene === framed
+}
+
 /**
  * Frees what the reconcile replaced, and every retired ground texture, once it is no longer
- * drawn. While no scene is attached (the renderer is loading, starting, or could not start, or
- * the hook runs without a Canvas), nothing draws, so the effect frees after its own commit. While
- * one is attached, the release waits for onSceneAttached, which the renderer's React root calls
- * in the commit that swaps the scene root.
+ * drawn: after commit when nothing draws (the renderer is loading, starting, or could not start,
+ * or the hook runs without a Canvas) or the drawn scene is already the latest. Otherwise the
+ * release waits for onSceneAttached, which the renderer's React root calls in the commit that
+ * swaps the scene root. The effect has no dependency array because it must run on every commit:
+ * a ground texture swap retires a texture while `framed` stays the same.
  */
 function useSceneRelease(
   { reconciler, releaseState }: ReconcilerLifetime,
@@ -158,7 +163,7 @@ function useSceneRelease(
 ): (scene: FramedScene) => () => void {
   useEffect(() => {
     const state = releaseState.current
-    if (state.attachedScene === undefined || state.attachedScene === framed) {
+    if (drawsLatestOrNothing(state, framed)) {
       releaseReplaced(state, reconciler, framed)
     }
   })
