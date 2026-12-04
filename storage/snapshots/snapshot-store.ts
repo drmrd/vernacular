@@ -229,7 +229,8 @@ export class SnapshotStore {
 
   /**
    * Whether prune deletes the file: the session-start snapshot, a rolling snapshot, or a foreign
-   * file in the shape of one. Discard and set-aside clear the same files.
+   * file in the shape of one. Discard uses it too, but keeps the files newer than the recovered copy;
+   * set-aside does not: it skips the session-start snapshot and adds recovered copies.
    */
   private isSnapshotFile(name: string): boolean {
     return name === SESSION_START_FILE || hasSnapshotFileShape(name)
