@@ -55,8 +55,8 @@ export interface OpenWaits {
  * {@link OPEN_HELD_UP_MESSAGE} when the request has not finished after
  * `waits.totalMilliseconds`, or after `waits.afterBlockMilliseconds` from the
  * block, whichever comes first. Both timers end when the request finishes or the
- * call rejects. The
- * request itself stays pending; a later call can wait for it again.
+ * call rejects. The request itself stays pending; a later call can wait for it
+ * again.
  */
 export function waitForOpen(attempt: OpenAttempt, waits: OpenWaits): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
