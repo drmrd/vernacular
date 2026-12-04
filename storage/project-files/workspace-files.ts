@@ -34,30 +34,42 @@ export class WorkspaceFiles implements RemovableProjectFiles {
 
   async recoverableIds(): Promise<string[]> {
     const { candidates, listings } = await this.projectListings((name) =>
-      this.root.list(name).catch((error: unknown): string[] => {
-        console.warn(`${DIRECTORY_LISTING_FAILED} "${name}"`, error)
-        return []
-      }),
+      this.listProjectOrWarn(name),
     )
     const withoutDocument = candidates.filter((_name, index) => {
       const listing = listings[index] ?? []
       return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
     })
     const newestTimes = await Promise.all(
-      withoutDocument.map((name) =>
-        new SnapshotStore(new SubdirectoryPort(this.root, name))
-          .newestSnapshotTime()
-          .catch((error: unknown) => {
-            console.warn(`${RECOVERY_LOOKUP_FAILED} "${name}"`, error)
-            return undefined
-          }),
-      ),
+      withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
     return withoutDocument
       .map((id, index) => ({ id, time: newestTimes[index] }))
       .filter((entry): entry is { id: string; time: number } => entry.time !== undefined)
       .sort((left, right) => left.time - right.time || (left.id < right.id ? -1 : 1))
       .map((entry) => entry.id)
+  }
+
+  private listProjectOrWarn(name: string): Promise<string[]> {
+    return this.root.list(name).catch((error: unknown): string[] => {
+      console.warn(
+        `${DIRECTORY_LISTING_FAILED} "${name}"; it is left out of the recovery list`,
+        error,
+      )
+      return []
+    })
+  }
+
+  private newestTimeOrWarn(name: string): Promise<number | undefined> {
+    return new SnapshotStore(new SubdirectoryPort(this.root, name))
+      .newestSnapshotTime()
+      .catch((error: unknown) => {
+        console.warn(
+          `${RECOVERY_LOOKUP_FAILED} "${name}"; it is left out of the recovery list`,
+          error,
+        )
+        return undefined
+      })
   }
 
   /** The project directories of the root, each with its listing at the same index. */
