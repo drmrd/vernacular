@@ -8,6 +8,7 @@ import {
   MINUS_SIGN,
 } from '../plan/format-coords'
 import { usePointerReadout } from '../plan/pointer-readout'
+import './status-bar.css'
 
 interface SlotProps {
   readonly className: string
