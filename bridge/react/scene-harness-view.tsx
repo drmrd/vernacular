@@ -184,7 +184,7 @@ function HarnessLighting({
       observedAt={environment?.observedAt}
       cloudCover={environment?.cloudCover}
       colorCheck={environment?.colorCheck}
-      backdrop={viewStyleFor(environment?.realistic) === 'drafting' ? backdrop : undefined}
+      backdrop={backdrop}
       onReady={onReady}
     />
   )
