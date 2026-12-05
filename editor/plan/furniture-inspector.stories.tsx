@@ -61,3 +61,31 @@ export const Default: Story = {
     })
   },
 }
+
+const RAISED_MM = 2700
+
+export const RaisedAndStretched: Story = {
+  args: {
+    floorId: FLOOR_ID,
+    furniture: createFurnitureInstance({
+      id: FURNITURE_ID,
+      assetRef: { scope: 'user', contentHash: 'h' },
+      position: { x: 0, y: 0 },
+      footprint: { width: 600, depth: 400 },
+      height: 750,
+      rotation: 0,
+      name: 'Chair',
+      elevationZ: RAISED_MM,
+      fit: 'stretch',
+    }),
+    units: 'metric',
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const group = within(canvasElement).getByRole('group', { name: 'Fit' })
+    await expect(within(group).getByRole('button', { name: 'Stretch' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  },
+}
