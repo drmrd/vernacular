@@ -274,7 +274,7 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
 /** The toolbar props with every defaulted one resolved to a value. */
 type ResolvedToolbarProps = SceneNavToolbarProps & DefaultedToolbarProps
 
-/** The toolbar's five clusters, in reading order: primary, presets, scene objects, display, environment. */
+/** The toolbar's four clusters, in reading order: primary, presets, scene objects, display. */
 function ToolbarClusters(props: ResolvedToolbarProps) {
   return (
     <>

@@ -40,9 +40,9 @@ interface ViewSceneLightingProps {
   bounds: FramedScene['bounds']
 }
 
-// Binds the scene lighting rig to the two view inputs: the view-local color temperature
-// and the shared environment session. The daylight style follows the session style, and the
-// observation instant, cloud cover, and color check flow straight through.
+// Binds the scene lighting rig to the shared environment session. The daylight style
+// follows the session style, and the observation instant, cloud cover, and color check
+// flow straight through.
 function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingProps) {
   const { environment } = viewEnvironment
   const front = useFrontDirection()
@@ -110,7 +110,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
 // this function (they need the perceived-color store and drawn-frame callback that
 // live here). Extracted from LiveSceneView so each function stays within the length
 // limit. frameloop="always" renders every frame so interactive camera moves and
-// color-temperature changes show continuously, not only when React remounts the scene.
+// lighting changes show continuously, not only when React remounts the scene.
 // Props arrive unflattened (the navigation state travels whole, as it does into
 // SceneViewToolbar) and pass straight through to LiveSceneContents.
 function LiveSceneCanvas(props: LiveSceneCanvasProps) {
