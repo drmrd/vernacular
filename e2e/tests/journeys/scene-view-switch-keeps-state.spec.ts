@@ -1,6 +1,11 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './support'
-import { captureLiveFrame, settledLiveFrame, waitForLiveCanvasReady } from '../live-pane-frames'
+import {
+  captureLiveFrame,
+  chooseRealisticLighting,
+  settledLiveFrame,
+  waitForLiveCanvasReady,
+} from '../live-pane-frames'
 import { navButton } from './close-openings-support'
 import {
   DRAG_DX,
@@ -87,6 +92,9 @@ async function openDrawnRoom(page: Page): Promise<NamedFrame> {
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
   await page.getByRole('button', { name: 'Split view' }).click()
+  // The drafting look always draws the surface edges and disables their toggle, so the pane
+  // starts in realistic lighting, where the toggle starts off and can be flipped.
+  await chooseRealisticLighting(page)
   await waitForLiveCanvasReady(page)
   const empty = { name: 'the empty floor', frame: await settledLiveFrame(page) }
 
