@@ -30,11 +30,16 @@ function readReference(text: string): AssetReference | undefined {
   }
 }
 
+function isSurfaceTextureRole(text: string): text is SurfaceTextureRole {
+  return (ROLES as readonly string[]).includes(text)
+}
+
 function readEntry(entry: string): [SurfaceTextureRole, AssetReference] | undefined {
   const colonIndex = entry.indexOf(':')
-  const role = entry.slice(0, colonIndex) as SurfaceTextureRole
+  if (colonIndex === -1) return undefined
+  const role = entry.slice(0, colonIndex)
   const reference = readReference(entry.slice(colonIndex + 1))
-  return ROLES.includes(role) && reference !== undefined ? [role, reference] : undefined
+  return isSurfaceTextureRole(role) && reference !== undefined ? [role, reference] : undefined
 }
 
 export function surfaceTextureRoleMap(
@@ -58,8 +63,9 @@ export function surfaceTextureRoleMap(
 
 /** Reads the build flag and searchParam('surfaceTextures'). */
 export function requestedSurfaceTextureRoleMap(): SurfaceTextureRoleMap | undefined {
+  if (!isDevelopmentBuild()) return undefined
   return surfaceTextureRoleMap({
-    developmentBuild: isDevelopmentBuild(),
+    developmentBuild: true,
     urlValue: searchParam(SURFACE_TEXTURES_PARAM),
   })
 }
