@@ -1,4 +1,6 @@
 import type { PlanDirection } from '../scene/front-direction'
+import { planToWorld } from '../scene/plan-to-world'
+import { toRadians } from './angle-units'
 import { NEUTRAL_REFERENCE_WHITE } from './color-check'
 import type { EnvironmentLighting } from './environment-lighting'
 import { DEFAULT_CLOUD_COVER } from './sky-model'
@@ -10,27 +12,28 @@ import { NEUTRAL_DOME_SPHERICAL_HARMONICS } from './spherical-harmonics'
  */
 export const DRAFTING_KEY_LIGHT_LEVEL = 0.5
 
-const EIGHTH_TURN_DIVISOR = 4
+const DRAFTING_KEY_LIGHT_ELEVATION_DEGREES = 45
 
-/** How far above the horizon the drafting key light is aimed, in radians (45 degrees). */
-export const DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / EIGHTH_TURN_DIVISOR
+/** How far above the horizon the drafting key light is aimed, in radians. */
+export const DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = toRadians(DRAFTING_KEY_LIGHT_ELEVATION_DEGREES)
 
 /**
  * The lighting for the drafting view style: the neutral white dome plus a weak white key light
- * aimed from the front of the plan, raised to `DRAFTING_KEY_LIGHT_ELEVATION_RADIANS`. It depends
- * on no site, date, or weather, and reuses the daylight lighting record so drafting is one
- * configuration of the same provider. The plan direction maps to world axes as in
- * `sunWorldDirection` (ADR-0139): plan +x to world +X, plan +y to world -Z.
+ * aimed from the building's front direction, raised to `DRAFTING_KEY_LIGHT_ELEVATION_RADIANS`. It depends
+ * on no site, date, or weather (a clear sky), and reuses the daylight lighting record so drafting is one
+ * configuration of the same provider. The plan direction maps to world axes through
+ * `planToWorld` (ADR-0139).
  *
  * @param front Unit plan direction the key light comes from.
  */
 export function draftingLighting(front: PlanDirection): EnvironmentLighting {
   const horizontalReach = Math.cos(DRAFTING_KEY_LIGHT_ELEVATION_RADIANS)
+  const horizontal = planToWorld(front, 0)
   return {
     sunDirection: {
-      x: horizontalReach * front.x,
+      x: horizontalReach * horizontal.x,
       y: Math.sin(DRAFTING_KEY_LIGHT_ELEVATION_RADIANS),
-      z: -horizontalReach * front.y,
+      z: horizontalReach * horizontal.z,
     },
     sunColor: NEUTRAL_REFERENCE_WHITE,
     skyColor: NEUTRAL_REFERENCE_WHITE,
