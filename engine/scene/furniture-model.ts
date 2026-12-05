@@ -66,9 +66,10 @@ function fitScale(
 
 /**
  * Fits a parsed model into a furniture node's footprint and height. Scales uniformly to fit
- * inside the box, or on each axis to fill it when the node's fit is stretch; centers on the footprint center in plan, anchors the model's bottom to the
- * elevation, and rotates to the footprint orientation. Returns null when the model has no usable
- * geometry, so the caller can fall back to the box.
+ * inside the box, or on each axis to fill it when the node's fit is stretch; centers on the
+ * footprint center in plan, anchors the model's bottom to the elevation, and rotates to the
+ * footprint orientation. Returns null when the model has no usable geometry, so the caller can
+ * fall back to the box.
  */
 export function normalizeModelIntoBox(
   model: THREE.Object3D,
