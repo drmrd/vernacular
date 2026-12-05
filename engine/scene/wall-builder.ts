@@ -34,7 +34,7 @@ import {
 } from './geometry-utils'
 import { tessellateContourLoop } from './contour-tessellation'
 import { buildJunctionFill } from './junction-fill-builder'
-import { opposingFaces, withWallFaceUvs } from './surface-uvs'
+import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildWallPrism, wallFaceRef } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
 import {
@@ -429,6 +429,6 @@ function buildOpeningWallMesh(target: OpeningWall, input: WallBuildInput): THREE
   const outline = triangulatedWallOutline(frame, target.openings)
   const wallId = target.wall.id.slice(WALL_NODE_PREFIX.length)
   const plain = openingWallSections(frame, outline, wallId)
-  const sections = withWallFaceUvs(plain, opposingFaces(frame.normal), input.materials)
+  const sections = withWallFaceUvs(plain, opposingFaceNormals(frame.normal), input.materials)
   return buildSectionMesh(sections, input.materials, target.wall.id)
 }

@@ -20,8 +20,7 @@ export type SurfaceRole =
   // The role for a furniture massing box whose model is still loading.
   | 'furnitureLoading'
 
-/** How a surface lays out its image: the tile size and rotation, plus the world height of
- *  the floor datum that the surface's local heights start from. */
+/** How a surface lays out its image. */
 export interface SurfaceImagePlacement extends SurfaceTiling {
   /** World height of the floor datum that the surface's local heights start from. */
   floorElevation: number

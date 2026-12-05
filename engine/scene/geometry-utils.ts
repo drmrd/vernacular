@@ -33,13 +33,23 @@ export interface WallSection {
   role: SurfaceRole
   positions: number[]
   ref?: SurfaceRef
-  uvs?: number[] // two numbers per vertex
+  /** Texture coordinates, two numbers (u, v) per vertex; absent when the section draws no image. */
+  uvs?: number[]
 }
 
 /** Two texture-coordinate numbers (u, v) per vertex. */
 const COMPONENTS_PER_UV = 2
 
-/** A non-indexed buffer geometry with one material group per wall section. */
+/** The section's texture coordinates, or zeros for a section that draws no image. */
+function sectionUvs(section: WallSection): number[] {
+  const vertexCount = section.positions.length / COMPONENTS_PER_VERTEX
+  return section.uvs ?? new Array<number>(vertexCount * COMPONENTS_PER_UV).fill(0)
+}
+
+/**
+ * A non-indexed buffer geometry with one material group per wall section. Writes a `uv`
+ * attribute, zero on sections without `uvs`, only when some section has `uvs`.
+ */
 export function geometryFromSections(sections: WallSection[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry()
   const positions = sections.flatMap((section) => section.positions)
@@ -48,13 +58,7 @@ export function geometryFromSections(sections: WallSection[]): THREE.BufferGeome
     new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
   )
   if (sections.some((section) => section.uvs !== undefined)) {
-    const uvs = sections.flatMap(
-      (section) =>
-        section.uvs ??
-        new Array<number>(
-          (section.positions.length / COMPONENTS_PER_VERTEX) * COMPONENTS_PER_UV,
-        ).fill(0),
-    )
+    const uvs = sections.flatMap(sectionUvs)
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, COMPONENTS_PER_UV))
   }
   let runningStart = 0
