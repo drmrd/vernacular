@@ -10,6 +10,7 @@ related:
     decisions/ADR-0151-ambient-occlusion-render-pipeline,
     decisions/ADR-0152-linux-scene-baseline-lane,
     decisions/ADR-0139-plan-to-world-orientation,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -24,7 +25,7 @@ sourceFiles:
     e2e/tests/scene-solar.spec.ts,
   ]
 status: current
-updated: 2026-11-15
+updated: 2026-12-05
 ---
 
 # ADR-0153: Daylight through glass via the opening-fill role stamp
@@ -123,3 +124,10 @@ pipeline was dead.
 - The default solar states still show no daylight through glass (east-facing window, south-leaning
   shared instants); a deferred follow-up gives the shell a south-facing window so the equinox
   family also demonstrates it.
+
+## Amendment 2026-12-05: schematic shadows do not return
+
+The open question above is closed by [[ADR-0247-drafting-is-a-style-of-the-daylight-provider]].
+Drafting, the successor of the schematic look, has no shadows. It runs on the daylight provider with
+shadow casting turned off, and a legibility gate holds its key light. The `SHADOW_BIAS` re-derivation concerns the
+daylight shadow pipeline alone.
