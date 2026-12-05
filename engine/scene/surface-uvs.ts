@@ -1,4 +1,4 @@
-import { wallFaceUv, worldToPlan, type Point, type SurfaceRef } from '../../core'
+import { planSurfaceUv, wallFaceUv, worldToPlan, type Point, type SurfaceRef } from '../../core'
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
 import { COMPONENTS_PER_VERTEX, type WallSection } from './geometry-utils'
@@ -24,6 +24,25 @@ export function wallFaceUvs(
     const plan = worldToPlan(world)
     const height = world.y + placement.floorElevation
     const { u, v } = wallFaceUv({ plan, height }, outwardNormal, placement)
+    uvs.push(u, v)
+  }
+  return uvs
+}
+
+/** Two texture-coordinate numbers per vertex for a floor or ceiling, from its world positions. */
+export function planSurfaceUvs(
+  positions: readonly number[],
+  facing: 'up' | 'down',
+  placement: SurfaceImagePlacement,
+): number[] {
+  const uvs: number[] = []
+  for (let index = 0; index < positions.length; index += COMPONENTS_PER_VERTEX) {
+    const plan = worldToPlan({
+      x: positions[index]!,
+      y: positions[index + 1]!,
+      z: positions[index + 2]!,
+    })
+    const { u, v } = planSurfaceUv(plan, facing, placement)
     uvs.push(u, v)
   }
   return uvs
