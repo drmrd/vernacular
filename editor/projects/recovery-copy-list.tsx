@@ -12,30 +12,36 @@ export type RecoveryCopiesView =
 export interface RecoveryCopyListProps {
   readonly view: RecoveryCopiesView
   readonly onOpen?: ((copy: RecoveryCopy) => void) | undefined
+  readonly busy?: boolean | undefined
 }
 
 const HEADING = 'Recovery copies'
 const INTRODUCTION =
   'Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged.'
 const DOES_NOT_OPEN = 'This copy does not open.'
+const READING = 'Reading the recovery copies.'
+const NOT_READ = 'The recovery copies could not be read.'
 const OPEN_AS_NEW = 'Open as a new project'
 
 interface RecoveryCopyItemProps {
   readonly copy: RecoveryCopy
   readonly lineId: string
   readonly onOpen?: ((copy: RecoveryCopy) => void) | undefined
+  readonly busy?: boolean | undefined
 }
 
-function RecoveryCopyItem({ copy, lineId, onOpen }: RecoveryCopyItemProps): ReactElement {
+function RecoveryCopyItem({ copy, lineId, onOpen, busy }: RecoveryCopyItemProps): ReactElement {
   return (
     <li className="recovery-copy-list__item">
       <span id={lineId} className="recovery-copy-list__line">
         {recoveryCopyLine(copy)}
       </span>
       {copy.verdict.opens ? (
-        <Button aria-describedby={lineId} onClick={() => onOpen?.(copy)}>
-          {OPEN_AS_NEW}
-        </Button>
+        onOpen && (
+          <Button aria-describedby={lineId} disabled={busy} onClick={() => onOpen(copy)}>
+            {OPEN_AS_NEW}
+          </Button>
+        )
       ) : (
         <span className="recovery-copy-list__refusal">{DOES_NOT_OPEN}</span>
       )}
@@ -43,25 +49,38 @@ function RecoveryCopyItem({ copy, lineId, onOpen }: RecoveryCopyItemProps): Reac
   )
 }
 
-export function RecoveryCopyList({ view, onOpen }: RecoveryCopyListProps): ReactElement | null {
+export function RecoveryCopyList({
+  view,
+  onOpen,
+  busy,
+}: RecoveryCopyListProps): ReactElement | null {
   const idBase = useId()
-  if (view.state !== 'listed' || view.copies.length === 0) {
+  if (view.state === 'listed' && view.copies.length === 0) {
     return null
   }
   return (
     <section className="recovery-copy-list">
       <h3 className="recovery-copy-list__heading">{HEADING}</h3>
-      <p className="recovery-copy-list__introduction">{INTRODUCTION}</p>
-      <ul className="recovery-copy-list__items">
-        {view.copies.map((copy, index) => (
-          <RecoveryCopyItem
-            key={copy.path}
-            copy={copy}
-            lineId={`${idBase}-${index}`}
-            onOpen={onOpen}
-          />
-        ))}
-      </ul>
+      {view.state === 'listed' ? (
+        <p className="recovery-copy-list__introduction">{INTRODUCTION}</p>
+      ) : (
+        <p className="recovery-copy-list__introduction">
+          {view.state === 'reading' ? READING : NOT_READ}
+        </p>
+      )}
+      {view.state === 'listed' && (
+        <ul className="recovery-copy-list__items">
+          {view.copies.map((copy, index) => (
+            <RecoveryCopyItem
+              key={copy.path}
+              copy={copy}
+              lineId={`${idBase}-${index}`}
+              onOpen={onOpen}
+              busy={busy}
+            />
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
