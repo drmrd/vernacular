@@ -8,11 +8,13 @@ export interface PrecacheManifest {
   readonly entries: readonly PrecacheEntry[]
 }
 
+type Unchecked<T> = Partial<Record<keyof T, unknown>>
+
 const BUILD_HASH_PATTERN = /^[0-9a-f]{16}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
 function isPrecacheEntry(value: unknown): value is PrecacheEntry {
-  const entry = value as Partial<Record<keyof PrecacheEntry, unknown>> | null
+  const entry = value as Unchecked<PrecacheEntry> | null
   return (
     typeof entry?.url === 'string' &&
     entry.url.startsWith('/') &&
@@ -26,7 +28,7 @@ function isPrecacheEntry(value: unknown): value is PrecacheEntry {
  * that is not a list of the shared shape, which includes the unstamped placeholder.
  */
 export function readPrecacheManifest(text: string): PrecacheManifest | null {
-  let parsed: Partial<Record<keyof PrecacheManifest, unknown>> | null
+  let parsed: Unchecked<PrecacheManifest> | null
   try {
     parsed = JSON.parse(text) as typeof parsed
   } catch {
