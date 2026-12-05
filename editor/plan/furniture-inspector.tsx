@@ -2,18 +2,21 @@ import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  isFurnitureFit,
   resizeFurniture,
   rotateFurniture,
   setFurnitureElevation,
+  setFurnitureFit,
   setFurnitureHeight,
   setFurnitureName,
   type Command,
+  type FurnitureFit,
   type FurnitureFootprint,
   type FurnitureInstance,
   type UnitPreferences,
   type UnitSystem,
 } from '../../core'
-import { Field, isComposingKey, Stack } from '../design-system'
+import { Field, isComposingKey, Segmented, Stack } from '../design-system'
 import { AngleField } from './angle-field'
 import { LengthField } from './length-field'
 
@@ -118,6 +121,29 @@ function VerticalFields({
   )
 }
 
+const FIT_OPTIONS = [
+  { value: 'contain', label: 'Keep proportions' },
+  { value: 'stretch', label: 'Stretch' },
+]
+
+interface FitSwitchProps {
+  fit: FurnitureFit
+  onSelect: (fit: FurnitureFit) => void
+}
+
+function FitSwitch({ fit, onSelect }: FitSwitchProps): ReactElement {
+  return (
+    <Segmented
+      label="Fit"
+      options={FIT_OPTIONS}
+      value={fit}
+      onSelect={(value) => {
+        if (isFurnitureFit(value)) onSelect(value)
+      }}
+    />
+  )
+}
+
 export function FurnitureInspector({
   floorId,
   furniture,
@@ -148,6 +174,10 @@ export function FurnitureInspector({
         preferences={preferences}
         onSetHeight={(mm) => dispatch(setFurnitureHeight(floorId, furniture.id, mm))}
         onSetElevation={(mm) => dispatch(setFurnitureElevation(floorId, furniture.id, mm))}
+      />
+      <FitSwitch
+        fit={furniture.fit ?? 'contain'}
+        onSelect={(fit) => dispatch(setFurnitureFit(floorId, furniture.id, fit))}
       />
     </Stack>
   )
