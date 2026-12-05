@@ -5,8 +5,9 @@
 
 **Goal:** close issue #788. The 3D view opens in daylight. Drafting becomes a neutral style of the
 one daylight provider. A "Daylight / Drafting" control sits in the 3D toolbar, the Environment
-panel, and the command palette. A device setting opens the view in drafting. A quality policy in
-`core/` picks `full` or `plain` sampling cost per device, with a "3D quality" setting.
+panel, and the command palette, and the `T` key switches between the two. A device setting in a
+new Settings dialog opens the view in drafting. A quality policy in `core/` picks `full` or
+`plain` sampling cost per device, with a "3D quality" setting in the same dialog.
 
 **Spec:** `docs/specs/2026-11-15-daylight-and-shadow.md`, sections 6.5 (default and first view),
 6.6 (drafting style), 6.7 (quality levels), 6.9 (gates table: drafting legibility, plain level,
@@ -30,10 +31,13 @@ tone mapping, no sky mesh, no cast shadows, no darkened rooms, a paper-color bac
 edge overlay on (spec 6.6). In drafting the Environment panel says "Drafting uses even light, so
 the time and cloud cover change nothing. Switch to Daylight to move the sun." and the color
 check is disabled with the hint "Drafting already shows paint at its swatch color." The
-color-temperature slider leaves the 3D toolbar. A device setting "Open the 3D view in drafting"
-changes the opening style and adds nothing to the document. A device setting "3D quality"
-(Automatic, Full, Plain) pins the level; with no pin, WebGPU starts at `full` and WebGL 2 at
-`plain`. Levels change sampling cost only, never the light model (spec 6.7).
+color-temperature slider leaves the 3D toolbar. Pressing `T` (no modifier, not while typing in a
+field, not while a dialog is open) switches between Daylight and Drafting. A Settings dialog,
+opened from the palette and a header button, holds two device settings. "Open the 3D view in
+drafting" changes the opening style and adds nothing to the document. "3D quality" (Automatic,
+Full, Plain) pins the level; with no pin, WebGPU starts at `full` and WebGL 2 at `plain`. Levels
+change sampling cost only, never the light model (spec 6.7), and no new text names the level in
+the view.
 
 Issue checklist items and the cycles that close them:
 
@@ -41,7 +45,7 @@ Issue checklist items and the cycles that close them:
 | ------------------------------------------------------------------- | ------------------------------------------------- |
 | View style `'daylight' \| 'drafting'`, tone mapping per style       | 2, 27                                             |
 | `effectiveLightingMode` loses its location test                     | done in the previous plan; 2 deletes the function |
-| "Daylight / Drafting" control in toolbar and panel, a command       | 13, 14, 16                                        |
+| "Daylight / Drafting" control in toolbar and panel, a command, `T`  | 13, 14, 16                                        |
 | Whole first frame (backdrop held until lighting ready)              | 26                                                |
 | Drafting is a configuration of the one daylight provider            | 3, 4, 6                                           |
 | Remove `BasicLightingProvider`, `SUN_DIRECTION`, fill, ADR-0079 rig | 6                                                 |
@@ -99,8 +103,8 @@ Issue checklist items and the cycles that close them:
 
 ## Decisions this plan makes
 
-These follow from the spec, the issue, or the code. Anything not settled there and visible to the
-user is under "Open questions for the owner" instead.
+These follow from the spec, the issue, the code, or the owner's rulings listed under
+"Owner decisions (2026-12-04)" at the end.
 
 1. The type is `ViewStyle = 'daylight' | 'drafting'` in `core/environment/environment-state.ts`,
    and the field is `EnvironmentState.style`. `LightingMode` and `.mode` go away in one rename
@@ -125,8 +129,14 @@ user is under "Open questions for the owner" instead.
    from "Lighting mode" to "View style" with the same two labels. Bridge cannot import the
    editor's `Segmented`, so the two controls are separate components.
 6. The palette command is one toggle: id `toggle-view-style`, label
-   "Switch between Daylight and Drafting", no keybinding in this plan (open question B). It
-   needs the environment session store, so `createCommandSet` gains a required
+   "Switch between Daylight and Drafting", keybinding `['T']` (owner decision B), always enabled.
+   The key runs through the command registry and `useKeybindings`, like the view digits, so it
+   takes the shared guards: no modifier, not while a text field holds focus (`ownsKeystroke`),
+   and not while a modal dialog or the palette is open (the focus trap holds the keystroke back
+   from the bubble-phase listener). No pane-focus scope exists yet, so `T` is global; it is not a
+   tool-rack letter or a reserved anchor of the keyboard model, and nothing in the app binds it
+   today. Pressed while only the plan shows, it switches the style the 3D view will show. The
+   command needs the environment session store, so `createCommandSet` gains a required
    `environment: EnvironmentSessionStore` dependency, and `KeybindingLayer` and `CommandPalette`
    move inside `EnvironmentSessionProvider` in `editor/shell/shell-providers.tsx`.
 7. Setting keys: `OPEN_IN_DRAFTING_SETTING: SettingKey<boolean>` (name
@@ -207,7 +217,7 @@ drmrd/vernacular`, artifact `story-baselines`.
 | --------------------------------------------- | -------- | ------------------------------------------ |
 | 1. Policy and names                           | 1, 2     | none                                       |
 | 2. Drafting through the daylight provider     | 3 to 12  | the drafting look; slider gone             |
-| 3. The style control and the drafting setting | 13 to 19 | the control, the notice, the setting       |
+| 3. The style control and the drafting setting | 13 to 19 | the control, `T`, the notice, the setting  |
 | 4. Quality levels                             | 20 to 25 | plain on WebGL 2; the setting              |
 | 5. Daylight by default                        | 26 to 29 | the default flip and the whole first frame |
 
@@ -390,10 +400,11 @@ the color gates: unchanged.
 
 ### Cycle 7: the paper background in drafting
 
-Depends on open question D (the dark theme). Written for the recommendation.
+Drafting shows the light paper in both themes (owner decision D), so drafting looks the same in
+the dark theme and one legibility reading and one baseline set hold for both.
 
 **Files:** `editor/design-system/tokens.css` (one new token `--color-canvas-drafting-backdrop`,
-light `var(--vellum-50)`, same in dark per the recommendation),
+`var(--vellum-50)` in both the light and the dark theme),
 `editor/shell/scene-pane.tsx`, `editor/shell/scene-pane.test.tsx`,
 `bridge/react/live-scene-view.tsx`, `bridge/react/scene-lighting.tsx`, its test,
 `engine/lighting/solar-lighting-provider.ts`, its test.
@@ -405,7 +416,8 @@ light `var(--vellum-50)`, same in dark per the recommendation),
   leaves `scene.background` alone; `dispose` restores what was there.
 - `bridge/react/scene-lighting.test.tsx`: the `backdrop` prop reaches the drafting provider.
 - `editor/shell/scene-pane.test.tsx`: the pane passes the resolved token value to the live view
-  (mock `getComputedStyle` the way `plan-view` tests do).
+  (mock `getComputedStyle` the way `plan-view` tests do), and passes the same paper value under
+  the dark theme.
 
 **GREEN:** the option, the prop, and an editor resolver beside `editor/plan/plan-palette.ts`'s
 pattern (read the token with `getComputedStyle(root).getPropertyValue`, fall back to
@@ -416,8 +428,9 @@ pattern (read the token with `getComputedStyle(root).getPropertyValue`, fall bac
 
 ### Cycle 8: the edge overlay in drafting
 
-Depends on open question C. Written for the recommendation (forced on in drafting, the user's
-choice kept for daylight).
+The overlay is always on in drafting, the "Surface edges" toggle shows as unavailable there, and
+the user's own choice is kept for daylight (owner decision C). The legibility gate of cycle 9
+assumes the overlay.
 
 **Files:** `bridge/react/use-framed-scene.ts`, its test, `bridge/react/scene-display-options.tsx`,
 its test, `bridge/react/live-scene-view.tsx`.
@@ -429,7 +442,8 @@ its test, `bridge/react/live-scene-view.tsx`.
   the session value (default `false`).
 - `scene-display-options` test: in drafting the "Surface edges" toggle is pressed and
   unavailable, stays focusable, and names the reason "Drafting always shows surface edges"
-  (ADR-0227); in daylight it is live and shows the session value.
+  (ADR-0227); in daylight it is live and shows the session value. Switching from drafting back
+  to daylight shows the value the user last chose there.
 
 **GREEN:** derive the effective overlay from style and session value; leave the session default
 unchanged.
@@ -474,8 +488,16 @@ Cycle 11, **specs that read the drafting look.** Run `scene-ambient-occlusion.sp
 
 Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0245:
 the view style and its default (the default switches in pull request 5, stated as pending),
-drafting as a configuration, the legibility gate and the frozen level, the paper background, the
-edge overlay rule. It supersedes ADR-0079's rig and locked decision 2 of
+drafting as a configuration, the legibility gate and the frozen level, the paper background in
+both themes, the edge overlay rule, and the `T` key (binding lands in pull request 3, stated as
+pending). The `T` section says: the owner chose on 2026-12-04 to bind a key now rather than
+leave the switch palette-only; `T` is the key the keyboard and command model
+(`docs/specs/2026-07-06-keyboard-and-command-model.md`) already reserves for this toggle; that
+model scopes it to Interior-pane focus, and no pane-focus scope exists yet, so `T` binds globally
+through the command registry with the guards every registry shortcut has (no modifier, not in a
+text field, not behind a modal); `T` is neither a tool-rack letter nor a reserved anchor, so the
+global binding collides with nothing; when pane-focus scopes land, the binding narrows to the
+model's scope. It supersedes ADR-0079's rig and locked decision 2 of
 `docs/specs/2026-07-01-realistic-environmental-lighting.md`, closes the ADR-0153 open question on
 schematic shadows (none in drafting), amends ADR-0147 (operator per style) and ADR-0174 (the
 fallback renders the same light model), and notes the slider removal against ADR-0065. The same
@@ -509,8 +531,8 @@ ADR-0245 and the second number (see "Records").
 
 ### Cycle 14: Daylight / Drafting in the Environment panel, with the drafting notice
 
-Depends on open question E for whether the time and cloud controls stay disabled. Written for
-the recommendation (disabled and focusable, the notice as the reason).
+In drafting the time and cloud controls are disabled but focusable, with the drafting notice as
+their reason (owner decision E, ADR-0227 style, matching today's behavior outside realistic).
 
 **Files:** `editor/environment/environment-panel.tsx`, `editor/environment/drafting-notice.tsx`
 (new, to keep the panel under 300 lines), `editor/environment/environment-panel.test.tsx`,
@@ -545,28 +567,63 @@ back in daylight the toggle shows the stored value again (decision 4).
 **Commits:** `test: disable the color check in drafting with a hint`,
 `feat: disable the color check while drafting`, `refactor: ...`.
 
-### Cycle 16: the palette command
+### Cycle 16: the palette command and the `T` key
 
-Depends on open question B for the keybinding. Written for the recommendation (palette only).
+The command binds `T` (owner decision B, decision 6). Before RED, the orchestrating session greps
+`keybindings:` over `editor bridge app` and the single-letter key handlers
+(`event.key`, `event.code`, `_KEY =`) to confirm nothing else binds `T` or `KeyT`; a hit stops the
+cycle and is reported. As of `56ee4a2a5` nothing does: the registry binds only Mod chords,
+`Escape`, `Delete`, `Backspace`, and the digits `1` to `3`, and the tool-local keys are `R`, `F`,
+`C`, `X`, `V`, and the walk keys.
 
 **Files:** `editor/commands/view-style-commands.ts` (new), its test, `editor/commands/command-set.ts`,
-its test, `editor/commands/command-palette.tsx`, `editor/commands/command-palette.test.tsx`,
-`editor/commands/entrance-commands.test.ts`, `editor/shell/shell-providers.tsx`, and any story
-that calls `createCommandSet`.
+its test, `editor/commands/keybinding.ts`, its test, `editor/commands/use-keybindings.test.tsx`,
+`editor/commands/command-palette.tsx`, `editor/commands/command-palette.test.tsx`,
+`editor/commands/entrance-commands.test.ts`, `editor/shell/shell-providers.tsx`, any story that
+calls `createCommandSet`, and `docs/specs/2026-07-06-keyboard-and-command-model.md` (the `docs:`
+step below).
 
 **RED:**
 
 - `view-style-commands.test.ts`: the command `toggle-view-style`, labeled
-  "Switch between Daylight and Drafting", has no keybinding, is always enabled, and flips the
-  store's style each run.
-- `command-set.test.ts`: the set includes `toggle-view-style`. Every `createCommandSet` call in
-  tests passes an `environment` store (grep the construction sites first).
+  "Switch between Daylight and Drafting", has the keybindings `['T']`, is always enabled, and
+  flips the store's style each run.
+- `command-set.test.ts`: the set includes `toggle-view-style`, and no other command in the set
+  binds `T`. Every `createCommandSet` call in tests passes an `environment` store (grep the
+  construction sites first).
+- `use-keybindings.test.tsx`, with the real `toggle-view-style` command over an environment
+  store, following the file's existing `Probe` and `renderBehindDiscardDialog` patterns:
+  - The `T` key with no modifier (event key `'t'`) and focus on `document.body` flips the style
+    once and prevents the default; with Caps Lock on (event key `'T'`, `shiftKey` false) it does
+    the same.
+  - `T` with `ctrlKey`, `metaKey`, `altKey`, or `shiftKey` set does not run the command and leaves
+    the browser default, on both a Mac and a non-Mac platform (mock `isMacPlatform`).
+  - `T` typed into the probe's text field does not run the command and keeps its default, so the
+    letter reaches the field; the same holds for a `contenteditable` region.
+  - `T` behind the open `DiscardDialog` does not run the command.
+  - `T` while the command palette is open (its search field holds focus) types into the search
+    field and does not run the command.
+- `keybinding.test.ts`: a binding with no modifier does not match an event that has Alt held, or
+  that has the platform's non-Mod control key held (Ctrl on a Mac, Meta elsewhere). Today
+  `eventToKeystroke` and `keystrokesMatch` read only the key, Mod, and Shift, so these cases fail;
+  rewrite any existing case that assumed an Alt or non-Mod control press matches a bare binding.
+- `command-palette.test.tsx`: the palette row for "Switch between Daylight and Drafting" shows
+  the key `T`.
 
 **GREEN:** decision 6, including moving `KeybindingLayer` and `CommandPalette` inside
-`EnvironmentSessionProvider`.
+`EnvironmentSessionProvider`. In `keybinding.ts`, `Keystroke` gains the Alt state and the
+non-Mod control state, so a binding matches only when every modifier agrees; bindings keep their
+current string form (no `Alt` token is added to the parser, since no binding uses one).
 
-**Commits:** `test: switch the view style from the command palette`,
-`feat: add the view style command`, `refactor: ...`.
+**Docs:** after the refactor step, one `docs:` commit edits the Interior pane table of
+`docs/specs/2026-07-06-keyboard-and-command-model.md`: the row "Toggle editing and realistic
+render" becomes "Switch between Daylight and Drafting", its scope becomes "Global (no modifier,
+not in a text field, not behind a modal) until pane-focus scopes exist", and its note cites
+ADR-0245. ADR-0245 (cycle 12) already states the change, as `CLAUDE.md` requires for a spec edit.
+
+**Commits:** `test: switch the view style from the command palette and the T key`,
+`feat: add the view style command on the T key`, `refactor: ...`,
+`docs: bind T to the daylight and drafting switch in the keyboard model`.
 
 ### Cycle 17: the opening style follows the device setting
 
@@ -589,7 +646,9 @@ that calls `createCommandSet`.
 
 ### Cycle 18: the Settings dialog with "Open the 3D view in drafting"
 
-Depends on open question A. Written for the recommendation (a small Settings dialog).
+The two device settings live in a new Settings dialog (owner decision A), opened from the palette
+and a header button; it can take the theme later, and the step-down notice of spec 6.7 already
+points "in Settings".
 
 **Files:** `editor/shell/settings-dialog.tsx` (new), its test, its story,
 `editor/commands/settings-commands.ts` (new), its test, `editor/commands/command-set.ts`, its
@@ -633,8 +692,10 @@ to the story-coverage allowlist only if the coverage check asks for it.
 - `use-ambient-occlusion.test.ts`: at plain, the occlusion gather is not built even in daylight.
 - The live canvas receives `dpr={[1, maxPixelRatio]}` at plain and the device ratio at full
   (assert the prop on the `SceneRendererCanvas` mock).
-- `editor/shell/scene-pane.test.tsx`: the WebGL 2 notice text is unchanged at plain (spec 6.7);
-  add this case to the RED only if it is not already covered.
+- `editor/shell/scene-pane.test.tsx`: the WebGL 2 notice text is unchanged at plain (spec 6.7),
+  and no new text names the quality level, at plain on WebGL 2 or with Plain pinned on WebGPU
+  (owner decision F; the setting itself shows the level, and the step-down notice arrives with
+  #689). Add each case to the RED only if it is not already covered.
 
 **Commits:** `test: apply the 3D quality level to shadows, occlusion, and pixel ratio`,
 `feat: render the live view at its quality level`, `refactor: ...`.
@@ -653,7 +714,7 @@ no query, and at `qualitySettingsFor('plain')` with `quality=plain`.
 
 ### Cycle 22: the "3D quality" setting
 
-Depends on open question A.
+The choice joins the Settings dialog of cycle 18 (owner decision A).
 
 **Files:** `editor/shell/settings-dialog.tsx`, its test, its story.
 
@@ -754,7 +815,8 @@ Drafting explicitly.
 ## Records
 
 - **ADR-0245** (this lane): the view style, the default, drafting as a configuration of the
-  daylight provider. Written in cycle 12, amended in cycle 29.
+  daylight provider, and the `T` key with its global scope and the keyboard model edit. Written
+  in cycle 12, amended in cycle 29.
 - **Second record** (quality levels and the timing record): **needs a pre-assigned number from
   the orchestrator.** ADR-0244 is reserved for another lane; ADR-0246 is the next number after
   this lane's on `main` at `56ee4a2a5`, if no other lane holds it. Confirm before cycle 25.
@@ -794,40 +856,22 @@ Drafting explicitly.
   and `bridge/react/live-scene-view.tsx` change in several pull requests here and are common edit
   sites for other lanes; rebase before each pull request's baseline cycles.
 
-## Open questions for the owner
+## Owner decisions (2026-12-04)
 
-Cycles that depend on an answer are marked in their headings and are written for the
-recommendation. None of these is guessed into a cycle that does not say so.
+A. **Device settings** (opening style, 3D quality) live in a new Settings dialog, opened from the
+palette and a header button. Cycles 18 and 22.
 
-A. **Where the two device settings live.** No Settings surface exists; the theme toggle sits in
-the shell header, and the step-down notice of spec 6.7 says "in Settings". Options: (1) a small
-Settings dialog, opened from the palette and a header button, that later takes the theme too;
-(2) a "This device" section at the foot of the Environment panel; (3) an overflow menu on the
-3D toolbar. **Recommend 1**, since the spec's own wording points there. Cycles 18 and 22.
+B. **The Daylight / Drafting switch** binds the `T` key now, not palette-only: global, no
+modifier, not while typing in a text field, not while a modal is open. ADR-0245 records it, and
+the keyboard model spec is updated. Cycles 12 and 16, decision 6.
 
-B. **A key for Daylight / Drafting.** The keyboard spec lists `T` scoped to interior-pane focus,
-and no pane-focus scope exists yet. Options: (1) palette and controls only now, with an issue
-for `T` once pane scopes land; (2) a global `T` that works only while the 3D view is shown;
-(3) build the pane scope in this plan. **Recommend 1.** Cycle 16.
+C. **The edge overlay in drafting** is always on; the "Surface edges" toggle shows as unavailable
+there, and the user's choice is kept for daylight. Cycle 8.
 
-C. **The edge overlay in drafting.** Spec 6.6 says it is on. Options: (1) always on in drafting,
-with the "Surface edges" toggle shown pressed and unavailable there, and the user's own choice
-kept for daylight; (2) on by default when drafting starts, and the user may turn it off;
-(3) one shared toggle that turns on whenever drafting is chosen. **Recommend 1**, because the
-legibility gate assumes the overlay. Cycle 8.
+D. **Drafting's background in the dark theme** is always the light paper (`--vellum-50`).
+Cycle 7.
 
-D. **Drafting's background in the dark theme.** Options: (1) always the light paper
-(`--vellum-50`), so drafting looks the same in both themes and the legibility gate holds;
-(2) follow the theme (ink in dark), which needs a second legibility reading and baseline set.
-**Recommend 1.** Cycle 7.
+E. **The time and cloud controls in drafting** are disabled but focusable, with the drafting
+notice as their reason. Cycle 14.
 
-E. **The time and cloud controls in drafting.** Today they are disabled outside realistic.
-Options: (1) disabled and focusable with the drafting notice as their reason (ADR-0227 style);
-(2) left live, so a person can set the hour before switching to daylight, with the notice
-saying it has no effect yet. **Recommend 1**, matching today's behavior. Cycle 14.
-
-F. **Saying so when quality is not full.** The spec keeps only the WebGL 2 notice, so a WebGPU
-user who pins Plain, or a WebGL 2 user at plain, sees no mention of the level in the view.
-Options: (1) no new text, the setting itself shows the level; (2) add "Plain quality" to the
-existing backend notice line when the level is plain. **Recommend 1** for this issue; the
-step-down notice arrives with #689. Cycle 20.
+F. **The plain quality level** gets no new text beyond the WebGL 2 notice. Cycle 20.
