@@ -99,6 +99,7 @@ describe('useFramedScene overlay in each view style', () => {
     const { result } = renderHook(() => useFramedScene(), { wrapper })
 
     expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_OFF)
   })
 
   it('draws no edge lines in daylight while the user has the overlay off', () => {
@@ -126,5 +127,18 @@ describe('useFramedScene overlay in each view style', () => {
     act(() => setStyle('daylight'))
 
     expect(containsEdgeLines(result.current.framed.root)).toBe(false)
+  })
+
+  it("keeps the user's overlay choice through a trip to drafting", () => {
+    const { wrapper, sceneSession, setStyle } = framedSceneEnvironment({ style: 'daylight' })
+    sceneSession.updateSceneSession({ edgeOverlay: EDGE_OVERLAY_ON })
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    act(() => setStyle('drafting'))
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_ON)
+    act(() => setStyle('daylight'))
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_ON)
   })
 })
