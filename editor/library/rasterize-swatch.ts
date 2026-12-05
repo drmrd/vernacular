@@ -15,7 +15,9 @@ export const rasterizeSwatch: SwatchRasterizer = async (bytes, mediaType) => {
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
     canvas.height = Math.max(1, Math.round(bitmap.height * scale))
-    canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('swatch canvas has no 2d context')
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
     return await canvasBlob(canvas)
   } finally {
     bitmap.close()
