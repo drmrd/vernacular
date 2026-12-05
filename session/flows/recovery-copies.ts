@@ -23,8 +23,7 @@ export async function listRecoveryCopies(
     if (!located.ok) {
       return located
     }
-    const projects = await located.store.list()
-    if (!projects.some((project) => project.id === id)) {
+    if (!(await located.store.holdsProject(id))) {
       return { ok: false, failure: { kind: 'not-found' } }
     }
     return { ok: true, copies: await located.store.recoveryCopies(id) }

@@ -10,7 +10,8 @@ import type {
 } from '../../core'
 import type { AssetCache } from '../asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
-import { PROJECT_FILE } from '../project-files/project-file-name'
+import { InvalidProjectIdError } from '../project-files/project-id-guard'
+import { listsDocumentFile, PROJECT_FILE } from '../project-files/project-file-name'
 import type {
   ProjectFiles,
   RecoverableProject,
@@ -132,6 +133,23 @@ export class DocumentStore {
   async list(): Promise<ProjectSummary[]> {
     const ids = [...(await this.files.ids())].sort()
     return Promise.all(ids.map(async (id) => ({ id, lastChangedAt: await this.changedAt(id) })))
+  }
+
+  /**
+   * Whether the project holds a document file, by the listing of its own directory alone. Reads no
+   * other project and no document. An id that cannot name a project directory is not held.
+   */
+  async holdsProject(id: string): Promise<boolean> {
+    try {
+      return (
+        this.files.holds(id) && listsDocumentFile(await this.files.projectDirectory(id).list(''))
+      )
+    } catch (error) {
+      if (error instanceof InvalidProjectIdError) {
+        return false
+      }
+      throw error
+    }
   }
 
   /** The latest change of a document file, or undefined whenever it cannot be read, for any reason. */
