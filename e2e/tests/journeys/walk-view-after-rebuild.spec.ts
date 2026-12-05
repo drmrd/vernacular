@@ -1,5 +1,6 @@
 import { test } from '@playwright/test'
 import { configureGpuChromiumOnMac, guardLiveSceneSupport } from '../live-webgpu'
+import { chooseRealisticLighting } from '../live-pane-frames'
 import { stableFrame } from '../scene-helpers'
 import {
   enterOrbit,
@@ -34,14 +35,16 @@ configureGpuChromiumOnMac()
 // Mac. The budget leaves a wide margin for a slower runner.
 const TEST_TIMEOUT_MS = 120_000
 
-// These journeys choose Always because they pin the program mark of ADR-0086, which needs a wall
-// that fades at the distance of a camera preset.
+// These journeys flip the surface edges, which the drafting look always draws and disables, so
+// each one chooses realistic lighting first. They choose Always because they pin the program
+// mark of ADR-0086, which needs a wall that fades at the distance of a camera preset.
 
 test('shows the walker the same view of the shut door after a scene rebuild', async ({ page }) => {
   test.setTimeout(TEST_TIMEOUT_MS)
   await gotoEditor(page)
   await guardLiveSceneSupport(page, 'the walk-view-after-rebuild journey')
   const canvas = await openRoomIn3d(page)
+  await chooseRealisticLighting(page)
   await revealAlways(page, canvas)
 
   // The walker stands at the shut door on the north wall. This is the first scene build's view.
@@ -76,6 +79,7 @@ test('fades a wall that was solid at its first draw when the camera moves outsid
   await gotoEditor(page)
   await guardLiveSceneSupport(page, 'the walk-view-after-rebuild journey')
   const canvas = await openRoomIn3d(page)
+  await chooseRealisticLighting(page)
   await revealAlways(page, canvas)
 
   // A rebuild from the default camera: the north wall is drawn solid, and its program stays so.
@@ -110,6 +114,7 @@ test('fades the north wall of a room drawn step by step when the camera moves ou
   await gotoEditor(page)
   await guardLiveSceneSupport(page, 'the walk-view-after-rebuild journey')
   const canvas = await openRoomIn3d(page)
+  await chooseRealisticLighting(page)
   await revealAlways(page, canvas)
 
   // The default south-east camera, with no rebuild of the scene yet.
@@ -142,6 +147,7 @@ test('fades the north wall in the split pane, where the step-by-step builds made
   await page.getByRole('radio', { name: 'Select', exact: true }).click()
   await page.keyboard.press('Escape')
   const canvas = liveCanvas(page)
+  await chooseRealisticLighting(page)
   await revealAlways(page, canvas)
   const fromSouthEast = await settledLiveFrame(page, canvas)
 
