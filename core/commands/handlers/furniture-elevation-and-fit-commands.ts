@@ -60,7 +60,7 @@ export function setFurnitureFit(
 }
 
 function withFit(furniture: FurnitureInstance, fit: FurnitureFit): FurnitureInstance {
-  if (fit === 'stretch') return { ...furniture, fit }
+  if (fit !== 'contain') return { ...furniture, fit }
   const copy = { ...furniture }
   delete copy.fit
   return copy
