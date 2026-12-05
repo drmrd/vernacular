@@ -12,6 +12,7 @@ import {
 import type { FurnitureFootprint, Point } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
+import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
@@ -39,6 +40,7 @@ const UNDERLAY_OPACITY = 0.5
 const FURNITURE_SIDE_MM = 700
 const FURNITURE_HEIGHT_MM = 900
 const FURNITURE_ROTATION_DEGREES = 45
+const FURNITURE_ELEVATION_MM = 1800
 const QUARTER_TURN_RADIANS = Math.PI / 2
 
 /** A fresh point one step from the origin, so no sample shares an object with the document. */
@@ -137,6 +139,11 @@ const FURNITURE_SAMPLES: CommandSamples = {
     furniture.setFurnitureHeight(floor, ids.furniture, FURNITURE_HEIGHT_MM).params,
   [furniture.SET_FURNITURE_NAME]: () =>
     furniture.setFurnitureName(floor, ids.furniture, 'Settee').params,
+  [furnitureElevationAndFit.SET_FURNITURE_ELEVATION]: () =>
+    furnitureElevationAndFit.setFurnitureElevation(floor, ids.furniture, FURNITURE_ELEVATION_MM)
+      .params,
+  [furnitureElevationAndFit.SET_FURNITURE_FIT]: () =>
+    furnitureElevationAndFit.setFurnitureFit(floor, ids.furniture, 'contain').params,
   [furniture.REMOVE_FURNITURE]: () => furniture.removeFurniture(floor, ids.furniture).params,
 }
 

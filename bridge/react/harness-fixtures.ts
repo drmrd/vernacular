@@ -202,6 +202,33 @@ const FURNITURE_FIXTURE: SceneGraph = {
   furniture: [SHELL_FURNITURE],
 }
 
+// A fixture that raises one furniture box 2700 mm off the ground over the open lawn
+// 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, about 25 degrees
+// east of south and about 47 degrees above the horizon (America/New_York is on daylight time),
+// throws the box's shadow about 2300 mm north and 1100 mm west of it onto sunlit lawn, clear of
+// the shell's own shadow. The baseline witnesses that a shadow follows the raised model.
+const RAISED_FURNITURE_ELEVATION = 2700
+const RAISED_FURNITURE_HEIGHT = 300
+const RAISED_FURNITURE_DISTANCE_SOUTH = 4000
+const RAISED_FURNITURE_CENTER: Point = {
+  x: SHELL_WIDTH_X / 2,
+  y: -RAISED_FURNITURE_DISTANCE_SOUTH,
+}
+const RAISED_FURNITURE: FurnitureSceneNode = {
+  ...SHELL_FURNITURE,
+  id: 'furniture:raised-piece',
+  footprintCorners: furnitureFootprintCorners(RAISED_FURNITURE_CENTER, 0, {
+    width: FURNITURE_WIDTH,
+    depth: FURNITURE_DEPTH,
+  }),
+  elevationZ: RAISED_FURNITURE_ELEVATION,
+  height: RAISED_FURNITURE_HEIGHT,
+}
+const RAISED_FURNITURE_FIXTURE: SceneGraph = {
+  ...SHELL_FIXTURE,
+  furniture: [RAISED_FURNITURE],
+}
+
 /**
  * The harness fixtures, selected by the `scene` prop / `?scene=` query parameter.
  * `adjacent-rooms` is two rooms sharing an interior wall, built through the real
@@ -217,6 +244,8 @@ export const HARNESS_FIXTURES = {
   'shell-south-window': SHELL_SOUTH_WINDOW_FIXTURE,
   junctions: JUNCTION_FIXTURE,
   furniture: FURNITURE_FIXTURE,
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'furniture-raised': RAISED_FURNITURE_FIXTURE,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value matching the baseline filename, not a code identifier
   'adjacent-rooms': buildAdjacentRoomsFixture(),
 } as const

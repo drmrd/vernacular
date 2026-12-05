@@ -9,6 +9,7 @@ import {
   placeFurniture,
   registerAllProjectCommands,
   setFloorPeriod,
+  setFurnitureFit,
   setFurnitureName,
   setOpeningLight,
   setProjectStyle,
@@ -52,6 +53,7 @@ function projectWithEveryFieldSet(): Project {
     ),
   )
   dispatcher.dispatch(setFurnitureName(FLOOR_ID, FURNITURE_ID, 'Armchair'))
+  dispatcher.dispatch(setFurnitureFit(FLOOR_ID, FURNITURE_ID, 'stretch'))
   dispatcher.dispatch(setOpeningLight(OPENING_LIGHT))
   return project
 }
@@ -59,6 +61,7 @@ function projectWithEveryFieldSet(): Project {
 interface StoredFurniture {
   id: string
   name?: string
+  fit?: string
 }
 
 interface StoredDocument {
@@ -104,6 +107,7 @@ describe('a cleared field stays cleared across a document store save', () => {
     expect(stored.meta.style).toEqual({ styleId: 'italianate' })
     expect(stored.floors[0]?.periodOverride).toBe('edwardian')
     expect(stored.floors[0]?.furniture[0]?.name).toBe('Armchair')
+    expect(stored.floors[0]?.furniture[0]?.fit).toBe('stretch')
     expect(stored.openingLight).toEqual(OPENING_LIGHT)
   })
 
@@ -123,6 +127,12 @@ describe('a cleared field stays cleared across a document store save', () => {
     const saved = await clearSaveAndReload(setFurnitureName(FLOOR_ID, FURNITURE_ID, ''))
 
     expect('name' in saved.floors[0]!.furniture[0]!).toBe(false)
+  })
+
+  it('keeps a furniture fit cleared', async () => {
+    const saved = await clearSaveAndReload(setFurnitureFit(FLOOR_ID, FURNITURE_ID, 'contain'))
+
+    expect('fit' in saved.floors[0]!.furniture[0]!).toBe(false)
   })
 
   it('keeps the opening light cleared', async () => {

@@ -1,29 +1,29 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   RESIZE_FURNITURE,
   ROTATE_FURNITURE,
   SET_FURNITURE_HEIGHT,
   SET_FURNITURE_NAME,
-  createFurnitureInstance,
   parseLength,
-  type Command,
   type ResizeFurnitureParams,
   type RotateFurnitureParams,
   type SetFurnitureHeightParams,
 } from '../../core'
-import { FurnitureInspector } from './furniture-inspector'
+import {
+  DEPTH_MM,
+  FLOOR_ID,
+  FURNITURE_ID,
+  HEIGHT_MM,
+  WIDTH_MM,
+  commandOfType,
+  renderInspector,
+} from './furniture-inspector-test-support'
 
 // A single selected furniture item, fixed so the formatted values and the
 // dispatched command payloads are all deterministic. A metric field defaults its
 // entry unit to metres, so a bare number is read as metres.
-const FLOOR_ID = 'floor-1'
-const FURNITURE_ID = 'f1'
-const WIDTH_MM = 600
-const DEPTH_MM = 400
-const HEIGHT_MM = 750
-const UNITS = 'metric' as const
 const METRIC_ASSUMED_UNIT = 'm' as const
 
 const NEW_NAME = 'Reading Chair'
@@ -43,36 +43,6 @@ const NEW_HEIGHT_ENTRY = '0.9'
 const EXPECTED_NEW_HEIGHT_MM = parseLength(NEW_HEIGHT_ENTRY, {
   assumeUnit: METRIC_ASSUMED_UNIT,
 })
-
-function buildFurniture(rotation = 0) {
-  return createFurnitureInstance({
-    id: FURNITURE_ID,
-    assetRef: { scope: 'user', contentHash: 'h' },
-    position: { x: 0, y: 0 },
-    footprint: { width: WIDTH_MM, depth: DEPTH_MM },
-    height: HEIGHT_MM,
-    rotation,
-    name: 'Chair',
-  })
-}
-
-function renderInspector(dispatch: (command: unknown) => void, rotation = 0) {
-  render(
-    <FurnitureInspector
-      floorId={FLOOR_ID}
-      furniture={buildFurniture(rotation)}
-      units={UNITS}
-      dispatch={dispatch as never}
-    />,
-  )
-}
-
-function commandOfType<P>(
-  dispatch: ReturnType<typeof vi.fn>,
-  type: string,
-): Command<P> | undefined {
-  return dispatch.mock.calls.find((call) => call[0]?.type === type)?.[0] as Command<P> | undefined
-}
 
 afterEach(cleanup)
 
@@ -154,7 +124,7 @@ describe('FurnitureInspector', () => {
   })
 
   it('shows the furniture rotation converted to degrees in the Angle field', () => {
-    renderInspector(vi.fn(), QUARTER_TURN_RADIANS)
+    renderInspector(vi.fn(), { rotation: QUARTER_TURN_RADIANS })
 
     const angleInput = screen.getByLabelText('Angle (deg)') as HTMLInputElement
     expect(angleInput.value).toBe(QUARTER_TURN_DEGREES)

@@ -1,29 +1,9 @@
-import type {
-  Floor,
-  FurnitureFootprint,
-  FurnitureInstance,
-  Point,
-  Project,
-} from '../../model/types'
+import type { FurnitureFootprint, FurnitureInstance, Point, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { assertPositiveLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
-
-// Returns a new floor whose furniture item matching `furnitureId` is replaced by `update(furniture)`;
-// all other furniture items are reference-equal.
-function mapTargetFurniture(
-  floor: Floor,
-  furnitureId: string,
-  update: (furniture: FurnitureInstance) => FurnitureInstance,
-): Floor {
-  return {
-    ...floor,
-    furniture: floor.furniture.map((furniture) =>
-      furniture.id === furnitureId ? update(furniture) : furniture,
-    ),
-  }
-}
+import { mapTargetFurniture } from './map-target-furniture'
 
 function withoutName(furniture: FurnitureInstance): FurnitureInstance {
   const copy = { ...furniture }

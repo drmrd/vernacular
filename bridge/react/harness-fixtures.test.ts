@@ -87,3 +87,26 @@ describe('the room side of the harness openings', () => {
     expect(window?.roomSide).toBe('positive')
   })
 })
+
+describe('the fixture with a raised furniture box', () => {
+  const fixture = HARNESS_FIXTURES['furniture-raised']
+
+  it('has the walls and rooms of the shell', () => {
+    expect(fixture.walls).toEqual(HARNESS_FIXTURES.shell.walls)
+    expect(fixture.rooms).toEqual(HARNESS_FIXTURES.shell.rooms)
+  })
+
+  it('holds one furniture box whose base is 2700 mm above the floor', () => {
+    expect(fixture.furniture).toHaveLength(1)
+    expect(fixture.furniture[0]).toMatchObject({ height: 300, elevationZ: 2700 })
+  })
+
+  it('places the raised box south of the south wall, clear of the room', () => {
+    const corners = fixture.furniture[0]?.footprintCorners ?? []
+
+    expect(corners).toHaveLength(4)
+    for (const corner of corners) {
+      expect(corner.y).toBeLessThan(0)
+    }
+  })
+})

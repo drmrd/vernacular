@@ -4,6 +4,7 @@ import { registerDimensionCommands } from './dimension-commands'
 import { registerEntranceCommands } from './entrance-commands'
 import { registerEnvironmentSceneCommands } from './environment-scene-commands'
 import { registerFurnitureCommands } from './furniture-commands'
+import { registerFurnitureElevationAndFitCommands } from './furniture-elevation-and-fit-commands'
 import { registerOpeningCommands } from './opening-commands'
 import { registerOpeningLightCommands } from './opening-light-commands'
 import { registerPaintCommands } from './paint-commands'
@@ -26,6 +27,7 @@ export function registerAllProjectCommands(
   registerUnderlayCommands(registry)
   registerOpeningCommands(registry)
   registerFurnitureCommands(registry)
+  registerFurnitureElevationAndFitCommands(registry)
   registerDimensionCommands(registry)
   registerStairCommands(registry)
   registerTransformCommands(registry)

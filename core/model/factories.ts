@@ -4,6 +4,7 @@ import type { AssetReference } from './asset-reference'
 import type {
   Dimension,
   Floor,
+  FurnitureFit,
   FurnitureFootprint,
   FurnitureInstance,
   Opening,
@@ -47,9 +48,10 @@ export const CURRENT_SCHEMA_VERSION = 18
 /**
  * The additive revision of the current schema version that this build publishes. See ADR-0178.
  * Revisions 1 to 3 of version 17 added the optional `meta.schemaRevision`, Opening.entrance,
- * and Project.openingLight fields; version 18 has added no optional field yet.
+ * and Project.openingLight fields. Revision 1 of version 18 adds the optional
+ * FurnitureInstance.fit field.
  */
-export const CURRENT_SCHEMA_REVISION = 0
+export const CURRENT_SCHEMA_REVISION = 1
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438
@@ -260,6 +262,7 @@ export interface NewFurnitureOptions {
   rotation?: number
   elevationZ?: number
   height?: number
+  fit?: FurnitureFit
   name?: string
   id?: string
 }
@@ -273,6 +276,7 @@ export function createFurnitureInstance(options: NewFurnitureOptions): Furniture
     elevationZ: options.elevationZ ?? 0,
     footprint: options.footprint,
     height: options.height ?? DEFAULT_FURNITURE_HEIGHT_MM,
+    ...(options.fit !== undefined ? { fit: options.fit } : {}),
     ...(options.name !== undefined ? { name: options.name } : {}),
   }
 }

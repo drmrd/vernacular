@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { FurnitureSceneNode, Point } from '../../core'
+import type { FurnitureFit, FurnitureSceneNode, Point } from '../../core'
 import { FURNITURE_NODE_PREFIX, planToWorld } from '../../core'
 import { parseGltfBytes } from '../loaders/gltf-loader'
 import { disposeObject, markObjectHeld } from './dispose-object'
@@ -53,11 +53,23 @@ export function hasUsableGeometry(model: THREE.Object3D): boolean {
   return measureUsableBox(model) !== null
 }
 
+/** Per-axis scale for a stretch fit; the smallest axis scale on all axes for any other fit. */
+function fitScale(
+  size: THREE.Vector3,
+  target: THREE.Vector3,
+  fit: FurnitureFit | undefined,
+): THREE.Vector3 {
+  const perAxis = target.clone().divide(size)
+  if (fit === 'stretch') return perAxis
+  return new THREE.Vector3().setScalar(Math.min(perAxis.x, perAxis.y, perAxis.z))
+}
+
 /**
  * Fits a parsed model into a furniture node's footprint and height. Scales uniformly to fit
- * inside the box, centers on the footprint center in plan, anchors the model's bottom to the
- * elevation, and rotates to the footprint orientation. Returns null when the model has no usable
- * geometry, so the caller can fall back to the box.
+ * inside the box, or on each axis to fill it when the node's fit is stretch; centers on the
+ * footprint center in plan, anchors the model's bottom to the elevation, and rotates to the
+ * footprint orientation. Returns null when the model has no usable geometry, so the caller can
+ * fall back to the box.
  */
 export function normalizeModelIntoBox(
   model: THREE.Object3D,
@@ -71,7 +83,7 @@ export function normalizeModelIntoBox(
   const targetWidth = edgeLength(tl, tr)
   const targetDepth = edgeLength(tl, bl)
   const targetHeight = node.height
-  const scale = Math.min(targetWidth / size.x, targetHeight / size.y, targetDepth / size.z)
+  const scale = fitScale(size, new THREE.Vector3(targetWidth, targetHeight, targetDepth), node.fit)
 
   const center = box.getCenter(new THREE.Vector3())
   const footprintCenter = { x: (tl.x + br.x) / 2, y: (tl.y + br.y) / 2 }
@@ -82,12 +94,12 @@ export function normalizeModelIntoBox(
   inner.position.set(-center.x, -box.min.y, -center.z)
   inner.add(model)
 
-  // Outer wrapper scales uniformly, rotates about the vertical axis, and places it in plan.
+  // Outer wrapper scales, rotates about the vertical axis, and places it in plan.
   // The position goes through planToWorld (plan x to world X, plan north to world -Z, world Y up
   // at the elevation); a plan angle counterclockwise from +x turns the model by the same angle about Y.
   const outer = new THREE.Group()
   outer.add(inner)
-  outer.scale.setScalar(scale)
+  outer.scale.copy(scale)
   outer.rotation.y = rotationRadians
   const world = planToWorld(footprintCenter, node.elevationZ)
   outer.position.set(world.x, world.y, world.z)

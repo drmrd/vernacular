@@ -286,6 +286,86 @@ describe('LengthField owner notices', () => {
   })
 })
 
+describe('LengthField following its value', () => {
+  function renderFollowingField(valueMm: number, onCommitMm: (mm: number) => void = vi.fn()) {
+    const field = (mm: number) => (
+      <LengthField
+        inputId={INPUT_ID}
+        label={LABEL}
+        valueMm={mm}
+        preferences={DEFAULT_METRIC_PREFERENCES}
+        onCommitMm={onCommitMm}
+      />
+    )
+    const { rerender } = render(field(valueMm))
+    return { changeValueTo: (mm: number) => rerender(field(mm)) }
+  }
+
+  it('shows the new value when it changes from outside and nothing was typed', () => {
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+
+    changeValueTo(1200)
+
+    expect(screen.getByLabelText(LABEL)).toHaveValue('1.2')
+  })
+
+  it('keeps what the user typed and has not committed when the value changes from outside', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '1.5')
+    changeValueTo(1200)
+
+    expect(input).toHaveValue('1.5')
+  })
+
+  it('shows the new value in the selected entry unit after the unit was switched', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+
+    await user.click(within(unitPicker()).getByRole('button', { name: 'cm' }))
+    changeValueTo(1200)
+
+    expect(screen.getByLabelText(LABEL)).toHaveValue('120')
+  })
+
+  it('shows the new value and drops the invalid mark when it changes after a rejected entry was left behind', async () => {
+    const reject = () => {
+      throw new InvalidLengthError(LABEL, -1)
+    }
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM, reject)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '-1{Enter}')
+    await user.tab()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+
+    // An undo elsewhere puts the model back on a valid value.
+    changeValueTo(1200)
+
+    expect(input).toHaveValue('1.2')
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('shows the new value when it changes after the unit was switched following a rejected entry', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, 'abc{Enter}')
+    await user.click(within(unitPicker()).getByRole('button', { name: 'cm' }))
+    await user.tab()
+    changeValueTo(1200)
+
+    expect(input).toHaveValue('120')
+  })
+})
+
 describe('LengthField rendering', () => {
   it('renders through the styled design-system field wrapper', () => {
     const { container } = render(
