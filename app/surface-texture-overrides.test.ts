@@ -72,6 +72,21 @@ describe('surfaceTextureRoleMap', () => {
     )
   })
 
+  it('skips an entry whose content hash is not 64 hexadecimal characters and warns', () => {
+    const tooShort = `exterior:${SCOPE}#abc`
+    const uppercase = `interior:${SCOPE}#${'A'.repeat(64)}`
+
+    const roles = developmentBuildWith(`${tooShort},${uppercase},floor:${SCOPE}#${FLOOR_HASH}`)
+
+    expect(roles).toStrictEqual({ floor: { scope: SCOPE, contentHash: FLOOR_HASH } })
+    expect(warn).toHaveBeenCalledWith(
+      `surfaceTextures: "${tooShort}" is not <role>:<asset reference>`,
+    )
+    expect(warn).toHaveBeenCalledWith(
+      `surfaceTextures: "${uppercase}" is not <role>:<asset reference>`,
+    )
+  })
+
   it('keeps a scope that itself contains a colon', () => {
     const roles = developmentBuildWith(`interior:${SCOPE}#${EXTERIOR_HASH}`)
 
