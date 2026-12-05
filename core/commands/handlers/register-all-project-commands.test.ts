@@ -6,6 +6,7 @@ import { ADD_DIMENSION } from './dimension-commands'
 import { ADD_ENVIRONMENT_SCENE } from './environment-scene-commands'
 import { MARK_MAIN_ENTRANCE } from './entrance-commands'
 import { PLACE_FURNITURE } from './furniture-commands'
+import { SET_FURNITURE_ELEVATION } from './furniture-elevation-and-fit-commands'
 import { PLACE_OPENING } from './opening-commands'
 import { SET_OPENING_LIGHT } from './opening-light-commands'
 import { ASSIGN_SURFACE_TREATMENT } from './paint-commands'
@@ -18,13 +19,14 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 72
+const REGISTERED_COMMAND_COUNT = 73
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['dimension-commands', ADD_DIMENSION],
   ['environment-scene-commands', ADD_ENVIRONMENT_SCENE],
   ['entrance-commands', MARK_MAIN_ENTRANCE],
   ['furniture-commands', PLACE_FURNITURE],
+  ['furniture-elevation-and-fit-commands', SET_FURNITURE_ELEVATION],
   ['opening-commands', PLACE_OPENING],
   ['opening-light-commands', SET_OPENING_LIGHT],
   ['paint-commands', ASSIGN_SURFACE_TREATMENT],
