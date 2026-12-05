@@ -31,13 +31,13 @@ export const SCHEMATIC_SUN_INTENSITY = 1.6
 /** The fill only keeps the unlit faces off black; an equal fill washed them out. */
 const FILL_INTENSITY = 0.5
 /**
- * Side of the square shadow map in texels: enough resolution for the shell without a large GPU
- * cost.
+ * The full level's default shadow map size, the side of the square map in texels. The rig takes
+ * the size it actually uses from `ShadowOptions`.
  */
 export const SHADOW_MAP_SIZE = 2048
 /**
  * One shadow-map texel's diagonal, as a fraction of the shadow camera's extent, measured in the
- * light's image plane. Both shadow constants derive from it, because the depth a fragment is
+ * light's image plane. Both shadow biases derive from it, because the depth a fragment is
  * compared against belongs to a surface point roughly a diagonal away in that plane: the texel's
  * own quantization plus the PCFSoft neighborhood the renderer samples. The split between those
  * two is an estimate, so the diagonal is an order-of-magnitude scale rather than an exact budget.
@@ -47,8 +47,8 @@ function texelDiagonalFraction(shadowMapSize: number): number {
   return Math.SQRT2 / shadowMapSize
 }
 /**
- * The depth bias for a shadow map of `shadowMapSize` texels, in the normalized [0, 1] light-space depth three adds it to, not a world
- * length. The fitter below stands the sun off at SHADOW_DISTANCE_FACTOR bounding radii, which
+ * The depth bias for a shadow map of `shadowMapSize` texels, in the normalized [0, 1] light-space
+ * depth three adds it to, not a world length. The fitter below stands the sun off at SHADOW_DISTANCE_FACTOR bounding radii, which
  * makes its orthographic shadow camera span 2 * radius in depth as well as laterally (until
  * MIN_SHADOW_NEAR clamps the near plane, which takes a sub-millimeter scene). One texel
  * therefore covers the same fraction of both, and this bias needs no scene size to be right.
@@ -106,7 +106,7 @@ export interface LightingRig {
   pendingLighting?: EnvironmentLighting | undefined
 }
 
-/** How a rig's sun casts: whether it casts a shadow at all and the side of its square shadow map. */
+/** How a rig's sun casts: whether it casts a shadow and the side of its square shadow map. */
 export interface ShadowOptions {
   readonly castShadow: boolean
   readonly shadowMapSize: number

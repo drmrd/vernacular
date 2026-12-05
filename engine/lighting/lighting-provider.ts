@@ -19,7 +19,7 @@ export interface LightingProvider {
   update(scene: THREE.Object3D, lighting: EnvironmentLighting, bounds: Bounds3 | null): void
   /**
    * Removes the lights this provider applied from the scene and frees their GPU
-   * resources (a directional sun's shadow map is a 2048x2048 texture), so a provider
+   * resources (a directional sun's shadow map is a texture of up to 2048 texels on a side), so a provider
    * swap does not leak. A provider that never applied, or already disposed, is a no-op.
    */
   dispose(scene: THREE.Object3D): void

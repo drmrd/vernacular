@@ -16,6 +16,7 @@ import {
   setSunAndSkyColor,
   setSunIntensity,
   type LightingRig,
+  type ShadowOptions,
 } from './lighting-rig'
 import { attachSkyAmbient, attachSkyEnvironment, updateSkyEnvironment } from './sky-environment'
 
@@ -28,10 +29,8 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
 }
 
 /** What a view style asks of the solar provider: whether it draws the sky and how its sun casts. */
-export interface SolarLightingOptions {
+export interface SolarLightingOptions extends ShadowOptions {
   readonly sky: boolean
-  readonly castShadow: boolean
-  readonly shadowMapSize: number
 }
 
 /**
