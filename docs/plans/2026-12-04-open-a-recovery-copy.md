@@ -350,7 +350,7 @@ Commit type `test(e2e):` (exempt from the RED-GREEN order). No product code.
 
 ### Cycle 14: The recovery prompt says how old its copy is
 
-**Test-author files:** `session/handle/handle-snapshots.test.ts` (or a new `session/handle/handle-recovery-age.test.ts`), `editor/shell/project-controls.test.tsx`. **Implementer files:** `storage/documents/project-snapshots.ts` (add `newestSnapshotTime(): Promise<number | undefined>` to `ProjectSnapshots`, delegating to `SnapshotStore.newestSnapshotTime`), the handle's recovery state in `session/handle/` that the prompt reads, `editor/shell/project-controls.tsx`, and the app wiring that renders `RecoveryPrompt`.
+**Test-author files:** `session/handle/handle-snapshots.test.ts` (or a new `session/handle/handle-recovery-age.test.ts`), `editor/shell/project-controls.test.tsx`. **Implementer files:** `storage/documents/project-snapshots.ts` (add `restorableCopyTime(): Promise<number | undefined>` to `ProjectSnapshots`, delegating to `SnapshotStore.restorableCopyTime`, the time of the copy that Restore brings back), the handle's recovery state in `session/handle/` that the prompt reads, `editor/shell/project-controls.tsx`, and the app wiring that renders `RecoveryPrompt`.
 
 - [ ] RED: an open with a recovered copy at time t exposes t; `RecoveryPrompt` with `recoveredAt` reads "Unsaved changes from <timeText> were recovered. Restore replaces the document you have open." and, with no time, keeps today's sentence. GREEN and BLUE as usual (Opus: session).
 
@@ -377,7 +377,7 @@ Commit type `test(e2e):` (exempt from the RED-GREEN order). No product code.
 - Copies with the same bytes show once, with the newest time.
 - The list does not show for a file that did not import, nor for storage or folder failures.
 - The #714 item "export a refused snapshot of a project that opens" is not in this build; it moves to #1270 in the `1.0` milestone, and #714 closes with this build.
-- The recovery prompt says how old its copy is ("Unsaved changes from <time> were recovered."), through `newestSnapshotTime`; built in Cycle 14.
+- The recovery prompt says how old its copy is ("Unsaved changes from <time> were recovered."), through `restorableCopyTime`, the time of the copy that Restore brings back; built in Cycle 14.
 - Amends: ADR-0191 (the copies it carries now open from the dialog), ADR-0240 (the label for `earlier-recovered-copy` exists), spec section 9 (#714 done).
 
 ## Risks

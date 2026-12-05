@@ -49,8 +49,8 @@ section 9 of `docs/specs/2026-11-15-session-layer-and-document-identity.md`.
 
 A stored project whose document fails the check does not open (ADR-0190). Its backups and recovery
 snapshots are kept, and the unchecked export carries them (ADR-0191), but no control opened one of
-them. To reach the last sound state, a user had to export the archive and take it apart by hand. The backups also gained kinds that no screen named, such as `earlier-recovered-copy`
-from ADR-0240.
+them. To reach the last sound state, a user had to export the archive and take it apart by hand. The backups also gained kinds that no screen named, such as
+`earlier-recovered-copy` from ADR-0240.
 
 ## Decision
 
