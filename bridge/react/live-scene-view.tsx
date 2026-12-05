@@ -27,6 +27,7 @@ import { selectionAllowed } from './scene-selection-gate'
 import { SceneViewToolbar } from './scene-view-toolbar'
 import type { TextureStatus } from './texture-cache'
 import { useDoorwayTarget } from './use-doorway-target'
+import { useEntrySide } from './use-entry-side'
 import { useFramedScene } from './use-framed-scene'
 import { useLiveViewReadiness, type LiveViewReadinessNotes } from './use-live-view-readiness'
 import { useFrontDirection } from './use-front-direction'
@@ -44,17 +45,20 @@ interface SceneCameraRigProps {
 
 // The camera behaviors of the live canvas, grouped because they all steer the one
 // default camera: the automatic model framing, the preset applier, and the orbit and
-// walk controls. The navigation state decides which control is active and whether the
-// user has taken over from the automatic framing.
+// walk controls. The framing and the presets frame from the project front and the entry
+// side. The navigation state decides which control is active and whether the user has
+// taken over from the automatic framing.
 function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
   const { root, pose } = framed
+  const entry = { front: useFrontDirection(), side: useEntrySide() }
   return (
     <>
-      <FrameCamera boxes={framed} active={!nav.userControlled} />
+      <FrameCamera boxes={framed} active={!nav.userControlled} {...entry} />
       <PresetCamera
         request={nav.presetRequest}
         boxes={framed}
         doorway={doorway}
+        {...entry}
         onApplied={nav.notePresetApplied}
       />
       {/* The pivot follows the framing until the user steers; after that only an applied
