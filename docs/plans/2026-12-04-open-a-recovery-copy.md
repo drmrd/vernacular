@@ -284,7 +284,7 @@ Folded into Cycle 6. No separate commits.
   | `set-aside-second-file`   | A second plan file that was set aside          |
   | `other`                   | Another kept file                              |
 
-- [ ] Run `pnpm vitest run editor/projects/recovery-copy-text.test.ts`. Expected: FAIL. **GREEN:** a `switch` over the kind with a `never` default. Run again: PASS.
+- [ ] Run `pnpm vitest run editor/projects/recovery-copy-text.test.ts`. Expected: FAIL. **GREEN:** an exhaustive `Record<RecoveryCopyKind, string>` of labels (as built; the lint rules refuse a long `switch`). Run again: PASS.
 - [ ] Commits: `test: name each kind of recovery copy and its time`, `feat: name each kind of recovery copy and its time`, then BLUE.
 
 ### Cycle 9: The failed-open dialog lists the copies and offers to open the ones that pass
