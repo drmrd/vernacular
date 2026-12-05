@@ -54,8 +54,8 @@ const DEFAULT_BASE = 'origin/main'
 // - .nvmrc: the check job proves the Node version.
 //
 // Not decided yet:
-// - core/, the rest of storage/, and .github/workflows/ can each change a heavy suite.
-//   ADR-0171 states the open choices for them.
+// - core/, the rest of storage/, and .github/workflows/ can each change a heavy
+//   suite. ADR-0171 states the open choices for them.
 const E2E_PATHS = [
   'app/',
   'editor/',
