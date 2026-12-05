@@ -465,7 +465,8 @@ keeps returning it after `setEnvironment` replaces the live light. So moving the
 swing the camera, and a remount after the user moved it keeps the opening side. The side is relative
 to the front, and its stability comes from the opening light, not from a stored value. When the
 front changes, because the entrance moved to another wall, the side is recomputed for the new front
-under the same opening light. Review ruled that this matches the first-view specification.
+under the same opening light. This follows answers 3 and 11 and section 5.3 of the first-view
+specification (`docs/specs/2026-11-19-first-view-of-a-project.md`).
 
 `FrameCamera` in `bridge/react/scene-camera-effects.tsx` takes an optional `front` and `side`. With
 both, its fit is `entryPose` over the framing box and the viewport, with the depth range of the
@@ -474,8 +475,9 @@ box of everything drawn (`withDepthRangeOf`). With either missing, the fit is th
 not taken the camera, and again when "Reset view" clears user control. `SceneCameraRig` in
 `bridge/react/scene-camera-rig.tsx`, moved out of `live-scene-view.tsx`, reads `useFrontDirection`
 and `useEntrySide` and passes `front` and `side` to both `FrameCamera` and `PresetCamera`. So in
-the live app the first view, "Reset view", and the Entrance preset all use the entry pose. The framing box is the active floor in the
-floor scope, so the view of an upper floor also opens from the front of the house.
+the live app the first view, "Reset view", and the Entrance preset all use the entry pose. The
+framing box is the active floor in the floor scope, so the view of an upper floor also opens from
+the front of the house.
 
 `fitCameraToBounds` in `bridge/react/fit-camera.ts` did not change. The scene harness calls it
 without a front, so the harness keeps its corner pose and no harness baseline moves (call 8 of the
