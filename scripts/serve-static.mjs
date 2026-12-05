@@ -32,10 +32,13 @@ function contentTypeFor(filePath) {
   return CONTENT_TYPE_BY_EXTENSION[extension] ?? DEFAULT_CONTENT_TYPE
 }
 
+function withFolderIndex(pathname) {
+  return pathname.endsWith('/') ? `${pathname}index.html` : pathname
+}
+
 function requestedPathname(requestUrl) {
   const withoutQuery = requestUrl.split('?')[0]
-  const pathname = decodeURIComponent(withoutQuery)
-  return pathname.endsWith('/') ? `${pathname}index.html` : pathname
+  return decodeURIComponent(withoutQuery)
 }
 
 function resolveWithinRoot(rootDir, pathname) {
@@ -63,7 +66,7 @@ async function respondWithFile(response, filePath) {
  */
 export function createStaticServer(rootDir) {
   return createServer((request, response) => {
-    const pathname = requestedPathname(request.url ?? '/')
+    const pathname = withFolderIndex(requestedPathname(request.url ?? '/'))
     const { resolved, isInsideRoot } = resolveWithinRoot(rootDir, pathname)
     if (!isInsideRoot) {
       response.writeHead(STATUS_FORBIDDEN)
