@@ -94,7 +94,7 @@ export function listRecoveryCopies(ports: SessionPorts, id: string): Promise<Rec
 
 export interface RecoveryCopyRequest {
   readonly id: string
-  readonly copy: Pick<RecoveryCopy, 'path' | 'digest'>
+  readonly copy: ChosenRecoveryCopy // from storage: the path and digest of a listed copy
   readonly packSupplies?: PackSupplies
 }
 export type RecoveryCopyRefusal = { readonly kind: 'copy-changed' }
@@ -244,7 +244,14 @@ Added after the cycle 5 review. `listRecoveryCopies` asks `store.list()` whether
 - [ ] Run the same command and `pnpm typecheck`. Expected: PASS.
 - [ ] Commits: `test: open a recovery copy as a new project`, `feat: open a recovery copy as a new project`, then BLUE.
 
+As built, Cycle 6 also holds the three Cycle 7 tests below, because the GREEN for Cycle 6 already
+mapped every failed read to `copy-changed`. It also holds two tests that a store failure resolves
+with a failure and never rejects: a project the store cannot find gives `folder-unavailable`, and a
+read that throws gives `storage-unavailable` and keeps the open project.
+
 ### Cycle 7: A copy that changed since the list writes nothing and keeps the open project
+
+Folded into Cycle 6. No separate commits.
 
 **Test-author files:** `session/flows/recovery-copies.test.ts`. **Implementer files:** `session/flows/recovery-copies.ts`.
 
