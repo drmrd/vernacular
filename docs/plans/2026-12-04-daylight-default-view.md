@@ -42,23 +42,23 @@ the view.
 
 Issue checklist items and the cycles that close them:
 
-| Checklist item                                                      | Cycles                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------- |
-| View style `'daylight' \| 'drafting'`, tone mapping per style       | 2, 27                                             |
-| `effectiveLightingMode` loses its location test                     | done in the previous plan; 2 deletes the function |
-| "Daylight / Drafting" control in toolbar and panel, a command, `T`  | 13, 14, 16                                        |
-| Whole first frame (backdrop held until lighting ready)              | 26                                                |
-| Drafting is a configuration of the one daylight provider            | 3, 4, 6                                           |
-| Remove `BasicLightingProvider`, `SUN_DIRECTION`, fill, ADR-0079 rig | 6                                                 |
-| Key light is the weakest passing the legibility gate                | 9                                                 |
-| Drafting notice; color check disabled with hint                     | 14, 15                                            |
-| Device setting "Open the 3D view in drafting"                       | 17, 18                                            |
-| Color-temperature slider, its spec, and the warm baseline retire    | 5                                                 |
-| Quality policy in `core/`, harness pins `full`                      | 1, 20, 21                                         |
-| "3D quality" setting                                                | 22                                                |
-| Timing in both styles and both levels, 8 ms budget at full          | 23, 29                                            |
-| Baselines: schematic to drafting, live daylight frame, plain frame  | 10, 28, 24                                        |
-| Records and spec edits                                              | 12, 25, 29                                        |
+| Checklist item                                                                        | Cycles                                            |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| View style `'daylight' \| 'drafting'`, tone mapping per style                         | 2, 27                                             |
+| `effectiveLightingMode` loses its location test                                       | done in the previous plan; 2 deletes the function |
+| "Daylight / Drafting" control in toolbar and panel, a command, `T`                    | 13, 14, 16                                        |
+| Whole first frame (backdrop held until lighting ready)                                | 26                                                |
+| Drafting is a configuration of the one daylight provider                              | 3, 4, 6                                           |
+| Remove `BasicLightingProvider`, `SUN_DIRECTION`, fill, ADR-0079 rig                   | 6                                                 |
+| Key light is the weakest passing the legibility gate; harness shows the drafting look | 9                                                 |
+| Drafting notice; color check disabled with hint                                       | 14, 15                                            |
+| Device setting "Open the 3D view in drafting"                                         | 17, 18                                            |
+| Color-temperature slider, its spec, and the warm baseline retire                      | 5                                                 |
+| Quality policy in `core/`, harness pins `full`                                        | 1, 20, 21                                         |
+| "3D quality" setting                                                                  | 22                                                |
+| Timing in both styles and both levels, 8 ms budget at full                            | 23, 29                                            |
+| Baselines: schematic to drafting, live daylight frame, plain frame                    | 10, 28, 24                                        |
+| Records and spec edits                                                                | 12, 25, 29                                        |
 
 ## Global constraints
 
@@ -115,8 +115,9 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    `draftingLighting(front: PlanDirection): EnvironmentLighting`: white sun and sky color
    (`NEUTRAL_REFERENCE_WHITE`), `skyAmbient = NEUTRAL_DOME_SPHERICAL_HARMONICS`, the key light as
    the "sun" with `sunLevel = DRAFTING_KEY_LIGHT_LEVEL`, aimed from the front direction raised
-   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is provisional
-   (0.5) until cycle 9 freezes it. Reusing the daylight lighting record is what makes drafting
+   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is 0.5: the weakest step of 0.05 at which every shipped palette paint keeps a square
+   corner's two faces at least 0.01 apart in OKLab L (half the just-noticeable difference), from
+   the light model. Cycle 9 holds it with an absolute floor and does not sweep it. Reusing the daylight lighting record is what makes drafting
    "a configuration of the one provider" (spec 6.6).
 3. The engine keeps one provider class, `SolarLightingProvider`, which gains an options object
    `{ sky: boolean; castShadow: boolean; shadowMapSize: number }`. Drafting passes
@@ -169,8 +170,10 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    applied in `shell-providers.tsx` over `openingEnvironmentFor(...)`. `openingEnvironmentFor`
    keeps its three parameters (the ESLint limit).
 9. The scene harness keeps drafting for every state that names no environment, so the
-   environment-less baselines do not move when the app default flips. It pins quality `full`
-   (spec 6.7) and accepts `quality=plain` for the plain-level frame.
+   environment-less baselines do not move when the app default flips. In drafting it draws what
+   the live view draws: the edge overlay and the paper background (cycle 9). A state with a
+   realistic environment keeps the overlay off. The harness pins quality `full` (spec 6.7) and
+   accepts `quality=plain` for the plain-level frame.
 10. The live top-down baseline (`scene-live-view-visual-regression.spec.ts`) selects Drafting
     explicitly from cycle 27 on, and a second test in that file pins the live daylight frame.
 11. `RENDER_VARIANTS` names become `'floor, daylight, full'` and so on, eight variants, default
@@ -202,6 +205,10 @@ threshold at the midpoint between the shipped and probe readings, check that the
 the run-to-run noise by at least five times the spread, and freeze it as a named constant with a
 comment quoting the readings, the date, and the platform. A gate whose midpoint fails the noise
 check stops and reports.
+
+The drafting legibility gate of cycle 9 is the one exception. Its thresholds are absolute,
+because the reading with no key light is in the same frame and a midpoint would follow whatever
+level ships.
 
 ## Baselines and color gates
 
@@ -526,31 +533,76 @@ unchanged.
 **Commits:** `test: show surface edges whenever the view is drafting`,
 `feat: turn on the edge overlay in drafting`, `refactor: ...`.
 
-### Cycle 9: the drafting legibility gate freezes the key light
+### Cycle 9: the harness shows the drafting look, and the legibility gate holds the key light
 
-**Files:** `e2e/tests/scene-drafting-legibility.spec.ts` (new), `app/harness-environment.ts`
-(a `drafting-key-probe` state that sets the key level to 0 through a harness-only query, if the
-harness cannot already), `bridge/react/scene-harness-view.tsx`, its test,
-`core/environment/drafting-lighting.ts`, its test.
+**Files:** `bridge/react/scene-harness-view.tsx`, `bridge/react/scene-harness-view.test.ts`
+(and `scene-harness-view-test-support.ts` if the test needs it), `app/app.tsx`,
+`e2e/tests/scene-drafting-legibility.spec.ts` (new), `core/environment/drafting-lighting.ts`
+(comment only). `app/harness-environment.ts` and `app/harness-paint.ts` do not change: the gate
+needs no key-level control and no new paint key.
 
-**Procedure:** spec 6.9 row "Drafting legibility". On the drafting shell, read L (OKLab) at two
-wall faces of one square corner and at each white-painted face. Sweep the key level down from
-0.5 in steps of 0.05 until either check fails; the shipped level is the weakest step that passes.
-Set both thresholds by "How a pixel gate is set", using the shipped level and the no-key probe.
+**Part 1, the harness look (red, green, blue).** A harness state with no realistic environment
+is drafting, and it must look like the live drafting view:
 
-**RED:** the gate spec (`test(e2e):`) asserting the corner L difference is at least
-`MIN_CORNER_LIGHTNESS_STEP` and every white face is at least `MIN_WHITE_FACE_LIGHTNESS`, logging
-`[reading]` lines. If the shipped level differs from 0.5: a `test:` commit in
-`drafting-lighting.test.ts` stating the frozen value by its closed form, then `fix:`.
+- the scene is built with the edge overlay on:
+  `buildFramedScene(fixture, paint, { edgeOverlay: edgeOverlayDrawn(style, false) })`, where
+  `style` is drafting unless the environment is realistic;
+- the background is the paper color. `SceneHarnessViewProps` gains an optional paper value,
+  `app/app.tsx` passes `DEFAULT_DRAFTING_BACKDROP` from `editor/plan/drafting-backdrop.ts` (the
+  constant, not the theme lookup, so one frame holds for both themes), and the harness hands it
+  to `SceneLighting` as `backdrop`. `bridge/` does not import `editor/`;
+- a state with a realistic environment is unchanged: overlay off, background as today.
 
-**Commits:** `test(e2e): gate drafting legibility on corner contrast and white faces`, then if
-needed `test: hold the drafting key light at the weakest legible level`,
-`fix: set the drafting key light to the weakest legible level`, `refactor: ...`.
+**RED:** `test:` in `bridge/react/scene-harness-view.test.ts`: with no environment the framed
+scene carries the edge overlay and the lighting receives the paper value; with a realistic
+environment neither holds. **GREEN:** `feat:`. After GREEN, run the `scene-solar` states and
+the daylight and color gates on `scene-webgl`; none may move. **BLUE:** the `refactor:` commit
+also replaces "Provisional until the drafting look is frozen." in
+`core/environment/drafting-lighting.ts` with: "Held by the drafting legibility gate (spec 6.9).
+ADR-0247 gives the derivation."
+
+**Part 2, the gate.** Spec 6.9 row "Drafting legibility". Open
+`?fixture=scene-harness&paint=daylight-white` (the plain shell, drafting, exterior faces painted
+`#ededed` matte). Read L (OKLab) on the south exterior face, which the key light reaches, and on
+the east exterior face, which it does not. Check `DEFAULT_VIEW_SOUTH_WALL` and
+`DEFAULT_VIEW_EAST_WALL` on this frame with the overlay drawn: each region must lie on the
+painted face, clear of the door and of every edge line. Use them if they do; otherwise measure
+new regions and name them in the spec file. Log `[reading]` lines and run with `--repeat-each=5`.
+
+The gate asserts:
+
+- `south L - east L >= MIN_CORNER_LIGHTNESS_STEP`, with `MIN_CORNER_LIGHTNESS_STEP = 0.01`: half
+  the OKLab just-noticeable difference of 0.02, because the two faces share an edge;
+- both faces read at least `MIN_WHITE_FACE_LIGHTNESS = 0.908`: one just-noticeable difference
+  under the reading of the face the key light does not reach.
+
+Both thresholds are absolute. There is no sweep and no probe with the key off: the face the key
+does not reach is that probe, in the same frame, so the corner step with no key is 0. Expected
+readings from the light model: south 0.9461 (237,237,237), east 0.9280 (231,231,231), step
+0.0181, spread 0. The comment on each constant quotes the measured readings, the date, and the
+platform, as `scene-sunlit-wall.spec.ts` does. If a reading is more than one display code
+(0.003) from the expected value, or the spread is not under a fifth of the margin, stop and
+report.
+
+**The level.** `DRAFTING_KEY_LIGHT_LEVEL` stays 0.5 and no `test:` or `fix:` commit changes it.
+It is the weakest step of 0.05 at which every shipped palette paint keeps a square corner's two
+faces at least 0.01 apart by more than a rounding margin (model table in ADR-0247). Before the
+gate commit, read Charcoal and Oxblood once in the live shell with the scratch probe (not
+committed). Expected corner steps: 0.0128 and 0.0120. If either reads under 0.01, stop and report.
+
+**Commits:** `test: show surface edges and the paper background in the drafting harness`,
+`feat: draw surface edges and the paper background in the drafting harness`, `refactor: ...`,
+`test(e2e): gate drafting legibility on corner contrast and white faces`.
 
 ### Cycles 10 to 12: drafting baselines, specs, and the record
 
 Cycle 10, **harness baselines.** `test(e2e): refresh the drafting harness baselines`: the five
-`scene-visual-regression` baselines, darwin locally and linux from the workflow.
+`scene-visual-regression` baselines, darwin locally and linux from the workflow. They are
+captured after cycle 9, so each shows the drafting look as shipped: the paper background, the
+edge overlay, the white dome, and the key light. Before the commit, look at each image against
+the live drafting view of the same geometry; a navy background or a frame with no edge lines
+means cycle 9 part 1 did not land, so stop. No `scene-solar` baseline moves in this cycle; if
+one does, stop and report.
 
 Cycle 10, **live top-down baseline.** `test(e2e): refresh the live top-down baseline in drafting`:
 darwin only, on the WebGPU lane.
@@ -563,7 +615,10 @@ Cycle 11, **specs that read the drafting look.** Run `scene-ambient-occlusion.sp
 
 Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0247:
 the view style and its default (the default switches in pull request 5, stated as pending),
-drafting as a configuration, the legibility gate and the frozen level, the paper background in
+drafting as a configuration, the legibility gate with its two absolute thresholds and the model table that fixes the level
+at 0.5 (this changes the threshold rule in spec 6.9, and the same commit edits that row and the
+key light line of spec 6.6), the scene harness drawing the overlay and the paper in drafting
+(a refinement of ADR-0132, whose harness default was off), the paper background in
 both themes, the edge overlay rule, and the `T` key (binding lands in pull request 3, stated as
 pending). The `T` section says: the owner chose on 2026-12-04 to bind a key now rather than
 leave the switch palette-only; `T` is the key the keyboard and command model
@@ -923,8 +978,8 @@ Drafting explicitly.
 ## Risks
 
 - **Rendering.** Drafting under a uniform white dome makes every face of the same paint the same
-  value apart from the key light; form rests on the key light and the edge overlay. If the
-  legibility gate cannot pass at any level below the color check's 1.6, cycle 9 stops and reports.
+  value apart from the key light; form rests on the key light and the edge overlay. If the cycle 9 readings are more than one display code from the light model, or Charcoal or
+  Oxblood steps less than 0.01 in the live shell, cycle 9 stops and reports.
   Removing the hemisphere fill changes the ambient in any path that still read it; the color gates
   catch the daylight side, the drafting baselines the rest. The paper background behind thin
   geometry can make edges near white faces hard to read in the light theme.
