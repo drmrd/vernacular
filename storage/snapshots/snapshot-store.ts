@@ -22,13 +22,12 @@ const SNAPSHOT_PREFIX = 'snapshot-'
 const SNAPSHOT_SUFFIX = '.json'
 const DEFAULT_MAX_SNAPSHOTS = 5
 
-/** The timestamp in a rolling snapshot's name, or undefined for any other name. */
+const SNAPSHOT_NAME = new RegExp(`^${SNAPSHOT_PREFIX}(\\d+)\\${SNAPSHOT_SUFFIX}$`)
+
+/** The timestamp in a name of the form `snapshot-<digits>.json`, or undefined for any other. */
 export function snapshotTimestampOf(name: string): number | undefined {
-  if (!name.startsWith(SNAPSHOT_PREFIX) || !name.endsWith(SNAPSHOT_SUFFIX)) {
-    return undefined
-  }
-  const timestamp = Number(name.slice(SNAPSHOT_PREFIX.length, name.length - SNAPSHOT_SUFFIX.length))
-  return Number.isFinite(timestamp) ? timestamp : undefined
+  const digits = SNAPSHOT_NAME.exec(name)?.[1]
+  return digits === undefined ? undefined : Number(digits)
 }
 
 export interface SnapshotStoreOptions {
@@ -77,7 +76,7 @@ export class SnapshotStore {
 
   async isRecoverable(): Promise<boolean> {
     return (
-      (await this.rollingSnapshotNames()).length > 0 ||
+      (await this.rollingNamesNewestFirst()).length > 0 ||
       (await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)) !== undefined
     )
   }
