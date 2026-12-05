@@ -152,6 +152,21 @@ describe('the paths that shape a heavy run', () => {
     expect(outputs).toEqual({ e2e: 'true', visual: 'false', lighthouse: 'false' })
   })
 
+  it('on a PR, runs e2e for a change to the service worker modules', async () => {
+    const outputs = await decideFor({ changed: ['storage/service-worker/shell-request.ts'] })
+    expect(outputs.e2e).toBe('true')
+  })
+
+  it('on a PR, runs e2e for a change to the build stamp step', async () => {
+    const outputs = await decideFor({ changed: ['scripts/build/stamp-service-worker.mjs'] })
+    expect(outputs.e2e).toBe('true')
+  })
+
+  it('on a PR, does not run e2e for a change elsewhere in storage', async () => {
+    const outputs = await decideFor({ changed: ['storage/index.ts'] })
+    expect(outputs.e2e).toBe('false')
+  })
+
   it('skips the end-to-end suite on a draft even for a change to the Playwright config', async () => {
     const outputs = await decideFor({ changed: ['playwright.config.ts'], draft: true })
     expect(outputs.e2e).toBe('false')
