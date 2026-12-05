@@ -148,7 +148,7 @@ describe('the scene harness registry', () => {
   })
 })
 
-describe('the extra pack sources of a development build', () => {
+describe('the extra pack sources', () => {
   const SAMPLE_MODEL_REFERENCE: AssetReference = {
     scope: SAMPLE_PACK_SCOPE,
     contentHash: SAMPLE_MODEL_HASH,
@@ -194,12 +194,14 @@ describe('the extra pack sources of a development build', () => {
   })
 
   it('describes an extra pack texture with its tile size', async () => {
-    const registry = sampleRegistry()
-
-    const description = await registry.describe(SAMPLE_TEXTURE_REFERENCE)
-    const items = await registry.list()
+    const description = await sampleRegistry().describe(SAMPLE_TEXTURE_REFERENCE)
 
     expect(description).toMatchObject({ kind: 'texture', tileSize: SAMPLE_TEXTURE_TILE_SIZE })
+  })
+
+  it('leaves an extra pack texture out of the model list', async () => {
+    const items = await sampleRegistry().list()
+
     expect(items.map((item) => item.reference.contentHash)).not.toContain(SAMPLE_TEXTURE_HASH)
   })
 
@@ -214,12 +216,16 @@ describe('the extra pack sources of a development build', () => {
     expect(thumbnail).toEqual(SAMPLE_THUMBNAIL_BYTES)
   })
 
+  function describeSources(sources: ReturnType<typeof createPackSources>) {
+    return sources.map(({ kind, listed }) => ({ kind, listed }))
+  }
+
   it('with no extra names gives exactly the starter pack sources', () => {
     const fetchSpy = servePublicFiles()
 
     const sources = createPackSources(fetchSpy, [])
 
-    expect(sources).toHaveLength(createStarterPackSources(fetchSpy).length)
+    expect(describeSources(sources)).toEqual(describeSources(createStarterPackSources(fetchSpy)))
   })
 
   it('adds no source for a name that is a bundled starter pack folder', () => {
@@ -242,7 +248,12 @@ describe('the extra pack sources of a development build', () => {
       scope: SAMPLE_PACK_SCOPE,
       contentHash: PREVIOUS_CHAIR_HASH,
     })
+    const catalog = await registry.catalog()
 
+    expect(catalog.map((item) => item.reference)).toContainEqual({
+      scope: SAMPLE_PACK_SCOPE,
+      contentHash: PREVIOUS_CHAIR_HASH,
+    })
     expect(resolution).toMatchObject({ outcome: 'resolved', resolvedScope: PREVIOUS_PACK_SCOPE })
   })
 })
