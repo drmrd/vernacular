@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RecoveryCopy } from '../../session'
@@ -105,6 +105,27 @@ describe('the recovery copies in the failed-open dialog', () => {
     const { dialog } = renderDialog()
 
     expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('moves the focus to Close when the open control that had it leaves for a new read', () => {
+    const { dialog, show } = renderDialog()
+    const open = within(dialog).getByRole('button', { name: 'Open as a new project' })
+    act(() => open.focus())
+    expect(open).toHaveFocus()
+
+    show({ recoveryCopies: { state: 'reading' } })
+
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('keeps the focus on another control when the copies change to a new read', () => {
+    const { dialog, show } = renderDialog({ onExport: vi.fn() })
+    const exportButton = within(dialog).getByRole('button', { name: 'Export' })
+    act(() => exportButton.focus())
+
+    show({ recoveryCopies: { state: 'reading' } })
+
+    expect(exportButton).toHaveFocus()
   })
 
   it('describes each open control by its own line, even for a file name with a space', () => {

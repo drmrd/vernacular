@@ -2,22 +2,13 @@ import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { RecoveryCopy } from '../storage'
 import { fakeNotifications, runNothing, settleForAWhile } from './app-test-support'
-import { portsWithRecoveryCopies } from './failed-open-dialog-test-support'
+import { deferred, portsWithRecoveryCopies } from './failed-open-dialog-test-support'
 import {
   useRecoveryCopies,
   type ListedProject,
   type RecoveryCopiesParts,
 } from './use-recovery-copies'
 import { PROJECT_ID } from '../session/flows/open-failed-test-kit'
-
-/** A promise that settles when the test says so, so that a read of the copies stays open. */
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => {
-    resolve = done
-  })
-  return { promise, resolve }
-}
 
 /** The stored project `PROJECT_ID` that did not open; each call is a failure of its own. */
 function aFailureOfTheProject(): ListedProject {

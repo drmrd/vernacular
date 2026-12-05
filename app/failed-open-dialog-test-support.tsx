@@ -155,6 +155,15 @@ export async function portsWithACopyLackingAnAsset(): Promise<TestPorts> {
   return ports
 }
 
+/** A promise that settles when the test says so, so that a read of the copies stays open. */
+export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
 /** Renders the Projects page, clicks the card that did not open, and waits for the dialog. */
 export async function openTheDialogFromTheCard(
   ports: TestPorts,
