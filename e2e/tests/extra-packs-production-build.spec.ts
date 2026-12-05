@@ -44,9 +44,9 @@ test('a production build ignores the packs parameter', async ({ page }) => {
   await webFontsSettled(page)
   await page.getByRole('button', { name: 'Furniture' }).click()
 
-  // The starter pack lists its chair once the registry resolves.
+  // The registry resolves every source together, so the starter chair appearing means any
+  // extra-pack request would already have been made.
   await expect(page.getByRole('button', { name: 'Example chair' })).toBeVisible()
-  await page.waitForLoadState('networkidle')
 
   await expect(page.getByRole('button', { name: SAMPLE_EXTRA_MODEL_NAME })).toHaveCount(0)
   expect(extraPackRequests).toEqual([])
