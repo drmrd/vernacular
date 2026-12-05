@@ -99,7 +99,7 @@ function variantStores(session: EditorSession, variant: RenderVariant): Referenc
   stores.sceneSession.updateSceneSession({ scope: variant.scope })
   stores.environment.setEnvironment({
     ...stores.environment.getEnvironment(),
-    mode: variant.lighting,
+    style: variant.lighting,
   })
   return stores
 }
@@ -160,7 +160,7 @@ async function waitUntilReady(view: MountedView): Promise<SceneCanvasSizes> {
  */
 function checkViewUnchanged(view: MountedView, variant: RenderVariant): void {
   const sceneSession = view.stores.sceneSession.getSceneSession()
-  const lighting = view.stores.environment.getEnvironment().mode
+  const lighting = view.stores.environment.getEnvironment().style
   if (
     sceneSession.scope !== variant.scope ||
     lighting !== variant.lighting ||

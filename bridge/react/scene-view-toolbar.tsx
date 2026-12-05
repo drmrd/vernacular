@@ -1,4 +1,4 @@
-import { type LightingMode } from '../../core'
+import { type ViewStyle } from '../../core'
 import { SceneNavToolbar } from './scene-nav-toolbar'
 import type { BuildingViewState } from './use-building-view-state'
 import type { DoorwayTarget } from './use-doorway-target'
@@ -13,7 +13,7 @@ export interface SceneViewToolbarProps {
   onToggleEdgeOverlay: () => void
   viewEnvironment: SceneEnvironmentState
   doorway: DoorwayTarget | null
-  lightingMode: LightingMode
+  lightingMode: ViewStyle
 }
 
 // Feeds the navigation toolbar from the view's grouped session state: the camera

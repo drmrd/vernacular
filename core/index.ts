@@ -771,7 +771,7 @@ export {
   sunLevelAt,
 } from './environment/daylight-calibration'
 export type {
-  LightingMode,
+  ViewStyle,
   EnvironmentState,
   EnvironmentSceneIdentity,
 } from './environment/environment-state'

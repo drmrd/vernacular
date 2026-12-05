@@ -1,11 +1,11 @@
-import type { LightingMode } from '../../../core'
+import type { ViewStyle } from '../../../core'
 import type { SceneSessionState } from '../../../bridge'
 
 /** One view of the reference project whose 3D render time the timing command reports. */
 export interface RenderVariant {
   readonly name: string
   readonly scope: SceneSessionState['scope']
-  readonly lighting: LightingMode
+  readonly lighting: ViewStyle
 }
 
 /**
@@ -14,8 +14,8 @@ export interface RenderVariant {
  * one list with styles and quality levels.
  */
 export const RENDER_VARIANTS: readonly RenderVariant[] = [
-  { name: 'floor, schematic', scope: 'floor', lighting: 'schematic' },
-  { name: 'floor, realistic', scope: 'floor', lighting: 'realistic' },
-  { name: 'building, schematic', scope: 'building', lighting: 'schematic' },
-  { name: 'building, realistic', scope: 'building', lighting: 'realistic' },
+  { name: 'floor, drafting', scope: 'floor', lighting: 'drafting' },
+  { name: 'floor, daylight', scope: 'floor', lighting: 'daylight' },
+  { name: 'building, drafting', scope: 'building', lighting: 'drafting' },
+  { name: 'building, daylight', scope: 'building', lighting: 'daylight' },
 ]

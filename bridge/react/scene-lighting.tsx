@@ -11,7 +11,7 @@ import {
   openingInstant,
   toneMappingOperatorFor,
   type Bounds3,
-  type LightingMode,
+  type ViewStyle,
   type ObservationInstant,
   type PlanDirection,
   type Site,
@@ -24,7 +24,6 @@ import {
   SolarLightingProvider,
   type LightingProvider,
 } from '../../engine'
-import { effectiveLightingMode } from './effective-lighting-mode'
 
 interface SceneLightingProps {
   colorTemperatureK: number
@@ -125,17 +124,17 @@ function useLightingReadiness(provider: LightingProvider, onReady: (() => void) 
   }, [provider, onReady])
 }
 
-// The one runtime owner of the visible tone-mapping operator. It follows the effective mode,
+// The one runtime owner of the visible tone-mapping operator. It follows the view style,
 // which is what the render actually shows; the color check overrides both with Neutral
 // (ADR-0142). The 3D library writes its own operator once while it configures the canvas;
 // this layout effect runs after, because the library renders the canvas children only once
 // configure resolves (see SceneRendererCanvas). The library canvas passes `flat`, so the
 // library's own write is the identity and never the visible operator.
-function useToneMapping(effectiveMode: LightingMode, colorCheck: boolean) {
+function useToneMapping(style: ViewStyle, colorCheck: boolean) {
   const renderer = useThree((state) => state.gl)
   useLayoutEffect(() => {
-    applyToneMappingOperator(renderer, toneMappingOperatorFor(effectiveMode, colorCheck))
-  }, [renderer, effectiveMode, colorCheck])
+    applyToneMappingOperator(renderer, toneMappingOperatorFor(style, colorCheck))
+  }, [renderer, style, colorCheck])
 }
 
 /**
@@ -161,11 +160,10 @@ export function SceneLighting({
   onReady,
 }: SceneLightingProps) {
   const scene = useThree((state) => state.scene)
-  // The effectiveLightingMode predicate is shared with the ambient-occlusion gate so the two
-  // render seams stay in lockstep; realistic mode needs no site location, because the sun
-  // then falls back to the sample site.
-  const effectiveMode = effectiveLightingMode(realistic)
-  const solar = effectiveMode === 'realistic'
+  // The daylight style needs no site location, because the sun then falls back to the sample
+  // site.
+  const style: ViewStyle = realistic ? 'daylight' : 'drafting'
+  const solar = style === 'daylight'
   const provider = useMemo<LightingProvider>(
     () => (solar ? new SolarLightingProvider() : new BasicLightingProvider()),
     [solar],
@@ -178,7 +176,7 @@ export function SceneLighting({
 
   useLightingReadiness(provider, onReady)
 
-  useToneMapping(effectiveMode, colorCheck)
+  useToneMapping(style, colorCheck)
 
   useLayoutEffect(() => {
     if (solar) return

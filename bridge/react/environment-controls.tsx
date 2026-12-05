@@ -3,7 +3,7 @@ import {
   MAX_COLOR_TEMPERATURE_K,
   formatColorTemperature,
   colorTemperatureLabel,
-  type LightingMode,
+  type ViewStyle,
 } from '../../core'
 
 const COLOR_TEMPERATURE_STEP_K = 100
@@ -12,14 +12,13 @@ const COLOR_TEMPERATURE_NOTE_ID = 'scene-color-temperature-note'
 
 /**
  * Why the slider is inert, or `null` when it drives the render. The schematic rig is the
- * only one it tints: realistic lighting takes its color from the sun and sky, and the color
- * check overrides both with the neutral reference white (ADR-0142). The mode passed in is
- * the effective one, so a realistic request that fell back to schematic keeps the slider
- * live, which is what that view actually renders.
+ * only one it tints: daylight takes its color from the sun and sky, and the color
+ * check overrides both with the neutral reference white (ADR-0142). The style passed in is
+ * the one the view renders, so a drafting view keeps the slider live.
  */
-function colorTemperatureNote(mode: LightingMode, colorCheck: boolean): string | null {
+function colorTemperatureNote(style: ViewStyle, colorCheck: boolean): string | null {
   if (colorCheck) return 'The color check holds the light at the neutral reference white.'
-  if (mode === 'realistic') return 'Realistic lighting takes its color from the sun and sky.'
+  if (style === 'daylight') return 'Realistic lighting takes its color from the sun and sky.'
   return null
 }
 
@@ -77,7 +76,7 @@ function ColorTemperatureControl({
 interface EnvironmentControlsProps {
   colorTemperatureK: number
   onColorTemperatureChange: (kelvin: number) => void
-  lightingMode: LightingMode
+  lightingMode: ViewStyle
   colorCheck: boolean
 }
 

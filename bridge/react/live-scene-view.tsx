@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { type Site } from '../../core'
 import { type EntityScreenPosition } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
-import { effectiveLightingMode } from './effective-lighting-mode'
 import type { FramedScene } from './framed-scene'
 import { FurnitureModelSignals } from './furniture-model-signals'
 import { LiveSceneFrameSignal, useDrawnRevision } from './live-scene-frame-signal'
@@ -51,7 +50,7 @@ function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingP
     <SceneLighting
       colorTemperatureK={colorTemperatureK}
       bounds={bounds}
-      realistic={environment.mode === 'realistic'}
+      realistic={environment.style === 'daylight'}
       site={site}
       front={front}
       observedAt={environment.observedAt}
@@ -98,7 +97,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
       />
       <SceneCameraRig nav={nav} framed={framed} doorway={doorway} />
       <AmbientOcclusionRenderTakeover
-        realistic={viewEnvironment.environment.mode === 'realistic'}
+        realistic={viewEnvironment.environment.style === 'daylight'}
         onPipelineBuildStarted={readiness.notePipelineBuildStarted}
         onPipelineSettled={readiness.notePipelineSettled}
       />
@@ -169,8 +168,7 @@ export function LiveSceneView() {
   const site = useProjectSite()
   const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph)
   const doorway = useDoorwayTarget(graph, selectedIds)
-  // The toolbar reads the lighting mode resolved from the user's realistic-lighting choice.
-  const lightingMode = effectiveLightingMode(viewEnvironment.environment.mode === 'realistic')
+  const lightingMode = viewEnvironment.environment.style
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>

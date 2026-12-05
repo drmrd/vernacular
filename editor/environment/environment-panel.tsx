@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactElement } from 'react'
-import type { EnvironmentState, LightingMode, ObservationInstant, Site } from '../../core'
+import type { EnvironmentState, ObservationInstant, Site, ViewStyle } from '../../core'
 import {
   MINUTES_PER_DAY,
   daylightSampleOf,
@@ -11,7 +11,7 @@ import {
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
 
-const LIGHTING_MODES: readonly LightingMode[] = ['schematic', 'realistic']
+const VIEW_STYLES: readonly ViewStyle[] = ['drafting', 'daylight']
 
 // The last addressable minute of a civil day (`MINUTES_PER_DAY` is the exclusive bound).
 const LAST_MINUTE_OF_DAY = MINUTES_PER_DAY - 1
@@ -22,18 +22,18 @@ const CLOUD_COVER_MAX = 1
 const CLOUD_COVER_STEP = 0.05
 const PERCENT = 100
 
-const LIGHTING_MODE_LABELS: Record<LightingMode, string> = {
-  schematic: 'Schematic',
-  realistic: 'Realistic',
+const VIEW_STYLE_LABELS: Record<ViewStyle, string> = {
+  drafting: 'Schematic',
+  daylight: 'Realistic',
 }
 
-const LIGHTING_MODE_OPTIONS: SegmentedOption[] = LIGHTING_MODES.map((value) => ({
+const VIEW_STYLE_OPTIONS: SegmentedOption[] = VIEW_STYLES.map((value) => ({
   value,
-  label: LIGHTING_MODE_LABELS[value],
+  label: VIEW_STYLE_LABELS[value],
 }))
 
-function isLightingMode(value: string): value is LightingMode {
-  return (LIGHTING_MODES as readonly string[]).includes(value)
+function isViewStyle(value: string): value is ViewStyle {
+  return (VIEW_STYLES as readonly string[]).includes(value)
 }
 
 // Shown in realistic mode while `daylightSampleOf(site)` is not 'none', that is, when the
@@ -82,13 +82,13 @@ function LocationReadout({ site }: { site: Site | undefined }): ReactElement {
 }
 
 function EnvironmentNotices({
-  mode,
+  style,
   site,
 }: {
-  mode: LightingMode
+  style: ViewStyle
   site: Site | undefined
 }): ReactElement | null {
-  if (mode !== 'realistic') {
+  if (style !== 'daylight') {
     return (
       <p role="status" aria-live="polite">
         {SCHEMATIC_LIGHTING_NOTICE}
@@ -247,7 +247,7 @@ function EnvironmentPanelControls({
   environment,
   onEnvironmentChange,
 }: EnvironmentPanelControlsProps): ReactElement {
-  const sunControlsInert = environment.mode !== 'realistic'
+  const sunControlsInert = environment.style !== 'daylight'
   const handleObservationChange = (observedAt: ObservationInstant) => {
     onEnvironmentChange({ ...environment, observedAt })
   }
@@ -288,18 +288,18 @@ export function EnvironmentPanel({
   onEnvironmentChange,
 }: EnvironmentPanelProps): ReactElement {
   const handleModeSelect = (value: string) => {
-    if (isLightingMode(value)) onEnvironmentChange({ ...environment, mode: value })
+    if (isViewStyle(value)) onEnvironmentChange({ ...environment, style: value })
   }
   return (
     <Stack>
       <Segmented
         label="Lighting mode"
-        options={LIGHTING_MODE_OPTIONS}
-        value={environment.mode}
+        options={VIEW_STYLE_OPTIONS}
+        value={environment.style}
         onSelect={handleModeSelect}
       />
       <LocationReadout site={site} />
-      <EnvironmentNotices mode={environment.mode} site={site} />
+      <EnvironmentNotices style={environment.style} site={site} />
       <EnvironmentPanelControls
         environment={environment}
         onEnvironmentChange={onEnvironmentChange}

@@ -1,4 +1,4 @@
-import type { CameraPreset, LightingMode } from '../../core'
+import type { CameraPreset, ViewStyle } from '../../core'
 
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import { EnvironmentControls } from './environment-controls'
@@ -41,7 +41,7 @@ interface SceneNavToolbarProps {
   onColorTemperatureChange: (kelvin: number) => void
   // The mode the view actually renders in, not the requested one, so a realistic request
   // that fell back to schematic keeps the color-temperature slider live.
-  lightingMode?: LightingMode
+  lightingMode?: ViewStyle
   colorCheck?: boolean
   selectionEnabled?: boolean
   onToggleSelection?: () => void
@@ -270,7 +270,7 @@ type DefaultedToolbarProps = Required<
  * complexity budget as the prop list grew.
  */
 const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
-  lightingMode: 'schematic',
+  lightingMode: 'drafting',
   colorCheck: false,
   selectionEnabled: true,
   onToggleSelection: () => {},
