@@ -36,7 +36,7 @@ function isViewStyle(value: string): value is ViewStyle {
   return (VIEW_STYLES as readonly string[]).includes(value)
 }
 
-// Shown in realistic mode while `daylightSampleOf(site)` is not 'none', that is, when the
+// Shown in the daylight style while `daylightSampleOf(site)` is not 'none', that is, when the
 // site has no location. Without a location the sun is computed for a sample place. With no
 // north bearing either, north is implied so that the front faces due south. In both cases
 // the sun angles are a sample, not the site's own.
@@ -48,7 +48,7 @@ const SAMPLE_DAYLIGHT_NOTICE =
 const MISSING_TIMEZONE_NOTICE =
   'The site has no timezone, so solar time is estimated from its longitude. Set the timezone in the Site panel for exact sun angles.'
 
-// Shown in schematic mode, where the fixed rig ignores the sun: the observation instant and
+// Shown in the drafting style, where the fixed rig ignores the sun: the observation instant and
 // the cloud cover reach `SceneLighting` but its schematic provider's update is a documented
 // no-op, so scrubbing them would change nothing. They go inert rather than lie.
 const SCHEMATIC_LIGHTING_NOTICE =
@@ -63,7 +63,7 @@ export interface EnvironmentPanelProps {
 interface ObservationControlProps {
   observedAt: ObservationInstant
   onObservationChange: (instant: ObservationInstant) => void
-  /** True in schematic mode, where the fixed rig ignores the observation instant. */
+  /** True in the drafting style, where the fixed rig ignores the observation instant. */
   disabled: boolean
 }
 
@@ -175,7 +175,7 @@ function TimeOfDaySlider({
 interface CloudCoverDialProps {
   cloudCover: number
   onCloudCoverChange: (cloudCover: number) => void
-  /** True in schematic mode, where the fixed rig ignores the sky. */
+  /** True in the drafting style, where the fixed rig ignores the sky. */
   disabled: boolean
 }
 
@@ -239,7 +239,7 @@ interface EnvironmentPanelControlsProps {
 
 /**
  * The observation time, cloud-cover, and color-check controls, grouped so `EnvironmentPanel`
- * stays a thin composition of panel sections. The sun controls go inert in schematic mode,
+ * stays a thin composition of panel sections. The sun controls go inert in the drafting style,
  * where the fixed rig throws their values away; the color check stays live because it
  * neutralizes either rig.
  */
@@ -287,7 +287,7 @@ export function EnvironmentPanel({
   environment,
   onEnvironmentChange,
 }: EnvironmentPanelProps): ReactElement {
-  const handleModeSelect = (value: string) => {
+  const handleStyleSelect = (value: string) => {
     if (isViewStyle(value)) onEnvironmentChange({ ...environment, style: value })
   }
   return (
@@ -296,7 +296,7 @@ export function EnvironmentPanel({
         label="Lighting mode"
         options={VIEW_STYLE_OPTIONS}
         value={environment.style}
-        onSelect={handleModeSelect}
+        onSelect={handleStyleSelect}
       />
       <LocationReadout site={site} />
       <EnvironmentNotices style={environment.style} site={site} />

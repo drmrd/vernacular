@@ -46,7 +46,7 @@ function fitSunShadowToCastersAndGround(
  * computed EnvironmentLighting so the light follows the site, date, and time. The sun's
  * intensity is the environment `sunLevel`, which carries the fade along the
  * light's path (0 at and below the horizon), so night scenes stay lit by the sky's environment
- * map rather than the fill, which realistic mode zeroes.
+ * map rather than the fill, which the daylight style zeroes.
  */
 export class SolarLightingProvider implements LightingProvider {
   private rig: LightingRig | null = null

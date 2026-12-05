@@ -155,7 +155,7 @@ async function waitUntilReady(view: MountedView): Promise<SceneCanvasSizes> {
 }
 
 /**
- * Throws when the view no longer is the variant it was mounted as: its scope or lighting mode
+ * Throws when the view no longer is the variant it was mounted as: its scope or view style
  * changed in the stores, or a pipeline build started again, during the timed frames.
  */
 function checkViewUnchanged(view: MountedView, variant: RenderVariant): void {

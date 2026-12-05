@@ -139,9 +139,9 @@ function useToneMapping(style: ViewStyle, colorCheck: boolean) {
 
 /**
  * View-layer glue: applies the engine lighting rig to the persistent render scene once
- * per provider, then keeps it current without rebuilding geometry. Realistic mode swaps
+ * per provider, then keeps it current without rebuilding geometry. The daylight style swaps
  * in the solar provider (dispose + apply, keyed on the provider instance) and drives its
- * sun from the site and observation instant; the schematic default keeps the fixed rig
+ * sun from the site and observation instant; the drafting default keeps the fixed rig
  * tinted from the color temperature with its shadow fit to the scene bounds. The lights
  * live on the render scene rather than on the keyed geometry group, so a rebuild does
  * not discard them and a lighting change does not rebuild the geometry. Reports the

@@ -41,7 +41,7 @@ interface ViewSceneLightingProps {
 }
 
 // Binds the scene lighting rig to the two view inputs: the view-local color temperature
-// and the shared environment session. Realistic mode follows the session mode, and the
+// and the shared environment session. The daylight style follows the session style, and the
 // observation instant, cloud cover, and color check flow straight through.
 function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingProps) {
   const { colorTemperatureK, environment } = viewEnvironment
@@ -168,7 +168,6 @@ export function LiveSceneView() {
   const site = useProjectSite()
   const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph)
   const doorway = useDoorwayTarget(graph, selectedIds)
-  const lightingMode = viewEnvironment.environment.style
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -180,7 +179,7 @@ export function LiveSceneView() {
           onToggleEdgeOverlay={toggleEdgeOverlay}
           viewEnvironment={viewEnvironment}
           doorway={doorway}
-          lightingMode={lightingMode}
+          lightingMode={viewEnvironment.environment.style}
         />
       </SceneChrome>
       <ScenePaneShell mode={nav.mode} aimGuide={nav.aimGuide}>

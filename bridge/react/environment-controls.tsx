@@ -11,7 +11,7 @@ const COLOR_TEMPERATURE_STEP_K = 100
 const COLOR_TEMPERATURE_NOTE_ID = 'scene-color-temperature-note'
 
 /**
- * Why the slider is inert, or `null` when it drives the render. The schematic rig is the
+ * Why the slider is inert, or `null` when it drives the render. The drafting rig is the
  * only one it tints: daylight takes its color from the sun and sky, and the color
  * check overrides both with the neutral reference white (ADR-0142). The style passed in is
  * the one the view renders, so a drafting view keeps the slider live.

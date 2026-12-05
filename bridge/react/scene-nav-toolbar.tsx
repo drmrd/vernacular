@@ -39,8 +39,6 @@ interface SceneNavToolbarProps {
   onReset: () => void
   colorTemperatureK: number
   onColorTemperatureChange: (kelvin: number) => void
-  // The mode the view actually renders in, not the requested one, so a realistic request
-  // that fell back to schematic keeps the color-temperature slider live.
   lightingMode?: ViewStyle
   colorCheck?: boolean
   selectionEnabled?: boolean

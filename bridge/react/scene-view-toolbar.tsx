@@ -22,8 +22,7 @@ export interface SceneViewToolbarProps {
 // toolbar's own props stay flat so it can be exercised in isolation. The shared
 // environment session (observation instant, cloud cover) is still written by the editor's
 // Environment panel; the toolbar sees only the two fields that decide whether the
-// color-temperature slider reaches the render, the effective lighting mode and the color
-// check.
+// color-temperature slider reaches the render, the view style and the color check.
 export function SceneViewToolbar({
   nav,
   buildingView,

@@ -9,7 +9,7 @@ export interface RenderVariant {
 }
 
 /**
- * The views that get timed, default view first. The scope and the lighting mode are the
+ * The views that get timed, default view first. The scope and the view style are the
  * product's own types, so a rename there breaks the build here. Later work extends this
  * one list with styles and quality levels.
  */
