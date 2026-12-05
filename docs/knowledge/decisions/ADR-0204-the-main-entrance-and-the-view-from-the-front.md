@@ -12,6 +12,8 @@ related:
     decisions/ADR-0038-openings-doors-and-windows,
     decisions/ADR-0179-domain-rules-in-command-handlers,
     decisions/ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back,
+    decisions/ADR-0075-three-dimensional-preview-camera-fit,
+    decisions/ADR-0083-three-dimensional-camera-presets,
   ]
 sourceFiles:
   [
@@ -35,9 +37,21 @@ sourceFiles:
     docs/plans/2026-11-19-first-view-of-a-project.md,
     docs/specs/2026-11-15-daylight-and-shadow.md,
     core/geometry/tolerance.ts,
+    core/scene/entry-pose.ts,
+    core/scene/entry-pose.test.ts,
+    core/scene/entry-pose-daylight.test.ts,
+    core/scene/camera-framing.ts,
+    core/environment/solar-angles-at.ts,
+    bridge/react/use-entry-side.ts,
+    bridge/react/scene-camera-effects.tsx,
+    bridge/react/scene-nav-toolbar.tsx,
+    bridge/react/frame-camera-entry.test.tsx,
+    bridge/react/near-wall-fade-entry-view.test.ts,
+    bridge/react/scene-nav-toolbar-entrance.test.tsx,
+    e2e/tests/scene-live-view-visual-regression.spec.ts,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-04
 ---
 
 # ADR-0204: The main entrance and the view from the front
@@ -48,11 +62,11 @@ Current. Accepted on 2026-11-21 with the entrance guess, the first part of #627.
 5.2 of `docs/specs/2026-11-19-first-view-of-a-project.md`, called the first-view specification
 below, and its plan, `docs/plans/2026-11-19-first-view-of-a-project.md`.
 
-The record covers the main entrance of a building and, later, the view that opens on it. The
-sections up to "References" cover the guess. The mark on the door is the second part of #627. It
-adds the section "Extension, 2026-11-21: the mark" at the end, and where that section changes a
-sentence above, the sentence says so. The view from the front is the third part and will add a
-dated section of its own.
+The record covers the main entrance of a building and the view that opens on it. The sections up
+to "References" cover the guess. The mark on the door is the second part of #627. It adds the
+section "Extension, 2026-11-21: the mark" at the end, and where that section changes a sentence
+above, the sentence says so. The view from the front is the third and last part. It adds the
+section "Extension, 2026-12-04: the view from the front" after the mark.
 
 This record amends [[ADR-0193-sample-daylight-for-a-project-with-no-site-location]], which carries
 a dated amendment that points here. It also explains three edits of the daylight specification,
@@ -203,8 +217,7 @@ record.
 ## What stays open
 
 - The mark on the door is built. See "Extension, 2026-11-21: the mark".
-- The view from the front: the camera pose the first view opens on and its preset. That part also
-  extends this record.
+- The view from the front is built. See "Extension, 2026-12-04: the view from the front".
 - `DIRECTION_TIE_TOLERANCE` moved to the kernel tolerance module of #687. See "Update (2026-11-23):
   the direction tie lives in the tolerance module".
 - No rule was checked against drawn plans that could test it. The five projects of the test corpus (`tests/fixtures/projects/corpus/`)
@@ -392,3 +405,143 @@ The tie tolerance moved to `core/geometry/tolerance.ts` under the name `FRONT_DI
 `DIRECTION_TIE_TOLERANCE`, read `FRONT_DIRECTION_TIE`. The front direction picks the same door as
 before. [[ADR-0199-derived-tolerances-exact-junctions-and-lengths-that-read-back]] keeps the value
 as a named entry until the view-from-the-front work changes it.
+
+## Extension, 2026-12-04: the view from the front
+
+The live 3D view opens on a pose in front of the house, turned toward the side that the opening
+light leaves in more shade and looking down. "Reset view" returns to that pose, and a new
+"Entrance" preset applies it on request. This is the third and last part of #627. It follows
+section 5.3 of the first-view specification and merges after the guess and the mark (answer 10),
+and after the distance rule of #744, which keeps the front wall solid at this pose. It amends
+[[ADR-0075-three-dimensional-preview-camera-fit]], which fixed the pose the preview opens on, and
+[[ADR-0083-three-dimensional-camera-presets]], which fixed the preset row. Each carries a dated
+amendment that points here.
+
+### The shaded side
+
+`shadedSide({ site, front, light })` in `core/scene/entry-pose.ts` returns a `Side`, which is
+`'left'` or `'right'` of the front in plan. Plan-left of a front `f` is the plan vector
+`(f.y, -f.x)`. The function takes the daylight site from `daylightSiteFor(site, front,
+light.observedAt.date)`, the sun angles from `solarAnglesAt`, and the world direction of the sun
+from `sunWorldDirection`, the same three steps the light on screen takes. It returns the side whose
+face takes the lower cosine with the direction toward the sun. The two cosines are opposite, so the
+rule compares the plan-left cosine with zero: when `2 * cosine` exceeds `SIDE_COSINE_TIE_TOLERANCE`
+(1e-9, local to the file) the sun is on plan-left and the answer is `'right'`. With the sun below
+the horizon, or the two sides tied within the tolerance, the answer is `'left'`. This is the
+recommended answer to open question 1 of the first-view specification, and the plan built it.
+
+`solarAnglesAt(daylightSite, observedAt)` in `core/environment/solar-angles-at.ts` is the lookup
+that `opening-instant.ts` already did inline. Both callers now share it.
+
+### The pose
+
+`entryPose(bounds, front, side, viewport)` returns a `CameraPose`. The target is the center of the
+bounds. The camera stands on the outward side of the front, turned `ENTRY_TURN_DEGREES` (30)
+toward the side about the vertical, and raised so that it looks down `ENTRY_ELEVATION_DEGREES`
+(20). With the world front `F = (front.x, 0, -front.y)` and the world plan-left `S = (front.y, 0,
+front.x)`, the unit vector from the target to the camera is `(cos 20° · h.x, sin 20°, cos 20° · h.z)`,
+where `h = cos 30° · F ± sin 30° · S`, plus for the left side and minus for the right. The
+distance is `cameraFitDistance(diagonal, viewport)`, the distance the presets use, and the near
+and far planes come from `cameraDepthRange(diagonal)`. Null or zero-size bounds return the default
+pose, as `frameSceneCamera` does. The door is not centered: the pose frames the box, so the door
+sits where it is on the front.
+
+`frameSceneCamera` and `entryPose` now share `poseFromOffset(bounds, offsetFor)` in
+`core/scene/camera-framing.ts`, which finds the center and the diagonal, adds the offset, and
+attaches the depth range. `frameSceneCamera` returns the same poses as before.
+`core/index.ts` exports `entryPose`, `shadedSide`, and the type `Side`.
+
+### Where the side is held and where the pose applies
+
+`useEntrySide()` in `bridge/react/use-entry-side.ts` computes the side once, in a `useState`
+initializer, from `useProjectSite()`, `useFrontDirection()`, and the light that the environment
+session store holds at that moment. Moving the light afterwards does not swing the camera. The
+front is read again on every render, so a door added later turns the pose, but the side stays.
+
+`FrameCamera` in `bridge/react/scene-camera-effects.tsx` takes an optional `front` and `side`. With
+both, its fit is `entryPose` over the framing box and the viewport, with the depth range of the
+box of everything drawn (`withDepthRangeOf`). With either missing, the fit is the corner fit of
+`frameSceneCamera`, as before. The fit runs on the first frame, on every refit while the user has
+not taken the camera, and again when "Reset view" clears user control. `SceneCameraRig` in
+`bridge/react/live-scene-view.tsx` passes the front from `useFrontDirection` and the side from
+`useEntrySide` to `FrameCamera` and `PresetCamera`. The framing box is the active floor in the
+floor scope, so the view of an upper floor also opens from the front of the house.
+
+`fitCameraToBounds` in `bridge/react/fit-camera.ts` did not change. The scene harness calls it
+without a front, so the harness keeps its corner pose and no harness baseline moves (call 8 of the
+first-view specification). A test pins that call against `frameSceneCamera`.
+
+### The Entrance preset
+
+`PresetChoice` gains `'entrance'`. `SceneNavToolbar` shows an "Entrance" button right after
+"Doorway", with the title "Looks at the front of the house from outside." The Doorway title changed
+to tell the two apart: "Stands in the single swing door you selected and looks in." or "Stands in the first
+single swing door in view and looks in." Like every preset, Entrance is inert in walk mode, with the orbit-only reason. In
+`PresetCamera`, the request resolves to `entryPose` over the framing box and the live viewport,
+with the depth range of the drawn box. With no front or no side, the request has no pose and the
+camera does not move.
+
+### The distance rule keeps the front wall solid
+
+The entry view stands outside the front wall, so under the old fade rule that wall and its door
+would fade. `bridge/react/near-wall-fade-entry-view.test.ts` builds the framed scene of a square
+room with a window in its south wall, puts the camera at `entryPose` for each side, and runs the
+fade in `'when-close'` mode. The south wall keeps its solid opacity. This rests on the distance
+rule of #744, which is on `main`.
+
+### What the build leaves as it was
+
+- Walk mode is unchanged. The plan's description says it starts outside the front, but no cycle
+  built that, and the plan's own "Leaves" list names it. Walk mode starts where it started before.
+- The Doorway preset is unchanged except its title.
+- The whole building is not the opening scope. The pose frames the box of the active floor in the
+  floor scope, as the corner fit does.
+- `e2e/tests/journeys/perceived-color-readout.spec.ts` and `e2e/tests/scene-camera-fit.spec.ts` are
+  not edited in this change. Whether the front view moves their readings is checked by running
+  them on CI.
+
+### Consequences of the view
+
+- A project opens on the front, not on the corner view. The side comes from the opening light, so
+  with no stored location the sample sun of ADR-0193 sets it: the camera turns to the side that sun
+  leaves in more shade.
+- One new live-view baseline, `live-view-entry-webgpu`, comes from the case "captures the first
+  view of the drawn room from the front" in `e2e/tests/scene-live-view-visual-regression.spec.ts`.
+  The case draws a room with one door in its south wall through `drawnRoomWithSouthDoorCanvas`. Only
+  the `-darwin` baseline is committed. The linux baseline comes from the live-view job at landing.
+  `live-view-top-down-webgpu` does not move, because it pins "Top down".
+- No schema, document, or command changes. The side lives in the session and is not stored.
+- A later change to the fade of #744 can move the new baseline, because its frame depends on the
+  fade.
+
+### Evidence of the view
+
+On 2026-12-04, `pnpm exec vitest run` over the six files below passed 36 tests.
+
+- `core/scene/entry-pose.test.ts` holds each row of the side table of the first-view
+  specification, the midnight case, and the pose against the formula above for five fronts and both
+  sides, with the eight corners of the bounds inside the frustum.
+- `core/scene/entry-pose-daylight.test.ts` holds that under each row's light the camera is on the
+  outward side of the front and the side face it sees has a negative sun cosine.
+- `bridge/react/use-entry-side.test.tsx` holds that the side keeps the shade of the opening light
+  after the user moves the light.
+- `bridge/react/frame-camera-entry.test.tsx` holds the fit with a front and a side, the refit after
+  a user move and "Reset view", the corner fit without a front, and the unchanged
+  `fitCameraToBounds`.
+- `bridge/react/scene-nav-toolbar-entrance.test.tsx` holds the button beside Doorway, the two
+  titles, the inert state in walk mode, and the pose of an `'entrance'` request.
+- `bridge/react/near-wall-fade-entry-view.test.ts` holds the solid front wall.
+
+### The edits of the daylight specification, third part
+
+Section 8 of the first-view specification gives three more edits to this record. All three say
+that #627 lands in three parts and that the daylight default waits for the view from the front
+only.
+
+- Call 12 in section 4.2. It said the entrance-facing first camera was its own slice and was not
+  designed in that document. It now names the three parts and points to the first-view
+  specification and this record.
+- The sentence of section 6.5 on the entrance-facing first camera. It points to the same two
+  documents and says which part gates the default.
+- The #627 row of section 7. Its dependency cell names the three parts, its baseline cell names
+  the new live-view baseline, and its record cell names this record.

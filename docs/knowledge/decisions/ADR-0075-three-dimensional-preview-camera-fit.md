@@ -9,18 +9,21 @@ related:
     decisions/ADR-0064-three-dimensional-camera-navigation,
     decisions/ADR-0045-three-dimensional-render-harness-and-conventions,
     decisions/ADR-0057-three-dimensional-preview-as-a-view-mode,
+    decisions/ADR-0204-the-main-entrance-and-the-view-from-the-front,
   ]
 sourceFiles:
   [
     docs/specs/2026-06-14-three-dimensional-preview-camera-fit.md,
     docs/plans/2026-06-14-three-dimensional-preview-camera-fit.md,
     core/scene/camera-framing.ts,
+    core/scene/entry-pose.ts,
+    bridge/react/scene-camera-effects.tsx,
     bridge/react/live-scene-view.tsx,
     bridge/react/scene-harness-view.tsx,
     e2e/tests/scene-camera-fit.spec.ts,
   ]
 status: current
-updated: 2026-06-14
+updated: 2026-12-04
 ---
 
 # ADR-0075: Aspect-aware camera fit for the three-dimensional preview
@@ -110,3 +113,19 @@ view direction, and the small margin covers the looseness of a sphere around a b
   top. That chrome-layout item is recorded as a follow-up and is out of scope here.
 - `frameSceneCamera` keeps one pure signature with an optional viewport, so core
   stays free of any rendering dependency and the fit stays unit tested.
+
+## Update (2026-12-04): the live view opens on the front, not the corner
+
+The pose that this record fits to the viewport is no longer the pose the live preview opens on.
+The live preview now opens on the entry pose of [[ADR-0204-the-main-entrance-and-the-view-from-the-front]]:
+the camera stands in front of the house, turned 30 degrees toward the side that the opening light
+leaves in shade, and looks down 20 degrees. `FrameCamera` computes it with `entryPose` when it is
+given a front and a side, and it still refits on a resize and after "Reset view" while the user has
+not taken the camera.
+
+The fit itself is unchanged. `entryPose` solves the distance with the same `cameraFitDistance` as
+`frameSceneCamera`, so the bounding sphere still fits the frustum with the same margin, and the near
+and far planes still come from the bounds diagonal. Only the view direction differs: the (1, 1, 1)
+diagonal gives way to the direction of the entry pose. `frameSceneCamera` stays as the fit without
+a front, and the scene harness still calls `fitCameraToBounds` for it, so the harness baselines
+and the pose they pin do not move.

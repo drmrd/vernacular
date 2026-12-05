@@ -9,6 +9,7 @@ related:
     decisions/ADR-0075-three-dimensional-preview-camera-fit,
     decisions/ADR-0081-three-dimensional-opening-fill,
     decisions/ADR-0045-three-dimensional-render-harness-and-conventions,
+    decisions/ADR-0204-the-main-entrance-and-the-view-from-the-front,
   ]
 sourceFiles:
   [
@@ -24,12 +25,13 @@ sourceFiles:
     core/scene/camera-framing.ts,
     bridge/react/fit-camera.ts,
     bridge/react/scene-nav-toolbar.tsx,
+    core/scene/entry-pose.ts,
     bridge/react/live-scene-view.tsx,
     bridge/react/use-view-scene-graph.ts,
     e2e/tests/scene-camera-presets.spec.ts,
   ]
 status: current
-updated: 2026-11-20
+updated: 2026-12-04
 ---
 
 # ADR-0083: Camera viewpoint presets for the three-dimensional preview
@@ -196,3 +198,19 @@ that the floor view and the whole-building view agree. Three tests in
 whole-building view agree, that drawing an outbuilding on the same floor leaves the view
 of a house door unchanged, and that Flip swing turns the view of a door between two
 rooms.
+
+## Update (2026-12-04): an Entrance preset beside Doorway
+
+The preset row gains "Entrance", right after "Doorway". It applies the entry pose of
+[[ADR-0204-the-main-entrance-and-the-view-from-the-front]]: the camera stands outside the front of
+the house, turned toward the shaded side and looking down, at the fit distance. `PresetChoice` is
+now `CameraPreset | 'doorway' | 'entrance'`. `PresetCamera` resolves the request to `entryPose`
+over the framing box and the live viewport, with the depth range of the box of everything drawn,
+and it moves nothing when it has no front or no side. Like every preset, Entrance is inert in walk
+mode.
+
+The two buttons share a neighborhood and could be confused, so their titles changed. Entrance says
+"Looks at the front of the house from outside." Doorway now says "Stands in the single swing door you selected
+and looks in." or "Stands in the first single swing door in view and looks in." The doorway pose itself is
+unchanged, and so is the rule that chooses its door. This is the same pose that the preview opens
+on and that "Reset view" returns to, so Entrance is the way back to it after any other preset.
