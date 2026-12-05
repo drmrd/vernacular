@@ -48,8 +48,8 @@ async function textureSwatch(
   source: SwatchImageSource,
   rasterize: SwatchRasterizer,
 ): Promise<Blob | undefined> {
-  const resolution = await registry.resolve(source.reference)
-  if (resolution.outcome !== 'resolved') return undefined
+  const resolution = await registry.resolve(source.reference).catch(() => undefined)
+  if (resolution?.outcome !== 'resolved') return undefined
   return rasterizeOrNothing(rasterize, resolution.bytes, source.mediaType)
 }
 
