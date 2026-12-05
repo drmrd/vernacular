@@ -794,7 +794,11 @@ export {
   draftingLighting,
 } from './environment/drafting-lighting'
 export type { SceneLinearRgb, ToneMappingOperator } from './environment/tone-mapping'
-export { preToneMapBackdropFor, toneMappingOperatorFor } from './environment/tone-mapping'
+export {
+  DEFAULT_DRAFTING_BACKDROP,
+  preToneMapBackdropFor,
+  toneMappingOperatorFor,
+} from './environment/tone-mapping'
 export type {
   QualityLevel,
   QualityLevelInput,

@@ -2,11 +2,11 @@
 // custom property name, so the shell resolves the design-system token the same way
 // `resolvePlanPalette` resolves the plan canvas colors.
 
+import { DEFAULT_DRAFTING_BACKDROP } from '../../core'
+
 const DRAFTING_BACKDROP_TOKEN = '--color-canvas-drafting-backdrop'
 
-// The light paper, used when the token reads empty (tests, server render). It mirrors the
-// `--color-canvas-drafting-backdrop` value in tokens.css.
-export const DEFAULT_DRAFTING_BACKDROP = '#fbf7ef'
+export { DEFAULT_DRAFTING_BACKDROP }
 
 /**
  * Resolves the drafting backdrop from a variable reader (normally

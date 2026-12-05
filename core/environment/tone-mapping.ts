@@ -25,6 +25,12 @@ export function toneMappingOperatorFor(style: ViewStyle, colorCheck: boolean): T
   return style === 'daylight' ? 'agx' : 'neutral'
 }
 
+/**
+ * The light paper the drafting backdrop falls back to when its token reads empty or its value
+ * cannot be read as a color. It mirrors `--color-canvas-drafting-backdrop` in tokens.css.
+ */
+export const DEFAULT_DRAFTING_BACKDROP = '#fbf7ef'
+
 /** A scene-linear RGB color; a channel may exceed 1, as an HDR value before tone mapping. */
 export type SceneLinearRgb = readonly [red: number, green: number, blue: number]
 
