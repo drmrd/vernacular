@@ -2,10 +2,10 @@ import { type SceneGraph, type SceneNode, type SurfaceTreatment } from '../../co
 import {
   disposeObject,
   isGroundPlane,
-  type BuildSceneOptions,
   type EdgeOverlayOptions,
   type PhysicalMaterialProvider,
   type SceneRoot,
+  type SurfaceImages,
   type TextureAppearance,
 } from '../../engine'
 import {
@@ -26,6 +26,7 @@ import {
   refreshGroundPlane,
   type FloorAssembly,
   type FramedScene,
+  type FramedSceneOptions,
 } from './framed-scene'
 import type { ScopedSceneGraph } from './view-scene-graph'
 
@@ -36,6 +37,9 @@ type Paint = Record<string, SurfaceTreatment>
 // The paint a reconcile uses when the caller passes none, shared so repeated paint-less
 // reconciles see the same reference.
 const NO_PAINT: Paint = {}
+
+// The images a reconcile uses when none were set, shared so repeated reconciles see one reference.
+const NO_IMAGES: SurfaceImages = {}
 
 // Joins the floor node ids into the key a stacked scene is cached under, so a scene is
 // reused only when the exact same floors, in the same order, are reconciled again.
@@ -67,6 +71,8 @@ export interface FramedSceneReconciler {
    * place when its appearance changed, and a rebuilt scene seats a plane with it.
    */
   setGroundAppearance(appearance: TextureAppearance | undefined): void
+  /** Set before reconcile, like setGroundAppearance. */
+  setSurfaceImages(images: SurfaceImages): void
 }
 
 type RetiredObject = Parameters<typeof disposeObject>[0]
@@ -170,6 +176,7 @@ function floorAssembly(build: CachedFloorBuild): FloorAssembly {
 interface ReconcilePass {
   graph: ScopedSceneGraph
   paint: Paint
+  images: SurfaceImages
   models: FurnitureModelLookup
   view: EdgeOverlayOptions
   cache: Map<string, CachedFloorBuild>
@@ -183,20 +190,22 @@ interface ReconcilePass {
  * build when only the paint reference is unchanged) and stores it under the floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
-  const { graph, paint, models, view, cache, retired } = pass
+  const { graph, paint, images, models, view, cache, retired } = pass
   const entities = floorEntities(graph, node)
   const request: FloorRequest = {
     floorNode: node,
     paint,
+    images,
     readySignature: furnitureReadySignature(entities.furniture, models),
   }
   const cached = cache.get(node.id)
   if (cached !== undefined && isCachedBuildFresh(cached, request)) {
     return cached
   }
-  // A paint edit changes the paint reference, so prev is undefined and the floor rebuilds
+  // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
   // whole; otherwise the prior build's unchanged room sub-groups are reused.
-  const prev = cached !== undefined && cached.paint === paint ? cached : undefined
+  const prev =
+    cached !== undefined && cached.paint === paint && cached.images === images ? cached : undefined
   const build = buildFloorBuild({ ...request, entities, view, prev, models })
   if (cached !== undefined) retireReplacedBuild(cached, build, retired)
   cache.set(node.id, build)
@@ -205,15 +214,21 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
 
 /** The scene of a graph with no floors, kept with the graph and paint it was built from so a
  *  reconcile with the same references (a StrictMode double render) returns it untouched. */
-interface EmptyGraphScene {
-  framed: FramedScene
+interface EmptyGraphInputs {
   graph: SceneGraph
   paint: Paint
+  images: SurfaceImages
 }
 
-/** Whether the cached empty-graph scene was built from exactly this empty graph and paint. */
-function isSameEmptyGraph(scene: EmptyGraphScene, graph: SceneGraph, paint: Paint): boolean {
-  return scene.graph === graph && scene.paint === paint
+interface EmptyGraphScene extends EmptyGraphInputs {
+  framed: FramedScene
+}
+
+/** Whether the cached empty-graph scene was built from exactly this graph, paint, and images. */
+function isSameEmptyGraph(scene: EmptyGraphScene, inputs: EmptyGraphInputs): boolean {
+  return (
+    scene.graph === inputs.graph && scene.paint === inputs.paint && scene.images === inputs.images
+  )
 }
 
 /** Returns the cached empty-graph scene with its ground plane seated for the current appearance. */
@@ -227,11 +242,46 @@ function reuseEmptyScene(
 }
 
 function buildEmptyGraphScene(
-  graph: SceneGraph,
-  paint: Paint,
-  options: BuildSceneOptions,
+  inputs: EmptyGraphInputs,
+  options: FramedSceneOptions,
 ): EmptyGraphScene {
-  return { framed: buildFramedScene(graph, paint, options), graph, paint }
+  const { graph, paint, images } = inputs
+  return { framed: buildFramedScene(graph, paint, { ...options, images }), graph, paint, images }
+}
+
+/** Retires the held empty-graph scene, if any, and returns the empty slot that replaces it. */
+function dropEmptyScene(scene: EmptyGraphScene | undefined, retired: RetiredResources): undefined {
+  if (scene !== undefined) retired.objects.add(scene.framed.root)
+  return undefined
+}
+
+/** What the empty-graph scene is chosen from: the one held now, the inputs, and how to draw it. */
+interface EmptySceneChoice {
+  current: EmptyGraphScene | undefined
+  inputs: EmptyGraphInputs
+  appearance: TextureAppearance | undefined
+  view: EdgeOverlayOptions
+  retired: RetiredResources
+}
+
+/**
+ * A graph with no floors has no floor id to key a build by, so its scene is kept by graph,
+ * paint, and images. Keeps the held empty-graph scene when its inputs match; else retires it and builds a new one. */
+function nextEmptyScene({
+  current,
+  inputs,
+  appearance,
+  view,
+  retired,
+}: EmptySceneChoice): EmptyGraphScene {
+  if (current !== undefined) {
+    if (isSameEmptyGraph(current, inputs)) {
+      reuseEmptyScene(current, appearance)
+      return current
+    }
+    retired.objects.add(current.framed.root)
+  }
+  return buildEmptyGraphScene(inputs, { ...view, groundAppearance: appearance })
 }
 
 /** A framed scene together with the floor builds it stacked, so a later reconcile that
@@ -337,19 +387,16 @@ export function createFramedSceneReconciler(view: EdgeOverlayOptions = {}): Fram
   let emptyScene: EmptyGraphScene | undefined
   let latest: FramedScene | undefined
   let appearance: TextureAppearance | undefined
+  let images = NO_IMAGES
 
   function reconcileGraph(graph: ScopedSceneGraph, paint: Paint, models: FurnitureModelLookup) {
-    if (emptyScene !== undefined) {
-      if (isSameEmptyGraph(emptyScene, graph, paint)) return reuseEmptyScene(emptyScene, appearance)
-      retired.objects.add(emptyScene.framed.root)
-    }
-    emptyScene = undefined
-    // No floors: no floor id to key a build by, so the scene is kept by graph and paint alone.
     if (graph.nodes.length === 0) {
-      emptyScene = buildEmptyGraphScene(graph, paint, { ...view, groundAppearance: appearance })
+      const inputs = { graph, paint, images }
+      emptyScene = nextEmptyScene({ current: emptyScene, inputs, appearance, view, retired })
       return emptyScene.framed
     }
-    const pass = { graph, paint, models, view, cache: buildsByFloorId, retired, appearance }
+    emptyScene = dropEmptyScene(emptyScene, retired)
+    const pass = { graph, paint, images, models, view, cache: buildsByFloorId, retired, appearance }
     return reconcileStackedScene(pass, scenesByFloorSet)
   }
 
@@ -363,13 +410,15 @@ export function createFramedSceneReconciler(view: EdgeOverlayOptions = {}): Fram
     },
     dispose() {
       discardCaches(buildsByFloorId, scenesByFloorSet, retired)
-      if (emptyScene !== undefined) retired.objects.add(emptyScene.framed.root)
-      emptyScene = undefined
+      emptyScene = dropEmptyScene(emptyScene, retired)
       latest = undefined
       freeRetired(retired)
     },
     setGroundAppearance(next) {
       appearance = next
+    },
+    setSurfaceImages(next) {
+      images = next
     },
   }
 }
