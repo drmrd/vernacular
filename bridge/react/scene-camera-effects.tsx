@@ -78,8 +78,9 @@ interface PresetView {
 }
 
 // Derives the pose for a preset request: the doorway view needs the resolved door and the
-// elevation of its floor (none means no pose), and the axis-aligned views fit the framing box
-// to the live viewport. Both take their depth range from the box of everything drawn.
+// elevation of its floor, the entrance view needs the front and side of the house, and the
+// axis-aligned views fit the framing box to the live viewport. A missing door, front, or side
+// means no pose. Every pose takes its depth range from the box of everything drawn.
 function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | null {
   const { framingBounds, bounds } = view.boxes
   if (bounds === null) return null
@@ -103,7 +104,7 @@ function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | 
 }
 
 // Snaps the live camera to a preset whenever a new request arrives. It reads the
-// latest boxes, doorway, size, and camera from a ref so the effect fires only on a
+// latest boxes, doorway, front, side, size, and camera from a ref so the effect fires only on a
 // new request, not on a resize (a resize must not yank the camera onto a preset).
 export function PresetCamera({
   request,
