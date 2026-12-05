@@ -12,8 +12,8 @@ async function fetchBytes(fetchFn: typeof fetch, url: string): Promise<Uint8Arra
 /**
  * Builds a PackReader that reads a pack served as static files under `baseUrl`
  * (manifest.json, assets/<hash><media type extension>, thumbnails/<hash>.webp) through an
- * injected fetch. A non-ok asset/thumbnail response reads as undefined; a non-ok manifest
- * reads as an empty object so PackSource treats it as an invalid (empty) pack.
+ * injected fetch. A non-ok asset/thumbnail response reads as undefined; a non-ok or non-JSON
+ * manifest reads as an empty object so PackSource treats it as an invalid (empty) pack.
  */
 export function createFetchPackReader(baseUrl: string, fetchFn: typeof fetch): PackReader {
   return {
@@ -22,7 +22,7 @@ export function createFetchPackReader(baseUrl: string, fetchFn: typeof fetch): P
       if (!response.ok) {
         return {}
       }
-      return response.json() as Promise<unknown>
+      return (response.json() as Promise<unknown>).catch(() => ({}))
     },
     readAsset(contentHash, mediaType) {
       return fetchBytes(fetchFn, `${baseUrl}/assets/${assetFileName(contentHash, mediaType)}`)
