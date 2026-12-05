@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  DEFAULT_FURNITURE_FIT,
   isFurnitureFit,
   resizeFurniture,
   rotateFurniture,
@@ -176,7 +177,7 @@ export function FurnitureInspector({
         onSetElevation={(mm) => dispatch(setFurnitureElevation(floorId, furniture.id, mm))}
       />
       <FitSwitch
-        fit={furniture.fit ?? 'contain'}
+        fit={furniture.fit ?? DEFAULT_FURNITURE_FIT}
         onSelect={(fit) => dispatch(setFurnitureFit(floorId, furniture.id, fit))}
       />
     </Stack>

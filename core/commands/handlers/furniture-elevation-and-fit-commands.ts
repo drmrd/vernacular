@@ -1,7 +1,7 @@
 import type { FurnitureFit, FurnitureInstance, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
-import { isFurnitureFit } from '../../model/furniture-fit'
+import { DEFAULT_FURNITURE_FIT, isFurnitureFit } from '../../model/furniture-fit'
 import { assertNonNegativeLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
@@ -60,7 +60,7 @@ export function setFurnitureFit(
 }
 
 function withFit(furniture: FurnitureInstance, fit: FurnitureFit): FurnitureInstance {
-  if (fit !== 'contain') return { ...furniture, fit }
+  if (fit !== DEFAULT_FURNITURE_FIT) return { ...furniture, fit }
   const copy = { ...furniture }
   delete copy.fit
   return copy

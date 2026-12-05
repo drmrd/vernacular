@@ -31,7 +31,7 @@ export type {
   UnitSystem,
   Wall,
 } from './model/types'
-export { isFurnitureFit } from './model/furniture-fit'
+export { DEFAULT_FURNITURE_FIT, isFurnitureFit } from './model/furniture-fit'
 export type {
   NewDimensionOptions,
   NewFloorOptions,
