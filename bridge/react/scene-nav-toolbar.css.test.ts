@@ -136,6 +136,14 @@ describe('the compact reveal-interior group', () => {
   })
 })
 
+describe('the secondary tier of the 3D navigation toolbar', () => {
+  it('keeps the secondary-tier buttons compact enough that the presets, scene objects, and display options share one toolbar row', () => {
+    const button = ruleBody('.scene-nav-toolbar__secondary .scene-nav-toolbar__btn') ?? ''
+
+    expect(declaredValue(button, 'padding')).toBe('0 var(--space-1)')
+  })
+})
+
 describe('the 3D navigation toolbar button states', () => {
   it('styles an unavailable button by aria-disabled alone, never by the native disabled state', () => {
     const disabledSelectors = allRules()
