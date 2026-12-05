@@ -75,7 +75,7 @@ function RecentProjectsList({ projects, onOpenRecent }: RecentProjectsListProps)
   )
 }
 
-interface RecoveryPromptProps {
+export interface RecoveryPromptProps {
   onRestore: () => void
   onDiscard: () => void
   /** When the recovered copy was made, as an ISO time. */
