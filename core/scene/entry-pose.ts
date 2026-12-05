@@ -1,6 +1,7 @@
 import { toRadians } from '../environment/angle-units'
 import { daylightSiteFor } from '../environment/daylight-site'
 import type { OpeningConditions } from '../environment/opening-instant'
+import { SIDE_COSINE_TIE } from '../geometry/tolerance'
 import { solarAnglesAt } from '../environment/solar-angles-at'
 import { sunWorldDirection } from '../environment/sun-world-direction'
 import type { Site } from '../model/site'
@@ -22,9 +23,6 @@ export type ShadedSideInput = {
   readonly light: OpeningConditions
 }
 
-/** Two side cosines closer than this count as a tie. */
-const SIDE_COSINE_TIE_TOLERANCE = 1e-9
-
 function planLeftSunCosine(sun: Vector3, front: PlanDirection): number {
   const planLeft = worldPlanLeft(front)
   return sun.x * planLeft.x + sun.z * planLeft.z
@@ -40,7 +38,7 @@ export function shadedSide({ site, front, light }: ShadedSideInput): Side {
   const angles = solarAnglesAt(daylightSite, light.observedAt)
   if (angles.altitude < 0) return 'left'
   const sun = sunWorldDirection(angles, daylightSite.northBearing)
-  return 2 * planLeftSunCosine(sun, front) > SIDE_COSINE_TIE_TOLERANCE ? 'right' : 'left'
+  return 2 * planLeftSunCosine(sun, front) > SIDE_COSINE_TIE ? 'right' : 'left'
 }
 
 /** How far the entry view turns from straight on toward the chosen side, in degrees. */
