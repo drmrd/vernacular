@@ -21,6 +21,8 @@ vi.mock('../storage/indexeddb/indexeddb-user-library-index', () => {
 const HTTP_NOT_FOUND = 404
 const HTTP_OK = 200
 const BROKEN_PACK_FOLDER = 'broken-pack-1.0.0'
+const REPEATED_BROKEN_PACK_FOLDER = 'repeated-broken-pack-1.0.0'
+const SETTLE_MILLISECONDS = 50
 
 function answerWith(body: string, status: number): typeof fetch {
   return vi.fn(async () => new Response(body, { status }))
@@ -128,5 +130,27 @@ describe('the check of an extra pack', () => {
       )
     })
     expect(items.map((item) => item.reference.scope)).toContain('pack:vernacular-starter@1.1.1')
+  })
+
+  it('warns once per broken extra pack however many times the library is created', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.stubGlobal('fetch', servePublicFiles())
+    window.history.replaceState(null, '', `/?${EXTRA_PACKS_PARAM}=${REPEATED_BROKEN_PACK_FOLDER}`)
+    vi.resetModules()
+    const freshModule = await import('./create-asset-library-registry')
+
+    freshModule.createAssetLibrary(new InMemoryAssetCache())
+    freshModule.createAssetLibrary(new InMemoryAssetCache())
+    freshModule.createAssetLibrary(new InMemoryAssetCache())
+
+    await vi.waitFor(() => {
+      expect(warn).toHaveBeenCalled()
+    })
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MILLISECONDS))
+    expect(warn.mock.calls).toEqual([
+      [
+        `Extra pack "${REPEATED_BROKEN_PACK_FOLDER}" was not loaded: manifest.json was not found (HTTP 404)`,
+      ],
+    ])
   })
 })
