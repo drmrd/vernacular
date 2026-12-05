@@ -1,0 +1,108 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { RecoveryCopy } from '../../session'
+import { FailedOpenDialog, type FailedOpenDetails } from './failed-open-dialog'
+import { recoveryCopyLine } from './recovery-copy-text'
+
+afterEach(cleanup)
+
+const DETAILS: FailedOpenDetails = {
+  error: 'The document breaks the format rules at 1 place.',
+  faults: [{ path: '/paint/3/patternId', message: 'The field is not defined for a solid color.' }],
+  formatVersion: 17,
+  build: '0.3.0',
+  removedPaths: [],
+}
+
+const PASSING: RecoveryCopy = {
+  path: '.house-autosave/snapshot-1764000000000.json',
+  kind: 'rolling-snapshot',
+  keptAt: '2026-11-24T16:00:00.000Z',
+  digest: 'aaa',
+  verdict: { opens: true },
+}
+
+const FAILING: RecoveryCopy = {
+  path: '.house-backups/unreadable-previous-v0-bbb.json',
+  kind: 'unreadable-previous',
+  keptAt: '2026-11-20T08:30:00.000Z',
+  digest: 'bbb',
+  verdict: { opens: false, reason: 'unreadable' },
+}
+
+function renderDialog(
+  props: Partial<Parameters<typeof FailedOpenDialog>[0]> = {},
+  copies: readonly RecoveryCopy[] = [PASSING, FAILING],
+) {
+  const onOpenRecoveryCopy = vi.fn()
+  render(
+    <FailedOpenDialog
+      cause="format-rules"
+      details={DETAILS}
+      onClose={vi.fn()}
+      recoveryCopies={{ state: 'listed', copies }}
+      onOpenRecoveryCopy={onOpenRecoveryCopy}
+      {...props}
+    />,
+  )
+  return { user: userEvent.setup(), dialog: screen.getByRole('alertdialog'), onOpenRecoveryCopy }
+}
+
+function itemsOf(dialog: HTMLElement): HTMLElement[] {
+  return within(dialog).getAllByRole('listitem')
+}
+
+describe('the recovery copies in the failed-open dialog', () => {
+  it('lists the copies in the order given under a heading', () => {
+    const { dialog } = renderDialog({}, [FAILING, PASSING])
+
+    expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
+    expect(
+      within(dialog).getByText(
+        'Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged.',
+      ),
+    ).toBeVisible()
+    const items = itemsOf(dialog)
+    expect(items).toHaveLength(2)
+    expect(items[0]?.textContent).toMatch(new RegExp(`^${escaped(recoveryCopyLine(FAILING))}`))
+    expect(items[1]?.textContent).toMatch(new RegExp(`^${escaped(recoveryCopyLine(PASSING))}`))
+  })
+
+  it('offers "Open as a new project" only on a copy that opens', () => {
+    const { dialog } = renderDialog()
+    const [passing, failing] = itemsOf(dialog)
+
+    const button = within(passing!).getByRole('button', { name: 'Open as a new project' })
+    expect(button).toHaveAccessibleDescription(expect.stringContaining(recoveryCopyLine(PASSING)))
+    expect(within(failing!).getByText('This copy does not open.')).toBeVisible()
+    expect(within(failing!).queryByRole('button')).toBeNull()
+  })
+
+  it('calls onOpenRecoveryCopy with the chosen copy', async () => {
+    const { user, dialog, onOpenRecoveryCopy } = renderDialog()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Open as a new project' }))
+
+    expect(onOpenRecoveryCopy).toHaveBeenCalledExactlyOnceWith(PASSING)
+  })
+
+  it('keeps the focus on Close when the dialog opens', () => {
+    const { dialog } = renderDialog()
+
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it.each([
+    ['absent', undefined],
+    ['empty', { state: 'listed', copies: [] } as const],
+  ])('shows no section when recoveryCopies is %s', (_label, recoveryCopies) => {
+    const { dialog } = renderDialog({ recoveryCopies })
+
+    expect(within(dialog).queryByRole('heading', { name: 'Recovery copies' })).toBeNull()
+  })
+})
+
+function escaped(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
