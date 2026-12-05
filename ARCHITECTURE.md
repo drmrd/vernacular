@@ -84,7 +84,11 @@ not open, and the refusal writes no file of the project (ADR-0190). The
 failure carries the repair that would fix it, when `core/repairs/` has one,
 and the failed-open dialog of `editor/projects/` shows it. The flows
 `openRepairedAsNew` and `replaceWithRepaired` (`session/flows/open-failed.ts`)
-open the repaired document as a new project or replace the stored one. An
+open the repaired document as a new project or replace the stored one. The
+flows `listRecoveryCopies` and `openRecoveryCopyAsNew`
+(`session/flows/recovery-copies.ts`) list the backups and recovery copies of
+such a project and open one that passes the check as a new project, with no
+write to the project's files (ADR-0244). An
 export of a project that did not open gives an unchecked copy of its stored
 files, with its snapshots and backups (ADR-0191). A delete removes the
 project's document, backups, snapshots, and record, and each pool asset that
