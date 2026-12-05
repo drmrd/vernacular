@@ -147,16 +147,6 @@ function Sentences({
   )
 }
 
-function RecoveryCopies({
-  recoveryCopies,
-  onOpenRecoveryCopy,
-  recoveryCopyBusy,
-}: FailedOpenDialogProps): ReactElement | null {
-  return recoveryCopies ? (
-    <RecoveryCopyList view={recoveryCopies} onOpen={onOpenRecoveryCopy} busy={recoveryCopyBusy} />
-  ) : null
-}
-
 function Controls({
   cause,
   source,
@@ -211,7 +201,11 @@ export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
         </h2>
         <Sentences sentences={sentences} />
         {repairSentences.length > 0 && <RepairOffer sentences={repairSentences} />}
-        <RecoveryCopies {...props} />
+        <RecoveryCopyList
+          view={props.recoveryCopies}
+          onOpen={props.onOpenRecoveryCopy}
+          busy={props.recoveryCopyBusy}
+        />
         <TechnicalDetails details={details} />
         <Controls {...props} repairSentences={repairSentences} />
       </div>
