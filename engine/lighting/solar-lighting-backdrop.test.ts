@@ -43,6 +43,26 @@ describe('SolarLightingProvider backdrop', () => {
     )
   })
 
+  it.each([
+    ['an oklch() function', 'oklch(0.9 0.02 90)'],
+    ['a color-mix() function', 'color-mix(in srgb, red, blue)'],
+    ['text that is not a color', 'not-a-color'],
+  ])('draws the default paper, without throwing, when the backdrop is %s', (_form, unreadable) => {
+    const expected = new THREE.Scene()
+    const scene = new THREE.Scene()
+    draftingProvider().apply(expected)
+
+    expect(() =>
+      new SolarLightingProvider({ sky: false, castShadow: false, backdrop: unreadable }).apply(
+        scene,
+      ),
+    ).not.toThrow()
+
+    const { r, g, b } = scene.background as THREE.Color
+    const want = expected.background as THREE.Color
+    expect([r, g, b]).toEqual([want.r, want.g, want.b])
+  })
+
   it('restores the prior background on dispose', () => {
     const priorBackground = new THREE.Color('#123456')
     const scene = new THREE.Scene()
