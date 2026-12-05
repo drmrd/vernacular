@@ -88,7 +88,8 @@ export class SolarLightingProvider implements LightingProvider {
     const renderScene = asScene(scene)
     if (backdrop === undefined || renderScene === undefined) return
     this.backgroundBeforeBackdrop = renderScene.background
-    renderScene.background = new THREE.Color(...preToneMapBackdropFor(backdrop))
+    const display = new THREE.Color(backdrop).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace)
+    renderScene.background = new THREE.Color(...preToneMapBackdropFor(display))
   }
 
   private hideBackdrop(scene: THREE.Object3D): void {

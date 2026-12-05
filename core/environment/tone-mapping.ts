@@ -1,5 +1,6 @@
-import { parseHex } from '../color/hex'
 import { srgbToLinear } from '../color/oklab'
+
+import type { Srgb } from '../color/oklab'
 
 import type { ViewStyle } from './environment-state'
 
@@ -48,13 +49,12 @@ const NEUTRAL_LARGEST_INVERTIBLE_PEAK = 0.999
 
 /**
  * The scene-linear color to draw as a backdrop so that, after Khronos PBR Neutral tone mapping at
- * an exposure of 1 and sRGB encoding, it shows as `displayHex`. The renderer tone-maps the
+ * an exposure of 1 and sRGB encoding, it shows as `display`. The renderer tone-maps the
  * background with the rest of the frame, so drawing the display color directly would darken it;
  * this inverts the operator, which lifts light colors above 1. A color the operator cannot show
  * comes back as a finite, non-negative approximation.
  */
-export function preToneMapBackdropFor(displayHex: string): SceneLinearRgb {
-  const { r, g, b } = parseHex(displayHex)
+export function preToneMapBackdropFor({ r, g, b }: Srgb): SceneLinearRgb {
   const [red, green, blue] = undoNeutralCompression([
     srgbToLinear(r),
     srgbToLinear(g),
