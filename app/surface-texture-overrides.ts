@@ -69,3 +69,11 @@ export function requestedSurfaceTextureRoleMap(): SurfaceTextureRoleMap | undefi
     urlValue: searchParam(SURFACE_TEXTURES_PARAM),
   })
 }
+
+let pageRoleRead: { roles: SurfaceTextureRoleMap | undefined } | undefined
+
+/** Reads the page address on first call only, so a remount or a StrictMode render repeats no notice. */
+export function pageSurfaceTextureRoleMap(): SurfaceTextureRoleMap | undefined {
+  pageRoleRead ??= { roles: requestedSurfaceTextureRoleMap() }
+  return pageRoleRead.roles
+}
