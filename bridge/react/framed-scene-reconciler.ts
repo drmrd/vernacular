@@ -15,6 +15,7 @@ import {
   furnitureReadySignature,
   isCachedBuildFresh,
   sameRefs,
+  sharesMaterialLineage,
   type CachedFloorBuild,
   type FloorRequest,
   type FurnitureModelLookup,
@@ -71,7 +72,11 @@ export interface FramedSceneReconciler {
    * place when its appearance changed, and a rebuilt scene seats a plane with it.
    */
   setGroundAppearance(appearance: TextureAppearance | undefined): void
-  /** Set before reconcile, like setGroundAppearance. */
+  /**
+   * Sets the ready surface images that later reconciles draw with, like setGroundAppearance. The
+   * reference counts, not the contents: a new reference rebuilds each floor reconciled from then
+   * on, whole and with a new provider, and the old provider retires until releaseRetired.
+   */
   setSurfaceImages(images: SurfaceImages): void
 }
 
@@ -100,7 +105,7 @@ function buildGroups(build: CachedFloorBuild): SceneRoot[] {
 /**
  * Retires every sub-group of a replaced floor build that its successor did not reuse, by
  * identity, so a reused group is never freed. The provider retires only when the successor
- * draws from a different one, which is the end of the floor's build lineage (a paint edit).
+ * draws from a different one, which is the end of the floor's build lineage (a paint or images change).
  */
 function retireReplacedBuild(
   replaced: CachedFloorBuild,
@@ -185,9 +190,9 @@ interface ReconcilePass {
 }
 
 /**
- * Returns the cached build for a floor when its node, paint, and furniture readiness are
- * all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
- * build when only the paint reference is unchanged) and stores it under the floor id.
+ * Returns the cached build for a floor when its node, paint, images, and furniture readiness
+ * are all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
+ * build when its paint and images references are unchanged) and stores it under the floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
   const { graph, paint, images, models, view, cache, retired } = pass
@@ -204,22 +209,22 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
   }
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
   // whole; otherwise the prior build's unchanged room sub-groups are reused.
-  const prev =
-    cached !== undefined && cached.paint === paint && cached.images === images ? cached : undefined
+  const prev = cached !== undefined && sharesMaterialLineage(cached, request) ? cached : undefined
   const build = buildFloorBuild({ ...request, entities, view, prev, models })
   if (cached !== undefined) retireReplacedBuild(cached, build, retired)
   cache.set(node.id, build)
   return build
 }
 
-/** The scene of a graph with no floors, kept with the graph and paint it was built from so a
- *  reconcile with the same references (a StrictMode double render) returns it untouched. */
+/** What the scene of a graph with no floors is built from: the graph, paint, and images. */
 interface EmptyGraphInputs {
   graph: SceneGraph
   paint: Paint
   images: SurfaceImages
 }
 
+/** The scene of a graph with no floors, kept with its inputs so a reconcile with the same
+ *  references (a StrictMode double render) returns it untouched. */
 interface EmptyGraphScene extends EmptyGraphInputs {
   framed: FramedScene
 }
@@ -266,7 +271,9 @@ interface EmptySceneChoice {
 
 /**
  * A graph with no floors has no floor id to key a build by, so its scene is kept by graph,
- * paint, and images. Keeps the held empty-graph scene when its inputs match; else retires it and builds a new one. */
+ * paint, and images. Keeps the held empty-graph scene when its inputs match; else retires it
+ * and builds a new one.
+ */
 function nextEmptyScene({
   current,
   inputs,
@@ -279,7 +286,7 @@ function nextEmptyScene({
       reuseEmptyScene(current, appearance)
       return current
     }
-    retired.objects.add(current.framed.root)
+    dropEmptyScene(current, retired)
   }
   return buildEmptyGraphScene(inputs, { ...view, groundAppearance: appearance })
 }
@@ -374,8 +381,8 @@ function reconcileStackedScene(
  * scene view constructs a fresh reconciler when the toggle flips, which discards the
  * stale builds rather than reusing groups that baked the other setting in.
  *
- * What a reconcile replaces (a rebuilt sub-group, a floor build and provider a paint edit
- * replaced, a dropped scene's ground plane, a superseded empty-graph scene) is retired, not
+ * What a reconcile replaces (a rebuilt sub-group, a floor build and provider a paint or images
+ * change replaced, a dropped scene's ground plane, a superseded empty-graph scene) is retired, not
  * freed, until the caller runs releaseRetired with the scene the latest reconcile returned,
  * once that scene is the one drawn. dispose frees everything still held, for the owner that
  * drops the reconciler.
