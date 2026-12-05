@@ -36,6 +36,8 @@ interface SceneLightingProps {
   observedAt?: ObservationInstant | undefined
   cloudCover?: number | undefined
   colorCheck?: boolean | undefined
+  // The drafting style's background color, a value resolved from the theme by the editor.
+  backdrop?: string | undefined
   // Invoked once the applied provider's asynchronous lighting resources (the solar
   // provider's lazily loaded visible sky) have finished attaching; providers without
   // async resources settle immediately. The render harness draws its static frame on
@@ -138,6 +140,12 @@ const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 
 /** The drafting style's provider options: no visible sky and a sun that casts no shadow. */
 const DRAFTING_PROVIDER_OPTIONS = { sky: false, castShadow: false } as const
 
+function draftingProviderOptions(backdrop: string | undefined) {
+  return backdrop === undefined
+    ? DRAFTING_PROVIDER_OPTIONS
+    : { ...DRAFTING_PROVIDER_OPTIONS, backdrop }
+}
+
 /**
  * View-layer glue: applies the engine lighting rig to the persistent render scene once
  * per provider, then keeps it current without rebuilding geometry. Both styles run the solar
@@ -157,6 +165,7 @@ export function SceneLighting({
   observedAt = openingInstant({ site }),
   cloudCover = DEFAULT_CLOUD_COVER,
   colorCheck = false,
+  backdrop,
   onReady,
 }: SceneLightingProps) {
   const scene = useThree((state) => state.scene)
@@ -165,8 +174,11 @@ export function SceneLighting({
   const style: ViewStyle = realistic ? 'daylight' : 'drafting'
   const solar = style === 'daylight'
   const provider = useMemo<LightingProvider>(
-    () => new SolarLightingProvider(solar ? DAYLIGHT_PROVIDER_OPTIONS : DRAFTING_PROVIDER_OPTIONS),
-    [solar],
+    () =>
+      new SolarLightingProvider(
+        solar ? DAYLIGHT_PROVIDER_OPTIONS : draftingProviderOptions(backdrop),
+      ),
+    [solar, backdrop],
   )
 
   useLayoutEffect(() => {

@@ -38,12 +38,13 @@ interface ViewSceneLightingProps {
   viewEnvironment: SceneEnvironmentState
   site: Site | undefined
   bounds: FramedScene['bounds']
+  backdrop: string | undefined
 }
 
 // Binds the scene lighting rig to the shared environment session. The daylight style
 // follows the session style, and the observation instant, cloud cover, and color check
 // flow straight through.
-function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingProps) {
+function ViewSceneLighting({ viewEnvironment, site, bounds, backdrop }: ViewSceneLightingProps) {
   const { environment } = viewEnvironment
   const front = useFrontDirection()
   return (
@@ -55,6 +56,7 @@ function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingP
       observedAt={environment.observedAt}
       cloudCover={environment.cloudCover}
       colorCheck={environment.colorCheck}
+      backdrop={backdrop}
     />
   )
 }
@@ -68,6 +70,7 @@ interface LiveSceneCanvasProps {
   doorway: DoorwayStand | null
   onSceneAttached: (scene: FramedScene) => () => void
   groundTexture: TextureStatus
+  backdrop: string | undefined
 }
 
 // The scene-graph elements that render inside the Canvas: the scene root, the
@@ -81,7 +84,12 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
   return (
     <>
       <LiveSceneRoot framed={framed} onAttached={props.onSceneAttached} />
-      <ViewSceneLighting viewEnvironment={viewEnvironment} site={site} bounds={bounds} />
+      <ViewSceneLighting
+        viewEnvironment={viewEnvironment}
+        site={site}
+        bounds={bounds}
+        backdrop={props.backdrop}
+      />
       <SceneSelection
         root={root}
         enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
@@ -161,7 +169,7 @@ const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } 
 // layer. The framed-scene wiring lives in useFramedScene, which subscribes to the live
 // scene graph scoped to the active floor, so the pane rebuilds and reframes as the plan
 // is edited.
-export function LiveSceneView() {
+export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
   const framedScene = useFramedScene()
   const { graph, buildingView, edgeOverlay, toggleEdgeOverlay, framed, modelsVersion } = framedScene
   const nav = useSceneNavigation()
@@ -191,6 +199,7 @@ export function LiveSceneView() {
           doorway={doorway}
           onSceneAttached={framedScene.onSceneAttached}
           groundTexture={framedScene.groundTexture}
+          backdrop={backdrop}
         />
         <SceneProxyOverlay proxies={proxies} selectedIds={selectedIds} onSelect={onSelect} />
       </ScenePaneShell>

@@ -94,6 +94,7 @@
   --color-canvas-marquee-fill: rgba(46, 85, 196, 0.12);
   --color-canvas-ghost: rgba(35, 39, 43, 0.2);
   --color-canvas-label: var(--japanned-iron);
+  --color-canvas-drafting-backdrop: var(--rag-vellum);
 
   /* Density (spec section 6). Base unit 4px; the shipped scale is already on that
      grid, so the steps carry over unchanged. */
@@ -221,6 +222,7 @@
   --color-canvas-marquee-fill: rgba(126, 152, 230, 0.18);
   --color-canvas-ghost: rgba(233, 231, 225, 0.15);
   --color-canvas-label: var(--bone);
+  --color-canvas-drafting-backdrop: var(--rag-vellum);
 }
 
 @media (prefers-contrast: more) {

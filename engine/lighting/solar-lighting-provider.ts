@@ -1,4 +1,4 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 
 import {
   MAX_SHADOW_TEXEL_MM,
@@ -12,6 +12,7 @@ import type { LightingProvider } from './lighting-provider'
 import {
   buildLightingRig,
   disposeLightingRig,
+  asScene,
   fitSunShadowToDirection,
   setLightingColor,
   setSunIntensity,
@@ -32,16 +33,19 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
 /**
  * What a view style asks of the solar provider: whether it draws the sky, whether its sun casts a
  * shadow, and the side of that shadow's square map. A casting sun must name its map size; a sun
- * that casts none may omit it, and the full level's size then sizes its shadow fit.
+ * that casts none may omit it, and the full level's size then sizes its shadow fit. A `backdrop`
+ * color becomes the scene background where there is no sky; with a sky it is ignored.
  */
 export type SolarLightingOptions =
   | {
       readonly sky: boolean
+      readonly backdrop?: string
       readonly castShadow: false
       readonly shadowMapSize?: number
     }
   | {
       readonly sky: boolean
+      readonly backdrop?: string
       readonly castShadow: true
       readonly shadowMapSize: number
     }
@@ -58,6 +62,7 @@ export type SolarLightingOptions =
 export class SolarLightingProvider implements LightingProvider {
   private rig: LightingRig | null = null
   private skyAttachmentReady: Promise<void> | null = null
+  private backgroundBeforeBackdrop: THREE.Scene['background'] = null
   private readonly shadow: ShadowOptions
 
   constructor(private readonly options: SolarLightingOptions) {
@@ -81,7 +86,16 @@ export class SolarLightingProvider implements LightingProvider {
       this.skyAttachmentReady = attachSkyEnvironment(scene, this.rig)
     } else {
       attachSkyAmbient(scene, this.rig)
+      this.showBackdrop(scene)
     }
+  }
+
+  private showBackdrop(scene: THREE.Object3D): void {
+    const { backdrop } = this.options
+    const renderScene = asScene(scene)
+    if (backdrop === undefined || renderScene === undefined) return
+    this.backgroundBeforeBackdrop = renderScene.background
+    renderScene.background = new THREE.Color(backdrop)
   }
 
   /**
@@ -125,6 +139,10 @@ export class SolarLightingProvider implements LightingProvider {
 
   dispose(scene: THREE.Object3D): void {
     if (this.rig === null) return
+    if (this.options.backdrop !== undefined && !this.options.sky) {
+      const renderScene = asScene(scene)
+      if (renderScene !== undefined) renderScene.background = this.backgroundBeforeBackdrop
+    }
     disposeLightingRig(scene, this.rig)
     this.rig = null
     this.skyAttachmentReady = null
