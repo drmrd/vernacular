@@ -8,7 +8,7 @@ import {
   type ScopedAssetSource,
 } from '../storage'
 import { extraPackUrl, requestedExtraPackNames } from './extra-dev-packs'
-import { warnAboutUnloadableExtraPacks } from './extra-pack-check'
+import { warnOnceAboutUnloadableExtraPacks } from './extra-pack-check'
 
 // The bundled starter pack versions, served as static files from the public directory.
 const CURRENT_STARTER_PACK_URL = '/packs/vernacular-starter-1.1.1'
@@ -74,16 +74,6 @@ export function createHarnessAssetRegistry(fetchFn: typeof fetch): AssetRegistry
   return new AssetRegistry(createStarterPackSources(fetchFn))
 }
 
-// Pack names the development check has already read, so the several library creations of
-// one page load (one per hook, twice each under StrictMode) check each pack only once.
-const checkedExtraPackNames = new Set<string>()
-
-function takeUncheckedExtraPackNames(names: readonly string[]): string[] {
-  const unchecked = names.filter((name) => !checkedExtraPackNames.has(name))
-  unchecked.forEach((name) => checkedExtraPackNames.add(name))
-  return unchecked
-}
-
 export interface AssetLibrary {
   registry: AssetRegistry
   userSource: UserSource
@@ -105,7 +95,7 @@ export function createAssetLibrary(assets: AssetCache): AssetLibrary {
   const userSource = new UserSource(assets, new IndexedDbUserLibraryIndex())
   const fetchFn = globalThis.fetch.bind(globalThis)
   const extraPackNames = requestedExtraPackNames()
-  void warnAboutUnloadableExtraPacks(takeUncheckedExtraPackNames(extraPackNames), fetchFn)
+  void warnOnceAboutUnloadableExtraPacks(extraPackNames, fetchFn)
   const registry = new AssetRegistry([
     { kind: 'user', source: userSource },
     ...createPackSources(fetchFn, extraPackNames),
