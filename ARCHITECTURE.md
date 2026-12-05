@@ -114,14 +114,14 @@ the project index (ADR-0188).
 
 ## Where to find things
 
-| Topic                             | Where to look                                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Full design rationale             | `docs/specs/2026-06-01-vernacular-design.md`                                                                 |
-| Per-phase implementation plans    | `docs/plans/`                                                                                                |
-| Delivery strategy and roadmap     | [`docs/delivery-strategy.md`](docs/delivery-strategy.md), [board](https://github.com/users/drmrd/projects/3) |
-| Contributing                      | [`CONTRIBUTING.md`](CONTRIBUTING.md)                                                                         |
-| License and required attributions | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE)                                                                     |
-| Architecture decision records     | `docs/knowledge/decisions/`                                                                                  |
+| Topic                             | Where to look                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Full design rationale             | `docs/specs/2026-06-01-vernacular-design.md`                                                                           |
+| Per-phase implementation plans    | `docs/plans/`                                                                                                          |
+| Delivery strategy and roadmap     | [`docs/delivery-strategy.md`](docs/delivery-strategy.md), [milestones](https://github.com/drmrd/vernacular/milestones) |
+| Contributing                      | [`CONTRIBUTING.md`](CONTRIBUTING.md)                                                                                   |
+| License and required attributions | [`LICENSE`](LICENSE), [`NOTICE`](NOTICE)                                                                               |
+| Architecture decision records     | `docs/knowledge/decisions/`                                                                                            |
 
 ## Subagents and slash commands
 
@@ -148,4 +148,4 @@ the scene-renderer skeleton. The remaining MVP work proceeds as the parallel
 delivery tracks recorded in ADR-0044 and `docs/delivery-strategy.md`, beginning
 with the three-dimensional preview, the assets and furniture pipeline, and the
 user-experience foundation. Live per-item status is on the
-[delivery roadmap board](https://github.com/users/drmrd/projects/3).
+[milestones](https://github.com/drmrd/vernacular/milestones) and on each issue's state.
