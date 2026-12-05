@@ -1,6 +1,9 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
+import { timeText } from '../projects/card-text'
 import { ProjectControls, RecoveryPrompt } from './project-controls'
+
+const RECOVERED_AT = '2026-11-24T16:00:00.000Z'
 
 afterEach(cleanup)
 
@@ -33,5 +36,13 @@ describe('RecoveryPrompt', () => {
     expect(prompt).toHaveTextContent(/unsaved changes were recovered/i)
     expect(prompt).toHaveTextContent(/restore replaces the document you have open/i)
     expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
+  })
+
+  it('says how old the recovered copy is when it is given a time', () => {
+    render(<RecoveryPrompt onRestore={() => {}} onDiscard={() => {}} recoveredAt={RECOVERED_AT} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      `Unsaved changes from ${timeText(RECOVERED_AT)} were recovered. Restore replaces the document you have open.`,
+    )
   })
 })

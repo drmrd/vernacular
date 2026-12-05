@@ -75,6 +75,7 @@ function failFirstPrune(ports: TestPorts, error: Error): void {
       setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
       removeRecoveredCopy: () => real.removeRecoveredCopy(),
       discardRecoveredCopy: () => real.discardRecoveredCopy(),
+      newestSnapshotTime: () => Promise.resolve(undefined),
     }
   }
 }

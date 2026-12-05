@@ -51,6 +51,7 @@ function failChecksOnDemand(store: DocumentStore): FailingChecks {
       setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
       removeRecoveredCopy: () => real.removeRecoveredCopy(),
       discardRecoveredCopy: () => real.discardRecoveredCopy(),
+      newestSnapshotTime: () => Promise.resolve(undefined),
     }
   }
   return {
