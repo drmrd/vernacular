@@ -117,7 +117,7 @@ const GRAPH_WITH_NORTH_DOOR = {
 } satisfies SceneGraph
 
 const OPENING_LIGHT: EnvironmentState = {
-  mode: 'schematic',
+  style: 'drafting',
   observedAt: { date: '2026-03-20', minutesSinceMidnight: TEN_THIRTY },
   cloudCover: 0.2,
   colorCheck: false,

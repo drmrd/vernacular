@@ -12,7 +12,7 @@ const SITE_WITHOUT_TIMEZONE: Site = {
   latLong: { latitude: 42.36, longitude: -71.06 },
 }
 
-const REALISTIC: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, mode: 'realistic' }
+const REALISTIC: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
 
 const meta: Meta<typeof EnvironmentPanel> = {
   title: 'Editor/EnvironmentPanel',
@@ -34,7 +34,7 @@ export const Default: Story = {
     const screen = within(canvasElement)
     await userEvent.click(screen.getByRole('button', { name: 'Realistic' }))
     await expect(args.onEnvironmentChange).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'realistic' }),
+      expect.objectContaining({ style: 'daylight' }),
     )
   },
 }

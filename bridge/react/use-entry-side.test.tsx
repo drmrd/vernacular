@@ -111,7 +111,7 @@ const GRAPH_WITH_SOUTH_DOOR = {
 
 function marchLight(minutesSinceMidnight: number): EnvironmentState {
   return {
-    mode: 'schematic',
+    style: 'drafting',
     observedAt: { date: '2026-03-20', minutesSinceMidnight },
     cloudCover: 0.2,
     colorCheck: false,

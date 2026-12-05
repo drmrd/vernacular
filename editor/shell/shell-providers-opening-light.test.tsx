@@ -103,7 +103,7 @@ function shellAround(session: Session, onValue: (value: EnvironmentState) => voi
 
 function expectSchematicAt(environment: EnvironmentState | undefined, observedAt: object) {
   expect(environment?.observedAt).toEqual(observedAt)
-  expect(environment?.mode).toBe('schematic')
+  expect(environment?.style).toBe('drafting')
   expect(environment?.colorCheck).toBe(false)
 }
 

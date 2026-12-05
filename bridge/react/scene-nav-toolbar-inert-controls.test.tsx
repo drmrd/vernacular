@@ -18,7 +18,7 @@ const baseProps = {
 
 describe('SceneNavToolbar color-temperature honesty', () => {
   it('disables the color-temperature slider under realistic lighting, where the sun and sky set the light color', () => {
-    render(<SceneNavToolbar {...baseProps} lightingMode="realistic" />)
+    render(<SceneNavToolbar {...baseProps} lightingMode="daylight" />)
 
     expect(screen.getByRole('slider', { name: /color temperature/i })).toBeDisabled()
     expect(screen.getByText(/sun and sky/i)).toBeInTheDocument()
@@ -32,7 +32,7 @@ describe('SceneNavToolbar color-temperature honesty', () => {
   })
 
   it('gives the inert slider the note text as its accessible description, under realistic lighting and under the color check', () => {
-    const { rerender } = render(<SceneNavToolbar {...baseProps} lightingMode="realistic" />)
+    const { rerender } = render(<SceneNavToolbar {...baseProps} lightingMode="daylight" />)
 
     const slider = screen.getByRole('slider', { name: /color temperature/i })
     expect(slider).toBeDisabled()
@@ -46,7 +46,7 @@ describe('SceneNavToolbar color-temperature honesty', () => {
   })
 
   it('keeps the slider live in schematic mode, the one mode whose rig it tints', () => {
-    render(<SceneNavToolbar {...baseProps} lightingMode="schematic" />)
+    render(<SceneNavToolbar {...baseProps} lightingMode="drafting" />)
 
     expect(screen.getByRole('slider', { name: /color temperature/i })).toBeEnabled()
     expect(screen.queryByText(/sun and sky/i)).toBeNull()

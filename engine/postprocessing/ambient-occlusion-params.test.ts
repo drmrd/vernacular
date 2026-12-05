@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { LightingMode } from '../../core'
+import type { ViewStyle } from '../../core'
 import { AO_DEFAULT_PARAMS, ambientOcclusionParamsFor } from './ambient-occlusion-params'
 
 const AO_PARAM_FIELDS = [
@@ -86,15 +86,15 @@ describe('AO_DEFAULT_PARAMS', () => {
 })
 
 describe('ambientOcclusionParamsFor', () => {
-  it('returns the default AO tuning params for realistic mode', () => {
-    const mode: LightingMode = 'realistic'
+  it('returns the default AO tuning params for the daylight style', () => {
+    const style: ViewStyle = 'daylight'
 
-    expect(ambientOcclusionParamsFor(mode)).toBe(AO_DEFAULT_PARAMS)
+    expect(ambientOcclusionParamsFor(style)).toBe(AO_DEFAULT_PARAMS)
   })
 
-  it('returns null for schematic mode, which never runs the AO pass', () => {
-    const mode: LightingMode = 'schematic'
+  it('returns null for the drafting style, which never runs the AO pass', () => {
+    const style: ViewStyle = 'drafting'
 
-    expect(ambientOcclusionParamsFor(mode)).toBeNull()
+    expect(ambientOcclusionParamsFor(style)).toBeNull()
   })
 })

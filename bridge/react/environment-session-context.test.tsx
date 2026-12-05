@@ -8,7 +8,7 @@ import { useEnvironmentSession } from './environment-session-context'
 afterEach(cleanup)
 
 const overcastAfternoon: EnvironmentState = {
-  mode: 'realistic',
+  style: 'daylight',
   observedAt: { date: '2026-12-04', minutesSinceMidnight: 960 },
   cloudCover: 0.6,
   colorCheck: true,
@@ -16,7 +16,7 @@ const overcastAfternoon: EnvironmentState = {
 
 function ModeReadout() {
   const { environment } = useEnvironmentSession()
-  return <span>{environment.mode}</span>
+  return <span>{environment.style}</span>
 }
 
 describe('EnvironmentSessionProvider', () => {
@@ -28,11 +28,11 @@ describe('EnvironmentSessionProvider', () => {
       </EnvironmentSessionProvider>,
     )
 
-    expect(screen.getByText(DEFAULT_ENVIRONMENT_STATE.mode)).toBeInTheDocument()
+    expect(screen.getByText(DEFAULT_ENVIRONMENT_STATE.style)).toBeInTheDocument()
     act(() => {
       store.setEnvironment(overcastAfternoon)
     })
-    expect(screen.getByText(overcastAfternoon.mode)).toBeInTheDocument()
+    expect(screen.getByText(overcastAfternoon.style)).toBeInTheDocument()
   })
 
   it('throws when useEnvironmentSession is used outside a provider', () => {
