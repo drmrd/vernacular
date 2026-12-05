@@ -185,11 +185,12 @@ export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
   const dialogRef = useFocusTrap<HTMLDivElement>()
   const recoveryCopies = props.recoveryCopies
   // A read of the list again removes the control that had the focus, which leaves it on the body.
+  // Issue #1280 (the trap restoring the focus) replaces this fixup.
   useEffect(() => {
     if (document.activeElement === document.body) {
       dialogRef.current?.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
     }
-  }, [dialogRef, recoveryCopies])
+  }, [dialogRef, recoveryCopies?.state])
   const idBase = useId()
   const titleId = `${idBase}-title`
   const sentences = describedSentences(cause, source, idBase)
