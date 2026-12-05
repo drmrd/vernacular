@@ -451,6 +451,25 @@ the color gates: unchanged.
 **Commits:** `test: light both styles through the daylight provider`,
 `feat: draw drafting with the daylight provider and remove the basic rig`, `refactor: ...`.
 
+### Cycle 6a: remove the lighting code that only tests use
+
+Added after the cycle 6 review. Cycle 6 left code that only tests reached: `fitSunShadowToBounds`,
+the `lightColor` option of the surface material provider (a 6500 K value nothing read), and
+`EnvironmentLighting.skyColor` (the hemisphere light that used it is gone).
+
+**RED:** move the rig tests to `fitSunShadowToDirection`; stop passing `lightColor` and stop
+reading `skyColor` in tests; pin that the three are gone.
+
+**GREEN:** remove them and their producers. The spec
+`docs/specs/2026-07-01-realistic-environmental-lighting.md` still names `fitSunShadowToBounds`
+(lines 104 and 189); fix it with the spec change that cycle 12 records in an ADR.
+
+**Commits:** `test: remove the lighting code that only tests use`,
+`feat: remove the lighting code that only tests use`, `refactor: ...`.
+
+**Carried into cycle 7's RED:** `kelvinToLinearRgb` and `DEFAULT_COLOR_TEMPERATURE_K`
+(`core/color/color-temperature.ts`) now have only test callers; remove them with their tests.
+
 ### Cycle 7: the paper background in drafting
 
 Drafting shows the light paper in both themes (owner decision D), so drafting looks the same in
