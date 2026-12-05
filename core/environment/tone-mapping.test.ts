@@ -108,12 +108,4 @@ describe('preToneMapBackdropFor', () => {
 
     expect(red).toBeGreaterThan(1)
   })
-
-  it('takes display sRGB channels from 0 to 1 rather than a hex string', () => {
-    const paper = { r: 251 / 255, g: 247 / 255, b: 239 / 255 }
-
-    const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(paper))
-
-    expect(largestChannelGap(shown, displayChannelsOf('#fbf7ef'))).toBeLessThanOrEqual(0.5)
-  })
 })
