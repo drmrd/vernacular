@@ -46,6 +46,44 @@ describe('preToneMapBackdropFor', () => {
     },
   )
 
+  it('draws white as white within half an 8-bit step', () => {
+    const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor('#ffffff'))
+
+    expect(largestChannelGap(shown, displayChannelsOf('#ffffff'))).toBeLessThanOrEqual(0.5)
+  })
+
+  it.each([
+    ['white', '#ffffff'],
+    ['a light orange', '#fff0e0'],
+    ['a light green', '#c0ffc0'],
+    ['a vivid magenta', '#c900e6'],
+    ['pure red', '#ff0000'],
+  ])(
+    'returns finite, non-negative channels for %s, even where Neutral cannot show the color',
+    (_name, display) => {
+      const channels = preToneMapBackdropFor(display)
+
+      expect(channels.every((channel) => Number.isFinite(channel) && channel >= 0)).toBe(true)
+    },
+  )
+
+  it('returns finite, non-negative channels for every color on a coarse sweep of the 8-bit cube', () => {
+    const codes = [0, 51, 102, 153, 204, 238, 254, 255]
+    const hexOf = (code: number) => code.toString(16).padStart(2, '0')
+    const unusable = codes
+      .flatMap((red) =>
+        codes.flatMap((green) =>
+          codes.map((blue) => `#${hexOf(red)}${hexOf(green)}${hexOf(blue)}`),
+        ),
+      )
+      .filter(
+        (hex) =>
+          !preToneMapBackdropFor(hex).every((channel) => Number.isFinite(channel) && channel >= 0),
+      )
+
+    expect(unusable).toEqual([])
+  })
+
   it('lifts the paper above the display white so the tone-mapped result is not darkened', () => {
     const [red] = preToneMapBackdropFor('#fbf7ef')
 
