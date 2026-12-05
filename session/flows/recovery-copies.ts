@@ -1,5 +1,5 @@
 import type { Project } from '../../core'
-import type { PackSupplies, RecoveryCopy } from '../../storage'
+import type { ChosenRecoveryCopy, PackSupplies, RecoveryCopy } from '../../storage'
 import type { DocumentHandle, ReadFailed } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
@@ -44,20 +44,19 @@ export function recoveryCopyName(name: string): string {
 /** The copy of a stored project to open, and where an installed pack supplies assets from. */
 export interface RecoveryCopyRequest {
   readonly id: string
-  readonly copy: Pick<RecoveryCopy, 'path' | 'digest'>
+  readonly copy: ChosenRecoveryCopy
   readonly packSupplies?: PackSupplies
 }
 
-/** Why a chosen copy did not open: its bytes are not the ones that were listed. */
+/** Why a chosen copy did not open: its bytes are not the ones that were listed, or they do not open. */
 export type RecoveryCopyRefusal = { readonly kind: 'copy-changed' }
 
 /** The new project now open, or why the current project stays open. */
 export type RecoveryCopyAsNewResult =
   | NewProjectResult
-  | ReadFailed
   | { readonly ok: false; readonly failure: RecoveryCopyRefusal }
 
-function renamed(project: Project): Project {
+function namedAsRecoveryCopy(project: Project): Project {
   return { ...project, meta: { ...project.meta, name: recoveryCopyName(project.meta.name) } }
 }
 
@@ -81,7 +80,7 @@ export async function openRecoveryCopyAsNew(
       return { ok: false, failure: { kind: 'copy-changed' } }
     }
     return await openAsNewProject(ports, current, {
-      project: renamed(read.project),
+      project: namedAsRecoveryCopy(read.project),
       packSupplies: request.packSupplies,
       supplied: (needed) => assetsOfFolder(ports, request.id, needed),
     })
