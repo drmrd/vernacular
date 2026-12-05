@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import type { NotificationApi } from '../editor/design-system'
 import type { RecoveryCopiesView } from '../editor/projects'
 import {
   listRecoveryCopies,
@@ -8,19 +7,14 @@ import {
   type SessionPorts,
   type SwitchFailure,
 } from '../session'
-import { missingAssetsText } from './open-failure-text'
-import { loadPackSupplies, type PackCatalog } from './pack-supplies'
-import type { RunFlow } from './use-open-project'
+import { openAsNewWithAssetWarning, type OpenAsNewContext } from './open-as-new-with-asset-warning'
+import type { PageNotice } from './resolve-place'
 
 /** What the list of recovery copies of the dialog runs on. */
-export interface RecoveryCopiesParts {
+export interface RecoveryCopiesParts extends OpenAsNewContext {
   readonly ports: SessionPorts | null
   /** The stored project that did not open and that the dialog shows. Absent: no list. */
   readonly listed: ListedProject | undefined
-  readonly runPageFlow: RunFlow
-  /** The packs of the library, which supply assets. */
-  readonly packs: PackCatalog | undefined
-  readonly notifications: NotificationApi
   /** Shows a failure of the open of a copy as the failure of a try of the card. */
   readonly onTryFailed: (id: string, failure: SwitchFailure) => void
 }
@@ -35,10 +29,7 @@ export interface RecoveryCopiesState {
 }
 
 /** The stored project whose copies the dialog lists, with the failure that its notice gave. */
-export interface ListedProject {
-  readonly id: string
-  readonly failure: SwitchFailure
-}
+export type ListedProject = PageNotice
 
 /** The view read for the failure that it was read for, so a read for another failure is not shown. */
 interface ViewRead {
@@ -79,23 +70,11 @@ function useListedCopies(
 
 /** Opens a listed copy as a new project, with a warning for the assets that it lacks. */
 async function openCopy(id: string, copy: RecoveryCopy, parts: RecoveryCopiesParts) {
-  const packSupplies = await loadPackSupplies(parts.packs)
-  let missingAssets: readonly string[] = []
-  const result = await parts.runPageFlow(async (ports, current) => {
-    const opened = await openRecoveryCopyAsNew(ports, current, {
-      id,
-      copy,
-      ...(packSupplies === undefined ? {} : { packSupplies }),
-    })
-    missingAssets = opened.ok ? opened.missingAssets : []
-    return opened
-  })
-  if (result?.ok === false) {
-    if (result.failure.kind !== 'copy-changed') {
-      parts.onTryFailed(id, result.failure)
-    }
-  } else if (result?.ok === true && missingAssets.length > 0) {
-    parts.notifications.warning(missingAssetsText(missingAssets.length))
+  const failure = await openAsNewWithAssetWarning(parts, (ports, current, supplied) =>
+    openRecoveryCopyAsNew(ports, current, { id, copy, ...supplied }),
+  )
+  if (failure !== undefined && failure.kind !== 'copy-changed') {
+    parts.onTryFailed(id, failure)
   }
 }
 
