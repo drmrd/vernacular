@@ -21,6 +21,10 @@ const CONTENT_TYPE_BY_EXTENSION = {
   '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 }
 
 function contentTypeFor(filePath) {
@@ -30,7 +34,8 @@ function contentTypeFor(filePath) {
 
 function requestedPathname(requestUrl) {
   const withoutQuery = requestUrl.split('?')[0]
-  return decodeURIComponent(withoutQuery)
+  const pathname = decodeURIComponent(withoutQuery)
+  return pathname.endsWith('/') ? `${pathname}index.html` : pathname
 }
 
 function resolveWithinRoot(rootDir, pathname) {
