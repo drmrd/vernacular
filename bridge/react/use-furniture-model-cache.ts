@@ -29,6 +29,12 @@ function createRegistryModelCache(registry: AssetService): FurnitureModelCache<L
  * cache resolves bytes through the asset registry, parses them in the engine, requests the
  * active floor's models, marks them live for bounded eviction, and bumps a version on each
  * settle so the memoized reconcile reruns and swaps only the now-ready piece.
+ *
+ * The cache lives inside one effect run keyed on the registry, so StrictMode's re-run builds
+ * a fresh cache instead of requesting from the disposed one (ADR-0238). Until that effect
+ * runs the lookup is empty and every piece draws its massing box. The registry must keep its
+ * identity across renders: a new registry on each render rebuilds the cache and renders
+ * again without end.
  */
 export function useFurnitureModelCache(graph: SceneGraph): {
   lookup: FurnitureModelLookup
