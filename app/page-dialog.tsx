@@ -6,6 +6,7 @@ import {
   type TwoFilesDialogProps,
 } from '../editor/projects'
 import type { FailedOpenDialogState, ShownFailure } from './use-failed-open-dialog'
+import type { RecoveryCopiesState } from './use-recovery-copies'
 
 interface PageDialogProps {
   readonly failedOpen: FailedOpenDialogState
@@ -32,6 +33,15 @@ function storedControls(
   }
 }
 
+/** The list of recovery copies and the open of one. Absent: no list. */
+function recoveryCopyControls(copies: RecoveryCopiesState | undefined) {
+  return {
+    recoveryCopies: copies?.view,
+    onOpenRecoveryCopy: copies?.open,
+    recoveryCopyBusy: copies?.busy,
+  }
+}
+
 /**
  * The failed-open dialog of the page, or its choice dialog while the user chooses. With no failed
  * open, the choice between two plan files. One dialog shows at a time.
@@ -42,7 +52,7 @@ export function PageDialog({
   onOpen,
   onExport,
 }: PageDialogProps): ReactElement | null {
-  const { shown, choice, onClose } = failedOpen
+  const { shown, choice, onClose, recoveryCopies } = failedOpen
   if (shown === undefined) {
     return twoFiles === undefined ? null : <TwoFilesDialog {...twoFiles} />
   }
@@ -66,6 +76,7 @@ export function PageDialog({
       onClose={onClose}
       {...storedControls(shown, { onOpen, onExport })}
       onOpenWithRepair={choice.start}
+      {...recoveryCopyControls(recoveryCopies)}
     />
   )
 }

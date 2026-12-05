@@ -14,6 +14,7 @@ import { loadPackSupplies, type PackCatalog } from './pack-supplies'
 import type { PageNotice } from './resolve-place'
 import { importWithAssetWarning, type RefusedFile } from './use-open-file-action'
 import type { RunFlow } from './use-open-project'
+import { useRecoveryCopies, type RecoveryCopiesState } from './use-recovery-copies'
 
 /** What the dialogs of the page run on. */
 export interface FailedOpenDialogParts {
@@ -44,6 +45,8 @@ export interface FailedOpenDialogState {
   readonly onRefusedFile: (refused: RefusedFile) => void
   /** The dialog of a file goes, when a new try of a file starts. */
   readonly clearFile: () => void
+  /** The recovery copies of a stored project that did not open. Absent: no list. */
+  readonly recoveryCopies?: RecoveryCopiesState | undefined
 }
 
 /** A stored project that did not open, as the dialog shows it. */
@@ -211,10 +214,15 @@ export function useFailedOpenDialog(parts: FailedOpenDialogParts): FailedOpenDia
     notifications,
     clearFile: failure.clearFile,
   })
+  const didNotOpen = failure.shown?.source === 'stored' && notice?.failure.kind === 'did-not-open'
+  const recoveryCopies = useRecoveryCopies({
+    ...{ ports, runPageFlow, packs, notifications, onTryFailed },
+    listed: didNotOpen ? notice : undefined,
+  })
   const onClose = () => {
     choice.cancel()
     failure.close()
   }
   const { shown, takesNotice, onRefusedFile, clearFile } = failure
-  return { shown, choice, onClose, takesNotice, onRefusedFile, clearFile }
+  return { shown, choice, onClose, takesNotice, onRefusedFile, clearFile, recoveryCopies }
 }
