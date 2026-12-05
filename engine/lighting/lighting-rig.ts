@@ -198,22 +198,13 @@ export function setSunIntensity(scene: THREE.Object3D, intensity: number): void 
 }
 
 /**
- * Positions the sun along its fixed direction outside the scene bounds and sizes its
- * orthographic shadow camera to cover them, so the shell casts a shadow without wasting
- * shadow-map resolution. The light direction is preserved.
- */
-export function fitSunShadowToBounds(scene: THREE.Object3D, bounds: Bounds3 | null): void {
-  fitSunShadowAlongUnitDirection(scene, SUN_DIRECTION_NORMALIZED, bounds)
-}
-
-/**
  * Positions the sun along an explicit direction (pointing from the scene toward the sun,
  * normalized internally so callers need not pre-normalize) outside the scene bounds and
  * sizes its orthographic shadow camera to cover them, so a solar model can steer the
  * light while keeping the shadow fit.
  *
  * A direction that does not normalize to a finite, nonzero vector (a component that is not finite,
- * or a length of zero) aims the sun along the default sun direction, exactly as `fitSunShadowToBounds` does,
+ * or a length of zero) aims the sun along the default sun direction,
  * so the sun's position is finite whenever the bounds are. It never throws.
  */
 export function fitSunShadowToDirection(

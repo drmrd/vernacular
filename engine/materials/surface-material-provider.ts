@@ -7,7 +7,6 @@ import {
   solidTreatment,
   surfaceKey,
   surfaceTintHex,
-  type LinearRgb,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -17,7 +16,6 @@ import type { SurfaceImage, SurfaceImages } from './surface-image'
 import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
 
 export interface SurfaceMaterialOptions {
-  lightColor: LinearRgb
   paint?: Record<string, SurfaceTreatment>
   images?: SurfaceImages
   floorElevation?: number | undefined
@@ -37,7 +35,6 @@ const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
  * supplies each painted material's construction.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
-  readonly lightColor: LinearRgb
   private readonly paint: Record<string, SurfaceTreatment>
   private readonly images: SurfaceImages
   private readonly floorElevation: number
@@ -45,7 +42,6 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly surfaceByKey = new HeldMaterialCache<string>()
 
   constructor(options: SurfaceMaterialOptions) {
-    this.lightColor = options.lightColor
     this.paint = options.paint ?? {}
     this.images = options.images ?? {}
     this.floorElevation = options.floorElevation ?? 0

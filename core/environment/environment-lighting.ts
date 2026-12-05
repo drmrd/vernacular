@@ -17,8 +17,6 @@ export interface EnvironmentLighting {
   sunDirection: Vector3
   /** Direct sun tint in linear-light sRGB. */
   sunColor: LinearRgb
-  /** Sky tint in linear-light sRGB. No renderer reads it; the lighting rig has no fill. */
-  skyColor: LinearRgb
   /**
    * Direct-sun level, 0 (extinguished) to the full sun's level, fading along the light's path,
    * 0 at and below the horizon.
@@ -73,12 +71,11 @@ export interface EnvironmentLightingInput {
 export function computeEnvironmentLighting(input: EnvironmentLightingInput): EnvironmentLighting {
   const angles = lightingSolarAngles(input)
   const cloudCover = lightingCloudCover(input)
-  const { sunColor, skyColor, sunLevel } = skyLighting(angles.altitude, cloudCover)
+  const { sunColor, sunLevel } = skyLighting(angles.altitude, cloudCover)
   const sunDirection = sunWorldDirection(angles, lightingNorthBearing(input))
   return {
     sunDirection,
     sunColor,
-    skyColor,
     sunLevel,
     cloudCover,
     skyAmbient: projectDomeToSphericalHarmonics({ sunDirection, cloudCover }),

@@ -1,10 +1,8 @@
 import {
   ceilingHeight,
   frameSceneCamera,
-  kelvinToLinearRgb,
   withDepthRangeOf,
   DEFAULT_CEILING_HEIGHT_MM,
-  DEFAULT_COLOR_TEMPERATURE_K,
   FLOOR_NODE_PREFIX,
   type Bounds3,
   type CameraPose,
@@ -87,11 +85,7 @@ export function buildFramedScene(
   paint: Record<string, SurfaceTreatment> = {},
   view: FramedSceneOptions = {},
 ): FramedScene {
-  const materials = new PhysicalMaterialProvider({
-    lightColor: kelvinToLinearRgb(DEFAULT_COLOR_TEMPERATURE_K),
-    paint,
-    images: view.images ?? {},
-  })
+  const materials = new PhysicalMaterialProvider({ paint, images: view.images ?? {} })
   const root = buildScene(graph, materials, view)
   markShadowCasters(root)
   // Exterior walls carry their hosted openings and, through the plan-space pairing, the
