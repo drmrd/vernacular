@@ -1,3 +1,4 @@
+import { dot, leftPerp } from '../geometry/vector'
 import type { Point } from '../model/types'
 
 export interface SurfaceTiling {
@@ -19,16 +20,22 @@ export interface WallFacePoint {
 const HALF_TURN_DEGREES = 180
 const DEGREES_TO_RADIANS = Math.PI / HALF_TURN_DEGREES
 
-function tiledUv(a: number, b: number, tiling: SurfaceTiling): Uv {
+/** `rightward` and `upward` are surface millimeters, from a viewer facing the surface. */
+function tiledUv(rightward: number, upward: number, tiling: SurfaceTiling): Uv {
   const angle = tiling.rotationDeg * DEGREES_TO_RADIANS
-  const rotatedA = a * Math.cos(angle) + b * Math.sin(angle)
-  const rotatedB = -a * Math.sin(angle) + b * Math.cos(angle)
-  return { u: rotatedA / tiling.tileSize.width, v: -rotatedB / tiling.tileSize.height }
+  const rotatedRightward = rightward * Math.cos(angle) + upward * Math.sin(angle)
+  const rotatedUpward = -rightward * Math.sin(angle) + upward * Math.cos(angle)
+  // Decoded textures have flipY false, so v grows down the image: up the surface is -v.
+  return {
+    u: rotatedRightward / tiling.tileSize.width,
+    v: -rotatedUpward / tiling.tileSize.height,
+  }
 }
 
+/** `outwardNormal` must be unit length; a longer one stretches the image along the face. */
 export function wallFaceUv(point: WallFacePoint, outwardNormal: Point, tiling: SurfaceTiling): Uv {
-  const alongFace = point.plan.x * -outwardNormal.y + point.plan.y * outwardNormal.x
-  return tiledUv(alongFace, point.height, tiling)
+  const rightOfViewer = leftPerp(outwardNormal)
+  return tiledUv(dot(point.plan, rightOfViewer), point.height, tiling)
 }
 
 export function planSurfaceUv(plan: Point, facing: 'up' | 'down', tiling: SurfaceTiling): Uv {
