@@ -9,9 +9,12 @@ import { NEUTRAL_DOME_SPHERICAL_HARMONICS } from './spherical-harmonics'
 /**
  * The direct level of the drafting key light, held below `COLOR_CHECK_SUN_LEVEL` so the white
  * dome carries most of the light. Held by the drafting legibility gate (spec 6.9). ADR-0247 gives
- * the derivation.
+ * the derivation. 0.75 is the weakest 0.05 step at which the darkest shipped paint (Charcoal)
+ * keeps its square corner at least 0.01 OKLab L apart in pixels with one display code to spare
+ * (measured 2026-12-05 on darwin: 0.0131 in the harness on WebGL 2 and the live view on WebGPU;
+ * 0.70 fails).
  */
-export const DRAFTING_KEY_LIGHT_LEVEL = 0.5
+export const DRAFTING_KEY_LIGHT_LEVEL = 0.75
 
 const DRAFTING_KEY_LIGHT_ELEVATION_DEGREES = 45
 
