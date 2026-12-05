@@ -509,6 +509,9 @@ its test, `bridge/react/live-scene-view.tsx`.
 
 **RED:**
 
+- Carried from the cycle 7 review: the rest of `core/color/color-temperature.ts` (formatter,
+  label, minimum and maximum) has no production caller. The barrel pin asserts that the core
+  barrel no longer exports them, and their own tests go. GREEN deletes the module.
 - `use-framed-scene` test: with `style: 'drafting'` the reconciler is created with
   `edgeOverlay: true` whatever the scene session's `edgeOverlay` is; with `'daylight'` it follows
   the session value (default `false`).
@@ -576,10 +579,12 @@ the binding collides with nothing; when pane-focus scopes land, the binding narr
 view shows" to the model's Interior-pane focus. It supersedes ADR-0079's rig and locked decision 2 of
 `docs/specs/2026-07-01-realistic-environmental-lighting.md`, closes the ADR-0153 open question on
 schematic shadows (none in drafting), amends ADR-0147 (operator per style) and ADR-0174 (the
-fallback renders the same light model), and notes the slider removal against ADR-0065. The same
+fallback renders the same light model), and notes the slider removal against ADR-0065, with one
+line that cycle 7 removed `kelvinToLinearRgb`. The same
 commit edits the lighting spec's locked decision 2 to point at ADR-0247, and replaces the stale
 ADR-0194 and ADR-0195 names in section 8 of `docs/specs/2026-11-15-daylight-and-shadow.md` with
-ADR-0247 and ADR-0248 (see "Records").
+ADR-0247 and ADR-0248 (see "Records"). It also removes the mentions of the functions that cycle 7
+removed from `docs/specs/2026-07-01-realistic-environmental-lighting.md` (lines 104 and 189).
 
 ---
 
@@ -840,8 +845,7 @@ renders each variant at its pinned style and level.
 
 ### Cycle 25: the quality record
 
-`docs: record the 3D quality levels` writes the second record (number to be pre-assigned, see
-"Records"): the policy, the setting, the harness pin, what stays WebGPU-only (spec 6.7), and a
+`docs: record the 3D quality levels` writes ADR-0248 (see "Records"): the policy, the setting, the harness pin, what stays WebGPU-only (spec 6.7), and a
 "Timing" section stating that no figure is recorded yet and naming the run conditions.
 
 ---
