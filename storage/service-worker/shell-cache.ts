@@ -31,7 +31,7 @@ export async function purgeStaleShellCaches(
   return stale
 }
 
-/** The narrow slice of one Cache the install needs. */
+/** The narrow slice of one Cache the shell needs. */
 export interface ShellCacheLike {
   match(url: string): Promise<Response | undefined>
   put(url: string, response: Response): Promise<void>

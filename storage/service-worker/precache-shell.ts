@@ -10,30 +10,6 @@ export interface PrecacheShellDeps {
 const HASHED_ASSET_PREFIX = '/assets/'
 const OK_STATUS = 200
 
-async function storeEntry(
-  deps: PrecacheShellDeps,
-  cache: ShellCacheLike,
-  entry: PrecacheEntry,
-): Promise<void> {
-  const cacheMode = entry.url.startsWith(HASHED_ASSET_PREFIX) ? 'default' : 'no-cache'
-  const response = await deps.fetchFn(entry.url, { cache: cacheMode }).catch((cause: unknown) => {
-    throw new Error(`Precache of ${entry.url} could not be fetched`, { cause })
-  })
-  if (response.status !== OK_STATUS) {
-    throw new Error(`Precache of ${entry.url} answered status ${response.status}`)
-  }
-  const bytes = await response.arrayBuffer()
-  if ((await deps.sha256Hex(bytes)) !== entry.sha256) {
-    throw new Error(`Precache of ${entry.url} does not match its listed hash`)
-  }
-  const headers = new Headers()
-  const contentType = response.headers.get('Content-Type')
-  if (contentType !== null) {
-    headers.set('Content-Type', contentType)
-  }
-  await cache.put(entry.url, new Response(bytes, { headers }))
-}
-
 /** Fills the cache of one build with every listed file, or leaves no cache of that build. */
 export async function precacheShell(
   deps: PrecacheShellDeps,
@@ -44,7 +20,60 @@ export async function precacheShell(
   try {
     await Promise.all(manifest.entries.map((entry) => storeEntry(deps, cache, entry)))
   } catch (error) {
-    await deps.caches.delete(cacheName)
+    await deps.caches.delete(cacheName).catch(() => false)
     throw error
+  }
+}
+
+async function storeEntry(
+  deps: PrecacheShellDeps,
+  cache: ShellCacheLike,
+  entry: PrecacheEntry,
+): Promise<void> {
+  const response = await deps
+    .fetchFn(entry.url, { cache: cacheModeFor(entry.url) })
+    .catch(rejectNamingTheAddress(entry.url, 'could not be fetched'))
+  if (response.status !== OK_STATUS) {
+    throw new Error(`Precache of ${entry.url} answered status ${response.status}`)
+  }
+  const bytes = await verifiedBytes(deps, entry, response)
+  await cache
+    .put(entry.url, new Response(bytes, { headers: contentTypeHeaders(response) }))
+    .catch(rejectNamingTheAddress(entry.url, 'could not be stored'))
+}
+
+function cacheModeFor(url: string): RequestCache {
+  return url.startsWith(HASHED_ASSET_PREFIX) ? 'default' : 'no-cache'
+}
+
+async function verifiedBytes(
+  deps: PrecacheShellDeps,
+  entry: PrecacheEntry,
+  response: Response,
+): Promise<ArrayBuffer> {
+  const bytes = await response
+    .arrayBuffer()
+    .catch(rejectNamingTheAddress(entry.url, 'could not be read'))
+  const hash = await deps
+    .sha256Hex(bytes)
+    .catch(rejectNamingTheAddress(entry.url, 'could not be hashed'))
+  if (hash !== entry.sha256) {
+    throw new Error(`Precache of ${entry.url} does not match its listed hash`)
+  }
+  return bytes
+}
+
+function contentTypeHeaders(response: Response): Headers {
+  const headers = new Headers()
+  const contentType = response.headers.get('Content-Type')
+  if (contentType !== null) {
+    headers.set('Content-Type', contentType)
+  }
+  return headers
+}
+
+function rejectNamingTheAddress(url: string, outcome: string): (cause: unknown) => never {
+  return (cause) => {
+    throw new Error(`Precache of ${url} ${outcome}`, { cause })
   }
 }
