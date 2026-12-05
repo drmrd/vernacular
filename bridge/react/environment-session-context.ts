@@ -35,6 +35,11 @@ export function useViewStyle(): ViewStyle {
   )
 }
 
+/** The view style a realistic-lighting flag selects: an absent or false flag is drafting. */
+export function viewStyleFor(realistic: boolean | undefined): ViewStyle {
+  return realistic === true ? 'daylight' : 'drafting'
+}
+
 /**
  * Whether the surface-edge overlay draws: drafting always draws it, and the other styles draw it
  * when the user has chosen it.

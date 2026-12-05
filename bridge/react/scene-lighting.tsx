@@ -21,6 +21,7 @@ import {
   SolarLightingProvider,
   type LightingProvider,
 } from '../../engine'
+import { viewStyleFor } from './environment-session-context'
 
 interface SceneLightingProps {
   bounds: Bounds3 | null
@@ -171,7 +172,7 @@ export function SceneLighting({
   const scene = useThree((state) => state.scene)
   // The daylight style needs no site location, because the sun then falls back to the sample
   // site.
-  const style: ViewStyle = realistic ? 'daylight' : 'drafting'
+  const style = viewStyleFor(realistic)
   const solar = style === 'daylight'
   const draftingBackdrop = solar ? undefined : backdrop
   const provider = useMemo<LightingProvider>(
