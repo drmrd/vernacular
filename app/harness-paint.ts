@@ -81,33 +81,30 @@ function floorPaintStore(hex: string): Record<string, SurfaceTreatment> {
   }
 }
 
-// A neutral white paint with a reflectance of about 0.85 (the linear value of `#ededed`,
-// within 0.005), which the daylight gates read. It covers the exterior (right) face of all
-// four walls and no floor.
-const DAYLIGHT_WHITE_HEX = '#ededed'
-const DAYLIGHT_WHITE_EXTERIOR_SIDE = 'right'
+const EXTERIOR_SIDE = 'right'
 
-function daylightWhitePaintStore(): Record<string, SurfaceTreatment> {
+// Covers the exterior (right) face of all four walls and no floor.
+function exteriorWallsPaintStore(hex: string): Record<string, SurfaceTreatment> {
   const store: Record<string, SurfaceTreatment> = {}
   for (const wallId of DEMO_WALL_IDS) {
-    store[surfaceKey({ kind: 'wall-face', wallId, side: DAYLIGHT_WHITE_EXTERIOR_SIDE })] =
-      solidTreatment(colorFromHex(DAYLIGHT_WHITE_HEX), 'matte')
+    store[surfaceKey({ kind: 'wall-face', wallId, side: EXTERIOR_SIDE })] = solidTreatment(
+      colorFromHex(hex),
+      'matte',
+    )
   }
   return store
 }
 
-// The darkest shipped paint (the Charcoal entry of the built-in palettes), which the
-// drafting legibility gate reads. It covers the exterior (right) face of all four walls
-// and no floor, as `daylight-white` does.
-const DRAFTING_CHARCOAL_HEX = '#33312e'
+// A neutral white paint with a reflectance of about 0.85 (the linear value of `#ededed`,
+// within 0.005), which the daylight gates read. See exteriorWallsPaintStore.
+function daylightWhitePaintStore(): Record<string, SurfaceTreatment> {
+  return exteriorWallsPaintStore('#ededed')
+}
 
+// The darkest shipped paint (the Charcoal entry of the built-in palettes), which the
+// drafting legibility gate reads. See exteriorWallsPaintStore.
 function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
-  const store: Record<string, SurfaceTreatment> = {}
-  for (const wallId of DEMO_WALL_IDS) {
-    store[surfaceKey({ kind: 'wall-face', wallId, side: DAYLIGHT_WHITE_EXTERIOR_SIDE })] =
-      solidTreatment(colorFromHex(DRAFTING_CHARCOAL_HEX), 'matte')
-  }
-  return store
+  return exteriorWallsPaintStore('#33312e')
 }
 
 /**
