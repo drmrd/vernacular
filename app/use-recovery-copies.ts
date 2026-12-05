@@ -31,7 +31,7 @@ export interface RecoveryCopiesState {
 /** The stored project whose copies the dialog lists, with the failure that its notice gave. */
 export type ListedProject = PageNotice
 
-const COPY_CHANGED = 'The copy changed after the list was read. The list is read again.'
+const COPY_CHANGED_WARNING = 'The copy changed after the list was read. The list is read again.'
 
 /**
  * The view with the failure and the read that it was read for, so that neither a read for another
@@ -39,18 +39,18 @@ const COPY_CHANGED = 'The copy changed after the list was read. The list is read
  */
 interface ViewRead {
   readonly failure: SwitchFailure
-  readonly reading: number
+  readonly readNumber: number
   readonly view: RecoveryCopiesView
 }
 
 /**
  * Reads the copies of the listed project each time another failure of a project shows, and each
- * time `reading` changes.
+ * time `readNumber` changes.
  */
 function useListedCopies(
   ports: SessionPorts | null,
   listed: ListedProject | undefined,
-  reading: number,
+  readNumber: number,
 ): RecoveryCopiesView | undefined {
   const [read, setRead] = useState<ViewRead | null>(null)
   const id = listed?.id
@@ -65,17 +65,19 @@ function useListedCopies(
         const view: RecoveryCopiesView = result.ok
           ? { state: 'listed', copies: result.copies }
           : { state: 'failed' }
-        setRead({ failure, reading, view })
+        setRead({ failure, readNumber, view })
       }
     })
     return () => {
       current = false
     }
-  }, [ports, id, failure, reading])
+  }, [ports, id, failure, readNumber])
   if (failure === undefined) {
     return undefined
   }
-  return read?.failure === failure && read.reading === reading ? read.view : { state: 'reading' }
+  return read?.failure === failure && read.readNumber === readNumber
+    ? read.view
+    : { state: 'reading' }
 }
 
 /** What the open of a copy runs on, with the read of the list again for a copy that changed. */
@@ -91,11 +93,13 @@ async function openCopy(id: string, copy: RecoveryCopy, parts: OpenCopyParts) {
   const failure = await openAsNewWithAssetWarning(parts, (ports, current, supplied) =>
     openRecoveryCopyAsNew(ports, current, { id, copy, ...supplied }),
   )
-  if (failure?.kind === 'copy-changed') {
-    parts.notifications.warning(COPY_CHANGED)
-    parts.readAgain()
+  if (failure === undefined) {
+    return
   }
-  if (failure !== undefined && failure.kind !== 'copy-changed') {
+  if (failure.kind === 'copy-changed') {
+    parts.notifications.warning(COPY_CHANGED_WARNING)
+    parts.readAgain()
+  } else {
     parts.onTryFailed(id, failure)
   }
 }
@@ -106,11 +110,11 @@ async function openCopy(id: string, copy: RecoveryCopy, parts: OpenCopyParts) {
  */
 export function useRecoveryCopies(parts: RecoveryCopiesParts): RecoveryCopiesState {
   const { listed } = parts
-  const [reading, setReading] = useState(0)
-  const view = useListedCopies(parts.ports, listed, reading)
+  const [readNumber, setReadNumber] = useState(0)
+  const view = useListedCopies(parts.ports, listed, readNumber)
   const [busy, setBusy] = useState(false)
   const readAgain = () => {
-    setReading((count) => count + 1)
+    setReadNumber((count) => count + 1)
   }
   const open = (copy: RecoveryCopy) => {
     if (listed !== undefined && !busy) {
