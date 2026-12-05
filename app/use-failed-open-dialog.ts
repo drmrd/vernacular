@@ -9,8 +9,8 @@ import {
   type SwitchFailure,
 } from '../session'
 import { failedOpenModel, type FailedOpenModel } from './failed-open-model'
-import { missingAssetsText } from './open-failure-text'
-import { loadPackSupplies, type PackCatalog } from './pack-supplies'
+import { openAsNewWithAssetWarning } from './open-as-new-with-asset-warning'
+import type { PackCatalog } from './pack-supplies'
 import type { PageNotice } from './resolve-place'
 import { importWithAssetWarning, type RefusedFile } from './use-open-file-action'
 import type { RunFlow } from './use-open-project'
@@ -45,7 +45,7 @@ export interface FailedOpenDialogState {
   readonly onRefusedFile: (refused: RefusedFile) => void
   /** The dialog of a file goes, when a new try of a file starts. */
   readonly clearFile: () => void
-  /** The recovery copies of a stored project that did not open. Absent: no list. */
+  /** The recovery copies of a stored project that did not open. Its view is absent: no list. */
   readonly recoveryCopies?: RecoveryCopiesState | undefined
 }
 
@@ -77,24 +77,11 @@ type ChoiceRun = (offer: RepairOffer) => Promise<void>
 
 /** Opens the offer of a stored project as a new project, with a warning for each missing asset. */
 async function openStoredCopy(id: string, offer: RepairOffer, context: ChoiceContext) {
-  const packSupplies = await loadPackSupplies(context.packs)
-  let missingAssets: readonly string[] = []
-  const result = await context.runPageFlow(async (ports, current) => {
-    const opened = await openRepairedAsNew(ports, current, {
-      id,
-      offer,
-      ...(packSupplies === undefined ? {} : { packSupplies }),
-    })
-    missingAssets = opened.ok ? opened.missingAssets : []
-    return opened
-  })
-  if (result === undefined) {
-    return
-  }
-  if (!result.ok) {
-    context.onTryFailed(id, result.failure)
-  } else if (missingAssets.length > 0) {
-    context.notifications.warning(missingAssetsText(missingAssets.length))
+  const failure = await openAsNewWithAssetWarning(context, (ports, current, supplied) =>
+    openRepairedAsNew(ports, current, { id, offer, ...supplied }),
+  )
+  if (failure !== undefined) {
+    context.onTryFailed(id, failure)
   }
 }
 
@@ -214,10 +201,10 @@ export function useFailedOpenDialog(parts: FailedOpenDialogParts): FailedOpenDia
     notifications,
     clearFile: failure.clearFile,
   })
-  const didNotOpen = failure.shown?.source === 'stored' && notice?.failure.kind === 'did-not-open'
+  const listsCopies = failure.shown?.source === 'stored' && notice?.failure.kind === 'did-not-open'
   const recoveryCopies = useRecoveryCopies({
     ...{ ports, runPageFlow, packs, notifications, onTryFailed },
-    listed: didNotOpen ? notice : undefined,
+    listed: listsCopies ? notice : undefined,
   })
   const onClose = () => {
     choice.cancel()
