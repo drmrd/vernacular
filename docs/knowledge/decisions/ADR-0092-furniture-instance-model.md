@@ -13,7 +13,7 @@ sourceFiles:
     core/migrations/schema/add-floor-furniture.ts,
   ]
 status: current
-updated: 2026-06-16
+updated: 2026-12-05
 ---
 
 # ADR-0092: Furniture instances on the floor model
@@ -92,3 +92,11 @@ deriving a scene node for it now would be unused weight. ADR-0093 records how th
 - Feature specification: `docs/specs/2026-06-16-asset-library-browser-and-placement.md`.
 - ADR-0007 (content-addressed assets; the `assetRef` a placed piece points at).
 - ADR-0093 (the in-app asset library and the 2D placement that consume this model).
+
+## Amendment 2026-12-05: elevation is editable and the instance gains a fit
+
+ADR-0251 makes `elevationZ` editable through its own command, `setFurnitureElevation`, which
+accepts 0 through 100 000 mm. It also adds an optional `fit` field to `FurnitureInstance`, with the
+values `contain` and `stretch`. A missing key means `contain`. The decision above is otherwise
+unchanged: `elevationZ` was stored from the start so that this edit needs no migration of its own,
+and the new field is an additive revision of schema version 18 (ADR-0178). See [[ADR-0251-a-placed-model-has-an-editable-elevation-and-a-stored-fit]].
