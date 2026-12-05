@@ -14,8 +14,13 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { geometryFromSections, reverseTriangleWinding, type Triangle } from './geometry-utils'
-import { planSurfaceUvs } from './surface-uvs'
+import {
+  geometryFromSections,
+  reverseTriangleWinding,
+  type GeometrySection,
+  type Triangle,
+} from './geometry-utils'
+import { withPlanUvs } from './surface-uvs'
 
 /** The finished-floor datum: the slab's top sits at local world Y = 0. */
 const FLOOR_DATUM_Y = 0
@@ -45,12 +50,8 @@ function inwardEdgeNormal(start: Point, end: Point): Point {
   return leftNormal(start, end)
 }
 
-/** One contiguous geometry section paired with the surface role it draws. */
-interface SlabSection {
-  role: SurfaceRole
-  positions: number[]
-  uvs?: number[]
-}
+/** The slab section that carries the floor surface: the only one that can draw an image. */
+const SLAB_IMAGED_ROLE: SurfaceRole = 'top'
 
 /** Pushes a plan boundary point, at the given height, as a world position. */
 function pushWorldPoint(positions: number[], point: Point, height: number): void {
@@ -129,7 +130,7 @@ function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry 
 }
 
 /** The slab's three contiguous sections, in geometry order: top, base, sides. */
-function slabSections(cap: RoomCapGeometry, thickness: number): SlabSection[] {
+function slabSections(cap: RoomCapGeometry, thickness: number): GeometrySection[] {
   // The axis map is orientation-preserving, so the natural triangulation already
   // winds the caps to face up: the top cap keeps that order to face `+Y` while the
   // downward (base) cap reverses its winding to face `-Y`.
@@ -156,18 +157,16 @@ function buildSlabMesh(
   floorId: string,
 ): THREE.Mesh {
   const surface: SurfaceRef = { kind: 'floor', floorId }
-  const topPlacement = materials.placement?.('top', surface)
+  const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
   const sections = slabSections(
     roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes),
     floorSlabThickness(),
   ).map((section) =>
-    section.role === 'top' && topPlacement !== undefined
-      ? { ...section, uvs: planSurfaceUvs(section.positions, 'up', topPlacement) }
-      : section,
+    section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
   )
   const geometry = geometryFromSections(sections)
   const slabMaterials = sections.map((section) =>
-    materials.material(section.role, section.role === 'top' ? surface : undefined),
+    materials.material(section.role, section.role === SLAB_IMAGED_ROLE ? surface : undefined),
   )
   const mesh = new THREE.Mesh(geometry, slabMaterials)
   // The slab carries its floor surface ref, so a 3D pick walks up to the same
@@ -197,8 +196,8 @@ function buildCeilingMesh(
   )
   const surface: SurfaceRef = { kind: 'ceiling', floorId }
   const placement = materials.placement?.('base', surface)
-  const uvs = placement === undefined ? undefined : planSurfaceUvs(positions, 'down', placement)
-  const geometry = geometryFromSections([{ role: 'base', positions, ...(uvs && { uvs }) }])
+  const ceiling = withPlanUvs({ role: 'base', positions }, 'down', placement)
+  const geometry = geometryFromSections([ceiling])
   const mesh = new THREE.Mesh(geometry, materials.material('base', surface))
   // The ceiling carries its own surface ref, so a 3D pick from inside the room paints it.
   mesh.userData.surface = surface

@@ -17,7 +17,7 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { thicknessSpanningQuad, type WallSection } from './geometry-utils'
+import { thicknessSpanningQuad, type GeometrySection } from './geometry-utils'
 import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildSectionMesh } from './wall-surface-table'
 
@@ -83,7 +83,11 @@ function squareFootprint(node: WallSceneNode): WallFootprint {
  * the footprint's signed area so the top faces +Y and the base faces -Y. A
  * degenerate footprint drops both caps, leaving the four non-cap sections in order.
  */
-function prismSections(footprint: WallFootprint, height: number, wallId: string): WallSection[] {
+function prismSections(
+  footprint: WallFootprint,
+  height: number,
+  wallId: string,
+): GeometrySection[] {
   const { aPlus, aMinus, bPlus, bMinus } = footprint
   return [
     { role: 'exteriorFace', positions: faceQuad(aMinus, aPlus, height) },
@@ -108,7 +112,7 @@ function prismSections(footprint: WallFootprint, height: number, wallId: string)
  * perimeter (positive area) winds the top cap so its normal faces +Y; the base reverses
  * that to face -Y.
  */
-function capSections(footprint: WallFootprint, height: number): WallSection[] {
+function capSections(footprint: WallFootprint, height: number): GeometrySection[] {
   const { aPlus, aMinus, bPlus, bMinus } = footprint
   const perimeter: CapCorners = [aPlus, bPlus, bMinus, aMinus]
   const area = signedArea(perimeter)

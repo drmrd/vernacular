@@ -1,12 +1,34 @@
-import { planSurfaceUv, wallFaceUv, worldToPlan, type Point, type SurfaceRef } from '../../core'
+import {
+  planSurfaceUv,
+  wallFaceUv,
+  worldToPlan,
+  type Point,
+  type SurfaceRef,
+  type Uv,
+  type Vector3,
+} from '../../core'
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, type WallSection } from './geometry-utils'
+import { COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
 
 type WallSide = Extract<SurfaceRef, { kind: 'wall-face' }>['side']
 
 /** The plan outward normal of each long face of a wall, by paint side. */
 export type FaceNormals = Record<WallSide, Point>
+
+/** Two texture-coordinate numbers per vertex, each mapped from the vertex's world position. */
+function uvsPerVertex(positions: readonly number[], uvAt: (world: Vector3) => Uv): number[] {
+  const uvs: number[] = []
+  for (let index = 0; index < positions.length; index += COMPONENTS_PER_VERTEX) {
+    const { u, v } = uvAt({
+      x: positions[index]!,
+      y: positions[index + 1]!,
+      z: positions[index + 2]!,
+    })
+    uvs.push(u, v)
+  }
+  return uvs
+}
 
 /**
  * Two texture-coordinate numbers per vertex for a wall face, from its world positions
@@ -18,15 +40,13 @@ export function wallFaceUvs(
   outwardNormal: Point,
   placement: SurfaceImagePlacement,
 ): number[] {
-  const uvs: number[] = []
-  for (let index = 0; index < positions.length; index += COMPONENTS_PER_VERTEX) {
-    const world = { x: positions[index]!, y: positions[index + 1]!, z: positions[index + 2]! }
-    const plan = worldToPlan(world)
-    const height = world.y + placement.floorElevation
-    const { u, v } = wallFaceUv({ plan, height }, outwardNormal, placement)
-    uvs.push(u, v)
-  }
-  return uvs
+  return uvsPerVertex(positions, (world) =>
+    wallFaceUv(
+      { plan: worldToPlan(world), height: world.y + placement.floorElevation },
+      outwardNormal,
+      placement,
+    ),
+  )
 }
 
 /** Two texture-coordinate numbers per vertex for a floor or ceiling, from its world positions. */
@@ -35,17 +55,17 @@ export function planSurfaceUvs(
   facing: 'up' | 'down',
   placement: SurfaceImagePlacement,
 ): number[] {
-  const uvs: number[] = []
-  for (let index = 0; index < positions.length; index += COMPONENTS_PER_VERTEX) {
-    const plan = worldToPlan({
-      x: positions[index]!,
-      y: positions[index + 1]!,
-      z: positions[index + 2]!,
-    })
-    const { u, v } = planSurfaceUv(plan, facing, placement)
-    uvs.push(u, v)
-  }
-  return uvs
+  return uvsPerVertex(positions, (world) => planSurfaceUv(worldToPlan(world), facing, placement))
+}
+
+/** The section with texture coordinates on a floor or ceiling, when the provider lays an image on it. */
+export function withPlanUvs(
+  section: GeometrySection,
+  facing: 'up' | 'down',
+  placement: SurfaceImagePlacement | undefined,
+): GeometrySection {
+  if (placement === undefined) return section
+  return { ...section, uvs: planSurfaceUvs(section.positions, facing, placement) }
 }
 
 /**
@@ -53,10 +73,10 @@ export function planSurfaceUvs(
  * `outwardNormalBySide` gives the plan outward normal of the face named by each paint side.
  */
 export function withWallFaceUvs(
-  sections: WallSection[],
+  sections: GeometrySection[],
   outwardNormalBySide: FaceNormals,
   materials: MaterialProvider,
-): WallSection[] {
+): GeometrySection[] {
   return sections.map((section) => {
     const ref = section.ref
     if (ref?.kind !== 'wall-face') return section
