@@ -1,8 +1,9 @@
 import type { FurnitureInstance } from '../../core'
 
 /**
- * Identity of the values the furniture inspector fields seed at mount. The fit is left out on
- * purpose: the fit switch reads its value from props, and a remount would drop keyboard focus.
+ * Identity of the values the furniture inspector fields seed at mount. The fit, the height, and the
+ * elevation are left out on purpose: those fields read their value from props, and a remount
+ * would drop keyboard focus.
  */
 export function furnitureInspectorKey(furniture: FurnitureInstance): string {
   return [
@@ -10,8 +11,6 @@ export function furnitureInspectorKey(furniture: FurnitureInstance): string {
     furniture.rotation,
     furniture.footprint.width,
     furniture.footprint.depth,
-    furniture.height,
-    furniture.elevationZ,
     furniture.name ?? '',
   ].join(':')
 }

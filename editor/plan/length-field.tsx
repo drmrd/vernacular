@@ -112,6 +112,30 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
   }
 }
 
+// Holds the editable text. A value that changes while the text has no pending edit, such as the
+// one an undo restores, replaces the text; a value committed from this field keeps what was typed.
+function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: number) => void) {
+  const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
+  const [edited, setEdited] = useState(false)
+  const [seenMm, setSeenMm] = useState(valueMm)
+  if (seenMm !== valueMm) {
+    setSeenMm(valueMm)
+    if (!edited) setText(formatEntryMagnitude(valueMm, entryUnit))
+  }
+  return {
+    text,
+    setText,
+    typeText: (typed: string) => {
+      setText(typed)
+      setEdited(true)
+    },
+    commitMm: (mm: number) => {
+      onCommitMm(mm)
+      setEdited(false)
+    },
+  }
+}
+
 // Drives the editable text and selected entry unit. Pressing a unit button steals
 // focus from the input; the switching flag turns that blur into a re-express rather
 // than a commit, so a unit switch never dispatches a resize.
@@ -122,10 +146,10 @@ function useLengthEntry(
 ): LengthEntry {
   const switchingUnit = useRef(false)
   const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
-  const [text, setText] = useState(() => formatEntryMagnitude(valueMm, DEFAULT_ENTRY_UNIT[system]))
+  const { text, setText, typeText, commitMm } = useEntryText(valueMm, entryUnit, onCommitMm)
   const [error, setError] = useState<string | null>(null)
 
-  const commit = (): void => commitText(text, entryUnit, { onCommitMm, setError })
+  const commit = (): void => commitText(text, entryUnit, { onCommitMm: commitMm, setError })
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
@@ -143,7 +167,7 @@ function useLengthEntry(
     entryUnit,
     text,
     error,
-    setText,
+    setText: typeText,
     commit,
     handleBlur: () => {
       if (!switchingUnit.current) commit()
