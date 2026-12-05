@@ -16,7 +16,8 @@ import { setAsideRefusedSnapshots } from './set-aside-refused'
  * it out; only the unchecked copy of a project that did not open carries it.
  */
 export const AUTOSAVE_DIRECTORY = '.house-autosave'
-const SESSION_START_FILE = 'session-start.json'
+/** The session-start snapshot's file name, which a listing of the directory also needs. */
+export const SESSION_START_FILE = 'session-start.json'
 const SNAPSHOT_PREFIX = 'snapshot-'
 const SNAPSHOT_SUFFIX = '.json'
 const DEFAULT_MAX_SNAPSHOTS = 5
