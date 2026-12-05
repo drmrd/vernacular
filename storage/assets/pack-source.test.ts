@@ -147,32 +147,25 @@ describe('PackSource', () => {
     await source.list()
     expect(await source.read(MODEL_HASH)).toEqual(assetBytes)
   })
-
-  it('reads thumbnail bytes from the reader by content hash', async () => {
-    const thumbnailBytes = Uint8Array.of(9, 9)
-    const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: thumbnailBytes }))
-    await source.list()
-    expect(await source.readThumbnail?.(MODEL_HASH)).toEqual(thumbnailBytes)
-  })
-
-  it('returns undefined from readThumbnail() for an unknown content hash', async () => {
-    const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: Uint8Array.of(9, 9) }))
-    await source.list()
-    expect(await source.readThumbnail?.('nope')).toBeUndefined()
-  })
 })
 
 describe('PackSource reading a thumbnail', () => {
+  it('reads thumbnail bytes from the reader by content hash', async () => {
+    const thumbnailBytes = Uint8Array.of(9, 9)
+    const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: thumbnailBytes }))
+    expect(await source.readThumbnail(MODEL_HASH)).toEqual(thumbnailBytes)
+  })
+
   it('reads no thumbnail for a hash its manifest does not list', async () => {
     const reader = fakeReader([VALID_MANIFEST], { thumbnail: Uint8Array.of(9, 9) })
-    const bytes = await new PackSource(reader).readThumbnail?.(TEXTURE_HASH)
+    const bytes = await new PackSource(reader).readThumbnail(TEXTURE_HASH)
     expect(bytes).toBeUndefined()
     expect(reader.calls.thumbnails).toEqual([])
   })
 
   it('knows its id after a thumbnail read', async () => {
     const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: Uint8Array.of(9, 9) }))
-    await source.readThumbnail?.(MODEL_HASH)
+    await source.readThumbnail(MODEL_HASH)
     expect(source.id).toBe(PACK_ID)
   })
 })
