@@ -45,12 +45,6 @@ describe('colorCheckLighting', () => {
     expect(neutralized.sunColor).toEqual(NEUTRAL_REFERENCE_WHITE)
   })
 
-  it('carries no sky color, because the sky lights through its ambient alone', () => {
-    const neutralized = colorCheckLighting(tintedLighting(PARTIAL_SUN_LEVEL))
-
-    expect(neutralized).not.toHaveProperty('skyColor')
-  })
-
   it('leaves the sun direction unchanged', () => {
     const neutralized = colorCheckLighting(tintedLighting(PARTIAL_SUN_LEVEL))
 

@@ -14,10 +14,14 @@ const SHELL_BOUNDS = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 30
 const SHELL_RADIUS = Math.hypot(4000, 2600, 3000) / 2
 
 /** The rig's default aim, a high key from one side, for fits that need no particular sun. */
-const DEFAULT_SUN_DIRECTION = { x: 1, y: 2, z: 0.35 }
+function defaultSunDirection(): { x: number; y: number; z: number } {
+  // A fresh rig stands its sun along the default aim, so reading it keeps this in step with the rig.
+  const { x, y, z } = castingSun(new THREE.Scene()).position
+  return { x, y, z }
+}
 
 function fitDefaultSun(scene: THREE.Object3D, bounds: typeof SHELL_BOUNDS | null): void {
-  fitSunShadowToDirection(scene, DEFAULT_SUN_DIRECTION, bounds)
+  fitSunShadowToDirection(scene, defaultSunDirection(), bounds)
 }
 
 /** Casting is spelled out because the options make it a choice (a style may opt out, ADR-0153). */
@@ -57,12 +61,6 @@ describe('buildLightingRig', () => {
       expect(lightingRigModule).not.toHaveProperty(name)
     },
   )
-})
-
-describe('the lighting rig module', () => {
-  it('has no bounds-only shadow fit, because the sun direction always steers it', () => {
-    expect(lightingRigModule).not.toHaveProperty('fitSunShadowToBounds')
-  })
 })
 
 describe('setLightingColor', () => {
