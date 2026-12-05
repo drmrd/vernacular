@@ -13,6 +13,8 @@ const PLACEMENT: SurfaceImagePlacement = {
   floorElevation: 0,
 }
 const FACING_NORTH: Point = { x: 0, y: -1 }
+// Its rightward axis is plan +y, so plan y alone sets u.
+const FACING_EAST: Point = { x: 1, y: 0 }
 const PRECISION = 6
 
 const worldPositions = (...points: { plan: Point; height: number }[]): number[] =>
@@ -40,13 +42,13 @@ describe('wallFaceUvs', () => {
 
   it('measures each vertex like the tile coordinate of its plan point and height', () => {
     const plan = { x: 3300, y: 450 }
-    const placement = { ...PLACEMENT, rotationDeg: 90 }
 
-    const uvs = wallFaceUvs(worldPositions({ plan, height: 1700 }), FACING_NORTH, placement)
+    const uvs = wallFaceUvs(worldPositions({ plan, height: 1700 }), FACING_EAST, PLACEMENT)
 
-    const expected = wallFaceUv({ plan, height: 1700 }, FACING_NORTH, placement)
+    const expected = wallFaceUv({ plan, height: 1700 }, FACING_EAST, PLACEMENT)
     expect(uvs[0]).toBeCloseTo(expected.u, PRECISION)
     expect(uvs[1]).toBeCloseTo(expected.v, PRECISION)
+    expect(uvs[0]).toBeCloseTo(0.75, PRECISION)
   })
 
   it('adds the floor elevation to the height of every vertex', () => {

@@ -1,9 +1,13 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import { linePath, wallFaceUv } from '../../core'
+import { linePath, wallFaceUv, worldToPlan } from '../../core'
 import type { OpeningSceneNode, PlanarGraph, Point, SurfaceRef, WallSceneNode } from '../../core'
-import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
+import type {
+  MaterialProvider,
+  SurfaceImagePlacement,
+  SurfaceRole,
+} from '../materials/material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readPositions } from '../testing'
 
@@ -33,7 +37,7 @@ const placementAt = (floorElevation: number): SurfaceImagePlacement => ({
 })
 
 /** A provider that lays an image on the long faces of the named sides only. */
-class FaceImageProvider extends NeutralMaterialProvider implements MaterialProvider {
+class FaceImageProvider extends NeutralMaterialProvider {
   constructor(
     private readonly sides: readonly Side[] = ['left', 'right'],
     private readonly floorElevation = 0,
@@ -41,7 +45,7 @@ class FaceImageProvider extends NeutralMaterialProvider implements MaterialProvi
     super()
   }
 
-  placement(_role: string, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
+  placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
     const imaged = ref?.kind === 'wall-face' && this.sides.includes(ref.side)
     return imaged ? placementAt(this.floorElevation) : undefined
   }
@@ -78,7 +82,7 @@ const expectedUv = (
   floorElevation = 0,
 ): { u: number; v: number } =>
   wallFaceUv(
-    { plan: { x: world.x, y: -world.z }, height: world.y + floorElevation },
+    { plan: worldToPlan(world), height: world.y + floorElevation },
     outwardNormal,
     placementAt(floorElevation),
   )
@@ -116,14 +120,10 @@ describe('wall face texture coordinates', () => {
 
   it('a wall with no image has no uv attribute', () => {
     const mesh = buildOne(new NeutralMaterialProvider())
+    const prism = buildWallMesh(horizontalWall(), new NeutralMaterialProvider())
 
     expect((mesh.geometry as THREE.BufferGeometry).getAttribute('uv')).toBeUndefined()
-    expect(
-      (
-        buildWallMesh(horizontalWall(), new NeutralMaterialProvider())
-          .geometry as THREE.BufferGeometry
-      ).getAttribute('uv'),
-    ).toBeUndefined()
+    expect((prism.geometry as THREE.BufferGeometry).getAttribute('uv')).toBeUndefined()
   })
 
   it('the texture coordinates of a face follow its world position', () => {
