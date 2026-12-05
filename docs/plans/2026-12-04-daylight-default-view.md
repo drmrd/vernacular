@@ -506,7 +506,7 @@ Cycle 11, **specs that read the drafting look.** Run `scene-ambient-occlusion.sp
 `journeys/toggle-three-d.spec.ts`. Fix any that assumed the fill or the slider in one
 `test(e2e):` commit per spec.
 
-Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0245:
+Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0247:
 the view style and its default (the default switches in pull request 5, stated as pending),
 drafting as a configuration, the legibility gate and the frozen level, the paper background in
 both themes, the edge overlay rule, and the `T` key (binding lands in pull request 3, stated as
@@ -525,9 +525,9 @@ view shows" to the model's Interior-pane focus. It supersedes ADR-0079's rig and
 `docs/specs/2026-07-01-realistic-environmental-lighting.md`, closes the ADR-0153 open question on
 schematic shadows (none in drafting), amends ADR-0147 (operator per style) and ADR-0174 (the
 fallback renders the same light model), and notes the slider removal against ADR-0065. The same
-commit edits the lighting spec's locked decision 2 to point at ADR-0245, and replaces the stale
+commit edits the lighting spec's locked decision 2 to point at ADR-0247, and replaces the stale
 ADR-0194 and ADR-0195 names in section 8 of `docs/specs/2026-11-15-daylight-and-shadow.md` with
-ADR-0245 and the second number (see "Records").
+ADR-0247 and ADR-0248 (see "Records").
 
 ---
 
@@ -661,7 +661,7 @@ current string form (no `Alt` token is added to the parser, since no binding use
 render" becomes "Switch between Daylight and Drafting", its scope becomes "While the 3D view
 shows, split or 3D only (no modifier, not in a text field, not behind a modal) until pane-focus
 scopes exist", and its note says the plan view never reads the style, so `T` does nothing in the
-plan-only view, and cites ADR-0245. ADR-0245 (cycle 12) already states the change, as `CLAUDE.md` requires for a spec edit.
+plan-only view, and cites ADR-0247. ADR-0247 (cycle 12) already states the change, as `CLAUDE.md` requires for a spec edit.
 
 **Commits:** `test: switch the view style from the command palette and the T key`,
 `feat: add the view style command on the T key`, `refactor: ...`,
@@ -842,7 +842,7 @@ Drafting explicitly.
 
 `docs: record the daylight default and its timing`:
 
-- Amend ADR-0245 with the default switch and its date.
+- Amend ADR-0247 with the default switch and its date.
 - Add the owner's figures to the quality record's "Timing" section: both styles, both levels,
   the run conditions, the chip (Apple M5 Pro), and the two limits of spec 6.7 (the machine is far
   above the design floor; no Intel-class integrated GPU was measured, see #740 and #851).
@@ -856,14 +856,13 @@ Drafting explicitly.
 
 ## Records
 
-- **ADR-0245** (this lane): the view style, the default, drafting as a configuration of the
+- **ADR-0247** (this lane): the view style, the default, drafting as a configuration of the
   daylight provider, and the `T` key with its 3D-view scope and the keyboard model edit. Written
   in cycle 12, amended in cycle 29.
-- **Second record** (quality levels and the timing record): **needs a pre-assigned number from
-  the orchestrator.** ADR-0244 is reserved for another lane; ADR-0246 is the next number after
-  this lane's on `main` at `56ee4a2a5`, if no other lane holds it. Confirm before cycle 25.
+- **ADR-0248** (pre-assigned by the orchestrator): quality levels and the timing record. ADR-0244
+  belongs to the recovery lane, and ADR-0245 and ADR-0246 belong to the roofs and porches design.
 - The spec's section 8 names ADR-0194 and ADR-0195; neither exists on disk. Cycle 12 replaces the
-  names, and ADR-0245 states the spec change, as `CLAUDE.md` requires for any spec edit.
+  names, and ADR-0247 states the spec change, as `CLAUDE.md` requires for any spec edit.
 
 ## Risks
 
@@ -909,7 +908,7 @@ EST): the owner asked whether the switch makes sense in the 2D plan view and, if
 to the 3D view, following UX best practice. The plan view never reads the style (decision 6
 cites the code), so `T` and the palette command act only while the 3D view shows (split or 3D
 only); in the plan-only view the command is disabled and left out of the palette, and `T` does
-nothing. ADR-0245 records it, and the keyboard model spec is updated. Cycles 12 and 16,
+nothing. ADR-0247 records it, and the keyboard model spec is updated. Cycles 12 and 16,
 decision 6.
 
 C. **The edge overlay in drafting** is always on; the "Surface edges" toggle shows as unavailable
