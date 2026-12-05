@@ -13,7 +13,6 @@ import {
   buildLightingRig,
   disposeLightingRig,
   fitSunShadowToDirection,
-  SHADOW_MAP_SIZE,
   setSunAndSkyColor,
   setSunIntensity,
   type LightingRig,
@@ -21,23 +20,11 @@ import {
 import { attachSkyAmbient, attachSkyEnvironment, updateSkyEnvironment } from './sky-environment'
 
 /**
- * The largest radius the sun's shadow frustum may fit, set by the coarsest shadow texel allowed.
+ * The largest radius the sun's shadow frustum may fit for a shadow map of `shadowMapSize` texels,
+ * set by the coarsest shadow texel allowed.
  */
-const MAX_SHADOW_FIT_RADIUS_MM = (MAX_SHADOW_TEXEL_MM * SHADOW_MAP_SIZE) / 2
-
-/** Fits the sun's shadow frustum to the casters and the stretch of ground their shadow reaches. */
-function fitSunShadowToCastersAndGround(
-  scene: THREE.Object3D,
-  lighting: EnvironmentLighting,
-  bounds: Bounds3,
-): void {
-  const fit = shadowFitBounds({
-    casters: bounds,
-    ground: groundExtent(scene),
-    sunDirection: lighting.sunDirection,
-    maxRadius: MAX_SHADOW_FIT_RADIUS_MM,
-  })
-  fitSunShadowToDirection(scene, lighting.sunDirection, fit)
+function maxShadowFitRadiusMm(shadowMapSize: number): number {
+  return (MAX_SHADOW_TEXEL_MM * shadowMapSize) / 2
 }
 
 /** What a view style asks of the solar provider: whether it draws the sky and how its sun casts. */
@@ -65,9 +52,7 @@ export class SolarLightingProvider implements LightingProvider {
   apply(scene: THREE.Object3D): void {
     // The sun starts dark: `update` sets its level from the environment lighting, and both run in
     // layout effects of one React commit, so no frame renders between them.
-    this.rig = buildLightingRig(scene, 0, this.options.castShadow)
-    const { shadowMapSize } = this.options
-    this.rig.sun.shadow.mapSize.set(shadowMapSize, shadowMapSize)
+    this.rig = buildLightingRig(scene, 0, this.options)
     // The visible sky loads off the startup path, so `apply` stores its attach promise rather
     // than awaiting it, which keeps `apply` synchronous. Without the sky only the environment map
     // attaches, synchronously, and no promise is stored. `dispose` clears the stored promise,
@@ -100,9 +85,24 @@ export class SolarLightingProvider implements LightingProvider {
     const rig = this.rig
     if (rig === null) return
     setSunAndSkyColor(scene, lighting.sunColor, lighting.skyColor)
-    if (bounds !== null) fitSunShadowToCastersAndGround(scene, lighting, bounds)
+    if (bounds !== null) this.fitSunShadowToCastersAndGround(scene, lighting, bounds)
     setSunIntensity(scene, lighting.sunLevel)
     updateSkyEnvironment(rig, lighting)
+  }
+
+  /** Fits the sun's shadow frustum to the casters and the stretch of ground their shadow reaches. */
+  private fitSunShadowToCastersAndGround(
+    scene: THREE.Object3D,
+    lighting: EnvironmentLighting,
+    bounds: Bounds3,
+  ): void {
+    const fit = shadowFitBounds({
+      casters: bounds,
+      ground: groundExtent(scene),
+      sunDirection: lighting.sunDirection,
+      maxRadius: maxShadowFitRadiusMm(this.options.shadowMapSize),
+    })
+    fitSunShadowToDirection(scene, lighting.sunDirection, fit)
   }
 
   dispose(scene: THREE.Object3D): void {

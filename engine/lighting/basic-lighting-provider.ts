@@ -5,6 +5,7 @@ import type { LightingProvider } from './lighting-provider'
 import {
   buildLightingRig,
   SCHEMATIC_SUN_INTENSITY,
+  SHADOW_MAP_SIZE,
   disposeLightingRig,
   type LightingRig,
 } from './lighting-rig'
@@ -20,7 +21,10 @@ export class BasicLightingProvider implements LightingProvider {
     // way sun intensity is already a provider-owned parameter of buildLightingRig.
     // ADR-0153 records the investigation and the conditions for restoring schematic
     // shadows.
-    this.rig = buildLightingRig(scene, SCHEMATIC_SUN_INTENSITY, false)
+    this.rig = buildLightingRig(scene, SCHEMATIC_SUN_INTENSITY, {
+      castShadow: false,
+      shadowMapSize: SHADOW_MAP_SIZE,
+    })
   }
 
   /** The schematic rig is static by design, so environment updates change nothing. */
