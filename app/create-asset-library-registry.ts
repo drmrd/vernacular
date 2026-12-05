@@ -84,8 +84,10 @@ export interface AssetLibrary {
  * over fetch. The library lists only the newest starter pack version; the older versions
  * stay in the catalog, unlisted, so references that name them still resolve. The user
  * source takes precedence over the packs, so a user's own import of an asset shadows a
- * pack asset with the same hash. The user source is returned alongside the registry so
- * the import action can store new GLBs into it.
+ * pack asset with the same hash. A development build also lists the extra packs it names
+ * after the starter packs, so they rank last: user source, starter packs, extra packs.
+ * The user source is returned alongside the registry so the import action can store new
+ * GLBs into it.
  * Boot wiring over IndexedDB and fetch; exercised end-to-end, not in unit tests.
  */
 export function createAssetLibrary(assets: AssetCache): AssetLibrary {
