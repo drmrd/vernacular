@@ -184,7 +184,6 @@ const JUNCTION_FIXTURE: SceneGraph = {
 const FURNITURE_WIDTH = 1200
 const FURNITURE_DEPTH = 600
 const FURNITURE_BOX_HEIGHT = 1500
-const FURNITURE_RAISED_BOX_HEIGHT = 300
 const FURNITURE_CENTER: Point = { x: SHELL_WIDTH_X / 2, y: SHELL_DEPTH_Z / 2 }
 const SHELL_FURNITURE: FurnitureSceneNode = {
   id: 'furniture:demo-piece',
@@ -203,11 +202,13 @@ const FURNITURE_FIXTURE: SceneGraph = {
   furniture: [SHELL_FURNITURE],
 }
 
-// A fourth fixture that raises one furniture box 2700 mm off the ground over the open lawn
-// 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, due south at about
-// 50 degrees, throws the box's shadow about 2300 mm north of it onto sunlit lawn, clear of the
-// shell's own shadow. The baseline witnesses that a shadow follows the raised model.
+// A fixture that raises one furniture box 2700 mm off the ground over the open lawn
+// 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, about 25 degrees
+// east of south and about 47 degrees above the horizon (America/New_York is on daylight time),
+// throws the box's shadow about 2300 mm north and 1100 mm west of it onto sunlit lawn, clear of
+// the shell's own shadow. The baseline witnesses that a shadow follows the raised model.
 const RAISED_FURNITURE_ELEVATION = 2700
+const RAISED_FURNITURE_HEIGHT = 300
 const RAISED_FURNITURE_DISTANCE_SOUTH = 4000
 const RAISED_FURNITURE_CENTER: Point = {
   x: SHELL_WIDTH_X / 2,
@@ -221,7 +222,7 @@ const RAISED_FURNITURE: FurnitureSceneNode = {
     depth: FURNITURE_DEPTH,
   }),
   elevationZ: RAISED_FURNITURE_ELEVATION,
-  height: FURNITURE_RAISED_BOX_HEIGHT,
+  height: RAISED_FURNITURE_HEIGHT,
 }
 const RAISED_FURNITURE_FIXTURE: SceneGraph = {
   ...SHELL_FIXTURE,
