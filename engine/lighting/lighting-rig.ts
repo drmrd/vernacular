@@ -59,21 +59,21 @@ const SUN_DIRECTION_NORMALIZED = DEFAULT_SUN_DIRECTION.clone().normalize()
  */
 export interface LightingRig {
   sun: THREE.DirectionalLight
-  /** The visible sky, solar mode only. */
+  /** The visible sky, present only when the provider's `sky` option is on (the daylight style). */
   sky?: SkyMesh
   /**
-   * The multiplier on the visible sky's color, solar mode only. The sky's color node reads this
-   * very vector through a uniform, so writing it rescales the sky on the next frame. It follows
-   * the sun's height: attachSkyEnvironment sets it, and each updateSkyEnvironment rewrites it in
-   * place, to skyMeshGain of the sun's altitude, the measured gain divided by the white point
-   * for each channel.
+   * The multiplier on the visible sky's color, present only alongside the visible sky. The
+   * sky's color node reads this very vector through a uniform, so writing it rescales the sky
+   * on the next frame. It follows the sun's height: attachSkyEnvironment sets it, and each
+   * updateSkyEnvironment rewrites it in place, to skyMeshGain of the sun's altitude, the
+   * measured gain divided by the white point for each channel.
    */
   skyGain?: THREE.Vector3
   /**
-   * The sky's image-based light, solar mode only: an equirectangular radiance map assigned
-   * to the scene's environment, carrying both the diffuse ambient and the specular
-   * reflection. It replaced the light probe that preceded it (ADR-0161); running both would
-   * count the sky's ambient twice.
+   * The image-based light, attached in both styles (the sky's ambient in daylight, the neutral
+   * dome in drafting): an equirectangular radiance map assigned to the scene's environment,
+   * carrying both the diffuse ambient and the specular reflection. It replaced the light probe
+   * that preceded it (ADR-0161); running both would count the sky's ambient twice.
    */
   environment?: THREE.DataTexture | undefined
   /**
@@ -130,9 +130,9 @@ export function buildLightingRig(
  * Tears down a rig a provider built with `buildLightingRig`: removes its sun from the scene
  * and disposes it, freeing GPU resources. `dispose()` on the sun is what frees
  * its shadow map, so a provider must call this rather than just detaching the lights. A
- * solar rig also carries a visible sky, which is removed and disposed when present, and the
- * teardown still works on a rig that never attached one. Marking the rig disposed abandons
- * a sky whose module is still loading so it never joins the scene.
+ * rig built with the `sky` option also carries a visible sky, which is removed and disposed
+ * when present, and the teardown still works on a rig that never attached one. Marking the
+ * rig disposed abandons a sky whose module is still loading so it never joins the scene.
  */
 export function disposeLightingRig(scene: THREE.Object3D, rig: LightingRig): void {
   rig.disposed = true
@@ -183,27 +183,11 @@ export function findSun(scene: THREE.Object3D): THREE.DirectionalLight | undefin
   )
 }
 
-/** Tints the sun and the hemisphere sky to a linear-light color. */
+/** Tints the rig's sun to a linear-light color. */
 export function setLightingColor(scene: THREE.Object3D, color: LinearRgb): void {
-  setSunAndSkyColor(scene, color, color)
-}
-
-/**
- * Tints the directional sun and the hemisphere sky to two independent linear-light colors,
- * so a solar model can dim and redden the sun while the sky keeps its own tint.
- */
-export function setSunAndSkyColor(
-  scene: THREE.Object3D,
-  sunColor: LinearRgb,
-  skyColor: LinearRgb,
-): void {
-  for (const child of scene.children) {
-    if (child instanceof THREE.DirectionalLight) {
-      child.color.setRGB(sunColor.r, sunColor.g, sunColor.b, THREE.LinearSRGBColorSpace)
-    } else if (child instanceof THREE.HemisphereLight) {
-      child.color.setRGB(skyColor.r, skyColor.g, skyColor.b, THREE.LinearSRGBColorSpace)
-    }
-  }
+  const sun = findSun(scene)
+  if (sun === undefined) return
+  sun.color.setRGB(color.r, color.g, color.b, THREE.LinearSRGBColorSpace)
 }
 
 /** Sets the sun's intensity directly, e.g. to fade it toward the horizon or extinguish it below. */

@@ -17,7 +17,7 @@ export interface EnvironmentLighting {
   sunDirection: Vector3
   /** Direct sun tint in linear-light sRGB. */
   sunColor: LinearRgb
-  /** Ambient/hemisphere sky tint in linear-light sRGB. */
+  /** Sky tint in linear-light sRGB. No renderer reads it; the lighting rig has no fill. */
   skyColor: LinearRgb
   /**
    * Direct-sun level, 0 (extinguished) to the full sun's level, fading along the light's path,

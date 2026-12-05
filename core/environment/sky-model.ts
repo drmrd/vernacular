@@ -20,7 +20,7 @@ export interface SkyLighting {
    * overhead).
    */
   sunLevel: number
-  /** Hemisphere fill tint, cooler than the sun; only the zeroed fill reads it. */
+  /** A sky tint, cooler than the sun. No renderer reads it; the lighting rig has no fill. */
   skyColor: LinearRgb
 }
 
@@ -32,16 +32,17 @@ export interface SkyLighting {
  */
 export const DEFAULT_CLOUD_COVER = 0
 
-/** Hemisphere fill tint with the sun on the horizon: a dim, nearly grey dusk sky. */
+/** The sky tint with the sun on the horizon: a dim, nearly grey dusk sky. */
 const HORIZON_SKY_TINT: LinearRgb = { r: 0.45, g: 0.45, b: 0.5 }
-/** Hemisphere fill tint with the sun overhead: a saturated daytime blue. */
+/** The sky tint with the sun overhead: a saturated daytime blue. */
 const ZENITH_SKY_TINT: LinearRgb = { r: 0.35, g: 0.55, b: 1 }
 /**
- * Fraction of the fill's light a fully overcast sky removes, alongside flattening it toward grey.
+ * Fraction of the sky tint's light a fully overcast sky removes, alongside flattening it toward
+ * grey.
  */
 const OVERCAST_DIMMING = 0.3
 
-/** Clouds scatter the fill toward grey and absorb some of it outright. */
+/** Clouds scatter the sky tint toward grey and absorb some of it outright. */
 function overcastAdjusted(color: LinearRgb, cloudCover: number): LinearRgb {
   const flattened = mixLinearRgb(color, greyOf(color), cloudCover)
   return scaleLinearRgb(flattened, 1 - OVERCAST_DIMMING * cloudCover)
@@ -53,8 +54,8 @@ function overcastAdjusted(color: LinearRgb, cloudCover: number): LinearRgb {
  * fraction (0 clear, 1 fully overcast). The sun's color and level come from the
  * daylight calibration: the color is white-balanced at luminance 1, and the level
  * carries the dimming along the light's path through the air, gone at the
- * horizon and below it, and the cloud transmission. The sky color is the tint of
- * the hemisphere fill, which daylight does not read: it blends between named
+ * horizon and below it, and the cloud transmission. The sky color is a tint that
+ * no renderer reads, since the lighting rig has no fill: it blends between named
  * horizon and zenith tints on the sun's elevation and flattens toward grey under
  * cloud while dimming.
  */

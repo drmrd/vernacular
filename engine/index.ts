@@ -41,11 +41,7 @@ export type { NearWallEnrollmentEntities } from './scene/near-wall-transparency-
 export { enrollNearWallTargets } from './scene/near-wall-transparency-enrollment'
 export type { LightingProvider } from './lighting/lighting-provider'
 export { SolarLightingProvider } from './lighting/solar-lighting-provider'
-export {
-  SHADOW_MAP_SIZE,
-  setSunAndSkyColor,
-  fitSunShadowToDirection,
-} from './lighting/lighting-rig'
+export { SHADOW_MAP_SIZE } from './lighting/lighting-rig'
 export type { RenderBackend } from './renderer/detect-backend'
 export { detectRenderBackend } from './renderer/detect-backend'
 export type { SceneRendererFactory, SceneRendererOptions } from './renderer/create-renderer'
