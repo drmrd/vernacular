@@ -3,6 +3,7 @@ import { StrictMode, type ReactNode } from 'react'
 import { FLOOR_NODE_PREFIX, createEmptyProject, createFloor, moveWallEndpoint } from '../../core'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
 import { createSceneSessionStore, SceneSessionProvider } from '../index'
+import type { EditorSession } from '../../session'
 import { createEditorSession } from '../../session/testing'
 import { ActiveFloorProvider } from './active-floor-provider'
 import { EditorSessionProvider } from './editor-session-provider'
@@ -22,6 +23,8 @@ export interface FramedSceneEnvironmentOptions {
 }
 
 export interface FramedSceneEnvironment {
+  /** The editor session the providers share, for tests that read its history or project. */
+  session: EditorSession
   wrapper: (props: { children: ReactNode }) => ReactNode
   /** The same providers inside React.StrictMode. */
   strictWrapper: (props: { children: ReactNode }) => ReactNode
@@ -61,6 +64,7 @@ export function framedSceneEnvironment(
     return <StrictMode>{wrapper({ children })}</StrictMode>
   }
   return {
+    session,
     wrapper,
     strictWrapper,
     roomIds: () => session.getSceneGraph().rooms.map((room) => room.id),
