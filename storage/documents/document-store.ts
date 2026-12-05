@@ -41,8 +41,8 @@ import type {
   StoredTwoFiles,
   TwoDocumentFiles,
 } from './second-file'
-import { listRecoveryCopies } from './recovery-copies'
-import type { RecoveryCopy } from './recovery-copies'
+import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
+import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
 import { listStoredFiles } from './stored-files'
 
 /** Why a read gave no document. */
@@ -352,6 +352,17 @@ export class DocumentStore {
       return []
     }
     return listRecoveryCopies(this.files.projectDirectory(id), this.options)
+  }
+
+  /**
+   * The project in one listed recovery copy, or why it is refused. A project that the store does
+   * not hold has no copy to read.
+   */
+  async readRecoveryCopy(id: string, chosen: ChosenRecoveryCopy): Promise<RecoveryCopyRead> {
+    if (!this.files.holds(id)) {
+      return { ok: false, reason: 'changed' }
+    }
+    return readRecoveryCopy(this.files.projectDirectory(id), chosen, this.options)
   }
 }
 
