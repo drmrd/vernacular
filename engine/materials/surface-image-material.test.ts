@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { builtinFinishes, colorFromHex, getEntry, solidTreatment, surfaceKey } from '../../core'
 import { countFrees } from '../scene/dispose-count-test-support'
 import { PhysicalMaterialProvider } from './physical-material-provider'
+import { slabTopDepthBiasParameters } from './role-appearance'
 import type { SurfaceImage } from './surface-image'
 
 const LIGHT_COLOR = { r: 1, g: 0.8, b: 0.6 }
@@ -49,7 +50,16 @@ describe('a surface that has a ready image', () => {
     const material = provider.material('top', FLOOR_REF)
 
     expect((material as THREE.MeshStandardMaterial).map).toBe(texture)
+    const bias = slabTopDepthBiasParameters()
     expect(material.polygonOffset).toBe(true)
+    expect(material.polygonOffsetFactor).toBe(bias.polygonOffsetFactor)
+    expect(material.polygonOffsetUnits).toBe(bias.polygonOffsetUnits)
+  })
+
+  it('a wall face with an image has no depth bias', () => {
+    const provider = providerWithImage(new THREE.Texture())
+
+    expect(provider.material('interiorFace', WALL_REF).polygonOffset).toBe(false)
   })
 
   it('a surface with an image and a paint treatment draws the image', () => {
@@ -67,21 +77,35 @@ describe('a surface that has a ready image', () => {
   })
 
   it('a surface with no image draws as before', () => {
-    const texture = new THREE.Texture()
     const paint = { [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), 'matte') }
-    const provider = new PhysicalMaterialProvider({
+    const withImages = new PhysicalMaterialProvider({
       lightColor: LIGHT_COLOR,
       paint,
-      images: { [surfaceKey(OTHER_WALL_REF)]: imageFor(texture) },
+      images: { [surfaceKey(OTHER_WALL_REF)]: imageFor(new THREE.Texture()) },
     })
+    const withoutImages = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const cases = [
+      ['interiorFace', WALL_REF],
+      ['top', FLOOR_REF],
+    ] as const
 
-    const painted = provider.material('interiorFace', WALL_REF) as THREE.MeshPhysicalMaterial
-    const unpainted = provider.material('exteriorFace', FLOOR_REF) as THREE.MeshStandardMaterial
-
-    expect(painted.map).toBeNull()
-    expect(painted.color.equals(new THREE.Color(PAINT_HEX))).toBe(true)
-    expect(unpainted.map).toBeNull()
-    expect(unpainted.name).toBe('exteriorFace')
+    for (const [role, ref] of cases) {
+      const actual = withImages.material(role, ref) as THREE.MeshPhysicalMaterial
+      const expected = withoutImages.material(role, ref) as THREE.MeshPhysicalMaterial
+      expect(actual.map).toBeNull()
+      expect(actual.constructor).toBe(expected.constructor)
+      expect(actual.color.equals(expected.color)).toBe(true)
+      expect(actual.roughness).toBe(expected.roughness)
+      expect(actual.sheen).toBe(expected.sheen)
+      expect(actual.specularIntensity).toBe(expected.specularIntensity)
+      expect(actual.polygonOffset).toBe(expected.polygonOffset)
+      expect(actual.name).toBe(role)
+    }
+    expect(
+      (withImages.material('interiorFace', WALL_REF) as THREE.MeshPhysicalMaterial).color.equals(
+        new THREE.Color(PAINT_HEX),
+      ),
+    ).toBe(true)
   })
 
   it('the same surface gets the same material twice', () => {
