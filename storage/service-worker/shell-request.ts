@@ -13,8 +13,9 @@ export interface ShellRequestContext {
   readonly manifest: PrecacheManifest
 }
 
-const ROOT_PATH = '/'
-const DOCUMENT_PATHS: readonly string[] = [ROOT_PATH, '/index.html']
+/** The path of the shell document; the classifier and the cache key must agree on it. */
+export const SHELL_DOCUMENT_PATH = '/'
+const DOCUMENT_PATHS: readonly string[] = [SHELL_DOCUMENT_PATH, '/index.html']
 
 /** The path of an absolute address (`new URL` throws on a relative one), without query or fragment. */
 export function precachePath(url: string): string {
@@ -22,7 +23,7 @@ export function precachePath(url: string): string {
 }
 
 function isPrecachedFile(path: string, manifest: PrecacheManifest): boolean {
-  return path !== ROOT_PATH && manifest.entries.some((entry) => entry.url === path)
+  return path !== SHELL_DOCUMENT_PATH && manifest.entries.some((entry) => entry.url === path)
 }
 
 export function classifyShellRequest(
