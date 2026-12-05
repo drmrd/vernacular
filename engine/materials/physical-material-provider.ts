@@ -27,7 +27,10 @@ const SHEEN_ROUGHNESS = 1
  * pattern keeps its standard material and an unpainted surface keeps the neutral gray.
  */
 export class PhysicalMaterialProvider extends SurfaceMaterialProvider {
-  protected createPaintedMaterial(role: SurfaceRole, treatment: SurfaceTreatment): THREE.Material {
+  protected createPaintedMaterial(
+    role: SurfaceRole,
+    treatment: SurfaceTreatment,
+  ): THREE.MeshStandardMaterial {
     if (treatment.kind === 'solid') {
       const base = basePaintedParameters(role, treatment)
       return new THREE.MeshPhysicalMaterial({

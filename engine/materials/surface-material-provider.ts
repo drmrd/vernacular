@@ -31,8 +31,10 @@ const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
  * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
  * unpainted or reference-less surface keeps the neutral gray. The color temperature
  * lives in the light (ADR-0065), so a painted surface is shown under the illuminant
- * rather than tinted twice. Painted materials are cached by surface key and neutral
- * ones by role; the subclass supplies each painted material's construction.
+ * rather than tinted twice. A surface whose image is ready draws that image, which
+ * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
+ * painted materials are cached by surface key and neutral ones by role; the subclass
+ * supplies each painted material's construction.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   readonly lightColor: LinearRgb
@@ -40,7 +42,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly images: SurfaceImages
   private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
-  private readonly paintedByKey = new HeldMaterialCache<string>()
+  private readonly surfaceByKey = new HeldMaterialCache<string>()
 
   constructor(options: SurfaceMaterialOptions) {
     this.lightColor = options.lightColor
@@ -64,20 +66,22 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     return this.neutralMaterial(role)
   }
 
+  /** The role is unused: a surface ref determines its role, so the placement is per surface. */
   placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
     const image = ref === undefined ? undefined : this.images[surfaceKey(ref)]
     if (image === undefined) return undefined
     return {
-      tileSize: image.appearance.tileSize,
+      tileSize: { ...image.appearance.tileSize },
       rotationDeg: image.rotationDeg,
       floorElevation: this.floorElevation,
     }
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    return this.paintedByKey.get(key, () => {
+    // Keyed by surface alone: a ref always arrives with one role, so the first role's build is reused.
+    return this.surfaceByKey.get(key, () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
-      ;(material as THREE.MeshStandardMaterial).map = image.appearance.texture
+      material.map = image.appearance.texture
       return material
     })
   }
@@ -87,7 +91,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     key: string,
     treatment: SurfaceTreatment,
   ): THREE.Material {
-    return this.paintedByKey.get(key, () => this.createPaintedMaterial(role, treatment))
+    return this.surfaceByKey.get(key, () => this.createPaintedMaterial(role, treatment))
   }
 
   private neutralMaterial(role: SurfaceRole): THREE.Material {
@@ -103,7 +107,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
    */
   dispose(): void {
     this.neutralByRole.dispose()
-    this.paintedByKey.dispose()
+    this.surfaceByKey.dispose()
   }
 
   /**
@@ -114,7 +118,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   protected standardPaintedMaterial(
     role: SurfaceRole,
     treatment: SurfaceTreatment,
-  ): THREE.Material {
+  ): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
       ...basePaintedParameters(role, treatment),
       ...patternParameters(treatment),
@@ -125,7 +129,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   protected abstract createPaintedMaterial(
     role: SurfaceRole,
     treatment: SurfaceTreatment,
-  ): THREE.Material
+  ): THREE.MeshStandardMaterial
 }
 
 /**
