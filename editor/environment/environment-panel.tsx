@@ -240,8 +240,8 @@ interface EnvironmentPanelControlsProps {
 /**
  * The observation time, cloud-cover, and color-check controls, grouped so `EnvironmentPanel`
  * stays a thin composition of panel sections. The sun controls go inert in the drafting style,
- * where the fixed rig throws their values away; the color check stays live because it
- * neutralizes either rig.
+ * where the drafting light throws their values away. The color check stays live for now; it
+ * changes nothing in drafting, where the operator is already Neutral.
  */
 function EnvironmentPanelControls({
   environment,
