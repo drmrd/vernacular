@@ -11,6 +11,7 @@ import {
   type NamedFrame,
 } from './live-pane-camera-drags'
 import {
+  chooseRealisticLighting,
   settledLiveFrame,
   waitForLiveCanvasReady,
   waitForLiveFrameEqualTo,
@@ -57,6 +58,9 @@ async function openSplitView(page: Page): Promise<NamedFrame> {
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
   await page.getByRole('button', { name: 'Split view' }).click()
+  // The drafting look always draws the surface edges and disables their toggle, so the cases
+  // that flip it choose realistic lighting first, where the toggle starts off.
+  await chooseRealisticLighting(page)
   await waitForLiveCanvasReady(page)
   return { name: 'the empty floor', frame: await settledLiveFrame(page) }
 }
