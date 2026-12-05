@@ -66,7 +66,9 @@ export function RecoveryCopyList({
   return (
     <section className="recovery-copy-list">
       <h3 className="recovery-copy-list__heading">{HEADING}</h3>
-      <p className="recovery-copy-list__introduction">{SENTENCE[view.state]}</p>
+      <p className="recovery-copy-list__introduction" role="status" aria-live="polite">
+        {SENTENCE[view.state]}
+      </p>
       {view.state === 'listed' && (
         <ul className="recovery-copy-list__items">
           {view.copies.map((copy, index) => (
