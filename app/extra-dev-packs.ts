@@ -1,4 +1,5 @@
 import { isDevelopmentBuild } from './development-build'
+import { searchParam } from './url-seams'
 
 export const EXTRA_PACKS_PARAM = 'packs'
 
@@ -30,7 +31,7 @@ export function extraPackNames(request: ExtraPackRequest): string[] {
 export function requestedExtraPackNames(): string[] {
   return extraPackNames({
     developmentBuild: isDevelopmentBuild(),
-    urlValue: new URLSearchParams(window.location.search).get(EXTRA_PACKS_PARAM),
+    urlValue: searchParam(EXTRA_PACKS_PARAM),
     environmentValue: import.meta.env.VITE_EXTRA_PACKS,
   })
 }
