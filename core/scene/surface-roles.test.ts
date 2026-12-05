@@ -147,45 +147,78 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     return room
   }
 
-  /** One wall along y = 0 with a room above its first `boundary` mm and one below the rest. */
-  function splitWallGraph(boundary: number, drawnEastward: boolean): SceneGraph {
-    const ends = [point(0, 0), point(WALL_LENGTH, 0)]
-    const [start, end] = drawnEastward ? ends : ends.reverse()
+  type Run = readonly [from: number, to: number, side: 'above' | 'below']
+
+  /** One wall along y = 0, with a room above or below it over each run along its length. */
+  function splitWallGraph(runs: readonly Run[], drawnEastward: boolean): SceneGraph {
+    const west = point(0, 0)
+    const east = point(WALL_LENGTH, 0)
+    const [start, end] = drawnEastward ? [west, east] : [east, west]
     const wall: WallSceneNode = {
       id: 'wall:split',
       kind: 'wall',
       floorId: 'g',
-      path: linePath(start ?? point(0, 0), end ?? point(0, 0)),
+      path: linePath(start, end),
       thickness: 114,
     }
-    const rooms = [
-      roomOver('room:above', [0, boundary], [0, ROOM_DEPTH]),
-      roomOver('room:below', [boundary, WALL_LENGTH], [-ROOM_DEPTH, 0]),
-    ]
+    const rooms = runs.map(([from, to, side], index) =>
+      roomOver(`room:${index}`, [from, to], side === 'above' ? [0, ROOM_DEPTH] : [-ROOM_DEPTH, 0]),
+    )
     return { ...emptySceneGraph(), walls: [wall], rooms }
   }
 
+  const ABOVE_THEN_BELOW: readonly Run[] = [
+    [0, 5000, 'above'],
+    [5000, WALL_LENGTH, 'below'],
+  ]
+
   it('a wall with exterior runs on both sides takes the side of its longer exterior length', () => {
     // The room above meets 0..5000, so the south face is exterior there; the north face only 3000.
-    const roles = surfaceRefsByRole(splitWallGraph(5000, true))
+    const roles = surfaceRefsByRole(splitWallGraph(ABOVE_THEN_BELOW, true))
 
     expect(roles.exterior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'right' }])
     expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
   })
 
   it('the exterior face of such a wall does not depend on the direction it was drawn', () => {
-    const roles = surfaceRefsByRole(splitWallGraph(5000, false))
+    // Drawn westward, the south face is the left face.
+    const roles = surfaceRefsByRole(splitWallGraph(ABOVE_THEN_BELOW, false))
 
     expect(roles.exterior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
     expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'right' }])
   })
 
   it('a wall with equal exterior lengths on both sides is exterior on both faces', () => {
-    const roles = surfaceRefsByRole(splitWallGraph(WALL_LENGTH / 2, true))
+    const roles = surfaceRefsByRole(
+      splitWallGraph(
+        [
+          [0, WALL_LENGTH / 2, 'above'],
+          [WALL_LENGTH / 2, WALL_LENGTH, 'below'],
+        ],
+        true,
+      ),
+    )
 
     expect(keys(roles.exterior)).toEqual(
       faceKeys(['split'], 'left').concat(faceKeys(['split'], 'right')),
     )
     expect(roles.interior).toEqual([])
+  })
+
+  it('the exterior runs on one side of a wall add up rather than the last or first one counting', () => {
+    // Rooms above meet 2000 + 3000 = 5000 of the wall, the one below only 3000.
+    const roles = surfaceRefsByRole(
+      splitWallGraph(
+        [
+          [0, 2000, 'above'],
+          [2000, 5000, 'below'],
+          [5000, WALL_LENGTH, 'above'],
+        ],
+        true,
+      ),
+    )
+
+    expect(roles.exterior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'right' }])
+    expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
   })
 })
