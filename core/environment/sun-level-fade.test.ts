@@ -93,17 +93,16 @@ const WALL_CODE_TOLERANCE = 0.5
 
 /**
  * A clear-sky lighting with the sun at the given height in the x-y plane (azimuth 0), the sun's
- * tint and the sky's tint and dome as the sky model gives them for that height, and the given
+ * tint and the sky's dome as the sky model gives them for that height, and the given
  * sun level. Built by hand so the wall cases state the sun's level directly and need no
  * knowledge of how an instant maps to a sun height.
  */
 function lightingWithSunAt(height: number, sunLevel: number): EnvironmentLighting {
   const sunDirection = { x: Math.cos(height), y: Math.sin(height), z: 0 }
-  const { sunColor, skyColor } = skyLighting(height, CLEAR_SKY)
+  const { sunColor } = skyLighting(height, CLEAR_SKY)
   return {
     sunDirection,
     sunColor,
-    skyColor,
     sunLevel,
     cloudCover: CLEAR_SKY,
     skyAmbient: projectDomeToSphericalHarmonics({ sunDirection, cloudCover: CLEAR_SKY }),

@@ -74,16 +74,17 @@ describe('computeEnvironmentLighting', () => {
     expect(sunDirection.z).toBeCloseTo(expected.z, COMPOSITION_DECIMAL_PLACES)
   })
 
-  it('tints the sun and sky as the sky model does for the same altitude and cloud', () => {
+  it('tints the sun as the sky model does for the same altitude and cloud', () => {
     const input = equinoxNoonInput()
     const expected = skyLighting(pieceFunctionAngles(input).altitude, input.cloudCover)
-    const { sunColor, skyColor } = computeEnvironmentLighting(input)
+    const { sunColor } = computeEnvironmentLighting(input)
     expect(sunColor.r).toBeCloseTo(expected.sunColor.r, COMPOSITION_DECIMAL_PLACES)
     expect(sunColor.g).toBeCloseTo(expected.sunColor.g, COMPOSITION_DECIMAL_PLACES)
     expect(sunColor.b).toBeCloseTo(expected.sunColor.b, COMPOSITION_DECIMAL_PLACES)
-    expect(skyColor.r).toBeCloseTo(expected.skyColor.r, COMPOSITION_DECIMAL_PLACES)
-    expect(skyColor.g).toBeCloseTo(expected.skyColor.g, COMPOSITION_DECIMAL_PLACES)
-    expect(skyColor.b).toBeCloseTo(expected.skyColor.b, COMPOSITION_DECIMAL_PLACES)
+  })
+
+  it('carries no sky color, because the sky lights through its ambient alone', () => {
+    expect(computeEnvironmentLighting(equinoxNoonInput())).not.toHaveProperty('skyColor')
   })
 
   it('reports a positive sunLevel at local noon and none at local midnight', () => {

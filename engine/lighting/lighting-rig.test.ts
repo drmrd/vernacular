@@ -4,7 +4,6 @@ import * as lightingRigModule from './lighting-rig'
 import {
   buildLightingRig,
   setLightingColor,
-  fitSunShadowToBounds,
   fitSunShadowToDirection,
   SHADOW_MAP_SIZE,
 } from './lighting-rig'
@@ -13,6 +12,13 @@ import {
 const SHELL_BOUNDS = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
 /** Half the bounding-box diagonal: the radius the shadow fitter derives its frustum from. */
 const SHELL_RADIUS = Math.hypot(4000, 2600, 3000) / 2
+
+/** The rig's default aim, a high key from one side, for fits that need no particular sun. */
+const DEFAULT_SUN_DIRECTION = { x: 1, y: 2, z: 0.35 }
+
+function fitDefaultSun(scene: THREE.Object3D, bounds: typeof SHELL_BOUNDS | null): void {
+  fitSunShadowToDirection(scene, DEFAULT_SUN_DIRECTION, bounds)
+}
 
 /** Casting is spelled out because the options make it a choice (a style may opt out, ADR-0153). */
 function castingSun(scene: THREE.Scene): THREE.DirectionalLight {
@@ -53,6 +59,12 @@ describe('buildLightingRig', () => {
   )
 })
 
+describe('the lighting rig module', () => {
+  it('has no bounds-only shadow fit, because the sun direction always steers it', () => {
+    expect(lightingRigModule).not.toHaveProperty('fitSunShadowToBounds')
+  })
+})
+
 describe('setLightingColor', () => {
   it('tints the directional sun to a linear color', () => {
     const scene = new THREE.Scene()
@@ -67,39 +79,19 @@ describe('setLightingColor', () => {
   })
 })
 
-describe('fitSunShadowToBounds', () => {
+describe('fitSunShadowToDirection', () => {
   it('sizes the sun shadow frustum to cover the scene bounds', () => {
     const scene = new THREE.Scene()
-    castingSun(scene)
-    const bounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
+    const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, bounds)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
     const camera = sun.shadow.camera
-    const radius = Math.hypot(4000, 2600, 3000) / 2
-    expect(camera.right - camera.left).toBeGreaterThanOrEqual(radius * 2)
-    expect(camera.top - camera.bottom).toBeGreaterThanOrEqual(radius * 2)
-    expect(camera.far).toBeGreaterThanOrEqual(radius * 2)
+    expect(camera.right - camera.left).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
+    expect(camera.top - camera.bottom).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
+    expect(camera.far).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
   })
 
-  it('leaves the sun untouched for null bounds', () => {
-    const scene = new THREE.Scene()
-    castingSun(scene)
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
-    const positionBefore = sun.position.clone()
-
-    expect(() => fitSunShadowToBounds(scene, null)).not.toThrow()
-
-    expect(sun.position.equals(positionBefore)).toBe(true)
-  })
-})
-
-describe('fitSunShadowToDirection', () => {
   it('places the sun straight above the bounds center for an overhead direction', () => {
     const scene = new THREE.Scene()
     castingSun(scene)
@@ -196,7 +188,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     const camera = sun.shadow.camera
     expect(camera.far - camera.near).toBeCloseTo(camera.right - camera.left, LENGTH_PRECISION)
@@ -207,7 +199,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     expect(worldDepthBias(sun)).toBeCloseTo(texelDiagonal(sun), LENGTH_PRECISION)
     expect(sun.shadow.bias).toBeLessThan(0)
@@ -219,8 +211,8 @@ describe('sun shadow acne calibration', () => {
     const largeScene = new THREE.Scene()
     const largeSun = castingSun(largeScene)
 
-    fitSunShadowToBounds(smallScene, SHELL_BOUNDS)
-    fitSunShadowToBounds(largeScene, {
+    fitDefaultSun(smallScene, SHELL_BOUNDS)
+    fitDefaultSun(largeScene, {
       min: { x: 0, y: 0, z: 0 },
       max: { x: 40000, y: 9000, z: 30000 },
     })
@@ -238,7 +230,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     expect(sun.shadow.normalBias).toBeCloseTo(texelDiagonal(sun), LENGTH_PRECISION)
   })
@@ -249,8 +241,8 @@ describe('sun shadow acne calibration', () => {
     const largeScene = new THREE.Scene()
     const largeSun = castingSun(largeScene)
 
-    fitSunShadowToBounds(smallScene, SHELL_BOUNDS)
-    fitSunShadowToBounds(largeScene, {
+    fitDefaultSun(smallScene, SHELL_BOUNDS)
+    fitDefaultSun(largeScene, {
       min: { x: 0, y: 0, z: 0 },
       max: { x: 8000, y: 5200, z: 6000 },
     })
@@ -284,7 +276,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     // With no normal offset the condition is `diagonal >= diagonal * tan(theta)`, so the limit
     // is wherever tan reaches 1, independently of scene size or texel count.
@@ -295,7 +287,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     // Both halves of the pair are one diagonal, so the condition reduces to
     // `cos(theta) + 1 >= tan(theta)` and the limit is the root of that equation, near 57
@@ -325,7 +317,7 @@ describe('fitSunShadowToDirection with a direction that cannot be used', () => {
   const sunAimedByDefault = (): THREE.DirectionalLight => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
     return sun
   }
 
@@ -368,7 +360,7 @@ describe('buildLightingRig shadow map size', () => {
   const fittedShadow = (shadowMapSize: number): THREE.LightShadow => {
     const scene = new THREE.Scene()
     const { sun } = buildLightingRig(scene, 1, { castShadow: true, shadowMapSize })
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
     return sun.shadow
   }
 
