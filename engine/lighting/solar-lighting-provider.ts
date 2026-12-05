@@ -28,10 +28,10 @@ const UNREAD_CHANNEL = -1
 
 /**
  * Parses a backdrop color value, falling back to the default paper when the parser cannot read it.
- * The parser reports a failure only by a warning and by leaving the color unchanged, so a
- * negative channel sentinel tells an unread value from a read one.
+ * The parser leaves the color unchanged when it cannot read a value (it warns for most such
+ * values, not all), so a negative channel sentinel tells an unread value from a read one.
  */
-function readableBackdropColor(value: string): THREE.Color {
+function backdropColorOrDefault(value: string): THREE.Color {
   const parsed = new THREE.Color(UNREAD_CHANNEL, UNREAD_CHANNEL, UNREAD_CHANNEL).setStyle(value)
   return parsed.r === UNREAD_CHANNEL ? new THREE.Color(DEFAULT_DRAFTING_BACKDROP) : parsed
 }
@@ -51,7 +51,8 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
  * color becomes the scene background where there is no sky; with a sky it is ignored. The 3D
  * library reads the backdrop: `#rgb`, `#rrggbb`, comma-separated `rgb()` and `hsl()` (and their
  * `a` forms), and CSS named colors. Other forms (`oklch()`, `color-mix()`, `#rrggbbaa`,
- * space-separated `rgb()`) are unreadable; the library warns and the backdrop falls back.
+ * space-separated `rgb()`, `transparent`) are unreadable; the backdrop then falls back to the
+ * default paper, `DEFAULT_DRAFTING_BACKDROP`.
  */
 export type SolarLightingOptions = { readonly sky: boolean; readonly backdrop?: string } & (
   | { readonly castShadow: false; readonly shadowMapSize?: number }
@@ -104,7 +105,7 @@ export class SolarLightingProvider implements LightingProvider {
     const renderScene = asScene(scene)
     if (backdrop === undefined || renderScene === undefined) return
     this.backgroundBeforeBackdrop = renderScene.background
-    const display = readableBackdropColor(backdrop).getRGB(
+    const display = backdropColorOrDefault(backdrop).getRGB(
       { r: 0, g: 0, b: 0 },
       THREE.SRGBColorSpace,
     )
