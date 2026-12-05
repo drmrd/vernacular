@@ -8,11 +8,10 @@ function inertGroup(): unknown {
   return new Proxy({}, { get: () => vi.fn() })
 }
 
-function sourcesWith(clearAuthoringAnnouncement: () => void): PointerSources {
-  const groups = new Proxy(
-    { clearAuthoringAnnouncement },
-    { get: (target, key) => (key in target ? Reflect.get(target, key) : inertGroup()) },
-  )
+function sourcesWith(overrides: Record<string, unknown>): PointerSources {
+  const groups = new Proxy(overrides, {
+    get: (target, key) => (key in target ? Reflect.get(target, key) : inertGroup()),
+  })
   return groups as unknown as PointerSources
 }
 
@@ -21,25 +20,25 @@ const event = {} as PointerEvent<HTMLCanvasElement>
 describe('composePointerHandlers', () => {
   it('clears the keyboard authoring announcement on a pointer move', () => {
     const clear = vi.fn()
-    composePointerHandlers(sourcesWith(clear)).onPointerMove(event)
+    composePointerHandlers(sourcesWith({ clearAuthoringAnnouncement: clear })).onPointerMove(event)
     expect(clear).toHaveBeenCalledTimes(1)
   })
 
   it('clears the keyboard authoring announcement on a pointer down', () => {
     const clear = vi.fn()
-    composePointerHandlers(sourcesWith(clear)).onPointerDown(event)
+    composePointerHandlers(sourcesWith({ clearAuthoringAnnouncement: clear })).onPointerDown(event)
     expect(clear).toHaveBeenCalledTimes(1)
   })
 
   it('forwards a pointer cancel to the underlay move so its drag ends', () => {
     const onPointerCancel = vi.fn()
-    const sources = new Proxy(
-      { underlayMove: { onPointerCancel } },
-      { get: (target, key) => (key in target ? Reflect.get(target, key) : inertGroup()) },
-    ) as unknown as PointerSources
+    const interaction = { onPointerCancel: vi.fn() }
 
-    composePointerHandlers(sources).onPointerCancel(event)
+    composePointerHandlers(
+      sourcesWith({ underlayMove: { onPointerCancel }, interaction }),
+    ).onPointerCancel(event)
 
     expect(onPointerCancel).toHaveBeenCalledWith(event)
+    expect(interaction.onPointerCancel).toHaveBeenCalled()
   })
 })

@@ -83,6 +83,13 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
       activeFloorId: FLOOR_ID,
     }),
   )
+  const consume = (handler: () => boolean) => {
+    let consumed = false
+    act(() => {
+      consumed = handler()
+    })
+    return consumed
+  }
   const pointerAt = (at: ScreenPoint) =>
     ({
       clientX: at.x,
@@ -95,20 +102,9 @@ function openSelectedUnderlay(tool: ToolId = 'select') {
     dispatch,
     setPointerCapture,
     press: (at: ScreenPoint) => act(() => void hook.result.current.onPointerDown(pointerAt(at))),
-    cancel: () => {
-      let consumed = false
-      act(() => {
-        consumed = hook.result.current.onPointerCancel(pointerAt(PRESS_ON_UNDERLAY))
-      })
-      return consumed
-    },
-    moveConsumed: (at: ScreenPoint) => {
-      let consumed = false
-      act(() => {
-        consumed = hook.result.current.onPointerMove(pointerAt(at))
-      })
-      return consumed
-    },
+    cancel: () => consume(() => hook.result.current.onPointerCancel(pointerAt(PRESS_ON_UNDERLAY))),
+    moveConsumed: (at: ScreenPoint) =>
+      consume(() => hook.result.current.onPointerMove(pointerAt(at))),
     move: (at: ScreenPoint) => act(() => void hook.result.current.onPointerMove(pointerAt(at))),
     release: (at: ScreenPoint) => act(() => void hook.result.current.onPointerUp(pointerAt(at))),
     preview: () => hook.result.current.previewUnderlays(drawables),
@@ -151,14 +147,20 @@ describe('useUnderlayMove live preview', () => {
     expect(drag.setPointerCapture).toHaveBeenCalledWith(POINTER_ID)
   })
 
-  it('does not capture the pointer when the press does not grab an underlay', () => {
-    const offUnderlay = openSelectedUnderlay()
-    offUnderlay.press(OFF_UNDERLAY)
-    const otherTool = openSelectedUnderlay('draw-wall')
-    otherTool.press(PRESS_ON_UNDERLAY)
+  it('does not capture the pointer when the press is off the underlay', () => {
+    const drag = openSelectedUnderlay()
 
-    expect(offUnderlay.setPointerCapture).not.toHaveBeenCalled()
-    expect(otherTool.setPointerCapture).not.toHaveBeenCalled()
+    drag.press(OFF_UNDERLAY)
+
+    expect(drag.setPointerCapture).not.toHaveBeenCalled()
+  })
+
+  it('does not capture the pointer when another tool is active', () => {
+    const drag = openSelectedUnderlay('draw-wall')
+
+    drag.press(PRESS_ON_UNDERLAY)
+
+    expect(drag.setPointerCapture).not.toHaveBeenCalled()
   })
 
   it('ends the drag without a command when the pointer is cancelled', () => {
