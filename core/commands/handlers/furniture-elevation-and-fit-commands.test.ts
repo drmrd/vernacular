@@ -1,8 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import {
   setFurnitureElevation,
+  setFurnitureFit,
   registerFurnitureElevationAndFitCommands,
   SET_FURNITURE_ELEVATION,
+  SET_FURNITURE_FIT,
 } from './furniture-elevation-and-fit-commands'
 import { placeFurniture, registerFurnitureCommands } from './furniture-commands'
 import { CommandRegistry } from '../command-registry'
@@ -147,5 +149,81 @@ describe('setFurnitureElevation', () => {
     const cause = (thrown as Error).cause as InvalidLengthError
     expect(cause.label).toBe('Elevation')
     expect(cause.message).toBe('Elevation must be 0 or greater, up to 100 m')
+  })
+})
+
+describe('setFurnitureFit', () => {
+  it('carries a stable command type', () => {
+    expect(SET_FURNITURE_FIT).toBe('floor/set-furniture-fit')
+    expect(setFurnitureFit('g', 'fu-1', 'stretch').type).toBe(SET_FURNITURE_FIT)
+  })
+
+  it('stores stretch on the target instance', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    dispatcher.dispatch(setFurnitureFit('g', instance.id, 'stretch'))
+
+    expect(project.floors[0]?.furniture[0]).toEqual({ ...instance, fit: 'stretch' })
+  })
+
+  it('removes the fit key when the fit returns to contain', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+    dispatcher.dispatch(setFurnitureFit('g', instance.id, 'stretch'))
+
+    dispatcher.dispatch(setFurnitureFit('g', instance.id, 'contain'))
+
+    expect('fit' in project.floors[0]!.furniture[0]!).toBe(false)
+  })
+
+  it('leaves a sibling instance reference-equal', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const target = furnitureFixture('fu-1')
+    const sibling = furnitureFixture('fu-2')
+    dispatcher.dispatch(placeFurniture('g', target))
+    dispatcher.dispatch(placeFurniture('g', sibling))
+
+    dispatcher.dispatch(setFurnitureFit('g', target.id, 'stretch'))
+
+    expect(project.floors[0]?.furniture[1]).toBe(sibling)
+  })
+
+  it('restores the previous fit on undo, in one step', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    project.floors[0]?.furniture.push(instance)
+    dispatcher.dispatch(setFurnitureFit('g', instance.id, 'stretch'))
+
+    dispatcher.undo()
+
+    expect('fit' in project.floors[0]!.furniture[0]!).toBe(false)
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it('rejects a fit the model does not name', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    let thrown: unknown
+    expect(() => {
+      try {
+        dispatcher.dispatch(setFurnitureFit('g', instance.id, 'cover' as never))
+      } catch (error) {
+        thrown = error
+        throw error
+      }
+    }).toThrow(/rolled back/)
+
+    expect((thrown as Error).cause).toEqual(new Error('Unknown furniture fit: cover'))
+    expect(project.floors[0]?.furniture[0]).toEqual(instance)
   })
 })
