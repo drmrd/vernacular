@@ -184,6 +184,7 @@ const JUNCTION_FIXTURE: SceneGraph = {
 const FURNITURE_WIDTH = 1200
 const FURNITURE_DEPTH = 600
 const FURNITURE_BOX_HEIGHT = 1500
+const FURNITURE_RAISED_BOX_HEIGHT = 300
 const FURNITURE_CENTER: Point = { x: SHELL_WIDTH_X / 2, y: SHELL_DEPTH_Z / 2 }
 const SHELL_FURNITURE: FurnitureSceneNode = {
   id: 'furniture:demo-piece',
@@ -202,6 +203,31 @@ const FURNITURE_FIXTURE: SceneGraph = {
   furniture: [SHELL_FURNITURE],
 }
 
+// A fourth fixture that raises one furniture box 2700 mm off the ground over the open lawn
+// 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, due south at about
+// 50 degrees, throws the box's shadow about 2300 mm north of it onto sunlit lawn, clear of the
+// shell's own shadow. The baseline witnesses that a shadow follows the raised model.
+const RAISED_FURNITURE_ELEVATION = 2700
+const RAISED_FURNITURE_DISTANCE_SOUTH = 4000
+const RAISED_FURNITURE_CENTER: Point = {
+  x: SHELL_WIDTH_X / 2,
+  y: -RAISED_FURNITURE_DISTANCE_SOUTH,
+}
+const RAISED_FURNITURE: FurnitureSceneNode = {
+  ...SHELL_FURNITURE,
+  id: 'furniture:raised-piece',
+  footprintCorners: furnitureFootprintCorners(RAISED_FURNITURE_CENTER, 0, {
+    width: FURNITURE_WIDTH,
+    depth: FURNITURE_DEPTH,
+  }),
+  elevationZ: RAISED_FURNITURE_ELEVATION,
+  height: FURNITURE_RAISED_BOX_HEIGHT,
+}
+const RAISED_FURNITURE_FIXTURE: SceneGraph = {
+  ...SHELL_FIXTURE,
+  furniture: [RAISED_FURNITURE],
+}
+
 /**
  * The harness fixtures, selected by the `scene` prop / `?scene=` query parameter.
  * `adjacent-rooms` is two rooms sharing an interior wall, built through the real
@@ -217,6 +243,8 @@ export const HARNESS_FIXTURES = {
   'shell-south-window': SHELL_SOUTH_WINDOW_FIXTURE,
   junctions: JUNCTION_FIXTURE,
   furniture: FURNITURE_FIXTURE,
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'furniture-raised': RAISED_FURNITURE_FIXTURE,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value matching the baseline filename, not a code identifier
   'adjacent-rooms': buildAdjacentRoomsFixture(),
 } as const
