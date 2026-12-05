@@ -1,3 +1,4 @@
+import { ROOM_RING_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
 import { normalAlong } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
@@ -41,15 +42,15 @@ function exteriorRunLengthByWall(graph: SceneGraph): Map<string, Record<FaceSide
 
 function exteriorSidesOf(lengths: Record<FaceSide, number> | undefined): FaceSide[] {
   if (lengths === undefined) return []
-  if (lengths.left === lengths.right) return ['left', 'right']
+  if (Math.abs(lengths.left - lengths.right) <= ROOM_RING_TOLERANCE_MM) return ['left', 'right']
   return [lengths.left > lengths.right ? 'left' : 'right']
 }
 
 /**
  * Groups every surface by texture role. A wall face is exterior when the exterior runs on its
  * side add up to more length than the runs on the other side, so a wall that is exterior on
- * both sides gives the exterior role to the face with the longer total. An exact tie makes both
- * faces exterior, and a wall with no exterior runs keeps both faces interior. The result does
+ * both sides gives the exterior role to the face with the longer total. A tie within the ring
+ * tolerance makes both faces exterior, and a wall with no exterior runs keeps both faces interior. The result does
  * not depend on the drawing direction of a wall. Each story gives one floor and one ceiling
  * surface.
  */
