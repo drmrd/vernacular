@@ -2,18 +2,17 @@ import { useEffect } from 'react'
 import { type Site } from '../../core'
 import { type EntityScreenPosition } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
-import { effectiveLightingMode } from './effective-lighting-mode'
 import type { FramedScene } from './framed-scene'
 import { FurnitureModelSignals } from './furniture-model-signals'
 import { LiveSceneFrameSignal, useDrawnRevision } from './live-scene-frame-signal'
 import { LiveSceneRoot } from './live-scene-root'
 import { NearWallFade, nearWallFadeMode } from './near-wall-fade'
-import { OrbitCameraControls } from './orbit-camera-controls'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { PerceivedColorSampler } from './perceived-color-sampler'
 import { RendererMemoryProbe } from './renderer-memory-probe'
-import { FrameCamera, PresetCamera, type DoorwayStand } from './scene-camera-effects'
-import { initialCamera, orbitPivot } from './scene-camera-seed'
+import { type DoorwayStand } from './scene-camera-effects'
+import { SceneCameraRig } from './scene-camera-rig'
+import { initialCamera } from './scene-camera-seed'
 import { SceneChrome } from './scene-chrome'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
 import { SceneLighting } from './scene-lighting'
@@ -34,55 +33,6 @@ import { useProjectSite } from './use-project-site'
 import { useSceneProxies } from './use-scene-proxies'
 import { useSceneEnvironment, type SceneEnvironmentState } from './use-scene-environment'
 import { useSceneNavigation, type SceneNavigationState } from './use-scene-navigation'
-import { WalkCameraControls } from './walk-camera-controls'
-
-interface SceneCameraRigProps {
-  nav: SceneNavigationState
-  framed: FramedScene
-  doorway: DoorwayStand | null
-}
-
-// The camera behaviors of the live canvas, grouped because they all steer the one
-// default camera: the automatic model framing, the preset applier, and the orbit and
-// walk controls. The navigation state decides which control is active and whether the
-// user has taken over from the automatic framing.
-function SceneCameraRig({ nav, framed, doorway }: SceneCameraRigProps) {
-  const { root, pose } = framed
-  return (
-    <>
-      <FrameCamera boxes={framed} active={!nav.userControlled} />
-      <PresetCamera
-        request={nav.presetRequest}
-        boxes={framed}
-        doorway={doorway}
-        onApplied={nav.notePresetApplied}
-      />
-      {/* The pivot follows the framing until the user steers; after that only an applied
-          preset moves it, so a rebuild of the scene leaves a panned pivot alone. */}
-      <OrbitCameraControls
-        enabled={nav.mode === 'orbit'}
-        initialTarget={nav.savedCamera?.orbitTarget ?? pose.target}
-        target={orbitPivot({
-          userControlled: nav.userControlled,
-          presetPose: nav.presetPose,
-          framedPose: pose,
-        })}
-        onUserControl={nav.markUserControlled}
-        onLeave={nav.noteCameraLeft}
-      />
-      <WalkCameraControls
-        enabled={nav.mode === 'walk'}
-        onUserControl={nav.markUserControlled}
-        root={root}
-        savedWalkPose={nav.walkPose}
-        onWalkPose={nav.noteWalkPose}
-        storedOpenDoorIds={nav.openDoorIds}
-        onOpenDoors={nav.noteOpenDoors}
-        aimGuide={nav.aimGuide}
-      />
-    </>
-  )
-}
 
 interface ViewSceneLightingProps {
   viewEnvironment: SceneEnvironmentState
@@ -91,7 +41,7 @@ interface ViewSceneLightingProps {
 }
 
 // Binds the scene lighting rig to the two view inputs: the view-local color temperature
-// and the shared environment session. Realistic mode follows the session mode, and the
+// and the shared environment session. The daylight style follows the session style, and the
 // observation instant, cloud cover, and color check flow straight through.
 function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingProps) {
   const { colorTemperatureK, environment } = viewEnvironment
@@ -100,7 +50,7 @@ function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingP
     <SceneLighting
       colorTemperatureK={colorTemperatureK}
       bounds={bounds}
-      realistic={environment.mode === 'realistic'}
+      realistic={environment.style === 'daylight'}
       site={site}
       front={front}
       observedAt={environment.observedAt}
@@ -147,7 +97,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
       />
       <SceneCameraRig nav={nav} framed={framed} doorway={doorway} />
       <AmbientOcclusionRenderTakeover
-        realistic={viewEnvironment.environment.mode === 'realistic'}
+        realistic={viewEnvironment.environment.style === 'daylight'}
         onPipelineBuildStarted={readiness.notePipelineBuildStarted}
         onPipelineSettled={readiness.notePipelineSettled}
       />
@@ -218,8 +168,6 @@ export function LiveSceneView() {
   const site = useProjectSite()
   const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph)
   const doorway = useDoorwayTarget(graph, selectedIds)
-  // The toolbar reads the lighting mode resolved from the user's realistic-lighting choice.
-  const lightingMode = effectiveLightingMode(viewEnvironment.environment.mode === 'realistic')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -231,7 +179,7 @@ export function LiveSceneView() {
           onToggleEdgeOverlay={toggleEdgeOverlay}
           viewEnvironment={viewEnvironment}
           doorway={doorway}
-          lightingMode={lightingMode}
+          lightingMode={viewEnvironment.environment.style}
         />
       </SceneChrome>
       <ScenePaneShell mode={nav.mode} aimGuide={nav.aimGuide}>

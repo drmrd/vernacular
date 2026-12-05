@@ -68,17 +68,26 @@ export function centerAndDiagonal(bounds: Bounds3): { center: Vector3; diagonal:
  * (null) or zero-size scene returns the fixed default pose (foundation spec 2.3).
  */
 export function frameSceneCamera(bounds: Bounds3 | null, viewport?: CameraViewport): CameraPose {
+  return poseFromOffset(bounds, (diagonal) => {
+    const offset = cameraOffset(diagonal, viewport)
+    return { x: offset, y: offset, z: offset }
+  })
+}
+
+/** The pose looking at the center of `bounds` from the offset `offsetFor` gives for the
+ *  bounds diagonal, with near and far planes derived from that diagonal. Null or zero-size
+ *  bounds give the default pose. */
+export function poseFromOffset(
+  bounds: Bounds3 | null,
+  offsetFor: (diagonal: number) => Vector3,
+): CameraPose {
   if (bounds === null) return DEFAULT_CAMERA_POSE
   const { center: target, diagonal } = centerAndDiagonal(bounds)
   if (diagonal === 0) return DEFAULT_CAMERA_POSE
-  const offset = cameraOffset(diagonal, viewport)
+  const offset = offsetFor(diagonal)
   return {
     target,
-    position: {
-      x: target.x + offset,
-      y: target.y + offset,
-      z: target.z + offset,
-    },
+    position: { x: target.x + offset.x, y: target.y + offset.y, z: target.z + offset.z },
     ...cameraDepthRange(diagonal),
   }
 }

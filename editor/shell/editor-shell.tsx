@@ -29,7 +29,11 @@ import { StatusBar } from './status-bar'
 import { CoordsReadout } from './coords-readout'
 import { ThemeToggle } from './theme-toggle'
 import { ZoomControl } from './zoom-control'
-import { RecoveryPrompt, type ProjectControlsProps } from './project-controls'
+import {
+  RecoveryPrompt,
+  type ProjectControlsProps,
+  type RecoveryPromptProps,
+} from './project-controls'
 import { ProjectMenu } from './project-menu'
 import { ScenePane } from './scene-pane'
 import { ToolRail } from './tool-rail'
@@ -231,7 +235,7 @@ function ViewportArea({ onImportDroppedFile }: Pick<EditorShellProps, 'onImportD
 
 export interface EditorShellProps extends ProjectControlsProps {
   saveStatus: SaveStatus
-  recovery?: { onRestore: () => void; onDiscard: () => void }
+  recovery?: RecoveryPromptProps
 }
 
 // The recovery prompt rides the frame's banner row with the notification banners.
@@ -243,7 +247,11 @@ function ShellBanner({ recovery }: { recovery: EditorShellProps['recovery'] }) {
     <>
       <BannerRegion />
       {recovery ? (
-        <RecoveryPrompt onRestore={recovery.onRestore} onDiscard={recovery.onDiscard} />
+        <RecoveryPrompt
+          onRestore={recovery.onRestore}
+          onDiscard={recovery.onDiscard}
+          recoveredAt={recovery.recoveredAt}
+        />
       ) : null}
     </>
   )

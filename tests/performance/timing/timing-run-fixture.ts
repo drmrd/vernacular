@@ -3,10 +3,10 @@ import type { FrameTiming, TimingRun, TimingSummary } from './timing-record'
 
 /** The names of the four render variants, as the report row labels spell them. */
 export const RENDER_VARIANT_NAMES = [
-  'floor, schematic',
-  'floor, realistic',
-  'building, schematic',
-  'building, realistic',
+  'floor, drafting',
+  'floor, daylight',
+  'building, drafting',
+  'building, daylight',
 ] as const
 
 /** The names of the reference project's edits, as the report row labels spell them. */

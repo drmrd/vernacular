@@ -29,6 +29,18 @@ export { createNewProject } from './flows/create-new-project'
 export { importFile } from './flows/import-file'
 export { openFolder } from './flows/open-folder'
 export { openRecent, requestFor } from './flows/open-recent'
+export {
+  listRecoveryCopies,
+  openRecoveryCopyAsNew,
+  recoveryCopyName,
+} from './flows/recovery-copies'
+export type {
+  RecoveryCopiesResult,
+  RecoveryCopyAsNewResult,
+  RecoveryCopyRefusal,
+  RecoveryCopyRequest,
+} from './flows/recovery-copies'
+export type { RecoveryCopy, RecoveryCopyKind, RecoveryCopyVerdict } from '../storage'
 export { newProjectRequest, startProject } from './flows/start'
 export type { RenameFailure, RenameRequest, RenameResult } from './flows/rename-project'
 export { renameProject } from './flows/rename-project'

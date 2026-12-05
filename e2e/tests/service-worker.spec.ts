@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+test.use({ serviceWorkers: 'allow' })
+
 test.describe('Service worker scaffold', () => {
   test('serves the worker script as JavaScript from the site root', async ({ page }) => {
     const response = await page.request.get('/service-worker.js')

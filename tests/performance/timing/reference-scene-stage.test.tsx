@@ -131,10 +131,10 @@ describe('RENDER_VARIANTS', () => {
     const names = RENDER_VARIANTS.map((variant) => variant.name)
 
     expect(names).toEqual([
-      'floor, schematic',
-      'floor, realistic',
-      'building, schematic',
-      'building, realistic',
+      'floor, drafting',
+      'floor, daylight',
+      'building, drafting',
+      'building, daylight',
     ])
     expect(new Set(names).size).toBe(names.length)
   })
@@ -143,7 +143,7 @@ describe('RENDER_VARIANTS', () => {
     for (const variant of RENDER_VARIANTS) {
       expect(variant.name).toBe(`${variant.scope}, ${variant.lighting}`)
       expect(['floor', 'building']).toContain(variant.scope)
-      expect(['schematic', 'realistic']).toContain(variant.lighting)
+      expect(['drafting', 'daylight']).toContain(variant.lighting)
     }
   })
 

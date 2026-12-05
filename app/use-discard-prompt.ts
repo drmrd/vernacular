@@ -60,6 +60,7 @@ export function useDiscardPrompt(workspace: WorkspaceState, projectName: string)
     }
     return {
       onRestore: recovery.onRestore,
+      recoveredAt: recovery.recoveredAt,
       onDiscard: () => {
         if (!isPromptOpen) {
           setWording(deleteRecoveredCopy(projectName))

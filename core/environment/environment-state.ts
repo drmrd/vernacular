@@ -10,21 +10,21 @@ import type { EnvironmentScene, ViewingConditions } from '../model/environment-s
 import type { Site } from '../model/site'
 import { frontDirection, type FrontDirectionInput } from '../scene/front-direction'
 
-export type LightingMode = 'schematic' | 'realistic'
+export type ViewStyle = 'daylight' | 'drafting'
 
 /**
  * The panel-level session contract (spec: Architecture): everything the Environment
  * panel owns. Location and timezone stay on Site; the bridge composes the two.
  */
 export interface EnvironmentState {
-  readonly mode: LightingMode
+  readonly style: ViewStyle
   readonly observedAt: ObservationInstant
   readonly cloudCover: number // 0 clear .. 1 overcast
   readonly colorCheck: boolean
 }
 
 export const DEFAULT_ENVIRONMENT_STATE: EnvironmentState = {
-  mode: 'schematic',
+  style: 'drafting',
   observedAt: openingInstant({ site: undefined }),
   cloudCover: DEFAULT_CLOUD_COVER,
   colorCheck: false,
@@ -83,10 +83,10 @@ export function captureEnvironmentScene(
   }
 }
 
-/** Recalls a scene's when-and-weather into the state; mode and colorCheck are untouched. */
+/** Recalls a scene's when-and-weather into the state; style and colorCheck are untouched. */
 export function applyEnvironmentScene(
   state: EnvironmentState,
   scene: EnvironmentScene,
 ): EnvironmentState {
-  return { mode: state.mode, ...openingConditionsOf(scene), colorCheck: state.colorCheck }
+  return { style: state.style, ...openingConditionsOf(scene), colorCheck: state.colorCheck }
 }

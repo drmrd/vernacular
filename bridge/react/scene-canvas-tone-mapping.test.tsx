@@ -101,14 +101,14 @@ function installLayout(): void {
   })
 }
 
-interface LightingModeCase {
-  mode: string
+interface ViewStyleCase {
+  style: string
   realistic: boolean
   colorCheck: boolean
   operator: ToneMappingOperator
 }
 
-function mountCanvas(lighting: Pick<LightingModeCase, 'realistic' | 'colorCheck'>) {
+function mountCanvas(lighting: Pick<ViewStyleCase, 'realistic' | 'colorCheck'>) {
   const ui = (position: [number, number, number]) => (
     <SceneRendererCanvas camera={{ position }}>
       <SceneLighting
@@ -152,17 +152,17 @@ describe('the scene canvas tone-mapping operator', () => {
     expect(renderer.toneMapping).not.toBe(operatorValue('neutral'))
   })
 
-  it.each<LightingModeCase>([
-    { mode: 'schematic', realistic: false, colorCheck: false, operator: 'neutral' },
-    { mode: 'realistic', realistic: true, colorCheck: false, operator: 'agx' },
+  it.each<ViewStyleCase>([
+    { style: 'drafting', realistic: false, colorCheck: false, operator: 'neutral' },
+    { style: 'daylight', realistic: true, colorCheck: false, operator: 'agx' },
     {
-      mode: 'realistic with the color check',
+      style: 'daylight with the color check',
       realistic: true,
       colorCheck: true,
       operator: 'neutral',
     },
   ])(
-    'is the $mode operator once the canvas mounts and after it renders again',
+    'is the $style operator once the canvas mounts and after it renders again',
     async ({ realistic, colorCheck, operator }) => {
       const { again } = mountCanvas({ realistic, colorCheck })
       await vi.waitFor(() => expect(renderer.outputColorSpace).toBe(SRGB_COLOR_SPACE))

@@ -3,9 +3,12 @@ import { useLayoutEffect, useRef } from 'react'
 import {
   cameraPresetPose,
   doorwayPose,
+  entryPose,
   frameSceneCamera,
   withDepthRangeOf,
   type CameraPose,
+  type PlanDirection,
+  type Side,
 } from '../../core'
 import { applyCameraPose, cameraViewport, type FittableCamera } from './fit-camera'
 import type { FramingBoxes } from './framed-scene'
@@ -24,16 +27,32 @@ import type { DoorwayTarget } from './use-doorway-target'
 // a stale frame. Once the user orbits or walks, `active` goes false and the fit stops being
 // applied, so an edit no longer yanks a navigated camera; clearing user control (the reset
 // button) makes `active` true again, which reframes. The live Canvas is set to
-// frameloop="always" so interactive camera moves render continuously.
-export function FrameCamera({ boxes, active }: { boxes: FramingBoxes; active: boolean }) {
+// frameloop="always" so interactive camera moves render continuously. Given a front and a
+// side, the fit is the entry pose that stands in front of the house; without them it is the
+// corner fit.
+export function FrameCamera({
+  boxes,
+  active,
+  front,
+  side,
+}: {
+  boxes: FramingBoxes
+  active: boolean
+  front?: PlanDirection | undefined
+  side?: Side | undefined
+}) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   const { framingBounds, bounds } = boxes
   useLayoutEffect(() => {
     if (!active) return
-    const fit = frameSceneCamera(framingBounds, cameraViewport(camera, size))
+    const viewport = cameraViewport(camera, size)
+    const fit =
+      front === undefined || side === undefined
+        ? frameSceneCamera(framingBounds, viewport)
+        : entryPose(framingBounds, front, side, viewport)
     applyCameraPose(camera, withDepthRangeOf(fit, bounds))
-  }, [camera, framingBounds, bounds, active, size])
+  }, [camera, framingBounds, bounds, active, size, front, side])
   return null
 }
 
@@ -54,11 +73,14 @@ interface PresetView {
   doorway: DoorwayStand | null
   size: { width: number; height: number }
   camera: FittableCamera
+  front: PlanDirection | undefined
+  side: Side | undefined
 }
 
 // Derives the pose for a preset request: the doorway view needs the resolved door and the
-// elevation of its floor (none means no pose), and the axis-aligned views fit the framing box
-// to the live viewport. Both take their depth range from the box of everything drawn.
+// elevation of its floor, the entrance view needs the front and side of the house, and the
+// axis-aligned views fit the framing box to the live viewport. A missing door, front, or side
+// means no pose. Every pose takes its depth range from the box of everything drawn.
 function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | null {
   const { framingBounds, bounds } = view.boxes
   if (bounds === null) return null
@@ -66,6 +88,12 @@ function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | 
     return view.doorway === null
       ? null
       : doorwayPose(view.doorway.opening, bounds, view.doorway.floorElevationMm)
+  }
+  if (request.preset === 'entrance') {
+    const { front, side } = view
+    if (front === undefined || side === undefined) return null
+    const viewport = cameraViewport(view.camera, view.size)
+    return withDepthRangeOf(entryPose(framingBounds, front, side, viewport), bounds)
   }
   const fit = cameraPresetPose(
     request.preset,
@@ -76,23 +104,27 @@ function poseForRequest(request: PresetRequest, view: PresetView): CameraPose | 
 }
 
 // Snaps the live camera to a preset whenever a new request arrives. It reads the
-// latest boxes, doorway, size, and camera from a ref so the effect fires only on a
+// latest boxes, doorway, front, side, size, and camera from a ref so the effect fires only on a
 // new request, not on a resize (a resize must not yank the camera onto a preset).
 export function PresetCamera({
   request,
   boxes,
   doorway,
   onApplied,
+  front,
+  side,
 }: {
   request: PresetRequest | null
   boxes: FramingBoxes
   doorway: DoorwayStand | null
   onApplied: (pose: CameraPose) => void
+  front?: PlanDirection | undefined
+  side?: Side | undefined
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
-  const latest = useRef<PresetView>({ camera, size, boxes, doorway })
-  latest.current = { camera, size, boxes, doorway }
+  const latest = useRef<PresetView>({ camera, size, boxes, doorway, front, side })
+  latest.current = { camera, size, boxes, doorway, front, side }
   // Held in a ref alongside the view inputs so reporting the applied pose cannot become a
   // reason the effect re-fires; only a new request may move the camera.
   const report = useRef(onApplied)

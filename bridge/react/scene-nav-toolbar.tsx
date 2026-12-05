@@ -1,4 +1,4 @@
-import type { CameraPreset, LightingMode } from '../../core'
+import type { CameraPreset, ViewStyle } from '../../core'
 
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import { EnvironmentControls } from './environment-controls'
@@ -12,7 +12,7 @@ import './scene-nav-toolbar.css'
 
 export type NavMode = 'orbit' | 'walk'
 
-export type PresetChoice = CameraPreset | 'doorway'
+export type PresetChoice = CameraPreset | 'doorway' | 'entrance'
 
 /**
  * The door the Doorway preset would frame: what to call it, and whether it is there because
@@ -39,9 +39,7 @@ interface SceneNavToolbarProps {
   onReset: () => void
   colorTemperatureK: number
   onColorTemperatureChange: (kelvin: number) => void
-  // The mode the view actually renders in, not the requested one, so a realistic request
-  // that fell back to schematic keeps the color-temperature slider live.
-  lightingMode?: LightingMode
+  lightingMode?: ViewStyle
   colorCheck?: boolean
   selectionEnabled?: boolean
   onToggleSelection?: () => void
@@ -99,6 +97,9 @@ const ORBIT_ONLY_REASONS = {
 const NO_DOORWAY_REASON =
   'No door in view to frame. Add a door, or show the floor its doors are on, to use this preset.'
 
+/** Explains the Entrance preset, which stands outside and looks at the front of the house. */
+const ENTRANCE_TITLE = 'Looks at the front of the house from outside.'
+
 /** Shown when the underground toggle sits inert because the view holds one floor only. */
 const UNDERGROUND_WHOLE_BUILDING_ONLY =
   'Applies to the whole-building view. Choose Whole building to show or hide the levels below grade.'
@@ -125,8 +126,8 @@ function doorwayUnavailableReason(
 /** What the available Doorway preset will frame, so the user knows which door it stands in. */
 function doorwayTitle(doorway: DoorwayChoice | null | undefined): string | undefined {
   if (doorwayMissing(doorway)) return undefined
-  if (doorway.selected) return `Frames the view from inside the ${doorway.name} you selected.`
-  return `Frames the view from inside the first ${doorway.name} in view.`
+  if (doorway.selected) return `Stands in the ${doorway.name} you selected and looks in.`
+  return `Stands in the first ${doorway.name} in view and looks in.`
 }
 
 interface CameraPresetButtonsProps {
@@ -161,6 +162,12 @@ function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsPro
         unavailableReason={doorwayUnavailableReason(doorway, inertInWalk)}
         title={doorwayTitle(doorway)}
         onActivate={() => onPreset?.('doorway')}
+      />
+      <ToolbarButton
+        label="Entrance"
+        unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.preset : undefined}
+        title={ENTRANCE_TITLE}
+        onActivate={() => onPreset?.('entrance')}
       />
     </div>
   )
@@ -261,7 +268,7 @@ type DefaultedToolbarProps = Required<
  * complexity budget as the prop list grew.
  */
 const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
-  lightingMode: 'schematic',
+  lightingMode: 'drafting',
   colorCheck: false,
   selectionEnabled: true,
   onToggleSelection: () => {},

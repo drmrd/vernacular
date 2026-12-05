@@ -117,4 +117,40 @@ describe('createStaticServer', () => {
       rmSync(secretDir, { recursive: true, force: true })
     }
   })
+
+  it('serves index.html for the root address', async () => {
+    await withServer(async (port) => {
+      const response = await fetch(`http://127.0.0.1:${port}/`)
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toContain('text/html')
+      expect(await response.text()).toBe(INDEX_HTML)
+    })
+  })
+
+  it('serves index.html for the root address with a query', async () => {
+    await withServer(async (port) => {
+      const response = await fetch(`http://127.0.0.1:${port}/?source=shortcut`)
+      expect(response.status).toBe(200)
+      expect(await response.text()).toBe(INDEX_HTML)
+    })
+  })
+
+  it('serves an svg, a webp, an icon, and a web manifest with their content types', async () => {
+    const expectedTypes: [string, string][] = [
+      ['mark.svg', 'image/svg+xml'],
+      ['photo.webp', 'image/webp'],
+      ['favicon.ico', 'image/x-icon'],
+      ['app.webmanifest', 'application/manifest+json'],
+    ]
+    for (const [name] of expectedTypes) {
+      writeFileSync(join(rootDir, name), 'x', 'utf8')
+    }
+    await withServer(async (port) => {
+      for (const [name, contentType] of expectedTypes) {
+        const response = await fetch(`http://127.0.0.1:${port}/${name}`)
+        expect(response.status, name).toBe(200)
+        expect(response.headers.get('content-type'), name).toContain(contentType)
+      }
+    })
+  })
 })

@@ -26,7 +26,7 @@ function ToolbarOverSession() {
       onToggleEdgeOverlay={() => {}}
       viewEnvironment={viewEnvironment}
       doorway={null}
-      lightingMode="schematic"
+      lightingMode="drafting"
     />
   )
 }

@@ -1,4 +1,4 @@
-import { metersToMillimeters, type LightingMode } from '../../core'
+import { metersToMillimeters, type ViewStyle } from '../../core'
 
 /** The r184 `GTAONode` tuning uniforms (see the slice spec's tuning caveat). */
 export interface AmbientOcclusionParams {
@@ -47,7 +47,7 @@ export const AO_DEFAULT_PARAMS: AmbientOcclusionParams = Object.freeze({
   sampleCount: AO_SAMPLE_COUNT,
 })
 
-/** The AO tuning for a mode, or null when AO does not run (schematic). */
-export function ambientOcclusionParamsFor(mode: LightingMode): AmbientOcclusionParams | null {
-  return mode === 'realistic' ? AO_DEFAULT_PARAMS : null
+/** The AO tuning for a view style, or null when AO does not run (drafting). */
+export function ambientOcclusionParamsFor(style: ViewStyle): AmbientOcclusionParams | null {
+  return style === 'daylight' ? AO_DEFAULT_PARAMS : null
 }

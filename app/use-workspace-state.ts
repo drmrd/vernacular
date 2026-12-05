@@ -53,6 +53,8 @@ export interface Recovery {
   // arm only lets hook-level tests await the restore or the prune.
   onRestore: () => void | Promise<void>
   onDiscard: () => void | Promise<void>
+  /** When the recovered copy was made, as an ISO time. */
+  recoveredAt?: string | undefined
 }
 
 async function readRecentEntries(ports: SessionPorts, openId: string): Promise<RecentEntry[]> {
@@ -203,11 +205,15 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
     const readUnsaved = () => isUnsaved(latestHandle.current.saveStatus())
     const handlers = { snapshots, runFlow, confirmDiscard, dismiss, isLive, readUnsaved, notify }
     void snapshots.isRecoverable().then(
-      (recoverable) => {
+      async (recoverable) => {
         if (!isLive() || !recoverable) return
+        // The time is an optional detail of the prompt, so a failed read must not hide the prompt.
+        const copyTime = await snapshots.restorableCopyTime().catch(() => undefined)
+        if (!isLive()) return
         offered?.add(current)
         offeredHere.current = current
-        setAnswer({ snapshots, recovery: buildRecovery(handlers) })
+        const recoveredAt = isoTimeOf(copyTime)
+        setAnswer({ snapshots, recovery: { ...buildRecovery(handlers), recoveredAt } })
       },
       (error: unknown) => console.error('checking for a recovered copy failed', error),
     )
@@ -216,6 +222,12 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
     }
   }, [snapshots, latestHandle, runFlow, confirmDiscard, notify, offered])
   return answer?.snapshots === snapshots ? answer.recovery : null
+}
+
+/** The time as an ISO string, or undefined when there is none or it lies past the range of a date. */
+function isoTimeOf(time: number | undefined): string | undefined {
+  const date = new Date(time ?? Number.NaN)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
 function isUnsaved(status: SaveStatus): boolean {

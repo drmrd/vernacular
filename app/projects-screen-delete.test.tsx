@@ -55,24 +55,13 @@ const SECOND_NAME = nameOf(SECOND_ID)
 /** What the library of the application lists now, and whether listing it fails. A case sets it. */
 const library = vi.hoisted(() => ({ items: [] as LibraryItem[], rejects: false }))
 
-vi.mock('./create-asset-library-registry', async () => {
-  const { AssetRegistry, InMemoryAssetCache, UserSource } = await import('../storage')
-  const userIndex = { list: () => Promise.resolve([]), add: () => Promise.resolve() }
-  const packSource = {
-    id: 'pack',
-    read: () => Promise.resolve(undefined),
-    list: () =>
-      library.rejects
-        ? Promise.reject(new Error('The library cannot be read.'))
-        : Promise.resolve(library.items),
-  }
-  return {
-    createAssetLibrary: () => ({
-      registry: new AssetRegistry([{ kind: 'pack', source: packSource }]),
-      userSource: new UserSource(new InMemoryAssetCache(), userIndex),
-    }),
-  }
-})
+vi.mock('./create-asset-library-registry', async () =>
+  (await import('./asset-library-test-support')).assetLibraryModule(() =>
+    library.rejects
+      ? Promise.reject(new Error('The library cannot be read.'))
+      : Promise.resolve(library.items),
+  ),
+)
 
 setUpProjectsScreenTests()
 afterEach(() => {

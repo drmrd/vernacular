@@ -10,6 +10,7 @@ related:
     decisions/ADR-0187-projects-page-with-document-identity,
     decisions/ADR-0188-project-id-address-and-index-record,
     decisions/ADR-0190-strict-check-refuses-and-two-classes-of-repair,
+    decisions/ADR-0244-a-recovery-copy-of-a-project-that-did-not-open-opens-as-a-new-project,
   ]
 sourceFiles:
   [
@@ -23,7 +24,7 @@ sourceFiles:
     app/card-action-text.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-05
 ---
 
 # ADR-0191: Every project card can export, and a project that did not open exports unchecked
@@ -50,6 +51,10 @@ first target is the archive, and no page lists projects to export.
 > name ends in `-unchecked-copy.building`. `app/card-export.ts` hands the file to the download and
 > shows the notice "This copy was not checked, because the project did not open." When the copy
 > holds no asset, the notice goes on: "It has the project file only, and no assets."
+
+> Updated on 2026-12-05. The copies that the unchecked copy carries now also open from the
+> failed-open dialog. It lists the backups and recovery copies of a project that did not open and
+> opens one that passes the check as a new project, with no export (ADR-0244).
 
 ## Context
 

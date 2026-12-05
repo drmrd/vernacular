@@ -107,6 +107,14 @@ function composedPointerDown(
   selection.onPointerDown(event)
 }
 
+function composedPointerCancel(
+  sources: PointerSources,
+  event: PointerEvent<HTMLCanvasElement>,
+): void {
+  sources.interaction.onPointerCancel()
+  sources.underlayMove.onPointerCancel(event)
+}
+
 /**
  * A pan gesture takes top priority. Next, an endpoint-drag grab, an opening jamb
  * resize grab, an opening footprint grab, or a press on the already-selected
@@ -155,7 +163,7 @@ export function composePointerHandlers(sources: PointerSources): ComposedPointer
       if (selectionMove.onPointerUp(event) || sources.underlayMove.onPointerUp(event)) return
       selection.onPointerUp(event)
     },
-    onPointerCancel: interaction.onPointerCancel,
+    onPointerCancel: (event) => composedPointerCancel(sources, event),
     onDoubleClick: interaction.onDoubleClick,
     // Clear the wall-tool, dimension-tool, and calibration cursors on leave.
     onPointerLeave: () => {

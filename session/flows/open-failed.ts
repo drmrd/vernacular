@@ -1,12 +1,11 @@
 import { repairOfferFor, type RepairOffer } from '../../core'
 import type { DocumentStore, PackSupplies } from '../../storage'
-import { findDocumentStore } from '../handle/find-document-store'
 import type { DocumentHandle } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import type { FlowResult, SwitchFailure } from './flow-result'
 import { assetsOfFolder, openAsNewProject, type NewProjectResult } from './new-project-copy'
-import { recentTarget } from './open-recent'
+import { locate } from './locate-store'
 import { freeLock, lockFor } from './project-lock-for'
 import { repairedCopyOf } from './repaired-copy'
 import { switchProject } from './switch-project'
@@ -140,19 +139,15 @@ export async function replaceWithRepaired(
   request: ReplaceRequest,
 ): Promise<FlowResult<ReplaceRefusal>> {
   try {
-    const target = await recentTarget(ports, request.id)
-    if (!target.ok) {
-      return target
+    const located = await locate(ports, request.id)
+    if (!located.ok) {
+      return located
     }
-    const found = await findDocumentStore(ports, target.request)
-    if (!found.ok) {
-      return found
-    }
-    const replaced = await replaceUnderLock(ports, current, { store: found.store, request })
+    const replaced = await replaceUnderLock(ports, current, { store: located.store, request })
     if (!replaced.ok) {
       return replaced
     }
-    return await switchProject(ports, replaced.current, target.request)
+    return await switchProject(ports, replaced.current, located.request)
   } catch (error) {
     return storageUnavailable(error)
   }

@@ -180,6 +180,13 @@ export const WALK_CONTACT_MM = 1e-6
 export const FRONT_DIRECTION_TIE = 1e-9
 
 /**
+ * Two cosines of a side of the front with the direction toward the sun, within this of each
+ * other, tie (core/scene/entry-pose.ts). Both come from unit vectors, so a gap this small is
+ * rounding noise rather than a difference in how the two sides are lit.
+ */
+export const SIDE_COSINE_TIE = 1e-9
+
+/**
  * A void edge whose two ends both lie within this of the wall outline's base, top, or an end
  * counts as on that outline and gets no reveal face (engine/scene/wall-builder.ts).
  */

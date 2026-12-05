@@ -337,7 +337,7 @@ Image-to-3D and website-to-3D pipelines plug in as additional `Importer` impleme
 
 - Asset cache is **content-hash keyed** (deduplicated across packs automatically).
 - LRU eviction under quota pressure; "pinned" assets are protected.
-- Service worker caches app shell + bundled registries + starter pack manifest/thumbnails for offline use after first run.
+- Service worker caches the app shell, the built scripts and styles, the icons, the manifest and thumbnails of each bundled starter pack version, and the models and textures of the newest pack version, for offline use after the first run. The bundled registries are part of the application script. Models and textures belong to the shared asset store (ADR-0229); until that store exists, the worker keeps the newest version's copies, which goes beyond the manifest and thumbnails alone (ADR-0242).
 - `navigator.storage.persist()` requested on first save; `navigator.storage.estimate()` polled before large operations.
 
 ### 4.11 Asset variants
@@ -433,9 +433,10 @@ One tab at a time writes a project. The document handle takes the project's lock
 
 ### 5.9 Service worker scope
 
-- Caches app shell, bundled registries, starter pack manifest + thumbnails.
-- Does not cache project data or custom assets (those live in OPFS/FS handles).
-- Versioned with the app; updates on each release; old caches purged.
+- Caches the app shell and the built scripts and styles (the bundled registries compile into the application script), the icons, the web manifest, the manifest and thumbnails of every bundled starter pack version, and the models and textures of the newest version of each starter pack. The last item is held only until the shared asset store exists (ADR-0229); then the worker keeps the manifest and thumbnails alone.
+- Does not cache project data or custom assets (those live in OPFS/FS handles), the models and textures of older pack versions, or anything on another origin, including the interface fonts.
+- One cache per build, named by a hash of the built files. The shell document comes from the network first, with the cached copy as the fallback when the network fails or takes more than 3 seconds. Every other cached file comes from the cache first.
+- A new worker installs in the background and takes over at the next start, when no tab is open. It then deletes the caches of other builds. Details and reasons: ADR-0242.
 
 ### 5.10 Browser-platform notes
 
@@ -1225,6 +1226,10 @@ Phased delivery with public alpha at phase 3 and public beta at phase 5. Each ph
 - Floor-by-floor view in 2D and 3D. The 3D floor view draws the active floor and the floors below it, and hides the floors above (ADR-0222)
 - Cutaway preview as a level cut: the view hides everything above a height that a slider sets, and a change of floor moves that height. The cut is one general clip plane with caps, level in the beta; standing the same plane upright on a line drawn in the plan is a later mode (ADR-0222, issue #974)
 - Vertical relationships (a stair cuts its stair well in the floor above over its footprint, and the user can change the outline; ADR-0222)
+- Roofs over a story from authored convex outlines: hip, gable, and shed forms with gable-end walls, cross gables with valleys, and lower roofs over one-story wings (ADR-0245, ADR-0246, issue #1034)
+- Porches: one porch entity with its deck, columns, piers, beam, railing, steps, roof, and ceiling (ADR-0246, issue #79)
+- Chimney stacks that span floors, drawn in the plan and in 3D and taking finishes (ADR-0246, issue #1275)
+- Attic floors with knee walls and sloped ceilings, and mansard and gambrel roofs, come after the beta (ADR-0246, issues #1278 and #1279)
 - Per-room ceiling height override
 - Complete underlay layer (image, PDF via pdf.js, glTF/glb scene; all calibrated)
 - Trace mode (wall tool snaps to underlay features; basic; no auto-trace)
@@ -1233,7 +1238,9 @@ Phased delivery with public alpha at phase 3 and public beta at phase 5. Each ph
 
 **Acceptance:**
 
-- 4-story old house (basement + 3 floors + attic) drawn with straight-run stairs connecting all levels (ADR-0222)
+- 4-story old house (basement + 3 floors + attic) drawn with straight-run stairs connecting all levels (ADR-0222); in the beta the attic is a flat floor (ADR-0246)
+- A house roofed with hip and gable bodies, including a cross gable with valleys, a lower roof over a one-story wing, and gable-end walls that close every gable (ADR-0246)
+- A porch with columns, steps, a railing, and its own roof, and a chimney stack that rises through the floors and past the roof (ADR-0246)
 - Floor-by-floor view performance smooth
 - Level cut and floor view visually intelligible (ADR-0222)
 - Underlay calibration sub-1% accuracy
@@ -1300,10 +1307,10 @@ These are intentionally deferred to the writing-plans skill, not unresolved:
 - Per-phase team-size assumptions
 - Specific milestone branch and tag naming conventions
 - CRDT design specifics for future cloud sync
-- Specific service worker caching strategy
-- Service worker versioning approach
 - Exact debounce thresholds for autosave
 - Specific IndexedDB schema versioning
+
+The service worker's caching strategy and versioning approach, deferred here at first, are settled in ADR-0242.
 
 ---
 

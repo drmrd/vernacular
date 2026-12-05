@@ -82,18 +82,32 @@ export async function drawnRoomCanvas(page: Page): Promise<Locator> {
   return settledSceneCanvas(page)
 }
 
-// Draws a closed rectangular room, then places one door on the top wall before switching
-// to 3D. Opening proxies read through an accessible label that ends in "wide" (e.g.
-// "Single Swing Door, 900 mm wide"), so a single such option confirms the door landed.
+// Draws a closed rectangular room, then hosts one door at the given plan position on a wall
+// before switching to 3D. Opening proxies read through an accessible label that ends in "wide"
+// (e.g. "Single Swing Door, 900 mm wide"), so a single such option confirms the door landed.
 // Returns the settled full-width 3D canvas with the opening in the model.
-export async function drawnRoomWithDoorCanvas(page: Page): Promise<Locator> {
+async function drawnRoomWithDoorAt(
+  page: Page,
+  position: { x: number; y: number },
+): Promise<Locator> {
   const plan = await drawClosedRectangularRoom(page)
-  // Arm opening placement, then host one door on the midpoint of the top wall.
+  // Arm opening placement, then host one door on the wall centerline.
   await page.getByRole('radio', { name: 'Door', exact: true }).click()
-  await plan.click({ position: { x: 200, y: 120 } })
+  await plan.click({ position })
   await expect(page.getByRole('option', { name: / wide$/ })).toHaveCount(1)
 
   return settledSceneCanvas(page)
+}
+
+// The door sits on the midpoint of the top wall.
+export async function drawnRoomWithDoorCanvas(page: Page): Promise<Locator> {
+  return drawnRoomWithDoorAt(page, { x: 200, y: 120 })
+}
+
+// The door sits on the midpoint of the bottom wall, the south wall of the plan, which is the wall
+// the guess for the entrance picks (it faces plan-down).
+export async function drawnRoomWithSouthDoorCanvas(page: Page): Promise<Locator> {
+  return drawnRoomWithDoorAt(page, { x: 200, y: 260 })
 }
 
 // Opens the deterministic scene harness with the given query (for example

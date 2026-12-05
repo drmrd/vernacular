@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { MOVE_UNDERLAY } from '../../core'
+import { MOVE_UNDERLAY, UNDERLAY_NODE_PREFIX, type UnderlaySceneNode } from '../../core'
+import type { DrawableUnderlay } from './draw-underlay'
 import {
   beginUnderlayMoveDrag,
   endUnderlayMoveDrag,
   IDLE_UNDERLAY_MOVE_DRAG,
+  previewUnderlayMoveDrag,
+  updateUnderlayMoveDrag,
 } from './underlay-move-drag'
 
 const ORIGIN = { x: 100, y: 100 }
@@ -14,7 +17,73 @@ describe('beginUnderlayMoveDrag', () => {
   it('enters the dragging phase carrying the grab origin and the underlay id', () => {
     const state = beginUnderlayMoveDrag(ORIGIN, UNDERLAY_ID)
 
-    expect(state).toEqual({ phase: 'dragging', origin: ORIGIN, underlayId: UNDERLAY_ID })
+    expect(state).toEqual({
+      phase: 'dragging',
+      origin: ORIGIN,
+      pointer: ORIGIN,
+      underlayId: UNDERLAY_ID,
+    })
+  })
+})
+
+function drawable(underlayId: string, offset: { x: number; y: number }): DrawableUnderlay {
+  const node: UnderlaySceneNode = {
+    id: `${UNDERLAY_NODE_PREFIX}${underlayId}`,
+    kind: 'underlay',
+    floorId: FLOOR_ID,
+    source: { kind: 'raster', image: { scope: 'project', contentHash: 'sha256-abc' } },
+    width: 800,
+    height: 600,
+    placement: { offset, millimetersPerPixel: 10, rotation: 0 },
+    opacity: 0.6,
+    visible: true,
+  }
+  return { node, image: { width: node.width, height: node.height } }
+}
+
+describe('previewUnderlayMoveDrag', () => {
+  const grabbed = drawable(UNDERLAY_ID, { x: 1000, y: 500 })
+  const other = drawable('u2', { x: -200, y: 300 })
+
+  it('offsets only the grabbed underlay by the pointer delta from the grab origin', () => {
+    const dragging = updateUnderlayMoveDrag(beginUnderlayMoveDrag(ORIGIN, UNDERLAY_ID), {
+      x: 130,
+      y: 70,
+    })
+
+    const preview = previewUnderlayMoveDrag([other, grabbed], dragging)
+
+    expect(preview).toEqual([
+      other,
+      {
+        ...grabbed,
+        node: {
+          ...grabbed.node,
+          placement: { ...grabbed.node.placement, offset: { x: 1030, y: 470 } },
+        },
+      },
+    ])
+    expect(preview[0]).toBe(other)
+  })
+
+  it('does not mutate the input drawables', () => {
+    const dragging = updateUnderlayMoveDrag(beginUnderlayMoveDrag(ORIGIN, UNDERLAY_ID), {
+      x: 130,
+      y: 70,
+    })
+
+    previewUnderlayMoveDrag([grabbed], dragging)
+
+    expect(grabbed.node.placement.offset).toEqual({ x: 1000, y: 500 })
+  })
+
+  it.each([
+    ['idle', IDLE_UNDERLAY_MOVE_DRAG],
+    ['dragging at zero delta', beginUnderlayMoveDrag(ORIGIN, UNDERLAY_ID)],
+  ])('returns the input array itself when %s', (_name, state) => {
+    const underlays = [grabbed, other]
+
+    expect(previewUnderlayMoveDrag(underlays, state)).toBe(underlays)
   })
 })
 

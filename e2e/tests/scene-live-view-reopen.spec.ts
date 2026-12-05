@@ -55,14 +55,17 @@ const CYCLES = 3
 // - The next two appear only where no WebGPU adapter exists (the Linux runner, and the plain
 //   headless shell): the browser says that requestAdapter found none, and three notes that it
 //   runs its WebGL 2 backend. They appear once for each open, at renderer start-up.
-// - The last is a Chrome GL driver performance hint, with a per-context id, about a GPU stall on
+// - The next is a Chrome GL driver performance hint, with a per-context id, about a GPU stall on
 //   a pixel read. It comes with the WebGL 2 backend while this case captures the canvas, and
 //   Chrome prints it four times at most.
+// - The last is the notice that Playwright prints when the suite blocks service workers
+//   (playwright.config.ts), because the application registers its worker at start-up.
 const KNOWN_UNRELATED_MESSAGES: readonly RegExp[] = [
   /^console\.warning: THREE\.Clock: This module has been deprecated\. Please use THREE\.Timer instead\.$/,
   /^console\.warning: No available adapters\.$/,
   /^console\.warning: THREE\.WebGPURenderer: WebGPU is not available, running under WebGL2 backend\.$/,
   /^console\.warning: \[\.WebGL-0x[0-9a-f]+\]GL Driver Message \(OpenGL, Performance, GL_CLOSE_PATH_NV, High\): GPU stall due to ReadPixels( \(this message will no longer repeat\))?$/,
+  /^console\.warning: Service Worker registration blocked by Playwright$/,
 ]
 
 type Point = { x: number; y: number }

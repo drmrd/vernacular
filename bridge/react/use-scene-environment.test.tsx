@@ -22,7 +22,7 @@ afterEach(cleanup)
 const CANDLELIT_WARM_K = 3200
 const OVERCAST_COOL_K = 4000
 
-const realisticEnvironment: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, mode: 'realistic' }
+const realisticEnvironment: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
 
 function environmentSessionAround(environmentStore: EnvironmentSessionStore) {
   return function EnvironmentSessionWrapper({ children }: { children: ReactNode }) {

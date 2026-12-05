@@ -30,7 +30,7 @@ test.describe('Crash recovery', () => {
     // The wall comes back from the canonical store, restored silently.
     await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
     // The snapshot was pruned on the successful save, so no recovery prompt appears.
-    await expect(page.getByText(/Unsaved changes were recovered/i)).toHaveCount(0)
+    await expect(selectors.recoveryPrompt(page)).toHaveCount(0)
   })
 
   test('offers recovery after a crash leaves an unsaved snapshot', async ({
@@ -53,7 +53,7 @@ test.describe('Crash recovery', () => {
     // snapshot, so it offers to recover the unsaved work.
     await page.goto('/')
     await expect(page.getByLabel('Floor plan')).toBeVisible()
-    await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
+    await expect(selectors.recoveryPrompt(page)).toBeVisible()
   })
 
   test('a save before the answer keeps the crash copy, and Restore brings it back', async ({
@@ -82,7 +82,7 @@ test.describe('Crash recovery', () => {
     await page.reload()
 
     await expect(selectors.planCanvas(page)).toBeVisible()
-    await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
+    await expect(selectors.recoveryPrompt(page)).toBeVisible()
   })
 })
 
@@ -96,7 +96,7 @@ async function plantCrashCopyAndBoot(page: Page): Promise<void> {
 
   await page.goto('/')
   await expect(selectors.planCanvas(page)).toBeVisible()
-  await expect(page.getByText(/Unsaved changes were recovered/i)).toBeVisible()
+  await expect(selectors.recoveryPrompt(page)).toBeVisible()
 }
 
 // Draws a wall while the prompt waits, saves it through the keyboard, and waits until it is

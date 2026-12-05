@@ -38,7 +38,7 @@ vi.mock('@react-three/fiber', () => ({
 vi.mock('../../engine', () => ({
   // eslint-disable-next-line @typescript-eslint/naming-convention
   AO_DEFAULT_PARAMS: {},
-  ambientOcclusionParamsFor: (mode: string) => (mode === 'realistic' ? {} : null),
+  ambientOcclusionParamsFor: (mode: string) => (mode === 'daylight' ? {} : null),
   renderSceneFrame: () => {},
   buildAmbientOcclusionPipeline: () =>
     new Promise<FakePipeline>((resolve) => {

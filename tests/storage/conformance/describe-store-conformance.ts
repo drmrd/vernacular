@@ -3,6 +3,7 @@ import { runsOf } from './conformance-run'
 import { describeFormatRules, describeVersionFixtures } from './migration-cases'
 import { describeListing, describeManyProjects, describeSingleProject } from './placement-cases'
 import { describeAssetDurability, describeSavePreservation } from './preservation-cases'
+import { describeRecoveryCopies } from './recovery-copy-cases'
 import {
   describeSecondDocumentFile,
   describeSecondFileChoice,
@@ -32,6 +33,7 @@ export function describeStoreConformance(target: StoreConformanceTarget): void {
     describeSecondFileChoice(begin)
     describeAssetDurability(begin)
     describeListing(begin, target.holdsMany)
+    describeRecoveryCopies(begin)
     describeFormatRules(begin)
     if (target.holdsMany) describeManyProjects(begin)
     else describeSingleProject(begin)

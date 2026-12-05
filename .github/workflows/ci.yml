@@ -314,6 +314,10 @@ jobs:
       # green run can be read later. The name carries the run attempt: the attempt
       # number tells which attempt a report came from, so the report of a failed first attempt and
       # the report of a re-run stay apart.
+      # test-results holds the raw output of each failed attempt and of each retry: the
+      # screenshot, error-context.md with the page snapshot, and the trace of the first retry.
+      # The attachment paths in the JSON report point into it, and its files can be read
+      # without the HTML report viewer (issue #881).
       - name: Upload Playwright report
         if: ${{ !cancelled() && steps.e2e-tests.conclusion != 'skipped' }}
         uses: actions/upload-artifact@v4
@@ -322,6 +326,7 @@ jobs:
           path: |
             playwright-report
             reports/playwright
+            test-results
           retention-days: 7
 
   scene-visual:
