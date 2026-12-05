@@ -31,8 +31,9 @@ tone mapping, no sky mesh, no cast shadows, no darkened rooms, a paper-color bac
 edge overlay on (spec 6.6). In drafting the Environment panel says "Drafting uses even light, so
 the time and cloud cover change nothing. Switch to Daylight to move the sun." and the color
 check is disabled with the hint "Drafting already shows paint at its swatch color." The
-color-temperature slider leaves the 3D toolbar. Pressing `T` (no modifier, not while typing in a
-field, not while a dialog is open) switches between Daylight and Drafting. A Settings dialog,
+color-temperature slider leaves the 3D toolbar. While the 3D view shows, pressing `T` (no
+modifier, not while typing in a field, not while a dialog is open) switches between Daylight and
+Drafting. A Settings dialog,
 opened from the palette and a header button, holds two device settings. "Open the 3D view in
 drafting" changes the opening style and adds nothing to the document. "3D quality" (Automatic,
 Full, Plain) pins the level; with no pin, WebGPU starts at `full` and WebGL 2 at `plain`. Levels
@@ -129,16 +130,35 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    from "Lighting mode" to "View style" with the same two labels. Bridge cannot import the
    editor's `Segmented`, so the two controls are separate components.
 6. The palette command is one toggle: id `toggle-view-style`, label
-   "Switch between Daylight and Drafting", keybinding `['T']` (owner decision B), always enabled.
-   The key runs through the command registry and `useKeybindings`, like the view digits, so it
-   takes the shared guards: no modifier, not while a text field holds focus (`ownsKeystroke`),
-   and not while a modal dialog or the palette is open (the focus trap holds the keystroke back
-   from the bubble-phase listener). No pane-focus scope exists yet, so `T` is global; it is not a
-   tool-rack letter or a reserved anchor of the keyboard model, and nothing in the app binds it
-   today. Pressed while only the plan shows, it switches the style the 3D view will show. The
-   command needs the environment session store, so `createCommandSet` gains a required
-   `environment: EnvironmentSessionStore` dependency, and `KeybindingLayer` and `CommandPalette`
-   move inside `EnvironmentSessionProvider` in `editor/shell/shell-providers.tsx`.
+   "Switch between Daylight and Drafting", keybinding `['T']` (owner decision B), enabled only
+   while the 3D view shows: `isEnabled` is `view.mode !== 'plan'`, so it is enabled in the split
+   view (`'split'`) and the 3D-only view (`'preview'`) and disabled in the plan-only view
+   (`'plan'`). The plan view never reads the style: nothing under `editor/plan/` or
+   `editor/viewport/` reads the environment session or the lighting mode, the store's readers
+   are the 3D view's `bridge/react/` modules and the rail's Environment panel
+   (`editor/shell/tool-rail.tsx:78`), and the plan-only layout does not mount the 3D view at all
+   (`editor/viewport/view-mode-viewport.tsx:92-94`). A key that changes nothing visible is a
+   silent no-op to the user, so the owner's ruling (B) puts the switch on the 3D view only. In
+   the plan-only view the command follows the registry's existing pattern for a disabled command:
+   the palette leaves it out of its list (`filterCommands` in
+   `editor/commands/command-palette.tsx:41` drops every command whose `isEnabled` is false;
+   `EditorCommand` has no disabled-reason field, and the palette shows no disabled rows), and
+   `resolveCommandForEvent` (`editor/commands/command.ts:31`) skips it, so `T` does nothing and
+   keeps its default there. The Environment panel's View style control (cycle 14) stays available
+   in every layout, so the style can still be set before the 3D view opens. The key runs through
+   the command registry and `useKeybindings`, like the view digits, so it takes the shared guards:
+   no modifier, not while a text field holds focus (`ownsKeystroke`), and not while a modal
+   dialog or the palette is open (the focus trap holds the keystroke back from the bubble-phase
+   listener). No pane-focus scope exists yet, so "while the 3D view shows" is the closest the app
+   comes to the keyboard model's Interior-pane scope for `T`; `T` is not a tool-rack letter or a
+   reserved anchor of the keyboard model, and nothing in the app binds it today. The command
+   reads the layout through the `view: ViewControls` dependency `createCommandSet` already takes
+   (supplied by `useViewMode()` from `editor/viewport/view-mode.tsx` in both `KeybindingLayer`
+   and the palette's `useUnboundCommandSet`; the `view` object changes with the mode, so the
+   memoized command set rebuilds on each layout change). It also needs the environment session
+   store, so `createCommandSet` gains a required `environment: EnvironmentSessionStore`
+   dependency, and `KeybindingLayer` and `CommandPalette` move inside
+   `EnvironmentSessionProvider` in `editor/shell/shell-providers.tsx`.
 7. Setting keys: `OPEN_IN_DRAFTING_SETTING: SettingKey<boolean>` (name
    `'open-3d-view-in-drafting'`, default `false`) in `editor/environment/`, read once where the
    environment session store is made; `QUALITY_SETTING: SettingKey<QualityChoice>` (name
@@ -493,11 +513,15 @@ both themes, the edge overlay rule, and the `T` key (binding lands in pull reque
 pending). The `T` section says: the owner chose on 2026-12-04 to bind a key now rather than
 leave the switch palette-only; `T` is the key the keyboard and command model
 (`docs/specs/2026-07-06-keyboard-and-command-model.md`) already reserves for this toggle; that
-model scopes it to Interior-pane focus, and no pane-focus scope exists yet, so `T` binds globally
-through the command registry with the guards every registry shortcut has (no modifier, not in a
-text field, not behind a modal); `T` is neither a tool-rack letter nor a reserved anchor, so the
-global binding collides with nothing; when pane-focus scopes land, the binding narrows to the
-model's scope. It supersedes ADR-0079's rig and locked decision 2 of
+model scopes it to Interior-pane focus, and no pane-focus scope exists yet, so `T` binds through
+the command registry and acts only while the 3D view shows (split or 3D only), with the guards
+every registry shortcut has (no modifier, not in a text field, not behind a modal); the owner
+ruled on 2026-12-04 that the switch belongs to the 3D view alone because the plan view never
+reads the style, so in the plan-only view the command is disabled, the palette leaves it out as
+it does every disabled command, and `T` does nothing; the Environment panel's View style control
+still sets the style in any layout; `T` is neither a tool-rack letter nor a reserved anchor, so
+the binding collides with nothing; when pane-focus scopes land, the binding narrows from "the 3D
+view shows" to the model's Interior-pane focus. It supersedes ADR-0079's rig and locked decision 2 of
 `docs/specs/2026-07-01-realistic-environmental-lighting.md`, closes the ADR-0153 open question on
 schematic shadows (none in drafting), amends ADR-0147 (operator per style) and ADR-0174 (the
 fallback renders the same light model), and notes the slider removal against ADR-0065. The same
@@ -579,23 +603,38 @@ cycle and is reported. As of `56ee4a2a5` nothing does: the registry binds only M
 **Files:** `editor/commands/view-style-commands.ts` (new), its test, `editor/commands/command-set.ts`,
 its test, `editor/commands/keybinding.ts`, its test, `editor/commands/use-keybindings.test.tsx`,
 `editor/commands/command-palette.tsx`, `editor/commands/command-palette.test.tsx`,
-`editor/commands/entrance-commands.test.ts`, `editor/shell/shell-providers.tsx`, any story that
-calls `createCommandSet`, and `docs/specs/2026-07-06-keyboard-and-command-model.md` (the `docs:`
-step below).
+`editor/commands/entrance-commands.test.ts`, `editor/shell/shell-providers.tsx`,
+`editor/commands/command-palette.stories.tsx` (it renders `CommandPalette` through
+`useUnboundCommandSet`, so its harness gains an `EnvironmentSessionProvider`), and
+`docs/specs/2026-07-06-keyboard-and-command-model.md` (the `docs:` step below).
+
+`createCommandSet` construction sites as of `9d0f683a7`, which the RED brief retrofits with an
+`environment` store: `editor/commands/command-set.test.ts` (its `buildDeps()` helper, used at
+lines 15, 24, 27, and 32), `editor/commands/entrance-commands.test.ts:160`, and
+`editor/commands/command-palette.test.tsx:306`; the production sites are
+`editor/shell/shell-providers.tsx:54` (`KeybindingLayer`) and
+`editor/commands/command-palette.tsx:179` (`useUnboundCommandSet`). No story calls
+`createCommandSet` directly. Re-grep `createCommandSet(` before RED. The `view` dependency
+already exists at every site, so only `environment` is new.
 
 **RED:**
 
 - `view-style-commands.test.ts`: the command `toggle-view-style`, labeled
-  "Switch between Daylight and Drafting", has the keybindings `['T']`, is always enabled, and
-  flips the store's style each run.
+  "Switch between Daylight and Drafting", has the keybindings `['T']`, flips the store's style
+  each run, is enabled when the view mode is `'split'` or `'preview'`, and is disabled when it is
+  `'plan'`.
 - `command-set.test.ts`: the set includes `toggle-view-style`, and no other command in the set
-  binds `T`. Every `createCommandSet` call in tests passes an `environment` store (grep the
-  construction sites first).
+  binds `T`. Every `createCommandSet` call in tests passes an `environment` store (the
+  construction sites are listed above).
 - `use-keybindings.test.tsx`, with the real `toggle-view-style` command over an environment
-  store, following the file's existing `Probe` and `renderBehindDiscardDialog` patterns:
+  store and a view mode, following the file's existing `Probe` and `renderBehindDiscardDialog`
+  patterns. Every case below runs in the split view unless it names another:
   - The `T` key with no modifier (event key `'t'`) and focus on `document.body` flips the style
     once and prevents the default; with Caps Lock on (event key `'T'`, `shiftKey` false) it does
     the same.
+  - `T` in the 3D-only view (`'preview'`) flips the style once.
+  - `T` in the plan-only view (`'plan'`) leaves the style unchanged and does not prevent the
+    default.
   - `T` with `ctrlKey`, `metaKey`, `altKey`, or `shiftKey` set does not run the command and leaves
     the browser default, on both a Mac and a non-Mac platform (mock `isMacPlatform`).
   - `T` typed into the probe's text field does not run the command and keeps its default, so the
@@ -607,8 +646,10 @@ step below).
   that has the platform's non-Mod control key held (Ctrl on a Mac, Meta elsewhere). Today
   `eventToKeystroke` and `keystrokesMatch` read only the key, Mod, and Shift, so these cases fail;
   rewrite any existing case that assumed an Alt or non-Mod control press matches a bare binding.
-- `command-palette.test.tsx`: the palette row for "Switch between Daylight and Drafting" shows
-  the key `T`.
+- `command-palette.test.tsx`: in the split view, the palette row for "Switch between Daylight
+  and Drafting" shows the key `T`; in the plan-only view, the palette lists no such row (the
+  palette's existing pattern for a disabled command; `EditorCommand` has no disabled-reason
+  field and this cycle adds none).
 
 **GREEN:** decision 6, including moving `KeybindingLayer` and `CommandPalette` inside
 `EnvironmentSessionProvider`. In `keybinding.ts`, `Keystroke` gains the Alt state and the
@@ -617,9 +658,10 @@ current string form (no `Alt` token is added to the parser, since no binding use
 
 **Docs:** after the refactor step, one `docs:` commit edits the Interior pane table of
 `docs/specs/2026-07-06-keyboard-and-command-model.md`: the row "Toggle editing and realistic
-render" becomes "Switch between Daylight and Drafting", its scope becomes "Global (no modifier,
-not in a text field, not behind a modal) until pane-focus scopes exist", and its note cites
-ADR-0245. ADR-0245 (cycle 12) already states the change, as `CLAUDE.md` requires for a spec edit.
+render" becomes "Switch between Daylight and Drafting", its scope becomes "While the 3D view
+shows, split or 3D only (no modifier, not in a text field, not behind a modal) until pane-focus
+scopes exist", and its note says the plan view never reads the style, so `T` does nothing in the
+plan-only view, and cites ADR-0245. ADR-0245 (cycle 12) already states the change, as `CLAUDE.md` requires for a spec edit.
 
 **Commits:** `test: switch the view style from the command palette and the T key`,
 `feat: add the view style command on the T key`, `refactor: ...`,
@@ -815,7 +857,7 @@ Drafting explicitly.
 ## Records
 
 - **ADR-0245** (this lane): the view style, the default, drafting as a configuration of the
-  daylight provider, and the `T` key with its global scope and the keyboard model edit. Written
+  daylight provider, and the `T` key with its 3D-view scope and the keyboard model edit. Written
   in cycle 12, amended in cycle 29.
 - **Second record** (quality levels and the timing record): **needs a pre-assigned number from
   the orchestrator.** ADR-0244 is reserved for another lane; ADR-0246 is the next number after
@@ -861,9 +903,14 @@ Drafting explicitly.
 A. **Device settings** (opening style, 3D quality) live in a new Settings dialog, opened from the
 palette and a header button. Cycles 18 and 22.
 
-B. **The Daylight / Drafting switch** binds the `T` key now, not palette-only: global, no
-modifier, not while typing in a text field, not while a modal is open. ADR-0245 records it, and
-the keyboard model spec is updated. Cycles 12 and 16, decision 6.
+B. **The Daylight / Drafting switch** binds the `T` key now, not palette-only: no modifier, not
+while typing in a text field, not while a modal is open. Scope ruling (2026-12-04, about 17:15
+EST): the owner asked whether the switch makes sense in the 2D plan view and, if not, to keep it
+to the 3D view, following UX best practice. The plan view never reads the style (decision 6
+cites the code), so `T` and the palette command act only while the 3D view shows (split or 3D
+only); in the plan-only view the command is disabled and left out of the palette, and `T` does
+nothing. ADR-0245 records it, and the keyboard model spec is updated. Cycles 12 and 16,
+decision 6.
 
 C. **The edge overlay in drafting** is always on; the "Surface edges" toggle shows as unavailable
 there, and the user's choice is kept for daylight. Cycle 8.
