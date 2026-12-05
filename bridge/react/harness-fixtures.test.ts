@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { openingRoomSide } from '../../core'
-import type { SceneGraph } from '../../core'
 import { HARNESS_FIXTURES } from './harness-fixtures'
 
 describe('the shell fixture with a south window', () => {
@@ -90,22 +89,20 @@ describe('the room side of the harness openings', () => {
 })
 
 describe('the fixture with a raised furniture box', () => {
-  // Looked up by string so the test compiles before the fixture key exists.
-  const fixture = (HARNESS_FIXTURES as Record<string, SceneGraph | undefined>)['furniture-raised']
+  const fixture = HARNESS_FIXTURES['furniture-raised']
 
   it('has the walls and rooms of the shell', () => {
-    expect(fixture).toBeDefined()
-    expect(fixture?.walls).toEqual(HARNESS_FIXTURES.shell.walls)
-    expect(fixture?.rooms).toEqual(HARNESS_FIXTURES.shell.rooms)
+    expect(fixture.walls).toEqual(HARNESS_FIXTURES.shell.walls)
+    expect(fixture.rooms).toEqual(HARNESS_FIXTURES.shell.rooms)
   })
 
   it('holds one furniture box whose base is 2700 mm above the floor', () => {
-    expect(fixture?.furniture).toHaveLength(1)
-    expect(fixture?.furniture[0]).toMatchObject({ height: 300, elevationZ: 2700 })
+    expect(fixture.furniture).toHaveLength(1)
+    expect(fixture.furniture[0]).toMatchObject({ height: 300, elevationZ: 2700 })
   })
 
   it('places the raised box south of the south wall, clear of the room', () => {
-    const corners = fixture?.furniture[0]?.footprintCorners ?? []
+    const corners = fixture.furniture[0]?.footprintCorners ?? []
 
     expect(corners).toHaveLength(4)
     for (const corner of corners) {
