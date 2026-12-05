@@ -41,6 +41,8 @@ import type {
   StoredTwoFiles,
   TwoDocumentFiles,
 } from './second-file'
+import { listRecoveryCopies } from './recovery-copies'
+import type { RecoveryCopy } from './recovery-copies'
 import { listStoredFiles } from './stored-files'
 
 /** Why a read gave no document. */
@@ -339,6 +341,17 @@ export class DocumentStore {
       return new Map()
     }
     return listStoredFiles(this.files.projectDirectory(id))
+  }
+
+  /**
+   * Every backup and recovery copy kept for the project, newest first. A project that the store
+   * does not hold has none.
+   */
+  async recoveryCopies(id: string): Promise<RecoveryCopy[]> {
+    if (!this.files.holds(id)) {
+      return []
+    }
+    return listRecoveryCopies(this.files.projectDirectory(id))
   }
 }
 
