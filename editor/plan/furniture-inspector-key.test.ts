@@ -3,14 +3,14 @@ import { buildFurniture } from './furniture-inspector-test-support'
 import { furnitureInspectorKey } from './furniture-inspector-key'
 
 describe('furnitureInspectorKey', () => {
-  it('changes when the elevation changes', () => {
-    expect(furnitureInspectorKey(buildFurniture({ elevationZ: 0 }))).not.toBe(
+  it('stays the same when only the elevation changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ elevationZ: 0 }))).toBe(
       furnitureInspectorKey(buildFurniture({ elevationZ: 900 })),
     )
   })
 
-  it('changes when the height changes', () => {
-    expect(furnitureInspectorKey(buildFurniture({ height: 750 }))).not.toBe(
+  it('stays the same when only the height changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ height: 750 }))).toBe(
       furnitureInspectorKey(buildFurniture({ height: 900 })),
     )
   })
