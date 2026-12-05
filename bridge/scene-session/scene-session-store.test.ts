@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { DEFAULT_COLOR_TEMPERATURE_K, type CameraPose, type WalkState } from '../../core'
+import type { CameraPose, WalkState } from '../../core'
 import { openPartsWith } from '../open-parts-test-support'
 import { createSceneSessionStore, type SceneSessionState } from './scene-session-store'
 
@@ -19,7 +19,6 @@ const defaultSceneSession: SceneSessionState = {
   selectionEnabled: true,
   revealInterior: 'when-close',
   presetPose: null,
-  colorTemperatureK: DEFAULT_COLOR_TEMPERATURE_K,
   scope: 'floor',
   showUnderground: true,
   edgeOverlay: false,
