@@ -84,6 +84,11 @@
       "id": "failed-open-repair",
       "title": "opens a repaired copy of a project that did not open and keeps the stored project unchanged",
       "status": "required"
+    },
+    {
+      "id": "open-recovery-copy",
+      "title": "opens a recovery copy of a project that did not open and keeps every stored file unchanged",
+      "status": "required"
     }
   ]
 }
