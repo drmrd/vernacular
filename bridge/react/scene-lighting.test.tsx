@@ -52,7 +52,6 @@ vi.mock('../../engine', () => ({
 }))
 
 const OBSERVED_AT: ObservationInstant = { date: '2026-03-20', minutesSinceMidnight: 630 }
-const NEUTRAL_COLOR_TEMPERATURE_K = 6500
 
 beforeEach(() => {
   collaborators.solarUpdates.length = 0
@@ -73,16 +72,7 @@ function sampleSiteLighting(): EnvironmentLighting {
 }
 
 function renderRealistic(front: PlanDirection, observedAt?: ObservationInstant): void {
-  render(
-    <SceneLighting
-      colorTemperatureK={NEUTRAL_COLOR_TEMPERATURE_K}
-      bounds={null}
-      realistic
-      site={{}}
-      front={front}
-      observedAt={observedAt}
-    />,
-  )
+  render(<SceneLighting bounds={null} realistic site={{}} front={front} observedAt={observedAt} />)
 }
 
 function latestSunDirection(): Vector3 | undefined {
@@ -101,7 +91,6 @@ describe('SceneLighting', () => {
   ])('drives the realistic sun at the sample site for %s', (_name, site) => {
     render(
       <SceneLighting
-        colorTemperatureK={NEUTRAL_COLOR_TEMPERATURE_K}
         bounds={null}
         realistic
         site={site}

@@ -39,15 +39,13 @@ const skyLitLighting: EnvironmentLighting = {
   skyAmbient: distinctSkyAmbient,
 }
 
-const FULL_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 }
+const FULL_OPTIONS = { sky: true, castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }
 const SKY_ADDON_PATH = 'three/examples/jsm/objects/SkyMesh.js'
 
 const bounds: Bounds3 = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
 const boundsRadius = Math.hypot(4000, 2600, 3000) / 2
 
-// The shell's caster bounds and the winter-afternoon sun (2026-12-21 at 16:00 at 40 N, 75 W) of the
-// daylight plan, supplied as the direction of `EnvironmentLighting`. The sun is normalized here so
-// the expected fit is computed from exactly the direction the provider receives.
+// The caster bounds of the shell scene below: the box it adds, in the same millimeters.
 const shellCasters: Bounds3 = { min: { x: 0, y: 0, z: -3000 }, max: { x: 4000, y: 2600, z: 0 } }
 
 /** A scene holding a building over the shell's footprint, with a ground plane when asked for. */
@@ -322,7 +320,7 @@ describe('SolarLightingProvider options', () => {
       const provider = new fresh.SolarLightingProvider({
         sky: false,
         castShadow: false,
-        shadowMapSize: 2048,
+        shadowMapSize: SHADOW_MAP_SIZE,
       })
 
       provider.apply(scene)

@@ -112,7 +112,6 @@ function mountCanvas(lighting: Pick<ViewStyleCase, 'realistic' | 'colorCheck'>) 
   const ui = (position: [number, number, number]) => (
     <SceneRendererCanvas camera={{ position }}>
       <SceneLighting
-        colorTemperatureK={6500}
         bounds={null}
         site={undefined}
         front={PLAN_DOWN}

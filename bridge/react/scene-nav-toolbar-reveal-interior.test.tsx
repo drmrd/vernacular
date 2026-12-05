@@ -9,8 +9,6 @@ const baseProps = {
   mode: 'orbit' as const,
   onModeChange: vi.fn(),
   onReset: vi.fn(),
-  colorTemperatureK: 6500,
-  onColorTemperatureChange: vi.fn(),
 }
 
 const REVEAL_REASON =

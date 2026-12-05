@@ -70,4 +70,16 @@ describe('SceneViewToolbar', () => {
 
     expect(store.getSceneSession().revealInterior).toBe('when-close')
   })
+
+  it('offers no color-temperature slider, since the light follows the sun and sky', () => {
+    render(
+      <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
+        <SceneSessionProvider store={createSceneSessionStore()}>
+          <ToolbarOverSession />
+        </SceneSessionProvider>
+      </EnvironmentSessionProvider>,
+    )
+
+    expect(screen.queryByRole('slider', { name: /color temperature/i })).toBeNull()
+  })
 })
