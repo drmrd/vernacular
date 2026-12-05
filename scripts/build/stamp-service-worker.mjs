@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { precacheAddresses, precacheManifest } from './precache-list.mjs'
 
 const WORKER_FILE_NAME = 'service-worker.js'
+const USAGE = 'usage: stamp-service-worker.mjs <build folder>'
 const PLACEHOLDER = '__VERNACULAR_PRECACHE_MANIFEST__'
 const QUOTED_PLACEHOLDER = new RegExp(`(['"\`])${PLACEHOLDER}\\1`, 'g')
 const MODULE_IMPORT = /\bimport\s*(?:\(|['"`{*]|\s[\w$]+\s*(?:,|\bfrom\b))/
@@ -70,13 +71,19 @@ const startedDirectly =
   process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
 
 if (startedDirectly) {
-  try {
-    const manifest = await stampDist(process.argv[2])
-    console.log(
-      `stamped service worker: build ${manifest.buildHash}, ${manifest.entries.length} entries`,
-    )
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error))
+  const buildFolder = process.argv[2]
+  if (buildFolder === undefined) {
+    console.error(USAGE)
     process.exitCode = 1
+  } else {
+    try {
+      const manifest = await stampDist(buildFolder)
+      console.log(
+        `stamped service worker: build ${manifest.buildHash}, ${manifest.entries.length} entries`,
+      )
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error))
+      process.exitCode = 1
+    }
   }
 }
