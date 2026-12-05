@@ -3,10 +3,12 @@ import {
   surfaceKey,
   surfaceRefsByRole,
   type SceneGraph,
+  type SurfaceRef,
+  type SurfaceTextureRole,
   type SurfaceTextureRoleMap,
   type SurfaceTreatment,
 } from '../../core'
-import type { SurfaceImageAssignments } from './surface-images'
+import type { SurfaceImageAssignment, SurfaceImageAssignments } from './surface-images'
 
 const SurfaceTextureOverridesContext = createContext<SurfaceTextureRoleMap | undefined>(undefined)
 
@@ -33,17 +35,15 @@ export function overrideAssignments(
   roles: SurfaceTextureRoleMap | undefined,
   paint: Record<string, SurfaceTreatment>,
 ): SurfaceImageAssignments {
-  const assignments: Record<string, SurfaceImageAssignments[string]> = {}
+  const assignments: Record<string, SurfaceImageAssignment> = {}
   if (roles === undefined) return assignments
   const refsByRole = surfaceRefsByRole(graph)
-  for (const [role, texture] of Object.entries(roles) as [
-    keyof typeof refsByRole,
-    typeof roles.floor,
-  ][]) {
+  for (const [role, refs] of Object.entries(refsByRole) as [SurfaceTextureRole, SurfaceRef[]][]) {
+    const texture = roles[role]
     if (texture === undefined) continue
-    for (const ref of refsByRole[role]) {
+    for (const ref of refs) {
       const key = surfaceKey(ref)
-      if (!(key in paint)) assignments[key] = { texture, rotationDeg: 0 }
+      if (!Object.hasOwn(paint, key)) assignments[key] = { texture, rotationDeg: 0 }
     }
   }
   return assignments

@@ -55,8 +55,8 @@ interface FurnitureSubgroupBuild {
 
 /**
  * The identity a cached floor build is keyed on: the active floor node, the paint set, the
- * ready surface images, and the furniture readiness signature. A later reconcile that matches all four reuses the
- * cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
+ * ready surface images, and the furniture readiness signature. A later reconcile that matches
+ * all four reuses the cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
  * deliberately not part of the key: the ground plane is per-scene, refreshed on the
  * assembled root after the cache lookup, so a grade-only edit stays a cache hit.
  */
@@ -333,12 +333,19 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   }
 }
 
+/**
+ * Whether a cached build drew from the request's paint and images, so its material provider and
+ * unchanged sub-groups stay valid.
+ */
+export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRequest): boolean {
+  return cached.paint === request.paint && cached.images === request.images
+}
+
 /** Whether a cached build still matches the request in every keyed field, so it can be reused as-is. */
 export function isCachedBuildFresh(cached: CachedFloorBuild, request: FloorRequest): boolean {
   return (
     cached.floorNode === request.floorNode &&
-    cached.paint === request.paint &&
-    cached.images === request.images &&
+    sharesMaterialLineage(cached, request) &&
     cached.readySignature === request.readySignature
   )
 }
