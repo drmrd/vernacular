@@ -10,7 +10,7 @@ export type RecoveryCopiesView =
   | { readonly state: 'failed' }
 
 export interface RecoveryCopyListProps {
-  readonly view: RecoveryCopiesView
+  readonly view?: RecoveryCopiesView | undefined
   readonly onOpen?: ((copy: RecoveryCopy) => void) | undefined
   readonly busy?: boolean | undefined
 }
@@ -20,7 +20,12 @@ const INTRODUCTION =
   'Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged.'
 const DOES_NOT_OPEN = 'This copy does not open.'
 const READING = 'Reading the recovery copies.'
-const NOT_READ = 'The recovery copies could not be read.'
+const READ_FAILED = 'The recovery copies could not be read.'
+const SENTENCE: Record<RecoveryCopiesView['state'], string> = {
+  reading: READING,
+  listed: INTRODUCTION,
+  failed: READ_FAILED,
+}
 const OPEN_AS_NEW = 'Open as a new project'
 
 interface RecoveryCopyItemProps {
@@ -55,19 +60,13 @@ export function RecoveryCopyList({
   busy,
 }: RecoveryCopyListProps): ReactElement | null {
   const idBase = useId()
-  if (view.state === 'listed' && view.copies.length === 0) {
+  if (!view || (view.state === 'listed' && view.copies.length === 0)) {
     return null
   }
   return (
     <section className="recovery-copy-list">
       <h3 className="recovery-copy-list__heading">{HEADING}</h3>
-      {view.state === 'listed' ? (
-        <p className="recovery-copy-list__introduction">{INTRODUCTION}</p>
-      ) : (
-        <p className="recovery-copy-list__introduction">
-          {view.state === 'reading' ? READING : NOT_READ}
-        </p>
-      )}
+      <p className="recovery-copy-list__introduction">{SENTENCE[view.state]}</p>
       {view.state === 'listed' && (
         <ul className="recovery-copy-list__items">
           {view.copies.map((copy, index) => (
