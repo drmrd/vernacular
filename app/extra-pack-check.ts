@@ -1,0 +1,45 @@
+import { validatePackManifest } from '../core'
+
+async function fetchManifestResponse(
+  name: string,
+  fetchFn: typeof fetch,
+): Promise<Response | undefined> {
+  try {
+    return await fetchFn(`/packs/${name}/manifest.json`)
+  } catch {
+    return undefined
+  }
+}
+
+async function readJson(response: Response): Promise<{ parsed: unknown } | undefined> {
+  try {
+    return { parsed: await response.json() }
+  } catch {
+    return undefined
+  }
+}
+
+/** The first reason the pack under `/packs/<name>` cannot load, or undefined when it can. */
+export async function extraPackProblem(
+  name: string,
+  fetchFn: typeof fetch,
+): Promise<string | undefined> {
+  const response = await fetchManifestResponse(name, fetchFn)
+  if (!response) return 'manifest.json could not be fetched'
+  if (!response.ok) return `manifest.json was not found (HTTP ${response.status})`
+  const json = await readJson(response)
+  if (!json) return 'manifest.json is not valid JSON'
+  return validatePackManifest(json.parsed).errors[0]
+}
+
+/** Writes one console warning per extra pack that cannot load. Never rejects. */
+export async function warnAboutUnloadableExtraPacks(
+  names: readonly string[],
+  fetchFn: typeof fetch,
+): Promise<void> {
+  const problems = await Promise.all(names.map((name) => extraPackProblem(name, fetchFn)))
+  names.forEach((name, index) => {
+    const problem = problems[index]
+    if (problem) console.warn(`Extra pack "${name}" was not loaded: ${problem}`)
+  })
+}

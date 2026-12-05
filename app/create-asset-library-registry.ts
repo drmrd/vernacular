@@ -8,6 +8,7 @@ import {
   type ScopedAssetSource,
 } from '../storage'
 import { requestedExtraPackNames } from './extra-dev-packs'
+import { warnAboutUnloadableExtraPacks } from './extra-pack-check'
 
 // The bundled starter pack versions, served as static files from the public directory.
 const CURRENT_STARTER_PACK_URL = '/packs/vernacular-starter-1.1.1'
@@ -92,9 +93,12 @@ export interface AssetLibrary {
  */
 export function createAssetLibrary(assets: AssetCache): AssetLibrary {
   const userSource = new UserSource(assets, new IndexedDbUserLibraryIndex())
+  const fetchFn = globalThis.fetch.bind(globalThis)
+  const extraPackNames = requestedExtraPackNames()
+  void warnAboutUnloadableExtraPacks(extraPackNames, fetchFn)
   const registry = new AssetRegistry([
     { kind: 'user', source: userSource },
-    ...createPackSources(globalThis.fetch.bind(globalThis), requestedExtraPackNames()),
+    ...createPackSources(fetchFn, extraPackNames),
   ])
   return { registry, userSource }
 }
