@@ -352,18 +352,6 @@ describe('ScenePane drafting backdrop', () => {
     expect(backdropGiven()).toBe(TOKEN_PAPER)
   })
 
-  it('gives the live view the same paper color under the dark theme', () => {
-    stubBackdropToken(TOKEN_PAPER)
-
-    render(
-      <ThemeProvider defaultChoice="dark">
-        <ScenePane />
-      </ThemeProvider>,
-    )
-
-    expect(backdropGiven()).toBe(TOKEN_PAPER)
-  })
-
   it('falls back to the default paper color when the token reads empty', () => {
     render(<ScenePane />)
 

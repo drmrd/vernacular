@@ -1,8 +1,21 @@
 import { StrictMode, type ReactNode } from 'react'
 
-import { FLOOR_NODE_PREFIX, createEmptyProject, createFloor, moveWallEndpoint } from '../../core'
+import {
+  DEFAULT_ENVIRONMENT_STATE,
+  FLOOR_NODE_PREFIX,
+  createEmptyProject,
+  createFloor,
+  moveWallEndpoint,
+  type ViewStyle,
+} from '../../core'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
-import { createSceneSessionStore, SceneSessionProvider } from '../index'
+import {
+  createEnvironmentSessionStore,
+  createSceneSessionStore,
+  EnvironmentSessionProvider,
+  SceneSessionProvider,
+  type SceneSessionStore,
+} from '../index'
 import type { EditorSession } from '../../session'
 import { createEditorSession } from '../../session/testing'
 import { ActiveFloorProvider } from './active-floor-provider'
@@ -20,11 +33,17 @@ const PARTITION_ID = 'g-partition'
 export interface FramedSceneEnvironmentOptions {
   /** A project with no floors, so the shown graph is empty. */
   withoutFloors?: boolean
+  /** The view style the environment session opens in. Daylight when omitted. */
+  style?: ViewStyle
 }
 
 export interface FramedSceneEnvironment {
   /** The editor session the providers share, for tests that read its history or project. */
   session: EditorSession
+  /** The scene session the providers share, for setting the user's overlay choice. */
+  sceneSession: SceneSessionStore
+  /** Switches the environment session's view style. */
+  setStyle(style: ViewStyle): void
   wrapper: (props: { children: ReactNode }) => ReactNode
   /** The same providers inside React.StrictMode. */
   strictWrapper: (props: { children: ReactNode }) => ReactNode
@@ -34,29 +53,40 @@ export interface FramedSceneEnvironment {
   movePartitionTo(xMm: number): void
 }
 
-export function framedSceneEnvironment(
-  options: FramedSceneEnvironmentOptions = {},
-): FramedSceneEnvironment {
+function framedSceneProject(withFloors: boolean) {
   const project = createEmptyProject({
     name: 'Framed scene hook',
     units: 'metric',
     period: 'period',
     appVersion: '0',
   })
-  if (options.withoutFloors !== true) {
+  if (withFloors) {
     project.floors.push(
       createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM, 'g-') }),
     )
   }
+  return project
+}
+
+export function framedSceneEnvironment(
+  options: FramedSceneEnvironmentOptions = {},
+): FramedSceneEnvironment {
+  const project = framedSceneProject(options.withoutFloors !== true)
   const session = createEditorSession(project)
   const sceneSession = createSceneSessionStore()
+  const environmentSession = createEnvironmentSessionStore({
+    ...DEFAULT_ENVIRONMENT_STATE,
+    style: options.style ?? 'daylight',
+  })
   const activeFloor = createActiveFloorStore(options.withoutFloors === true ? null : FLOOR_ID)
   function wrapper({ children }: { children: ReactNode }) {
     return (
       <EditorSessionProvider session={session}>
-        <SceneSessionProvider store={sceneSession}>
-          <ActiveFloorProvider store={activeFloor}>{children}</ActiveFloorProvider>
-        </SceneSessionProvider>
+        <EnvironmentSessionProvider store={environmentSession}>
+          <SceneSessionProvider store={sceneSession}>
+            <ActiveFloorProvider store={activeFloor}>{children}</ActiveFloorProvider>
+          </SceneSessionProvider>
+        </EnvironmentSessionProvider>
       </EditorSessionProvider>
     )
   }
@@ -65,6 +95,10 @@ export function framedSceneEnvironment(
   }
   return {
     session,
+    sceneSession,
+    setStyle(style) {
+      environmentSession.setEnvironment({ ...environmentSession.getEnvironment(), style })
+    },
     wrapper,
     strictWrapper,
     roomIds: () => session.getSceneGraph().rooms.map((room) => room.id),
