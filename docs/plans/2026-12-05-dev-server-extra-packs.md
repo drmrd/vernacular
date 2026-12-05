@@ -14,8 +14,11 @@ production build ignores the list.
 `VITE_EXTRA_PACKS` environment value into a list of safe folder names, and returns an empty list
 unless the build is a development build. `app/create-asset-library-registry.ts` appends one listed
 `PackSource` per name after the starter pack sources. A development-only check fetches each extra
-manifest once and writes a console warning that names the pack and the first failing rule. No
-layer below `app/` changes, and the pack format does not change.
+manifest once and writes a console warning that names the pack and the first failing rule. One
+change sits below `app/`: `storage/assets/fetch-pack-reader.ts` reads a manifest answer whose body
+is not JSON as an empty pack, because the development server answers a missing file with an HTML
+page and status 200 and a rejected read would otherwise empty the whole library list. The pack
+format does not change.
 
 **Tech Stack:** TypeScript, Vite `import.meta.env`, Vitest, Playwright (against the preview of a
 production build).
@@ -29,7 +32,7 @@ or on unmerged branches, and ADR-0250 belongs to the image textures plan
 (`docs/plans/2026-12-05-image-textures.md`). Check `docs/knowledge/decisions/` again before the
 ADR lands.
 
-**Issue keywords:** every commit body carries `Refs #1273`. The pull request body carries
+**Issue keywords:** most commit bodies carry `Refs #1273`. The pull request body carries
 `Refs #1273` once, because the issue stays open: two acceptance items map to #592 and #1151. No
 line in the body names an issue with a closing verb. Check `closingIssuesReferences` on the pull
 request before merge and confirm it is empty.
@@ -38,8 +41,9 @@ request before merge and confirm it is empty.
 
 ## Global Constraints
 
-- Layering: all new code is in `app/`. `core/`, `storage/`, `session/`, `engine/`, `bridge/`, and
-  `editor/` do not change. `app/` already imports `PackSource`, `createFetchPackReader`, and
+- Layering: new code is in `app/`, plus one small change in `storage/assets/fetch-pack-reader.ts`
+  (a manifest body that is not JSON reads as an empty pack, for every pack). `core/`, `session/`,
+  `engine/`, `bridge/`, and `editor/` do not change. `app/` already imports `PackSource`, `createFetchPackReader`, and
   `AssetRegistry` from `storage/`.
 - The gate is the build, not the address: `import.meta.env.DEV` is read in exactly one place,
   `app/development-build.ts`. A production build returns no extra names whatever the URL and the
@@ -67,8 +71,8 @@ Each line names an input the issue implies and the cycle whose tests pin it.
 1. A name that is not a plain folder name (`../x`, `a/b`, a full URL, a name that starts with a
    dot): it is dropped and never reaches a fetch. Cycle 1.
 2. The development server answers a missing `manifest.json` with an HTML page and status 200: the
-   warning says the manifest is not valid JSON, and the library still lists the starter pack.
-   Cycle 3.
+   warning says the server returned an HTML page and to check the folder name under
+   `public/packs`, and the library still lists the starter pack. Cycle 3.
 3. A name that equals a bundled starter pack folder: it adds no second source, so nothing is
    listed twice. Cycle 2.
 4. An extra pack asset with the same content hash as a starter pack asset: the starter pack
@@ -233,20 +237,21 @@ export function warnAboutUnloadableExtraPacks(
 
 Problems, checked in this order:
 
-| Condition                                | Problem text                                  |
-| ---------------------------------------- | --------------------------------------------- |
-| The fetch rejects                        | `manifest.json could not be fetched`          |
-| The response is not ok                   | `manifest.json was not found (HTTP <status>)` |
-| The body is not JSON                     | `manifest.json is not valid JSON`             |
-| `validatePackManifest` reports any error | the first entry of its `errors`               |
+| Condition                                | Problem text                                                                                               |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| The fetch rejects                        | `manifest.json could not be fetched`                                                                       |
+| The response is not ok                   | `manifest.json was not found (HTTP <status>)`                                                              |
+| The content type is an HTML page         | `manifest.json was not found (the server returned an HTML page; check the folder name under public/packs)` |
+| The body is not JSON                     | `manifest.json is not valid JSON`                                                                          |
+| `validatePackManifest` reports any error | the first entry of its `errors`                                                                            |
 
 The warning text is exactly `Extra pack "<name>" was not loaded: <problem>`.
 
 `PackSource` stays as it is: it still treats an invalid manifest as an absent pack. The check is
 a second read of the manifest that only a development build makes, so no production path gains a
 callback or a log line. `createAssetLibrary` calls
-`void warnAboutUnloadableExtraPacks(names, fetchFn)` on every call; the check itself returns at
-once for an empty list. The check covers
+`void warnOnceAboutUnloadableExtraPacks(names, fetchFn)`, which checks each name once per page
+load and returns at once for an empty list. The check covers
 the manifest rules; `pnpm pack:validate` stays the tool for the files on disk.
 
 - [ ] **RED** (`test-author`): describe `'the check of an extra pack'`:
@@ -324,11 +329,10 @@ None of these blocks the work; each has a recommended option that the plan alrea
    and show acceptance 3 under `pnpm dev` after #1151 (recommended; land #1151 first or in the
    same batch); (b) add a second, explicit build-time switch that lets a local production build
    list extra packs, which weakens "off in production builds".
-2. **An ignore rule for pack folders.** A folder left under `public/packs` is copied into the
-   output of any local build even though that build never lists it, and it can be committed by
-   mistake. Options: (a) add a `.gitignore` rule that ignores every folder under `public/packs`
-   except `vernacular-starter-*` (recommended, as a `build:` commit in this branch); (b) leave
-   the ignore file alone and rely on review.
+2. **An ignore rule for pack folders.** Decided: option (a) landed. A `.gitignore` rule
+   (`.gitignore:61-63`) ignores every folder under `public/packs` except the starter pack
+   folders. A folder left there is still copied into the output of a local build, though that
+   build never lists it, and it can no longer be committed by mistake.
 3. **URL parameter and environment value together.** Options: (a) the URL parameter, when
    present, replaces the environment value, so `?packs=` with no value turns the list off for
    one page (recommended and planned); (b) the two lists are joined.
