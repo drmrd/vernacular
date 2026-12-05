@@ -1,7 +1,7 @@
 // A dependency-free static file server built on node built-ins. Used to serve a
-// directory of pre-built files (the Storybook static build) to Playwright's
-// webServer for visual-regression runs without adding a server package under the
-// 30-day dependency cooldown.
+// directory of pre-built files (the Storybook static build and the application
+// build) to Playwright's webServer for visual-regression and end-to-end runs
+// without adding a server package under the 30-day dependency cooldown.
 
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
