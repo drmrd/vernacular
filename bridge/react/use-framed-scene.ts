@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -7,9 +8,10 @@ import {
   type RefObject,
 } from 'react'
 
-import { type SceneGraph } from '../../core'
+import { type SceneGraph, type ViewStyle } from '../../core'
 
 import { useAssetRegistry } from './asset-registry-context'
+import { EnvironmentSessionContext } from './environment-session-context'
 import type { FramedScene } from './framed-scene'
 import { createFramedSceneReconciler, type FramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
@@ -41,6 +43,20 @@ export function useEdgeOverlay(): EdgeOverlayState {
   const session = useSyncExternalStore(store.subscribe, store.getSceneSession)
   const toggleEdgeOverlay = useMemo(() => sceneSessionToggle(store, 'edgeOverlay'), [store])
   return { edgeOverlay: session.edgeOverlay, toggleEdgeOverlay }
+}
+
+const subscribeToNothing = () => () => {}
+
+/**
+ * The view style of the environment session, or daylight where no environment session wraps the
+ * caller (some toolbar renders have none).
+ */
+export function useViewStyle(): ViewStyle {
+  const store = useContext(EnvironmentSessionContext)
+  return useSyncExternalStore(
+    store?.subscribe ?? subscribeToNothing,
+    () => store?.getEnvironment().style ?? 'daylight',
+  )
 }
 
 /**
@@ -218,7 +234,8 @@ export function useFramedScene(): FramedSceneState {
   const { graph, buildingView } = useShownSceneGraph()
   const paint = useProjectPaint()
   const { edgeOverlay, toggleEdgeOverlay } = useEdgeOverlay()
-  const lifetime = useFramedSceneReconciler(edgeOverlay)
+  const drawsEdgeOverlay = useViewStyle() === 'drafting' || edgeOverlay
+  const lifetime = useFramedSceneReconciler(drawsEdgeOverlay)
   const { reconciler } = lifetime
   const models = useFurnitureModelCache(graph)
   const retire = useTextureRetire(lifetime)

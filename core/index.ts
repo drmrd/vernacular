@@ -705,12 +705,6 @@ export { SvgPlanExporter } from './export/svg/svg-plan-exporter'
 export { createPlanPreview } from './export/svg/plan-preview'
 export type { LinearRgb, OkLab, Srgb } from './color/oklab'
 export { linearToSrgb, okLabToSrgb, srgbToLinear, srgbToOkLab } from './color/oklab'
-export {
-  formatColorTemperature,
-  colorTemperatureLabel,
-  MIN_COLOR_TEMPERATURE_K,
-  MAX_COLOR_TEMPERATURE_K,
-} from './color/color-temperature'
 export type { ObservationInstant } from './environment/observation-time'
 export {
   MINUTES_PER_DAY,
