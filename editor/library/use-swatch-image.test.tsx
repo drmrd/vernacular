@@ -17,6 +17,7 @@ import {
   sourceWithThumbnail,
   stubObjectUrlsPerTest,
   textureSource,
+  withRejectingThumbnail,
   wrapperFor,
 } from './use-swatch-image-test-support'
 
@@ -52,40 +53,6 @@ describe('useSwatchImage choosing a source', () => {
       expect(result.current.status).toBe('ready')
     })
     expect(files.read).not.toHaveBeenCalled()
-  })
-
-  it('falls back to the texture bytes when the thumbnail bytes are not an image', async () => {
-    const files = pack({ texture: TEXTURE_BYTES, thumbnail: NOT_AN_IMAGE })
-    const rasterize = fakeRasterizer()
-
-    const { result } = renderHook(() => useSwatchImage(sourceWithThumbnail(), rasterize), {
-      wrapper: wrapperFor(registryOf(files.source)),
-    })
-
-    await waitFor(() => {
-      expect(result.current).toEqual({
-        status: 'ready',
-        url: currentUrls().created[0],
-        from: 'texture',
-      })
-    })
-    expect(rasterize).toHaveBeenLastCalledWith(TEXTURE_BYTES, TEXTURE_MEDIA_TYPE)
-  })
-
-  it('falls back to the texture bytes when the thumbnail read gives nothing', async () => {
-    const files = pack({ texture: TEXTURE_BYTES, thumbnail: undefined })
-
-    const { result } = renderHook(() => useSwatchImage(sourceWithThumbnail(), fakeRasterizer()), {
-      wrapper: wrapperFor(registryOf(files.source)),
-    })
-
-    await waitFor(() => {
-      expect(result.current).toEqual({
-        status: 'ready',
-        url: currentUrls().created[0],
-        from: 'texture',
-      })
-    })
   })
 
   it('uses the texture bytes when the item declares no thumbnail, and asks for no thumbnail', async () => {
@@ -158,5 +125,59 @@ describe('useSwatchImage choosing a source', () => {
     expect(files.read).not.toHaveBeenCalled()
     expect(files.readThumbnail).not.toHaveBeenCalled()
     expect(rasterize).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSwatchImage falling back to the texture', () => {
+  const currentUrls = stubObjectUrlsPerTest()
+
+  it('falls back to the texture bytes when the thumbnail bytes are not an image', async () => {
+    const files = pack({ texture: TEXTURE_BYTES, thumbnail: NOT_AN_IMAGE })
+    const rasterize = fakeRasterizer()
+
+    const { result } = renderHook(() => useSwatchImage(sourceWithThumbnail(), rasterize), {
+      wrapper: wrapperFor(registryOf(files.source)),
+    })
+
+    await waitFor(() => {
+      expect(result.current).toEqual({
+        status: 'ready',
+        url: currentUrls().created[0],
+        from: 'texture',
+      })
+    })
+    expect(rasterize).toHaveBeenLastCalledWith(TEXTURE_BYTES, TEXTURE_MEDIA_TYPE)
+  })
+
+  it('falls back to the texture bytes when the thumbnail read gives nothing', async () => {
+    const files = pack({ texture: TEXTURE_BYTES, thumbnail: undefined })
+
+    const { result } = renderHook(() => useSwatchImage(sourceWithThumbnail(), fakeRasterizer()), {
+      wrapper: wrapperFor(registryOf(files.source)),
+    })
+
+    await waitFor(() => {
+      expect(result.current).toEqual({
+        status: 'ready',
+        url: currentUrls().created[0],
+        from: 'texture',
+      })
+    })
+  })
+
+  it('falls back to the texture bytes when the thumbnail read rejects', async () => {
+    const files = pack({ texture: TEXTURE_BYTES, thumbnail: THUMBNAIL_BYTES })
+
+    const { result } = renderHook(() => useSwatchImage(sourceWithThumbnail(), fakeRasterizer()), {
+      wrapper: wrapperFor(withRejectingThumbnail(registryOf(files.source))),
+    })
+
+    await waitFor(() => {
+      expect(result.current).toEqual({
+        status: 'ready',
+        url: currentUrls().created[0],
+        from: 'texture',
+      })
+    })
   })
 })

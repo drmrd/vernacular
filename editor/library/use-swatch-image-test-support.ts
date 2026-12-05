@@ -3,6 +3,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
 import type { AssetReference } from '../../core'
+import type { AssetService } from '../../session'
 import { AssetRegistry, type AssetSource } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 
@@ -53,7 +54,7 @@ export function registryOf(source: AssetSource): AssetRegistry {
   return new AssetRegistry([{ kind: 'pack', source }])
 }
 
-export function wrapperFor(registry: AssetRegistry): (props: { children: ReactNode }) => ReactNode {
+export function wrapperFor(registry: AssetService): (props: { children: ReactNode }) => ReactNode {
   return function Wrapper({ children }) {
     return createElement(AssetRegistryProvider, { registry, children })
   }
@@ -98,4 +99,15 @@ export function stubObjectUrlsPerTest(): () => ObjectUrls {
     URL.revokeObjectURL = originalRevoke
   })
   return () => urls
+}
+
+/** A service whose thumbnail read rejects, for a source that does not honor the never-rejects reading. */
+export function withRejectingThumbnail(registry: AssetRegistry): AssetService {
+  return {
+    resolve: (reference) => registry.resolve(reference),
+    describe: (reference) => registry.describe(reference),
+    list: () => registry.list(),
+    catalog: () => registry.catalog(),
+    thumbnail: () => Promise.reject(new Error('offline')),
+  }
 }
