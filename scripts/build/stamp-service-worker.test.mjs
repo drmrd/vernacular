@@ -1,7 +1,9 @@
+import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { stampDist, stampWorkerSource } from './stamp-service-worker.mjs'
 
@@ -140,5 +142,48 @@ describe('stampDist', () => {
     await writeBuild({ 'index.html': '<!doctype html>' })
 
     await expect(stampDist(dist)).rejects.toThrow()
+  })
+})
+
+describe('stamp-service-worker command line', () => {
+  const SCRIPT = join(import.meta.dirname, 'stamp-service-worker.mjs')
+  const run = promisify(execFile)
+
+  /** @type {string} */
+  let dist
+
+  beforeEach(async () => {
+    dist = await mkdtemp(join(tmpdir(), 'vernacular-stamp-cli-'))
+  })
+
+  afterEach(async () => {
+    await rm(dist, { recursive: true, force: true })
+  })
+
+  it('stamps the build folder named on the command line and prints the build hash and entry count', async () => {
+    await writeFile(join(dist, 'index.html'), '<!doctype html>')
+    await writeFile(join(dist, 'favicon.svg'), '<svg/>')
+    await writeFile(join(dist, 'service-worker.js'), workerQuoting("'"))
+
+    const { stdout } = await run(process.execPath, [SCRIPT, dist])
+
+    const stamped = await readFile(join(dist, 'service-worker.js'), 'utf8')
+    expect(stamped).not.toContain(PLACEHOLDER)
+    const manifest = listFrom(stamped)
+    const lines = stdout.split('\n').filter((line) => line.trim() !== '')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toContain(manifest.buildHash)
+    expect(lines[0].replace(manifest.buildHash, '')).toMatch(
+      new RegExp(`\\b${manifest.entries.length}\\b`),
+    )
+  })
+
+  it('exits 1 with the error message when the folder has no worker script', async () => {
+    await writeFile(join(dist, 'index.html'), '<!doctype html>')
+
+    const failure = await run(process.execPath, [SCRIPT, dist]).catch((error) => error)
+
+    expect(failure.code).toBe(1)
+    expect(failure.stderr).toContain('service-worker.js')
   })
 })
