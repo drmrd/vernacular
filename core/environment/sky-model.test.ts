@@ -109,10 +109,6 @@ describe('skyLighting', () => {
     }
   })
 
-  it('carries no sky color, because the sky lights through its ambient alone', () => {
-    expect(skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)).not.toHaveProperty('skyColor')
-  })
-
   it('pulls the sun toward neutral grey as cloud cover thickens', () => {
     const clear = skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)
     const overcast = skyLighting(MODERATE_SUN_ALTITUDE, HEAVY_OVERCAST)

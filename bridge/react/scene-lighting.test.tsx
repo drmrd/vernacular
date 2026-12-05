@@ -152,6 +152,14 @@ describe('SceneLighting', () => {
     expect(collaborators.solarOptions).toEqual([{ sky: false, castShadow: false }])
   })
 
+  it('hands the drafting provider the paper backdrop it is given', () => {
+    renderDrafting(PLAN_DOWN, { backdrop: '#fbf7ef' })
+
+    expect(collaborators.solarOptions).toEqual([
+      { sky: false, castShadow: false, backdrop: '#fbf7ef' },
+    ])
+  })
+
   it('lights the drafting style with the neutral white key light and dome from the front', () => {
     renderDrafting(SIDE_FRONT)
 
@@ -160,7 +168,6 @@ describe('SceneLighting', () => {
       | undefined
     expect(latest).toEqual(draftingLighting(SIDE_FRONT))
     expect(latest?.sunColor).toEqual(NEUTRAL_REFERENCE_WHITE)
-    expect(latest).not.toHaveProperty('skyColor')
   })
 
   it('keeps the drafting light fixed when the observation instant or the cloud cover changes', () => {

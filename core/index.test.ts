@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import * as core from './index'
 import {
   addObstruction,
   addPaletteColor,
@@ -70,4 +71,13 @@ describe('core barrel', () => {
       expect(typeof fn).toBe('function')
     }
   })
+})
+
+describe('core barrel color temperature', () => {
+  it.each(['kelvinToLinearRgb', 'DEFAULT_COLOR_TEMPERATURE_K'])(
+    'does not export %s, because nothing outside its own tests used it',
+    (name) => {
+      expect(core).not.toHaveProperty(name)
+    },
+  )
 })

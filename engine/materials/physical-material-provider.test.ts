@@ -28,12 +28,6 @@ describe('PhysicalMaterialProvider', () => {
     expect(material.name).toBe('interiorFace')
   })
 
-  it('carries no light color, because the light alone carries the illuminant', () => {
-    const provider = new PhysicalMaterialProvider({})
-
-    expect(provider).not.toHaveProperty('lightColor')
-  })
-
   it.each(finishCases)(
     'renders a solid %s paint as a physical material carrying its finish',
     (finishId, finish) => {

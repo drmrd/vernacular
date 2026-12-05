@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
 import { linePath, type SceneGraph } from '../../core'
 import type { RenderBackend } from '../../bridge'
+import { ThemeProvider } from '../design-system/theme-provider'
 import { ScenePane } from './scene-pane'
 
 // An empty scene graph: no walls/rooms/openings/stairs/furniture, so the real
@@ -59,7 +60,7 @@ let resolveSceneCanvas: (() => void) | null = null
 vi.mock('../../bridge', () => ({
   // A component export legitimately keeps its PascalCase name in the mock.
   // eslint-disable-next-line @typescript-eslint/naming-convention
-  SceneCanvas: () => {
+  SceneCanvas: ({ backdrop }: { backdrop?: string }) => {
     if (suspendSceneCanvasOnce && !sceneCanvasResolved) {
       throw new Promise<void>((resolve) => {
         resolveSceneCanvas = () => {
@@ -68,7 +69,9 @@ vi.mock('../../bridge', () => ({
         }
       })
     }
-    return <div data-testid="live-scene-canvas" data-harness-ready="false" />
+    return (
+      <div data-testid="live-scene-canvas" data-harness-ready="false" data-backdrop={backdrop} />
+    )
   },
   useSceneGraph: () => mockSceneGraph,
   useActiveFloorId: () => 'g',
@@ -76,6 +79,7 @@ vi.mock('../../bridge', () => ({
 }))
 
 afterEach(() => {
+  vi.restoreAllMocks()
   mockSceneGraph = graphWithGeometry
   mockBackend = 'webgpu'
   suspendSceneCanvasOnce = false
@@ -313,5 +317,56 @@ describe('ScenePane scene readiness', () => {
       expect(screen.getByText(/Nothing to show in 3D yet/i)).toBeInTheDocument()
     })
     expect(screen.queryByText(/building the scene/i)).toBeNull()
+  })
+})
+
+describe('ScenePane drafting backdrop', () => {
+  const BACKDROP_TOKEN = '--color-canvas-drafting-backdrop'
+  const TOKEN_PAPER = '#faf6ee'
+  const DEFAULT_PAPER = '#fbf7ef'
+
+  // The tokens are real CSS in the app; jsdom has no stylesheet, so the stand-in answers the one
+  // custom property the pane reads, and only for an element inside a themed wrapper.
+  function stubBackdropToken(valueInTheme: string): void {
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(
+      (element: Element) =>
+        ({
+          getPropertyValue: (name: string) =>
+            name === BACKDROP_TOKEN && element.closest('[data-theme]') !== null ? valueInTheme : '',
+        }) as CSSStyleDeclaration,
+    )
+  }
+
+  const backdropGiven = (): string | null =>
+    screen.getByTestId('live-scene-canvas').getAttribute('data-backdrop')
+
+  it('gives the live view the paper color resolved from the design token', () => {
+    stubBackdropToken(TOKEN_PAPER)
+
+    render(
+      <ThemeProvider defaultChoice="light">
+        <ScenePane />
+      </ThemeProvider>,
+    )
+
+    expect(backdropGiven()).toBe(TOKEN_PAPER)
+  })
+
+  it('gives the live view the same paper color under the dark theme', () => {
+    stubBackdropToken(TOKEN_PAPER)
+
+    render(
+      <ThemeProvider defaultChoice="dark">
+        <ScenePane />
+      </ThemeProvider>,
+    )
+
+    expect(backdropGiven()).toBe(TOKEN_PAPER)
+  })
+
+  it('falls back to the default paper color when the token reads empty', () => {
+    render(<ScenePane />)
+
+    expect(backdropGiven()).toBe(DEFAULT_PAPER)
   })
 })
