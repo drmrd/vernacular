@@ -8,9 +8,11 @@ import {
   type PlanDirection,
   type Site,
   type SurfaceTreatment,
+  type ViewStyle,
 } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
+import { edgeOverlayDrawn } from './environment-session-context'
 import { buildFramedScene } from './framed-scene'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
@@ -162,11 +164,13 @@ function HarnessLighting({
   bounds,
   front,
   environment,
+  backdrop,
   onReady,
 }: {
   bounds: Bounds3 | null
   front: PlanDirection
   environment?: HarnessEnvironment | undefined
+  backdrop: string | undefined
   onReady: () => void
 }) {
   return (
@@ -178,6 +182,7 @@ function HarnessLighting({
       observedAt={environment?.observedAt}
       cloudCover={environment?.cloudCover}
       colorCheck={environment?.colorCheck}
+      backdrop={harnessViewStyle(environment) === 'drafting' ? backdrop : undefined}
       onReady={onReady}
     />
   )
@@ -195,6 +200,9 @@ interface SceneHarnessViewProps {
   paint?: Record<string, SurfaceTreatment> | undefined
   scene?: HarnessScene | undefined
   environment?: HarnessEnvironment | undefined
+  // The drafting paper color, handed to the lighting as its backdrop. The app supplies it because
+  // the bridge does not read the editor's theme.
+  backdrop?: string | undefined
 }
 
 // The framed pose as the Canvas camera props: the fitted position with the near and
@@ -265,14 +273,24 @@ function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefin
   return ambientOcclusionActiveFor(environment?.realistic ?? false)
 }
 
-// Builds and frames the selected fixture, memoized on the scene key and paint so the static
-// frame reuses one derived scene graph across re-renders. It also loads the ground grass and
-// returns the status applied to the drawn root as groundTexture. Pulled out of HarnessStage.
-function useFramedHarnessScene(scene: HarnessScene, paint: Record<string, SurfaceTreatment>) {
+// A state without a realistic environment is drafting, as SceneLighting reads the same flag.
+function harnessViewStyle(environment: HarnessEnvironment | undefined): ViewStyle {
+  return environment?.realistic === true ? 'daylight' : 'drafting'
+}
+
+// Builds and frames the selected fixture, memoized on the scene key, paint, and edge overlay so
+// the static frame reuses one derived scene graph across re-renders. It also loads the ground
+// grass and returns the status applied to the drawn root as groundTexture.
+function useFramedHarnessScene(
+  scene: HarnessScene,
+  paint: Record<string, SurfaceTreatment>,
+  environment: HarnessEnvironment | undefined,
+) {
+  const edgeOverlay = edgeOverlayDrawn(harnessViewStyle(environment), false)
   const framed = useMemo(() => {
     const fixture = HARNESS_FIXTURES[scene]
-    return { ...buildFramedScene(fixture, paint), front: frontDirection(fixture) }
-  }, [scene, paint])
+    return { ...buildFramedScene(fixture, paint, { edgeOverlay }), front: frontDirection(fixture) }
+  }, [scene, paint, edgeOverlay])
   const texture = useGroundGrass()
   const groundTexture = useHarnessGround(
     framed.root,
@@ -288,8 +306,13 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
   return <HarnessStage key={harnessStateKey(props)} {...props} />
 }
 
-function HarnessStage({ paint = NO_PAINT, scene = 'shell', environment }: SceneHarnessViewProps) {
-  const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(scene, paint)
+function HarnessStage(props: SceneHarnessViewProps) {
+  const { paint = NO_PAINT, scene = 'shell', environment, backdrop } = props
+  const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(
+    scene,
+    paint,
+    environment,
+  )
   const cameraOverride = resolveHarnessCameraPose(scene, environment)
   const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
   const readiness = useHarnessReadiness(ambientOcclusionActive, groundTexture)
@@ -316,6 +339,7 @@ function HarnessStage({ paint = NO_PAINT, scene = 'shell', environment }: SceneH
           bounds={bounds}
           front={front}
           environment={environment}
+          backdrop={backdrop}
           onReady={readiness.handleLightingReady}
         />
         <StaticFrame
