@@ -1,5 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
-import type { EnvironmentState } from '../../core'
+import type { EnvironmentState, ViewStyle } from '../../core'
 import type { EnvironmentSessionStore } from '../environment/environment-session-store'
 
 export const EnvironmentSessionContext = createContext<EnvironmentSessionStore | null>(null)
@@ -19,4 +19,26 @@ export function useEnvironmentSession(): {
   const store = useEnvironmentSessionStore()
   const environment = useSyncExternalStore(store.subscribe, store.getEnvironment)
   return { environment, setEnvironment: store.setEnvironment }
+}
+
+const subscribeToNothing = () => () => {}
+
+/**
+ * The view style of the environment session. Where no provider wraps the caller it reads as
+ * daylight, so a toolbar rendered without the provider keeps its toggles live.
+ */
+export function useViewStyle(): ViewStyle {
+  const store = useContext(EnvironmentSessionContext)
+  return useSyncExternalStore(
+    store?.subscribe ?? subscribeToNothing,
+    () => store?.getEnvironment().style ?? 'daylight',
+  )
+}
+
+/**
+ * Whether the surface-edge overlay draws: drafting always draws it, and the other styles draw it
+ * when the user has chosen it.
+ */
+export function edgeOverlayDrawn(style: ViewStyle, chosen: boolean): boolean {
+  return style === 'drafting' || chosen
 }
