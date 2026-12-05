@@ -19,13 +19,22 @@ sourceFiles:
     src/main.tsx,
     storage/service-worker/shell-cache.ts,
     storage/service-worker/register-service-worker.ts,
+    storage/service-worker/precache-manifest.ts,
+    storage/service-worker/precache-shell.ts,
+    storage/service-worker/shell-request.ts,
+    storage/service-worker/answer-shell-request.ts,
+    storage/service-worker/shell-worker.ts,
+    scripts/build/precache-list.mjs,
+    scripts/build/stamp-service-worker.mjs,
     vite.config.ts,
     playwright.config.ts,
     scripts/serve-static.mjs,
     e2e/tests/service-worker.spec.ts,
+    e2e/tests/offline-shell.spec.ts,
+    e2e/tests/offline-shell-update.spec.ts,
     docs/plans/2026-12-02-offline-application-shell.md,
   ]
-status: proposed
+status: current
 updated: 2026-12-04
 ---
 
@@ -33,15 +42,14 @@ updated: 2026-12-04
 
 ## Status
 
-Proposed. Nothing is built yet. The work is issue #719, and the steps are in
-`docs/plans/2026-12-02-offline-application-shell.md`. The record settles the two service worker
-items that section 11 of the design specification left open: the caching strategy and the
-versioning approach. It amends ADR-0023 in two places. The worker no longer calls `skipWaiting`
-when it installs, and the hand-bumped `SHELL_CACHE_VERSION` gives way to a build hash. The edits
-to sections 4.10, 5.9, and 11 of the design specification, and to section 3 of
-`docs/specs/2026-11-15-session-layer-and-document-identity.md`, land with the code and rest on
-this record. The owner ruled on three points on 2 December 2026 and on the last two open choices
-on 4 December 2026 ("Owner rulings").
+Accepted and built (issue #719). The steps are in `docs/plans/2026-12-02-offline-application-shell.md`.
+The record settled the two service worker items that section 11 of the design specification had
+left open: the caching strategy and the versioning approach. It amends ADR-0023 in two places. The
+worker no longer calls `skipWaiting` when it installs, and the hand-bumped `SHELL_CACHE_VERSION`
+gave way to a build hash. The edits to sections 4.10, 5.9, and 11 of the design specification, and
+to section 3 of `docs/specs/2026-11-15-session-layer-and-document-identity.md`, landed with the
+code and rest on this record. The owner ruled on three points on 2 December 2026 and on the last
+two open choices on 4 December 2026 ("Owner rulings").
 
 ## Context
 

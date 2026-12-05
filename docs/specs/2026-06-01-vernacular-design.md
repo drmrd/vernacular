@@ -337,7 +337,7 @@ Image-to-3D and website-to-3D pipelines plug in as additional `Importer` impleme
 
 - Asset cache is **content-hash keyed** (deduplicated across packs automatically).
 - LRU eviction under quota pressure; "pinned" assets are protected.
-- Service worker caches app shell + bundled registries + starter pack manifest/thumbnails for offline use after first run.
+- Service worker caches the app shell, the built scripts and styles, the icons, the manifest and thumbnails of each bundled starter pack version, and the models and textures of the newest pack version, for offline use after the first run. The bundled registries are part of the application script. Models and textures belong to the shared asset store (ADR-0229); until that store exists, the worker keeps the newest version's copies, which goes beyond the manifest and thumbnails alone (ADR-0242).
 - `navigator.storage.persist()` requested on first save; `navigator.storage.estimate()` polled before large operations.
 
 ### 4.11 Asset variants
@@ -433,9 +433,10 @@ One tab at a time writes a project. The document handle takes the project's lock
 
 ### 5.9 Service worker scope
 
-- Caches app shell, bundled registries, starter pack manifest + thumbnails.
-- Does not cache project data or custom assets (those live in OPFS/FS handles).
-- Versioned with the app; updates on each release; old caches purged.
+- Caches the app shell and the built scripts and styles (the bundled registries compile into the application script), the icons, the web manifest, the manifest and thumbnails of every bundled starter pack version, and the models and textures of the newest version of each starter pack. The last item is held only until the shared asset store exists (ADR-0229); then the worker keeps the manifest and thumbnails alone.
+- Does not cache project data or custom assets (those live in OPFS/FS handles), the models and textures of older pack versions, or anything on another origin, including the interface fonts.
+- One cache per build, named by a hash of the built files. The shell document comes from the network first, with the cached copy as the fallback when the network fails or takes more than 3 seconds. Every other cached file comes from the cache first.
+- A new worker installs in the background and takes over at the next start, when no tab is open. It then deletes the caches of other builds. Details and reasons: ADR-0242.
 
 ### 5.10 Browser-platform notes
 
@@ -1300,10 +1301,10 @@ These are intentionally deferred to the writing-plans skill, not unresolved:
 - Per-phase team-size assumptions
 - Specific milestone branch and tag naming conventions
 - CRDT design specifics for future cloud sync
-- Specific service worker caching strategy
-- Service worker versioning approach
 - Exact debounce thresholds for autosave
 - Specific IndexedDB schema versioning
+
+The service worker's caching strategy and versioning approach, deferred here at first, are settled in ADR-0242.
 
 ---
 

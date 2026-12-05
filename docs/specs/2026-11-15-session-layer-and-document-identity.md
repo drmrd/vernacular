@@ -56,7 +56,7 @@ Anti-goals. The four in the umbrella specification apply. Five more are specific
 - Every document from schema version 8 onward still opens after every step, through every store.
 - A user who has a project today finds it after the upgrade with no action on their part. It is stored under the id `'current'`, it opens at start, and it has a card.
 - No new runtime dependency. Addresses are handled without a routing library.
-- A project's address works on a static host with no rewrite rule. It asks the server for nothing but the application shell, so it works offline wherever the shell is served offline. The service worker does not cache the shell yet (design specification, section 11), and #719 tracks that work.
+- A project's address works on a static host with no rewrite rule. It asks the server for nothing but the application shell, so it works offline wherever the shell is served offline. The service worker keeps the shell, the built files, and the newest starter pack in a cache named by the build, so after one online visit every project address opens with no network (ADR-0242, design specification section 5.9). The document itself comes from the network first, and the cached copy answers when the network fails or takes more than 3 seconds.
 - `session/` imports no React and no Three.js and uses no DOM global. It reaches browser APIs only through ports in `storage/`.
 - Browser storage APIs stay inside `storage/`, and after this stage lint enforces that.
 - The refusal to open an invalid document reaches users only together with the dialog that lets them export and repair (section 6).
