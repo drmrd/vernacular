@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
+import { selectors } from './journeys/support'
 
 // While a modal dialog is open, focus stays inside it and the editor's global shortcuts
 // do nothing. The unit tests prove this in jsdom, which cannot show two facts the fix
@@ -103,7 +104,7 @@ async function openDiscardPrompt(page: Page): Promise<{ prompt: Locator; opener:
   expect(planted).toBe(true)
 
   await page.goto('/')
-  const banner = page.getByRole('alert').filter({ hasText: /unsaved changes were recovered/i })
+  const banner = selectors.recoveryPrompt(page)
   await expect(banner).toBeVisible()
   const opener = banner.getByRole('button', { name: 'Delete recovered copy' })
   await opener.click()
