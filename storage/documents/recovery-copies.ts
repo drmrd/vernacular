@@ -7,7 +7,6 @@ import {
   snapshotTimestampOf,
 } from '../snapshots/snapshot-store'
 import { recoveredTimestampOf } from '../snapshots/recovered-copy'
-import { isSidecarPath } from '../zip/sidecar-paths'
 import { BACKUP_DIRECTORY, BACKUP_KINDS, sha256Hex } from './document-backups'
 import type { BackupKind } from './document-backups'
 
@@ -196,16 +195,24 @@ export type RecoveryCopyRead =
   | { readonly ok: true; readonly project: Project }
   | { readonly ok: false; readonly reason: 'changed' | 'does-not-open' }
 
-/** A file directly inside a sidecar folder; any other path could name the project's own files. */
+const RECOVERY_COPY_FOLDERS: readonly string[] = [AUTOSAVE_DIRECTORY, BACKUP_DIRECTORY]
+
+/** A file directly inside a recovery folder; any other path could name the project's own files. */
 function isRecoveryCopyPath(path: string): boolean {
-  const segments = path.split('/')
-  return isSidecarPath(path) && segments.length === 2 && !['', '.', '..'].includes(segments[1]!)
+  const [folder, name, ...deeper] = path.split('/')
+  return (
+    RECOVERY_COPY_FOLDERS.includes(folder!) &&
+    name !== undefined &&
+    deeper.length === 0 &&
+    !['', '.', '..'].includes(name)
+  )
 }
 
 /**
  * The project in a listed recovery copy, decoded in memory with `options`; writes nothing. A copy
  * whose path is no recovery copy, or whose bytes are gone, empty, or no longer the listed digest,
- * is `changed`, so the caller never opens bytes it did not show.
+ * is `changed`, so the caller never opens bytes it did not show. A read that rejects makes the
+ * call reject too, where the listing turns the same failure into an unreadable copy.
  */
 export async function readRecoveryCopy(
   directory: DirectoryPort,
