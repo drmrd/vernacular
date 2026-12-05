@@ -7,6 +7,7 @@ import {
   placeDocument,
   storedProject,
   workspaceRequest,
+  wrapSnapshots,
 } from './handle-test-kit'
 import type { TestPorts } from './handle-test-kit'
 import type { DocumentHandle } from './handle-types'
@@ -188,7 +189,7 @@ export function logSnapshotCalls(
   const realSnapshots = store.snapshots.bind(store)
   store.snapshots = (id) => {
     const real = realSnapshots(id)
-    return {
+    return wrapSnapshots(real, {
       writeSnapshot: async (project) => {
         log.push(`writeSnapshot:${id}`)
         await hold?.()
@@ -198,14 +199,8 @@ export function logSnapshotCalls(
         log.push(`prune:${id}`)
         return real.prune()
       },
-      isRecoverable: () => real.isRecoverable(),
-      restore: () => real.restore(),
-      setAsideRefused: setAside ?? (() => real.setAsideRefused()),
-      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
-      removeRecoveredCopy: () => real.removeRecoveredCopy(),
-      discardRecoveredCopy: () => real.discardRecoveredCopy(),
-      newestSnapshotTime: () => Promise.resolve(undefined),
-    }
+      ...(setAside === undefined ? {} : { setAsideRefused: setAside }),
+    })
   }
   return log
 }

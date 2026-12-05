@@ -15,6 +15,7 @@ import type {
   ProjectLockHold,
   ProjectLockPort,
   ProjectRecord,
+  ProjectSnapshots,
 } from '../../storage'
 import { settle } from '../autosave/save-gate-test-kit'
 import type { SessionPorts } from '../ports'
@@ -192,6 +193,17 @@ export function recordSaves(store: DocumentStore, log: string[]): void {
   }
 }
 
+/**
+ * The snapshots `real`, except for the members that `overrides` replaces. Every other member,
+ * including one added later, is the real one, so a wrapper cannot hide what is on disk.
+ */
+export function wrapSnapshots(
+  real: ProjectSnapshots,
+  overrides: Partial<ProjectSnapshots> = {},
+): ProjectSnapshots {
+  return { ...real, ...overrides }
+}
+
 /** A step of the snapshots of a project that a test can make fail. */
 export type SnapshotStep = 'writeSnapshot' | 'prune'
 
@@ -219,17 +231,11 @@ export function recordSnapshots(
       log.push(`${name}:${id}`)
       return failure?.step === name ? Promise.reject(failure.error) : run()
     }
-    return {
+    return wrapSnapshots(real, {
       writeSnapshot: (project) => step('writeSnapshot', () => real.writeSnapshot(project)),
       prune: () => step('prune', () => real.prune()),
-      isRecoverable: () => real.isRecoverable(),
-      restore: () => real.restore(),
       setAsideRefused: () => Promise.resolve(0),
-      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
-      removeRecoveredCopy: () => real.removeRecoveredCopy(),
-      discardRecoveredCopy: () => real.discardRecoveredCopy(),
-      newestSnapshotTime: () => Promise.resolve(undefined),
-    }
+    })
   }
 }
 
