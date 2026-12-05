@@ -64,8 +64,10 @@ export function RecoveryCopyList({
     return null
   }
   return (
-    <section className="recovery-copy-list">
-      <h3 className="recovery-copy-list__heading">{HEADING}</h3>
+    <section className="recovery-copy-list" aria-labelledby={`${idBase}-heading`}>
+      <h3 id={`${idBase}-heading`} className="recovery-copy-list__heading">
+        {HEADING}
+      </h3>
       <p className="recovery-copy-list__introduction" role="status" aria-live="polite">
         {SENTENCE[view.state]}
       </p>

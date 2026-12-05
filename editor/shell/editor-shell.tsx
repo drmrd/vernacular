@@ -231,7 +231,7 @@ function ViewportArea({ onImportDroppedFile }: Pick<EditorShellProps, 'onImportD
 
 export interface EditorShellProps extends ProjectControlsProps {
   saveStatus: SaveStatus
-  recovery?: { onRestore: () => void; onDiscard: () => void }
+  recovery?: { onRestore: () => void; onDiscard: () => void; recoveredAt?: string | undefined }
 }
 
 // The recovery prompt rides the frame's banner row with the notification banners.
@@ -243,7 +243,11 @@ function ShellBanner({ recovery }: { recovery: EditorShellProps['recovery'] }) {
     <>
       <BannerRegion />
       {recovery ? (
-        <RecoveryPrompt onRestore={recovery.onRestore} onDiscard={recovery.onDiscard} />
+        <RecoveryPrompt
+          onRestore={recovery.onRestore}
+          onDiscard={recovery.onDiscard}
+          recoveredAt={recovery.recoveredAt}
+        />
       ) : null}
     </>
   )
