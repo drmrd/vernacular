@@ -1,17 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Activity } from 'react'
-import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
+import { cleanup, render, renderHook } from '@testing-library/react'
 import { resolvedAsset } from '../../core'
-import type { AssetReference } from '../../core'
+import type { TextureAppearance } from '../../engine'
 import { Texture } from '../../engine/testing'
 import type { SurfaceImageAssignments } from './surface-images'
 import type { TextureSource } from './texture-cache'
 import type { RetireTexture } from './use-ground-texture'
 import {
-  drainTasks,
+  assign,
   holdableSource,
   otherReference,
   reference,
+  settleTextureLoad,
   source,
   stubImageDecoding,
   type FakeBitmap,
@@ -22,12 +23,6 @@ type Frame = {
   assignments: SurfaceImageAssignments
   textureSource: TextureSource
   retire?: RetireTexture | undefined
-}
-
-function assign(...references: AssetReference[]): SurfaceImageAssignments {
-  return Object.fromEntries(
-    references.map((texture, index) => [`surface-${index}`, { texture, rotationDeg: 0 }]),
-  )
 }
 
 function frame(
@@ -47,7 +42,7 @@ function recordedHook(received: SurfaceTextures[]) {
   }
 }
 
-function handedOut(received: SurfaceTextures[]): unknown[] {
+function handedOut(received: SurfaceTextures[]): TextureAppearance['texture'][] {
   return received.flatMap(({ images }) =>
     Object.values(images).map(({ appearance }) => appearance.texture),
   )
@@ -55,12 +50,6 @@ function handedOut(received: SurfaceTextures[]): unknown[] {
 
 function closeCounts(decoded: FakeBitmap[]): number[] {
   return decoded.map((bitmap) => bitmap.close.mock.calls.length)
-}
-
-async function settleTextureLoad(): Promise<void> {
-  await act(async () => {
-    await drainTasks()
-  })
 }
 
 let decoded: FakeBitmap[]
@@ -115,7 +104,8 @@ describe('useSurfaceTextures across hide and show', () => {
       </Activity>
     )
     const view = render(inMode('visible'), { reactStrictMode: true })
-    await waitFor(() => expect(received.at(-1)?.status).toBe('ready'))
+    await settleTextureLoad()
+    expect(received.at(-1)?.status).toBe('ready')
     const freedAtHide = received.at(-1)?.images['surface-0']?.appearance.texture
     expect(freedAtHide).toBeInstanceOf(Texture)
 
@@ -206,9 +196,9 @@ describe('useSurfaceTextures when its retire function changes', () => {
     await settleTextureLoad()
 
     view.rerender(frame(assign(reference), source, (free) => retiredByLatest.push(free)))
-    await settleTextureLoad()
     view.unmount()
 
+    expect(retiredByFirst).toEqual([])
     expect(retiredByLatest).toHaveLength(1)
     for (const free of [...retiredByFirst, ...retiredByLatest]) free()
     expect(closeCounts(decoded)).toEqual(decoded.map(() => 1))

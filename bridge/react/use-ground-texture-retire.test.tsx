@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { cleanup, renderHook } from '@testing-library/react'
 import type { AssetReference } from '../../core'
 import { useGroundTexture, type RetireTexture } from './use-ground-texture'
 import {
-  drainTasks,
   otherReference,
   reference,
+  settleTextureLoad,
   source,
   stubImageDecoding,
 } from './use-ground-texture-test-support'
@@ -14,12 +14,6 @@ afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-
-async function settleTextureLoad(): Promise<void> {
-  await act(async () => {
-    await drainTasks()
-  })
-}
 
 async function replaceTexture(retire?: RetireTexture): Promise<void> {
   const { rerender } = renderHook(
