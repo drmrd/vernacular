@@ -97,6 +97,16 @@ const SHADOW_ON_LAWN_CAMERA_POSE: CameraPose = {
   far: 40000,
 }
 
+// The raised-furniture state looks from the west across the lawn south of the shell at the box
+// (world x 2000, y 2700 to 3000, z 4000; planToWorld maps plan (x, y) to world (x, height, -y))
+// and its shadow on the lawn about 2300 mm north of it, with sunlit grass between the two.
+const RAISED_FURNITURE_CAMERA_POSE: CameraPose = {
+  position: { x: -6500, y: 2800, z: 3000 },
+  target: { x: 2000, y: 1200, z: 3000 },
+  near: 100,
+  far: 40000,
+}
+
 // The reference instant of the daylight calibration: the place and instant that core states
 // for the calibration (read here from its reference lighting input, so they are written once),
 // with plan-up as true north and UTC. It sets no cloud cover, so the default of 0 applies and
@@ -279,6 +289,16 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       realistic: true,
       scene: 'shell-south-window',
       cameraPose: SOUTH_WINDOW_LIGHT_CAMERA_POSE,
+    },
+  ],
+  [
+    'raised-furniture',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'furniture-raised',
+      cameraPose: RAISED_FURNITURE_CAMERA_POSE,
     },
   ],
 ])
