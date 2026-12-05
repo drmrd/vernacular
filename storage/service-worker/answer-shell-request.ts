@@ -1,5 +1,5 @@
-import type { ShellCacheStorageLike } from './shell-cache'
-import { SHELL_DOCUMENT_PATH } from './shell-request'
+import { staleShellCacheNames, type ShellCacheStorageLike } from './shell-cache'
+import { precachePath, SHELL_DOCUMENT_PATH } from './shell-request'
 
 /** How long the network gets to answer the shell document before the cached copy is used. */
 export const SHELL_DOCUMENT_TIMEOUT_MS = 3000
@@ -43,4 +43,20 @@ export async function answerShellDocument(
     return cached
   }
   return networkInTime ?? network
+}
+
+/** Answer a precached file from the cache of this build, then from another build, then the network. */
+export async function answerPrecachedFile(
+  deps: AnswerShellDeps,
+  request: Request,
+): Promise<Response> {
+  const path = precachePath(request.url)
+  const otherNames = staleShellCacheNames(await deps.caches.keys(), deps.cacheName)
+  for (const name of [deps.cacheName, ...otherNames]) {
+    const cached = await (await deps.caches.open(name)).match(path)
+    if (cached !== undefined) {
+      return cached
+    }
+  }
+  return deps.fetchFn(request)
 }
