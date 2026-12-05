@@ -21,6 +21,12 @@ describe('furnitureInspectorKey', () => {
     )
   })
 
+  it('stays the same when only the footprint changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ footprint: { width: 500, depth: 500 } }))).toBe(
+      furnitureInspectorKey(buildFurniture({ footprint: { width: 700, depth: 600 } })),
+    )
+  })
+
   it('differs between two pieces with equal values', () => {
     expect(furnitureInspectorKey(buildFurniture({ id: 'a' }))).not.toBe(
       furnitureInspectorKey(buildFurniture({ id: 'b' })),
@@ -29,7 +35,6 @@ describe('furnitureInspectorKey', () => {
 
   it.each([
     ['rotation', { rotation: 90 }],
-    ['footprint', { footprint: { width: 700, depth: 500 } }],
     ['name', { name: 'Armchair' }],
   ])('changes when the %s changes', (_field, change) => {
     expect(furnitureInspectorKey(buildFurniture())).not.toBe(
