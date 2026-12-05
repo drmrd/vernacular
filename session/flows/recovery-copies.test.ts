@@ -55,6 +55,38 @@ describe('listing the recovery copies of a stored project', () => {
     ])
   })
 
+  it('lists the copies of a workspace project when a sibling project directory cannot be listed', async () => {
+    const ports = createTestPorts()
+    await workspaceWithSnapshot(ports)
+    await placeDocument(ports, OTHER_ID, mixedPaintBytes())
+    const listUnfiltered = ports.root.list.bind(ports.root)
+    vi.spyOn(ports.root, 'list').mockImplementation((prefix) =>
+      prefix === OTHER_ID || prefix.startsWith(`${OTHER_ID}/`)
+        ? Promise.reject(new Error(LIST_FAILURE))
+        : listUnfiltered(prefix),
+    )
+
+    const result = await listRecoveryCopies(ports, PROJECT_ID)
+
+    expect(summaryOf(result)).toEqual([
+      { path: SNAPSHOT_PATH, kind: 'rolling-snapshot', verdict: { opens: true } },
+    ])
+  })
+
+  it.each(['assets', 'a/b'])(
+    'gives not-found for the id "%s", which cannot name a project',
+    async (id) => {
+      const ports = createTestPorts()
+      await workspaceWithSnapshot(ports)
+      await ports.root.writeFile(`assets/${'a'.repeat(64)}`, soundBytes())
+
+      expect(await listRecoveryCopies(ports, id)).toEqual({
+        ok: false,
+        failure: { kind: 'not-found' },
+      })
+    },
+  )
+
   it('gives not-found for an id that no record or store knows', async () => {
     const ports = createTestPorts()
     await workspaceWithSnapshot(ports)
