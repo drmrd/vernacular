@@ -13,6 +13,7 @@ import { materialGroups, readPositions } from '../testing'
 import { buildRoomShell } from './room-builder'
 
 const TILE = 600
+const CEILING_TILE = 400
 const PRECISION = 5
 const ROOM_WIDTH = 4000
 const ROOM_DEPTH = 3000
@@ -44,13 +45,33 @@ const roomWith = (holes?: Point[][]): RoomSceneNode => ({
   ...(holes === undefined ? {} : { holes }),
 })
 
-/** A provider that lays a 600 x 600 image on the floor top and the ceiling plane. */
+const placementOf = (tile: number): SurfaceImagePlacement => ({
+  tileSize: { width: tile, height: tile },
+  rotationDeg: 0,
+  floorElevation: FLOOR_ELEVATION,
+})
+
+/**
+ * Lays a 600 x 600 image on the floor top and a 400 x 400 image on the ceiling
+ * underside. It answers only for those two role and surface pairs, and each can
+ * be switched off.
+ */
 class RoomImageProvider extends NeutralMaterialProvider implements MaterialProvider {
-  placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
-    const imaged = ref?.kind === 'floor' || ref?.kind === 'ceiling'
-    return imaged
-      ? { tileSize: { width: TILE, height: TILE }, rotationDeg: 0, floorElevation: FLOOR_ELEVATION }
-      : undefined
+  constructor(
+    private readonly surfaces: { floor: boolean; ceiling: boolean } = {
+      floor: true,
+      ceiling: true,
+    },
+  ) {
+    super()
+  }
+
+  placement(role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
+    if (this.surfaces.floor && role === 'top' && ref?.kind === 'floor') return placementOf(TILE)
+    if (this.surfaces.ceiling && role === 'base' && ref?.kind === 'ceiling') {
+      return placementOf(CEILING_TILE)
+    }
+    return undefined
   }
 }
 
@@ -105,21 +126,21 @@ describe('room surface texture coordinates', () => {
     expect(uv.count).toBe(positions.length)
     positions.forEach((position, index) => {
       const plan = planOf(position)
-      expect(uv.getX(index)).toBeCloseTo(-plan.x / TILE, PRECISION)
-      expect(uv.getY(index)).toBeCloseTo(plan.y / TILE, PRECISION)
+      expect(uv.getX(index)).toBeCloseTo(-plan.x / CEILING_TILE, PRECISION)
+      expect(uv.getY(index)).toBeCloseTo(plan.y / CEILING_TILE, PRECISION)
     })
     const farCorner = positions.findIndex(
       (position) => position.x === ROOM_WIDTH && position.z === -ROOM_DEPTH,
     )
-    expect(uv.getX(farCorner)).toBeCloseTo(-ROOM_WIDTH / TILE, PRECISION)
+    expect(uv.getX(farCorner)).toBeCloseTo(-ROOM_WIDTH / CEILING_TILE, PRECISION)
   })
 
   it('a room with a hole keeps the mapping', () => {
     const group = buildRoomShell(roomWith([HOLE]), new RoomImageProvider())
 
-    for (const [kind, firstAxisSign] of [
-      ['floor', 1],
-      ['ceiling', -1],
+    for (const [kind, firstAxisSign, tile] of [
+      ['floor', 1, TILE],
+      ['ceiling', -1, CEILING_TILE],
     ] as const) {
       const mesh = meshOf(group, kind)
       const uv = uvOf(mesh)
@@ -129,8 +150,8 @@ describe('room surface texture coordinates', () => {
       )
 
       expect(holeVertex).toBeGreaterThanOrEqual(0)
-      expect(uv.getX(holeVertex)).toBeCloseTo((firstAxisSign * HOLE_MIN) / TILE, PRECISION)
-      expect(uv.getY(holeVertex)).toBeCloseTo(HOLE_MIN / TILE, PRECISION)
+      expect(uv.getX(holeVertex)).toBeCloseTo((firstAxisSign * HOLE_MIN) / tile, PRECISION)
+      expect(uv.getY(holeVertex)).toBeCloseTo(HOLE_MIN / tile, PRECISION)
     }
   })
 
@@ -158,5 +179,23 @@ describe('room surface texture coordinates', () => {
       const geometry = meshOf(group, kind).geometry as THREE.BufferGeometry
       expect(geometry.getAttribute('uv')).toBeUndefined()
     }
+  })
+
+  it('a room whose only image is on the floor gives the ceiling no uv attribute', () => {
+    const group = buildRoomShell(roomWith(), new RoomImageProvider({ floor: true, ceiling: false }))
+
+    expect(uvOf(meshOf(group, 'floor')).count).toBeGreaterThan(0)
+    expect(
+      (meshOf(group, 'ceiling').geometry as THREE.BufferGeometry).getAttribute('uv'),
+    ).toBeUndefined()
+  })
+
+  it('a room whose only image is on the ceiling gives the floor no uv attribute', () => {
+    const group = buildRoomShell(roomWith(), new RoomImageProvider({ floor: false, ceiling: true }))
+
+    expect(uvOf(meshOf(group, 'ceiling')).count).toBeGreaterThan(0)
+    expect(
+      (meshOf(group, 'floor').geometry as THREE.BufferGeometry).getAttribute('uv'),
+    ).toBeUndefined()
   })
 })
