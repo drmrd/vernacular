@@ -11,7 +11,7 @@ export type SurfaceTextureRole = 'exterior' | 'interior' | 'floor' | 'ceiling'
 export type SurfaceTextureRoleMap = Partial<Record<SurfaceTextureRole, AssetReference>>
 
 /** The side of the wall that the outward normal of an exterior run points to. */
-export function exteriorFaceSide(wall: WallSceneNode, outwardNormal: Point): 'left' | 'right' {
+export function exteriorFaceSide(wall: WallSceneNode, outwardNormal: Point): FaceSide {
   const leftNormal = normalAlong(wall.path, 0)
   return dot(leftNormal, outwardNormal) > 0 ? 'left' : 'right'
 }
@@ -24,14 +24,35 @@ function rawFloorId(nodeId: string): string {
   return nodeId.startsWith(FLOOR_NODE_PREFIX) ? nodeId.slice(FLOOR_NODE_PREFIX.length) : nodeId
 }
 
-export function surfaceRefsByRole(graph: SceneGraph): Record<SurfaceTextureRole, SurfaceRef[]> {
-  const exteriorSideByWall = new Map<string, 'left' | 'right'>()
+type FaceSide = 'left' | 'right'
+
+function exteriorRunLengthByWall(graph: SceneGraph): Map<string, Record<FaceSide, number>> {
+  const lengthByWall = new Map<string, Record<FaceSide, number>>()
   for (const run of exteriorWalls(graph.walls, graph.rooms)) {
     const wall = graph.walls.find((candidate) => candidate.id === run.wallId)
-    if (wall !== undefined && !exteriorSideByWall.has(wall.id)) {
-      exteriorSideByWall.set(wall.id, exteriorFaceSide(wall, run.outwardNormal))
-    }
+    if (wall === undefined) continue
+    const lengths = lengthByWall.get(wall.id) ?? { left: 0, right: 0 }
+    lengths[exteriorFaceSide(wall, run.outwardNormal)] += run.toMm - run.fromMm
+    lengthByWall.set(wall.id, lengths)
   }
+  return lengthByWall
+}
+
+function exteriorSidesOf(lengths: Record<FaceSide, number> | undefined): FaceSide[] {
+  if (lengths === undefined) return []
+  if (lengths.left === lengths.right) return ['left', 'right']
+  return [lengths.left > lengths.right ? 'left' : 'right']
+}
+
+/**
+ * Groups every surface by texture role. A wall face is exterior when the exterior runs on its
+ * side add up to more length than the runs on the other side, so a wall that is exterior on
+ * both sides gives the exterior role to the face with the longer total. An exact tie makes both
+ * faces exterior, and a wall with no exterior runs keeps both faces interior. The result does
+ * not depend on the drawing direction of a wall.
+ */
+export function surfaceRefsByRole(graph: SceneGraph): Record<SurfaceTextureRole, SurfaceRef[]> {
+  const runLengthByWall = exteriorRunLengthByWall(graph)
   const roles: Record<SurfaceTextureRole, SurfaceRef[]> = {
     exterior: [],
     interior: [],
@@ -39,9 +60,9 @@ export function surfaceRefsByRole(graph: SceneGraph): Record<SurfaceTextureRole,
     ceiling: [],
   }
   for (const wall of graph.walls) {
-    const exteriorSide = exteriorSideByWall.get(wall.id)
+    const exteriorSides = exteriorSidesOf(runLengthByWall.get(wall.id))
     for (const side of ['left', 'right'] as const) {
-      roles[side === exteriorSide ? 'exterior' : 'interior'].push(wallFace(wall, side))
+      roles[exteriorSides.includes(side) ? 'exterior' : 'interior'].push(wallFace(wall, side))
     }
   }
   for (const node of graph.nodes) {
