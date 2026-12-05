@@ -186,4 +186,12 @@ describe('stamp-service-worker command line', () => {
     expect(failure.code).toBe(1)
     expect(failure.stderr).toContain('service-worker.js')
   })
+
+  it('exits 1 with a usage line when no build folder is given', async () => {
+    const failure = await run(process.execPath, [SCRIPT]).catch((error) => error)
+
+    expect(failure.code).toBe(1)
+    expect(failure.stderr).toContain('usage:')
+    expect(failure.stderr).toContain('<build folder>')
+  })
 })
