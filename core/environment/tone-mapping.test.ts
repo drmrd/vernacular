@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { toneMappingOperatorFor } from './tone-mapping'
+import { preToneMapBackdropFor, toneMappingOperatorFor } from './tone-mapping'
+import {
+  displayChannelsOf,
+  displayedChannelsAfterNeutral,
+  largestChannelGap,
+} from './neutral-tone-map-test-support'
 import type { ViewStyle } from './environment-state'
 
 describe('toneMappingOperatorFor', () => {
@@ -25,5 +30,25 @@ describe('toneMappingOperatorFor', () => {
     const style: ViewStyle = 'drafting'
 
     expect(toneMappingOperatorFor(style, true)).toBe('neutral')
+  })
+})
+
+describe('preToneMapBackdropFor', () => {
+  it.each([
+    ['the drafting paper token', '#fbf7ef'],
+    ['the visual harness background', '#1b2a3a'],
+  ])(
+    'draws %s as itself once Neutral tone mapping has run, within one 8-bit step',
+    (_name, display) => {
+      const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(display))
+
+      expect(largestChannelGap(shown, displayChannelsOf(display))).toBeLessThanOrEqual(1)
+    },
+  )
+
+  it('lifts the paper above the display white so the tone-mapped result is not darkened', () => {
+    const [red] = preToneMapBackdropFor('#fbf7ef')
+
+    expect(red).toBeGreaterThan(1)
   })
 })
