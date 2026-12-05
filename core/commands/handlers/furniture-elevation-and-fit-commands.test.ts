@@ -119,4 +119,33 @@ describe('setFurnitureElevation', () => {
     expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
     expect(project.floors[0]?.furniture[0]).toEqual(instance)
   })
+
+  it('accepts an elevation of exactly 100 meters', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    dispatcher.dispatch(setFurnitureElevation('g', instance.id, 100_000))
+
+    expect(project.floors[0]?.furniture[0]?.elevationZ).toBe(100_000)
+  })
+
+  it('names the elevation in the rejection a caller can show', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    let thrown: unknown
+    try {
+      dispatcher.dispatch(setFurnitureElevation('g', instance.id, -1))
+    } catch (error) {
+      thrown = error
+    }
+
+    const cause = (thrown as Error).cause as InvalidLengthError
+    expect(cause.label).toBe('Elevation')
+    expect(cause.message).toBe('Elevation must be 0 or greater, up to 100 m')
+  })
 })
