@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import type { SolarAngles } from '../environment/solar-position'
+import type { Vector3 } from './vector3'
 import type { PlanDirection } from './front-direction'
 import { DEFAULT_CAMERA_POSE, cameraDepthRange, cameraFitDistance } from './camera-framing'
 import { entryPose, shadedSide, type Side } from './entry-pose'
@@ -52,6 +54,80 @@ describe('shadedSide', () => {
 
     expect(Math.abs(planLeftCosine(NORTH_UP, alongTheSun, light))).toBeLessThan(1e-9)
     expect(shadedSide({ site: NORTH_UP, front: alongTheSun, light })).toBe('left')
+  })
+})
+
+const OVERRIDES = vi.hoisted(() => ({
+  angles: undefined as SolarAngles | undefined,
+  sun: undefined as Vector3 | undefined,
+}))
+
+vi.mock('../environment/solar-angles-at', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../environment/solar-angles-at')>()
+  return {
+    ...original,
+    solarAnglesAt: (...args: Parameters<typeof original.solarAnglesAt>) =>
+      OVERRIDES.angles ?? original.solarAnglesAt(...args),
+  }
+})
+
+vi.mock('../environment/sun-world-direction', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../environment/sun-world-direction')>()
+  return {
+    ...original,
+    sunWorldDirection: (...args: Parameters<typeof original.sunWorldDirection>) =>
+      OVERRIDES.sun ?? original.sunWorldDirection(...args),
+  }
+})
+
+const TIE = 1e-9
+const JUST_OVER = 1 + 1e-6
+const JUST_UNDER = 1 - 1e-6
+const SMALL_ANGLE = 1e-9
+const SUN_ON_PLAN_LEFT_AZIMUTH = (3 * Math.PI) / 2
+
+/** For a south front, plan-left is world -x, so the plan-left cosine is `-sun.x`. */
+function sunWithPlanLeftCosine(cosine: number): Vector3 {
+  return { x: -cosine, y: 0.5, z: 0 }
+}
+
+describe('shadedSide at the edges of its rules', () => {
+  afterEach(() => {
+    OVERRIDES.angles = undefined
+    OVERRIDES.sun = undefined
+  })
+
+  it.each([
+    { name: 'exactly on the horizon', altitude: 0, side: 'right' },
+    { name: 'just above the horizon', altitude: SMALL_ANGLE, side: 'right' },
+    { name: 'just below the horizon', altitude: -SMALL_ANGLE, side: 'left' },
+  ])('chooses the $side side of a south front when the sun is $name', ({ altitude, side }) => {
+    OVERRIDES.angles = { azimuth: SUN_ON_PLAN_LEFT_AZIMUTH, altitude }
+
+    expect(shadedSide({ site: NORTH_UP, front: SOUTH, light: march(MORNING) })).toBe(side)
+  })
+
+  it.each([
+    { name: 'differing by exactly the tie, plan-left higher', planLeft: TIE / 2, side: 'left' },
+    {
+      name: 'differing by just over the tie, plan-left higher',
+      planLeft: (TIE / 2) * JUST_OVER,
+      side: 'right',
+    },
+    {
+      name: 'differing by just under the tie, plan-left higher',
+      planLeft: (TIE / 2) * JUST_UNDER,
+      side: 'left',
+    },
+    {
+      name: 'differing by just over the tie, plan-right higher',
+      planLeft: -(TIE / 2) * JUST_OVER,
+      side: 'left',
+    },
+  ])('chooses the $side side when the two sides take cosines $name', ({ planLeft, side }) => {
+    OVERRIDES.sun = sunWithPlanLeftCosine(planLeft)
+
+    expect(shadedSide({ site: NORTH_UP, front: SOUTH, light: march(MORNING) })).toBe(side)
   })
 })
 
