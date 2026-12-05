@@ -3,11 +3,7 @@ import { validatePackManifest } from '../core'
 import { InMemoryAssetCache } from '../storage'
 import { EXTRA_PACKS_PARAM } from './extra-dev-packs'
 import { extraPackProblem, warnAboutUnloadableExtraPacks } from './extra-pack-check'
-import {
-  SAMPLE_PACK_FOLDER,
-  SAMPLE_PACK_SCOPE,
-  serveSampleExtraPack,
-} from './extra-pack-test-support'
+import { SAMPLE_PACK_FOLDER, serveSampleExtraPack } from './extra-pack-test-support'
 import { servePublicFiles } from './serve-public-files-test-support'
 
 // jsdom has no IndexedDB, so the user library index is an empty stand-in; the test is about the warning.
@@ -179,45 +175,4 @@ describe('the check of an extra pack', () => {
       ],
     ])
   })
-})
-
-describe('the asset library with a broken extra pack', () => {
-  afterEach(() => {
-    vi.restoreAllMocks()
-    vi.unstubAllGlobals()
-    window.history.replaceState(null, '', '/')
-  })
-
-  it.each([
-    ['an HTML page answered with status 200', '<!doctype html><title>Vernacular</title>'],
-    ['a malformed JSON body', '{'],
-  ])(
-    'still lists the starter and the good extra pack items when another extra pack answers %s',
-    async (_description, body) => {
-      vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-      const sample = serveSampleExtraPack(SAMPLE_PACK_FOLDER)
-      const publicFiles = servePublicFiles()
-      vi.stubGlobal(
-        'fetch',
-        vi.fn(async (input: RequestInfo | URL) => {
-          const url = String(input)
-          if (url.includes(BROKEN_PACK_FOLDER)) return new Response(body, { status: HTTP_OK })
-          return url.includes(SAMPLE_PACK_FOLDER) ? sample(url) : publicFiles(input)
-        }),
-      )
-      window.history.replaceState(
-        null,
-        '',
-        `/?${EXTRA_PACKS_PARAM}=${BROKEN_PACK_FOLDER},${SAMPLE_PACK_FOLDER}`,
-      )
-      vi.resetModules()
-      const { createAssetLibrary } = await import('./create-asset-library-registry')
-
-      const { registry } = createAssetLibrary(new InMemoryAssetCache())
-      const scopes = (await registry.list()).map((item) => item.reference.scope)
-
-      expect(scopes).toContain('pack:vernacular-starter@1.1.1')
-      expect(scopes).toContain(SAMPLE_PACK_SCOPE)
-    },
-  )
 })

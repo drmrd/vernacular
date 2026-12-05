@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { GROUND_GRASS_REFERENCE, type AssetReference } from '../core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AssetRegistry } from '../storage'
 import {
   createExtraPackSources,
@@ -25,6 +25,8 @@ import { PUBLIC_DIRECTORY, servePublicFiles } from './serve-public-files-test-su
 
 const CURRENT_PACK_URL = '/packs/vernacular-starter-1.1.1'
 const CURRENT_PACK_SCOPE = 'pack:vernacular-starter@1.1.1'
+const BROKEN_PACK_FOLDER = 'broken-pack-1.0.0'
+const HTTP_OK = 200
 const GRASS_TILE_SIZE_MM = 2000
 const PREVIOUS_PACK_SCOPE = 'pack:vernacular-starter@1.0.0'
 const PREVIOUS_PACK_DIRECTORY = 'packs/vernacular-starter-1.0.0'
@@ -256,4 +258,28 @@ describe('the extra pack sources', () => {
     })
     expect(resolution).toMatchObject({ outcome: 'resolved', resolvedScope: PREVIOUS_PACK_SCOPE })
   })
+
+  it.each([
+    ['an HTML page answered with status 200', '<!doctype html><title>Vernacular</title>'],
+    ['a malformed JSON body', '{'],
+  ])(
+    'still lists the starter and the good extra pack items when another extra pack answers %s',
+    async (_description, body) => {
+      const sample = serveSampleExtraPack(SAMPLE_PACK_FOLDER)
+      const publicFiles = servePublicFiles()
+      const fetchFn = vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input)
+        if (url.includes(BROKEN_PACK_FOLDER)) return new Response(body, { status: HTTP_OK })
+        return url.includes(SAMPLE_PACK_FOLDER) ? sample(url) : publicFiles(input)
+      })
+      const registry = new AssetRegistry(
+        createPackSources(fetchFn, [BROKEN_PACK_FOLDER, SAMPLE_PACK_FOLDER]),
+      )
+
+      const scopes = (await registry.list()).map((item) => item.reference.scope)
+
+      expect(scopes).toContain(CURRENT_PACK_SCOPE)
+      expect(scopes).toContain(SAMPLE_PACK_SCOPE)
+    },
+  )
 })
