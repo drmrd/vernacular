@@ -27,6 +27,7 @@ sourceFiles:
     bridge/react/scene-nav-toolbar.tsx,
     core/scene/entry-pose.ts,
     bridge/react/live-scene-view.tsx,
+    bridge/react/scene-camera-rig.tsx,
     bridge/react/use-view-scene-graph.ts,
     e2e/tests/scene-camera-presets.spec.ts,
   ]
@@ -206,7 +207,9 @@ The preset row gains "Entrance", right after "Doorway". It applies the entry pos
 the house, turned toward the shaded side and looking down, at the fit distance. `PresetChoice` is
 now `CameraPreset | 'doorway' | 'entrance'`. `PresetCamera` resolves the request to `entryPose`
 over the framing box and the live viewport, with the depth range of the box of everything drawn,
-and it moves nothing when it has no front or no side. Like every preset, Entrance is inert in walk
+and it moves nothing when it has no front or no side. `SceneCameraRig` in
+`bridge/react/scene-camera-rig.tsx` passes the project front and the entry side to `PresetCamera`,
+so the live app's Entrance button applies the pose. Like every preset, Entrance is inert in walk
 mode.
 
 The two buttons share a neighborhood and could be confused, so their titles changed. Entrance says

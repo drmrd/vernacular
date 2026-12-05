@@ -19,6 +19,7 @@ sourceFiles:
     core/scene/entry-pose.ts,
     bridge/react/scene-camera-effects.tsx,
     bridge/react/live-scene-view.tsx,
+    bridge/react/scene-camera-rig.tsx,
     bridge/react/scene-harness-view.tsx,
     e2e/tests/scene-camera-fit.spec.ts,
   ]
@@ -121,7 +122,8 @@ The live preview now opens on the entry pose of [[ADR-0204-the-main-entrance-and
 the camera stands in front of the house, turned 30 degrees toward the side that the opening light
 leaves in shade, and looks down 20 degrees. `FrameCamera` computes it with `entryPose` when it is
 given a front and a side, and it still refits on a resize and after "Reset view" while the user has
-not taken the camera.
+not taken the camera. `SceneCameraRig` in `bridge/react/scene-camera-rig.tsx` passes both from the
+project, so the live app opens on the entry pose and "Reset view" returns to it.
 
 The fit itself is unchanged. `entryPose` solves the distance with the same `cameraFitDistance` as
 `frameSceneCamera`, so the bounding sphere still fits the frustum with the same margin, and the near

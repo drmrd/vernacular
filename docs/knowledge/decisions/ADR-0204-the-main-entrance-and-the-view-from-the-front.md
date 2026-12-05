@@ -43,6 +43,11 @@ sourceFiles:
     core/scene/camera-framing.ts,
     core/environment/solar-angles-at.ts,
     bridge/react/use-entry-side.ts,
+    bridge/react/use-entry-side.test.tsx,
+    bridge/environment/environment-session-store.ts,
+    bridge/environment/environment-session-store.test.ts,
+    bridge/react/scene-camera-rig.tsx,
+    bridge/react/scene-camera-rig.test.tsx,
     bridge/react/scene-camera-effects.tsx,
     bridge/react/scene-nav-toolbar.tsx,
     bridge/react/frame-camera-entry.test.tsx,
@@ -425,8 +430,8 @@ amendment that points here.
 light.observedAt.date)`, the sun angles from `solarAnglesAt`, and the world direction of the sun
 from `sunWorldDirection`, the same three steps the light on screen takes. It returns the side whose
 face takes the lower cosine with the direction toward the sun. The two cosines are opposite, so the
-rule compares the plan-left cosine with zero: when `2 * cosine` exceeds `SIDE_COSINE_TIE_TOLERANCE`
-(1e-9, local to the file) the sun is on plan-left and the answer is `'right'`. With the sun below
+rule compares the plan-left cosine with zero: when `2 * cosine` exceeds `SIDE_COSINE_TIE` (1e-9, in
+`core/geometry/tolerance.ts`) the sun is on plan-left and the answer is `'right'`. With the sun below
 the horizon, or the two sides tied within the tolerance, the answer is `'left'`. This is the
 recommended answer to open question 1 of the first-view specification, and the plan built it.
 
@@ -453,18 +458,23 @@ attaches the depth range. `frameSceneCamera` returns the same poses as before.
 
 ### Where the side is held and where the pose applies
 
-`useEntrySide()` in `bridge/react/use-entry-side.ts` computes the side once, in a `useState`
-initializer, from `useProjectSite()`, `useFrontDirection()`, and the light that the environment
-session store holds at that moment. Moving the light afterwards does not swing the camera. The
-front is read again on every render, so a door added later turns the pose, but the side stays.
+`useEntrySide()` in `bridge/react/use-entry-side.ts` computes `shadedSide` on every render, from
+`useProjectSite()`, `useFrontDirection()`, and `getOpeningEnvironment()` of the environment session
+store. That member of `EnvironmentSessionStore` returns the state the store opened with, and it
+keeps returning it after `setEnvironment` replaces the live light. So moving the light does not
+swing the camera, and a remount after the user moved it keeps the opening side. The side is relative
+to the front, and its stability comes from the opening light, not from a stored value. When the
+front changes, because the entrance moved to another wall, the side is recomputed for the new front
+under the same opening light. Review ruled that this matches the first-view specification.
 
 `FrameCamera` in `bridge/react/scene-camera-effects.tsx` takes an optional `front` and `side`. With
 both, its fit is `entryPose` over the framing box and the viewport, with the depth range of the
 box of everything drawn (`withDepthRangeOf`). With either missing, the fit is the corner fit of
 `frameSceneCamera`, as before. The fit runs on the first frame, on every refit while the user has
 not taken the camera, and again when "Reset view" clears user control. `SceneCameraRig` in
-`bridge/react/live-scene-view.tsx` passes the front from `useFrontDirection` and the side from
-`useEntrySide` to `FrameCamera` and `PresetCamera`. The framing box is the active floor in the
+`bridge/react/scene-camera-rig.tsx`, moved out of `live-scene-view.tsx`, reads `useFrontDirection`
+and `useEntrySide` and passes `front` and `side` to both `FrameCamera` and `PresetCamera`. So in
+the live app the first view, "Reset view", and the Entrance preset all use the entry pose. The framing box is the active floor in the
 floor scope, so the view of an upper floor also opens from the front of the house.
 
 `fitCameraToBounds` in `bridge/react/fit-camera.ts` did not change. The scene harness calls it
@@ -510,27 +520,34 @@ rule of #744, which is on `main`.
   The case draws a room with one door in its south wall through `drawnRoomWithSouthDoorCanvas`. Only
   the `-darwin` baseline is committed. The linux baseline comes from the live-view job at landing.
   `live-view-top-down-webgpu` does not move, because it pins "Top down".
-- No schema, document, or command changes. The side lives in the session and is not stored.
+- No schema, document, or command changes. The side is not stored. The session store keeps the
+  opening light, and the side is derived from it.
 - A later change to the fade of #744 can move the new baseline, because its frame depends on the
   fade.
 
 ### Evidence of the view
 
-On 2026-12-04, `pnpm exec vitest run` over the six files below passed 36 tests.
+On 2026-12-04, `pnpm exec vitest run` over the eight files below passed 53 tests.
 
-- `core/scene/entry-pose.test.ts` holds each row of the side table of the first-view
-  specification, the midnight case, and the pose against the formula above for five fronts and both
-  sides, with the eight corners of the bounds inside the frustum.
-- `core/scene/entry-pose-daylight.test.ts` holds that under each row's light the camera is on the
-  outward side of the front and the side face it sees has a negative sun cosine.
-- `bridge/react/use-entry-side.test.tsx` holds that the side keeps the shade of the opening light
-  after the user moves the light.
-- `bridge/react/frame-camera-entry.test.tsx` holds the fit with a front and a side, the refit after
-  a user move and "Reset view", the corner fit without a front, and the unchanged
+- `core/scene/entry-pose.test.ts` (28 tests) holds each row of the side table of the first-view
+  specification, the midnight case, the horizon and side-cosine tie edges, and the pose against the
+  formula above for five fronts and both sides, with the eight corners of the bounds inside the
+  frustum.
+- `core/scene/entry-pose-daylight.test.ts` (6) holds that under each row's light the camera is on
+  the outward side of the front and the side face it sees has a negative sun cosine.
+- `bridge/environment/environment-session-store.test.ts` (6) holds that
+  `getOpeningEnvironment` keeps returning the opening state after the environment is replaced.
+- `bridge/react/use-entry-side.test.tsx` (3) holds that the side keeps the shade of the opening
+  light after the user moves the light, that a remount after the move keeps the opening side, and
+  that the side turns with the front when the entrance moves to another wall.
+- `bridge/react/scene-camera-rig.test.tsx` (2) renders the rig and holds that the first view and
+  the Entrance preset both frame from the project front and the entry side.
+- `bridge/react/frame-camera-entry.test.tsx` (5) holds the fit with a front and a side, the refit
+  after a user move and "Reset view", the corner fit without a front, and the unchanged
   `fitCameraToBounds`.
-- `bridge/react/scene-nav-toolbar-entrance.test.tsx` holds the button beside Doorway, the two
+- `bridge/react/scene-nav-toolbar-entrance.test.tsx` (1) holds the button beside Doorway, the two
   titles, the inert state in walk mode, and the pose of an `'entrance'` request.
-- `bridge/react/near-wall-fade-entry-view.test.ts` holds the solid front wall.
+- `bridge/react/near-wall-fade-entry-view.test.ts` (2) holds the solid front wall.
 
 ### The edits of the daylight specification, third part
 
