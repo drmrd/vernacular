@@ -39,7 +39,7 @@ async function thumbnailSwatch(
   rasterize: SwatchRasterizer,
 ): Promise<Blob | undefined> {
   if (!source.thumbnail) return undefined
-  const bytes = await registry.thumbnail(source.thumbnail)
+  const bytes = await registry.thumbnail(source.thumbnail).catch(() => undefined)
   return rasterizeOrNothing(rasterize, bytes, THUMBNAIL_MEDIA_TYPE)
 }
 
