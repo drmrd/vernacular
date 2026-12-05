@@ -36,7 +36,6 @@ export function draftingLighting(front: PlanDirection): EnvironmentLighting {
       z: horizontalReach * horizontal.z,
     },
     sunColor: NEUTRAL_REFERENCE_WHITE,
-    skyColor: NEUTRAL_REFERENCE_WHITE,
     sunLevel: DRAFTING_KEY_LIGHT_LEVEL,
     cloudCover: DEFAULT_CLOUD_COVER,
     skyAmbient: NEUTRAL_DOME_SPHERICAL_HARMONICS,

@@ -1,7 +1,5 @@
 import {
-  DEFAULT_COLOR_TEMPERATURE_K,
   FLOOR_NODE_PREFIX,
-  kelvinToLinearRgb,
   type FurnitureSceneNode,
   type OpeningSceneNode,
   type Point,
@@ -305,12 +303,7 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   const { floorNode, entities, paint, images, view, prev, models, readySignature } = input
   const materials =
     prev?.materials ??
-    new PhysicalMaterialProvider({
-      lightColor: kelvinToLinearRgb(DEFAULT_COLOR_TEMPERATURE_K),
-      paint,
-      images,
-      floorElevation: floorNode.elevation,
-    })
+    new PhysicalMaterialProvider({ paint, images, floorElevation: floorNode.elevation })
   const context: SubgroupBuildContext = { materials, view, prev }
   const wallOpeningNodes = entities.openings.filter((opening) => opening.hostWallId !== undefined)
   const wall = reuseOrBuildWall({ entities, wallOpeningNodes, ...context })
