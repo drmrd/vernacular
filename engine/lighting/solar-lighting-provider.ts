@@ -35,7 +35,10 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
  * What a view style asks of the solar provider: whether it draws the sky, whether its sun casts a
  * shadow, and the side of that shadow's square map. A casting sun must name its map size; a sun
  * that casts none may omit it, and the full level's size then sizes its shadow fit. A `backdrop`
- * color becomes the scene background where there is no sky; with a sky it is ignored.
+ * color becomes the scene background where there is no sky; with a sky it is ignored. The 3D
+ * library reads the backdrop: `#rgb`, `#rrggbb`, comma-separated `rgb()` and `hsl()` (and their
+ * `a` forms), and CSS named colors. Other forms (`oklch()`, `color-mix()`, `#rrggbbaa`,
+ * space-separated `rgb()`) are unreadable; the library warns and the backdrop falls back.
  */
 export type SolarLightingOptions = { readonly sky: boolean; readonly backdrop?: string } & (
   | { readonly castShadow: false; readonly shadowMapSize?: number }
