@@ -244,7 +244,8 @@ The warning text is exactly `Extra pack "<name>" was not loaded: <problem>`.
 `PackSource` stays as it is: it still treats an invalid manifest as an absent pack. The check is
 a second read of the manifest that only a development build makes, so no production path gains a
 callback or a log line. `createAssetLibrary` calls
-`void warnAboutUnloadableExtraPacks(names, fetchFn)` when `names` is not empty. The check covers
+`void warnAboutUnloadableExtraPacks(names, fetchFn)` on every call; the check itself returns at
+once for an empty list. The check covers
 the manifest rules; `pnpm pack:validate` stays the tool for the files on disk.
 
 - [ ] **RED** (`test-author`): describe `'the check of an extra pack'`:
@@ -306,8 +307,8 @@ pins that.
 - `pnpm typecheck && pnpm lint && pnpm format:check`.
 - `pnpm rgb:audit` over the branch; `/clean-code-review` and `/review` before landing.
 - By hand under `pnpm dev`, with a format 2 pack folder that stays uncommitted: the pack is
-  listed, its tiles show their thumbnails, and with no parameter the library is unchanged
-  (acceptance 1, 2, and 4 of the issue). A broken manifest gives the console warning.
+  listed, and with no parameter the library is unchanged
+  (acceptance 1 and 4 of the issue). A broken manifest gives the console warning.
 - Acceptance 3 (place a model and see it in 3D at its manifest size) can be shown under
   `pnpm dev` only after #1151 lands. See the first open decision.
 - Acceptance 5 is the cycle 1 production test plus the end-to-end test.
