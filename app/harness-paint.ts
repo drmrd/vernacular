@@ -96,6 +96,20 @@ function daylightWhitePaintStore(): Record<string, SurfaceTreatment> {
   return store
 }
 
+// The darkest shipped paint (the Charcoal entry of the built-in palettes), which the
+// drafting legibility gate reads. It covers the exterior (right) face of all four walls
+// and no floor, as `daylight-white` does.
+const DRAFTING_CHARCOAL_HEX = '#33312e'
+
+function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
+  const store: Record<string, SurfaceTreatment> = {}
+  for (const wallId of DEMO_WALL_IDS) {
+    store[surfaceKey({ kind: 'wall-face', wallId, side: DAYLIGHT_WHITE_EXTERIOR_SIDE })] =
+      solidTreatment(colorFromHex(DRAFTING_CHARCOAL_HEX), 'matte')
+  }
+  return store
+}
+
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
@@ -108,6 +122,7 @@ export function resolveHarnessPaint(
   if (paintParam === 'demo') return demoPaintStore()
   if (paintParam === 'finish-contrast') return finishContrastPaintStore()
   if (paintParam === 'daylight-white') return daylightWhitePaintStore()
+  if (paintParam === 'drafting-charcoal') return draftingCharcoalPaintStore()
   if (paintParam !== null && FLOOR_HEX_PATTERN.test(paintParam)) return floorPaintStore(paintParam)
   return undefined
 }
