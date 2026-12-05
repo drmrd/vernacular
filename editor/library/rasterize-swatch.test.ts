@@ -92,6 +92,15 @@ describe('rasterizeSwatch', () => {
     expect(context.drawImage.mock.calls[0]![0]).toBe(bitmap)
   })
 
+  it('draws the decoded image scaled to fill the whole swatch canvas', async () => {
+    const { bitmap } = stubDecodedImage(512, 256)
+    const { context } = stubCanvas(new Blob(['x']))
+
+    await rasterizeSwatch(IMAGE_BYTES, MEDIA_TYPE)
+
+    expect(context.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 128, 64)
+  })
+
   it('resolves to the encoded blob and releases the decoded image', async () => {
     const { bitmap } = stubDecodedImage(10, 10)
     const encoded = new Blob(['encoded'], { type: 'image/webp' })
