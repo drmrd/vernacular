@@ -45,6 +45,10 @@ describe('draftingLighting', () => {
     expect(sunLevel).toBeLessThan(COLOR_CHECK_SUN_LEVEL)
   })
 
+  it('holds the key light at the weakest 0.05 step that keeps the darkest paint corner 0.01 apart', () => {
+    expect(DRAFTING_KEY_LIGHT_LEVEL).toBe(0.75)
+  })
+
   it.each(FRONT_TO_HORIZONTAL_WORLD_DIRECTION)(
     'aims the key light from the front when the front is $name',
     ({ front: planFront, worldX, worldZ }) => {
