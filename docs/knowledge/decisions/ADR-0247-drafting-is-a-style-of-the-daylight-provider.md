@@ -43,8 +43,9 @@ updated: 2026-12-05
 Current. Issue #788. This record lands with the drafting-provider pull request of the plan
 `docs/plans/2026-12-04-daylight-default-view.md`. The owner decided the `T` key and its scope on
 4 December 2026. Two parts are decided and not built yet. The default view style switches from
-drafting to daylight in the last pull request of the plan, and the `T` binding arrives in the
-pull request that adds the style control. Each is marked pending below, and this record is
+drafting to daylight in the pull request that follows this one, and the `T` binding arrives in
+the pull request that adds the style control. The owner ruled on 4 December 2026 that the timing
+run does not gate the switch. Each is marked pending below, and this record is
 amended when it lands.
 
 It supersedes [[ADR-0079-three-dimensional-lighting-legibility]] (the schematic rig) and locked
@@ -79,9 +80,9 @@ The 3D view has a style, `ViewStyle = 'daylight' | 'drafting'`, held in `Environ
 It replaces the old lighting mode field and its type in one rename. The style is per-view
 session state and stays out of undo, as the lighting mode was.
 
-Pending: the default stays drafting until the last pull request of the plan, so every pull
-request before it ships today's opening look. That pull request switches the default to
-daylight and adds a device setting that opens the 3D view in drafting.
+Pending: the default stays drafting in this pull request, so it ships today's opening look. The
+pull request that follows switches the default to daylight and adds a device setting that opens
+the 3D view in drafting.
 
 ### Drafting is a configuration of the one provider
 
@@ -100,9 +101,11 @@ environment map is attached. The schematic provider, its fixed sun direction, an
 fill are removed, and so are the helpers that only they used.
 
 Tone mapping stays Neutral in drafting. The color check keeps its stored value while drafting
-and has no effect there, and its toggle shows as unavailable with the reason, as
-[[ADR-0227-an-unavailable-toolbar-control-stays-focusable-and-gives-its-reason]] describes.
-Switching back to daylight restores the stored check. The color check still shares only the white
+and has no effect there. Switching back to daylight restores the stored check.
+
+Pending: the toggle shows as unavailable with the reason, as
+[[ADR-0227-an-unavailable-toolbar-control-stays-focusable-and-gives-its-reason]] describes. That
+arrives with the style control. Until then the toggle stays live in drafting and changes nothing. The color check still shares only the white
 dome with drafting. Its own sun is pinned at 1.6 with shadows.
 
 Drafting has no shadows, and that settles the open question of
@@ -176,8 +179,10 @@ do not move when the application default flips.
 
 Drafting shows the paper color of the design language
 ([[ADR-0154-arris-visual-design-language]]) in both the light and the dark theme. The token
-`--color-canvas-drafting-backdrop` is `--vellum-50` (`#fbf7ef`) in both themes, and `--rag-vellum` (`#f7f6f2`) in both themes under the Arris design language. The editor resolves it and hands the
-engine a value, never a style name. One legibility reading and one baseline set then hold for both
+`--color-canvas-drafting-backdrop` is `--vellum-50` (`#fbf7ef`) in both themes, and `--rag-vellum` (`#f7f6f2`) in both themes under the Arris design language. The Arris preview
+resolves that different paper, and the scene harness always uses the default `#fbf7ef`
+(`DEFAULT_DRAFTING_BACKDROP`). The editor resolves the token and hands the engine a value, never
+a style name. One legibility reading and one baseline set then hold for both
 themes. The owner chose this on 4 December 2026.
 
 The renderer tone maps the background along with the frame. The paper is authored in display sRGB, so the provider hands the renderer the pre-tone-map color from `preToneMapBackdropFor` in `core/environment/tone-mapping.ts`. Neutral tone mapping at exposure 1 then draws the paper as authored. A color the operator cannot reach is drawn as the nearest reachable one: any channel at 255 and light saturated colors fall short, the peak is capped at 0.999, and channels are clamped at 0. A change to the drafting operator or exposure must change that inverse too.
@@ -225,8 +230,10 @@ narrows from "the 3D view shows" to the model's Interior-pane focus.
 
 - One provider, one light model, and one set of baselines per style. Drafting needs no separate
   rig to keep in step with daylight.
-- A change to the key light level, the front direction, the paint palettes, or the overlay is
-  caught by the gate, and not by an eye on a baseline. A new palette that holds a darker paint
+- A change to the front direction, the paint palettes, or the overlay is caught by the gate, and
+  not by an eye on a baseline. The gate holds legibility and the unit test holds the key light
+  level: a drop to 0.70 still clears the raw Charcoal threshold, and only the logged one-code
+  reading would fail. A new palette that holds a darker paint
   than Charcoal fails the harness-paint test, so the gate stays on the darkest paint.
 - The gate's readings are for darwin Metal. The Linux lane has to be read before its numbers are
   claimed. The thresholds were set with margin on one platform, and the one-code deduction in

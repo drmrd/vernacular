@@ -183,16 +183,16 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
 
 ## Dependencies and gates outside this plan
 
-- **#627** (open the 3D view facing the front entrance) is OPEN. The entrance guess and mark have
-  merged (#1065, #1085); the view-from-front camera has not. Cycle 27 does not start until #627
+- **#627** (open the 3D view facing the front entrance) is closed: the view-from-front camera
+  merged with #1283, so cycle 27 has no wait on it
   is merged on `main` (spec 6.5, 7).
 - **#684** (performance baseline, the local timing command of ADR-0186) is OPEN. Much of
   `tests/performance/timing/` is on `main`, but no `package.json` script runs a 3D timing (only
   `perf:report`). Cycle 23 extends the variants; the run itself needs the command.
 - **The timing run** is owner-scheduled on the Apple M5 Pro under the conditions of spec 6.7
   (other applications closed, mains power, fixed window, stated run count). No session runs it as
-  a side effect. Cycle 27 does not start until the run shows `full` daylight within the 8 ms render
-  budget, or the defect it finds is fixed first (issue #788).
+  a side effect. The run does not gate cycle 27 (owner ruling, 4 December 2026). If it finds a
+  miss at `full`, the fix is its own issue.
 - **#740 and #851** already track the Intel-class integrated GPU measurement. The record cites
   them; no new tracking issue is filed.
 - **#1082** (WebGPU API present but no adapter) is OPEN. Until it lands, `detectRenderBackend`
@@ -252,7 +252,8 @@ drmrd/vernacular`, artifact `story-baselines`.
 
 Pull requests 3 and 4 may run in parallel worktrees after 2 merges; they share
 `editor/shell/settings-dialog.tsx` (cycles 18 and 22), so 4 rebases on 3 if 3 merges first.
-Pull request 5 waits for #627, #684, and the owner's timing run.
+Pull request 5 follows pull request 2 directly. The owner ruled on 4 December 2026 to switch the
+default now: #627 is merged, and #684 and the timing run do not gate it.
 
 ---
 
@@ -416,7 +417,7 @@ default.
 `bridge/scene-session/scene-session-store.test.ts`, `bridge/react/scene-harness-view.test.ts`,
 `bridge/react/scene-lighting.test.tsx`. `e2e/tests/scene-color-temperature.spec.ts` (deleted),
 the `&temp=2700` test in `e2e/tests/scene-visual-regression.spec.ts` and its two
-`scene-shell-warm-*` baselines (deleted). `core/color/color-temperature.ts` does not change.
+`scene-shell-warm-*` baselines (deleted). `core/color/color-temperature.ts` does not change in this cycle; cycle 7 deletes it.
 
 **RED:** `scene-view-toolbar.test.tsx`: the 3D toolbar has no slider named
 "Color temperature" (query by role `slider`). `scene-session-store.test.ts`: the default state
@@ -941,9 +942,9 @@ renders each variant at its pinned style and level.
 
 ## Pull request 5: daylight by default
 
-Cycle 26 needs none of the outside gates and may start any time after pull request 2. Cycles
-27 to 29 start only when #627 has merged, the timing command of #684 runs, and the owner's
-timing run shows `full` daylight within 8 ms (or the defect it found is fixed).
+Cycles 26 to 29 need none of the outside gates and may start any time after pull request 2. The
+owner ruled on 4 December 2026 that the timing run does not gate the switch. #627 is merged. The
+timing record of cycle 29 reports the run when it exists.
 
 ### Cycle 26: the whole first frame
 
