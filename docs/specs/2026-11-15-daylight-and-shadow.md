@@ -295,7 +295,7 @@ Drafting is a configuration of the one daylight provider. `BasicLightingProvider
 
 - Light: the uniform white dome at radiance 1, plus one weak white key light placed from the front direction of section 6.1. The color check shares that dome and nothing else. Its light is the dome plus the pinned sun of 1.6 at the daylight angle, with shadows.
 - Tone mapping is Neutral. There is no sky mesh and there are no cast shadows. Rooms are not darkened.
-- The background is the paper color of the design language (ADR-0154, `editor/design-system/tokens.css`), passed down to the engine as a value.
+- The background is the paper color of the design language (ADR-0154, `editor/design-system/tokens.css`), passed down to the engine as a value. It is authored in display sRGB, and the provider pre-compensates it for the Neutral tone map (`preToneMapBackdropFor`, `core/environment/tone-mapping.ts`) so the pixel shows the token. A color the operator cannot reach, such as any channel at 255, is drawn as the nearest reachable color (ADR-0247).
 - The edge overlay (`engine/scene/edge-overlay.ts`) is on. It is off by default today.
 - The key light is white, at level 0.75, raised 45 degrees from the front direction. That is the weakest step of 0.05 that passes the legibility gate (section 6.9) on the darkest shipped paint, so paint stays as close to its swatch as legibility allows. ADR-0247 holds the measured table.
 - Contact shading runs the occlusion pipeline outside daylight, which touches the frame path. It arrives after the scene stage.
