@@ -1,7 +1,9 @@
 import { useId, type ReactElement } from 'react'
 import { Button, useFocusTrap } from '../design-system'
+import type { RecoveryCopy } from '../../session'
 import { answerOnEscape, DIALOG_SHADE_CLASS } from './dialog-shade'
 import { causeSentence, type FailedOpenCause, type FailedOpenSource } from './failure-sentences'
+import { RecoveryCopyList, type RecoveryCopiesView } from './recovery-copy-list'
 import './failed-open-dialog.css'
 
 export type { FailedOpenCause } from './failure-sentences'
@@ -33,6 +35,9 @@ export interface FailedOpenDialogProps {
   readonly onTryAgain?: (() => void) | undefined
   /** Called for "Open with the repair". It shows only with an offer. */
   readonly onOpenWithRepair?: (() => void) | undefined
+  /** Absent: no section of recovery copies. */
+  readonly recoveryCopies?: RecoveryCopiesView | undefined
+  readonly onOpenRecoveryCopy?: ((copy: RecoveryCopy) => void) | undefined
 }
 
 const TITLE = 'This project did not open.'
@@ -174,7 +179,15 @@ function Controls({
  * second time.
  */
 export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
-  const { cause, details, source = 'stored', repairSentences = [], onClose } = props
+  const {
+    cause,
+    details,
+    source = 'stored',
+    repairSentences = [],
+    recoveryCopies,
+    onOpenRecoveryCopy,
+    onClose,
+  } = props
   const dialogRef = useFocusTrap<HTMLDivElement>()
   const idBase = useId()
   const titleId = `${idBase}-title`
@@ -194,6 +207,7 @@ export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
         </h2>
         <Sentences sentences={sentences} />
         {repairSentences.length > 0 && <RepairOffer sentences={repairSentences} />}
+        {recoveryCopies && <RecoveryCopyList view={recoveryCopies} onOpen={onOpenRecoveryCopy} />}
         <TechnicalDetails details={details} />
         <Controls {...props} repairSentences={repairSentences} />
       </div>
