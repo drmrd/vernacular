@@ -78,7 +78,7 @@ export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]
  * (ADR-0067), flags its meshes as shadow casters and receivers, and frames a
  * camera on its world bounds.
  * Lighting is no longer added here: the lights live on the persistent render scene via
- * <SceneLighting> so the color-temperature slider updates them without a rebuild, and
+ * <SceneLighting> so a lighting change updates them without a rebuild, and
  * keeping the lights out of the build keeps them out of the framed bounds. The view
  * options carry the surface-edge overlay toggle, off by default (ADR-0132).
  */

@@ -44,11 +44,10 @@ interface ViewSceneLightingProps {
 // and the shared environment session. The daylight style follows the session style, and the
 // observation instant, cloud cover, and color check flow straight through.
 function ViewSceneLighting({ viewEnvironment, site, bounds }: ViewSceneLightingProps) {
-  const { colorTemperatureK, environment } = viewEnvironment
+  const { environment } = viewEnvironment
   const front = useFrontDirection()
   return (
     <SceneLighting
-      colorTemperatureK={colorTemperatureK}
       bounds={bounds}
       realistic={environment.style === 'daylight'}
       site={site}

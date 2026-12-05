@@ -46,21 +46,9 @@ export type { BuiltSessionPorts } from './create-session-ports'
 // editor chrome in the frame. A normal page load never carries this parameter, so it
 // is a no-op for real users (mirrors the `e2e-storage` hook in src/main.tsx).
 const SCENE_HARNESS_FIXTURE = 'scene-harness'
-// Optional color temperature for the harness, so the visual baseline can capture a warm
-// render alongside the default one (`?fixture=scene-harness&temp=2700`). Out of range or
-// missing values fall back to the harness default; the harness clamps through the
-// kelvin-to-color conversion either way.
-const COLOR_TEMPERATURE_PARAM = 'temp'
 
 function requestedFixture(): string | null {
   return searchParam('fixture')
-}
-
-function requestedColorTemperature(): number | undefined {
-  const raw = searchParam(COLOR_TEMPERATURE_PARAM)
-  if (raw === null) return undefined
-  const parsed = Number(raw)
-  return Number.isFinite(parsed) ? parsed : undefined
 }
 
 function requestedHarnessPaint(): Record<string, SurfaceTreatment> | undefined {
@@ -107,7 +95,6 @@ function SceneHarnessApp() {
   return (
     <AssetRegistryProvider registry={registry}>
       <SceneHarnessView
-        colorTemperatureK={requestedColorTemperature()}
         paint={requestedHarnessPaint()}
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
