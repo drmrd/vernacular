@@ -1,7 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { STORED_NAME } from '../session/flows/open-failed-test-kit'
+import type { RecoveryCopy } from '../storage'
+import { PROJECT_ID, STORED_NAME } from '../session/flows/open-failed-test-kit'
 import { expectOpenProject, renderAppAt, settleForAWhile, storedIds } from './app-test-support'
 import { missingAssetsText } from './open-failure-text'
 import {
@@ -9,6 +10,7 @@ import {
   changeTheSnapshot,
   clickInTheDialog,
   closeTheDialog,
+  deferred,
   filesOfTheRepairableProject,
   findTheFailedOpenDialog,
   openTheDialogFromTheCard,
@@ -30,33 +32,25 @@ const COPY_CHANGED_WARNING = 'The copy changed after the list was read. The list
 const STORAGE_CAUSE = 'The storage did not answer.'
 
 /** A library whose pack lists no asset and whose catalog reads, so that a pack asset counts as missing. */
-vi.mock('./create-asset-library-registry', async () => {
-  const { AssetRegistry, InMemoryAssetCache, UserSource } = await import('../storage')
-  const userIndex = { list: () => Promise.resolve([]), add: () => Promise.resolve() }
-  const packSource = {
-    id: 'pack',
-    read: () => Promise.resolve(undefined),
-    list: () => Promise.resolve([]),
-  }
-  return {
-    createAssetLibrary: () => ({
-      registry: new AssetRegistry([{ kind: 'pack', source: packSource }]),
-      userSource: new UserSource(new InMemoryAssetCache(), userIndex),
-    }),
-  }
-})
+vi.mock('./create-asset-library-registry', async () =>
+  (await import('./asset-library-test-support')).assetLibraryModule(() => Promise.resolve([])),
+)
 
 setUpProjectsScreenTests()
 
-/** The line of each copy of the list under its heading, in the order that the dialog shows them. */
-async function linesOfTheCopies(dialog: HTMLElement): Promise<HTMLElement[]> {
-  const heading = await within(dialog).findByRole('heading', { name: HEADING })
-  const list = heading.closest('section')
-  if (list === null) {
+/** The section under the heading of the recovery copies, which shows whatever state the list is in. */
+function sectionOfTheCopies(dialog: HTMLElement): HTMLElement {
+  const section = within(dialog).getByRole('heading', { name: HEADING }).closest('section')
+  if (section === null) {
     throw new Error('The heading of the recovery copies has no list around it')
   }
+  return section
+}
+
+/** The line of each copy of the list under its heading, in the order that the dialog shows them. */
+function linesOfTheCopies(dialog: HTMLElement): Promise<HTMLElement[]> {
   return waitFor(() => {
-    const lines = within(list).getAllByRole('listitem')
+    const lines = within(sectionOfTheCopies(dialog)).getAllByRole('listitem')
     expect(lines.length).toBeGreaterThan(0)
     return lines
   })
@@ -153,12 +147,36 @@ describe('The recovery copies of the failed-open dialog on the Projects page', (
     await clickInTheDialog(snapshot!, OPEN_AS_NEW)
 
     expect(await screen.findByText(COPY_CHANGED_WARNING)).toBeInTheDocument()
-    await waitFor(async () => {
-      const [changed] = await linesOfTheCopies(dialog)
-      expect(changed).toHaveTextContent(DOES_NOT_OPEN)
+    await waitFor(() => {
+      const section = within(sectionOfTheCopies(dialog))
+      const lines = section.getAllByRole('listitem')
+      expect(lines).toHaveLength(2)
+      for (const line of lines) expect(line).toHaveTextContent(DOES_NOT_OPEN)
+      expect(section.queryByRole('button', { name: OPEN_AS_NEW })).toBeNull()
     })
     expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
     expect(await storedIds(ports)).toEqual(idsBefore)
+  })
+
+  it('shows the list as being read, with no open control, until the second read ends', async () => {
+    const ports = await portsWithRecoveryCopies()
+    const { dialog } = await openTheDialogFromTheCard(ports)
+    const [snapshot] = await linesOfTheCopies(dialog)
+    await changeTheSnapshot(ports)
+    const secondRead = deferred<RecoveryCopy[]>()
+    const readStored = ports.workspace.recoveryCopies.bind(ports.workspace)
+    vi.spyOn(ports.workspace, 'recoveryCopies').mockReturnValueOnce(secondRead.promise)
+
+    await clickInTheDialog(snapshot!, OPEN_AS_NEW)
+
+    expect(await within(dialog).findByText('Reading the recovery copies.')).toBeVisible()
+    await settleForAWhile()
+    expect(within(dialog).queryByRole('button', { name: OPEN_AS_NEW })).toBeNull()
+    expect(within(sectionOfTheCopies(dialog)).queryByRole('listitem')).toBeNull()
+    secondRead.resolve(await readStored(PROJECT_ID))
+    const lines = await linesOfTheCopies(dialog)
+    expect(lines).toHaveLength(2)
+    for (const line of lines) expect(line).toHaveTextContent(DOES_NOT_OPEN)
   })
 
   it('warns about the assets that the copy lacks', async () => {
