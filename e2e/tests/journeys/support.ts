@@ -149,6 +149,24 @@ export async function selectWallTool(page: Page): Promise<void> {
   await page.getByRole('radio', { name: 'Wall', exact: true }).click()
 }
 
+const HALF = 0.5
+
+// Drops the starter-pack chair at the plan center and leaves it selected. Gives the drop point,
+// in canvas pixels, so that a later click can select the piece again.
+export async function placeAndSelectChair(page: Page): Promise<{ x: number; y: number }> {
+  await page.getByRole('button', { name: 'Furniture' }).click()
+  const chair = page.getByRole('button', { name: 'Example chair' })
+  await expect(chair).toBeVisible()
+  await chair.click()
+  const box = await canvasBox(page)
+  const drop = { x: box.width * HALF, y: box.height * HALF }
+  await selectors.planCanvas(page).click({ position: drop })
+  await selectors.selectTool(page).click()
+  await selectors.planCanvas(page).click({ position: drop })
+  await expect(page.getByRole('heading', { name: 'Furniture' })).toBeVisible()
+  return drop
+}
+
 // Draw a single straight wall by clicking a start and an end point on the plan.
 export async function drawWall(
   page: Page,
