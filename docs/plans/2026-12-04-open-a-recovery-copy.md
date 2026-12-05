@@ -106,7 +106,7 @@ export function openRecoveryCopyAsNew(
   current: DocumentHandle | undefined,
   request: RecoveryCopyRequest,
 ): Promise<RecoveryCopyAsNewResult> // never rejects
-export function recoveryCopyName(name: string): string // [depends on Q1]
+export function recoveryCopyName(name: string): string // returns `${name} (recovery copy)`
 
 // editor/projects/recovery-copy-list.tsx
 export type RecoveryCopiesView =
@@ -145,7 +145,7 @@ Sort rule: `keptAt` descending; an unknown `keptAt` after every known one; a tie
 
 Each cycle: RED (`/test-first`, `test:` commit), GREEN (`/implement`, `feat:` commit), BLUE (`/clean-code-review`, then `/refactor` or an empty `refactor:` marker). The main thread runs `pnpm green:proof --commit HEAD` in the background during each BLUE review. The test-author reads only public signatures; the implementer reads no test file. A RED brief that changes a public surface also retrofits sibling fixtures (none expected here: every new prop and method is optional or new).
 
-### Cycle 1: The store lists the copies of a project with kind and time, newest first [order depends on Q2]
+### Cycle 1: The store lists the copies of a project with kind and time, newest first
 
 **Test-author files:** create `storage/documents/document-store-recovery-copies.test.ts`; create `tests/storage/conformance/recovery-copy-cases.ts`; modify `tests/storage/conformance/describe-store-conformance.ts` (register the cases); may modify `storage/documents/document-store-test-kit.ts`.
 **Implementer files:** create `storage/documents/recovery-copies.ts`; modify `storage/documents/document-store.ts`, `storage/index.ts`.
@@ -179,9 +179,7 @@ Each cycle: RED (`/test-first`, `test:` commit), GREEN (`/implement`, `feat:` co
 - [ ] Run the same command and `pnpm typecheck`. Expected: PASS.
 - [ ] Commits: `test: say which recovery copies pass the check`, `feat: say which recovery copies pass the check`, then BLUE.
 
-### Cycle 3: Copies with the same bytes show once [depends on Q3]
-
-Skip this cycle if the owner picks Q3 option (b).
+### Cycle 3: Copies with the same bytes show once
 
 **Test-author files:** `storage/documents/document-store-recovery-copies.test.ts`. **Implementer files:** `storage/documents/recovery-copies.ts`.
 
@@ -220,12 +218,12 @@ Skip this cycle if the owner picks Q3 option (b).
 - [ ] Run the same command and `pnpm typecheck`. Expected: PASS.
 - [ ] Commits: `test: list the recovery copies of a stored project`, `feat: list the recovery copies of a stored project`, then BLUE.
 
-### Cycle 6: A chosen copy opens as a new project and leaves every stored file as it was [name depends on Q1]
+### Cycle 6: A chosen copy opens as a new project and leaves every stored file as it was
 
 **Test-author files:** `session/flows/recovery-copies.test.ts`, `session/flows/recovery-copies-test-kit.ts`. **Implementer files:** `session/flows/recovery-copies.ts`, `session/index.ts`.
 
 - [ ] **RED.**
-  - `opens a copy that passes as a new project and adds a second project`: workspace project with mixed paint and a sound snapshot named `Alder Street Cottage`; `openRecoveryCopyAsNew(ports, undefined, { id, copy })` gives `ok: true`, `stored: true`, a handle whose id is not `PROJECT_ID`, and a session document named `recoveryCopyName('Alder Street Cottage')` as the exact text the owner picks in Q1; the workspace now lists two projects.
+  - `opens a copy that passes as a new project and adds a second project`: workspace project with mixed paint and a sound snapshot named `Alder Street Cottage`; `openRecoveryCopyAsNew(ports, undefined, { id, copy })` gives `ok: true`, `stored: true`, a handle whose id is not `PROJECT_ID`, and a session document named `Alder Street Cottage (recovery copy)`; the workspace now lists two projects.
   - `leaves the stored bytes of the failed project and of every copy identical`: `treeOf(root, PROJECT_ID)` equal before and after, with a version-8 backup among the copies (no `pre-migration` backup appears).
   - `opens a copy of a folder project in this browser with the folder's assets`: folder project whose copy names an image asset that the folder holds; the new project is in the workspace, `missingAssets` is empty, and the pool holds the asset.
 - [ ] Run `pnpm vitest run session/flows/recovery-copies.test.ts`. Expected: FAIL.
@@ -245,7 +243,7 @@ Skip this cycle if the owner picks Q3 option (b).
 - [ ] **GREEN.** Map `changed` and `does-not-open` to `{ kind: 'copy-changed' }`.
 - [ ] Commits: `test: refuse a recovery copy that changed since the list`, `feat: refuse a recovery copy that changed since the list`, then BLUE.
 
-### Cycle 8: Each kind of copy has a label, and each entry a time [time phrase depends on Q2]
+### Cycle 8: Each kind of copy has a label, and each entry a time
 
 **Test-author files:** create `editor/projects/recovery-copy-text.test.ts`. **Implementer files:** create `editor/projects/recovery-copy-text.ts`.
 
@@ -295,12 +293,12 @@ Skip this cycle if the owner picks Q3 option (b).
 - [ ] Run, FAIL; GREEN; run, PASS.
 - [ ] Commits: `test: show the reading and failed states of the recovery copies`, `feat: show the reading and failed states of the recovery copies`, then BLUE.
 
-### Cycle 11: The Projects page lists the copies of a project that did not open and opens one [name depends on Q1]
+### Cycle 11: The Projects page lists the copies of a project that did not open and opens one
 
 **Test-author files:** create `app/projects-screen-recovery-copies.test.tsx`; modify `app/failed-open-dialog-test-support.tsx` (add `portsWithRecoveryCopies()` and a helper that reads the stored files). **Implementer files:** create `app/use-recovery-copies.ts`; modify `app/use-failed-open-dialog.ts`, `app/page-dialog.tsx`.
 
 - [ ] **RED.** With `setUpProjectsScreenTests()`:
-  - `lists the copies of the project at the start and opens one as a new project`: ports with a mixed-paint project, a sound snapshot, and a not-JSON backup. The dialog shows both lines, the snapshot first; a click on its "Open as a new project" opens the editor with the copy's name (`expectOpenProject` from `app/app-test-support.tsx`); the Projects page then shows two cards; the stored files of the failed project are equal to those before.
+  - `lists the copies of the project at the start and opens one as a new project`: ports with a mixed-paint project, a sound snapshot, and a not-JSON backup. The dialog shows both lines, the snapshot first; a click on its "Open as a new project" opens the editor with the name `<the snapshot's name> (recovery copy)` (`expectOpenProject` from `app/app-test-support.tsx`); the Projects page then shows two cards; the stored files of the failed project are equal to those before.
   - `lists the copies after a click on the card that did not open`: open the dialog from the card (`openTheDialogFromTheCard`); the list shows.
   - `shows no list for a file that did not import`: drop a not-JSON file (`dropOnThePage`); the file dialog has no "Recovery copies" heading.
   - `shows no list when the storage did not answer`: a project whose read rejects; the dialog with "Try again" has no list.
@@ -320,19 +318,17 @@ Skip this cycle if the owner picks Q3 option (b).
 - [ ] Run, FAIL; GREEN (on `copy-changed`: warning, then list again); run, PASS.
 - [ ] Commits: `test: read the recovery copies again when the chosen copy changed`, `feat: read the recovery copies again when the chosen copy changed`, then BLUE.
 
-### Cycle 13: End-to-end journey [name depends on Q1]
+### Cycle 13: End-to-end journey
 
 Commit type `test(e2e):` (exempt from the RED-GREEN order). No product code.
 
 **Files:** create `e2e/tests/journeys/open-recovery-copy.spec.ts`; modify `src/e2e-storage-hook.ts` (add `plantProjectWithRecoveryCopies(): Promise<string>`; move it to `src/e2e-storage-recovery-copies.ts` if the hook passes 300 lines); modify `e2e/journey-coverage.json` (add `{ "id": "open-recovery-copy", "title": "<the test title>", "status": "required" }`); `e2e/tests/journeys/support.ts` only if a selector is missing.
 
-- [ ] Plant on OPFS under `EARLIER_START_PROJECT_ID`: the mixed-paint document, `.house-autosave/snapshot-<t>.json` holding a sound document named `Recovery Copy House`, and `.house-backups/unreadable-previous-v0-<digest>.json` holding not-JSON bytes. Test `opens a recovery copy of a project that did not open and keeps every stored file unchanged`: at `/` the dialog lists the two copies, the snapshot first; the backup's item says "This copy does not open." with no button; the snapshot's "Open as a new project" opens the editor with the new name in the breadcrumb; after a reload the Projects page has 2 cards; `storedFilesOfProject` equals the files before. Skip on WebKit as `failed-open-repair.spec.ts` does.
+- [ ] Plant on OPFS under `EARLIER_START_PROJECT_ID`: the mixed-paint document, `.house-autosave/snapshot-<t>.json` holding a sound document named `Recovery Copy House`, and `.house-backups/unreadable-previous-v0-<digest>.json` holding not-JSON bytes. Test `opens a recovery copy of a project that did not open and keeps every stored file unchanged`: at `/` the dialog lists the two copies, the snapshot first; the backup's item says "This copy does not open." with no button; the snapshot's "Open as a new project" opens the editor with `Recovery Copy House (recovery copy)` in the breadcrumb; after a reload the Projects page has 2 cards; `storedFilesOfProject` equals the files before. Skip on WebKit as `failed-open-repair.spec.ts` does.
 - [ ] Run `pnpm exec playwright test e2e/tests/journeys/open-recovery-copy.spec.ts --repeat-each=5` and `node scripts/integration-audit/integration-audit.mjs`. Expected: PASS with no flaky retry.
 - [ ] Commit `test(e2e): open a recovery copy of a project that did not open`.
 
-### Cycle 14: The recovery prompt says how old its copy is [depends on Q5]
-
-Skip if the owner picks Q5 option (a); file the issue instead.
+### Cycle 14: The recovery prompt says how old its copy is
 
 **Test-author files:** `session/handle/handle-snapshots.test.ts` (or a new `session/handle/handle-recovery-age.test.ts`), `editor/shell/project-controls.test.tsx`. **Implementer files:** `storage/documents/project-snapshots.ts` (add `newestSnapshotTime(): Promise<number | undefined>` to `ProjectSnapshots`, delegating to `SnapshotStore.newestSnapshotTime`), the handle's recovery state in `session/handle/` that the prompt reads, `editor/shell/project-controls.tsx`, and the app wiring that renders `RecoveryPrompt`.
 
@@ -340,7 +336,7 @@ Skip if the owner picks Q5 option (a); file the issue instead.
 
 ### Cycle 15: Documents (no RGB)
 
-- [ ] Knowledge curator writes ADR-0244 (content below), and in the same `docs:` commit: spec section 5.7 gains the list (the dialog bullets) and section 9 marks the #714 row done, with a pointer to ADR-0244; section 10's risk line about the refused copy points to the outcome of Q4; ADR-0191 gets a note that the copies it carries now also open from the dialog; ADR-0240's consequence "The backups list needs a label for `earlier-recovered-copy` (#1176)" is marked done; `ARCHITECTURE.md` adds one sentence after the `openRepairedAsNew` sentence naming `listRecoveryCopies` and `openRecoveryCopyAsNew` in `session/flows/recovery-copies.ts`. Run the humanizer pass on the ADR and spec prose.
+- [ ] Knowledge curator writes ADR-0244 (content below), and in the same `docs:` commit: spec section 5.7 gains the list (the dialog bullets) and section 9 marks the #714 row done, with a pointer to ADR-0244; section 10's risk line about the refused copy points to the `1.0` issue that holds the export of a refused snapshot of a project that opens (owner decision 4 below); ADR-0191 gets a note that the copies it carries now also open from the dialog; ADR-0240's consequence "The backups list needs a label for `earlier-recovered-copy` (#1176)" is marked done; `ARCHITECTURE.md` adds one sentence after the `openRepairedAsNew` sentence naming `listRecoveryCopies` and `openRecoveryCopyAsNew` in `session/flows/recovery-copies.ts`. Run the humanizer pass on the ADR and spec prose.
 - [ ] `/review` (pr-reviewer) on the whole branch before landing.
 
 ## End-to-end coverage
@@ -353,14 +349,15 @@ Skip if the owner picks Q5 option (a); file the issue instead.
 ## ADR-0244: what it records (decision content only)
 
 - The failed-open dialog shows one list of every backup (`.house-backups/`) and every recovery copy (`.house-autosave/`: rolling snapshots, the session-start snapshot, recovered copies, and legacy files) of a stored project whose document did not decode. Owner decision of 29 November 2026 on #1176 and #714.
-- Order: newest first. The time is the timestamp in the name for a rolling snapshot or a recovered copy, and the file's time of last change for every other file, which for a backup is when it was kept (per Q2). An unknown time sorts last and reads "an unknown time".
+- Order: newest first. The time is the timestamp in the name for a rolling snapshot or a recovered copy, and the file's time of last change for every other file, which for a backup is when it was kept. Snapshots and backups share one list sorted by that one time, and each line reads "<label>, from <time>". An unknown time sorts last and reads "an unknown time".
 - The check is the codec's decode with migration, in memory. Only a copy that passes opens; a copy that fails is listed as one that does not open, with no repair offer.
-- A chosen copy opens as a new project in this browser under a new id and the name of Q1. The listing and the open write no file of the project: no migration backup, no move, no prune. The copies stay after the open.
+- A chosen copy opens as a new project in this browser under a new id and the name "<name of the copy> (recovery copy)". The listing and the open write no file of the project: no migration backup, no move, no prune. The copies stay after the open.
 - The open reads the copy again and compares its digest with the listed one; a change writes nothing, keeps the open project, and reads the list again.
 - No lock is taken, as for the unchecked export (ADR-0191) and the repaired copy.
-- Copies with the same bytes show once (per Q3).
+- Copies with the same bytes show once, with the newest time.
 - The list does not show for a file that did not import, nor for storage or folder failures.
-- What happened to the item "export a refused snapshot of a project that opens" (Q4), and to the age in the recovery prompt (Q5).
+- The #714 item "export a refused snapshot of a project that opens" is not in this build; it moves to a new issue in the `1.0` milestone, and #714 closes with this build.
+- The recovery prompt says how old its copy is ("Unsaved changes from <time> were recovered."), through `newestSnapshotTime`; built in Cycle 14.
 - Amends: ADR-0191 (the copies it carries now open from the dialog), ADR-0240 (the label for `earlier-recovered-copy` exists), spec section 9 (#714 done).
 
 ## Risks
@@ -374,34 +371,12 @@ Skip if the owner picks Q5 option (a); file the issue instead.
 - **A full store at the open.** The new project's first save can fail; the result still holds the handle and the save status shows the failure, as for the repaired copy. Nothing of the failed project is touched, so no data is at risk.
 - **Hook size.** `src/e2e-storage-hook.ts` is at 279 lines; Cycle 13 may need the new module.
 
-## Open questions for the owner
+## Owner decisions (2026-12-04)
 
-Each question changes user-visible behavior or stored data. Cycles that depend on an answer are marked; the others can start now.
+The owner took the recommended option on each question.
 
-**Q1. The name of the new project (stored in the document).** Cycles 6, 11, 13.
-
-- (a) "<name of the copy> (recovery copy)". Recommended: it matches "(repaired copy)" and "(second plan file)", and the word "recovered copy" already names the crash file of ADR-0240.
-- (b) "<name of the copy> (copy from <date and time>)": tells copies apart, but the text depends on the locale.
-- (c) The copy's own name, unchanged: two cards with one name.
-
-**Q2. Which time a backup shows, and how it sorts with snapshots.** Cycles 1, 8.
-
-- (a) One list sorted by one time: the name's timestamp for snapshots and recovered copies, the time the file was kept for backups and the session-start snapshot; each line reads "<label>, from <time>". Recommended: it is what the owner rule asks, and the label says what the time means.
-- (b) As (a), but backups read "kept on <time>" and snapshots "saved on <time>", to show that a backup's time is when it was kept, not when its content was last edited.
-- (c) Two groups, snapshots first, each newest first.
-
-**Q3. Copies with the same bytes.** A recovered copy always equals the rolling snapshot it came from, and a backup can equal a snapshot. Cycle 3.
-
-- (a) Show such bytes once, with the newest time. Recommended: no distinct copy is hidden, and the list has no twin entries.
-- (b) Show every file.
-
-**Q4. The #714 item "For a project that opens, give the user a way to export a recovery snapshot that was refused, as it is."** The owner decision covers the failed-open dialog only, and says this build closes #714. No cycle depends on it; options (b) and (c) add cycles after Cycle 12.
-
-- (a) Leave it out, file a new issue (milestone `1.0`, as it does not block the beta), and close #714 with this build. Recommended: the Done-when list of #714 does not include it, and the unchecked export already reaches every copy of a project that did not open.
-- (b) A card action "Export recovery copies" on every card, giving the unchecked copy of ADR-0191.
-- (c) An Export control on the notice that says a refused copy was kept.
-
-**Q5. The age in the recovery prompt (the #595 hand-over in #714).** Cycle 14.
-
-- (a) Leave it out and file a new issue.
-- (b) Build it here: the prompt reads "Unsaved changes from <time> were recovered." through `newestSnapshotTime`, which exists on `SnapshotStore` since #1245. Recommended: the comment assigns the accessor to #714, the accessor exists, and the change is one small cycle.
+1. **Name of the new project:** "<name of the copy> (recovery copy)", the text `recoveryCopyName` returns (Cycles 6, 11, 13).
+2. **Order and time text:** one list, newest first, each row "<label>, from <time>" (Cycles 1, 8).
+3. **Copies with the same bytes:** shown once, with the newest time (Cycle 3 is in this build).
+4. **Export of a refused snapshot of a project that opens (#714 item):** not in this build; a new issue in the `1.0` milestone holds it, and #714 closes with this build.
+5. **Age of the copy in the recovery prompt:** built here (Cycle 14 is in this build).
