@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { AssetReference } from '../../core'
+import type { SurfaceImages } from '../../engine'
 import { Texture } from '../../engine/testing'
 import type { TextureState } from './texture-cache'
 import {
   readySurfaceImages,
+  sameSurfaceImages,
   surfaceTextureStatus,
   type SurfaceImageAssignments,
 } from './surface-images'
@@ -83,5 +85,37 @@ describe('surfaceTextureStatus', () => {
     const stateOf = statesOf(readyBrick, readyPlaster)
 
     expect(surfaceTextureStatus(bothSurfaces, stateOf)).toBe('ready')
+  })
+})
+
+describe('sameSurfaceImages', () => {
+  const brickImages: SurfaceImages = {
+    wall: { appearance: { texture: new Texture(), tileSize }, rotationDeg: 0 },
+  }
+  const copyOf = (images: SurfaceImages): SurfaceImages => ({ wall: { ...images['wall']! } })
+
+  it('is true for equal entries held in different objects', () => {
+    expect(sameSurfaceImages(brickImages, copyOf(brickImages))).toBe(true)
+  })
+
+  it('is false when a surface has a different rotation', () => {
+    const turned = { wall: { ...brickImages['wall']!, rotationDeg: 90 } }
+
+    expect(sameSurfaceImages(brickImages, turned)).toBe(false)
+  })
+
+  it('is false when a surface has a different appearance', () => {
+    const other = {
+      wall: { ...brickImages['wall']!, appearance: { texture: new Texture(), tileSize } },
+    }
+
+    expect(sameSurfaceImages(brickImages, other)).toBe(false)
+  })
+
+  it('is false when the surfaces differ', () => {
+    const renamed = { floor: brickImages['wall']! }
+
+    expect(sameSurfaceImages(brickImages, renamed)).toBe(false)
+    expect(sameSurfaceImages(brickImages, {})).toBe(false)
   })
 })

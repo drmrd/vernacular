@@ -99,6 +99,20 @@ describe('useSurfaceTextures', () => {
     expect(view.result.current.images).toBe(readyImages)
   })
 
+  it('changing a surface rotation gives a new images object with the new rotation', async () => {
+    stubImageDecoding()
+    const view = mountSurfaces({ wall: { texture: reference, rotationDeg: 0 } })
+    await settleTextureLoad()
+    const before = view.result.current.images
+    expect(before['wall']?.rotationDeg).toBe(0)
+
+    view.rerender({ assignments: { wall: { texture: reference, rotationDeg: 90 } } })
+    await settleTextureLoad()
+
+    expect(view.result.current.images).not.toBe(before)
+    expect(view.result.current.images['wall']?.rotationDeg).toBe(90)
+  })
+
   it('a texture that fails leaves its surface out and reports failed', async () => {
     stubImageDecoding()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
