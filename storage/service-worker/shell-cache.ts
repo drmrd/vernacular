@@ -10,7 +10,7 @@ export function shellCacheName(buildHash: string): string {
   return `${SHELL_CACHE_PREFIX}${buildHash}`
 }
 
-/** The shell caches that are not the current one and so should be purged on activate. */
+/** Every shell cache other than the current one: the ones activate purges and a fetch may still read. */
 export function staleShellCacheNames(existingNames: readonly string[], current: string): string[] {
   return existingNames.filter((name) => name.startsWith(SHELL_CACHE_PREFIX) && name !== current)
 }

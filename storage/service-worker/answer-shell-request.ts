@@ -53,7 +53,8 @@ export async function answerPrecachedFile(
   const path = precachePath(request.url)
   const otherNames = staleShellCacheNames(await deps.caches.keys(), deps.cacheName)
   for (const name of [deps.cacheName, ...otherNames]) {
-    const cached = await (await deps.caches.open(name)).match(path)
+    const cache = await deps.caches.open(name)
+    const cached = await cache.match(path)
     if (cached !== undefined) {
       return cached
     }
