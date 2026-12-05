@@ -5,7 +5,12 @@
 // this scaffold only establishes the lifecycle and stale-cache cleanup. The worker
 // globals are reached through a minimal local interface to avoid pulling the
 // conflicting "webworker" TypeScript lib into a project compiled with the DOM lib.
-import { purgeStaleShellCaches, type CacheStorageLike } from '../storage/service-worker/shell-cache'
+import { readPrecacheManifest } from '../storage/service-worker/precache-manifest'
+import {
+  purgeStaleShellCaches,
+  shellCacheName,
+  type CacheStorageLike,
+} from '../storage/service-worker/shell-cache'
 
 interface ExtendableEventLike {
   waitUntil(promise: Promise<unknown>): void
@@ -21,6 +26,8 @@ interface ServiceWorkerScope {
   caches: CacheStorageLike
 }
 
+const PRECACHE_MANIFEST_TEXT = '__VERNACULAR_PRECACHE_MANIFEST__'
+
 const scope = self as unknown as ServiceWorkerScope
 
 scope.addEventListener('install', (event) => {
@@ -30,5 +37,11 @@ scope.addEventListener('install', (event) => {
 
 scope.addEventListener('activate', (event) => {
   // Drop superseded shell caches, then take control of already-open pages.
-  event.waitUntil(purgeStaleShellCaches(scope.caches).then(() => scope.clients.claim()))
+  const manifest = readPrecacheManifest(PRECACHE_MANIFEST_TEXT)
+  if (manifest === null) return
+  event.waitUntil(
+    purgeStaleShellCaches(scope.caches, shellCacheName(manifest.buildHash)).then(() =>
+      scope.clients.claim(),
+    ),
+  )
 })
