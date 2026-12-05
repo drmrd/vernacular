@@ -26,4 +26,14 @@ describe('furnitureInspectorKey', () => {
       furnitureInspectorKey(buildFurniture({ id: 'b' })),
     )
   })
+
+  it.each([
+    ['rotation', { rotation: 90 }],
+    ['footprint', { footprint: { width: 700, depth: 500 } }],
+    ['name', { name: 'Armchair' }],
+  ])('changes when the %s changes', (_field, change) => {
+    expect(furnitureInspectorKey(buildFurniture())).not.toBe(
+      furnitureInspectorKey(buildFurniture(change)),
+    )
+  })
 })

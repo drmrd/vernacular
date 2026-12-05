@@ -7,15 +7,19 @@ import { renderInspector } from './inspector-test-support'
 
 afterEach(cleanup)
 
+function renderWithSelectedPiece() {
+  const { selection, session } = renderInspector()
+  act(() => {
+    session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
+    selection.select('piece')
+  })
+  return session
+}
+
 describe('Inspector with a furniture piece selected', () => {
   it('keeps the piece on the floor and says why when a negative elevation is typed', async () => {
     const user = userEvent.setup()
-    const piece = buildFurniture({ id: 'piece' })
-    const { selection, session } = renderInspector()
-    act(() => {
-      session.dispatch(placeFurniture('g', piece))
-      selection.select('piece')
-    })
+    const session = renderWithSelectedPiece()
 
     const input = screen.getByLabelText('Elevation')
     await user.clear(input)
@@ -28,11 +32,7 @@ describe('Inspector with a furniture piece selected', () => {
 
   it('shows the floor elevation again in the Elevation field after an undo', async () => {
     const user = userEvent.setup()
-    const { selection, session } = renderInspector()
-    act(() => {
-      session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
-      selection.select('piece')
-    })
+    const session = renderWithSelectedPiece()
 
     const input = screen.getByLabelText('Elevation')
     await user.clear(input)
@@ -45,14 +45,10 @@ describe('Inspector with a furniture piece selected', () => {
 
   it('shows the restored height in the Height field after an undo', async () => {
     const user = userEvent.setup()
-    const { selection, session } = renderInspector()
-    act(() => {
-      session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
-      selection.select('piece')
-    })
+    const session = renderWithSelectedPiece()
 
-    const initialHeight = (screen.getByLabelText('Height') as HTMLInputElement).value
     const input = screen.getByLabelText('Height')
+    const initialHeight = input.getAttribute('value') ?? ''
     await user.clear(input)
     await user.type(input, '9{Enter}')
     expect(screen.getByLabelText('Height')).toHaveValue('9')
@@ -63,11 +59,7 @@ describe('Inspector with a furniture piece selected', () => {
 
   it('keeps focus on the Stretch option after it is chosen from the keyboard', async () => {
     const user = userEvent.setup()
-    const { selection, session } = renderInspector()
-    act(() => {
-      session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
-      selection.select('piece')
-    })
+    renderWithSelectedPiece()
 
     const fit = screen.getByRole('group', { name: 'Fit' })
     const stretch = within(fit).getByRole('button', { name: 'Stretch' })
