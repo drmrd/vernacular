@@ -1,6 +1,5 @@
 import {
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -8,10 +7,10 @@ import {
   type RefObject,
 } from 'react'
 
-import { type SceneGraph, type ViewStyle } from '../../core'
+import type { SceneGraph } from '../../core'
 
 import { useAssetRegistry } from './asset-registry-context'
-import { EnvironmentSessionContext } from './environment-session-context'
+import { edgeOverlayDrawn, useViewStyle } from './environment-session-context'
 import type { FramedScene } from './framed-scene'
 import { createFramedSceneReconciler, type FramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
@@ -35,28 +34,14 @@ export interface EdgeOverlayState {
 /**
  * Per-view surface-edge overlay session state, never in the model or undo. The setting lives in
  * the scene session store, so it survives the preview subtree's unmount when the view mode
- * changes (ADR-0170). Off by default in Orbit (ADR-0132); it feeds the toolbar toggle and the
- * reconciler's view options.
+ * changes (ADR-0170). Off by default in Orbit (ADR-0132). It is the user's choice, which the
+ * toolbar toggle shows; drafting draws the overlay regardless (`edgeOverlayDrawn`).
  */
 export function useEdgeOverlay(): EdgeOverlayState {
   const store = useSceneSessionStoreOrLocal()
   const session = useSyncExternalStore(store.subscribe, store.getSceneSession)
   const toggleEdgeOverlay = useMemo(() => sceneSessionToggle(store, 'edgeOverlay'), [store])
   return { edgeOverlay: session.edgeOverlay, toggleEdgeOverlay }
-}
-
-const subscribeToNothing = () => () => {}
-
-/**
- * The view style of the environment session, or daylight where no environment session wraps the
- * caller (some toolbar renders have none).
- */
-export function useViewStyle(): ViewStyle {
-  const store = useContext(EnvironmentSessionContext)
-  return useSyncExternalStore(
-    store?.subscribe ?? subscribeToNothing,
-    () => store?.getEnvironment().style ?? 'daylight',
-  )
 }
 
 /**
@@ -204,6 +189,7 @@ function useSceneRelease(
 export interface FramedSceneState {
   graph: SceneGraph
   buildingView: BuildingViewState
+  /** The user's choice; drafting draws the overlay regardless. */
   edgeOverlay: boolean
   toggleEdgeOverlay: () => void
   framed: FramedScene
@@ -234,7 +220,7 @@ export function useFramedScene(): FramedSceneState {
   const { graph, buildingView } = useShownSceneGraph()
   const paint = useProjectPaint()
   const { edgeOverlay, toggleEdgeOverlay } = useEdgeOverlay()
-  const drawsEdgeOverlay = useViewStyle() === 'drafting' || edgeOverlay
+  const drawsEdgeOverlay = edgeOverlayDrawn(useViewStyle(), edgeOverlay)
   const lifetime = useFramedSceneReconciler(drawsEdgeOverlay)
   const { reconciler } = lifetime
   const models = useFurnitureModelCache(graph)

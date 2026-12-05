@@ -1,5 +1,5 @@
+import { edgeOverlayDrawn, useViewStyle } from './environment-session-context'
 import { ToolbarButton } from './toolbar-button'
-import { useViewStyle } from './use-framed-scene'
 
 interface SceneDisplayOptionsProps {
   edgeOverlay?: boolean | undefined
@@ -11,15 +11,14 @@ interface SceneDisplayOptionsProps {
 const DRAFTING_EDGES_REASON = 'Drafting always shows surface edges'
 
 /**
- * The display-options group: view-only styling toggles for the three-dimensional
- * scene, session state that is never saved to the project. It holds the
- * surface-edge overlay toggle (ADR-0132): pressed means the dark hidden-line
- * edges draw over every surface, and the default is off in Orbit. Drafting always draws
- * them, so there the toggle shows pressed and unavailable (ADR-0227) while the user's own
- * choice waits for daylight. It also holds
- * the aim-guide toggle: pressed means the walk-mode dot and target outline show,
- * and the default is on. The props are optional; this group supplies their
- * session defaults so the toolbar can forward them straight through.
+ * The display-options group: view-only styling toggles for the three-dimensional scene, session
+ * state that is never saved to the project. It holds the surface-edge overlay toggle (ADR-0132):
+ * pressed means the dark hidden-line edges draw over every surface, and the default is off in
+ * Orbit. Drafting always draws them, so there the toggle shows pressed and unavailable
+ * (ADR-0227) while the user's own choice waits for daylight. It also holds the aim-guide toggle:
+ * pressed means the walk-mode dot and target outline show, and the default is on. The props are
+ * optional; this group supplies their session defaults so the toolbar can forward them straight
+ * through.
  */
 export function SceneDisplayOptions({
   edgeOverlay = false,
@@ -27,7 +26,8 @@ export function SceneDisplayOptions({
   aimGuide = true,
   onToggleAimGuide = () => {},
 }: SceneDisplayOptionsProps) {
-  const drafting = useViewStyle() === 'drafting'
+  const style = useViewStyle()
+  const drafting = style === 'drafting'
   return (
     <div
       role="group"
@@ -36,7 +36,7 @@ export function SceneDisplayOptions({
     >
       <ToolbarButton
         label="Surface edges"
-        pressed={drafting || edgeOverlay}
+        pressed={edgeOverlayDrawn(style, edgeOverlay)}
         onActivate={onToggleEdgeOverlay}
         unavailableReason={drafting ? DRAFTING_EDGES_REASON : undefined}
       />
