@@ -142,6 +142,8 @@ const FURNITURE_SAMPLES: CommandSamples = {
   [furnitureElevationAndFit.SET_FURNITURE_ELEVATION]: () =>
     furnitureElevationAndFit.setFurnitureElevation(floor, ids.furniture, FURNITURE_ELEVATION_MM)
       .params,
+  [furnitureElevationAndFit.SET_FURNITURE_FIT]: () =>
+    furnitureElevationAndFit.setFurnitureFit(floor, ids.furniture, 'contain').params,
   [furniture.REMOVE_FURNITURE]: () => furniture.removeFurniture(floor, ids.furniture).params,
 }
 
