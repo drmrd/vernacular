@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  builtinPalettes,
   pathEnd,
   pathStart,
   colorFromHex,
@@ -133,5 +134,42 @@ describe('resolveHarnessPaint', () => {
     const channel = 0xed / 0xff
 
     expect(Math.abs(srgbToLinear(channel) - 0.85)).toBeLessThan(0.005)
+  })
+
+  it('resolves drafting-charcoal to a matte #33312e on the exterior side of the four walls and nothing else', () => {
+    const store = resolveHarnessPaint('drafting-charcoal')
+
+    expect(Object.keys(store ?? {})).toHaveLength(4)
+    for (const wallId of ['south', 'east', 'north', 'west']) {
+      const wallKey = surfaceKey({ kind: 'wall-face', wallId, side: 'right' })
+      expect(store?.[wallKey], `${wallId} wall exterior`).toEqual(
+        solidTreatment(colorFromHex('#33312e'), 'matte'),
+      )
+    }
+  })
+
+  it('paints drafting-charcoal in the Charcoal color of the built-in palettes', () => {
+    const store = resolveHarnessPaint('drafting-charcoal')
+    const southExterior = store?.[surfaceKey({ kind: 'wall-face', wallId: 'south', side: 'right' })]
+    const shippedCharcoal = Object.values(builtinPalettes.entries)
+      .flatMap((palette) => palette.colors)
+      .find((namedColor) => namedColor.name === 'Charcoal')
+
+    expect(southExterior?.kind === 'solid' && southExterior.color).toEqual(shippedCharcoal?.color)
+  })
+
+  it('paints drafting-charcoal no lighter than any color in a built-in palette', () => {
+    const store = resolveHarnessPaint('drafting-charcoal')
+    const southExterior = store?.[surfaceKey({ kind: 'wall-face', wallId: 'south', side: 'right' })]
+    if (southExterior?.kind !== 'solid') {
+      throw new Error('expected the south exterior treatment to be a solid treatment')
+    }
+    const darkestShippedLightness = Math.min(
+      ...Object.values(builtinPalettes.entries).flatMap((palette) =>
+        palette.colors.map((namedColor) => namedColor.color.oklab.L),
+      ),
+    )
+
+    expect(southExterior.color.oklab.L).toBeLessThanOrEqual(darkestShippedLightness)
   })
 })
