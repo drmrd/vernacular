@@ -13,8 +13,9 @@ const AO_RENDER_PRIORITY = 1
  * Takes over the live canvas's per-frame draw, routing it through the ambient-occlusion pass
  * in the daylight style and straight through the renderer in drafting.
  * `ambientOcclusionActiveFor` and SceneLighting map the same `realistic` flag to a style, so
- * AO, the solar provider, and AgX turn on together, with or without a site location. Rendering nothing itself, it only registers the takeover; it mounts inside
- * the live Canvas alongside the other useFrame drivers.
+ * AO, the solar provider, and AgX turn on together, with or without a site location.
+ * Rendering nothing itself, it only registers the takeover; it mounts inside the live Canvas
+ * alongside the other useFrame drivers.
  *
  * The two build callbacks are the live view's readiness seam: they report when a pipeline build
  * starts and when it settles, so a frame drawn while the pipeline is being replaced does not
