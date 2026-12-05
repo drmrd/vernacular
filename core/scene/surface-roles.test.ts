@@ -205,7 +205,7 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     expect(roles.interior).toEqual([])
   })
 
-  it('the exterior runs on one side of a wall add up rather than the last or first one counting', () => {
+  it('adds up the exterior runs on each side of a wall', () => {
     // Rooms above meet 2000 + 3000 = 5000 of the wall, the one below only 3000.
     const roles = surfaceRefsByRole(
       splitWallGraph(
@@ -221,10 +221,29 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     expect(roles.exterior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'right' }])
     expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
   })
+
+  it('a side longer by clearly more than the tolerance is exterior alone', () => {
+    // The rooms above meet 0.01 mm more of the wall than the room below: ten times the tie
+    // tolerance, yet far above floating-point noise.
+    const roles = surfaceRefsByRole(
+      splitWallGraph(
+        [
+          [0, 4000.005, 'above'],
+          [4000.005, WALL_LENGTH, 'below'],
+        ],
+        true,
+      ),
+    )
+
+    expect(roles.exterior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'right' }])
+    expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
+  })
 })
 
 describe('surfaceRefsByRole for a diagonal wall with equal exterior lengths on both sides', () => {
   const START = point(0, 0)
+  // Chosen so the two per-side sums differ by a few ulps under exact comparison; a rounder end
+  // could make them equal and let the old exact comparison pass this test.
   const END = point(1000, -4788)
   const MIDPOINT = point(500, -2394)
   const ROOM_DEPTH = 3000
