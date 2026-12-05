@@ -33,7 +33,7 @@ async function rasterizeOrNothing(
   }
 }
 
-async function readThumbnail(
+async function thumbnailSwatch(
   registry: AssetService,
   source: SwatchImageSource,
   rasterize: SwatchRasterizer,
@@ -43,7 +43,7 @@ async function readThumbnail(
   return rasterizeOrNothing(rasterize, bytes, THUMBNAIL_MEDIA_TYPE)
 }
 
-async function readTexture(
+async function textureSwatch(
   registry: AssetService,
   source: SwatchImageSource,
   rasterize: SwatchRasterizer,
@@ -58,9 +58,9 @@ async function deriveSwatch(
   source: SwatchImageSource,
   rasterize: SwatchRasterizer,
 ): Promise<{ blob: Blob; from: 'thumbnail' | 'texture' } | undefined> {
-  const thumbnail = await readThumbnail(registry, source, rasterize)
+  const thumbnail = await thumbnailSwatch(registry, source, rasterize)
   if (thumbnail) return { blob: thumbnail, from: 'thumbnail' }
-  const texture = await readTexture(registry, source, rasterize)
+  const texture = await textureSwatch(registry, source, rasterize)
   return texture ? { blob: texture, from: 'texture' } : undefined
 }
 
