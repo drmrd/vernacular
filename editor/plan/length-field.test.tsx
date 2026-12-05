@@ -350,6 +350,20 @@ describe('LengthField following its value', () => {
     expect(input).toHaveValue('1.2')
     expect(input).not.toHaveAttribute('aria-invalid')
   })
+
+  it('shows the new value when it changes after the unit was switched following a rejected entry', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, 'abc{Enter}')
+    await user.click(within(unitPicker()).getByRole('button', { name: 'cm' }))
+    await user.tab()
+    changeValueTo(1200)
+
+    expect(input).toHaveValue('120')
+  })
 })
 
 describe('LengthField rendering', () => {
