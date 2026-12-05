@@ -62,8 +62,6 @@ function appliedPoseOfEntranceRequest(): CameraPose {
 const toolbarProps = {
   onModeChange: vi.fn(),
   onReset: vi.fn(),
-  colorTemperatureK: 6500,
-  onColorTemperatureChange: vi.fn(),
   doorway: { name: 'single swing door', selected: false },
 }
 
