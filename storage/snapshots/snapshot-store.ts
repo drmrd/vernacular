@@ -133,6 +133,19 @@ export class SnapshotStore {
     return present.length === 0 ? undefined : Math.max(...present)
   }
 
+  /**
+   * The timestamp of the copy restore brings back: the newest recovered copy before every rolling
+   * snapshot, as bytesToRestore chooses; undefined when neither exists.
+   */
+  async restorableCopyTime(): Promise<number | undefined> {
+    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
+    if (recovered !== undefined) {
+      return recovered.timestamp
+    }
+    const [newest] = await this.rollingSnapshotsNewestFirst()
+    return newest?.timestamp
+  }
+
   async restore(): Promise<Project | undefined> {
     const bytes = await this.bytesToRestore()
     // A snapshot is a stored project document, so read it the way a project load does: through the

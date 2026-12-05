@@ -9,7 +9,7 @@ export interface ProjectSnapshots {
   /** Removes the snapshot files and nothing else. */
   prune(): Promise<void>
   isRecoverable(): Promise<boolean>
-  /** The timestamp of the newest rolling snapshot or recovered copy, or undefined when none. */
+  /** The timestamp of the copy restore brings back, or undefined when none. */
   newestSnapshotTime(): Promise<number | undefined>
   /**
    * The codec's verdict on the recovered copy, or else the newest rolling snapshot; undefined when
@@ -49,7 +49,7 @@ export function createProjectSnapshots(
     writeSnapshot: (project) => store.writeSnapshot(project),
     prune: () => store.prune(),
     isRecoverable: () => store.isRecoverable(),
-    newestSnapshotTime: () => store.newestSnapshotTime(),
+    newestSnapshotTime: () => store.restorableCopyTime(),
     restore: () => store.restoreDecoded(),
     setAsideRefused: () => store.setAsideRefused(),
     setAsideRecoveredCopy: () => store.setAsideRecoveredCopy(),
