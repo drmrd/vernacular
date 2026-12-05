@@ -39,15 +39,6 @@
   border-left: 1px solid var(--color-border);
 }
 
-/* The environment (color-temperature) cluster claims its own row so it never forces
-   the whole toolbar to balloon when the split pane narrows. */
-.scene-nav-toolbar__environment {
-  display: inline-flex;
-  flex-basis: 100%;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* Each segmented control reads as one: abutting pills inside a single bordered frame,
    like the unit toggle in the 2D shell. */
 .scene-nav-toolbar__modes {

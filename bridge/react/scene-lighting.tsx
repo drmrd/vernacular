@@ -6,7 +6,7 @@ import {
   computeEnvironmentLighting,
   DEFAULT_CLOUD_COVER,
   daylightSiteFor,
-  NEUTRAL_REFERENCE_WHITE,
+  draftingLighting,
   openingInstant,
   toneMappingOperatorFor,
   type Bounds3,
@@ -17,9 +17,6 @@ import {
 } from '../../core'
 import {
   applyToneMappingOperator,
-  BasicLightingProvider,
-  fitSunShadowToBounds,
-  setLightingColor,
   SolarLightingProvider,
   type LightingProvider,
 } from '../../engine'
@@ -27,8 +24,7 @@ import {
 interface SceneLightingProps {
   bounds: Bounds3 | null
   // The environment props admit undefined (not just absent) so callers can forward
-  // optional overrides under exactOptionalPropertyTypes; the schematic defaults
-  // (realistic off, the fixed observation instant, a clear sky, no color check) apply
+  // optional overrides under exactOptionalPropertyTypes; the defaults (realistic off, the fixed observation instant, a clear sky, no color check) apply
   // either way. A missing site is not a default but a state: the sun is then computed
   // for the sample site, turned so that the front faces due south.
   realistic?: boolean | undefined
@@ -54,15 +50,15 @@ interface SolarLightingUpdateInput {
   bounds: Bounds3 | null
   cloudCover: number
   colorCheck: boolean
+  solar: boolean
 }
 
 /**
- * Drives an applied lighting rig from the site, the observation instant, and the
+ * Drives the daylight style's rig from the site, the observation instant, and the
  * cloud cover: computes the environment lighting and hands it to the provider, neutralized
- * to the color-check reference white when the color check is on. The schematic provider's
- * update is a no-op by contract, so this runs safely in either mode. The sun is computed for
+ * to the color-check reference white when the color check is on. The sun is computed for
  * the daylight site, which is the stored site where it has a location and the sample site
- * where it has none, so the update runs for every site.
+ * where it has none, so the update runs for every site. The drafting style skips it.
  */
 function useSolarLightingUpdate({
   provider,
@@ -72,6 +68,7 @@ function useSolarLightingUpdate({
   bounds,
   cloudCover,
   colorCheck,
+  solar,
 }: SolarLightingUpdateInput) {
   const scene = useThree((state) => state.scene)
   const { latLong, northBearing, utcOffsetMinutes } = useMemo(
@@ -79,6 +76,7 @@ function useSolarLightingUpdate({
     [site, front, observedAt.date],
   )
   useLayoutEffect(() => {
+    if (!solar) return
     const lighting = computeEnvironmentLighting({
       latLong,
       northBearing,
@@ -97,7 +95,24 @@ function useSolarLightingUpdate({
     bounds,
     cloudCover,
     colorCheck,
+    solar,
   ])
+}
+
+/**
+ * Lights the drafting style's rig with the fixed drafting light from the building's front. It
+ * depends on no site, instant, weather, or color check, so none of them re-run it.
+ */
+function useDraftingLightingUpdate(
+  provider: LightingProvider,
+  drafting: { front: PlanDirection; bounds: Bounds3 | null; solar: boolean },
+) {
+  const scene = useThree((state) => state.scene)
+  const { front, bounds, solar } = drafting
+  useLayoutEffect(() => {
+    if (solar) return
+    provider.update(scene, draftingLighting(front), bounds)
+  }, [provider, scene, front, bounds, solar])
 }
 
 // Settles the optional readiness callback from the provider once its asynchronous
@@ -138,12 +153,15 @@ function useToneMapping(style: ViewStyle, colorCheck: boolean) {
 /** The daylight style's provider options: the visible sky and the sun's shadow at full quality. */
 const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 } as const
 
+/** The drafting style's provider options: no visible sky and a sun that casts no shadow. */
+const DRAFTING_PROVIDER_OPTIONS = { sky: false, castShadow: false } as const
+
 /**
  * View-layer glue: applies the engine lighting rig to the persistent render scene once
- * per provider, then keeps it current without rebuilding geometry. The daylight style swaps
- * in the solar provider (dispose + apply, keyed on the provider instance) and drives its
- * sun from the site and observation instant; the drafting default keeps the fixed rig
- * lit white with its shadow fit to the scene bounds. The lights live on the render
+ * per provider, then keeps it current without rebuilding geometry. Both styles run the solar
+ * provider, each with its own options, and a style switch swaps the provider (dispose + apply,
+ * keyed on the provider instance). The daylight style drives its sun from the site and
+ * observation instant; the drafting default lights it with the fixed drafting light. The lights live on the render
  * scene rather than on the keyed geometry group, so a rebuild does not discard them and
  * a lighting change does not rebuild the geometry.
  * Reports the provider's readiness through the optional onReady callback (the harness
@@ -165,8 +183,7 @@ export function SceneLighting({
   const style: ViewStyle = realistic ? 'daylight' : 'drafting'
   const solar = style === 'daylight'
   const provider = useMemo<LightingProvider>(
-    () =>
-      solar ? new SolarLightingProvider(DAYLIGHT_PROVIDER_OPTIONS) : new BasicLightingProvider(),
+    () => new SolarLightingProvider(solar ? DAYLIGHT_PROVIDER_OPTIONS : DRAFTING_PROVIDER_OPTIONS),
     [solar],
   )
 
@@ -179,17 +196,18 @@ export function SceneLighting({
 
   useToneMapping(style, colorCheck)
 
-  useLayoutEffect(() => {
-    if (solar) return
-    setLightingColor(scene, NEUTRAL_REFERENCE_WHITE)
-  }, [solar, scene])
+  useDraftingLightingUpdate(provider, { front, bounds, solar })
 
-  useLayoutEffect(() => {
-    if (solar) return
-    fitSunShadowToBounds(scene, bounds)
-  }, [solar, scene, bounds])
-
-  useSolarLightingUpdate({ provider, site, front, observedAt, bounds, cloudCover, colorCheck })
+  useSolarLightingUpdate({
+    provider,
+    site,
+    front,
+    observedAt,
+    bounds,
+    cloudCover,
+    colorCheck,
+    solar,
+  })
 
   return null
 }

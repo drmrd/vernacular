@@ -15,6 +15,7 @@ import {
   fitSunShadowToDirection,
   setSunAndSkyColor,
   setSunIntensity,
+  SHADOW_MAP_SIZE,
   type LightingRig,
   type ShadowOptions,
 } from './lighting-rig'
@@ -28,30 +29,40 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
   return (MAX_SHADOW_TEXEL_MM * shadowMapSize) / 2
 }
 
-/** What a view style asks of the solar provider: whether it draws the sky and how its sun casts. */
-export interface SolarLightingOptions extends ShadowOptions {
+/**
+ * What a view style asks of the solar provider: whether it draws the sky, whether its sun casts a
+ * shadow, and the side of that shadow's square map, the full level's size when absent.
+ */
+export interface SolarLightingOptions {
   readonly sky: boolean
+  readonly castShadow: boolean
+  readonly shadowMapSize?: number
 }
 
 /**
- * Solar-aware lighting under the LightingProvider contract: `apply` builds the same sun rig as
- * the basic provider plus the sky's environment map, and, when the options ask for it, the
- * visible sky; `update` re-aims and re-tints it from a computed EnvironmentLighting so the light
- * follows the site, date, and time. The sun's
- * intensity is the environment `sunLevel`, which carries the fade along the
- * light's path (0 at and below the horizon), so night scenes stay lit by the sky's environment
- * map rather than the fill, which the daylight style zeroes.
+ * Solar-aware lighting under the LightingProvider contract: `apply` builds the sun rig plus the
+ * sky's environment map, and, when the options ask for it, the visible sky; `update` re-aims and
+ * re-tints it from a computed EnvironmentLighting so the light follows the site, date, and time,
+ * or the fixed drafting light. The sun's intensity is the environment `sunLevel`, which carries
+ * the fade along the light's path (0 at and below the horizon), so night scenes stay lit by the
+ * sky's environment map.
  */
 export class SolarLightingProvider implements LightingProvider {
   private rig: LightingRig | null = null
   private skyAttachmentReady: Promise<void> | null = null
+  private readonly shadow: ShadowOptions
 
-  constructor(private readonly options: SolarLightingOptions) {}
+  constructor(private readonly options: SolarLightingOptions) {
+    this.shadow = {
+      castShadow: options.castShadow,
+      shadowMapSize: options.shadowMapSize ?? SHADOW_MAP_SIZE,
+    }
+  }
 
   apply(scene: THREE.Object3D): void {
     // The sun starts dark: `update` sets its level from the environment lighting, and both run in
     // layout effects of one React commit, so no frame renders between them.
-    this.rig = buildLightingRig(scene, 0, this.options)
+    this.rig = buildLightingRig(scene, 0, this.shadow)
     // The visible sky loads off the startup path, so `apply` stores its attach promise rather
     // than awaiting it, which keeps `apply` synchronous. Without the sky only the environment map
     // attaches, synchronously, and no promise is stored. `dispose` clears the stored promise,
@@ -99,7 +110,7 @@ export class SolarLightingProvider implements LightingProvider {
       casters: bounds,
       ground: groundExtent(scene),
       sunDirection: lighting.sunDirection,
-      maxRadius: maxShadowFitRadiusMm(this.options.shadowMapSize),
+      maxRadius: maxShadowFitRadiusMm(this.shadow.shadowMapSize),
     })
     fitSunShadowToDirection(scene, lighting.sunDirection, fit)
   }
