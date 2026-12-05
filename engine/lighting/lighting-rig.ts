@@ -43,9 +43,11 @@ export const SHADOW_MAP_SIZE = 2048
  * two is an estimate, so the diagonal is an order-of-magnitude scale rather than an exact budget.
  * ADR-0158 derives it.
  */
-const TEXEL_DIAGONAL_FRACTION = Math.SQRT2 / SHADOW_MAP_SIZE
+function texelDiagonalFraction(shadowMapSize: number): number {
+  return Math.SQRT2 / shadowMapSize
+}
 /**
- * The depth bias, in the normalized [0, 1] light-space depth three adds it to, not a world
+ * The depth bias for a shadow map of `shadowMapSize` texels, in the normalized [0, 1] light-space depth three adds it to, not a world
  * length. The fitter below stands the sun off at SHADOW_DISTANCE_FACTOR bounding radii, which
  * makes its orthographic shadow camera span 2 * radius in depth as well as laterally (until
  * MIN_SHADOW_NEAR clamps the near plane, which takes a sub-millimeter scene). One texel
@@ -53,7 +55,9 @@ const TEXEL_DIAGONAL_FRACTION = Math.SQRT2 / SHADOW_MAP_SIZE
  * Negative because three adds it to the fragment's own depth, and the shallower one stays lit.
  * Half of a pair: `calibrateShadowBias` sets it alongside its world-space partner.
  */
-const SHADOW_BIAS = -TEXEL_DIAGONAL_FRACTION
+function shadowBias(shadowMapSize: number): number {
+  return -texelDiagonalFraction(shadowMapSize)
+}
 const SHADOW_DISTANCE_FACTOR = 3
 const MIN_SHADOW_NEAR = 1
 /** The sun direction as a unit vector, normalized once so the per-call fitter does not allocate. */
@@ -102,6 +106,15 @@ export interface LightingRig {
   pendingLighting?: EnvironmentLighting | undefined
 }
 
+/** How a rig's sun casts: whether it casts a shadow at all and the side of its square shadow map. */
+export interface ShadowOptions {
+  readonly castShadow: boolean
+  readonly shadowMapSize: number
+}
+
+/** Shadows on at the full level's map size, the rig's default policy. */
+const DEFAULT_SHADOW_OPTIONS: ShadowOptions = { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }
+
 /**
  * Builds the rig and adds it to the scene: a directional sun aimed along SUN_DIRECTION
  * plus a hemisphere fill. Providers own the sun's intensity and shadow-casting policies,
@@ -111,16 +124,16 @@ export interface LightingRig {
 export function buildLightingRig(
   scene: THREE.Object3D,
   sunIntensity: number,
-  castShadow = true,
+  shadow: ShadowOptions = DEFAULT_SHADOW_OPTIONS,
 ): LightingRig {
   const sun = new THREE.DirectionalLight(WHITE, sunIntensity)
   sun.position.copy(SUN_DIRECTION)
-  sun.castShadow = castShadow
-  sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
+  sun.castShadow = shadow.castShadow
+  sun.shadow.mapSize.set(shadow.shadowMapSize, shadow.shadowMapSize)
   // Only the scene-independent half of the acne calibration can be set here, since the other
   // half is a world length and no bounds are known yet. `calibrateShadowBias` sets both once the
   // fitter has a radius; until a fit runs the sun casts with no slope compensation at all.
-  sun.shadow.bias = SHADOW_BIAS
+  sun.shadow.bias = shadowBias(shadow.shadowMapSize)
   const fill = new THREE.HemisphereLight(WHITE, GROUND_FILL, FILL_INTENSITY)
   scene.add(sun, fill)
   return { sun, fill }
@@ -252,9 +265,9 @@ function unitAimOf(direction: Vector3): THREE.Vector3 {
   return isUsable ? unitDirection : SUN_DIRECTION_NORMALIZED
 }
 
-/** TEXEL_DIAGONAL_FRACTION in world millimeters, across a shadow camera fitted at `radius`. */
-function shadowTexelDiagonalMm(radius: number): number {
-  return TEXEL_DIAGONAL_FRACTION * (2 * radius)
+/** The texel diagonal fraction in world millimeters, across a shadow camera fitted at `radius`. */
+function shadowTexelDiagonalMm(shadowMapSize: number, radius: number): number {
+  return texelDiagonalFraction(shadowMapSize) * (2 * radius)
 }
 
 /**
@@ -271,8 +284,9 @@ function shadowTexelDiagonalMm(radius: number): number {
  * `cos(theta) + 1 = tan(theta)`. That gain is why the pair exists rather than a constant alone.
  */
 function calibrateShadowBias(sun: THREE.DirectionalLight, radius: number): void {
-  sun.shadow.bias = SHADOW_BIAS
-  sun.shadow.normalBias = shadowTexelDiagonalMm(radius)
+  const shadowMapSize = sun.shadow.mapSize.x
+  sun.shadow.bias = shadowBias(shadowMapSize)
+  sun.shadow.normalBias = shadowTexelDiagonalMm(shadowMapSize, radius)
 }
 
 // Invariant: `direction` must be pre-normalized by the caller; a non-unit vector silently mis-fits the shadow.
