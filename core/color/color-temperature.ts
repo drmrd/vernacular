@@ -1,3 +1,4 @@
+// No production caller since the slider went; it stays until a test-first cycle retires its tests.
 /** The supported color-temperature band (design specification 6.7). */
 export const MIN_COLOR_TEMPERATURE_K = 2700
 export const MAX_COLOR_TEMPERATURE_K = 6500

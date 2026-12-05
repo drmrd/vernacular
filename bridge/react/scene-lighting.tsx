@@ -173,12 +173,13 @@ export function SceneLighting({
   // site.
   const style: ViewStyle = realistic ? 'daylight' : 'drafting'
   const solar = style === 'daylight'
+  const draftingBackdrop = solar ? undefined : backdrop
   const provider = useMemo<LightingProvider>(
     () =>
       new SolarLightingProvider(
-        solar ? DAYLIGHT_PROVIDER_OPTIONS : draftingProviderOptions(backdrop),
+        solar ? DAYLIGHT_PROVIDER_OPTIONS : draftingProviderOptions(draftingBackdrop),
       ),
-    [solar, backdrop],
+    [solar, draftingBackdrop],
   )
 
   useLayoutEffect(() => {
