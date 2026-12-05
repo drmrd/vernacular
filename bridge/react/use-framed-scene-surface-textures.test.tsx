@@ -49,10 +49,9 @@ function drawsAnImage(root: Object3D): boolean {
 }
 
 describe('the framed scene hook with a surface texture override', () => {
-  it('an override draws without dispatching a command', async () => {
+  it('rebuilds the scene with the drawn image once the override is ready', async () => {
     stubImageDecoding()
-    const { env, wrapper } = overrideWrapper({ exterior: reference })
-    const paintBefore = env.session.getProject().paint
+    const { wrapper } = overrideWrapper({ exterior: reference })
 
     const { result } = renderHook(() => useFramedScene(), { wrapper })
     const tinted = result.current.framed
@@ -64,6 +63,16 @@ describe('the framed scene hook with a surface texture override', () => {
     expect(result.current.surfaceTextures).toBe('ready')
     expect(result.current.framed).not.toBe(tinted)
     expect(drawsAnImage(result.current.framed.root)).toBe(true)
+  })
+
+  it('draws an override without dispatching a command', async () => {
+    stubImageDecoding()
+    const { env, wrapper } = overrideWrapper({ exterior: reference })
+    const paintBefore = env.session.getProject().paint
+
+    renderHook(() => useFramedScene(), { wrapper })
+    await settleTextureLoad()
+
     expect(env.session.canUndo()).toBe(false)
     expect(env.session.getProject().paint).toBe(paintBefore)
   })
