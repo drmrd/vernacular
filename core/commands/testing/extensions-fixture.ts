@@ -150,6 +150,7 @@ function groundFloor(): Floor {
           position: { x: FURNITURE_X_MM, y: FURNITURE_Y_MM },
           footprint: { width: FURNITURE_WIDTH_MM, depth: FURNITURE_DEPTH_MM },
           id: ids.furniture,
+          fit: 'stretch',
         }),
       ],
     },
