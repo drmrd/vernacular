@@ -26,6 +26,23 @@ describe('SolarLightingProvider backdrop', () => {
     expect(largestChannelGap(shown, displayChannelsOf(PAPER))).toBeLessThanOrEqual(1)
   })
 
+  it.each([
+    ['an rgb() function', 'rgb(251, 247, 239)', '#fbf7ef'],
+    ['a named color', 'linen', '#faf0e6'],
+  ])('accepts %s as the backdrop, drawing what the equivalent hex draws', (_form, css, hex) => {
+    const expected = new THREE.Scene()
+    const scene = new THREE.Scene()
+    new SolarLightingProvider({ sky: false, castShadow: false, backdrop: hex }).apply(expected)
+
+    new SolarLightingProvider({ sky: false, castShadow: false, backdrop: css }).apply(scene)
+
+    const { r, g, b } = scene.background as THREE.Color
+    const want = expected.background as THREE.Color
+    expect([r, g, b].map((c) => Number(c.toFixed(3)))).toEqual(
+      [want.r, want.g, want.b].map((c) => Number(c.toFixed(3))),
+    )
+  })
+
   it('restores the prior background on dispose', () => {
     const priorBackground = new THREE.Color('#123456')
     const scene = new THREE.Scene()
