@@ -627,67 +627,6 @@ threshold.
 `fix: raise the drafting key light so the darkest paint keeps its corner`, `refactor: ...`,
 `test(e2e): gate drafting legibility on corner contrast and white faces`.
 
-### Cycle 9: the harness shows the drafting look, and the legibility gate holds the key light
-
-**Files:** `bridge/react/scene-harness-view.tsx`, `bridge/react/scene-harness-view.test.ts`
-(and `scene-harness-view-test-support.ts` if the test needs it), `app/app.tsx`,
-`app/harness-paint.ts`, `app/harness-paint.test.ts`, `core/environment/drafting-lighting.ts`,
-`core/environment/drafting-lighting.test.ts`, `e2e/tests/scene-drafting-legibility.spec.ts`
-(new). `app/harness-environment.ts` does not change: the gate needs no key-level control.
-
-**Part 1, the harness look (red, green, blue).** A harness state with no realistic environment
-is drafting, and it must look like the live drafting view:
-
-- the scene is built with the edge overlay on:
-  `buildFramedScene(fixture, paint, { edgeOverlay: edgeOverlayDrawn(style, false) })`, where
-  `style` is drafting unless the environment is realistic;
-- the background is the paper color. `SceneHarnessViewProps` gains an optional paper value,
-  `app/app.tsx` passes `DEFAULT_DRAFTING_BACKDROP` from `editor/plan/drafting-backdrop.ts` (the
-  constant, not the theme lookup, so one frame holds for both themes), and the harness hands it
-  to `SceneLighting` as `backdrop`. `bridge/` does not import `editor/`;
-- a state with a realistic environment is unchanged: overlay off, background as today.
-
-**RED:** `test:` in `bridge/react/scene-harness-view.test.ts`: with no environment the framed
-scene carries the edge overlay and the lighting receives the paper value; with a realistic
-environment neither holds. **GREEN:** `feat:`. After GREEN, run the `scene-solar` states and
-the daylight and color gates on `scene-webgl`; none may move. **BLUE:** the `refactor:` commit
-also replaces "Provisional until the drafting look is frozen." in
-`core/environment/drafting-lighting.ts` with: "Held by the drafting legibility gate (spec 6.9).
-ADR-0247 gives the derivation."
-
-**Part 2, the gate.** Spec 6.9 row "Drafting legibility". Open
-`?fixture=scene-harness&paint=daylight-white` (the plain shell, drafting, exterior faces painted
-`#ededed` matte). Read L (OKLab) on the south exterior face, which the key light reaches, and on
-the east exterior face, which it does not. Check `DEFAULT_VIEW_SOUTH_WALL` and
-`DEFAULT_VIEW_EAST_WALL` on this frame with the overlay drawn: each region must lie on the
-painted face, clear of the door and of every edge line. Use them if they do; otherwise measure
-new regions and name them in the spec file. Log `[reading]` lines and run with `--repeat-each=5`.
-
-The gate asserts:
-
-- `south L - east L >= MIN_CORNER_LIGHTNESS_STEP`, with `MIN_CORNER_LIGHTNESS_STEP = 0.01`: half
-  the OKLab just-noticeable difference of 0.02, because the two faces share an edge;
-- both faces read at least `MIN_WHITE_FACE_LIGHTNESS = 0.908`: one just-noticeable difference
-  under the reading of the face the key light does not reach.
-
-Both thresholds are absolute. There is no sweep and no probe with the key off: the face the key
-does not reach is that probe, in the same frame, so the corner step with no key is 0. Expected
-readings from the light model: south 0.9461 (237,237,237), east 0.9280 (231,231,231), step
-0.0181, spread 0. The comment on each constant quotes the measured readings, the date, and the
-platform, as `scene-sunlit-wall.spec.ts` does. If a reading is more than one display code
-(0.003) from the expected value, or the spread is not under a fifth of the margin, stop and
-report.
-
-**The level.** `DRAFTING_KEY_LIGHT_LEVEL` stays 0.5 and no `test:` or `fix:` commit changes it.
-It is the weakest step of 0.05 at which every shipped palette paint keeps a square corner's two
-faces at least 0.01 apart by more than a rounding margin (model table in ADR-0247). Before the
-gate commit, read Charcoal and Oxblood once in the live shell with the scratch probe (not
-committed). Expected corner steps: 0.0128 and 0.0120. If either reads under 0.01, stop and report.
-
-**Commits:** `test: show surface edges and the paper background in the drafting harness`,
-`feat: draw surface edges and the paper background in the drafting harness`, `refactor: ...`,
-`test(e2e): gate drafting legibility on corner contrast and white faces`.
-
 ### Cycles 10 to 12: drafting baselines, specs, and the record
 
 Cycle 10, **harness baselines.** `test(e2e): refresh the drafting harness baselines`: the five
