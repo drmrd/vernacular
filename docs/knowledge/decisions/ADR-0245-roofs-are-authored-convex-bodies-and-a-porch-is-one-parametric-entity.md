@@ -18,6 +18,7 @@ related:
     decisions/ADR-0219-pack-assets-carry-textures,
     decisions/ADR-0222-public-beta-scope-of-stairs-and-the-cutaway,
     decisions/ADR-0237-a-layered-assembly-holds-structure-and-the-finish-stays-a-surface-treatment,
+    decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
   ]
 sourceFiles:
   [
@@ -31,7 +32,7 @@ sourceFiles:
     core/commands/inverse-capture.ts,
     core/commands/handlers/stair-commands.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-04
 ---
 
@@ -39,10 +40,10 @@ updated: 2026-12-04
 
 ## Status
 
-Proposed on 4 December 2026 with the design in `docs/specs/2026-12-04-roofs-and-porches.md`. No
-code has landed. The owner has not yet ruled on the questions in section 17 of that design, and
-the first of them (authored bodies, or a roof bound to the walls) could overturn this record. It
-becomes current when the owner accepts it and the first slice lands.
+Accepted. Proposed on 4 December 2026 with the design in `docs/specs/2026-12-04-roofs-and-porches.md`,
+and accepted by the owner the same day, who chose authored outlines over a roof bound to the
+walls (question 1 in section 17 of the design). No code has landed. ADR-0246 records the beta
+scope that follows.
 
 ## Context
 
@@ -166,10 +167,10 @@ name `roof` in the format specification is promoted to `floors[].roofs` by the f
 
 ## What stays open
 
-Section 17 of the design lists the questions for the owner: authored bodies or a roof bound to
-the walls, attic floors in the beta, the default for "Show roof", how pitch is shown, the timing
-of mansard and gambrel roofs, chimneys and room area, eave shading in the daylight field, porches
-and area totals, milestones, whether to wait for the descriptors, and who checks the preset
+The owner ruled on questions 1, 2, 5, 9, and 10 of section 17 of the design on 4 December 2026.
+Attic floors and the mansard and gambrel profiles come after the beta (ADR-0246). Still open,
+each with a default in the design: the default for "Show roof", how pitch is shown, chimneys and
+room area, eave shading in the daylight field, porches and area totals, and who checks the preset
 values.
 
 Dormers, skylights, attic rooms, mansard and gambrel profiles, a pitch for each edge, layered
@@ -187,4 +188,5 @@ roof assemblies, and porch detail beyond round and square columns are not decide
 - [[ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor]]
 - [[ADR-0222-public-beta-scope-of-stairs-and-the-cutaway]]
 - [[ADR-0237-a-layered-assembly-holds-structure-and-the-finish-stays-a-surface-treatment]]
-- Issues #86, #1034, #1035, #79, #790, #688, #689.
+- [[ADR-0246-porches-and-chimney-stacks-join-the-public-beta]]
+- Issues #86, #1034, #1035, #79, #790, #688, #689, #1275, #1278, #1279.

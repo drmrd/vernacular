@@ -191,6 +191,57 @@ fast scope-check, and the new subsystems (#253 collision) de-risk first.
 | #208 interior + exterior finishes | F    | #208 floor slice         | Remaining epic splits (interior wall, exterior wall types)                                                                    |
 | #34 PDF auto-generate             | L    | none (soft #202/#85)     | XL vision pipeline; latest; in-memory/wiped ingestion per privacy note                                                        |
 
+## Amendment of 2026-12-04: roofs, porches, chimneys, and surface textures
+
+ADR-0246 adds work to the beta. The roof design is `docs/specs/2026-12-04-roofs-and-porches.md`
+(ADR-0245). The waves above predate it; this section places the new and moved issues.
+
+New and moved issues:
+
+| Issue | What                                                      | Moved or new       |
+| ----- | --------------------------------------------------------- | ------------------ |
+| #1034 | Roof slice 1 and the roof parts of slice 3                | in beta; scope cut |
+| #79   | Porch (roof slice 2)                                      | moved from 1.0     |
+| #1275 | Chimney stacks (rest of roof slice 3)                     | new                |
+| #1272 | `tiled-image` finish on wall, floor, and ceiling surfaces | new                |
+| #1277 | Texture swatches in the library                           | new                |
+| #1276 | A floor and ceiling finish for one room                   | new                |
+| #1274 | Model elevation command and field; stretch fit mode       | new                |
+| #1273 | Development-only extra packs                              | new                |
+| #1151 | Furniture models load under `pnpm dev`                    | moved from 1.0     |
+| #1278 | Attic floors, knee walls, sloped ceilings                 | new, 1.0 (out)     |
+| #1279 | Mansard and gambrel roofs                                 | new, 1.0 (out)     |
+
+Dependency edges (prerequisite -> dependent):
+
+```
+#1272 textures ──hard──> #1277 texture swatches
+#1272 textures ──soft──> roof, porch, and chimney finishes (#1034, #79, #1275)
+#1272 textures ──soft──> #378 / #379 wall finishes
+#1034 slice 1 ──hard──> #79 porch (porch roof reuses the single-body derivation)
+#1034 slice 1 ──hard──> #1034 slice 3 roof parts (cross gables, wings, bay roof)
+#1034 slice 1 ──hard──> #1275 chimneys (roofSurfaceHeightAt)
+#688 descriptors ──hard──> view and editor wiring of #1034, #79, #1275
+#689 scene view ──hard──> view and editor wiring of #1034, #79, #1275
+#1151 dev model cache ──soft──> #1273 (models from an extra pack show in 3D under pnpm dev)
+#1034 slices ──hard──> #1278 attics, #1279 mansard and gambrel (1.0)
+```
+
+Roots that can start now: #1272, #1276, #1274, #1273, #1151, and the core model and derivation of
+#1034 slice 1.
+
+Lanes:
+
+| Lane                      | Hot files                                                                                                                                                               | Issues, in lane order                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **F. Finishes/materials** | `core/model/paint.ts`, `engine/materials/surface-material-provider.ts`, `engine/scene/geometry-utils.ts`, `engine/scene/room-builder.ts`, `bridge/react/floor-build.ts` | #1272 -> #1276 -> (#378, #379)                                                                      |
+| **H. Ceilings/roof**      | `core/model/types.ts` (roof, porch, chimney), new `core/roof/`, `core/scene/scene-graph-assembly.ts`, new roof and porch builders                                       | #1034 slice 1 core -> (#79 core, #1034 slice 3 core) -> #1275 core; view wiring after #688 and #689 |
+| **G. Furniture 3D**       | `engine/scene/furniture-model.ts`, `core/commands/handlers/furniture-commands.ts`, furniture inspector, `bridge/react/use-furniture-model-cache.ts`                     | #1151 -> #1274                                                                                      |
+| **O. Asset library**      | `app/create-asset-library-registry.ts`, `storage/assets/pack-source.ts`, library panel                                                                                  | #1273 -> #1277 (after #1272)                                                                        |
+
+#79 and #1034 slice 3 share the slice 1 derivation but touch different new files, so after slice 1
+they can run as two worktrees if the roof types in `core/model/types.ts` land with slice 1.
+
 ---
 
 ## Execution protocol (per issue)

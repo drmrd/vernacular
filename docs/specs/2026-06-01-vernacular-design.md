@@ -1226,6 +1226,10 @@ Phased delivery with public alpha at phase 3 and public beta at phase 5. Each ph
 - Floor-by-floor view in 2D and 3D. The 3D floor view draws the active floor and the floors below it, and hides the floors above (ADR-0222)
 - Cutaway preview as a level cut: the view hides everything above a height that a slider sets, and a change of floor moves that height. The cut is one general clip plane with caps, level in the beta; standing the same plane upright on a line drawn in the plan is a later mode (ADR-0222, issue #974)
 - Vertical relationships (a stair cuts its stair well in the floor above over its footprint, and the user can change the outline; ADR-0222)
+- Roofs over a story from authored convex outlines: hip, gable, and shed forms with gable-end walls, cross gables with valleys, and lower roofs over one-story wings (ADR-0245, ADR-0246, issue #1034)
+- Porches: one porch entity with its deck, columns, piers, beam, railing, steps, roof, and ceiling (ADR-0246, issue #79)
+- Chimney stacks that span floors, drawn in the plan and in 3D and taking finishes (ADR-0246, issue #1275)
+- Attic floors with knee walls and sloped ceilings, and mansard and gambrel roofs, come after the beta (ADR-0246, issues #1278 and #1279)
 - Per-room ceiling height override
 - Complete underlay layer (image, PDF via pdf.js, glTF/glb scene; all calibrated)
 - Trace mode (wall tool snaps to underlay features; basic; no auto-trace)
@@ -1234,7 +1238,9 @@ Phased delivery with public alpha at phase 3 and public beta at phase 5. Each ph
 
 **Acceptance:**
 
-- 4-story old house (basement + 3 floors + attic) drawn with straight-run stairs connecting all levels (ADR-0222)
+- 4-story old house (basement + 3 floors + attic) drawn with straight-run stairs connecting all levels (ADR-0222); in the beta the attic is a flat floor (ADR-0246)
+- A house roofed with hip and gable bodies, including a cross gable with valleys, a lower roof over a one-story wing, and gable-end walls that close every gable (ADR-0246)
+- A porch with columns, steps, a railing, and its own roof, and a chimney stack that rises through the floors and past the roof (ADR-0246)
 - Floor-by-floor view performance smooth
 - Level cut and floor view visually intelligible (ADR-0222)
 - Underlay calibration sub-1% accuracy
