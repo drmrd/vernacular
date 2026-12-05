@@ -115,9 +115,11 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    `draftingLighting(front: PlanDirection): EnvironmentLighting`: white sun and sky color
    (`NEUTRAL_REFERENCE_WHITE`), `skyAmbient = NEUTRAL_DOME_SPHERICAL_HARMONICS`, the key light as
    the "sun" with `sunLevel = DRAFTING_KEY_LIGHT_LEVEL`, aimed from the front direction raised
-   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is 0.5: the weakest step of 0.05 at which every shipped palette paint keeps a square
-   corner's two faces at least 0.01 apart in OKLab L (half the just-noticeable difference), from
-   the light model. Cycle 9 holds it with an absolute floor and does not sweep it. Reusing the daylight lighting record is what makes drafting
+   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is the weakest step of 0.05 at which every shipped palette paint keeps a square
+   corner's two faces at least 0.01 apart in OKLab L (half the just-noticeable difference) in
+   rendered pixels, with one display code to spare. Cycle 9 measures it on Charcoal and Oxblood,
+   changes the constant from its first value of 0.5, and holds it with an absolute gate on the
+   reference white and on Charcoal. Reusing the daylight lighting record is what makes drafting
    "a configuration of the one provider" (spec 6.6).
 3. The engine keeps one provider class, `SolarLightingProvider`, which gains an options object
    `{ sky: boolean; castShadow: boolean; shadowMapSize: number }`. Drafting passes
@@ -537,9 +539,101 @@ unchanged.
 
 **Files:** `bridge/react/scene-harness-view.tsx`, `bridge/react/scene-harness-view.test.ts`
 (and `scene-harness-view-test-support.ts` if the test needs it), `app/app.tsx`,
-`e2e/tests/scene-drafting-legibility.spec.ts` (new), `core/environment/drafting-lighting.ts`
-(comment only). `app/harness-environment.ts` and `app/harness-paint.ts` do not change: the gate
-needs no key-level control and no new paint key.
+`app/harness-paint.ts`, `app/harness-paint.test.ts`, `core/environment/drafting-lighting.ts`,
+`core/environment/drafting-lighting.test.ts`, `e2e/tests/scene-drafting-legibility.spec.ts`
+(new). `app/harness-environment.ts` does not change: the gate needs no key-level control.
+
+**Part 1, the harness look (red, green, blue).** A harness state with no realistic environment
+is drafting, and it must look like the live drafting view:
+
+- the scene is built with the edge overlay on:
+  `buildFramedScene(fixture, paint, { edgeOverlay: edgeOverlayDrawn(style, false) })`, where
+  `style` is drafting unless the environment is realistic;
+- the background is the paper color. `SceneHarnessViewProps` gains an optional paper value,
+  `app/app.tsx` passes `DEFAULT_DRAFTING_BACKDROP` from `editor/plan/drafting-backdrop.ts` (the
+  constant, not the theme lookup, so one frame holds for both themes), and the harness hands it
+  to `SceneLighting` as `backdrop`. `bridge/` does not import `editor/`;
+- a state with a realistic environment is unchanged: overlay off, background as today.
+
+**RED:** `test:` in `bridge/react/scene-harness-view.test.ts`: with no environment the framed
+scene carries the edge overlay and the lighting receives the paper value; with a realistic
+environment neither holds. **GREEN:** `feat:`. After GREEN, run the `scene-solar` states and
+the daylight and color gates on `scene-webgl`; none may move. **BLUE:** the `refactor:` commit
+also replaces "Provisional until the drafting look is frozen." in
+`core/environment/drafting-lighting.ts` with: "Held by the drafting legibility gate (spec 6.9).
+ADR-0247 gives the derivation."
+
+**Part 2, the dark paint key (red, green, blue).** `?paint=drafting-charcoal` paints the
+exterior face of all four harness walls Charcoal `#33312e` matte and no floor, as
+`daylight-white` does with `#ededed`. **RED:** `test:` in `app/harness-paint.test.ts`: the key
+resolves to that store; the color equals the Charcoal entry of `builtinPalettes`; no color in
+any built-in palette has a lower OKLab L, so the gate stays on the darkest shipped paint when a
+palette changes. **GREEN:** `feat:`. **BLUE:** share the exterior-face store with
+`daylight-white`.
+
+**Part 3, the level (measure, then red, green, blue).** The level is the weakest step of 0.05
+that passes this rule for Charcoal and for Oxblood, in the harness on WebGL 2 and in the live
+shell on WebGPU: `L(darkest lit triple, each channel minus 1) - L(brightest unlit triple) >=
+0.01`. A triple is a code triple that holds at least 1 percent of its region's pixels. Read
+every pixel with `samplePatchPixels`, never a patch mean: at 0.5 the Charcoal lit face reads
+four triples, and the strip beside the corner reads (29,25,18) against (27,23,16), a step of
+0.0087 where the patch mean reads 0.00995.
+
+The sweep is scratch work and is never committed. One measuring agent edits only the number in
+`core/environment/drafting-lighting.ts` in the working tree, reads the harness state
+`?fixture=scene-harness&paint=drafting-charcoal` and the live shell painted Charcoal and then
+Oxblood, and restores the file with `git checkout`. Start at 0.80; go down 0.05 while the level
+passes and up 0.05 while it fails; range 0.55 to 1.00. Expected answer 0.80: Charcoal's darkest
+lit triple at (31,27,19) or better against (27,23,16), a step of 0.0171 or more. Stop and report
+if 1.00 fails, if the lanes differ by more than one code on a channel, or if the answer is
+outside 0.70 to 0.90.
+
+**RED:** `test:` in `core/environment/drafting-lighting.test.ts`, a new case that pins
+`DRAFTING_KEY_LIGHT_LEVEL` to the measured number; the case that reads the level by name stays.
+**GREEN:** `fix:` changes the constant. **BLUE:** `refactor:`, or the empty marker.
+
+**Part 4, the gate.** Spec 6.9 row "Drafting legibility", two harness states on `scene-webgl`.
+Log `[reading]` lines and run with `--repeat-each=5`. Both thresholds are absolute. There is no
+sweep and no probe with the key off in the committed spec: the face the key does not reach is
+that probe, in the same frame.
+
+- White state, `?fixture=scene-harness&paint=daylight-white`: read L on the south exterior face,
+  which the key light reaches, and on the east exterior face, which it does not. Check
+  `DEFAULT_VIEW_SOUTH_WALL` and `DEFAULT_VIEW_EAST_WALL` on this frame with the overlay drawn:
+  each region must lie on the painted face, clear of the door and of every edge line. Use them
+  if they do; otherwise measure new regions and name them in the spec file. Assert
+  `south L - east L >= MIN_CORNER_LIGHTNESS_STEP`, with `MIN_CORNER_LIGHTNESS_STEP = 0.01` (half
+  the OKLab just-noticeable difference of 0.02, because the two faces share an edge), and that
+  both faces read at least `MIN_WHITE_FACE_LIGHTNESS = 0.908` (one just-noticeable difference
+  under the face the key light does not reach). Expected: east 0.9280 (231,231,231) at every
+  level; south 0.9521 (239) at 0.70 and 0.75, 0.9551 (240) at 0.80 to 0.90; spread 0.
+- Charcoal state, `?fixture=scene-harness&paint=drafting-charcoal`: read every pixel of a south
+  face region that includes the strip beside the south-east corner, and of the east face
+  region. Assert `L(darkest south triple) - L(brightest east triple) >=
+MIN_CORNER_LIGHTNESS_STEP`. The level of part 3 leaves this one display code to spare on
+  every channel, so the linux lane passes too.
+
+The comment on each constant quotes the measured readings, the date, and the platform, as
+`scene-sunlit-wall.spec.ts` does. If a white reading is more than one display code (0.003) from
+the expected value, if the spread is not under a fifth of the margin, or if the Charcoal state
+passes with less than one code to spare on either platform, stop and report; do not loosen the
+threshold.
+
+**Commits:** `test: show surface edges and the paper background in the drafting harness`,
+`feat: draw surface edges and the paper background in the drafting harness`, `refactor: ...`,
+`test: paint the harness shell in the darkest shipped paint`,
+`feat: add the Charcoal paint key to the scene harness`, `refactor: ...`,
+`test: hold the drafting key light at the measured level`,
+`fix: raise the drafting key light so the darkest paint keeps its corner`, `refactor: ...`,
+`test(e2e): gate drafting legibility on corner contrast and white faces`.
+
+### Cycle 9: the harness shows the drafting look, and the legibility gate holds the key light
+
+**Files:** `bridge/react/scene-harness-view.tsx`, `bridge/react/scene-harness-view.test.ts`
+(and `scene-harness-view-test-support.ts` if the test needs it), `app/app.tsx`,
+`app/harness-paint.ts`, `app/harness-paint.test.ts`, `core/environment/drafting-lighting.ts`,
+`core/environment/drafting-lighting.test.ts`, `e2e/tests/scene-drafting-legibility.spec.ts`
+(new). `app/harness-environment.ts` does not change: the gate needs no key-level control.
 
 **Part 1, the harness look (red, green, blue).** A harness state with no realistic environment
 is drafting, and it must look like the live drafting view:
@@ -615,8 +709,9 @@ Cycle 11, **specs that read the drafting look.** Run `scene-ambient-occlusion.sp
 
 Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0247:
 the view style and its default (the default switches in pull request 5, stated as pending),
-drafting as a configuration, the legibility gate with its two absolute thresholds and the model table that fixes the level
-at 0.5 (this changes the threshold rule in spec 6.9, and the same commit edits that row and the
+drafting as a configuration, the legibility gate with its two absolute thresholds and the measured table that fixes the level
+(the pixel census of Charcoal and Oxblood per level and per lane, and the note that the matte
+light model reads about one code low on the dark channels of dark paints) (this changes the threshold rule in spec 6.9, and the same commit edits that row and the
 key light line of spec 6.6), the scene harness drawing the overlay and the paper in drafting
 (a refinement of ADR-0132, whose harness default was off), the paper background in
 both themes, the edge overlay rule, and the `T` key (binding lands in pull request 3, stated as
@@ -978,8 +1073,9 @@ Drafting explicitly.
 ## Risks
 
 - **Rendering.** Drafting under a uniform white dome makes every face of the same paint the same
-  value apart from the key light; form rests on the key light and the edge overlay. If the cycle 9 readings are more than one display code from the light model, or Charcoal or
-  Oxblood steps less than 0.01 in the live shell, cycle 9 stops and reports.
+  value apart from the key light; form rests on the key light and the edge overlay. If a cycle 9 white reading is more than one display code from the light model, if no key level
+  up to 1.0 keeps Charcoal's corner 0.01 apart with one display code to spare, or if the measured
+  level is outside 0.70 to 0.90, cycle 9 stops and reports.
   Removing the hemisphere fill changes the ambient in any path that still read it; the color gates
   catch the daylight side, the drafting baselines the rest. The paper background behind thin
   geometry can make edges near white faces hard to read in the light theme.
