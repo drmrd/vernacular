@@ -34,6 +34,7 @@ import { SectionLabel } from '../design-system'
 import './inspector.css'
 import { DimensionInspector } from '../plan/dimension-inspector'
 import { FurnitureInspector } from '../plan/furniture-inspector'
+import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { OpeningInspector } from '../plan/opening-inspector'
 import {
   floorOpenings,
@@ -382,14 +383,12 @@ function SelectionInspector({ session, graph, selectedIds, dispatch }: Selection
   }
   const selectedFurniture = singleSelectedFurniture(selectedIds, project)
   if (selectedFurniture !== null) {
-    const { furniture } = selectedFurniture
     return (
-      // Key on the furniture's editable values so the inspector remounts when the
-      // selection changes or an undo restores different ones; its fields seed at mount.
+      // Remount on any edited value (see the helper) so an undo reseeds the fields.
       <FurnitureInspector
-        key={`${furniture.id}:${furniture.rotation}:${furniture.footprint.width}:${furniture.footprint.depth}:${furniture.name ?? ''}`}
+        key={furnitureInspectorKey(selectedFurniture.furniture)}
         floorId={selectedFurniture.floorId}
-        furniture={furniture}
+        furniture={selectedFurniture.furniture}
         units={project.meta.units}
         dispatch={session.dispatch}
       />
