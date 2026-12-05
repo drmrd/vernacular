@@ -1,8 +1,10 @@
-import type { RecoveryCopy } from '../../storage'
-import type { ReadFailed } from '../handle/handle-types'
+import type { Project } from '../../core'
+import type { PackSupplies, RecoveryCopy } from '../../storage'
+import type { DocumentHandle, ReadFailed } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import { locate } from './locate-store'
+import { assetsOfFolder, openAsNewProject, type NewProjectResult } from './new-project-copy'
 
 /** The copies that Vernacular keeps of a project, newest first, or why they cannot be listed. */
 export type RecoveryCopiesResult =
@@ -27,6 +29,62 @@ export async function listRecoveryCopies(
       return { ok: false, failure: { kind: 'not-found' } }
     }
     return { ok: true, copies: await located.store.recoveryCopies(id) }
+  } catch (error) {
+    return storageUnavailable(error)
+  }
+}
+
+const RECOVERY_COPY_SUFFIX = ' (recovery copy)'
+
+/** The name of a project opened from a recovery copy: "<name> (recovery copy)". */
+export function recoveryCopyName(name: string): string {
+  return `${name}${RECOVERY_COPY_SUFFIX}`
+}
+
+/** The copy of a stored project to open, and where an installed pack supplies assets from. */
+export interface RecoveryCopyRequest {
+  readonly id: string
+  readonly copy: Pick<RecoveryCopy, 'path' | 'digest'>
+  readonly packSupplies?: PackSupplies
+}
+
+/** Why a chosen copy did not open: its bytes are not the ones that were listed. */
+export type RecoveryCopyRefusal = { readonly kind: 'copy-changed' }
+
+/** The new project now open, or why the current project stays open. */
+export type RecoveryCopyAsNewResult =
+  | NewProjectResult
+  | ReadFailed
+  | { readonly ok: false; readonly failure: RecoveryCopyRefusal }
+
+function renamed(project: Project): Project {
+  return { ...project, meta: { ...project.meta, name: recoveryCopyName(project.meta.name) } }
+}
+
+/**
+ * Opens a listed copy of a stored project as a new workspace project, named as a recovery copy.
+ * The copy is read before the switch, so a copy that cannot be read closes nothing. No file of the
+ * failed project changes, not even a backup for a copy that migrates. Never rejects.
+ */
+export async function openRecoveryCopyAsNew(
+  ports: SessionPorts,
+  current: DocumentHandle | undefined,
+  request: RecoveryCopyRequest,
+): Promise<RecoveryCopyAsNewResult> {
+  try {
+    const located = await locate(ports, request.id)
+    if (!located.ok) {
+      return located
+    }
+    const read = await located.store.readRecoveryCopy(request.id, request.copy)
+    if (!read.ok) {
+      return { ok: false, failure: { kind: 'copy-changed' } }
+    }
+    return await openAsNewProject(ports, current, {
+      project: renamed(read.project),
+      packSupplies: request.packSupplies,
+      supplied: (needed) => assetsOfFolder(ports, request.id, needed),
+    })
   } catch (error) {
     return storageUnavailable(error)
   }
