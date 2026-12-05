@@ -222,3 +222,53 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     expect(roles.interior).toEqual([{ kind: 'wall-face', wallId: 'split', side: 'left' }])
   })
 })
+
+describe('surfaceRefsByRole for a diagonal wall with equal exterior lengths on both sides', () => {
+  const START = point(0, 0)
+  const END = point(1000, -4788)
+  const MIDPOINT = point(500, -2394)
+  const ROOM_DEPTH = 3000
+
+  function roomBesideWall(
+    id: string,
+    [from, to]: readonly [Point, Point],
+    side: 'left' | 'right',
+  ): RoomSceneNode {
+    const length = Math.hypot(to.x - from.x, to.y - from.y)
+    const leftNormal = point(-(to.y - from.y) / length, (to.x - from.x) / length)
+    const sign = side === 'left' ? 1 : -1
+    const offset = (p: Point) =>
+      point(p.x + sign * ROOM_DEPTH * leftNormal.x, p.y + sign * ROOM_DEPTH * leftNormal.y)
+    const ring = [from, to, offset(to), offset(from)]
+    const counterClockwise = side === 'left'
+    const polygon = counterClockwise ? ring : ring.reverse()
+    return { id, kind: 'room', floorId: 'g', polygon, clearPolygon: polygon, area: 1 }
+  }
+
+  function diagonalWallGraph(drawnFromStart: boolean): SceneGraph {
+    const [start, end] = drawnFromStart ? [START, END] : [END, START]
+    const wall: WallSceneNode = {
+      id: 'wall:diagonal',
+      kind: 'wall',
+      floorId: 'g',
+      path: linePath(start, end),
+      thickness: 114,
+    }
+    const rooms = [
+      roomBesideWall('room:first-half', [START, MIDPOINT], 'left'),
+      roomBesideWall('room:second-half', [MIDPOINT, END], 'right'),
+    ]
+    return { ...emptySceneGraph(), walls: [wall], rooms }
+  }
+
+  it('makes both faces exterior whichever way the wall was drawn', () => {
+    const bothFaces = faceKeys(['diagonal'], 'left').concat(faceKeys(['diagonal'], 'right'))
+
+    for (const drawnFromStart of [true, false]) {
+      const roles = surfaceRefsByRole(diagonalWallGraph(drawnFromStart))
+
+      expect(keys(roles.exterior)).toEqual(bothFaces)
+      expect(roles.interior).toEqual([])
+    }
+  })
+})
