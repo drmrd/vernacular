@@ -22,8 +22,12 @@ export function writtenDocument(project: Project): Json {
 const VERSION_OF_THE_PINNED_REVISIONS = 17
 
 export function schemaAt(revision: number): Json {
-  const path = schemaPath(VERSION_OF_THE_PINNED_REVISIONS, revision)
-  const text = readFileSync(resolve(path), 'utf8')
+  return publishedSchema(VERSION_OF_THE_PINNED_REVISIONS, revision)
+}
+
+/** The published schema of any version and revision. */
+export function publishedSchema(version: number, revision: number): Json {
+  const text = readFileSync(resolve(schemaPath(version, revision)), 'utf8')
   return JSON.parse(text)
 }
 
