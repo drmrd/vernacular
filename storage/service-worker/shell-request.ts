@@ -13,26 +13,30 @@ export interface ShellRequestContext {
   readonly manifest: PrecacheManifest
 }
 
-const DOCUMENT_PATHS: readonly string[] = ['/', '/index.html']
+const ROOT_PATH = '/'
+const DOCUMENT_PATHS: readonly string[] = [ROOT_PATH, '/index.html']
 
-/** The path of an absolute address, without query or fragment. */
+/** The path of an absolute address (`new URL` throws on a relative one), without query or fragment. */
 export function precachePath(url: string): string {
   return new URL(url).pathname
 }
 
-/** Sorts a request into the class that decides how the worker answers it. */
+function isPrecachedFile(path: string, manifest: PrecacheManifest): boolean {
+  return path !== ROOT_PATH && manifest.entries.some((entry) => entry.url === path)
+}
+
 export function classifyShellRequest(
   request: ShellRequestFacts,
   context: ShellRequestContext,
 ): ShellRequestClass {
-  if (request.method !== 'GET' || new URL(request.url).origin !== context.origin) {
+  const url = new URL(request.url)
+  if (request.method !== 'GET' || url.origin !== context.origin) {
     return 'not-handled'
   }
-  const path = precachePath(request.url)
-  if (request.mode === 'navigate' && DOCUMENT_PATHS.includes(path)) {
+  if (request.mode === 'navigate' && DOCUMENT_PATHS.includes(url.pathname)) {
     return 'document'
   }
-  if (path !== '/' && context.manifest.entries.some((entry) => entry.url === path)) {
+  if (isPrecachedFile(url.pathname, context.manifest)) {
     return 'precached'
   }
   return 'not-handled'
