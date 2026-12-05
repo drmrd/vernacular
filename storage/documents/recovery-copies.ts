@@ -1,6 +1,10 @@
 import type { DecodeFailure } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
-import { AUTOSAVE_DIRECTORY, snapshotTimestampOf } from '../snapshots/snapshot-store'
+import {
+  AUTOSAVE_DIRECTORY,
+  SESSION_START_FILE,
+  snapshotTimestampOf,
+} from '../snapshots/snapshot-store'
 import { recoveredTimestampOf } from '../snapshots/recovered-copy'
 import { BACKUP_DIRECTORY, BACKUP_KINDS } from './document-backups'
 import type { BackupKind } from './document-backups'
@@ -27,7 +31,6 @@ export interface RecoveryCopy {
   readonly verdict: RecoveryCopyVerdict
 }
 
-const SESSION_START_FILE = 'session-start.json'
 const LEGACY_PRE_MIGRATION_PREFIX = 'pre-migration-v'
 
 /** The kind a file in the backup directory is named for, or other. */
