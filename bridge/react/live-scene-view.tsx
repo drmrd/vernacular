@@ -178,9 +178,7 @@ export function LiveSceneView() {
           buildingView={buildingView}
           edgeOverlay={edgeOverlay}
           onToggleEdgeOverlay={toggleEdgeOverlay}
-          viewEnvironment={viewEnvironment}
           doorway={doorway}
-          lightingMode={viewEnvironment.environment.style}
         />
       </SceneChrome>
       <ScenePaneShell mode={nav.mode} aimGuide={nav.aimGuide}>

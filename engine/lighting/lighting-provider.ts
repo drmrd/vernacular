@@ -3,8 +3,8 @@ import type * as THREE from 'three'
 import type { Bounds3, EnvironmentLighting } from '../../core'
 
 /**
- * Supplies the lights for a scene. The MVP provider sets up a fixed sun and fill;
- * a future solar-aware provider swaps in here without changing the renderer.
+ * Supplies the lights for a scene. The solar provider lights both view styles, each through
+ * its own configuration, and swaps in here without changing the renderer.
  */
 export interface LightingProvider {
   /** One-time light creation: builds the rig and adds it to the scene. */

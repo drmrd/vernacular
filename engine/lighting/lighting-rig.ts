@@ -12,24 +12,13 @@ import type { Bounds3, EnvironmentLighting, LinearRgb, Vector3 } from '../../cor
 
 /** Pure white light at creation; providers re-tint the rig from the environment as needed. */
 const WHITE = 0xffffff
-/** A neutral dark ground bounce for the hemisphere fill. */
-const GROUND_FILL = 0x444444
-// The sun direction's components. The vertical reach dominates so it reads as a high
-// daytime key, and the two horizontal reaches differ (X reaches further than Z) so the
-// asymmetric azimuth turns the two perpendicular exterior walls toward the sun by
-// different amounts; they then separate in value rather than reading equally lit (ADR-0079).
+// The default sun direction's components: a high key from one side, the rig's aim until a
+// provider steers it and the aim wherever no usable direction is given.
 const SUN_REACH_X = 1
 const SUN_REACH_UP = 2
 const SUN_REACH_Z = 0.35
-/** A fixed default sun direction, the rig's initial aim. Treat it as read-only: it is a
- *  shared constant, and the shadow fitter normalizes a clone of it once. */
-export const SUN_DIRECTION = new THREE.Vector3(SUN_REACH_X, SUN_REACH_UP, SUN_REACH_Z)
-/** The schematic rig's sun (ADR-0079): it runs brighter than the hemisphere fill so it sets
- *  the value of the faces it reaches, and faces at different angles separate in value rather
- *  than reading equally lit. The daylight level comes from core's sun level, not from here. */
-export const SCHEMATIC_SUN_INTENSITY = 1.6
-/** The fill only keeps the unlit faces off black; an equal fill washed them out. */
-const FILL_INTENSITY = 0.5
+/** The rig's default sun direction. Treat it as read-only: the shadow fitter normalizes a clone. */
+const DEFAULT_SUN_DIRECTION = new THREE.Vector3(SUN_REACH_X, SUN_REACH_UP, SUN_REACH_Z)
 /**
  * The full level's default shadow map size, the side of the square map in texels. The rig takes
  * the size it actually uses from `ShadowOptions`.
@@ -61,7 +50,7 @@ function shadowBias(shadowMapSize: number): number {
 const SHADOW_DISTANCE_FACTOR = 3
 const MIN_SHADOW_NEAR = 1
 /** The sun direction as a unit vector, normalized once so the per-call fitter does not allocate. */
-const SUN_DIRECTION_NORMALIZED = SUN_DIRECTION.clone().normalize()
+const SUN_DIRECTION_NORMALIZED = DEFAULT_SUN_DIRECTION.clone().normalize()
 
 /**
  * The lights a single rig owns. A provider keeps this reference from `apply` so it can
@@ -70,7 +59,6 @@ const SUN_DIRECTION_NORMALIZED = SUN_DIRECTION.clone().normalize()
  */
 export interface LightingRig {
   sun: THREE.DirectionalLight
-  fill: THREE.HemisphereLight
   /** The visible sky, solar mode only. */
   sky?: SkyMesh
   /**
@@ -84,8 +72,8 @@ export interface LightingRig {
   /**
    * The sky's image-based light, solar mode only: an equirectangular radiance map assigned
    * to the scene's environment, carrying both the diffuse ambient and the specular
-   * reflection. It replaces the fill, and replaced the light probe that preceded it
-   * (ADR-0161); running any two of the three would count the sky's ambient twice.
+   * reflection. It replaced the light probe that preceded it (ADR-0161); running both would
+   * count the sky's ambient twice.
    */
   environment?: THREE.DataTexture | undefined
   /**
@@ -116,8 +104,8 @@ export interface ShadowOptions {
 const DEFAULT_SHADOW_OPTIONS: ShadowOptions = { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }
 
 /**
- * Builds the rig and adds it to the scene: a directional sun aimed along SUN_DIRECTION
- * plus a hemisphere fill. Providers own the sun's intensity and shadow-casting policies,
+ * Builds the rig and adds it to the scene: a directional sun aimed along the default sun
+ * direction. Providers own the sun's intensity and shadow-casting policies,
  * so both arrive as parameters. Returns the lights so the caller can dispose them by
  * reference.
  */
@@ -127,21 +115,20 @@ export function buildLightingRig(
   shadow: ShadowOptions = DEFAULT_SHADOW_OPTIONS,
 ): LightingRig {
   const sun = new THREE.DirectionalLight(WHITE, sunIntensity)
-  sun.position.copy(SUN_DIRECTION)
+  sun.position.copy(DEFAULT_SUN_DIRECTION)
   sun.castShadow = shadow.castShadow
   sun.shadow.mapSize.set(shadow.shadowMapSize, shadow.shadowMapSize)
   // Only the scene-independent half of the acne calibration can be set here, since the other
   // half is a world length and no bounds are known yet. `calibrateShadowBias` sets both once the
   // fitter has a radius; until a fit runs the sun casts with no slope compensation at all.
   sun.shadow.bias = shadowBias(shadow.shadowMapSize)
-  const fill = new THREE.HemisphereLight(WHITE, GROUND_FILL, FILL_INTENSITY)
-  scene.add(sun, fill)
-  return { sun, fill }
+  scene.add(sun)
+  return { sun }
 }
 
 /**
- * Tears down a rig a provider built with `buildLightingRig`: removes its two lights from
- * the scene and disposes each, freeing GPU resources. `dispose()` on the sun is what frees
+ * Tears down a rig a provider built with `buildLightingRig`: removes its sun from the scene
+ * and disposes it, freeing GPU resources. `dispose()` on the sun is what frees
  * its shadow map, so a provider must call this rather than just detaching the lights. A
  * solar rig also carries a visible sky, which is removed and disposed when present, and the
  * teardown still works on a rig that never attached one. Marking the rig disposed abandons
@@ -150,9 +137,8 @@ export function buildLightingRig(
 export function disposeLightingRig(scene: THREE.Object3D, rig: LightingRig): void {
   rig.disposed = true
   rig.pendingLighting = undefined
-  scene.remove(rig.sun, rig.fill)
+  scene.remove(rig.sun)
   rig.sun.dispose()
-  rig.fill.dispose()
   if (rig.sky !== undefined) {
     scene.remove(rig.sky)
     rig.sky.geometry.dispose()
@@ -243,7 +229,7 @@ export function fitSunShadowToBounds(scene: THREE.Object3D, bounds: Bounds3 | nu
  * light while keeping the shadow fit.
  *
  * A direction that does not normalize to a finite, nonzero vector (a component that is not finite,
- * or a length of zero) aims the sun along `SUN_DIRECTION`, exactly as `fitSunShadowToBounds` does,
+ * or a length of zero) aims the sun along the default sun direction, exactly as `fitSunShadowToBounds` does,
  * so the sun's position is finite whenever the bounds are. It never throws.
  */
 export function fitSunShadowToDirection(

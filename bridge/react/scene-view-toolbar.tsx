@@ -1,9 +1,7 @@
-import type { ViewStyle } from '../../core'
 import { SceneNavToolbar } from './scene-nav-toolbar'
 import type { BuildingViewState } from './use-building-view-state'
 import type { DoorwayTarget } from './use-doorway-target'
 import { useInteractiveObjects } from './use-interactive-objects'
-import type { SceneEnvironmentState } from './use-scene-environment'
 import type { SceneNavigationState } from './use-scene-navigation'
 
 export interface SceneViewToolbarProps {
@@ -11,9 +9,7 @@ export interface SceneViewToolbarProps {
   buildingView: BuildingViewState
   edgeOverlay: boolean
   onToggleEdgeOverlay: () => void
-  viewEnvironment: SceneEnvironmentState
   doorway: DoorwayTarget | null
-  lightingMode: ViewStyle
 }
 
 // Feeds the navigation toolbar from the view's grouped session state: the camera
