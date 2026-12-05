@@ -112,8 +112,9 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
   }
 }
 
-// Holds the editable text. A value that changes while the text has no pending edit, such as the
-// one an undo restores, replaces the text; a value committed from this field keeps what was typed.
+// Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
+// undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
+// selected entry unit.
 function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: number) => void) {
   const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
   const [edited, setEdited] = useState(false)
@@ -183,7 +184,8 @@ function useLengthEntry(
  * A unit-aware length input whose entry unit is user-selectable via a segmented
  * picker, decoupled from how values are displayed elsewhere. The text holds a bare
  * magnitude in the chosen entry unit; an unparseable entry dispatches nothing and
- * keeps its text. Shared by the opening and furniture inspectors.
+ * keeps its text. Shared by the opening, furniture, wall, and room inspectors. The text
+ * follows `valueMm` unless it holds an uncommitted edit.
  */
 export function LengthField({
   inputId,

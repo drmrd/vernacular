@@ -384,7 +384,7 @@ function SelectionInspector({ session, graph, selectedIds, dispatch }: Selection
   const selectedFurniture = singleSelectedFurniture(selectedIds, project)
   if (selectedFurniture !== null) {
     return (
-      // Remount on any edited value (see the helper) so an undo reseeds the fields.
+      // Remount when a value that a field seeds only at mount changes (see the helper).
       <FurnitureInspector
         key={furnitureInspectorKey(selectedFurniture.furniture)}
         floorId={selectedFurniture.floorId}
