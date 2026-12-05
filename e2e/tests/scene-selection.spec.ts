@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import { drawnRoomCanvas, stableFrame } from './scene-helpers'
 
-// The 3D preview region holds two status-role nodes: the nav toolbar's color-temperature
-// readout (an <output>) and the selection live region. Scope to the selection one by its
-// vocabulary ("No entity selected" or "Selected: ...") so the locator stays unambiguous.
+// Scope to the selection live region of the 3D preview by its vocabulary ("No entity
+// selected" or "Selected: ...") so the locator stays unambiguous among the region's other
+// status-role nodes.
 function selectionStatusOf(page: Page) {
   return page
     .getByRole('region', { name: /3d preview/i })

@@ -5,8 +5,6 @@ import { settledHarnessCanvas } from './scene-helpers'
 // `?fixture=scene-harness` seam (see app/app.tsx) and screenshots the rendered canvas.
 // The renderer forces the WebGL 2 backend, so the committed baseline is a hardware-WebGL
 // render named with a `-webgl` suffix that never collides with a future WebGPU baseline.
-// The optional `temp` query parameter sets the harness color temperature, so a second
-// baseline captures the warm tint alongside the default near-white one.
 //
 // Self-skip policy: unlike the absent-WebGPU case, the harness renders via whatever
 // backend the runner provides and only self-skips when no WebGL 2 context can be created
@@ -36,10 +34,6 @@ async function captureShell(page: Page, query: string, snapshot: string): Promis
 test.describe('Three-dimensional scene visual baseline', () => {
   test('renders the lit wall shell to a stable canvas', async ({ page }) => {
     await captureShell(page, '', 'scene-shell-webgl.png')
-  })
-
-  test('renders the warm-lit wall shell to a stable canvas', async ({ page }) => {
-    await captureShell(page, '&temp=2700', 'scene-shell-warm-webgl.png')
   })
 
   test('renders the painted wall shell to a stable canvas', async ({ page }) => {
