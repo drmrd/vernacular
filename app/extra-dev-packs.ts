@@ -34,3 +34,8 @@ export function requestedExtraPackNames(): string[] {
     environmentValue: import.meta.env.VITE_EXTRA_PACKS,
   })
 }
+
+/** The address a pack is served from. */
+export function extraPackUrl(name: string): string {
+  return `/packs/${name}`
+}
