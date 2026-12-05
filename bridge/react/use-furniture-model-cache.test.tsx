@@ -14,11 +14,14 @@ const CHAIR_HEIGHT_MM = 800
 
 // The hook resolves bytes through the asset registry. Bridge code may not import storage, so
 // a stand-in registry that resolves every reference to the cube model replaces the context.
+// The registry object is stable across renders, as it is in the app, so a hook keyed on it
+// does not rebuild its cache on every render.
 const registryBytes = vi.hoisted(() => ({ cube: new Uint8Array() }))
+const stableRegistry = vi.hoisted(() => ({
+  resolve: async () => ({ outcome: 'resolved', bytes: registryBytes.cube }),
+}))
 vi.mock('./asset-registry-context', () => ({
-  useAssetRegistry: () => ({
-    resolve: async () => ({ outcome: 'resolved', bytes: registryBytes.cube }),
-  }),
+  useAssetRegistry: () => stableRegistry,
 }))
 
 beforeAll(() => {
@@ -58,18 +61,29 @@ function firstMesh(model: Object3D): Mesh {
 }
 
 describe('useFurnitureModelCache', () => {
-  it('frees the geometry of a ready model, though the model holds it, when the hook unmounts', async () => {
-    const { result, unmount } = renderHook(() => useFurnitureModelCache(graph))
+  it.each([{ strict: false }, { strict: true }])(
+    'frees the geometry of a ready model, though the model holds it, when the hook unmounts (StrictMode: $strict)',
+    async ({ strict }) => {
+      const { result, unmount } = renderHook(() => useFurnitureModelCache(graph), {
+        reactStrictMode: strict,
+      })
+      await waitFor(() => expect(result.current.lookup.get(MODEL_HASH)?.status).toBe('ready'))
+      const template = result.current.lookup.get(MODEL_HASH)?.template
+      if (template === undefined) throw new Error('expected a ready template')
+      let freed = 0
+      firstMesh(template).geometry.addEventListener('dispose', () => {
+        freed += 1
+      })
+
+      unmount()
+
+      expect(freed).toBe(1)
+    },
+  )
+
+  it('still loads a requested model to ready when StrictMode mounts, unmounts, and remounts it', async () => {
+    const { result } = renderHook(() => useFurnitureModelCache(graph), { reactStrictMode: true })
+
     await waitFor(() => expect(result.current.lookup.get(MODEL_HASH)?.status).toBe('ready'))
-    const template = result.current.lookup.get(MODEL_HASH)?.template
-    if (template === undefined) throw new Error('expected a ready template')
-    let freed = 0
-    firstMesh(template).geometry.addEventListener('dispose', () => {
-      freed += 1
-    })
-
-    unmount()
-
-    expect(freed).toBe(1)
   })
 })

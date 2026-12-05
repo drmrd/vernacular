@@ -6,6 +6,7 @@ export interface AssetService {
   describe(reference: AssetReference): Promise<AssetDescription | undefined>
   list(): Promise<LibraryItem[]>
   catalog(): Promise<LibraryItem[]>
+  thumbnail(reference: AssetReference): Promise<Uint8Array | undefined>
 }
 
 export function emptyAssetService(): AssetService {

@@ -40,7 +40,7 @@ interface AssetCall {
 
 /** Each manifest() call returns the next entry; the last entry repeats. A rejection entry is thrown. */
 function fakeReader(manifests: unknown[], { asset, thumbnail }: FakeReaderOptions = {}) {
-  const calls = { manifest: 0, assets: [] as AssetCall[] }
+  const calls = { manifest: 0, assets: [] as AssetCall[], thumbnails: [] as string[] }
   return {
     calls,
     manifest: async () => {
@@ -53,7 +53,10 @@ function fakeReader(manifests: unknown[], { asset, thumbnail }: FakeReaderOption
       calls.assets.push({ hash: h, mediaType })
       return h === MODEL_HASH || h === TEXTURE_HASH ? asset : undefined
     },
-    readThumbnail: async (h: string) => (h === MODEL_HASH ? thumbnail : undefined),
+    readThumbnail: async (h: string) => {
+      calls.thumbnails.push(h)
+      return h === MODEL_HASH || h === TEXTURE_HASH ? thumbnail : undefined
+    },
   }
 }
 
@@ -144,18 +147,26 @@ describe('PackSource', () => {
     await source.list()
     expect(await source.read(MODEL_HASH)).toEqual(assetBytes)
   })
+})
 
+describe('PackSource reading a thumbnail', () => {
   it('reads thumbnail bytes from the reader by content hash', async () => {
     const thumbnailBytes = Uint8Array.of(9, 9)
     const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: thumbnailBytes }))
-    await source.list()
-    expect(await source.readThumbnail?.(MODEL_HASH)).toEqual(thumbnailBytes)
+    expect(await source.readThumbnail(MODEL_HASH)).toEqual(thumbnailBytes)
   })
 
-  it('returns undefined from readThumbnail() for an unknown content hash', async () => {
+  it('reads no thumbnail for a hash its manifest does not list', async () => {
+    const reader = fakeReader([VALID_MANIFEST], { thumbnail: Uint8Array.of(9, 9) })
+    const bytes = await new PackSource(reader).readThumbnail(TEXTURE_HASH)
+    expect(bytes).toBeUndefined()
+    expect(reader.calls.thumbnails).toEqual([])
+  })
+
+  it('knows its id after a thumbnail read', async () => {
     const source = new PackSource(fakeReader([VALID_MANIFEST], { thumbnail: Uint8Array.of(9, 9) }))
-    await source.list()
-    expect(await source.readThumbnail?.('nope')).toBeUndefined()
+    await source.readThumbnail(MODEL_HASH)
+    expect(source.id).toBe(PACK_ID)
   })
 })
 

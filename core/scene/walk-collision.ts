@@ -12,6 +12,9 @@ import {
   type WallSceneNode,
 } from './scene-graph'
 
+/** Clear height above the floor, in millimeters, that a piece's underside must reach for the walker to pass under it. */
+const WALK_HEADROOM_MM = 2000
+
 /**
  * A point in the world horizontal plane (X, Z), in millimeters. Walk collision
  * runs entirely in this plane: the walker stands on the floor at a fixed eye
@@ -311,9 +314,12 @@ function footprintSegments(corners: FurnitureSceneNode['footprintCorners']): Wal
 /**
  * Builds the collision segments a walker is blocked by from furniture footprints.
  * Each piece contributes the four perimeter segments of its footprint as a closed
- * loop, so the walker cannot step into a piece of furniture from any side. Plan x
+ * loop, so the walker cannot step into a piece of furniture from any side. A piece
+ * raised to the headroom or above contributes none, so the walker passes under it. Plan x
  * maps to world X and plan north to world -Z, matching the wall mapping.
  */
 export function furnitureSegmentsForWalk(furniture: readonly FurnitureSceneNode[]): WallSegment[] {
-  return furniture.flatMap((node) => footprintSegments(node.footprintCorners))
+  return furniture
+    .filter((node) => node.elevationZ < WALK_HEADROOM_MM)
+    .flatMap((node) => footprintSegments(node.footprintCorners))
 }

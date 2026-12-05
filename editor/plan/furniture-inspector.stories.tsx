@@ -5,6 +5,7 @@ import {
   createFurnitureInstance,
   type Command,
   type FurnitureInstance,
+  type NewFurnitureOptions,
 } from '../../core'
 import { FurnitureInspector } from './furniture-inspector'
 
@@ -22,7 +23,7 @@ const FLOOR_ID = 'floor-1'
 const FURNITURE_ID = 'f1'
 const NEW_NAME = 'Reading Chair'
 
-function buildFurniture(): FurnitureInstance {
+function buildFurniture(overrides: Partial<NewFurnitureOptions> = {}): FurnitureInstance {
   return createFurnitureInstance({
     id: FURNITURE_ID,
     assetRef: { scope: 'user', contentHash: 'h' },
@@ -31,6 +32,7 @@ function buildFurniture(): FurnitureInstance {
     height: 750,
     rotation: 0,
     name: 'Chair',
+    ...overrides,
   })
 }
 
@@ -59,5 +61,23 @@ export const Default: Story = {
       furnitureId: FURNITURE_ID,
       name: NEW_NAME,
     })
+  },
+}
+
+const RAISED_MM = 2700
+
+export const RaisedAndStretched: Story = {
+  args: {
+    floorId: FLOOR_ID,
+    furniture: buildFurniture({ elevationZ: RAISED_MM, fit: 'stretch' }),
+    units: 'metric',
+    dispatch: fn(),
+  },
+  play: async ({ canvasElement }) => {
+    const group = within(canvasElement).getByRole('group', { name: 'Fit' })
+    await expect(within(group).getByRole('button', { name: 'Stretch' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   },
 }

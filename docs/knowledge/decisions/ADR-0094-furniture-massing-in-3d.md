@@ -41,7 +41,7 @@ sourceFiles:
     editor/plan/furniture-inspector.tsx,
   ]
 status: current
-updated: 2026-06-17
+updated: 2026-12-05
 ---
 
 # ADR-0094: Furniture massing in the 3D preview
@@ -134,3 +134,9 @@ follow-up.
 - ADR-0092 (furniture instance model), ADR-0093 (in-app asset library), ADR-0044
   (delivery tracks), ADR-0061 (junction geometry within a floor), ADR-0089 (within-floor
   mesh reuse), ADR-0078 (scene edge overlay).
+
+## Amendment 2026-12-05: the box is unchanged; the elevation is now editable
+
+The massing box still rises from `elevationZ` to `elevationZ + height`, and nothing in this record
+changes. What changes is that ADR-0251 lets the user edit `elevationZ`, so a box can now stand above
+its floor. The box has no fit mode: it always fills the footprint and the height. See [[ADR-0251-a-placed-model-has-an-editable-elevation-and-a-stored-fit]].

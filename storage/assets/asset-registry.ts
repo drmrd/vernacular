@@ -35,7 +35,10 @@ export interface ScopedAssetSource {
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
  * concatenates every listed source in scope precedence order and skips unlisted
- * sources; `catalog` does the same but includes the unlisted ones.
+ * sources; `catalog` does the same but includes the unlisted ones. `thumbnail`
+ * asks the source named by the reference scope first, then the others by
+ * precedence, treats a failing read as no thumbnail from that source, and never
+ * rejects.
  */
 export class AssetRegistry {
   constructor(
@@ -76,6 +79,24 @@ export class AssetRegistry {
       firstFound ??= description
     }
     return firstFound
+  }
+
+  async thumbnail(reference: AssetReference): Promise<Uint8Array | undefined> {
+    const kinds = orderScopesByPrecedence(reference, this.availableKinds())
+    const inOrder = [...this.sourcesInOrder(kinds)]
+    // An unloaded pack does not know its id yet, so it lands in `others`. That is safe: a pack
+    // reads only a hash its manifest lists.
+    const named = inOrder.filter((scoped) => scoped.source.id === reference.scope)
+    const others = inOrder.filter((scoped) => scoped.source.id !== reference.scope)
+    for (const scoped of [...named, ...others]) {
+      try {
+        const bytes = await scoped.source.readThumbnail?.(reference.contentHash)
+        if (bytes !== undefined) return bytes
+      } catch {
+        continue
+      }
+    }
+    return undefined
   }
 
   private async collectItems(

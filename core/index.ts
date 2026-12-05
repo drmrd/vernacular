@@ -7,6 +7,7 @@ export type {
   Dimension,
   Extensions,
   Floor,
+  FurnitureFit,
   FurnitureFootprint,
   FurnitureInstance,
   Opening,
@@ -30,6 +31,7 @@ export type {
   UnitSystem,
   Wall,
 } from './model/types'
+export { DEFAULT_FURNITURE_FIT, isFurnitureFit } from './model/furniture-fit'
 export type {
   NewDimensionOptions,
   NewFloorOptions,
@@ -315,6 +317,17 @@ export type {
   SetFurnitureHeightParams,
   SetFurnitureNameParams,
 } from './commands/handlers/furniture-commands'
+export type {
+  SetFurnitureElevationParams,
+  SetFurnitureFitParams,
+} from './commands/handlers/furniture-elevation-and-fit-commands'
+export {
+  SET_FURNITURE_ELEVATION,
+  SET_FURNITURE_FIT,
+  registerFurnitureElevationAndFitCommands,
+  setFurnitureElevation,
+  setFurnitureFit,
+} from './commands/handlers/furniture-elevation-and-fit-commands'
 export {
   MOVE_FURNITURE,
   PLACE_FURNITURE,

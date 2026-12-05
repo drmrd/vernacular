@@ -112,6 +112,38 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
   }
 }
 
+// Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
+// undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
+// selected entry unit.
+function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: number) => void) {
+  const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
+  const [edited, setEdited] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [seenMm, setSeenMm] = useState(valueMm)
+  if (seenMm !== valueMm) {
+    setSeenMm(valueMm)
+    if (!edited) {
+      setText(formatEntryMagnitude(valueMm, entryUnit))
+      setError(null)
+    }
+  }
+  return {
+    text,
+    setText,
+    error,
+    setError,
+    settle: () => setEdited(false),
+    typeText: (typed: string) => {
+      setText(typed)
+      setEdited(true)
+    },
+    commitMm: (mm: number) => {
+      onCommitMm(mm)
+      setEdited(false)
+    },
+  }
+}
+
 // Drives the editable text and selected entry unit. Pressing a unit button steals
 // focus from the input; the switching flag turns that blur into a re-express rather
 // than a commit, so a unit switch never dispatches a resize.
@@ -122,20 +154,21 @@ function useLengthEntry(
 ): LengthEntry {
   const switchingUnit = useRef(false)
   const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
-  const [text, setText] = useState(() => formatEntryMagnitude(valueMm, DEFAULT_ENTRY_UNIT[system]))
-  const [error, setError] = useState<string | null>(null)
-
-  const commit = (): void => commitText(text, entryUnit, { onCommitMm, setError })
+  const { text, setText, error, setError, settle, typeText, commitMm } = useEntryText(
+    valueMm,
+    entryUnit,
+    onCommitMm,
+  )
+  const commit = (): void => commitText(text, entryUnit, { onCommitMm: commitMm, setError })
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
-    if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) {
-      return
-    }
+    if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
     setText(formatEntryMagnitude(currentMm(text, entryUnit, valueMm), nextUnit))
     setEntryUnit(nextUnit)
     setError(null)
+    settle()
     switchingUnit.current = false
   }
 
@@ -143,10 +176,13 @@ function useLengthEntry(
     entryUnit,
     text,
     error,
-    setText,
+    setText: typeText,
     commit,
     handleBlur: () => {
-      if (!switchingUnit.current) commit()
+      if (!switchingUnit.current) {
+        commit()
+        settle()
+      }
     },
     changeUnit,
     pressUnit: () => {
@@ -159,7 +195,8 @@ function useLengthEntry(
  * A unit-aware length input whose entry unit is user-selectable via a segmented
  * picker, decoupled from how values are displayed elsewhere. The text holds a bare
  * magnitude in the chosen entry unit; an unparseable entry dispatches nothing and
- * keeps its text. Shared by the opening and furniture inspectors.
+ * keeps its text. Shared by the opening, furniture, wall, and room inspectors. The text
+ * follows `valueMm` unless it holds an uncommitted edit.
  */
 export function LengthField({
   inputId,

@@ -78,6 +78,9 @@ export class PackSource implements AssetSource {
   }
 
   async readThumbnail(contentHash: string): Promise<Uint8Array | undefined> {
+    if ((await this.findAsset(contentHash)) === undefined) {
+      return undefined
+    }
     return this.reader.readThumbnail(contentHash)
   }
 

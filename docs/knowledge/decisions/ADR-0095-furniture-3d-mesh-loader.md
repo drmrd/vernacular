@@ -41,7 +41,7 @@ sourceFiles:
     e2e/tests/scene-furniture-model-swap.spec.ts,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-12-05
 ---
 
 # ADR-0095: Furniture 3D mesh loader
@@ -162,3 +162,10 @@ end-to-end test can wait on a real swap without racing the network.
   mesh reuse the swap extends), ADR-0007 (content-addressed asset references the cache keys
   on), ADR-0092 (furniture instance model), ADR-0093 (in-app asset library and import path),
   ADR-0004 and ADR-0001 (Three.js confined to the engine layer).
+
+## Amendment 2026-12-05: the uniform fit is the default, not the only fit
+
+The uniform fit described above is now the default, and it is what a missing `fit` key means.
+ADR-0251 adds a second value, `stretch`, which scales the model's width, depth, and height
+independently to the footprint width, the footprint depth, and the height, along the footprint's own
+axes. A model that is flat on one axis still falls back to the box. See [[ADR-0251-a-placed-model-has-an-editable-elevation-and-a-stored-fit]].

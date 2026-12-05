@@ -44,10 +44,8 @@ const WINDOW_LIGHT_MORNING_MINUTES = 540
 // 19:05 Eastern, shortly before sunset at the canonical site on the low-sun date.
 const LOW_SUN_EVENING_MINUTES = 1145
 
-// The March-equinox-at-civil-noon instant, shared by the equinox-noon, color-check,
-// color-accuracy, finish-contrast, overcast-noon, and ambient-occlusion states: all six
-// pin the same sun and differ only in cloud cover, the color-check flag, the paired
-// scene fixture, or the camera pose, so they share one observation instant.
+// The March-equinox-at-civil-noon instant, shared by every state that pins the
+// March-equinox civil-noon sun.
 const EQUINOX_NOON_OBSERVATION: ObservationInstant = {
   date: '2026-03-20',
   minutesSinceMidnight: CIVIL_NOON_MINUTES,
@@ -93,6 +91,17 @@ const SOUTH_WINDOW_LIGHT_CAMERA_POSE: CameraPose = {
 const SHADOW_ON_LAWN_CAMERA_POSE: CameraPose = {
   position: { x: 1500, y: 7000, z: -8500 },
   target: { x: 1500, y: 0, z: -4200 },
+  near: 100,
+  far: 40000,
+}
+
+// The raised-furniture state looks from the west across the lawn south of the shell at the box
+// (world x 2000, y 2700 to 3000, z 4000; planToWorld maps plan (x, y) to world (x, height, -y))
+// and its shadow on the lawn about 2300 mm north and 1100 mm west of it (the sun stands south-
+// south-east), so the shadow sits nearer the camera than the box, with sunlit grass between.
+const RAISED_FURNITURE_CAMERA_POSE: CameraPose = {
+  position: { x: -6500, y: 2800, z: 3000 },
+  target: { x: 2000, y: 1200, z: 3000 },
   near: 100,
   far: 40000,
 }
@@ -279,6 +288,16 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       realistic: true,
       scene: 'shell-south-window',
       cameraPose: SOUTH_WINDOW_LIGHT_CAMERA_POSE,
+    },
+  ],
+  [
+    'raised-furniture',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'furniture-raised',
+      cameraPose: RAISED_FURNITURE_CAMERA_POSE,
     },
   ],
 ])

@@ -10,6 +10,7 @@ import type { SceneNodeDerivations } from './scene-graph-assembly'
 import type {
   Dimension,
   Floor,
+  FurnitureFit,
   FurnitureInstance,
   Opening,
   OpeningOrientation,
@@ -175,6 +176,8 @@ export interface FurnitureSceneNode {
   assetRef: AssetReference
   /** The user-set display name; absent when the user never named the item. */
   name?: string
+  /** How the model fills the box; absent when the piece has no stored fit. */
+  fit?: FurnitureFit
 }
 
 export interface SceneGraph {
@@ -313,6 +316,7 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
     // Omit the optional name when absent; exactOptionalPropertyTypes rejects
     // assigning an explicit undefined to the optional field.
     ...(item.name !== undefined && { name: item.name }),
+    ...(item.fit !== undefined && { fit: item.fit }),
   }
 }
 

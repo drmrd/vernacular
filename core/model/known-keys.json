@@ -449,6 +449,9 @@
       "height": {
         "kind": "leaf"
       },
+      "fit": {
+        "kind": "leaf"
+      },
       "name": {
         "kind": "leaf"
       },
@@ -457,6 +460,7 @@
       }
     },
     "optional": [
+      "fit",
       "name",
       "customizations"
     ]

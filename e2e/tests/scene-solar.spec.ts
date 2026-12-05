@@ -192,6 +192,13 @@ test.describe('Solar environment visual baseline', () => {
     })
   })
 
+  test('renders the raised furniture box and its shadow to its baseline', async ({ page }) => {
+    await captureShell(page, {
+      query: '&scene=raised-furniture',
+      snapshot: 'scene-raised-furniture-webgl.png',
+    })
+  })
+
   test('renders sample daylight to its baseline', async ({ page }) => {
     await captureShell(page, {
       query: '&scene=sample-daylight',
