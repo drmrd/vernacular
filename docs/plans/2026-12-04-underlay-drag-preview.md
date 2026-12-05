@@ -60,22 +60,28 @@ Owner decisions of 2026-12-04:
    `e2e/tests/journeys/move-underlay-live-preview.spec.ts` (new). Follow
    `show-underlay-on-active-floor.spec.ts` for loading and snapshots. Canvas data URLs only,
    so no screenshot baselines.
+4. Paint: the plan canvas draws the dragged underlay at its live preview offset before the
+   release (3119c9aff test, c383c3c46 feat, 0a8c2e0e6 refactor). Test file:
+   `editor/plan/underlay-drag-preview-paint.test.tsx` (new).
+5. Pointer capture: a press that grabs the selected underlay captures the pointer, and a
+   pointer cancel ends the drag without a command and is forwarded through
+   `compose-pointer-handlers.ts` (6cddecd12 test, 4f1d4b2f5 fix, then the empty refactor
+   marker). Test files: `editor/plan/use-underlay-move.test.ts` and
+   `editor/plan/compose-pointer-handlers.test.ts`.
 
 ## File fence
 
 - `editor/plan/underlay-move-drag.ts`, `editor/plan/underlay-move-drag.test.ts`
 - `editor/plan/use-underlay-move.ts`, `editor/plan/use-underlay-move.test.ts` (new)
 - `editor/plan/plan-view.tsx` (the `buildScene` line only)
+- `editor/plan/underlay-drag-preview-paint.test.tsx` (new)
+- `editor/plan/compose-pointer-handlers.ts`, `editor/plan/compose-pointer-handlers.test.ts`
 - `e2e/tests/journeys/move-underlay-live-preview.spec.ts` (new)
 - Stop and report before touching anything else, `core/` included.
 
 ## Out of scope
 
 - Rotate and scale handles, and the calibrated scale lock (#691).
-- Pointer capture and cancel handling for the underlay drag. Today the hook never calls
-  `setPointerCapture` and `onPointerCancel` ignores it, so a release outside the canvas leaves
-  the drag (and now its preview) standing until the next release on the canvas. This needs a
-  follow-up issue.
 
 ## Verify
 
