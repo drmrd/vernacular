@@ -1,0 +1,833 @@
+# Roofs and porches
+
+Date: 2026-12-04
+Status: proposed design, waiting for the owner's rulings in section 17
+Issues: #86 (roofs), #1034 (derived roofs and attic floors), #79 (covered outdoor rooms), #1035
+(roof planes drawn one by one), #790 (bay and bow windows)
+Decision record: ADR-0245
+
+## 1. Purpose
+
+A plan in Vernacular has walls, openings, stairs, and furniture, and stops at the top of the wall.
+ADR-0222 calls the missing roof a placeholder, ADR-0237 says "Floors, roofs, and ground come
+later", and ADR-0196 keeps skylights waiting for roofs. An old house without its roof and its
+porch does not look like the house, so the exterior view cannot yet show what an old-house owner
+wants to see.
+
+This document designs roofs, porches, and chimney stacks for the public beta. It covers the data
+model, the schema change, the derived geometry, finishes, the plan drawing, the tools, and three
+delivery slices.
+
+### 1.1 The target building
+
+The design is checked against one building, described here in general terms only: a two-story
+brick house of the 1890s. The main block has a hip roof with a cross gable on the front. A
+front porch runs the full width, with a low roof on round columns, the columns on brick piers,
+and stone steps. A one-story wing at the rear has a lower roof. There is a canted bay window and
+there are two chimney stacks. The gable and the porch roof are slate, and the main roof is
+shingled.
+
+### 1.2 In scope
+
+- Gable, hip, and shed roofs over a story, with pitch and overhang.
+- Gable-end walls.
+- A cross gable that meets a hip or gable roof, with valleys.
+- A lower roof over a one-story wing, and a roof over a canted bay.
+- A porch: deck, roof on columns, piers, steps, railing, and ceiling.
+- Chimney stacks.
+- Roof planes, gable-end walls, the porch floor, and the porch ceiling as surfaces that take
+  finishes, with a stated UV rule for the coming `tiled-image` treatment.
+
+### 1.3 Out of scope
+
+Dormers, skylights, attic floors, knee walls, sloped ceilings, mansard and gambrel profiles,
+conical and curved roofs, gutters, layered roof assemblies (ADR-0237), roofs with a different
+pitch on each edge, fireplaces, the walls of a bay window (#790), and roof planes drawn one by
+one (#1035). Section 16 says how each can be added to this model later.
+
+## 2. What exists today
+
+- **Layers.** `core/` holds types, commands, and derivations and imports nothing from React or
+  Three.js. `engine/` is the only Three.js importer. Every change goes through
+  `dispatch(command)`.
+- **Model.** `Project` holds `floors`, the floor-spanning `stairs`, and optional root fields such
+  as `paint`. A `Floor` holds `elevation`, `defaultCeilingHeight`, walls, openings, dimensions,
+  and furniture (`core/model/types.ts`). Rooms are derived from walls and are never stored.
+- **Heights.** A wall is as high as its floor's `defaultCeilingHeight`
+  (`core/scene/wall-height.ts`). The floor slab is a 250 mm placeholder (ADR-0062). Plan
+  millimeters map to the Y-up world through `planToWorld` (`core/scene/plan-to-world.ts`), and
+  each floor's group sits at its `elevation`.
+- **Scene graph.** `assembleSceneGraph` (`core/scene/scene-graph-assembly.ts`) is the one place
+  that lists the node kinds. Rooms carry `outerPolygon`, and `exteriorWalls`
+  (`core/scene/exterior-walls.ts`) gives the exterior runs with outward normals (ADR-0218).
+- **Finishes.** `Project.paint` maps `surfaceKey(SurfaceRef)` to a `SurfaceTreatment`
+  (`core/model/paint.ts`). The ref kinds are `wall-face`, `floor`, and `ceiling`. The treatment
+  kinds are `solid` and `pattern`, and `tiled-image` is reserved (ADR-0056, ADR-0130). A texture
+  asset carries a `tileSize` in millimeters (ADR-0219), and the ground plane already writes
+  world-space UVs from it.
+- **Schema.** The format is at `schemaVersion` 18, `schemaRevision` 0. An additive optional field
+  increments the revision and needs no migration step (ADR-0178). The format specification
+  reserves the names `roof` and `room.coveredOutdoor` in its section 6.5.
+- **Commands.** A command is data with a `type`, `params`, and an optional `coalesceWith`. The
+  inverse is captured by a proxy that records only the root's top-level keys, so a handler
+  reassigns `state.floors` or `state.paint` whole (`core/commands/inverse-capture.ts`).
+- **Editor.** Stairs are the closest precedent for a new placed kind: a tool, a placement hook, a
+  draw pass, and an inspector. The plan drawing context has no dashed lines. The tools panel
+  already shows a "Chimney" chip that is not available yet.
+- **Refactor round.** The plan geometry kernel has landed (#687). Element kind descriptors (#688)
+  and the scene view object (#689) have not. Until they land, a new kind is wired by hand in the
+  scene assembly, the engine builders, the plan passes, the tool lists, and the export.
+
+## 3. The model in one page
+
+Three new stored kinds, all optional fields:
+
+| Kind    | Stored at           | What it is                                                                |
+| ------- | ------------------- | ------------------------------------------------------------------------- |
+| Roof    | `Floor.roofs?`      | A convex outline on the wall plate, each edge an eave, gable, or abutment |
+| Porch   | `Floor.porches?`    | A deck outline with parameters for supports, railing, steps, and roof     |
+| Chimney | `Project.chimneys?` | A plan rectangle that rises through the floors and past the roof          |
+
+Nothing else is stored. Roof planes, ridges, hips, valleys, gable-end walls, soffits, columns,
+piers, treads, and the chimney top are derived in `core/` each time, as rooms are derived from
+walls.
+
+The user authors roof bodies. A body is one simple roof over one convex outline. A complex roof
+is several bodies that overlap, and the derivation works out where they meet. The target house
+has five: the main hip, the front cross gable, the rear wing, the bay, and the porch roof, which
+belongs to the porch.
+
+## 4. Data model
+
+### 4.1 Roof
+
+```ts
+/** How one edge of a roof outline meets the roof. */
+export type RoofEdgeKind = 'eave' | 'gable' | 'abutting'
+
+export interface RoofEdge {
+  id: string
+  /** Start corner in plan millimeters. The edge runs to the next edge's start. */
+  start: Point
+  kind: RoofEdgeKind
+}
+
+export interface Roof {
+  id: string
+  name?: string
+  /** Closed convex loop on the plate line, counterclockwise, at least three edges. */
+  outline: RoofEdge[]
+  /** Rise over run. 0.5 is a rise of 6 in 12. */
+  pitch: number
+  /** Horizontal overhang past each eave edge, in millimeters. */
+  overhang: number
+  /** Horizontal overhang past each gable edge, in millimeters. */
+  rakeOverhang: number
+  /** Plate height above the host floor's finished floor. Absent means the floor's wall height. */
+  plateHeight?: number
+  extensions?: Extensions
+}
+```
+
+A roof lives on the floor whose walls carry it. The main roof of the target house is on the
+second floor, and the wing roof is on the first.
+
+The edge kinds:
+
+- `eave`: a roof plane rises from this edge. The plane overhangs by `overhang`.
+- `gable`: no plane rises here. The roof ends in a vertical wall that fills the space between the
+  plate and the roof, and the roof overhangs that wall by `rakeOverhang`.
+- `abutting`: the roof stops against something taller, such as the wall of a higher block. There
+  is no wall and no overhang.
+
+The model stores no roof form. A hip roof is an outline whose edges are all eaves. A gable roof
+has two opposite gable edges. A shed roof has one eave. The inspector offers these as buttons
+that set the edge kinds, and it shows the form it reads from them.
+
+The outline lies on the plate line, which is the outer face of the exterior walls. The roof
+surface passes through the plate line at the plate height. The roof thickness is a placeholder
+from an accessor, `roofThickness()`, as the floor slab thickness is today. A layered roof
+assembly (ADR-0237) replaces the accessor later without a change to this model.
+
+### 4.2 Porch
+
+```ts
+export type PorchEdgeKind = 'attached' | 'open'
+
+export interface PorchEdge {
+  id: string
+  start: Point
+  /** `attached` runs along the house. `open` faces the yard. */
+  kind: PorchEdgeKind
+  /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
+  roofEdge?: RoofEdgeKind
+}
+
+export interface PorchSupports {
+  shape: 'round' | 'square'
+  /** Column diameter or side, in millimeters. */
+  columnWidth: number
+  /** Largest center-to-center spacing along an open edge. */
+  maximumSpacing: number
+  /** Height of the pier top above the deck. 0 means the column stands on the deck. */
+  pierHeight: number
+  pierWidth: number
+}
+
+export interface PorchSteps {
+  id: string
+  edgeId: string
+  /** Millimeters from the edge start to the center of the flight. */
+  position: number
+  width: number
+  treadDepth: number
+}
+
+export interface PorchRoof {
+  pitch: number
+  overhang: number
+  /** Plate height above the host floor's finished floor. Absent means the floor's wall height. */
+  plateHeight?: number
+}
+
+export interface Porch {
+  id: string
+  name?: string
+  /** Closed convex loop, counterclockwise. */
+  outline: PorchEdge[]
+  /** How far the deck surface sits below the host floor's finished floor. */
+  deckDrop: number
+  supports?: PorchSupports
+  /** Absent means no railing. */
+  railing?: { height: number }
+  steps: PorchSteps[]
+  /** Absent means an open deck with no roof. */
+  roof?: PorchRoof
+  extensions?: Extensions
+}
+```
+
+A porch is one entity with parameters, as a stair is. The user does not place each column. The
+deck, the piers, the columns, the beam, the railing, the treads, the roof, and the ceiling are
+derived from these fields (section 8). A porch that wraps a corner is two porches that touch.
+
+### 4.3 Chimney
+
+```ts
+export interface Chimney {
+  id: string
+  /** Plan center in millimeters. */
+  position: Point
+  width: number
+  depth: number
+  /** Rotation in radians about `position`, as on a stair. */
+  rotation: number
+  /** The stack starts at this floor. On the lowest floor it starts at grade. */
+  baseFloorId: string
+  /** Height of the top above the highest roof surface the stack passes through. */
+  heightAboveRoof: number
+  extensions?: Extensions
+}
+```
+
+Chimneys sit at the root of the project beside `stairs`, because a stack passes through several
+floors.
+
+### 4.4 Rules a handler enforces
+
+The command handlers hold the rules (ADR-0179). A handler throws on a command that breaks one.
+
+- An outline has at least three edges, no edge shorter than 1 mm, and is convex. A handler
+  normalizes the winding to counterclockwise.
+- A roof has at least one eave edge.
+- `pitch` is above 0 and at most 5. Overhangs are from 0 to 2,000 mm. A plate height, when
+  present, is above 0.
+- Porch steps name an `open` edge of the same porch and fit inside it.
+- A chimney's base floor exists, and its width and depth are above 0.
+
+## 5. Schema change
+
+All three fields are optional and no existing field changes, so this is an additive change:
+`schemaRevision` goes up and `schemaVersion` stays at 18. There is no migration step
+(ADR-0178). A document without the fields reads as before. The schema for each new revision is
+generated by `pnpm schema:generate` and published under
+`schema/18/revision-<n>/vernacular.schema.json`.
+
+Each slice bumps the revision when it adds its field:
+
+| Slice | Field              | Revision               |
+| ----- | ------------------ | ---------------------- |
+| 1     | `Floor.roofs`      | 0 to 1                 |
+| 2     | `Floor.porches`    | the next free revision |
+| 3     | `Project.chimneys` | the next free revision |
+
+If another lane takes revision 1 first, the numbers move up by one. The owner assigns them when
+the lanes are dispatched, as with ADR numbers.
+
+A build at an older revision opens a newer document tolerantly and keeps the fields it does not
+know (format specification, section 6.4), so a roof survives a round trip through an older build.
+
+Slice 1 also edits the format specification: section 6.5 stops reserving `roof` and defines
+`floors[].roofs`. The reserved name `room.coveredOutdoor` stays reserved (section 17, question 8).
+New paint keys need no schema change, because `paint` is a map with free keys.
+
+The rule that a schema change comes with a migration applies to a breaking change. This one is
+additive, and ADR-0178 gives additive changes the revision instead.
+
+## 6. Derived roof geometry
+
+All of this is pure code in `core/roof/`. Heights in this section are in millimeters above the
+host floor's finished floor unless they say "world".
+
+### 6.1 One body
+
+Take a body with plate height `h0` (the stored `plateHeight`, or the floor's wall height) and
+pitch `p`. For each eave edge `i`, from corner `a` to corner `b`, let `n` be the unit normal
+that points into the outline. The plane over that edge has the height
+
+```
+plane_i(point) = h0 + p * dot(point - a, n)
+```
+
+The roof surface is the lowest of the eave planes:
+
+```
+surface(point) = min over eave edges i of plane_i(point)
+```
+
+It is defined over the footprint, which is the outline moved outward by `overhang` at each eave
+edge, by `rakeOverhang` at each gable edge, and by nothing at an abutting edge.
+`outsetPolygon` in `core/geometry/polygon.ts` already offsets a polygon by a distance for each
+edge.
+
+For a convex outline this one rule gives every simple form:
+
+- Four eave edges on a rectangle give a hip roof. The ridge is as long as the rectangle's length
+  minus its width, at the height `h0 + p * width / 2`.
+- Two opposite eave edges give a gable roof.
+- One eave edge gives a shed roof.
+- Three eave edges and one abutting edge give the hipped roof of a porch or a canted bay.
+
+The face of plane `i` is the part of the footprint where plane `i` is the lowest. For each other
+eave edge `j`, the points where `plane_i` is at most `plane_j` form a half-plane, because the
+difference of two planes is linear. So a face is the footprint clipped by one half-plane for each
+other eave edge, and it is a convex polygon. The only primitive needed is "clip a convex polygon
+by a half-plane".
+
+The eave of a body is boxed. The soffit is level, at the height
+`h0 - p * overhang - roofThickness()`, and a fascia closes the gap between the soffit and the roof
+surface. The rake overhang is a plain sheet with a sloped underside.
+
+### 6.2 Several bodies
+
+Each body is treated as a solid:
+
+- inside its plate outline, everything below its roof surface, down to the ground;
+- in the overhang band of each eave edge, the wedge between the level soffit and the roof
+  surface;
+- nothing under a rake overhang.
+
+A point of one body's roof plane is hidden when it lies inside the solid of another body. The
+visible roof is each body's faces with the hidden parts removed. The bodies of all floors and all
+porches go into the same pass, with their heights turned into world heights first.
+
+For a face of body A with plane `q`, and another body B, the hidden part is the union of these
+sets:
+
+1. inside B's plate outline, where `q` is below B's surface;
+2. for each eave edge of B, inside B's footprint and outside that edge's line, where `q` is
+   below B's surface and at or above B's soffit.
+
+"`q` is below B's surface" means `q` is below every eave plane of B, and each of those conditions
+is a half-plane. "`q` is at or above the soffit" is a half-plane too. B's outline and footprint
+are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
+second primitive is "subtract a convex polygon from a convex polygon", which cuts along each edge
+of the subtracted polygon in turn.
+
+What this rule gives on the target house:
+
+- **Cross gable on a hip roof.** The gable body overlaps the main body. Inside the gable's
+  outline the main roof's front plane is hidden where it is below the gable's planes. Inside the
+  main outline the gable's planes are hidden where they are below the main roof. The two sets
+  meet along the valleys. If the gable's ridge is lower than the main ridge, it dies into the
+  main plane.
+- **Eaves at an inside corner.** Where the gable's eave meets the main eave, both overhangs
+  cover the same small square. Rule 2 hides the lower one, so the valley runs out to the corner
+  of the eaves.
+- **Wing roof.** The wing's roof is far below the soffit of the main roof. Rule 2 does not hide
+  it, so it runs under the main eave to the wall, where its abutting edge ends it.
+- **Bay roof.** A trapezoid body with three eaves and one abutting edge gives the three facets.
+- **Porch roof.** The same as the bay, with a low pitch.
+
+### 6.3 Lines
+
+Each edge of each visible piece gets a kind, which the plan drawing and the 3D trim use:
+
+- `eave`, `rake`, or `abutment`, when the edge lies on the footprint boundary;
+- `ridge`, for a level crease where the surface falls away on both sides;
+- `hip`, for a sloped crease of that kind;
+- `valley`, for a crease where the surface rises on both sides.
+
+The kind is found by sampling the visible surface a small distance to each side of the edge.
+
+### 6.4 Gable-end walls
+
+Along a gable edge the roof leaves a gap between the plate and the roof surface. The gable-end
+wall fills it. Along the edge, with `s` the distance from the edge start:
+
+```
+top(s)    = surface of this body at the point
+bottom(s) = the larger of h0 and the surface of any other body whose outline holds the point
+```
+
+The wall exists where `top` is above `bottom`. `top` is piecewise linear with a break at each
+ridge, so the wall is a row of trapezoids. On a gable roof it is the usual triangle. On the high
+side of a shed roof it is a strip. For the inner end of a cross gable, `bottom` is the main roof,
+and no wall is left when the main roof is the higher one.
+
+The wall is as thick as the exterior wall that lies under the edge, when one does, and as thick
+as the default wall otherwise. It has an outside face and an inside face.
+
+### 6.5 The height query
+
+`roofSurfaceHeightAt(point)` returns the world height of the highest body surface over a plan
+point, or nothing when no body covers it. The chimney uses it now. Attic wall profiles, sloped
+ceilings, and skylights will use it later, so it is the one place those features attach.
+
+### 6.6 Scene graph
+
+`SceneGraph` gains `roofs`, `porches`, and `chimneys`, and `SceneNodeDerivations` gains the three
+derivations. A roof node holds, for each plane, the visible convex pieces as points with heights,
+its `SurfaceRef`, and its texture frame (section 9.2). It also holds the gable-end walls, the
+soffit and fascia pieces, and the lines. Node heights are relative to the host floor, as wall
+heights are, so the engine places them in the floor's group. The derivation reads every floor's
+roofs, porches, elevation, and wall height, so it is memoized on those inputs.
+
+Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
+`isDegenerateFace` rejects are dropped.
+
+## 7. Roofs and walls
+
+### 7.1 Why the roof does not follow the walls
+
+Issue #1034 describes a roof "derived from the top-floor outer wall outline". This design stores
+an authored outline instead. The reasons:
+
+- The cross gable of the target house sits over a canted bay. Its outline is a rectangle, and
+  the walls under it are not. A roof derived from the wall outline could not make it.
+- The porch roof stands on columns. There is no wall outline to derive from.
+- A wing roof and a main roof have different plate heights. One outline cannot say that.
+- Binding a roof edge to wall ids would repeat the identity problem that ADR-0203 had to solve
+  for rooms: walls split and merge during editing, and the binding breaks.
+
+The cost is that a roof does not move when its walls move. Two things reduce that cost.
+
+**Cover this story.** One action builds the roof from the walls. It reads the floor's outer
+outline from the room `outerPolygon`s and proposes bodies. In slice 1 it handles a convex
+outline and makes one body. In slice 3 it handles outlines with right-angle corners: the largest
+rectangle becomes the main body, and each remaining lobe becomes a body that extends into the
+main body as far as the main ridge line, with that inner edge `abutting`. The result is one
+command, so one undo step removes it.
+
+**Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
+`OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
+outline edges back onto the wall faces in one command.
+
+### 7.2 Walls under a roof
+
+Walls keep their flat top at the floor's wall height, and the top-floor ceiling stays flat. The
+roof starts at the plate, so by default it meets the wall top. A plate height below the wall
+height makes the walls show through the roof. The inspector warns about that, and the wall
+height profile that would fix it is future work (section 16).
+
+## 8. Derived porch and chimney geometry
+
+### 8.1 Porch
+
+All heights come from the host floor and the site grade (`resolveGradeElevation`).
+
+- **Deck.** The outline polygon at the floor's finished floor minus `deckDrop`, with a
+  placeholder thickness. Below the deck a plain apron closes the sides down to grade.
+- **Columns.** One at each corner between two open edges, and one at the outer end of an open
+  edge that meets an attached edge. Each open edge is then divided into equal bays no wider than
+  `maximumSpacing`. An edge with a flight of steps is split at the two sides of the flight first,
+  so columns flank the steps. Columns are set in from the deck edge by half the pier width.
+- **Piers.** A square pier under each column, from grade to `pierHeight` above the deck. With a
+  pier height of 0 the pier stops under the deck.
+- **Beam.** A beam of placeholder depth along the open edges, with its top at the plate height.
+- **Roof.** A roof body with the porch outline as its plate outline, the stored pitch, overhang,
+  and plate height, and edge kinds from the porch edges. It goes through the derivation of
+  section 6 with every other body.
+- **Ceiling.** The outline polygon at the plate height, facing down.
+- **Railing.** Along each open edge between neighboring columns or piers, except across a flight
+  of steps: a top rail at `railing.height`, a bottom rail, and square balusters at a derived
+  spacing, merged into one mesh for each run.
+- **Steps.** The rise is the deck height above grade at the edge. The number of risers is the
+  rise divided by a largest riser of 190 mm, rounded up. The flight runs outward from the deck
+  edge as a solid stepped block. When the deck is at or below grade there are no steps.
+
+The porch has a name and a derived area, shown in its inspector.
+
+### 8.2 Chimney
+
+The stack is a rectangular prism. The bottom is the base floor's finished floor, or grade when the
+base floor is the lowest. The top is `heightAboveRoof` above the highest value of
+`roofSurfaceHeightAt` over the four corners and the center. With no roof over it, the top is
+measured from the top of the highest wall. The top has a small derived cap.
+
+The stack does not cut the roof. It passes through, and the roof plane behind it is hidden by
+depth. It does not change room derivation either: on each floor it crosses, the plan draws it
+over the room.
+
+## 9. Finishes
+
+### 9.1 Surfaces
+
+Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gains these kinds:
+
+| Kind            | Fields                     | Key                                   |
+| --------------- | -------------------------- | ------------------------------------- |
+| `roof-plane`    | `roofId`, `edgeId?`        | `roof-plane:<roofId>[:<edgeId>]`      |
+| `gable-wall`    | `roofId`, `edgeId`, `side` | `gable-wall:<roofId>:<edgeId>:<side>` |
+| `roof-trim`     | `roofId`                   | `roof-trim:<roofId>`                  |
+| `porch-floor`   | `porchId`                  | `porch-floor:<porchId>`               |
+| `porch-ceiling` | `porchId`                  | `porch-ceiling:<porchId>`             |
+| `porch-roof`    | `porchId`, `edgeId?`       | `porch-roof:<porchId>[:<edgeId>]`     |
+| `porch-part`    | `porchId`, `part`          | `porch-part:<porchId>:<part>`         |
+| `chimney`       | `chimneyId`                | `chimney:<chimneyId>`                 |
+
+`side` is `outside` or `inside`. `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
+
+Fallbacks, applied by the resolver:
+
+- A roof plane with no treatment of its own takes the treatment of the whole roof (the key
+  without an edge id). So one click finishes the main roof in shingles, and a second click on one
+  plane can override it.
+- The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
+  the wall under it, so brick continues up the gable until the user picks slate for it.
+- Anything else with no treatment gets the neutral material of its role.
+
+Roofing materials get their own registry, as the finishes specification sets out for each surface
+family: wood shingles, slate, and standing-seam metal to start, as `pattern` entries now and as
+`tiled-image` entries when that treatment lands.
+
+A plane is addressed by its edge id, which is stored, so the key survives edits to the outline
+and never depends on a derived index. When a roof, porch, or chimney is removed, the handler
+also removes its paint keys, and undo restores both.
+
+### 9.2 Texture frames and UVs
+
+For `tiled-image`, a texel must keep its physical size on every surface and must not stretch on a
+slope. Each derived surface carries a frame from `core/`: an origin and two unit axes that lie in
+the surface. The engine writes
+
+```
+u = distance along the first axis  / tileSize.width
+v = distance along the second axis / tileSize.height
+```
+
+with distances in millimeters measured on the surface, the way the ground plane already writes
+its UVs. The engine writes them for every new mesh, whatever its treatment, so a later change of
+treatment needs no rebuild of the geometry.
+
+| Surface              | First axis                           | Second axis                                        |
+| -------------------- | ------------------------------------ | -------------------------------------------------- |
+| Roof plane           | along the eave, from the plan origin | up the slope, from the plate line, in slope length |
+| Gable-end wall       | along the edge, from the plan origin | world height                                       |
+| Porch floor, ceiling | along the first attached edge        | across it, both from the plan origin               |
+| Chimney              | around the stack, from one corner    | world height                                       |
+| Steps, piers         | along the face                       | world height                                       |
+
+Notes on these choices:
+
+- The second axis of a roof plane is the slope length, which is the plan distance from the plate
+  line times the square root of `1 + pitch * pitch`. Every plane of a body starts at the same
+  plate height with the same pitch, so courses of slate meet at the hips and valleys of one body.
+- The first axis is measured from the plan origin, so the texture stays in place when the
+  outline is resized.
+- A gable-end wall uses world height so that brick courses line up with the wall below. This
+  holds only if wall faces use the same rule. The lane that builds `tiled-image` for walls and
+  this design must agree on it; whichever lands second follows the first.
+- A treatment-level rotation, such as deck boards that run the other way, belongs to the
+  `tiled-image` design and is not decided here.
+
+## 10. The plan view
+
+A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-toggles.tsx`).
+
+- **On the floor that hosts a roof**, the footprint (the eave line) is drawn dashed, the
+  convention for something above the cut. Ridges, hips, and valleys are drawn dashed and lighter.
+- **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
+  corners show handles.
+- **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
+  lower roof is drawn solid with its lines and a tint from its finish. This needs a pass that
+  draws something from the floor below, which the plan does not have today. It comes with
+  slice 3.
+- **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
+  as squares, treads as lines with a direction arrow, the railing as a thin line, and the roof
+  eave dashed.
+- **Chimney.** A filled rectangle on every floor the stack crosses.
+
+`PlanDrawingContext` gains `setLineDash`. The SVG exporter (`core/export/svg`) is a separate
+path and gains the same kinds with `stroke-dasharray`; PNG and PDF follow from it. The deck fill
+goes after the room fills, and the roof lines go above furniture and below dimensions.
+
+## 11. The 3D view
+
+- New builders in `engine/scene/floor-subgroups.ts`, wired in `bridge/react/floor-build.ts` and
+  `engine/scene/build-scene.ts`, as each kind is today. Each mesh carries `userData.entityId`
+  and its `SurfaceRef`, so picking and painting work as on walls.
+- New surface roles in `engine/materials/role-appearance.ts` for roofing, trim, masonry, and
+  wood, each with a neutral default.
+- Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
+  then shades the windows in the rendered view.
+- `buildingTopWorld` takes the ridges and chimney tops into account, so the camera framing and
+  the outside test stay right.
+- **Seeing inside.** A roof hides the rooms from above, and the 3D view has shown the rooms from
+  above until now. A view state "Show roof" (session state, not stored in the document)
+  controls it. The level cut of ADR-0222 hides a roof above the cut, as it hides the floors
+  above. The default is question 3 in section 17.
+- A project without a roof renders as it does today, so no existing baseline changes.
+
+## 12. Tools and commands
+
+### 12.1 Tools
+
+- **Roof.** Two ways in: "Cover this story", and drawing a rectangle by two corners, which snap
+  to the outer faces of walls. A selected roof shows corner and edge handles. The inspector has
+  the form buttons (hip, gable, shed), "Turn ridge", the kind of the selected edge, pitch, both
+  overhangs, plate height, and the refit notice.
+- **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
+  `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
+  Steps are placed by clicking an open edge.
+- **Chimney.** Click to place a rectangle, as furniture and stairs are placed. The inspector has
+  the size, rotation, base floor, and height above the roof. The chip in the tools panel becomes
+  available.
+
+Each tool works from the keyboard as well (ADR-0115), each inspector field has a label, and each
+new entity has a proxy in the accessible overlay so it can be selected without a pointer.
+Stairs have no click selection or delete path today; these kinds need both, so slice 1 builds
+them for roofs in a form the later kinds reuse.
+
+### 12.2 Commands
+
+Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `paint/assign`).
+
+| Command                                         | Notes                                                      |
+| ----------------------------------------------- | ---------------------------------------------------------- |
+| `floor/add-roofs`                               | One or more bodies; "Cover this story" sends them together |
+| `floor/remove-roof`                             | Also removes the roof's paint keys                         |
+| `floor/set-roof-outline`                        | Coalesces during a drag; also used by "Refit to walls"     |
+| `floor/set-roof-edge-kind`                      | The form buttons send one command for all edges            |
+| `floor/set-roof-parameters`                     | Pitch, overhangs, plate height; coalesces while scrubbing  |
+| `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
+| `floor/set-porch-outline`                       | Coalesces during a drag                                    |
+| `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
+| `floor/set-porch-steps`                         | Replaces the list of steps                                 |
+| `project/add-chimney`, `project/remove-chimney` | Removal clears paint keys                                  |
+| `project/set-chimney`                           | Position, size, rotation, base floor, height; coalesces    |
+
+"Cover this story" computes its bodies in a pure function in `core/` before the command is
+built, so the command holds the finished bodies with their ids and replays the same way every
+time.
+
+### 12.3 Undo
+
+Each command is one undo step. A drag coalesces into one step through `coalesceWith`, as stair
+and furniture drags do. Handlers reassign `state.floors`, `state.chimneys`, and `state.paint`
+whole, because the inverse capture records only the root's top-level keys. A removal that also
+clears paint writes two root keys in one command, and one undo restores both.
+
+### 12.4 Notices
+
+The model accepts shapes that are valid and still look wrong. The inspector of the selected
+entity lists these. There is no project-wide list of problems today, and this design does not
+add one.
+
+- A roof edge that has left its wall (section 7.1).
+- A plate height below the wall height.
+- A gable-end wall that shows above a roof it should die into, which means the inner end of a
+  cross gable reaches too far.
+- A porch whose deck is at or below grade while it has steps.
+- A chimney with no roof over it.
+
+## 13. Period presets
+
+A new roof or porch takes its starting values from the effective period of its floor
+(`floor.periodOverride ?? project.period`), through a registry in `core/registries/`
+(ADR-0006). A preset is a starting point. The user changes any value afterward, and the document
+stores the values and never the preset id.
+
+The values below are first guesses for the owner to check against period sources before they
+ship. They are not claims about history.
+
+| Period                   | Roof pitch | Eave overhang | Porch                                             |
+| ------------------------ | ---------- | ------------- | ------------------------------------------------- |
+| Colonial, Early Republic | 0.75       | 150 mm        | none by default                                   |
+| Antebellum               | 0.5        | 300 mm        | square columns, low hip roof                      |
+| Victorian, Edwardian     | 0.75       | 400 mm        | round columns on piers, hip roof at 0.25, railing |
+| Interwar                 | 0.4        | 600 mm        | square columns on tall piers, gable or hip roof   |
+| Postwar                  | 0.33       | 500 mm        | a stoop: deck and steps, no roof                  |
+| Contemporary, Unknown    | 0.5        | 300 mm        | square columns, shed roof                         |
+
+Pitch is stored as rise over run. The pitch field shows a rise in 12 for imperial projects and
+degrees for metric ones (question 4).
+
+## 14. Slices
+
+Slice 1 comes first. Slices 2 and 3 share only the single-body derivation of slice 1, so they can
+run as parallel lanes after it. The `abutting` edge kind and the shed form land in slice 1,
+because the porch roof needs both.
+
+### 14.1 Slice 1: a roof over one story
+
+About three pull requests: the model and the core derivation; the 3D and plan drawing; the tool.
+
+Contents: `Floor.roofs` and the revision; the roof commands; the single-body derivation with
+faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, roles,
+and the "Show roof" view state; the plan lines, `setLineDash`, and the SVG export; the Roof tool
+with "Cover this story" for a convex outline; the `roof-plane`, `gable-wall`, and `roof-trim`
+surfaces with frames and UVs; the roofing registry and the period presets.
+
+Acceptance:
+
+1. On a rectangular story, "Cover this story" adds a hip roof in one undo step.
+2. The form buttons turn it into a gable roof and a shed roof, and "Turn ridge" swaps the gable
+   ends.
+3. Pitch, overhang, rake overhang, and plate height change the roof in the plan and in 3D, and a
+   scrubbed field is one undo step.
+4. A gable roof has two gable-end walls that close the gap to the roof.
+5. A roof plane and a gable-end wall each take a solid and a pattern finish by a click in 3D, and
+   a plane can override the roof.
+6. The plan shows the eave line dashed and the ridge and hips, and the toggle hides them. The SVG
+   export shows the same.
+7. The project saves at the new revision, opens again unchanged, and passes `pnpm schema:check`.
+   A document from before the change opens with no roof and renders as before.
+8. The roof casts a shadow, and "Show roof" hides and shows it.
+9. The tool works from the keyboard.
+
+### 14.2 Slice 2: the porch
+
+About three pull requests: the model and derivation; the drawing in both views; the tool.
+
+Contents: `Floor.porches` and the revision; the porch commands; the derivation of deck, columns,
+piers, beam, railing, steps, roof body, and ceiling; the builders and plan symbols; the Porch
+tool; the porch surfaces.
+
+Acceptance:
+
+1. A rectangle drawn along the front wall becomes a porch whose wall edge is attached, with a
+   hipped roof on columns.
+2. Column count follows the spacing, and columns flank the steps.
+3. A pier height above 0 puts the columns on piers, and the railing spans between the piers.
+4. The number of risers follows the deck height above the site grade.
+5. The porch floor, the ceiling, the roof, and each part take finishes on their own.
+6. The plan shows the deck, columns, piers, treads, railing, and the dashed eave.
+7. Removing the porch and undoing restores the porch and its finishes.
+
+### 14.3 Slice 3: cross gables, wings, and chimneys
+
+About two pull requests: combining bodies; chimneys.
+
+Contents: the hidden-part pass of section 6.2 with valleys; "Cover this story" for outlines with
+right-angle corners; lower roofs drawn on the floor above; the notices of section 12.4;
+`Project.chimneys`, the revision, the chimney commands, derivation, drawing, and tool.
+
+Acceptance:
+
+1. A gable body drawn across the front of a hip roof gives two valleys and one gable-end wall,
+   with no roof plane showing inside another.
+2. A one-story wing gets a lower roof that runs under the main eave to the wall.
+3. A trapezoid outline over a canted bay gives a roof with three facets.
+4. A porch roof and a one-story roof on the same floor join where they cross.
+5. A chimney rises through the floors and ends at its set height above the roof under it, and it
+   follows the roof when the pitch changes.
+6. The target house of section 1.1 can be built from end to end, and a scene harness fixture of
+   that house has a committed baseline.
+
+### 14.4 Test strategy
+
+- **Unit tests in `core/`** for the two polygon primitives, the single-body faces, the lines, the
+  gable-end walls, the porch part placement, and the chimney top, with worked numbers such as the
+  ridge length and height of a hip roof.
+- **Property tests** with logged seeds over random convex outlines and parameters: the faces of
+  one body cover the footprint with no overlap; the surface is continuous across face edges; the
+  visible pieces of several bodies match a point-by-point check against the solids of
+  section 6.2; a translation or rotation of the input moves the output and changes nothing else.
+- **Command tests** for each handler's rules, for undo and redo, for coalescing, and for the
+  paint cleanup on removal.
+- **Schema tests**: the drift check, a round trip, and a tolerant read of the new revision by the
+  previous validators.
+- **Engine tests** for the UV attributes against the frames, the surface refs on meshes, and the
+  shadow flags.
+- **Visual tests**: stories for the inspectors and the plan symbols, and scene harness fixtures
+  with baselines in `e2e/tests/scene-visual-regression.spec.ts` for a hip roof, a gable roof, a
+  porch, and the target house.
+- **Journeys**: one for each tool, added to `e2e/journey-coverage.json`, which the journey gate
+  requires for a new tool.
+
+## 15. Risks
+
+- **Three kinds before the descriptors.** Each new kind is wired by hand in several places
+  until element kind descriptors land (#688), and #86 is marked as waiting for them. The core
+  model and derivation do not depend on the descriptors and can start now. The wiring in the
+  engine and the editor is the part that would be redone (question 10).
+- **Numerical edge cases.** Planes that meet at one point, bodies whose edges are collinear, and
+  very small faces all occur in ordinary roofs. The derivation uses the shared tolerances and the
+  derived coordinate grid, and the property tests aim at these cases.
+- **The roof hides the plan.** If the default is wrong, a user who adds a roof loses sight of the
+  rooms. The view state and the level cut cover this, and question 3 asks for the default.
+- **Drift between roof and walls.** An authored outline can go stale. The notice and the refit
+  action are the answer, and they must be easy to see.
+- **Convex bodies only.** An L-shaped outline needs two bodies. "Cover this story" makes them,
+  but a user who draws by hand must know to draw two.
+- **Baseline cost.** New scene fixtures add screenshot baselines on each platform. Old fixtures
+  have no roof and do not change.
+- **Agreement on wall UVs.** Courses line up between a wall and its gable only if both use world
+  height (section 9.2).
+- **Daylight.** The rendered shadows include the roof at once. The plan-space daylight field of
+  ADR-0196 does not know about eaves, so the two can disagree near a deep overhang until the
+  field is taught (question 7).
+
+## 16. Later work this model leaves room for
+
+- **Attic rooms, knee walls, sloped ceilings.** A wall height profile (the reserved
+  `wall.heightProfile`) and a room ceiling that read `roofSurfaceHeightAt`.
+- **Dormers.** A small roof body with a host roof; the body rules already combine it.
+- **Skylights.** An opening hosted by a roof plane, addressed by the plane's edge id.
+- **Mansard and gambrel.** A profile on the roof that gives each eave two planes. The lowest
+  plane rule and the clipping stay the same.
+- **Different pitch on each edge.** An optional `pitch` on `RoofEdge`; the face formula already
+  allows it.
+- **Roof assemblies.** A layered assembly as in ADR-0237 replaces `roofThickness()`.
+- **Roof planes drawn one by one** (#1035). A separate stored kind for cases the bodies cannot
+  make.
+- **Turned columns, brackets, and other porch detail.** Element types for the supports and
+  railing, in place of the two shapes.
+- **Fireplaces.** A fireplace that names a chimney as its flue.
+
+## 17. Questions for the owner
+
+1. **Authored bodies or a roof bound to the walls?** This design stores authored outlines with
+   "Cover this story" and "Refit to walls". Issue #1034 says the roof is derived from the wall
+   outline. Section 7.1 gives the reasons. Recommended: authored bodies.
+2. **Attic floors in the beta?** Issue #1034 also lists knee walls and sloped ceilings. They are
+   not in these three slices. Should they be a fourth slice for the beta, or wait?
+3. **The default for "Show roof".** Shown always, hidden in the view from above, or shown only
+   from a low camera? Recommended: shown, and hidden while a floor view or a level cut is active.
+4. **How pitch is shown.** A rise in 12 for imperial and degrees for metric, or a choice in the
+   settings?
+5. **Mansard and gambrel.** Both are common on houses of the audience. After the beta, or a
+   slice of their own in it?
+6. **Chimneys and rooms.** In this design a stack is drawn over the rooms and takes no area from
+   them. Is that enough for the beta, or should a chimney breast cut the room?
+7. **Eave shading in the daylight field.** Should the plan-space field learn about roofs in the
+   beta, or is the rendered shadow enough?
+8. **Porches and area.** A porch has its own name and area and is left out of the floor area.
+   Does that settle #79 for the beta, or is `room.coveredOutdoor` still wanted?
+9. **Milestones.** #86 and #79 sit on `1.0` and #1034 on `public-beta`. Which issues carry these
+   slices, and do any move?
+10. **Wait for the descriptors?** Start the core work now and wire the views after #688 and #689,
+    or wire by hand now and accept the rework?
+11. **Preset values.** The table in section 13 needs a check against period sources. Who does it,
+    and from which sources?
