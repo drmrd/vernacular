@@ -564,3 +564,10 @@ only.
   documents and says which part gates the default.
 - The #627 row of section 7. Its dependency cell names the three parts, its baseline cell names
   the new live-view baseline, and its record cell names this record.
+
+## Update (2026-12-05): compact toolbar buttons
+
+The Entrance button joined the scene objects group of the 3D toolbar. To keep room for it, the
+secondary toolbar buttons are now compact (`padding: 0 var(--space-1)`). The toolbar stays at three
+rows at 1280x720 and the 3D pane keeps 346 px. The top-down baseline did not move. The live entry
+baseline was re-recorded at 796x346.
