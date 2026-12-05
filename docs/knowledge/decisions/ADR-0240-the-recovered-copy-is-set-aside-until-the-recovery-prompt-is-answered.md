@@ -129,9 +129,7 @@ remove this copy.
   it stays.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). Done: the list of recovery
   copies in the failed-open dialog has a label for every kind of backup, this one included, and
-  it counts `recovered-*.json` (#714, ADR-0244). The start without a
-  document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
-  rolling snapshots.
+  it counts `recovered-*.json` (#714, ADR-0244).
   The start without a document (#994) is done. With an empty project index, the start opens the
   project that holds only a recovery snapshot. A browser that already has an index record still
   opens the latest record unless a never-saved project has newer activity (#1245), and #994 is
