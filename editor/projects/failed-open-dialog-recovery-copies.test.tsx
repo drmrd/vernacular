@@ -31,6 +31,14 @@ const FAILING: RecoveryCopy = {
   verdict: { opens: false, reason: 'unreadable' },
 }
 
+const FOREIGN_FILE: RecoveryCopy = {
+  path: '.house-backups/notes copy.json',
+  kind: 'other',
+  keptAt: '2026-11-22T12:00:00.000Z',
+  digest: 'ccc',
+  verdict: { opens: true },
+}
+
 function renderDialog(
   props: Partial<Parameters<typeof FailedOpenDialog>[0]> = {},
   copies: readonly RecoveryCopy[] = [PASSING, FAILING],
@@ -91,6 +99,57 @@ describe('the recovery copies in the failed-open dialog', () => {
     const { dialog } = renderDialog()
 
     expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  })
+
+  it('describes each open control by its own line, even for a file name with a space', () => {
+    const { dialog } = renderDialog({}, [PASSING, FOREIGN_FILE])
+    const [first, second] = itemsOf(dialog)
+
+    expect(
+      within(first!).getByRole('button', { name: 'Open as a new project' }),
+    ).toHaveAccessibleDescription(recoveryCopyLine(PASSING))
+    expect(
+      within(second!).getByRole('button', { name: 'Open as a new project' }),
+    ).toHaveAccessibleDescription(recoveryCopyLine(FOREIGN_FILE))
+  })
+
+  it('shows no "Open as a new project" without a handler', () => {
+    const { dialog } = renderDialog({ onOpenRecoveryCopy: undefined })
+
+    expect(within(dialog).getByText(recoveryCopyLine(PASSING), { exact: false })).toBeVisible()
+    expect(within(dialog).queryByRole('button', { name: 'Open as a new project' })).toBeNull()
+  })
+
+  it('says that the copies are being read', () => {
+    const { dialog } = renderDialog({ recoveryCopies: { state: 'reading' } })
+
+    expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
+    expect(within(dialog).getByText('Reading the recovery copies.')).toBeVisible()
+  })
+
+  it('says that the copies could not be read and keeps the other controls', async () => {
+    const onClose = vi.fn()
+    const onExport = vi.fn()
+    const { user, dialog } = renderDialog({
+      recoveryCopies: { state: 'failed' },
+      onClose,
+      onExport,
+    })
+
+    expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
+    expect(within(dialog).getByText('The recovery copies could not be read.')).toBeVisible()
+    await user.click(within(dialog).getByRole('button', { name: 'Export' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(onExport).toHaveBeenCalledOnce()
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('disables every open control while an open runs', () => {
+    const { dialog } = renderDialog({ recoveryCopyBusy: true }, [PASSING, FOREIGN_FILE])
+
+    const buttons = within(dialog).getAllByRole('button', { name: 'Open as a new project' })
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) expect(button).toBeDisabled()
   })
 
   it.each([
