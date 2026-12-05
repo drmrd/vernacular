@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-import { canvasBox, gotoEditor, selectors } from './support'
+import { canvasBox, gotoEditor, placeAndSelectChair, selectors } from './support'
 
 test('places a starter-pack furniture piece and edits it in the inspector', async ({ page }) => {
   await gotoEditor(page)
@@ -42,17 +42,8 @@ test('places a starter-pack furniture piece and edits it in the inspector', asyn
 test('keeps an inspector edit when a canvas click changes the selection', async ({ page }) => {
   await gotoEditor(page)
 
-  // Drop a starter-pack chair at the plan center and select it so the furniture
-  // inspector is editable.
-  await page.getByRole('button', { name: 'Furniture' }).click()
-  const chair = page.getByRole('button', { name: 'Example chair' })
-  await expect(chair).toBeVisible()
-  await chair.click()
+  const drop = await placeAndSelectChair(page)
   const box = await canvasBox(page)
-  const drop = { x: box.width * 0.5, y: box.height * 0.5 }
-  await selectors.planCanvas(page).click({ position: drop })
-  await selectors.selectTool(page).click()
-  await selectors.planCanvas(page).click({ position: drop })
 
   const angle = page.getByLabel('Angle')
   await expect(angle).toBeVisible()
