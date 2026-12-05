@@ -8,6 +8,7 @@ related:
     decisions/ADR-0065-three-dimensional-lighting-and-color-temperature,
     decisions/ADR-0078-three-dimensional-preview-surface-edges,
     decisions/ADR-0061-three-dimensional-wall-shell-junctions-and-visual-tier,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -15,13 +16,18 @@ sourceFiles:
     docs/plans/2026-06-14-three-dimensional-lighting-legibility.md,
     engine/lighting/basic-lighting-provider.ts,
   ]
-status: current
-updated: 2026-06-14
+status: superseded
+updated: 2026-12-05
 ---
 
 # ADR-0079: Rebalance the preview lighting for face legibility
 
 ## Status
+
+Superseded by [[ADR-0247-drafting-is-a-style-of-the-daylight-provider]]. The fixed sun, the hemisphere
+fill, and the constants chosen here are removed. Drafting is now a configuration of the one daylight
+provider, and a legibility gate holds its key light. The rest of this record stands as the history of
+the legibility rebalance.
 
 Accepted. The second half of the legibility work the owner asked for on 2026-06-14:
 a wall is hard to tell apart from an adjacent wall in the preview. The surface edges

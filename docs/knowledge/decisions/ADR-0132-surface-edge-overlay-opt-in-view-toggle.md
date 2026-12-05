@@ -8,6 +8,7 @@ related:
     decisions/ADR-0078-three-dimensional-preview-surface-edges,
     decisions/ADR-0066-three-dimensional-selection-and-accessibility,
     decisions/ADR-0061-three-dimensional-wall-shell-junctions-and-visual-tier,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -19,7 +20,7 @@ sourceFiles:
     bridge/react/furniture-model-signals.tsx,
   ]
 status: current
-updated: 2026-06-29
+updated: 2026-12-05
 ---
 
 # ADR-0132: Surface edge overlay is an opt-in view toggle, off by default in Orbit
@@ -102,3 +103,11 @@ standing in for.
 - Issue #258: surface edge overlay off by default in Orbit, with a toggle.
 - Issue #259: the unloaded-asset massing box carrying its own edges, which builds on the
   placeholder flag added here.
+
+## Amendment 2026-12-05: drafting draws the overlay
+
+[[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] refines the default. In the drafting view
+style the overlay is always drawn, in the live view and in the scene harness, and the "Surface edges"
+toggle shows as unavailable there. The user's own choice stays off by default, is kept, and applies
+in daylight. Orbit in daylight is unchanged. A harness state with a realistic environment keeps the
+overlay off, as before.

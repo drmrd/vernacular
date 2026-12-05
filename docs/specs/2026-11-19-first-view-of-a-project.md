@@ -551,7 +551,7 @@ Left to the daylight default work, which needs no new design from here:
 - The default style becomes daylight, with the Daylight and Drafting control.
 - The device settings "Open the 3D view in drafting" and "3D quality", through the settings port.
 - The whole first frame: the sky that arrives one chunk late and the readiness flag of #630.
-- The controlled timing run, and ADR-0194 and ADR-0195.
+- The controlled timing run, and ADR-0247 and ADR-0248.
 
 It takes one thing from this document: the view from the front on `main`.
 

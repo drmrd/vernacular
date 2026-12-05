@@ -19,6 +19,7 @@ related:
     decisions/ADR-0144-solar-lighting-provider-and-sky,
     decisions/ADR-0065-three-dimensional-lighting-and-color-temperature,
     decisions/ADR-0193-sample-daylight-for-a-project-with-no-site-location,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -29,7 +30,7 @@ sourceFiles:
     bridge/react/scene-renderer-canvas.tsx,
   ]
 status: current
-updated: 2026-11-20
+updated: 2026-12-05
 ---
 
 # ADR-0147: Tone-mapping operator follows the lighting mode
@@ -139,3 +140,10 @@ canvas children only once configure has resolved. The final operator in every mo
 no picture moves. `bridge/react/scene-canvas-tone-mapping.test.tsx` pins both halves: the library
 leaves the identity, and the operator after mount and after a re-render is the per-mode one. The
 Decision bullet on the seed still holds, since the factory keeps the one domain-to-constant mapping.
+
+## Amendment 2026-12-05: the operator follows the view style
+
+[[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] replaces the lighting mode with the view
+style, `'daylight'` or `'drafting'`. The policy keeps its shape under the new names: the operator is
+AgX in daylight and Neutral in drafting, and Neutral in both while the color check is on. The
+old schematic provider is gone, so drafting reaches Neutral through the daylight provider.
