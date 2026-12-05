@@ -64,7 +64,7 @@ const fakeRasterizer = (): ReturnType<typeof vi.fn<SwatchRasterizer>> =>
   vi.fn<SwatchRasterizer>((bytes, mediaType) =>
     bytes[0] === 0
       ? Promise.reject(new Error('not an image'))
-      : Promise.resolve(new Blob([bytes], { type: mediaType })),
+      : Promise.resolve(new Blob([new Uint8Array(bytes)], { type: mediaType })),
   )
 
 interface ObjectUrls {
@@ -85,7 +85,7 @@ function stubObjectUrls(): ObjectUrls {
   return urls
 }
 
-function useObjectUrlStubs(): () => ObjectUrls {
+function stubObjectUrlsPerTest(): () => ObjectUrls {
   const originalCreate = URL.createObjectURL
   const originalRevoke = URL.revokeObjectURL
   let urls: ObjectUrls = { created: [], revoked: [] }
@@ -101,7 +101,7 @@ function useObjectUrlStubs(): () => ObjectUrls {
 }
 
 describe('useSwatchImage choosing a source', () => {
-  const currentUrls = useObjectUrlStubs()
+  const currentUrls = stubObjectUrlsPerTest()
 
   it('shows the thumbnail when the item declares one and it rasterizes', async () => {
     const files = pack({ texture: TEXTURE_BYTES, thumbnail: THUMBNAIL_BYTES })
@@ -229,7 +229,7 @@ describe('useSwatchImage choosing a source', () => {
 })
 
 describe('useSwatchImage object URL lifetime', () => {
-  const currentUrls = useObjectUrlStubs()
+  const currentUrls = stubObjectUrlsPerTest()
 
   it('revokes the object URL on unmount and when the source changes', async () => {
     const files = pack({ texture: TEXTURE_BYTES })
@@ -276,5 +276,41 @@ describe('useSwatchImage object URL lifetime', () => {
 
     const leaked = currentUrls().created.filter((url) => !currentUrls().revoked.includes(url))
     expect(leaked).toEqual([])
+  })
+
+  it('a read for the previous source that settles after the source changed shows the new source', async () => {
+    let finishFirstRead: (bytes: Uint8Array) => void = () => undefined
+    const firstRead = new Promise<Uint8Array>((resolve) => {
+      finishFirstRead = resolve
+    })
+    const source: AssetSource = {
+      id: PACK_SCOPE,
+      read: (hash) => (hash === TEXTURE_HASH ? firstRead : Promise.resolve(OTHER_TEXTURE_BYTES)),
+    }
+    const rasterize = fakeRasterizer()
+    const { result, rerender } = renderHook(
+      ({ source: swatchSource }: { source: SwatchImageSource }) =>
+        useSwatchImage(swatchSource, rasterize),
+      {
+        initialProps: { source: textureSource() },
+        wrapper: wrapperFor(registryOf(source)),
+      },
+    )
+
+    rerender({ source: textureSource({ reference: textureReference(OTHER_TEXTURE_HASH) }) })
+    await waitFor(() => {
+      expect(result.current.status).toBe('ready')
+    })
+    await act(async () => {
+      finishFirstRead(TEXTURE_BYTES)
+      await firstRead
+    })
+
+    expect(currentUrls().created).toHaveLength(1)
+    expect(result.current).toEqual({
+      status: 'ready',
+      url: currentUrls().created[0],
+      from: 'texture',
+    })
   })
 })
