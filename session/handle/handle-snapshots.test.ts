@@ -21,6 +21,7 @@ import {
   recordSnapshots,
   rename,
   workspaceRequest,
+  wrapSnapshots,
 } from './handle-test-kit'
 import type { TestPorts, TestPortsOptions } from './handle-test-kit'
 
@@ -62,21 +63,14 @@ function failFirstPrune(ports: TestPorts, error: Error): void {
   let failed = false
   ports.workspace.snapshots = (id) => {
     const real = realSnapshots(id)
-    return {
-      writeSnapshot: (project) => real.writeSnapshot(project),
+    return wrapSnapshots(real, {
       prune: () => {
         if (failed) return real.prune()
         failed = true
         return Promise.reject(error)
       },
-      isRecoverable: () => real.isRecoverable(),
-      restore: () => real.restore(),
       setAsideRefused: () => Promise.resolve(0),
-      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
-      removeRecoveredCopy: () => real.removeRecoveredCopy(),
-      discardRecoveredCopy: () => real.discardRecoveredCopy(),
-      newestSnapshotTime: () => Promise.resolve(undefined),
-    }
+    })
   }
 }
 

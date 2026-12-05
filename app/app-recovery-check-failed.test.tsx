@@ -3,7 +3,7 @@ import { screen, cleanup, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { DocumentStore } from '../storage'
 import { autosaveFolderOf, refusedBytes } from '../session/handle/handle-refused-snapshots-test-kit'
-import { createTestPorts, type TestPorts } from '../session/handle/handle-test-kit'
+import { createTestPorts, wrapSnapshots, type TestPorts } from '../session/handle/handle-test-kit'
 import {
   AUTOSAVE_TIMEOUT_MS,
   START_ID,
@@ -42,17 +42,9 @@ function failChecksOnDemand(store: DocumentStore): FailingChecks {
   const realSnapshots = store.snapshots.bind(store)
   store.snapshots = (id) => {
     const real = realSnapshots(id)
-    return {
-      writeSnapshot: (project) => real.writeSnapshot(project),
-      prune: () => real.prune(),
+    return wrapSnapshots(real, {
       isRecoverable: () => (failing ? Promise.reject(error) : real.isRecoverable()),
-      restore: () => real.restore(),
-      setAsideRefused: () => real.setAsideRefused(),
-      setAsideRecoveredCopy: () => real.setAsideRecoveredCopy(),
-      removeRecoveredCopy: () => real.removeRecoveredCopy(),
-      discardRecoveredCopy: () => real.discardRecoveredCopy(),
-      newestSnapshotTime: () => Promise.resolve(undefined),
-    }
+    })
   }
   return {
     error,

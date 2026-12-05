@@ -9,7 +9,7 @@ import {
 const CRASH_TIME = 1764000000000
 
 beforeEach(() => {
-  vi.useFakeTimers()
+  vi.useFakeTimers({ toFake: ['Date'] })
 })
 afterEach(() => {
   vi.useRealTimers()
