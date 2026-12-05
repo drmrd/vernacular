@@ -1,11 +1,12 @@
 import { validatePackManifest } from '../core'
+import { extraPackUrl } from './extra-dev-packs'
 
 async function fetchManifestResponse(
   name: string,
   fetchFn: typeof fetch,
 ): Promise<Response | undefined> {
   try {
-    return await fetchFn(`/packs/${name}/manifest.json`)
+    return await fetchFn(`${extraPackUrl(name)}/manifest.json`)
   } catch {
     return undefined
   }

@@ -7,7 +7,7 @@ import {
   type AssetCache,
   type ScopedAssetSource,
 } from '../storage'
-import { requestedExtraPackNames } from './extra-dev-packs'
+import { extraPackUrl, requestedExtraPackNames } from './extra-dev-packs'
 import { warnAboutUnloadableExtraPacks } from './extra-pack-check'
 
 // The bundled starter pack versions, served as static files from the public directory.
@@ -56,7 +56,7 @@ export function createExtraPackSources(
     .map(
       (name): ScopedAssetSource => ({
         kind: 'pack',
-        source: new PackSource(createFetchPackReader(`/packs/${name}`, fetchFn)),
+        source: new PackSource(createFetchPackReader(extraPackUrl(name), fetchFn)),
       }),
     )
 }
