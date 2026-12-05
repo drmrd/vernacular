@@ -35,7 +35,10 @@ export interface ScopedAssetSource {
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
  * concatenates every listed source in scope precedence order and skips unlisted
- * sources; `catalog` does the same but includes the unlisted ones.
+ * sources; `catalog` does the same but includes the unlisted ones. `thumbnail`
+ * asks the source named by the reference scope first, then the others by
+ * precedence, treats a failing read as no thumbnail from that source, and never
+ * rejects.
  */
 export class AssetRegistry {
   constructor(
@@ -88,7 +91,7 @@ export class AssetRegistry {
         const bytes = await scoped.source.readThumbnail?.(reference.contentHash)
         if (bytes !== undefined) return bytes
       } catch {
-        // A failing thumbnail read counts as no thumbnail from that source.
+        continue
       }
     }
     return undefined
