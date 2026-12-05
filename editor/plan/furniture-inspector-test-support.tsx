@@ -6,26 +6,34 @@ import { FurnitureInspector } from './furniture-inspector'
 
 export const FLOOR_ID = 'floor-1'
 export const FURNITURE_ID = 'f1'
+export const WIDTH_MM = 600
+export const DEPTH_MM = 400
+export const HEIGHT_MM = 750
 
-export function buildFurniture(elevationZ = 0) {
+type FurnitureOverrides = Partial<Parameters<typeof createFurnitureInstance>[0]>
+
+export function buildFurniture(overrides: FurnitureOverrides = {}) {
   return createFurnitureInstance({
     id: FURNITURE_ID,
     assetRef: { scope: 'user', contentHash: 'h' },
     position: { x: 0, y: 0 },
-    footprint: { width: 600, depth: 400 },
-    height: 750,
-    elevationZ,
+    footprint: { width: WIDTH_MM, depth: DEPTH_MM },
+    height: HEIGHT_MM,
     name: 'Chair',
+    ...overrides,
   })
 }
 
-export function renderInspector(dispatch: (command: unknown) => void, elevationZ = 0) {
+export function renderInspector(
+  dispatch: (command: Command) => void,
+  overrides: FurnitureOverrides = {},
+) {
   render(
     <FurnitureInspector
       floorId={FLOOR_ID}
-      furniture={buildFurniture(elevationZ)}
+      furniture={buildFurniture(overrides)}
       units="metric"
-      dispatch={dispatch as never}
+      dispatch={dispatch}
     />,
   )
 }

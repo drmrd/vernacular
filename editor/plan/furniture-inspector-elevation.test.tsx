@@ -20,7 +20,7 @@ afterEach(cleanup)
 
 describe('FurnitureInspector elevation', () => {
   it('shows the furniture instance elevation in the Elevation field', () => {
-    renderInspector(vi.fn(), RAISED_MM)
+    renderInspector(vi.fn(), { elevationZ: RAISED_MM })
 
     const input = screen.getByLabelText('Elevation') as HTMLInputElement
     expect(input.value).toBe('2.7')
@@ -46,7 +46,7 @@ describe('FurnitureInspector elevation', () => {
   it('dispatches setFurnitureElevation with 0 when the elevation is set back to the floor', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    renderInspector(dispatch, RAISED_MM)
+    renderInspector(dispatch, { elevationZ: RAISED_MM })
 
     const input = screen.getByLabelText('Elevation')
     await user.clear(input)

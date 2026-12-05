@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createFurnitureInstance, placeFurniture } from '../../core'
+import { placeFurniture } from '../../core'
+import { buildFurniture } from '../plan/furniture-inspector-test-support'
 import { renderInspector } from './inspector-test-support'
 
 afterEach(cleanup)
@@ -9,14 +10,7 @@ afterEach(cleanup)
 describe('Inspector with a furniture piece selected', () => {
   it('keeps the piece on the floor and says why when a negative elevation is typed', async () => {
     const user = userEvent.setup()
-    const piece = createFurnitureInstance({
-      id: 'piece',
-      assetRef: { scope: 'user', contentHash: 'h' },
-      position: { x: 0, y: 0 },
-      footprint: { width: 600, depth: 400 },
-      height: 750,
-      name: 'Chair',
-    })
+    const piece = buildFurniture({ id: 'piece' })
     const { selection, session } = renderInspector()
     act(() => {
       session.dispatch(placeFurniture('g', piece))
