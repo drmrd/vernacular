@@ -3,6 +3,10 @@ import type { Point } from '../model/types'
 import { planSurfaceUv, wallFaceUv, type SurfaceTiling } from './surface-uv'
 
 const SQUARE_TILE: SurfaceTiling = { tileSize: { width: 600, height: 600 }, rotationDeg: 0 }
+const HALF_METER_TILE: SurfaceTiling = {
+  tileSize: { width: 500, height: 500 },
+  rotationDeg: 0,
+}
 const FACING_PLAN_DOWN: Point = { x: 0, y: -1 }
 const FACING_PLAN_UP: Point = { x: 0, y: 1 }
 
@@ -21,19 +25,35 @@ describe('the texture coordinate of a surface point', () => {
   })
 
   it('continues across collinear walls', () => {
+    const slantedFace: Point = { x: 0.6, y: -0.8 }
     const endOfFirstWall = wallFaceUv(
-      { plan: { x: 4000, y: 0 }, height: 300 },
-      FACING_PLAN_DOWN,
-      SQUARE_TILE,
+      { plan: { x: 800, y: 1600 }, height: 300 },
+      slantedFace,
+      HALF_METER_TILE,
     )
-    const startOfNextWall = wallFaceUv(
-      { plan: { x: 4000, y: 0 }, height: 300 },
-      FACING_PLAN_DOWN,
-      SQUARE_TILE,
+    const pointOnNextWall = wallFaceUv(
+      { plan: { x: 1600, y: 2200 }, height: 300 },
+      slantedFace,
+      HALF_METER_TILE,
     )
 
-    expect(startOfNextWall.u).toBeCloseTo(endOfFirstWall.u)
-    expect(endOfFirstWall.u).not.toBeNaN()
+    expect(pointOnNextWall.u - endOfFirstWall.u).toBeCloseTo(2)
+  })
+
+  it('runs left to right on a wall that faces east or west', () => {
+    const atPlanY1200 = { plan: { x: 0, y: 1200 }, height: 0 }
+
+    expect(wallFaceUv(atPlanY1200, { x: 1, y: 0 }, SQUARE_TILE).u).toBeCloseTo(2)
+    expect(wallFaceUv(atPlanY1200, { x: -1, y: 0 }, SQUARE_TILE).u).toBeCloseTo(-2)
+  })
+
+  it('does not stretch on a slanted wall', () => {
+    const slantedFace: Point = { x: 0.6, y: -0.8 }
+    const start = wallFaceUv({ plan: { x: 0, y: 0 }, height: 0 }, slantedFace, HALF_METER_TILE)
+    const end = wallFaceUv({ plan: { x: 800, y: 600 }, height: 0 }, slantedFace, HALF_METER_TILE)
+
+    expect(end.u - start.u).toBeCloseTo(2)
+    expect(end.v - start.v).toBeCloseTo(0)
   })
 
   it('lines courses up across stories', () => {
@@ -70,6 +90,18 @@ describe('the texture coordinate of a surface point', () => {
     const origin = wallFaceUv({ plan: { x: 0, y: 0 }, height: 0 }, FACING_PLAN_DOWN, quarterTurn)
     const higher = wallFaceUv({ plan: { x: 0, y: 0 }, height: 600 }, FACING_PLAN_DOWN, quarterTurn)
     const along = wallFaceUv({ plan: { x: 600, y: 0 }, height: 0 }, FACING_PLAN_DOWN, quarterTurn)
+
+    expect(higher.u - origin.u).toBeCloseTo(1)
+    expect(higher.v - origin.v).toBeCloseTo(0)
+    expect(along.v - origin.v).toBeCloseTo(1)
+    expect(along.u - origin.u).toBeCloseTo(0)
+  })
+
+  it('keeps the tile width on the image width after a quarter turn', () => {
+    const wideTurned: SurfaceTiling = { tileSize: { width: 1200, height: 600 }, rotationDeg: 90 }
+    const origin = wallFaceUv({ plan: { x: 0, y: 0 }, height: 0 }, FACING_PLAN_DOWN, wideTurned)
+    const higher = wallFaceUv({ plan: { x: 0, y: 0 }, height: 1200 }, FACING_PLAN_DOWN, wideTurned)
+    const along = wallFaceUv({ plan: { x: 600, y: 0 }, height: 0 }, FACING_PLAN_DOWN, wideTurned)
 
     expect(higher.u - origin.u).toBeCloseTo(1)
     expect(higher.v - origin.v).toBeCloseTo(0)
