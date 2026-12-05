@@ -2,6 +2,11 @@ import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
 import { SolarLightingProvider } from './solar-lighting-provider'
 import { SHADOW_MAP_SIZE } from './lighting-rig'
+import {
+  displayChannelsOf,
+  displayedChannelsAfterNeutral,
+  largestChannelGap,
+} from '../../core/environment/neutral-tone-map-test-support'
 
 const PAPER = '#fbf7ef'
 
@@ -10,13 +15,15 @@ function draftingProvider(): SolarLightingProvider {
 }
 
 describe('SolarLightingProvider backdrop', () => {
-  it('shows the paper backdrop while drafting is applied', () => {
+  it('draws the paper backdrop as the paper color after Neutral tone mapping', () => {
     const scene = new THREE.Scene()
 
     draftingProvider().apply(scene)
 
     expect(scene.background).toBeInstanceOf(THREE.Color)
-    expect((scene.background as THREE.Color).getHexString()).toBe('fbf7ef')
+    const { r, g, b } = scene.background as THREE.Color
+    const shown = displayedChannelsAfterNeutral([r, g, b])
+    expect(largestChannelGap(shown, displayChannelsOf(PAPER))).toBeLessThanOrEqual(1)
   })
 
   it('restores the prior background on dispose', () => {
