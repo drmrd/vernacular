@@ -52,7 +52,7 @@ describe('scene-nav-toolbar.css', () => {
   })
 
   it('gives the 3D nav buttons and mode pills a 40px minimum target height', () => {
-    const btn = css.match(/\.scene-nav-toolbar__btn\s*\{[^}]*\}/)?.[0] ?? ''
+    const btn = ruleBody('.scene-nav-toolbar__btn') ?? ''
     const mode = css.match(/\.scene-nav-toolbar__mode\s*\{[^}]*\}/)?.[0] ?? ''
 
     expect(btn).not.toBe('')
