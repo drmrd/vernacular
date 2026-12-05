@@ -110,7 +110,7 @@ export class SnapshotStore {
    */
   async newestSnapshotTime(): Promise<number | undefined> {
     const [newest] = this.newestFirst(await this.rollingSnapshotNames())
-    const rollingTime = newest === undefined ? undefined : this.timestampOf(newest)
+    const rollingTime = newest === undefined ? undefined : snapshotTimestampOf(newest)
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
       (error: unknown): undefined => {
         if (rollingTime === undefined) throw error
@@ -155,7 +155,7 @@ export class SnapshotStore {
     if (newest !== undefined) {
       await writeRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY, {
         path: `${AUTOSAVE_DIRECTORY}/${newest}`,
-        timestamp: this.timestampOf(newest),
+        timestamp: snapshotTimestampOf(newest)!,
       })
     }
   }
@@ -180,7 +180,7 @@ export class SnapshotStore {
     const newestRemoved = answered?.timestamp ?? Number.POSITIVE_INFINITY
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
     const isNewer = (name: string): boolean =>
-      this.isRollingSnapshotFile(name) && this.timestampOf(name) > newestRemoved
+      this.isRollingSnapshotFile(name) && (snapshotTimestampOf(name) ?? Number.NaN) > newestRemoved
     for (const name of names.filter((candidate) => this.isSnapshotFile(candidate))) {
       if (!isNewer(name)) {
         await this.directory.removeFile(`${AUTOSAVE_DIRECTORY}/${name}`)
@@ -228,12 +228,12 @@ export class SnapshotStore {
   }
 
   /**
-   * The names with the snapshot prefix. isRecoverable uses this wide rule; newestSnapshotTime,
+   * The names of the form `snapshot-<anything>.json`. isRecoverable uses this wide rule; newestSnapshotTime,
    * restore, and prune narrow it to names with a timestamp.
    */
   private async rollingSnapshotNames(): Promise<string[]> {
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
-    return names.filter((name) => name.startsWith(SNAPSHOT_PREFIX))
+    return names.filter((name) => this.isRollingSnapshotFile(name))
   }
 
   /**
@@ -247,8 +247,8 @@ export class SnapshotStore {
 
   private newestFirst(names: string[]): string[] {
     return names
-      .filter((name) => Number.isFinite(this.timestampOf(name)))
-      .sort((left, right) => this.timestampOf(right) - this.timestampOf(left))
+      .filter((name) => snapshotTimestampOf(name) !== undefined)
+      .sort((left, right) => snapshotTimestampOf(right)! - snapshotTimestampOf(left)!)
   }
 
   private async pruneOldestRollingSnapshots(): Promise<void> {
@@ -274,9 +274,5 @@ export class SnapshotStore {
     if (failureCount > 0) {
       console.error(`${failureCount} step(s) of the old snapshot cleanup failed`, firstError)
     }
-  }
-
-  private timestampOf(name: string): number {
-    return Number(name.slice(SNAPSHOT_PREFIX.length, name.length - SNAPSHOT_SUFFIX.length))
   }
 }

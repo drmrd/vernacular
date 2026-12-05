@@ -46,12 +46,17 @@ function autosaveKindOf(name: string): RecoveryCopyKind {
   return name.startsWith(LEGACY_PRE_MIGRATION_PREFIX) ? 'pre-migration' : 'other'
 }
 
+/** Only these two kinds carry their time in the name; the disk's time stands for every other. */
+function timeNamedBy(kind: RecoveryCopyKind, name: string): number | undefined {
+  if (kind === 'rolling-snapshot') return snapshotTimestampOf(name)
+  return kind === 'recovered-copy' ? recoveredTimestampOf(name) : undefined
+}
+
 async function keptAtOf(
   directory: DirectoryPort,
-  name: string,
   path: string,
+  named: number | undefined,
 ): Promise<string | undefined> {
-  const named = snapshotTimestampOf(name) ?? recoveredTimestampOf(name)
   const fromName = named === undefined ? undefined : new Date(named)
   return fromName !== undefined && !Number.isNaN(fromName.getTime())
     ? fromName.toISOString()
@@ -67,10 +72,11 @@ async function copiesIn(
   for (const name of await directory.list(folder)) {
     const path = `${folder}/${name}`
     if ((await directory.readFile(path))?.length) {
+      const kind = kindOf(name)
       copies.push({
         path,
-        kind: kindOf(name),
-        keptAt: await keptAtOf(directory, name, path),
+        kind,
+        keptAt: await keptAtOf(directory, path, timeNamedBy(kind, name)),
         digest: '',
         verdict: { opens: false, reason: 'unreadable' },
       })
