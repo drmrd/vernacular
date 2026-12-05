@@ -1,10 +1,10 @@
 # Roofs and porches
 
 Date: 2026-12-04
-Status: proposed design, waiting for the owner's rulings in section 17
+Status: accepted on 2026-12-04; the owner's rulings and the questions still open are in section 17
 Issues: #86 (roofs), #1034 (derived roofs and attic floors), #79 (covered outdoor rooms), #1035
 (roof planes drawn one by one), #790 (bay and bow windows)
-Decision record: ADR-0245
+Decision records: ADR-0245 (the model) and ADR-0246 (the beta scope)
 
 ## 1. Purpose
 
@@ -806,28 +806,43 @@ Acceptance:
   railing, in place of the two shapes.
 - **Fireplaces.** A fireplace that names a chimney as its flue.
 
-## 17. Questions for the owner
+## 17. Owner rulings and open questions
 
-1. **Authored bodies or a roof bound to the walls?** This design stores authored outlines with
-   "Cover this story" and "Refit to walls". Issue #1034 says the roof is derived from the wall
-   outline. Section 7.1 gives the reasons. Recommended: authored bodies.
-2. **Attic floors in the beta?** Issue #1034 also lists knee walls and sloped ceilings. They are
-   not in these three slices. Should they be a fourth slice for the beta, or wait?
-3. **The default for "Show roof".** Shown always, hidden in the view from above, or shown only
-   from a low camera? Recommended: shown, and hidden while a floor view or a level cut is active.
-4. **How pitch is shown.** A rise in 12 for imperial and degrees for metric, or a choice in the
-   settings?
-5. **Mansard and gambrel.** Both are common on houses of the audience. After the beta, or a
-   slice of their own in it?
-6. **Chimneys and rooms.** In this design a stack is drawn over the rooms and takes no area from
-   them. Is that enough for the beta, or should a chimney breast cut the room?
-7. **Eave shading in the daylight field.** Should the plan-space field learn about roofs in the
-   beta, or is the rendered shadow enough?
-8. **Porches and area.** A porch has its own name and area and is left out of the floor area.
-   Does that settle #79 for the beta, or is `room.coveredOutdoor` still wanted?
-9. **Milestones.** #86 and #79 sit on `1.0` and #1034 on `public-beta`. Which issues carry these
-   slices, and do any move?
-10. **Wait for the descriptors?** Start the core work now and wire the views after #688 and #689,
-    or wire by hand now and accept the rework?
-11. **Preset values.** The table in section 13 needs a check against period sources. Who does it,
-    and from which sources?
+The owner ruled on five of the questions on 2026-12-04. ADR-0246 records the scope change that
+follows from them.
+
+### 17.1 Rulings
+
+- **Question 1: Authored bodies or a roof bound to the walls?** Authored bodies. A roof is a stored convex
+  outline, with "Cover this story" and "Refit to walls" in the editor (section 7.1, ADR-0245).
+- **Question 2: Attic floors in the beta?** No. Attic floors, knee walls, and sloped ceilings come after the
+  beta, in #1278.
+- **Question 5: Mansard and gambrel.** After the beta, in #1279.
+- **Question 9: Milestones.** Slice 1 and the roof parts of slice 3 (cross gables, wing roofs, and the bay
+  roof) are carried by #1034. Slice 2, the porch, is carried by #79, which moves to the public
+  beta. Chimney stacks, the rest of slice 3, are carried by #1275 in the public beta.
+- **Question 10: Wait for the descriptors?** The core model and derivation start now. The wiring in the 3D
+  view and the editor waits for the element kind descriptors (#688) and the scene view object
+  (#689).
+
+### 17.2 Still open
+
+Each question below is open. Until the owner rules, the build follows the default given.
+
+- **Question 3: The default for "Show roof".** Shown always, hidden in the view from above, or shown only
+  from a low camera? Default: shown, and hidden while a floor view or a level cut is active.
+- **Question 4: How pitch is shown.** A rise in 12 for imperial and degrees for metric, or a choice in the
+  settings? Default: a rise in 12 for imperial projects and degrees for metric ones
+  (section 13).
+- **Question 6: Chimneys and rooms.** Is a stack drawn over the rooms, taking no area from them, enough for
+  the beta, or should a chimney breast cut the room? Default: the stack is drawn over the rooms
+  and takes no area.
+- **Question 7: Eave shading in the daylight field.** Should the plan-space field learn about roofs in the
+  beta, or is the rendered shadow enough? Default: the rendered shadow is enough for the beta,
+  and the field learns about eaves later (section 15).
+- **Question 8: Porches and area.** Does a porch with its own name and area, left out of the floor area,
+  settle #79 for the beta, or is `room.coveredOutdoor` still wanted? Default: the porch entity
+  settles it, and `room.coveredOutdoor` stays reserved.
+- **Question 11: Preset values.** The table in section 13 needs a check against period sources. Who does it,
+  and from which sources? Default: the table stands as written, and every preset value stays
+  editable after it is applied, until the check is done.
