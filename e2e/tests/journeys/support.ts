@@ -15,6 +15,11 @@ export const selectors = {
   // recovery banner and the page notice are alerts too.
   storageBanner: (page: Page) =>
     page.getByRole('alert').filter({ hasText: 'This browser is not keeping your projects.' }),
+  // The prompt that offers the copy of unsaved changes a crash left behind. It names the time of
+  // the copy when that can be read ("Unsaved changes from <time> were recovered.") and does not
+  // when it cannot, so the text is matched either way.
+  recoveryPrompt: (page: Page | Locator) =>
+    page.getByRole('alert').filter({ hasText: /Unsaved changes( from .+)? were recovered\./i }),
   tool: (page: Page, name: string) => page.getByRole('button', { name }),
   // The top bar renders icon undo/redo buttons and the command bar renders its own,
   // so two buttons share each name; the toolbar icon button is the first in the DOM.

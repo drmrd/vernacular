@@ -85,7 +85,7 @@ test.describe('A second tab', () => {
     await first.reload()
     await expect(selectors.planCanvas(first)).toBeVisible()
     await expectWallCount(first, 1)
-    await expect(first.getByText(/Unsaved changes were recovered/i)).toHaveCount(0)
+    await expect(selectors.recoveryPrompt(first)).toHaveCount(0)
   })
 
   test('cannot open the project at its address while the first tab holds it', async ({

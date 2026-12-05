@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { selectors } from './journeys/support'
 
 // The discard confirmation was rendered as an in-flow sibling of the editor frame,
 // and that frame is a full-viewport grid that hides its overflow, so the prompt laid
@@ -28,7 +29,7 @@ test.describe('Discard confirmation', () => {
     expect(planted).toBe(true)
 
     await page.goto('/')
-    const banner = page.getByRole('alert').filter({ hasText: /unsaved changes were recovered/i })
+    const banner = selectors.recoveryPrompt(page)
     await expect(banner).toBeVisible()
 
     await banner.getByRole('button', { name: 'Delete recovered copy' }).click()
