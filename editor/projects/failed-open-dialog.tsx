@@ -38,6 +38,8 @@ export interface FailedOpenDialogProps {
   /** Absent: no section of recovery copies. */
   readonly recoveryCopies?: RecoveryCopiesView | undefined
   readonly onOpenRecoveryCopy?: ((copy: RecoveryCopy) => void) | undefined
+  /** True while an open of a copy runs: every "Open as a new project" is disabled. */
+  readonly recoveryCopyBusy?: boolean | undefined
 }
 
 const TITLE = 'This project did not open.'
@@ -145,6 +147,16 @@ function Sentences({
   )
 }
 
+function RecoveryCopies({
+  recoveryCopies,
+  onOpenRecoveryCopy,
+  recoveryCopyBusy,
+}: FailedOpenDialogProps): ReactElement | null {
+  return recoveryCopies ? (
+    <RecoveryCopyList view={recoveryCopies} onOpen={onOpenRecoveryCopy} busy={recoveryCopyBusy} />
+  ) : null
+}
+
 function Controls({
   cause,
   source,
@@ -179,15 +191,7 @@ function Controls({
  * second time.
  */
 export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
-  const {
-    cause,
-    details,
-    source = 'stored',
-    repairSentences = [],
-    recoveryCopies,
-    onOpenRecoveryCopy,
-    onClose,
-  } = props
+  const { cause, details, source = 'stored', repairSentences = [], onClose } = props
   const dialogRef = useFocusTrap<HTMLDivElement>()
   const idBase = useId()
   const titleId = `${idBase}-title`
@@ -207,7 +211,7 @@ export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
         </h2>
         <Sentences sentences={sentences} />
         {repairSentences.length > 0 && <RepairOffer sentences={repairSentences} />}
-        {recoveryCopies && <RecoveryCopyList view={recoveryCopies} onOpen={onOpenRecoveryCopy} />}
+        <RecoveryCopies {...props} />
         <TechnicalDetails details={details} />
         <Controls {...props} repairSentences={repairSentences} />
       </div>
