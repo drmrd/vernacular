@@ -78,6 +78,22 @@ export class AssetRegistry {
     return firstFound
   }
 
+  async thumbnail(reference: AssetReference): Promise<Uint8Array | undefined> {
+    const kinds = orderScopesByPrecedence(reference, this.availableKinds())
+    const inOrder = [...this.sourcesInOrder(kinds)]
+    const named = inOrder.filter((scoped) => scoped.source.id === reference.scope)
+    const others = inOrder.filter((scoped) => scoped.source.id !== reference.scope)
+    for (const scoped of [...named, ...others]) {
+      try {
+        const bytes = await scoped.source.readThumbnail?.(reference.contentHash)
+        if (bytes !== undefined) return bytes
+      } catch {
+        // A failing thumbnail read counts as no thumbnail from that source.
+      }
+    }
+    return undefined
+  }
+
   private async collectItems(
     include: (scoped: ScopedAssetSource) => boolean,
   ): Promise<LibraryItem[]> {
