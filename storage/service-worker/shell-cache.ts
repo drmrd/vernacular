@@ -30,3 +30,14 @@ export async function purgeStaleShellCaches(
   await Promise.all(stale.map((name) => caches.delete(name)))
   return stale
 }
+
+/** The narrow slice of one Cache the install needs. */
+export interface ShellCacheLike {
+  match(url: string): Promise<Response | undefined>
+  put(url: string, response: Response): Promise<void>
+}
+
+/** The narrow slice of CacheStorage the install needs: cleanup plus opening a cache. */
+export interface ShellCacheStorageLike extends CacheStorageLike {
+  open(cacheName: string): Promise<ShellCacheLike>
+}
