@@ -204,13 +204,15 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
     const dismiss = () => setAnswer({ snapshots, recovery: null })
     const readUnsaved = () => isUnsaved(latestHandle.current.saveStatus())
     const handlers = { snapshots, runFlow, confirmDiscard, dismiss, isLive, readUnsaved, notify }
-    void Promise.all([snapshots.isRecoverable(), snapshots.newestSnapshotTime()]).then(
-      ([recoverable, newestTime]) => {
+    void snapshots.isRecoverable().then(
+      async (recoverable) => {
         if (!isLive() || !recoverable) return
+        // The time is an optional detail of the prompt, so a failed read must not hide the prompt.
+        const copyTime = await snapshots.newestSnapshotTime().catch(() => undefined)
+        if (!isLive()) return
         offered?.add(current)
         offeredHere.current = current
-        const recoveredAt =
-          newestTime === undefined ? undefined : new Date(newestTime).toISOString()
+        const recoveredAt = isoTimeOf(copyTime)
         setAnswer({ snapshots, recovery: { ...buildRecovery(handlers), recoveredAt } })
       },
       (error: unknown) => console.error('checking for a recovered copy failed', error),
@@ -220,6 +222,12 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
     }
   }, [snapshots, latestHandle, runFlow, confirmDiscard, notify, offered])
   return answer?.snapshots === snapshots ? answer.recovery : null
+}
+
+/** The time as an ISO string, or undefined when there is none or it lies past the range of a date. */
+function isoTimeOf(time: number | undefined): string | undefined {
+  const date = new Date(time ?? Number.NaN)
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString()
 }
 
 function isUnsaved(status: SaveStatus): boolean {
