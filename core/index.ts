@@ -981,3 +981,10 @@ export { comparePackVersions } from './assets/pack-version'
 export type { ReadablePackSelection } from './assets/catalog-selection'
 export { selectReadablePacks } from './assets/catalog-selection'
 export { isAllowedLicenseMove, mostPermissiveLicense } from './assets/license-moves'
+export type {
+  QualityLevel,
+  QualityLevelInput,
+  QualitySettings,
+  RenderBackend,
+} from './environment/quality-level'
+export { qualityLevelFor, qualitySettingsFor } from './environment/quality-level'
