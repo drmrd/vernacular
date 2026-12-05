@@ -14,7 +14,8 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, reverseTriangleWinding, type Triangle } from './geometry-utils'
+import { geometryFromSections, reverseTriangleWinding, type Triangle } from './geometry-utils'
+import { planSurfaceUvs } from './surface-uvs'
 
 /** The finished-floor datum: the slab's top sits at local world Y = 0. */
 const FLOOR_DATUM_Y = 0
@@ -48,6 +49,7 @@ function inwardEdgeNormal(start: Point, end: Point): Point {
 interface SlabSection {
   role: SurfaceRole
   positions: number[]
+  uvs?: number[]
 }
 
 /** Pushes a plan boundary point, at the given height, as a world position. */
@@ -142,26 +144,6 @@ function slabSections(cap: RoomCapGeometry, thickness: number): SlabSection[] {
   ]
 }
 
-/** A non-indexed buffer geometry from a flat world-position array. */
-function geometryFromPositions(positions: number[]): THREE.BufferGeometry {
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
-  )
-  return geometry
-}
-
-/** Adds one material group per section, advancing the running vertex offset. */
-function addSlabGroups(geometry: THREE.BufferGeometry, sections: SlabSection[]): void {
-  let runningStart = 0
-  sections.forEach((section, materialIndex) => {
-    const vertexCount = section.positions.length / COMPONENTS_PER_VERTEX
-    geometry.addGroup(runningStart, vertexCount, materialIndex)
-    runningStart += vertexCount
-  })
-}
-
 /**
  * Builds the floor slab as a solid prism: a top cap at the floor datum (Y = 0),
  * a bottom cap at Y = -thickness, and vertical sides connecting them. Every
@@ -173,14 +155,17 @@ function buildSlabMesh(
   materials: MaterialProvider,
   floorId: string,
 ): THREE.Mesh {
+  const surface: SurfaceRef = { kind: 'floor', floorId }
+  const topPlacement = materials.placement?.('top', surface)
   const sections = slabSections(
     roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes),
     floorSlabThickness(),
+  ).map((section) =>
+    section.role === 'top' && topPlacement !== undefined
+      ? { ...section, uvs: planSurfaceUvs(section.positions, 'up', topPlacement) }
+      : section,
   )
-  const geometry = geometryFromPositions(sections.flatMap((section) => section.positions))
-  addSlabGroups(geometry, sections)
-  geometry.computeVertexNormals()
-  const surface: SurfaceRef = { kind: 'floor', floorId }
+  const geometry = geometryFromSections(sections)
   const slabMaterials = sections.map((section) =>
     materials.material(section.role, section.role === 'top' ? surface : undefined),
   )
@@ -210,9 +195,10 @@ function buildCeilingMesh(
     reverseTriangleWinding(cap.triangles),
     ceilingHeight(node),
   )
-  const geometry = geometryFromPositions(positions)
-  geometry.computeVertexNormals()
   const surface: SurfaceRef = { kind: 'ceiling', floorId }
+  const placement = materials.placement?.('base', surface)
+  const uvs = placement === undefined ? undefined : planSurfaceUvs(positions, 'down', placement)
+  const geometry = geometryFromSections([{ role: 'base', positions, ...(uvs && { uvs }) }])
   const mesh = new THREE.Mesh(geometry, materials.material('base', surface))
   // The ceiling carries its own surface ref, so a 3D pick from inside the room paints it.
   mesh.userData.surface = surface
