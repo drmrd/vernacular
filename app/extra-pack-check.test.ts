@@ -68,6 +68,22 @@ describe('the check of an extra pack', () => {
     expect(problem).toBe('manifest.json was not found (HTTP 404)')
   })
 
+  it('reports an HTML page answered with status 200 as a missing manifest', async () => {
+    const appShellFallback: typeof fetch = vi.fn(
+      async () =>
+        new Response('<!doctype html><title>Vernacular</title>', {
+          status: HTTP_OK,
+          headers: new Headers([['content-type', 'text/html']]),
+        }),
+    )
+
+    const problem = await extraPackProblem(BROKEN_PACK_FOLDER, appShellFallback)
+
+    expect(problem).toContain('manifest.json was not found')
+    expect(problem).not.toContain('HTTP 404')
+    expect(problem).not.toContain('not valid JSON')
+  })
+
   it('reports a manifest that is not JSON', async () => {
     const problem = await extraPackProblem(
       BROKEN_PACK_FOLDER,
