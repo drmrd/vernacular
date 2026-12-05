@@ -18,12 +18,12 @@ function stubDecodedImage(width: number, height: number) {
 
 // Stands in for the canvas, which jsdom leaves unimplemented. Records the size
 // the canvas had when it was encoded, and answers with `encoded` (null models
-// an encoder that failed).
-function stubCanvas(encoded: Blob | null) {
+// an encoder that failed). `hasContext` false models a canvas that has no 2D
+// context, as after a context loss.
+function stubCanvas(encoded: Blob | null, hasContext = true) {
   const context: Canvas2dStub = { drawImage: vi.fn() }
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    (() => context) as unknown as HTMLCanvasElement['getContext'],
-  )
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() =>
+    hasContext ? context : null) as unknown as HTMLCanvasElement['getContext'])
   const encodedSizes: Array<{ width: number; height: number }> = []
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
     this: HTMLCanvasElement,
@@ -106,6 +106,15 @@ describe('rasterizeSwatch', () => {
   it('rejects when the canvas cannot encode, and still releases the decoded image', async () => {
     const { bitmap } = stubDecodedImage(10, 10)
     stubCanvas(null)
+
+    await expect(rasterizeSwatch(IMAGE_BYTES, MEDIA_TYPE)).rejects.toThrow()
+
+    expect(bitmap.close).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects when the canvas has no 2d context, and still releases the decoded image', async () => {
+    const { bitmap } = stubDecodedImage(10, 10)
+    stubCanvas(new Blob(['x']), false)
 
     await expect(rasterizeSwatch(IMAGE_BYTES, MEDIA_TYPE)).rejects.toThrow()
 
