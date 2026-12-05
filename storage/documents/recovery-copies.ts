@@ -1,5 +1,5 @@
 import { decodeDocument } from '../../core'
-import type { CodecOptions, DecodeFailure } from '../../core'
+import type { CodecOptions, DecodeFailure, Project } from '../../core'
 import type { DirectoryPort } from '../fs/directory-port'
 import {
   AUTOSAVE_DIRECTORY,
@@ -7,6 +7,7 @@ import {
   snapshotTimestampOf,
 } from '../snapshots/snapshot-store'
 import { recoveredTimestampOf } from '../snapshots/recovered-copy'
+import { isSidecarPath } from '../zip/sidecar-paths'
 import { BACKUP_DIRECTORY, BACKUP_KINDS, sha256Hex } from './document-backups'
 import type { BackupKind } from './document-backups'
 
@@ -183,4 +184,40 @@ export async function listRecoveryCopies(
     ...(await copiesIn(directory, { folder: BACKUP_DIRECTORY, kindOf: backupKindOf }, options)),
   ]
   return withoutRepeatedBytes(copies.sort(newestFirst))
+}
+
+/** A recovery copy as the list showed it: where it is and the digest of the bytes then. */
+export interface ChosenRecoveryCopy {
+  readonly path: string
+  readonly digest: string
+}
+
+export type RecoveryCopyRead =
+  | { readonly ok: true; readonly project: Project }
+  | { readonly ok: false; readonly reason: 'changed' | 'does-not-open' }
+
+/** A file directly inside a sidecar folder; any other path could name the project's own files. */
+function isRecoveryCopyPath(path: string): boolean {
+  const segments = path.split('/')
+  return isSidecarPath(path) && segments.length === 2 && !['', '.', '..'].includes(segments[1]!)
+}
+
+/**
+ * The project in a listed recovery copy, decoded in memory with `options`; writes nothing. A copy
+ * whose path is no recovery copy, or whose bytes are gone, empty, or no longer the listed digest,
+ * is `changed`, so the caller never opens bytes it did not show.
+ */
+export async function readRecoveryCopy(
+  directory: DirectoryPort,
+  chosen: ChosenRecoveryCopy,
+  options?: CodecOptions,
+): Promise<RecoveryCopyRead> {
+  const bytes = isRecoveryCopyPath(chosen.path) ? await directory.readFile(chosen.path) : undefined
+  if (!bytes?.length || (await sha256Hex(bytes)) !== chosen.digest) {
+    return { ok: false, reason: 'changed' }
+  }
+  const result = decodeDocument(bytes, options)
+  return result.ok
+    ? { ok: true, project: result.value.project }
+    : { ok: false, reason: 'does-not-open' }
 }

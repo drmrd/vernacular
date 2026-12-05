@@ -64,8 +64,10 @@ export type {
   StoreReadFailure,
 } from './documents/document-store'
 export type {
+  ChosenRecoveryCopy,
   RecoveryCopy,
   RecoveryCopyKind,
+  RecoveryCopyRead,
   RecoveryCopyVerdict,
 } from './documents/recovery-copies'
 export { sameTwoFiles } from './documents/second-file'
