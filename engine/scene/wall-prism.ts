@@ -18,6 +18,7 @@ import {
 import type { MaterialProvider } from '../materials/material-provider'
 
 import { thicknessSpanningQuad, type WallSection } from './geometry-utils'
+import { withWallFaceUvs } from './surface-uvs'
 import { buildSectionMesh } from './wall-surface-table'
 
 /** The paint surface ref for one named side of a wall's long face. */
@@ -50,10 +51,13 @@ export function buildWallPrism(
   footprint: WallFootprint,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const sections = prismSections(
-    footprint,
-    wallHeight(node),
-    node.id.slice(WALL_NODE_PREFIX.length),
+  const sections = withWallFaceUvs(
+    prismSections(footprint, wallHeight(node), node.id.slice(WALL_NODE_PREFIX.length)),
+    {
+      left: leftNormal(footprint.aPlus, footprint.bPlus),
+      right: leftNormal(footprint.bMinus, footprint.aMinus),
+    },
+    materials,
   )
   return buildSectionMesh(sections, materials, node.id)
 }
