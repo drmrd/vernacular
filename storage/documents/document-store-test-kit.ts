@@ -1,6 +1,10 @@
 import { CURRENT_SCHEMA_VERSION } from '../../core'
 import type { CodecOptions, Project } from '../../core'
-import { bytesOf, metaOf } from '../../tests/fixtures/projects/versions/fixture-documents'
+import {
+  bytesOf,
+  fixtureDocument,
+  metaOf,
+} from '../../tests/fixtures/projects/versions/fixture-documents'
 import {
   NOT_JSON,
   SECOND_FILE_PROJECT_NAME,
@@ -227,6 +231,30 @@ export async function backupNameOf(
   bytes: Uint8Array,
 ): Promise<string> {
   return `${kind}-v${version}-${await digestOf(bytes)}.json`
+}
+
+/**
+ * Keeps `bytes` as a backup of `kind`, named for the digest of those bytes, and gives its path from
+ * the root. */
+export async function writeBackup(
+  root: DirectoryPort,
+  kind: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  const path = `${BACKUP_DIRECTORY}/${await backupNameOf(kind, CURRENT_SCHEMA_VERSION, bytes)}`
+  await root.writeFile(path, bytes)
+  return path
+}
+
+/** The schema version of the older document that `writeOlderBackup` keeps. */
+export const OLDER_SCHEMA_VERSION = 8
+
+/** Keeps a document of an older schema version, as a pre-migration backup, and gives its path. */
+export async function writeOlderBackup(root: DirectoryPort): Promise<string> {
+  const bytes = bytesOf(fixtureDocument(OLDER_SCHEMA_VERSION))
+  const path = `${BACKUP_DIRECTORY}/${await backupNameOf('pre-migration', OLDER_SCHEMA_VERSION, bytes)}`
+  await root.writeFile(path, bytes)
+  return path
 }
 
 /** A main file of a newer build that differs in its bytes from `newerVersionBytes()`. */
