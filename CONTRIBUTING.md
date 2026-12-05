@@ -65,8 +65,10 @@ Both take a comma-separated list. When the address carries a `packs` parameter, 
 `VITE_EXTRA_PACKS` for that page, so `?packs=` with no value turns the list off.
 
 The extra packs appear after the starter packs. If a pack cannot load, because its manifest is
-missing, is not valid JSON, or fails validation, the browser console shows one warning that names
-the folder and the first problem. A production build ignores both settings.
+missing, is not valid JSON, or fails validation, the browser console shows one warning for each
+broken pack, naming the folder and the first problem. Under the development server, a folder name that does not
+exist shows "manifest.json was not found (the server returned an HTML page; check the folder
+name under public/packs)". A production build ignores both settings.
 
 Do not commit the pack folder. Only the starter packs belong in the repository.
 

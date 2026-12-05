@@ -46,8 +46,8 @@ also worked in production would be a second route around that, with no review.
 
 `isDevelopmentBuild()` in `app/development-build.ts` reads the build flag and returns it. Every
 development aid asks that function and nothing else. When it returns false, a URL parameter or
-environment value that belongs to a development aid has no effect: the app does not read it,
-does not fetch anything for it, and does not log anything about it. The production end-to-end
+environment value that belongs to a development aid has no effect: the app ignores it,
+fetches nothing for it, and logs nothing about it. The production end-to-end
 test `e2e/tests/extra-packs-production-build.spec.ts` opens the app with the `packs` parameter
 set and checks that no request goes out for the named folder and no item from it appears in the
 library.
@@ -62,8 +62,9 @@ list off for one page. Names are separated by commas, trimmed, and checked again
 folder pattern, so a name with a slash or `..` is dropped. Duplicates are removed.
 
 `createExtraPackSources` in `app/create-asset-library-registry.ts` builds one pack source for
-each name, read from `/packs/<name>`. They follow the starter packs in the registry, so a hash
-that two packs share resolves to the starter copy (ADR-0229).
+each name, read from `/packs/<name>`. A name equal to a bundled starter pack folder is skipped,
+because the starter pack sources already serve it. The extra sources follow the starter packs in
+the registry, so a hash that two packs share resolves to the starter copy (ADR-0229).
 
 ### Extra packs are not a distribution route
 
@@ -76,8 +77,9 @@ extra list must still pass the same manifest validation as any other.
 
 `warnAboutUnloadableExtraPacks` in `app/extra-pack-check.ts` fetches each extra pack's
 `manifest.json` and runs `validatePackManifest` from `core/`. It writes one console warning for
-each pack that cannot load, naming the first problem found. The pack source reads the same
-manifest on its own, so the file is fetched twice. That is accepted. The reader that production
+each pack that cannot load, naming the first problem found. Each pack warns once per page load,
+however often the library is built. The pack source reads the same manifest on its own, so the
+file is fetched a second time. That is accepted. The reader that production
 uses stays free of diagnostics, and the extra request exists only where the gate allows it. The
 check never rejects, so a broken pack cannot stop the app from starting.
 
@@ -94,6 +96,11 @@ check never rejects, so a broken pack cannot stop the app from starting.
   development server.
 
 ## Alternatives considered
+
+- Leaving extra pack folders visible to git. A `.gitignore` rule now ignores every folder under
+  `public/packs` except the starter pack folders. Without it, a folder kept there for local work
+  shows as untracked and could be committed by accident. The rule costs one entry and leaves the starter packs tracked. A build still copies an ignored
+  folder into its output, because the ignore rule only affects git.
 
 - A second, explicit build-time switch that lets a local production build list extra packs. It
   would let a preview show an extra pack, but it weakens the rule that a production build
