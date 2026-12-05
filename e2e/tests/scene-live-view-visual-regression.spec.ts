@@ -1,7 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
-import { waitForLiveViewReady } from './live-pane'
-import { drawnRoomCanvas, stableFrame } from './scene-helpers'
+import { selectionStatusOf, waitForLiveViewReady } from './live-pane'
+import { drawnRoomCanvas, drawnRoomWithSouthDoorCanvas, stableFrame } from './scene-helpers'
 
 // The first committed pixel baseline on the render path users actually see: the editor's
 // live three-dimensional pane (`LiveSceneView`) on the WebGPU backend, not the
@@ -37,16 +37,20 @@ async function webGpuAdapterAvailable(): Promise<boolean> {
   return (await navigator.gpu.requestAdapter()) !== null
 }
 
+async function openLiveViewOnWebGpu(page: Page): Promise<void> {
+  await page.goto('/')
+  await webFontsSettled(page)
+
+  const hasAdapter = await page.evaluate(webGpuAdapterAvailable)
+  test.skip(
+    !hasAdapter,
+    'No WebGPU adapter on this runner; the live 3D view falls back to WebGL 2 here.',
+  )
+}
+
 test.describe('Live three-dimensional view visual baseline', () => {
   test('pins the top-down live frame to a committed baseline', async ({ page }) => {
-    await page.goto('/')
-    await webFontsSettled(page)
-
-    const hasAdapter = await page.evaluate(webGpuAdapterAvailable)
-    test.skip(
-      !hasAdapter,
-      'No WebGPU adapter on this runner; the live 3D view falls back to WebGL 2 here.',
-    )
+    await openLiveViewOnWebGpu(page)
 
     // The closed rectangular room is the deterministic fixture the live-view specs share: it
     // derives a floor slab that fills the framed view, so the whole canvas carries geometry.
@@ -59,6 +63,25 @@ test.describe('Live three-dimensional view visual baseline', () => {
     await stableFrame(canvas)
 
     await expect(canvas).toHaveScreenshot('live-view-top-down-webgpu.png', {
+      threshold: LIVE_VIEW_THRESHOLD,
+      maxDiffPixelRatio: LIVE_VIEW_MAX_DIFF_PIXEL_RATIO,
+    })
+  })
+
+  test('captures the first view of the drawn room from the front', async ({ page }) => {
+    await openLiveViewOnWebGpu(page)
+
+    // The door in the south wall marks the front, and no preset is chosen, so the frame is the
+    // view the project opens on: the front seen from outside, not the top-down preset above.
+    const canvas = await drawnRoomWithSouthDoorCanvas(page)
+    // Placing the door selects it; the first view shows the room, not the selection outline.
+    await page.keyboard.press('Escape')
+    await expect(selectionStatusOf(page)).toHaveText('No entity selected')
+
+    await waitForLiveViewReady(page)
+    await stableFrame(canvas)
+
+    await expect(canvas).toHaveScreenshot('live-view-entry-webgpu.png', {
       threshold: LIVE_VIEW_THRESHOLD,
       maxDiffPixelRatio: LIVE_VIEW_MAX_DIFF_PIXEL_RATIO,
     })
