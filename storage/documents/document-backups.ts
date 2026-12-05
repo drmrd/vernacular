@@ -19,6 +19,18 @@ export type BackupKind =
   | 'set-aside-second-file'
   | 'earlier-recovered-copy'
 
+/** Every backup kind, so a listing can name a backup by its file name. */
+export const BACKUP_KINDS: readonly BackupKind[] = [
+  'pre-migration',
+  'last-valid',
+  'pre-repair',
+  'refused-snapshot',
+  'unreadable-previous',
+  'replaced-by-second-file',
+  'set-aside-second-file',
+  'earlier-recovered-copy',
+]
+
 /** The version of bytes that carry no readable schema version. */
 const UNKNOWN_VERSION = 0
 const HEX_RADIX = 16

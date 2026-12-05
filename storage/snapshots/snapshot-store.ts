@@ -21,6 +21,15 @@ const SNAPSHOT_PREFIX = 'snapshot-'
 const SNAPSHOT_SUFFIX = '.json'
 const DEFAULT_MAX_SNAPSHOTS = 5
 
+/** The timestamp in a rolling snapshot's name, or undefined for any other name. */
+export function snapshotTimestampOf(name: string): number | undefined {
+  if (!name.startsWith(SNAPSHOT_PREFIX) || !name.endsWith(SNAPSHOT_SUFFIX)) {
+    return undefined
+  }
+  const timestamp = Number(name.slice(SNAPSHOT_PREFIX.length, name.length - SNAPSHOT_SUFFIX.length))
+  return Number.isFinite(timestamp) ? timestamp : undefined
+}
+
 export interface SnapshotStoreOptions {
   /** Rolling snapshots kept besides the session-start snapshot. Default 5. */
   maxSnapshots?: number
