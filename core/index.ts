@@ -796,6 +796,11 @@ export {
   viewingConditionsOf,
 } from './environment/environment-state'
 export { NEUTRAL_REFERENCE_WHITE, colorCheckLighting } from './environment/color-check'
+export {
+  DRAFTING_KEY_LIGHT_ELEVATION_RADIANS,
+  DRAFTING_KEY_LIGHT_LEVEL,
+  draftingLighting,
+} from './environment/drafting-lighting'
 export type { ToneMappingOperator } from './environment/tone-mapping'
 export { toneMappingOperatorFor } from './environment/tone-mapping'
 export type {
