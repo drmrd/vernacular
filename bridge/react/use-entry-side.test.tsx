@@ -15,7 +15,10 @@ import {
 } from '../../core'
 import { shadedSide } from '../../core/scene/entry-pose'
 import type { EditorSession } from '../../session'
-import { createEnvironmentSessionStore } from '../environment/environment-session-store'
+import {
+  createEnvironmentSessionStore,
+  type EnvironmentSessionStore,
+} from '../environment/environment-session-store'
 import { EditorSessionProvider } from './editor-session-provider'
 import { EnvironmentSessionProvider } from './environment-session-provider'
 import { useEntrySide } from './use-entry-side'
@@ -38,6 +41,7 @@ const ROOM_RING = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
 
 const NORTH_UP: Site = { northBearing: 0 }
 const FRONT_NORTH: PlanDirection = { x: 0, y: 1 }
+const FRONT_SOUTH: PlanDirection = { x: 0, y: -1 }
 
 const ROOM: RoomSceneNode = {
   id: 'room:parlor',
@@ -72,6 +76,22 @@ const NORTH_DOOR: OpeningSceneNode = {
   hostWallId: 'north',
 }
 
+const SOUTH_WALL: WallSceneNode = {
+  id: 'wall:south',
+  kind: 'wall',
+  floorId: GROUND_FLOOR,
+  path: linePath(SOUTH_WEST, SOUTH_EAST),
+  thickness: WALL_THICKNESS,
+}
+
+const SOUTH_DOOR: OpeningSceneNode = {
+  ...NORTH_DOOR,
+  id: 'opening:south-door',
+  center: { x: ROOM_SIZE / 2, y: 0 },
+  normal: { x: 0, y: 1 },
+  hostWallId: 'south',
+}
+
 const GRAPH_WITH_NORTH_DOOR = {
   nodes: [],
   walls: [NORTH_WALL],
@@ -81,6 +101,12 @@ const GRAPH_WITH_NORTH_DOOR = {
   dimensions: [],
   stairs: [],
   furniture: [],
+} satisfies SceneGraph
+
+const GRAPH_WITH_SOUTH_DOOR = {
+  ...GRAPH_WITH_NORTH_DOOR,
+  walls: [SOUTH_WALL],
+  openings: [SOUTH_DOOR],
 } satisfies SceneGraph
 
 function marchLight(minutesSinceMidnight: number): EnvironmentState {
@@ -102,17 +128,21 @@ function sessionOfProjectOnSite(site: Site): EditorSession {
   } as unknown as EditorSession
 }
 
+function wrapperFor(session: EditorSession, store: EnvironmentSessionStore) {
+  return ({ children }: { children: ReactNode }) => (
+    <EditorSessionProvider session={session}>
+      <EnvironmentSessionProvider store={store}>{children}</EnvironmentSessionProvider>
+    </EditorSessionProvider>
+  )
+}
+
 describe('useEntrySide', () => {
   it('holds the side the opening light gives after the user moves the light', () => {
     const openingLight = marchLight(TEN_THIRTY)
     const laterLight = marchLight(THREE_O_CLOCK)
     const store = createEnvironmentSessionStore(openingLight)
     const session = sessionOfProjectOnSite(NORTH_UP)
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <EditorSessionProvider session={session}>
-        <EnvironmentSessionProvider store={store}>{children}</EnvironmentSessionProvider>
-      </EditorSessionProvider>
-    )
+    const wrapper = wrapperFor(session, store)
     const sideAt = (light: EnvironmentState) =>
       shadedSide({ site: NORTH_UP, front: FRONT_NORTH, light })
     expect(sideAt(openingLight)).toBe('right')
@@ -133,11 +163,7 @@ describe('useEntrySide', () => {
     const laterLight = marchLight(THREE_O_CLOCK)
     const store = createEnvironmentSessionStore(openingLight)
     const session = sessionOfProjectOnSite(NORTH_UP)
-    const wrapper = ({ children }: { children: ReactNode }) => (
-      <EditorSessionProvider session={session}>
-        <EnvironmentSessionProvider store={store}>{children}</EnvironmentSessionProvider>
-      </EditorSessionProvider>
-    )
+    const wrapper = wrapperFor(session, store)
     expect(shadedSide({ site: NORTH_UP, front: FRONT_NORTH, light: laterLight })).toBe('left')
 
     renderHook(() => useEntrySide(), { wrapper }).unmount()
@@ -147,5 +173,34 @@ describe('useEntrySide', () => {
     const { result } = renderHook(() => useEntrySide(), { wrapper })
 
     expect(result.current).toBe('right')
+  })
+
+  it('turns the side with the front when the entrance moves to another wall', () => {
+    const openingLight = marchLight(TEN_THIRTY)
+    const store = createEnvironmentSessionStore(openingLight)
+    let graph: SceneGraph = GRAPH_WITH_NORTH_DOOR
+    const listeners = new Set<() => void>()
+    const session = {
+      getSceneGraph: () => graph,
+      getProject: () => ({ site: NORTH_UP }),
+      subscribe: (listener: () => void) => {
+        listeners.add(listener)
+        return () => listeners.delete(listener)
+      },
+    } as unknown as EditorSession
+    const sideFacing = (front: PlanDirection) =>
+      shadedSide({ site: NORTH_UP, front, light: openingLight })
+    expect(sideFacing(FRONT_NORTH)).toBe('right')
+    expect(sideFacing(FRONT_SOUTH)).toBe('left')
+
+    const { result } = renderHook(() => useEntrySide(), { wrapper: wrapperFor(session, store) })
+    expect(result.current).toBe('right')
+
+    act(() => {
+      graph = GRAPH_WITH_SOUTH_DOOR
+      listeners.forEach((listener) => listener())
+    })
+
+    expect(result.current).toBe('left')
   })
 })
