@@ -87,10 +87,16 @@ describe('the check of an extra pack', () => {
     expect(problem).toBe('manifest.json could not be fetched')
   })
 
-  it('warns one time for each pack that cannot load and names the pack', async () => {
+  it('warns once, naming only the pack that cannot load, when another pack loads', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const sample = serveSampleExtraPack(SAMPLE_PACK_FOLDER)
+    const brokenAndSample: typeof fetch = vi.fn(async (input) =>
+      String(input).includes(BROKEN_PACK_FOLDER)
+        ? new Response('', { status: HTTP_NOT_FOUND })
+        : sample(String(input)),
+    )
 
-    await warnAboutUnloadableExtraPacks([BROKEN_PACK_FOLDER], answerWith('', HTTP_NOT_FOUND))
+    await warnAboutUnloadableExtraPacks([BROKEN_PACK_FOLDER, SAMPLE_PACK_FOLDER], brokenAndSample)
 
     expect(warn.mock.calls).toEqual([
       ['Extra pack "broken-pack-1.0.0" was not loaded: manifest.json was not found (HTTP 404)'],
