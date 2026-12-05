@@ -5,13 +5,15 @@ import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kin
 import { effectiveWallThickness } from './construction-profile'
 import { openingPlanEnds } from './opening-span-ends'
 import { planToWorld } from './plan-to-world'
-import { WALK_HEADROOM_MM } from './walk-camera'
 import {
   WALL_NODE_PREFIX,
   type FurnitureSceneNode,
   type OpeningSceneNode,
   type WallSceneNode,
 } from './scene-graph'
+
+/** Clear height above the floor, in millimeters, that a piece's underside must reach for the walker to pass under it. */
+const WALK_HEADROOM_MM = 2000
 
 /**
  * A point in the world horizontal plane (X, Z), in millimeters. Walk collision
