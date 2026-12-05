@@ -33,7 +33,11 @@ export interface WallSection {
   role: SurfaceRole
   positions: number[]
   ref?: SurfaceRef
+  uvs?: number[] // two numbers per vertex
 }
+
+/** Two texture-coordinate numbers (u, v) per vertex. */
+const COMPONENTS_PER_UV = 2
 
 /** A non-indexed buffer geometry with one material group per wall section. */
 export function geometryFromSections(sections: WallSection[]): THREE.BufferGeometry {
@@ -43,6 +47,16 @@ export function geometryFromSections(sections: WallSection[]): THREE.BufferGeome
     'position',
     new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
   )
+  if (sections.some((section) => section.uvs !== undefined)) {
+    const uvs = sections.flatMap(
+      (section) =>
+        section.uvs ??
+        new Array<number>(
+          (section.positions.length / COMPONENTS_PER_VERTEX) * COMPONENTS_PER_UV,
+        ).fill(0),
+    )
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, COMPONENTS_PER_UV))
+  }
   let runningStart = 0
   sections.forEach((section, materialIndex) => {
     const vertexCount = section.positions.length / COMPONENTS_PER_VERTEX
