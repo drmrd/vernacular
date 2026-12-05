@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { validatePackManifest } from '../core'
 import { InMemoryAssetCache } from '../storage'
-import { createAssetLibrary } from './create-asset-library-registry'
 import { EXTRA_PACKS_PARAM } from './extra-dev-packs'
 import { extraPackProblem, warnAboutUnloadableExtraPacks } from './extra-pack-check'
 import { SAMPLE_PACK_FOLDER, serveSampleExtraPack } from './extra-pack-test-support'
@@ -22,7 +21,6 @@ const HTTP_NOT_FOUND = 404
 const HTTP_OK = 200
 const BROKEN_PACK_FOLDER = 'broken-pack-1.0.0'
 const REPEATED_BROKEN_PACK_FOLDER = 'repeated-broken-pack-1.0.0'
-const SETTLE_MILLISECONDS = 50
 
 function answerWith(body: string, status: number): typeof fetch {
   return vi.fn(async () => new Response(body, { status }))
@@ -120,6 +118,9 @@ describe('the check of an extra pack', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     vi.stubGlobal('fetch', servePublicFiles())
     window.history.replaceState(null, '', `/?${EXTRA_PACKS_PARAM}=${BROKEN_PACK_FOLDER}`)
+    vi.resetModules()
+
+    const { createAssetLibrary } = await import('./create-asset-library-registry')
 
     const { registry } = createAssetLibrary(new InMemoryAssetCache())
     const items = await registry.list()
@@ -134,7 +135,8 @@ describe('the check of an extra pack', () => {
 
   it('warns once per broken extra pack however many times the library is created', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    vi.stubGlobal('fetch', servePublicFiles())
+    const fetchSpy = vi.fn(servePublicFiles())
+    vi.stubGlobal('fetch', fetchSpy)
     window.history.replaceState(null, '', `/?${EXTRA_PACKS_PARAM}=${REPEATED_BROKEN_PACK_FOLDER}`)
     vi.resetModules()
     const freshModule = await import('./create-asset-library-registry')
@@ -143,10 +145,11 @@ describe('the check of an extra pack', () => {
     freshModule.createAssetLibrary(new InMemoryAssetCache())
     freshModule.createAssetLibrary(new InMemoryAssetCache())
 
+    const manifestUrl = `/packs/${REPEATED_BROKEN_PACK_FOLDER}/manifest.json`
+    expect(fetchSpy.mock.calls.filter(([input]) => String(input) === manifestUrl)).toHaveLength(1)
     await vi.waitFor(() => {
       expect(warn).toHaveBeenCalled()
     })
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MILLISECONDS))
     expect(warn.mock.calls).toEqual([
       [
         `Extra pack "${REPEATED_BROKEN_PACK_FOLDER}" was not loaded: manifest.json was not found (HTTP 404)`,
