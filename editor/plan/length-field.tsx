@@ -118,14 +118,21 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
 function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: number) => void) {
   const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
   const [edited, setEdited] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [seenMm, setSeenMm] = useState(valueMm)
   if (seenMm !== valueMm) {
     setSeenMm(valueMm)
-    if (!edited) setText(formatEntryMagnitude(valueMm, entryUnit))
+    if (!edited) {
+      setText(formatEntryMagnitude(valueMm, entryUnit))
+      setError(null)
+    }
   }
   return {
     text,
     setText,
+    error,
+    setError,
+    settle: () => setEdited(false),
     typeText: (typed: string) => {
       setText(typed)
       setEdited(true)
@@ -147,16 +154,16 @@ function useLengthEntry(
 ): LengthEntry {
   const switchingUnit = useRef(false)
   const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
-  const { text, setText, typeText, commitMm } = useEntryText(valueMm, entryUnit, onCommitMm)
-  const [error, setError] = useState<string | null>(null)
-
+  const { text, setText, error, setError, settle, typeText, commitMm } = useEntryText(
+    valueMm,
+    entryUnit,
+    onCommitMm,
+  )
   const commit = (): void => commitText(text, entryUnit, { onCommitMm: commitMm, setError })
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
-    if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) {
-      return
-    }
+    if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
     setText(formatEntryMagnitude(currentMm(text, entryUnit, valueMm), nextUnit))
     setEntryUnit(nextUnit)
@@ -171,7 +178,10 @@ function useLengthEntry(
     setText: typeText,
     commit,
     handleBlur: () => {
-      if (!switchingUnit.current) commit()
+      if (!switchingUnit.current) {
+        commit()
+        settle()
+      }
     },
     changeUnit,
     pressUnit: () => {
