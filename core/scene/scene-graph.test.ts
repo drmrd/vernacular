@@ -465,3 +465,25 @@ describe('deriveFurnitureNode name', () => {
     expect(deriveFurnitureNode(floor, namelessInstance)).not.toHaveProperty('name')
   })
 })
+
+describe('deriveFurnitureNode fit', () => {
+  const floor = createFloor('Ground', { id: 'g' })
+  const placed = {
+    id: 'sofa-1',
+    assetRef: FURNITURE_IMAGE,
+    position: { x: 1500, y: 900 },
+    footprint: { width: 2000, depth: 900 },
+  }
+
+  it('carries the fit of a stretched piece onto its furniture node', () => {
+    const stretched = createFurnitureInstance({ ...placed, fit: 'stretch' })
+
+    expect(deriveFurnitureNode(floor, stretched)).toMatchObject({ fit: 'stretch' })
+  })
+
+  it('leaves the fit key off the node of a piece with no stored fit', () => {
+    const plain = createFurnitureInstance(placed)
+
+    expect('fit' in deriveFurnitureNode(floor, plain)).toBe(false)
+  })
+})
