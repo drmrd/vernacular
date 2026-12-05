@@ -15,6 +15,7 @@ sourceFiles:
     app/extra-dev-packs.ts,
     app/extra-pack-check.ts,
     app/create-asset-library-registry.ts,
+    storage/assets/fetch-pack-reader.ts,
     e2e/tests/extra-packs-production-build.spec.ts,
   ]
 status: current
@@ -36,9 +37,10 @@ library lists only the starter packs, so the folder stays invisible. The app nee
 extra packs at load time.
 
 Such a switch reads a URL parameter or an environment value. In a production build a crafted
-address could make the app fetch and list a pack that was never part of the release. ADR-0229 makes the starter packs the only packs a build
-ships and routes every other pack through the distribution catalog. A development shortcut that
-also worked in production would be a second route around that, with no review.
+address could make the app fetch and list a pack that was never part of the release. ADR-0229
+makes the starter packs the only packs a build ships and routes every other pack through the
+distribution catalog. A development shortcut that also worked in production would be a second
+route around that, with no review.
 
 ## Decision
 
@@ -47,10 +49,12 @@ also worked in production would be a second route around that, with no review.
 `isDevelopmentBuild()` in `app/development-build.ts` reads the build flag and returns it. Every
 development aid asks that function and nothing else. When it returns false, a URL parameter or
 environment value that belongs to a development aid has no effect: the app ignores it,
-fetches nothing for it, and logs nothing about it. The production end-to-end
-test `e2e/tests/extra-packs-production-build.spec.ts` opens the app with the `packs` parameter
-set and checks that no request goes out for the named folder and no item from it appears in the
-library.
+fetches nothing for it, and logs nothing about it. This rule covers development aids added from
+this decision on. The test and preview parameters that exist today (`fixture`, `e2e`,
+`e2e-storage`, `theme-preview`) are honored by a production build under ADR-0045 and ADR-0154
+and are outside this rule. The production end-to-end test
+`e2e/tests/extra-packs-production-build.spec.ts` opens the app with the `packs` parameter set and
+checks that no request goes out for the named folder and no item from it appears in the library.
 
 ### Extra packs are the first aid
 
@@ -83,6 +87,12 @@ file is fetched a second time. That is accepted. The reader that production
 uses stays free of diagnostics, and the extra request exists only where the gate allows it. The
 check never rejects, so a broken pack cannot stop the app from starting.
 
+One change sits below `app/`. The fetch pack reader reads a manifest answer with status 200
+whose body is not JSON as an empty pack. The development server answers a missing file with an
+HTML page and status 200, so without this a wrong folder name would reject the whole library
+list. The rule holds for every pack, in production as well. Any other failure while reading the
+body still rejects. Reporting a starter pack whose manifest reads as empty is tracked in #1284.
+
 ## Consequences
 
 - A new development aid has a fixed place to ask whether it may act, and a fixed test shape: a
@@ -90,18 +100,15 @@ check never rejects, so a broken pack cannot stop the app from starting.
 - The `packs` parameter and `VITE_EXTRA_PACKS` are two new configuration axes. The project skill
   that lists configuration axes needs both added by its owner.
 - A pack folder left under `public/packs` is still copied into the output of a local build,
-  though that build never lists it. Keeping such a folder out of commits is the contributor's
-  job; `CONTRIBUTING.md` says so.
+  though that build never lists it. A `.gitignore` rule ignores every folder there except the
+  starter pack folders, so such a folder cannot be committed by accident.
 - A local production build or preview cannot show an extra pack. Showing one needs the
   development server.
 
 ## Alternatives considered
 
-- Leaving extra pack folders visible to git. A `.gitignore` rule now ignores every folder under
-  `public/packs` except the starter pack folders. Without it, a folder kept there for local work
-  shows as untracked and could be committed by accident. The rule costs one entry and leaves the starter packs tracked. A build still copies an ignored
-  folder into its output, because the ignore rule only affects git.
-
+- Leaving extra pack folders visible to git and relying on review. Rejected: a folder kept
+  there for local work shows as untracked and could be committed by accident.
 - A second, explicit build-time switch that lets a local production build list extra packs. It
   would let a preview show an extra pack, but it weakens the rule that a production build
   ignores the aid.
