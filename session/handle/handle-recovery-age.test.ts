@@ -22,12 +22,12 @@ describe('how old the recovered copy of an opened project is', () => {
 
     const handle = await openProject(ports)
 
-    expect(await handle.snapshots.newestSnapshotTime()).toBe(CRASH_TIME)
+    expect(await handle.snapshots.restorableCopyTime()).toBe(CRASH_TIME)
   })
 
   it('an open of a project with no crash copy gives no time', async () => {
     const handle = await openProject(await portsWithStoredProject())
 
-    expect(await handle.snapshots.newestSnapshotTime()).toBeUndefined()
+    expect(await handle.snapshots.restorableCopyTime()).toBeUndefined()
   })
 })

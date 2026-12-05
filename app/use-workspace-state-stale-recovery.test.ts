@@ -83,6 +83,26 @@ function holdChecksOf(handle: DocumentHandle): HeldCheck {
   }
 }
 
+interface HeldTimeRead {
+  /** True once the time of the copy was asked and is waiting. */
+  asked(): boolean
+  /** Answers the waiting read with `time`. */
+  release(time: number): void
+}
+
+/** Makes the next read of the time of the copy of `handle` wait for the test. */
+function holdNextTimeReadOf(handle: DocumentHandle): HeldTimeRead {
+  let answer: ((time: number) => void) | undefined
+  let asked = false
+  vi.spyOn(handle.snapshots, 'restorableCopyTime').mockImplementationOnce(() => {
+    asked = true
+    return new Promise<number>((resolve) => {
+      answer = resolve
+    })
+  })
+  return { asked: () => asked, release: (time) => answer?.(time) }
+}
+
 function renderWorkspaceState(props: EditorWorkspaceProps) {
   return renderHook((current: EditorWorkspaceProps) => useWorkspaceState(current), {
     initialProps: props,
@@ -136,5 +156,24 @@ describe('useWorkspaceState recovery check after a restore that did not restore'
     })
 
     expect(view.result.current.recovery).not.toBeNull()
+  })
+})
+
+describe('useWorkspaceState recovery prompt while the time of the copy is read', () => {
+  it('offers the recovered work to a later mount when an earlier mount left before the time arrived', async () => {
+    const ports = createTestPorts()
+    const handle = await openRecoverable(ports, FIRST_ID)
+    const props = workspaceProps(handle, { offeredRecovery: new WeakSet<DocumentHandle>() })
+    const timeRead = holdNextTimeReadOf(handle)
+    const earlier = renderWorkspaceState(props)
+    await waitFor(() => expect(timeRead.asked()).toBe(true))
+    earlier.unmount()
+
+    await act(async () => {
+      timeRead.release(Date.now())
+    })
+    const later = renderWorkspaceState(props)
+
+    await waitFor(() => expect(later.result.current.recovery).not.toBeNull())
   })
 })

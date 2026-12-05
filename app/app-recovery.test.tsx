@@ -105,7 +105,7 @@ describe('The recovery prompt when the time of the recovered copy cannot be read
     const realSnapshots = ports.workspace.snapshots.bind(ports.workspace)
     ports.workspace.snapshots = (id) =>
       wrapSnapshots(realSnapshots(id), {
-        newestSnapshotTime: () => Promise.reject(new Error('the time cannot be read')),
+        restorableCopyTime: () => Promise.reject(new Error('the time cannot be read')),
       })
 
     renderApp(ports)
