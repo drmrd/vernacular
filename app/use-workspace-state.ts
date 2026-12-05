@@ -53,6 +53,8 @@ export interface Recovery {
   // arm only lets hook-level tests await the restore or the prune.
   onRestore: () => void | Promise<void>
   onDiscard: () => void | Promise<void>
+  /** When the recovered copy was made, as an ISO time. */
+  recoveredAt?: string | undefined
 }
 
 async function readRecentEntries(ports: SessionPorts, openId: string): Promise<RecentEntry[]> {
@@ -202,12 +204,14 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
     const dismiss = () => setAnswer({ snapshots, recovery: null })
     const readUnsaved = () => isUnsaved(latestHandle.current.saveStatus())
     const handlers = { snapshots, runFlow, confirmDiscard, dismiss, isLive, readUnsaved, notify }
-    void snapshots.isRecoverable().then(
-      (recoverable) => {
+    void Promise.all([snapshots.isRecoverable(), snapshots.newestSnapshotTime()]).then(
+      ([recoverable, newestTime]) => {
         if (!isLive() || !recoverable) return
         offered?.add(current)
         offeredHere.current = current
-        setAnswer({ snapshots, recovery: buildRecovery(handlers) })
+        const recoveredAt =
+          newestTime === undefined ? undefined : new Date(newestTime).toISOString()
+        setAnswer({ snapshots, recovery: { ...buildRecovery(handlers), recoveredAt } })
       },
       (error: unknown) => console.error('checking for a recovered copy failed', error),
     )

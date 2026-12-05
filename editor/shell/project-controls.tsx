@@ -1,4 +1,5 @@
 import { Button } from '../design-system'
+import { timeText } from '../projects/card-text'
 
 interface RecentProject {
   id: string
@@ -77,16 +78,20 @@ function RecentProjectsList({ projects, onOpenRecent }: RecentProjectsListProps)
 interface RecoveryPromptProps {
   onRestore: () => void
   onDiscard: () => void
+  /** When the recovered copy was made, as an ISO time. */
+  recoveredAt?: string | undefined
 }
 
 // Both answers here are consequential and neither used to say so: Restore drops the
 // document currently open in favour of the recovered one, and the destructive answer
 // deletes the recovered copy rather than the changes on screen, which a bare
 // "Discard" beside a recovery notice reads as exactly backwards.
-export function RecoveryPrompt({ onRestore, onDiscard }: RecoveryPromptProps) {
+export function RecoveryPrompt({ onRestore, onDiscard, recoveredAt }: RecoveryPromptProps) {
+  const time = timeText(recoveredAt)
+  const fromTime = time === undefined ? '' : ` from ${time}`
   return (
     <div className="editor-shell__recovery" role="alert">
-      <p>Unsaved changes were recovered. Restore replaces the document you have open.</p>
+      <p>Unsaved changes{fromTime} were recovered. Restore replaces the document you have open.</p>
       <Button onClick={onRestore}>Restore</Button>
       <Button onClick={onDiscard}>Delete recovered copy</Button>
     </div>
