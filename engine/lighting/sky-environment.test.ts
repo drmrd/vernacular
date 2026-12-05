@@ -190,17 +190,17 @@ function dropColorNode(colorNode: null | undefined): (sky: SkyMesh) => void {
 }
 
 describe('attachSkyEnvironment', () => {
-  it('assigns the scene environment and zeroes the fill synchronously, before the sky loads', () => {
+  it('assigns the scene environment synchronously, before the sky loads, with no fill light', () => {
     const { scene, rig } = makeAppliedRig()
-    expect(rig.fill.intensity).toBeGreaterThan(0)
 
     attachSkyEnvironment(scene, rig)
 
-    // The environment map attaches and the fill is zeroed synchronously so the scene is
-    // never momentarily unlit; the visible sky mesh may still be loading (asserted below).
+    // The environment map attaches synchronously so the scene is never momentarily unlit;
+    // the visible sky mesh may still be loading (asserted below). The map is the only
+    // ambient, so no hemisphere fill is left in the scene for it to double-count.
     expect(rig.environment).toBeInstanceOf(THREE.DataTexture)
     expect(scene.environment).toBe(rig.environment)
-    expect(rig.fill.intensity).toBe(0)
+    expect(scene.children.some((child) => child instanceof THREE.HemisphereLight)).toBe(false)
   })
 
   it('carries the sky ambient as an environment map rather than a light probe', () => {
@@ -502,7 +502,6 @@ describe('disposeLightingRig', () => {
     expect(() => disposeLightingRig(scene, rig)).not.toThrow()
 
     expect(scene.children).not.toContain(rig.sun)
-    expect(scene.children).not.toContain(rig.fill)
   })
 })
 

@@ -32,15 +32,16 @@ describe('scene-nav-toolbar.css', () => {
   it('expresses the grouped tier hierarchy via cluster classes spaced with space tokens', () => {
     expect(css).toContain('.scene-nav-toolbar__primary')
     expect(css).toContain('.scene-nav-toolbar__secondary')
-    expect(css).toContain('.scene-nav-toolbar__environment')
 
-    const clusterRules = css.match(
-      /\.scene-nav-toolbar__(?:primary|secondary|environment)\b[^{]*\{[^}]*\}/g,
-    )
+    const clusterRules = css.match(/\.scene-nav-toolbar__(?:primary|secondary)\b[^{]*\{[^}]*\}/g)
     expect(clusterRules).not.toBeNull()
     const clusterCss = (clusterRules ?? []).join('\n')
     expect(clusterCss).toMatch(/var\(--space-/)
     expect(clusterCss).not.toMatch(/gap:\s*\d/)
+  })
+
+  it('styles no environment cluster, since the toolbar no longer has one', () => {
+    expect(css).not.toContain('.scene-nav-toolbar__environment')
   })
 
   it('lets the toolbar shrink below its content height and scroll internally, so the camera pane below it can keep its min-height share', () => {

@@ -58,8 +58,8 @@ const shellScene = (withGround: boolean): THREE.Scene => {
   return scene
 }
 
-const findSky = (scene: THREE.Object3D): THREE.HemisphereLight =>
-  scene.children.find((child) => child instanceof THREE.HemisphereLight) as THREE.HemisphereLight
+const countHemisphere = (scene: THREE.Object3D): number =>
+  scene.children.filter((child) => child instanceof THREE.HemisphereLight).length
 
 const findSkyMesh = (scene: THREE.Object3D): SkyMesh | undefined =>
   scene.children.find((child): child is SkyMesh => child instanceof SkyMesh)
@@ -75,15 +75,14 @@ const firstEnvironmentTexel = (scene: THREE.Scene): number => {
 }
 
 describe('SolarLightingProvider', () => {
-  it('adds a shadow-casting directional sun and a hemisphere sky to the scene', () => {
+  it('adds a shadow-casting directional sun and no hemisphere fill to the scene', () => {
     const scene = new THREE.Scene()
 
     new SolarLightingProvider(FULL_OPTIONS).apply(scene)
 
     const directional = scene.children.filter((child) => child instanceof THREE.DirectionalLight)
-    const hemisphere = scene.children.filter((child) => child instanceof THREE.HemisphereLight)
     expect(directional).toHaveLength(1)
-    expect(hemisphere).toHaveLength(1)
+    expect(countHemisphere(scene)).toBe(0)
     expect((directional[0] as THREE.DirectionalLight).castShadow).toBe(true)
   })
 
@@ -95,26 +94,26 @@ describe('SolarLightingProvider', () => {
     expect(findSun(scene).intensity).toBe(0)
   })
 
-  it('lights the scene from a visible sky mesh and an environment map, zeroing the fill', async () => {
+  it('lights the scene from a visible sky mesh and an environment map, with no fill', async () => {
     const scene = new THREE.Scene()
 
     new SolarLightingProvider(FULL_OPTIONS).apply(scene)
 
     // Realistic mode is lit by its own visible sky: the sky mesh is the far-field
     // background and the environment map carries the diffuse ambient AND the specular
-    // reflection, so the flat hemisphere fill is zeroed and no light probe is added
-    // (running any two of them would double-count the sky ambient; ADR-0161).
-    // The environment and the zeroed fill land synchronously; the visible sky mesh loads
-    // lazily off the startup path (dynamic import), so poll for it to appear.
+    // reflection, so there is no hemisphere fill and no light probe (running any two of
+    // them would double-count the sky ambient; ADR-0161).
+    // The environment lands synchronously; the visible sky mesh loads lazily off the
+    // startup path (dynamic import), so poll for it to appear.
     expect(scene.environment).toBeInstanceOf(THREE.DataTexture)
     expect(findProbe(scene)).toBeUndefined()
-    expect(findSky(scene).intensity).toBe(0)
+    expect(countHemisphere(scene)).toBe(0)
     await vi.waitFor(() => {
       expect(findSkyMesh(scene)?.isSkyMesh).toBe(true)
     })
   })
 
-  it('aims the sun along the environment direction and applies the sun and sky colors', () => {
+  it('aims the sun along the environment direction and applies the sun color', () => {
     const scene = new THREE.Scene()
     const provider = new SolarLightingProvider(FULL_OPTIONS)
     provider.apply(scene)
@@ -122,7 +121,6 @@ describe('SolarLightingProvider', () => {
     provider.update(scene, overheadSunLighting, bounds)
 
     const sun = findSun(scene)
-    const sky = findSky(scene)
     const precision = 5
     // An overhead direction places the sun straight above the bounds center,
     // at the shadow-fit distance of three radii.
@@ -132,9 +130,6 @@ describe('SolarLightingProvider', () => {
     expect(sun.color.r).toBeCloseTo(1, precision)
     expect(sun.color.g).toBeCloseTo(0.5, precision)
     expect(sun.color.b).toBeCloseTo(0.25, precision)
-    expect(sky.color.r).toBeCloseTo(0.2, precision)
-    expect(sky.color.g).toBeCloseTo(0.4, precision)
-    expect(sky.color.b).toBeCloseTo(0.9, precision)
     expect(sun.intensity).toBeCloseTo(overheadSunLighting.sunLevel, precision)
   })
 
@@ -189,7 +184,7 @@ describe('SolarLightingProvider', () => {
     // At night or in twilight the direct sun contributes nothing, but the sky's
     // environment map still carries the diffuse ambient so the scene does not go black
     // (it replaces the light probe, which replaced the hemisphere fill, as the ambient
-    // source in realistic mode).
+    // source).
     expect(findSun(scene).intensity).toBeLessThan(0.01)
     expect(firstEnvironmentTexel(scene)).toBeGreaterThan(0)
   })
@@ -208,7 +203,6 @@ describe('SolarLightingProvider', () => {
     expect(sun.color.r).toBeCloseTo(1, precision)
     expect(sun.color.g).toBeCloseTo(0.5, precision)
     expect(sun.color.b).toBeCloseTo(0.25, precision)
-    expect(findSky(scene).color.b).toBeCloseTo(0.9, precision)
   })
 
   it('leaves no sky, environment, or lights in the scene after dispose', async () => {
