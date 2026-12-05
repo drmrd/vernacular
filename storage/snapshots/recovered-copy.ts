@@ -23,13 +23,14 @@ export function recoveredTimestampOf(name: string): number | undefined {
 }
 
 /**
- * The newest recovered copy that is not empty, or undefined when there is none. An empty file is
- * what a stopped write leaves, so it does not count as a copy.
+ * Yields every recovered copy that is not empty, newest first, reading each only when asked for.
+ * An empty file is what a stopped write leaves, so it does not count as a copy. A read that
+ * rejects rejects the step that reaches it.
  */
-export async function readNewestRecoveredCopy(
+export async function* recoveredCopiesNewestFirst(
   directory: DirectoryPort,
   autosaveDirectory: string,
-): Promise<RecoveredCopy | undefined> {
+): AsyncGenerator<RecoveredCopy> {
   const names = await directory.list(autosaveDirectory)
   const newestFirst = names
     .filter(isRecoveredCopyName)
@@ -37,8 +38,18 @@ export async function readNewestRecoveredCopy(
   for (const name of newestFirst) {
     const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
     if (bytes?.length) {
-      return { timestamp: recoveredTimestampOf(name)!, bytes }
+      yield { timestamp: recoveredTimestampOf(name)!, bytes }
     }
+  }
+}
+
+/** The newest recovered copy that is not empty, or undefined when there is none. */
+export async function readNewestRecoveredCopy(
+  directory: DirectoryPort,
+  autosaveDirectory: string,
+): Promise<RecoveredCopy | undefined> {
+  for await (const copy of recoveredCopiesNewestFirst(directory, autosaveDirectory)) {
+    return copy
   }
   return undefined
 }

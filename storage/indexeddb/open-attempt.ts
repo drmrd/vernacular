@@ -6,7 +6,7 @@ import { FILES_STORE } from './indexeddb-requests'
  * first request that waits for the other connection.
  */
 export const OPEN_HELD_UP_MESSAGE =
-  'The storage did not open. Another tab of the app may hold it open with an older version. Close that tab and try again.'
+  'The storage did not open. Another tab of the app may hold it open with an older version. Edits made in that tab from now on are not saved, so copy or export them first. Then close that tab and try again.'
 
 /**
  * How long a call waits for an open request that is already pending, before it
@@ -55,8 +55,8 @@ export interface OpenWaits {
  * {@link OPEN_HELD_UP_MESSAGE} when the request has not finished after
  * `waits.totalMilliseconds`, or after `waits.afterBlockMilliseconds` from the
  * block, whichever comes first. Both timers end when the request finishes or the
- * call rejects. The
- * request itself stays pending; a later call can wait for it again.
+ * call rejects. The request itself stays pending; a later call can wait for it
+ * again.
  */
 export function waitForOpen(attempt: OpenAttempt, waits: OpenWaits): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

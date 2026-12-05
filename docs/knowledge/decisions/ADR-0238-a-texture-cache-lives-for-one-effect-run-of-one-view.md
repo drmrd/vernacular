@@ -16,6 +16,9 @@ sourceFiles:
   [
     bridge/react/texture-cache.ts,
     bridge/react/use-ground-texture.ts,
+    bridge/react/use-ground-grass.ts,
+    bridge/react/use-framed-scene.ts,
+    bridge/react/use-framed-scene-texture-release.test.tsx,
     engine/loaders/image-texture-loader.ts,
     engine/scene/dispose-object.ts,
     engine/index.ts,
@@ -25,9 +28,10 @@ sourceFiles:
     core/assets/asset-description.ts,
     core/assets/texture-asset-rules.ts,
     docs/plans/2026-11-19-texture-assets-in-packs.md,
+    docs/plans/2026-12-04-texture-release-after-last-frame.md,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-04
 ---
 
 # ADR-0238: A texture cache lives for one effect run of one view
@@ -117,8 +121,10 @@ of the cache.
 ### The hook builds one cache per effect run
 
 `useGroundTexture(reference, source)` in `bridge/react/use-ground-texture.ts` builds a cache
-inside its effect and disposes it in the effect's cleanup. Each run of the effect has its own
-cache, and the cache dies with that run. The effect depends on the formatted reference and the
+inside its effect and disposes it in the effect's cleanup. (Replaced on 2026-12-04: when the caller
+passes a `retire` function, the cleanup hands the disposal to it, and the caller runs the disposal
+after the last frame that drew the texture. See the update below.) Each run of the effect has its
+own cache, and the cache dies with that run. The effect depends on the formatted reference and the
 source, so `source` must keep one identity across renders. The registry from `useAssetRegistry()`
 does.
 
@@ -130,7 +136,8 @@ Four guards keep a freed texture out of the returned state, and each has a test 
 without it.
 
 The cleanup sets a cancelled flag, and the run's load checks it before storing its state. A load
-that settles after its cleanup holds a texture its cache has already freed, so it is dropped.
+that settles after its cleanup holds a texture its cache has freed or is about to free, so it is
+dropped.
 
 The render that first sees a new reference or source drops the settled state. Without this
 render-time reset, going from A to B and back to A before B settles would match A's old state
@@ -142,7 +149,7 @@ the new inputs commit, so the old load can settle in between and store its state
 that state away from the new inputs.
 
 The cleanup also drops the settled state. When `<Activity>` hides a view, React runs the cleanup,
-which frees the cache, but keeps the state. When the view shows again, that state matches the
+which frees the cache or hands its disposal to `retire`, but keeps the state. When the view shows again, that state matches the
 inputs, and without the reset the view would get the freed texture until the new load settled.
 
 From the first render until its cache settles, the hook gives `{ status: 'loading' }`.
@@ -181,7 +188,10 @@ scene builds: React Three Fiber commits a task later, and a frame drawn in that 
 resource again. For a texture, the upload would come from a closed bitmap. This follows from the
 code and has not been run. It is safe while the reference and the source stay the same for the
 life of a mount, which holds today. A finish that changes a texture reference at run time (#378,
-#379) needs this decided first, and an issue will be filed for it.
+#379) needs this decided first, and an issue will be filed for it. (Replaced on 2026-12-04: issue
+#1150 decided it for the ground texture, and the framed scene frees a replaced texture after its
+last frame. The hook still frees at cleanup when no `retire` function is passed, so any other
+caller that swaps a texture at run time needs to pass one.)
 
 After `dispose()`, `get` still returns the state it settled, including a texture that is now
 freed. A second `dispose()` frees every texture again, where the providers of ADR-0226 do nothing
@@ -195,6 +205,30 @@ Issue #1115 rewrites the lookup and covers them.
 
 A failed decode is not retried for the life of the cache. Whether a later request should try
 again depends on whether failures are mostly transient or permanent. An issue will be filed.
+
+## Update, 2026-12-04: a texture is freed after the last frame that drew it
+
+A replaced ground texture is now freed only after the last frame that drew it is retired, by the
+same rule ADR-0226 sets for scene builds. Issue #1150 covers it, and
+`docs/plans/2026-12-04-texture-release-after-last-frame.md` has the plan.
+
+`useGroundTexture(reference, source, retire?)` takes an optional `retire` function. When it is
+given, the effect cleanup does not call `cache.dispose()`. It passes `() => cache.dispose()` to
+`retire` and leaves the call to the owner. Without `retire`, the cleanup disposes at once, as the
+decision above describes. `useGroundGrass(retire?)` passes the function through.
+
+`useFramedScene` supplies `retire`. It keeps the pending disposals in its release state and runs
+them in the same step that frees what a replaced reconciler owned. That step runs after a commit
+when no scene is attached, or when the attached scene is already the latest framed scene. Otherwise
+it waits for `onSceneAttached`, which reports the commit that swaps the scene root. The release
+effect now runs on every commit, because a swap of the ground texture alone retires a texture
+while the framed scene stays the same. On unmount, the pending disposals run a microtask after the
+cleanup, with the reconcilers, and a StrictMode remount cancels that run. The scene harness passes
+no `retire`, so it keeps the earlier behavior.
+
+`bridge/react/use-framed-scene-texture-release.test.tsx` pins the rule. A replaced texture stays
+open until the new scene is attached, closes after the commit when the scene did not change, and
+closes a microtask after unmount.
 
 ## References
 

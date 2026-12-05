@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 
 import { ownsKeystroke } from '../plan/keyboard-guard'
 import { type CommandContext, type EditorCommand, resolveCommandForEvent } from './command'
@@ -14,6 +14,11 @@ import { isMacPlatform } from './keybinding'
  * focused control owns, or one that no enabled command binds, keeps its default.
  * The set is also published to the palette, so the palette lists the same
  * commands the keys run rather than assembling a second list of its own.
+ *
+ * The listeners attach in a layout effect, in the commit that puts the editor on the
+ * page. A passive effect runs only after the browser paints, and on a busy machine
+ * that can be long after, so a shortcut pressed as soon as the editor shows was lost
+ * and its browser default went through.
  */
 export function useKeybindings(commands: EditorCommand[], context: CommandContext): void {
   const commandsRef = useRef(commands)
@@ -24,7 +29,7 @@ export function useKeybindings(commands: EditorCommand[], context: CommandContex
   // pass reads the current set rather than the previous one.
   useOptionalCommandPalette()?.publishCommands({ commands, context })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function findCommand(event: KeyboardEvent): EditorCommand | null {
       if (ownsKeystroke(event.target, event.key)) {
         return null

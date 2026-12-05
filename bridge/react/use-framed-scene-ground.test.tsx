@@ -28,7 +28,11 @@ describe('the framed scene hook loads the ground grass, seats it on the scene it
 
     expect(result.current.groundTexture).toBe('loading')
     expect(groundPlaneDrawsWith(onlyGroundPlane(result.current.framed.root), undefined)).toBe(true)
-    expect(useGroundTexture).toHaveBeenCalledWith(GROUND_GRASS_REFERENCE, expect.anything())
+    expect(useGroundTexture).toHaveBeenCalledWith(
+      GROUND_GRASS_REFERENCE,
+      expect.anything(),
+      expect.any(Function),
+    )
 
     const before = result.current.framed
     showTexture({ status: 'ready', appearance })

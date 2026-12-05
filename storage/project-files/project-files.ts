@@ -28,18 +28,26 @@ export interface ProjectFiles {
   prepareAssets(id: string, contentHashes: readonly string[]): Promise<void>
 }
 
+/** A project that was never saved, with the time of its newest snapshot. */
+export interface RecoverableProject {
+  readonly id: string
+  readonly newestSnapshotAt: number
+}
+
 /** Project files that can also delete a whole project. */
 export interface RemovableProjectFiles extends ProjectFiles {
   /** Removes every file of the project and leaves no empty directory. */
   remove(id: string): Promise<void>
   /**
-   * The ids whose directory holds at least one recovery snapshot or recovered copy and no document
-   * file, ordered from oldest to newest by the time of each project's newest snapshot, with the id
-   * ascending on a tie. An emptied autosave directory does not count. A recovered copy that cannot
-   * be read counts as absent, so a rolling snapshot still gives the project its time. A project with
-   * no time to find, or whose listing fails, is skipped.
+   * The projects whose directory holds no document file and at least one copy that restores: a
+   * timestamped rolling snapshot or a non-empty recovered copy, whose bytes decode. Each comes with
+   * the time of its newest snapshot, ordered from oldest to newest by that time, with the id
+   * ascending on a tie. A project whose copies are all empty or undecodable is left out. A copy
+   * that cannot be read is no verdict on its bytes, so the project stays listed; a recovered copy
+   * that cannot be read counts as absent for the time while a rolling snapshot gives it. A project
+   * with no time to find, or whose listing fails, is skipped.
    */
-  recoverableIds(): Promise<string[]>
+  recoverableProjects(): Promise<RecoverableProject[]>
   /**
    * Removes the named assets from the shared pool. A value that is not a content hash is skipped.
    * Resolves when an asset is absent. Rejects when a removal fails; assets before it are removed.

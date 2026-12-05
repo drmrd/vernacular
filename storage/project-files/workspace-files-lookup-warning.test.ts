@@ -49,7 +49,7 @@ function failingUnder(
   }
 }
 
-describe('recoverableIds when the lookup of a never-saved project fails', () => {
+describe('recoverableProjects when the lookup of a never-saved project fails', () => {
   let warn: MockInstance<typeof console.warn>
 
   function silenceWarnings(): void {
@@ -73,9 +73,9 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
       lists: (prefix) => prefix.startsWith(`${BROKEN_ID}/`),
     })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
 
@@ -85,9 +85,9 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
       lists: (prefix) => prefix === BROKEN_ID,
     })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
     expectOneWarningNamingTheBrokenProject()
   })
 
@@ -101,9 +101,26 @@ describe('recoverableIds when the lookup of a never-saved project fails', () => 
     )
     const failing = failingUnder(root, { reads: (path) => path.startsWith(`${BROKEN_ID}/`) })
 
-    const ids = await new WorkspaceFiles(failing, { durable: true }).recoverableIds()
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
 
-    expect(ids).toContain(HEALTHY_ID)
+    expect(projects.map((project) => project.id)).toContain(HEALTHY_ID)
+    expectOneWarningNamingTheBrokenProject()
+  })
+
+  it('warns once and leaves out a project whose only snapshot name has no timestamp and whose recovered copy cannot be read', async () => {
+    silenceWarnings()
+    const root = new InMemoryDirectory()
+    await neverSaved(root, HEALTHY_ID, HEALTHY_SNAPSHOT_TIME)
+    await root.writeFile(`${BROKEN_ID}/.house-autosave/snapshot-x.json`, Uint8Array.of(1))
+    await root.writeFile(
+      `${BROKEN_ID}/.house-autosave/recovered-${RECOVERED_COPY_TIME}.json`,
+      Uint8Array.of(1),
+    )
+    const failing = failingUnder(root, { reads: (path) => path.includes('/recovered-') })
+
+    const projects = await new WorkspaceFiles(failing, { durable: true }).recoverableProjects()
+
+    expect(projects.map((project) => project.id)).toEqual([HEALTHY_ID])
     expectOneWarningNamingTheBrokenProject()
   })
 })

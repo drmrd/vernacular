@@ -25,6 +25,9 @@ const NEWER_SNAPSHOT_TIME = 2000
 const LONG_AGO = '2026-09-01T10:00:00.000Z'
 const EARLIER_USE = '2026-10-10T10:00:00.000Z'
 const LATEST_USE = '2026-10-20T10:00:00.000Z'
+const LATEST_USE_TIME = Date.parse(LATEST_USE)
+
+const NEVER_SAVED_ID = 'never-saved'
 
 /** What the caller of the start gives to build a project that is not stored yet. */
 const create = () => soundProject()
@@ -44,6 +47,16 @@ async function portsWithRecords(uses: Readonly<Record<string, string>>): Promise
     await ports.index.put(soundRecordOf(id, { lastUsedAt }))
   }
   return ports
+}
+
+/** Writes a rolling snapshot of the project `id`, which has no record, as file `name`. */
+async function writeNeverSaved(ports: TestPorts, id: string, name: string): Promise<void> {
+  await ports.root.writeFile(`${id}/.house-autosave/${name}`, soundDocumentOf(id))
+}
+
+/** Gives `id` a never-saved project whose newest snapshot was taken at `time` milliseconds. */
+function neverSavedAt(ports: TestPorts, id: string, time: number): Promise<void> {
+  return writeNeverSaved(ports, id, `snapshot-${time}.json`)
 }
 
 describe('the request that the bare address opens', () => {
@@ -145,6 +158,98 @@ describe('the request that the bare address opens', () => {
     const request = await startProject(ports, create)
 
     expect(request).toEqual({ id: 'browser', location: IN_WORKSPACE, create })
+  })
+})
+
+describe('the request when a never-saved project and a record both exist', () => {
+  const neverSavedRequest = { id: NEVER_SAVED_ID, location: IN_WORKSPACE, create }
+
+  it('gives the never-saved project whose snapshot is newer than the latest record', async () => {
+    const ports = await portsWithRecords({ saved: LATEST_USE })
+    await neverSavedAt(ports, NEVER_SAVED_ID, LATEST_USE_TIME + 1)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual(neverSavedRequest)
+  })
+
+  it('gives the latest record when it was used after the newest never-saved snapshot', async () => {
+    const ports = await portsWithRecords({ saved: LATEST_USE })
+    await neverSavedAt(ports, NEVER_SAVED_ID, LATEST_USE_TIME - 1)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: 'saved', location: IN_WORKSPACE, create })
+  })
+
+  it("gives the never-saved project when its snapshot time equals the latest record's time of use", async () => {
+    const ports = await portsWithRecords({ saved: LATEST_USE })
+    await neverSavedAt(ports, NEVER_SAVED_ID, LATEST_USE_TIME)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual(neverSavedRequest)
+  })
+
+  it('gives the never-saved project when the latest record has no time of use', async () => {
+    const ports = rebuildPorts()
+    await placeSound(ports, ['saved'])
+    await ports.index.put(soundRecordOf('saved', { lastUsedAt: undefined }))
+    await neverSavedAt(ports, NEVER_SAVED_ID, 1)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual(neverSavedRequest)
+  })
+
+  it("gives the never-saved project when the latest record's time of use does not parse", async () => {
+    const ports = await portsWithRecords({ saved: 'not a time' })
+    await neverSavedAt(ports, NEVER_SAVED_ID, 1)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual(neverSavedRequest)
+  })
+
+  it('gives the latest record over a never-saved project whose snapshot has no time', async () => {
+    const ports = await portsWithRecords({ saved: LONG_AGO })
+    await writeNeverSaved(ports, NEVER_SAVED_ID, 'snapshot-without-a-time.json')
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: 'saved', location: IN_WORKSPACE, create })
+  })
+
+  it('gives the never-saved project over an older folder record', async () => {
+    const ports = rebuildPorts()
+    await ports.index.put(folderRecord(FOLDER_ID, { lastUsedAt: EARLIER_USE }))
+    await neverSavedAt(ports, NEVER_SAVED_ID, LATEST_USE_TIME)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual(neverSavedRequest)
+  })
+
+  it('gives the latest record and warns when the lookup of never-saved projects fails', async () => {
+    const ports = await portsWithRecords({ saved: LATEST_USE })
+    await neverSavedAt(ports, NEVER_SAVED_ID, LATEST_USE_TIME + 1)
+    const failure = new Error('lookup failed')
+    vi.spyOn(ports.workspace, 'recoverableProjects').mockRejectedValue(failure)
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: 'saved', location: IN_WORKSPACE, create })
+    expect(console.warn).toHaveBeenCalledWith(expect.any(String), failure)
+  })
+
+  it('gives a new project when the lookup of never-saved projects fails and the index holds no record', async () => {
+    const ports = rebuildPorts()
+    vi.spyOn(ports.workspace, 'recoverableProjects').mockRejectedValue(new Error('lookup failed'))
+
+    const request = await startProject(ports, create)
+
+    expect(request).toEqual({ id: request.id, location: IN_WORKSPACE, create })
+    expect(request.id).toMatch(NEW_PROJECT_ID_PATTERN)
   })
 })
 

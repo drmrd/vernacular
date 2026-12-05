@@ -11,7 +11,11 @@ import type {
 import type { AssetCache } from '../asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { PROJECT_FILE } from '../project-files/project-file-name'
-import type { ProjectFiles, RemovableProjectFiles } from '../project-files/project-files'
+import type {
+  ProjectFiles,
+  RecoverableProject,
+  RemovableProjectFiles,
+} from '../project-files/project-files'
 import { ProjectNotFoundError } from '../project-store'
 import { keepUnreadablePrevious, writeBackup, storedVersionOf } from './document-backups'
 import { warnAboutEncodeProblems } from './open-decoded'
@@ -353,12 +357,12 @@ export class WorkspaceDocumentStore extends DocumentStore {
   }
 
   /**
-   * The projects that hold a recovery snapshot and no document, from the oldest to the newest by
-   * the time of each project's newest snapshot, ties by id: a project that was never saved. `list`
+   * The projects that hold a recovery snapshot and no document, each with the time of its newest
+   * snapshot, from the oldest to the newest, ties by id: a project that was never saved. `list`
    * leaves them out.
    */
-  recoverableIds(): Promise<string[]> {
-    return this.removableFiles.recoverableIds()
+  recoverableProjects(): Promise<RecoverableProject[]> {
+    return this.removableFiles.recoverableProjects()
   }
 
   /** Removes the named assets from the shared pool, and no file of any project. */

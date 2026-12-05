@@ -6,7 +6,7 @@ import { AUTOSAVE_DIRECTORY, SnapshotStore } from '../snapshots/snapshot-store'
 import { isContentHash } from '../zip/archive-layout'
 import { assertProjectId } from './project-id-guard'
 import { PROJECT_FILE } from './project-file-name'
-import type { RemovableProjectFiles } from './project-files'
+import type { RecoverableProject, RemovableProjectFiles } from './project-files'
 
 const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
 const DIRECTORY_LISTING_FAILED = 'Could not list the files of project directory'
@@ -32,7 +32,7 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     return candidates.filter((_name, index) => listings[index]?.includes(PROJECT_FILE)).sort()
   }
 
-  async recoverableIds(): Promise<string[]> {
+  async recoverableProjects(): Promise<RecoverableProject[]> {
     const { candidates, listings } = await this.projectListings((name) =>
       this.listProjectOrWarn(name),
     )
@@ -43,11 +43,18 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     const newestTimes = await Promise.all(
       withoutDocument.map((name) => this.newestTimeOrWarn(name)),
     )
-    return withoutDocument
-      .map((id, index) => ({ id, time: newestTimes[index] }))
-      .filter((entry): entry is { id: string; time: number } => entry.time !== undefined)
-      .sort((left, right) => left.time - right.time || (left.id < right.id ? -1 : 1))
-      .map((entry) => entry.id)
+    const timed = withoutDocument
+      .map((id, index) => ({ id, newestSnapshotAt: newestTimes[index] }))
+      .filter((entry): entry is RecoverableProject => entry.newestSnapshotAt !== undefined)
+    const restorable = await Promise.all(
+      timed.map((entry) => this.hasRestorableCopyOrKeep(entry.id)),
+    )
+    return timed
+      .filter((_entry, index) => restorable[index])
+      .sort(
+        (left, right) =>
+          left.newestSnapshotAt - right.newestSnapshotAt || (left.id < right.id ? -1 : 1),
+      )
   }
 
   private listProjectOrWarn(name: string): Promise<string[]> {
@@ -58,6 +65,13 @@ export class WorkspaceFiles implements RemovableProjectFiles {
       )
       return []
     })
+  }
+
+  /** A rejected check is no verdict on the bytes, so the project stays listed. */
+  private hasRestorableCopyOrKeep(name: string): Promise<boolean> {
+    return new SnapshotStore(new SubdirectoryPort(this.root, name))
+      .hasRestorableCopy()
+      .catch(() => true)
   }
 
   private newestTimeOrWarn(name: string): Promise<number | undefined> {

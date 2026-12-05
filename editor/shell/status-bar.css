@@ -17,6 +17,24 @@
   text-align: left;
 }
 
+.status-bar__coords-slot {
+  display: inline-grid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status-bar__coords-slot > * {
+  grid-area: 1 / 1;
+}
+
+.status-bar__coords-magnitude {
+  justify-items: end;
+}
+
+.status-bar__coords-ghost {
+  visibility: hidden;
+}
+
 /*
  * The Tool readout is a static readout sitting among clickable items (Snap,
  * Units, the floor tabs), so it must not invite a click. A default cursor

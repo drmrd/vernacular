@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { reconcileIndex } from '../session'
 import { createTestPorts, storedProject, type TestPorts } from '../session/handle/handle-test-kit'
 import {
   START_ID,
@@ -11,6 +12,7 @@ import {
   renderApp,
   settleForAWhile,
   stubCapableStorage,
+  usedLast,
 } from './app-test-support'
 
 const CURRENT_NAME = 'Current'
@@ -119,6 +121,8 @@ describe('No recovery prompt', () => {
   it('offers no recovery for a project whose snapshots belong to another id', async () => {
     stubCapableStorage()
     const ports = await portsWithRecoveredWork(OTHER_ID)
+    await reconcileIndex(ports)
+    await usedLast(ports, START_ID)
 
     renderApp(ports)
 

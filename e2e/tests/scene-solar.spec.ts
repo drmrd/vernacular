@@ -169,6 +169,13 @@ test.describe('Solar environment visual baseline', () => {
     })
   })
 
+  test('renders the south-window light on the interior floor to its baseline', async ({ page }) => {
+    await captureShell(page, {
+      query: '&scene=south-window-light',
+      snapshot: 'scene-south-window-light-webgl.png',
+    })
+  })
+
   test('renders the finish-contrast glossy floor to its baseline', async ({ page }) => {
     await captureShell(page, {
       query: '&scene=finish-contrast&paint=finish-contrast',

@@ -20,10 +20,12 @@ sourceFiles:
     session/handle/document-handle.ts,
     session/handle/set-aside-recovered-copy.ts,
     session/flows/restore-snapshot.ts,
+    session/flows/start.ts,
+    storage/project-files/workspace-files.ts,
     app/use-workspace-state.ts,
   ]
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # ADR-0240: The recovered copy is set aside until the user answers the recovery prompt
@@ -35,6 +37,9 @@ answers the recovery prompt, and later chose to move an older recovered copy to 
 a second crash comes before an answer. On 29 November 2026 the owner also decided that a discard
 on a handle that leaves its snapshots keeps every rolling snapshot. Landed with the branch
 `fix/keep-crash-copy-until-answered`.
+
+Updated on 2026-12-04. The start now also weighs never-saved projects when the index has records.
+See the bullet on how the start picks among never-saved projects, and issue #1245.
 
 ## Context
 
@@ -56,10 +61,18 @@ The crash copy is kept in a file of its own until the user answers.
   prune of the handle covers or removes the recovered copy.
 - Restore reads the newest non-empty recovered copy first, even when a rolling snapshot is newer,
   and falls back to the newest rolling snapshot. `isRecoverable()` is true when either exists.
-- When the start picks among never-saved projects, it treats a recovered copy that cannot be
-  read as absent. The start places that project by its newest rolling snapshot. When the project
-  has no rolling snapshot, the start leaves it out and logs a warning that names it. Restore does
-  not fall back this way. When it cannot read the recovered copy, it shows the
+- The start picks among the never-saved projects that hold a copy that restores: a timestamped
+  rolling snapshot or a non-empty recovered copy whose bytes decode. A project whose copies are
+  all empty or do not decode is passed over, and its files stay. A copy that cannot be read gives
+  no verdict, so that project stays in the choice. A snapshot name with no timestamp no longer
+  counts as time zero, so a project with only such snapshots is left out. Of those that remain,
+  the start takes the newest by snapshot time. When the index has records, it opens that project
+  instead of the latest record if the record's `lastUsedAt` is absent, cannot be parsed, or is not later than the project's newest snapshot
+  time. A tie goes to the never-saved project. On 3 December 2026 the owner chose this rule,
+  newest activity wins, over always opening unsaved work first. A recovered copy that cannot be
+  read counts as absent, and the start places that project by its newest rolling snapshot. When
+  the project has no rolling snapshot, the start leaves it out and logs a warning that names it.
+  Restore does not fall back this way. When it cannot read the recovered copy, it shows the
   storage-unavailable notice and deletes nothing. A fallback to the rolling snapshot would delete
   a copy that nobody read, because of the removal described in the next item. The owner chose the
   notice on 3 December 2026.
@@ -80,9 +93,9 @@ The crash copy is kept in a file of its own until the user answers.
   the new recovered copy and then moves every other non-empty recovered copy to the backups under
   the kind `earlier-recovered-copy`. A copy with a higher timestamp counts as earlier too, because
   the rolling snapshot was written after it. Each earlier copy is removed only after its backup is
-  written, so a fault leaves the bytes in two places and never in none. A move that fails rejects and is tried
-  again at the next set-aside, when the newer copy is already there, and again at the answer, which
-  moves every other copy before it removes the newest one. An earlier recovered copy is never
+  written, so a fault leaves the bytes in two places and never in none. A move that fails rejects
+  and is tried again at the next set-aside, when the newer copy is already there, and again at the
+  answer, which moves every other copy before it removes the newest one. An earlier recovered copy is never
   deleted unless its bytes are in the backups.
 
 Two other designs were set aside. Holding every save until the answer leaves edits unsaved in the
@@ -116,7 +129,7 @@ remove this copy.
 - The backups list needs a label for `earlier-recovered-copy` (#1176). The start without a
   document (#994) and the list of recovery copies (#714) must count `recovered-*.json` as well as
   rolling snapshots.
-  The start without a document (#994) is partly done. With an empty project index, the start now
-  opens the project that holds only a recovery snapshot. A browser that already has an index record
-  still opens the latest record, so a never-saved project beside a saved one stays unfound, and
-  #994 stays open.
+  The start without a document (#994) is done. With an empty project index, the start opens the
+  project that holds only a recovery snapshot. A browser that already has an index record still
+  opens the latest record unless a never-saved project has newer activity (#1245), and #994 is
+  closed by the pull request that adds this.
