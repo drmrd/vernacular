@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react'
+import { useEffect, useId, type ReactElement } from 'react'
 import { Button, useFocusTrap } from '../design-system'
 import type { RecoveryCopy } from '../../session'
 import { answerOnEscape, DIALOG_SHADE_CLASS } from './dialog-shade'
@@ -183,6 +183,13 @@ function Controls({
 export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
   const { cause, details, source = 'stored', repairSentences = [], onClose } = props
   const dialogRef = useFocusTrap<HTMLDivElement>()
+  const recoveryCopies = props.recoveryCopies
+  // A read of the list again removes the control that had the focus, which leaves it on the body.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      dialogRef.current?.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+    }
+  }, [dialogRef, recoveryCopies])
   const idBase = useId()
   const titleId = `${idBase}-title`
   const sentences = describedSentences(cause, source, idBase)
@@ -202,7 +209,7 @@ export function FailedOpenDialog(props: FailedOpenDialogProps): ReactElement {
         <Sentences sentences={sentences} />
         {repairSentences.length > 0 && <RepairOffer sentences={repairSentences} />}
         <RecoveryCopyList
-          view={props.recoveryCopies}
+          view={recoveryCopies}
           onOpen={props.onOpenRecoveryCopy}
           busy={props.recoveryCopyBusy}
         />
