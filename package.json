@@ -7,7 +7,7 @@
   "description": "Open-source floor planner for power users, with first-class support for historic and period-vernacular architecture.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build/stamp-service-worker.mjs dist",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json && tsc --noEmit -p tsconfig.tooling.json",
     "lint": "eslint . --max-warnings 0",

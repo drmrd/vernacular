@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { toneMappingOperatorFor } from './tone-mapping'
-import type { LightingMode } from './environment-state'
+import type { ViewStyle } from './environment-state'
 
 describe('toneMappingOperatorFor', () => {
-  it('chooses the AgX filmic operator for realistic mode with the color check off', () => {
-    const mode: LightingMode = 'realistic'
+  it('chooses the AgX filmic operator for the daylight style with the color check off', () => {
+    const style: ViewStyle = 'daylight'
 
-    expect(toneMappingOperatorFor(mode, false)).toBe('agx')
+    expect(toneMappingOperatorFor(style, false)).toBe('agx')
   })
 
-  it('keeps the hue-preserving Neutral operator for schematic mode with the color check off', () => {
-    const mode: LightingMode = 'schematic'
+  it('keeps the hue-preserving Neutral operator for the drafting style with the color check off', () => {
+    const style: ViewStyle = 'drafting'
 
-    expect(toneMappingOperatorFor(mode, false)).toBe('neutral')
+    expect(toneMappingOperatorFor(style, false)).toBe('neutral')
   })
 
-  it('forces the Neutral operator in realistic mode when the color check is on', () => {
-    const mode: LightingMode = 'realistic'
+  it('forces the Neutral operator in the daylight style when the color check is on', () => {
+    const style: ViewStyle = 'daylight'
 
-    expect(toneMappingOperatorFor(mode, true)).toBe('neutral')
+    expect(toneMappingOperatorFor(style, true)).toBe('neutral')
   })
 
-  it('keeps the Neutral operator in schematic mode when the color check is on', () => {
-    const mode: LightingMode = 'schematic'
+  it('keeps the Neutral operator in the drafting style when the color check is on', () => {
+    const style: ViewStyle = 'drafting'
 
-    expect(toneMappingOperatorFor(mode, true)).toBe('neutral')
+    expect(toneMappingOperatorFor(style, true)).toBe('neutral')
   })
 })

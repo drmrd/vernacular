@@ -1,5 +1,5 @@
 import type { ChangeEvent, ReactElement } from 'react'
-import type { EnvironmentState, LightingMode, ObservationInstant, Site } from '../../core'
+import type { EnvironmentState, ObservationInstant, Site, ViewStyle } from '../../core'
 import {
   MINUTES_PER_DAY,
   daylightSampleOf,
@@ -11,7 +11,7 @@ import {
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
 
-const LIGHTING_MODES: readonly LightingMode[] = ['schematic', 'realistic']
+const VIEW_STYLES: readonly ViewStyle[] = ['drafting', 'daylight']
 
 // The last addressable minute of a civil day (`MINUTES_PER_DAY` is the exclusive bound).
 const LAST_MINUTE_OF_DAY = MINUTES_PER_DAY - 1
@@ -22,21 +22,21 @@ const CLOUD_COVER_MAX = 1
 const CLOUD_COVER_STEP = 0.05
 const PERCENT = 100
 
-const LIGHTING_MODE_LABELS: Record<LightingMode, string> = {
-  schematic: 'Schematic',
-  realistic: 'Realistic',
+const VIEW_STYLE_LABELS: Record<ViewStyle, string> = {
+  drafting: 'Schematic',
+  daylight: 'Realistic',
 }
 
-const LIGHTING_MODE_OPTIONS: SegmentedOption[] = LIGHTING_MODES.map((value) => ({
+const VIEW_STYLE_OPTIONS: SegmentedOption[] = VIEW_STYLES.map((value) => ({
   value,
-  label: LIGHTING_MODE_LABELS[value],
+  label: VIEW_STYLE_LABELS[value],
 }))
 
-function isLightingMode(value: string): value is LightingMode {
-  return (LIGHTING_MODES as readonly string[]).includes(value)
+function isViewStyle(value: string): value is ViewStyle {
+  return (VIEW_STYLES as readonly string[]).includes(value)
 }
 
-// Shown in realistic mode while `daylightSampleOf(site)` is not 'none', that is, when the
+// Shown in the daylight style while `daylightSampleOf(site)` is not 'none', that is, when the
 // site has no location. Without a location the sun is computed for a sample place. With no
 // north bearing either, north is implied so that the front faces due south. In both cases
 // the sun angles are a sample, not the site's own.
@@ -48,7 +48,7 @@ const SAMPLE_DAYLIGHT_NOTICE =
 const MISSING_TIMEZONE_NOTICE =
   'The site has no timezone, so solar time is estimated from its longitude. Set the timezone in the Site panel for exact sun angles.'
 
-// Shown in schematic mode, where the fixed rig ignores the sun: the observation instant and
+// Shown in the drafting style, where the fixed rig ignores the sun: the observation instant and
 // the cloud cover reach `SceneLighting` but its schematic provider's update is a documented
 // no-op, so scrubbing them would change nothing. They go inert rather than lie.
 const SCHEMATIC_LIGHTING_NOTICE =
@@ -63,7 +63,7 @@ export interface EnvironmentPanelProps {
 interface ObservationControlProps {
   observedAt: ObservationInstant
   onObservationChange: (instant: ObservationInstant) => void
-  /** True in schematic mode, where the fixed rig ignores the observation instant. */
+  /** True in the drafting style, where the fixed rig ignores the observation instant. */
   disabled: boolean
 }
 
@@ -82,13 +82,13 @@ function LocationReadout({ site }: { site: Site | undefined }): ReactElement {
 }
 
 function EnvironmentNotices({
-  mode,
+  style,
   site,
 }: {
-  mode: LightingMode
+  style: ViewStyle
   site: Site | undefined
 }): ReactElement | null {
-  if (mode !== 'realistic') {
+  if (style !== 'daylight') {
     return (
       <p role="status" aria-live="polite">
         {SCHEMATIC_LIGHTING_NOTICE}
@@ -175,7 +175,7 @@ function TimeOfDaySlider({
 interface CloudCoverDialProps {
   cloudCover: number
   onCloudCoverChange: (cloudCover: number) => void
-  /** True in schematic mode, where the fixed rig ignores the sky. */
+  /** True in the drafting style, where the fixed rig ignores the sky. */
   disabled: boolean
 }
 
@@ -239,7 +239,7 @@ interface EnvironmentPanelControlsProps {
 
 /**
  * The observation time, cloud-cover, and color-check controls, grouped so `EnvironmentPanel`
- * stays a thin composition of panel sections. The sun controls go inert in schematic mode,
+ * stays a thin composition of panel sections. The sun controls go inert in the drafting style,
  * where the fixed rig throws their values away; the color check stays live because it
  * neutralizes either rig.
  */
@@ -247,7 +247,7 @@ function EnvironmentPanelControls({
   environment,
   onEnvironmentChange,
 }: EnvironmentPanelControlsProps): ReactElement {
-  const sunControlsInert = environment.mode !== 'realistic'
+  const sunControlsInert = environment.style !== 'daylight'
   const handleObservationChange = (observedAt: ObservationInstant) => {
     onEnvironmentChange({ ...environment, observedAt })
   }
@@ -287,19 +287,19 @@ export function EnvironmentPanel({
   environment,
   onEnvironmentChange,
 }: EnvironmentPanelProps): ReactElement {
-  const handleModeSelect = (value: string) => {
-    if (isLightingMode(value)) onEnvironmentChange({ ...environment, mode: value })
+  const handleStyleSelect = (value: string) => {
+    if (isViewStyle(value)) onEnvironmentChange({ ...environment, style: value })
   }
   return (
     <Stack>
       <Segmented
         label="Lighting mode"
-        options={LIGHTING_MODE_OPTIONS}
-        value={environment.mode}
-        onSelect={handleModeSelect}
+        options={VIEW_STYLE_OPTIONS}
+        value={environment.style}
+        onSelect={handleStyleSelect}
       />
       <LocationReadout site={site} />
-      <EnvironmentNotices mode={environment.mode} site={site} />
+      <EnvironmentNotices style={environment.style} site={site} />
       <EnvironmentPanelControls
         environment={environment}
         onEnvironmentChange={onEnvironmentChange}

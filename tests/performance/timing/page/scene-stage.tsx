@@ -13,7 +13,7 @@ import { REFERENCE_EDITS, createReferenceProject } from '../../reference-project
 import type { FrameSample } from '../frame-probe'
 import type { ReferenceSceneStores } from '../reference-scene-stage'
 import { createReferenceSession } from '../reference-session'
-import { RENDER_VARIANTS, type RenderVariant } from '../render-variants'
+import { RENDER_VARIANTS, afterEditVariant, type RenderVariant } from '../render-variants'
 import type { SampleCounts } from '../timing-record'
 import {
   collectFrames,
@@ -46,9 +46,6 @@ const READY_LIMIT_MS = 30_000
 const READY_FRAME_GAP_LIMIT_MS = 10_000
 /** The host frames that pass untimed after each undo, so the next edit starts from a drawn undo. */
 const UNTIMED_FRAMES_AFTER_UNDO = 2
-/** The view in which the first frame after each edit is timed. */
-const AFTER_EDIT_VARIANT_NAME = 'building, schematic'
-
 /** The two render phases of the page: the live view mounted for each variant and edit. */
 export interface SceneStage {
   renderFrames(counts: SampleCounts): Promise<Record<string, FrameSample[]>>
@@ -99,7 +96,7 @@ function variantStores(session: EditorSession, variant: RenderVariant): Referenc
   stores.sceneSession.updateSceneSession({ scope: variant.scope })
   stores.environment.setEnvironment({
     ...stores.environment.getEnvironment(),
-    mode: variant.lighting,
+    style: variant.lighting,
   })
   return stores
 }
@@ -155,12 +152,12 @@ async function waitUntilReady(view: MountedView): Promise<SceneCanvasSizes> {
 }
 
 /**
- * Throws when the view no longer is the variant it was mounted as: its scope or lighting mode
+ * Throws when the view no longer is the variant it was mounted as: its scope or view style
  * changed in the stores, or a pipeline build started again, during the timed frames.
  */
 function checkViewUnchanged(view: MountedView, variant: RenderVariant): void {
   const sceneSession = view.stores.sceneSession.getSceneSession()
-  const lighting = view.stores.environment.getEnvironment().mode
+  const lighting = view.stores.environment.getEnvironment().style
   if (
     sceneSession.scope !== variant.scope ||
     lighting !== variant.lighting ||
@@ -246,14 +243,6 @@ async function framesAfterEdit(
     await collectFrames(view.watch, UNTIMED_FRAMES_AFTER_UNDO, performance.now())
   }
   return frames
-}
-
-function afterEditVariant(): RenderVariant {
-  const variant = RENDER_VARIANTS.find((each) => each.name === AFTER_EDIT_VARIANT_NAME)
-  if (variant === undefined) {
-    throw new Error(`No render variant is named "${AFTER_EDIT_VARIANT_NAME}"`)
-  }
-  return variant
 }
 
 /** The live view on the page's own reference session, mounted anew for each variant. */

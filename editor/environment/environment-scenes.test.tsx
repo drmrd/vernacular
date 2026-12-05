@@ -114,10 +114,10 @@ describe('EnvironmentScenes requiring a non-blank name to save a scene', () => {
 })
 
 describe('EnvironmentScenes applying a saved scene', () => {
-  it('calls onEnvironmentChange with the scene instant and cloud cover, leaving mode and colorCheck untouched, when Apply is pressed', async () => {
+  it('calls onEnvironmentChange with the scene instant and cloud cover, leaving style and colorCheck untouched, when Apply is pressed', async () => {
     const environment: EnvironmentState = {
       ...DEFAULT_ENVIRONMENT_STATE,
-      mode: 'realistic',
+      style: 'daylight',
       colorCheck: true,
       observedAt: { date: '2026-01-01', minutesSinceMidnight: 0 },
       cloudCover: 0.9,

@@ -19,6 +19,7 @@ import {
   type DirectoryPort,
   type ProjectRecord,
 } from '../storage'
+import { plantRecoveryCopiesBeside } from './e2e-storage-recovery-copies'
 
 // End-to-end validation seam for the durable browser adapters (OPFS, the IndexedDB
 // project index, Web Locks). jsdom cannot exercise these, so a Playwright spec
@@ -59,6 +60,7 @@ export interface VernacularE2eStorage {
   plantRecoverySnapshot(): Promise<boolean>
   plantProjectFromNewerBuild(): Promise<boolean>
   plantProjectWithMixedPaintEntries(): Promise<string>
+  plantProjectWithRecoveryCopies(): Promise<string>
   storedFilesOfProject(id: string): Promise<Record<string, string>>
   storedProjectIds(): Promise<string[]>
 }
@@ -236,6 +238,14 @@ async function plantProjectWithMixedPaintEntries(): Promise<string> {
   return EARLIER_START_PROJECT_ID
 }
 
+// Plants the project of the mixed paint entries with a sound snapshot and a not-JSON backup
+// beside it, which the failed-open dialog lists as its recovery copies. Gives the stored id.
+async function plantProjectWithRecoveryCopies(): Promise<string> {
+  const id = await plantProjectWithMixedPaintEntries()
+  await plantRecoveryCopiesBeside(await opfsRoot(), id)
+  return id
+}
+
 // Every file below `prefix`, keyed by path. A listing of a file is empty and a
 // read of a directory is undefined, which tells the two apart. The fatal decoder
 // keeps the byte order mark, so equal text means equal bytes.
@@ -273,6 +283,7 @@ export function install(): void {
     plantRecoverySnapshot,
     plantProjectFromNewerBuild,
     plantProjectWithMixedPaintEntries,
+    plantProjectWithRecoveryCopies,
     storedFilesOfProject,
     storedProjectIds,
   }

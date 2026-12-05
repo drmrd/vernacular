@@ -2,7 +2,7 @@ import type { AssetCache } from '../asset-cache'
 import { DirectoryAssetCache } from '../directory-asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
 import { copyMissingAssets } from './copy-missing-assets'
-import { PROJECT_FILE } from './project-file-name'
+import { listsDocumentFile } from './project-file-name'
 import type { ProjectFiles } from './project-files'
 
 /** Reads the folder first and falls back to the shared pool; writes only to the folder. */
@@ -52,7 +52,7 @@ export class FolderFiles implements ProjectFiles {
 
   async ids(): Promise<string[]> {
     const names = await this.folder.list('')
-    return names.includes(PROJECT_FILE) ? [this.id] : []
+    return listsDocumentFile(names) ? [this.id] : []
   }
 
   /** Only the id this folder was bound to. */

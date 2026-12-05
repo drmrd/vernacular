@@ -10,7 +10,8 @@ import type {
 } from '../../core'
 import type { AssetCache } from '../asset-cache'
 import type { DirectoryPort } from '../fs/directory-port'
-import { PROJECT_FILE } from '../project-files/project-file-name'
+import { InvalidProjectIdError } from '../project-files/project-id-guard'
+import { listsDocumentFile, PROJECT_FILE } from '../project-files/project-file-name'
 import type {
   ProjectFiles,
   RecoverableProject,
@@ -41,6 +42,8 @@ import type {
   StoredTwoFiles,
   TwoDocumentFiles,
 } from './second-file'
+import { listRecoveryCopies, readRecoveryCopy } from './recovery-copies'
+import type { ChosenRecoveryCopy, RecoveryCopy, RecoveryCopyRead } from './recovery-copies'
 import { listStoredFiles } from './stored-files'
 
 /** Why a read gave no document. */
@@ -130,6 +133,23 @@ export class DocumentStore {
   async list(): Promise<ProjectSummary[]> {
     const ids = [...(await this.files.ids())].sort()
     return Promise.all(ids.map(async (id) => ({ id, lastChangedAt: await this.changedAt(id) })))
+  }
+
+  /**
+   * Whether this store holds the project: its own directory lists a document file. Lists only that
+   * directory and reads no file. An id that cannot name a project directory is not held.
+   */
+  async holdsProject(id: string): Promise<boolean> {
+    try {
+      return (
+        this.files.holds(id) && listsDocumentFile(await this.files.projectDirectory(id).list(''))
+      )
+    } catch (error) {
+      if (error instanceof InvalidProjectIdError) {
+        return false
+      }
+      throw error
+    }
   }
 
   /** The latest change of a document file, or undefined whenever it cannot be read, for any reason. */
@@ -339,6 +359,28 @@ export class DocumentStore {
       return new Map()
     }
     return listStoredFiles(this.files.projectDirectory(id))
+  }
+
+  /**
+   * Every backup and recovery copy kept for the project, newest first. A project that the store
+   * does not hold has none.
+   */
+  async recoveryCopies(id: string): Promise<RecoveryCopy[]> {
+    if (!this.files.holds(id)) {
+      return []
+    }
+    return listRecoveryCopies(this.files.projectDirectory(id), this.options)
+  }
+
+  /**
+   * The project in one listed recovery copy, or why it is refused. A project that the store does
+   * not hold has no copy to read.
+   */
+  async readRecoveryCopy(id: string, chosen: ChosenRecoveryCopy): Promise<RecoveryCopyRead> {
+    if (!this.files.holds(id)) {
+      return { ok: false, reason: 'changed' }
+    }
+    return readRecoveryCopy(this.files.projectDirectory(id), chosen, this.options)
   }
 }
 

@@ -9,6 +9,7 @@ related:
     decisions/ADR-0022-storage-capability-detection,
     decisions/ADR-0001-six-layer-architecture,
     decisions/ADR-0017-layer-boundary-enforcement-repair,
+    decisions/ADR-0242-the-service-worker-serves-the-shell-from-a-build-hash-precache,
   ]
 sourceFiles:
   [
@@ -25,12 +26,20 @@ sourceFiles:
     e2e/tests/service-worker.spec.ts,
   ]
 status: current
-updated: 2026-06-03
+updated: 2026-12-04
 ---
 
 # ADR-0023: Service worker scaffold with deferred caching strategy
 
 ## Status
+
+Amended on 2026-12-04 by ADR-0242. The worker no longer calls `skipWaiting()` when it installs:
+a new worker waits and takes over at the next start, and `activate` still deletes the stale shell
+caches and calls `clients.claim()`. The hand-bumped `SHELL_CACHE_VERSION` is gone, and the cache
+is named `vernacular-shell-<build hash>` through `shellCacheName(buildHash)`. The precache list
+and the `fetch` listener that this record deferred now exist. The rest of this record, including
+the single-consumer rule for the worker modules, still holds. The text below describes the scaffold
+as it landed.
 
 Accepted, landed. The lifecycle helpers (`shellCacheName`, `staleShellCacheNames`,
 `purgeStaleShellCaches`) and the registrar (`registerServiceWorker`) live under

@@ -426,6 +426,8 @@ export { exteriorWalls } from './scene/exterior-walls'
 export { openingRoomSide, withRoomSide } from './scene/opening-room-side'
 export type { Entrance, FrontDirectionInput, PlanDirection } from './scene/front-direction'
 export { PLAN_DOWN, entranceOf, frontDirection } from './scene/front-direction'
+export type { Side } from './scene/entry-pose'
+export { entryPose, shadedSide } from './scene/entry-pose'
 export type { EntranceRole } from './scene/entrance-role'
 export { entranceRoleOf } from './scene/entrance-role'
 export type { WallPlanSegment } from './scene/wall-attached-furniture'
@@ -769,7 +771,7 @@ export {
   sunLevelAt,
 } from './environment/daylight-calibration'
 export type {
-  LightingMode,
+  ViewStyle,
   EnvironmentState,
   EnvironmentSceneIdentity,
 } from './environment/environment-state'
@@ -783,6 +785,13 @@ export {
 export { NEUTRAL_REFERENCE_WHITE, colorCheckLighting } from './environment/color-check'
 export type { ToneMappingOperator } from './environment/tone-mapping'
 export { toneMappingOperatorFor } from './environment/tone-mapping'
+export type {
+  QualityLevel,
+  QualityLevelInput,
+  QualitySettings,
+  WorkingRenderBackend,
+} from './environment/quality-level'
+export { qualityLevelFor, qualitySettingsFor } from './environment/quality-level'
 export { formatHex, parseHex } from './color/hex'
 export { contrastRatio, linearLuminance, relativeLuminance } from './color/contrast'
 export { readableTextColor } from './color/readable-text-color'

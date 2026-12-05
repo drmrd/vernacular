@@ -5,7 +5,7 @@ import {
   DEFAULT_ENVIRONMENT_STATE,
   type EnvironmentSceneIdentity,
   type EnvironmentState,
-  type LightingMode,
+  type ViewStyle,
 } from './environment-state'
 import { openingInstant } from './opening-instant'
 import {
@@ -29,15 +29,15 @@ const SCENE_ID = 'scene-winter-dusk'
 const SCENE_NAME = 'Winter dusk'
 const SCENE_IDENTITY: EnvironmentSceneIdentity = { id: SCENE_ID, name: SCENE_NAME }
 
-// A mode and color-check value distinct from the defaults, so "preserved" is
+// A style and color-check value distinct from the defaults, so "preserved" is
 // observable rather than trivially true of the default state.
-const NON_DEFAULT_MODE: LightingMode = 'realistic'
+const NON_DEFAULT_STYLE: ViewStyle = 'daylight'
 const NON_DEFAULT_COLOR_CHECK = true
 
 describe('DEFAULT_ENVIRONMENT_STATE', () => {
-  it('starts in schematic mode at the opening instant with no cloud cover or color check', () => {
+  it('starts in the drafting style at the opening instant with no cloud cover or color check', () => {
     expect(DEFAULT_ENVIRONMENT_STATE).toEqual({
-      mode: 'schematic',
+      style: 'drafting',
       observedAt: openingInstant({ site: undefined }),
       cloudCover: DEFAULT_CLOUD_COVER,
       colorCheck: false,
@@ -63,7 +63,7 @@ describe('captureEnvironmentScene', () => {
 })
 
 describe('applyEnvironmentScene', () => {
-  it('recalls the instant and cloud cover while preserving the incoming mode and color check', () => {
+  it('recalls the instant and cloud cover while preserving the incoming style and color check', () => {
     const scene: EnvironmentScene = {
       id: SCENE_ID,
       name: SCENE_NAME,
@@ -72,7 +72,7 @@ describe('applyEnvironmentScene', () => {
     }
     const state: EnvironmentState = {
       ...DEFAULT_ENVIRONMENT_STATE,
-      mode: NON_DEFAULT_MODE,
+      style: NON_DEFAULT_STYLE,
       colorCheck: NON_DEFAULT_COLOR_CHECK,
     }
 
@@ -80,7 +80,7 @@ describe('applyEnvironmentScene', () => {
 
     expect(next.observedAt).toEqual(parseObservationInstant(scene.observedAt))
     expect(next.cloudCover).toBe(CUSTOM_CLOUD_COVER)
-    expect(next.mode).toBe(NON_DEFAULT_MODE)
+    expect(next.style).toBe(NON_DEFAULT_STYLE)
     expect(next.colorCheck).toBe(NON_DEFAULT_COLOR_CHECK)
   })
 

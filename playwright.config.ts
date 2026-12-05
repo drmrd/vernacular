@@ -44,6 +44,8 @@ export default defineConfig({
     baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // A worker that answers from its cache would hide requests from page.route. The worker specs opt in.
+    serviceWorkers: 'block',
   },
   expect: {
     toHaveScreenshot: {

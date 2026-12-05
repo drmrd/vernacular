@@ -8,16 +8,20 @@ import type { DirectoryPort } from '../fs/directory-port'
  */
 export const BACKUP_DIRECTORY = '.house-backups'
 
+/** Every backup kind, so a listing can name a backup by its file name. */
+export const BACKUP_KINDS = [
+  'pre-migration',
+  'last-valid',
+  'pre-repair',
+  'refused-snapshot',
+  'unreadable-previous',
+  'replaced-by-second-file',
+  'set-aside-second-file',
+  'earlier-recovered-copy',
+] as const
+
 /** Why a copy of a stored file is kept. */
-export type BackupKind =
-  | 'pre-migration'
-  | 'last-valid'
-  | 'pre-repair'
-  | 'refused-snapshot'
-  | 'unreadable-previous'
-  | 'replaced-by-second-file'
-  | 'set-aside-second-file'
-  | 'earlier-recovered-copy'
+export type BackupKind = (typeof BACKUP_KINDS)[number]
 
 /** The version of bytes that carry no readable schema version. */
 const UNKNOWN_VERSION = 0

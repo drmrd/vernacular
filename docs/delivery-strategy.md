@@ -76,8 +76,18 @@ Three pieces of work depend only on shipped Phase-1 infrastructure, depend on no
 ## Milestone composition
 
 - **Public alpha** is the Phase-1 editor (done) plus the three-dimensional preview; the assets and furniture track delivered and de-risked end to end; the identity-bearing front of the old-house vocabulary (the era registry, era tagging, the room-purpose registry, and surfacing the already-shipped historic opening vocabulary); two-dimensional export (vector, document, image); and the user-experience foundation. The alpha leads with the product's identity, ships furniture, produces a real export artifact, and is reasonably polished.
-- **Public beta** is multi-floor and stairs; the three-dimensional renderings of the old-house vocabulary; the complete underlay layer; library era filtering; and the architecture refactor round, which the new beta features are built on.
-- **1.0** is paint, palettes, and finishes; site metadata; full export including the bundle and standard formats; and the final polish pass.
+- **Public beta** is multi-floor and stairs; the three-dimensional renderings of the old-house vocabulary; roofs, porches, and chimney stacks; image textures on walls, floors, and ceilings, with a finish for each room; the complete underlay layer; library era filtering; and the architecture refactor round, which the new beta features are built on. [ADR-0246](knowledge/decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta.md) records how roofs, porches, and chimneys joined the beta.
+- **1.0** is the paint tool, palettes, and the remaining finishes; attic floors with knee walls and sloped ceilings, and mansard and gambrel roofs; site metadata; full export including the bundle and standard formats; and the final polish pass.
+
+## Roofs, porches, and the surfaces they need
+
+The roof design ([`docs/specs/2026-12-04-roofs-and-porches.md`](specs/2026-12-04-roofs-and-porches.md), ADR-0245) comes in three slices, and the order between them is fixed:
+
+- A roof over one story ([#1034](https://github.com/drmrd/vernacular/issues/1034)) comes first, because the other two slices reuse its derivation.
+- The porch ([#79](https://github.com/drmrd/vernacular/issues/79)) and the cross gables and wing roofs (also #1034) follow, with chimney stacks ([#1275](https://github.com/drmrd/vernacular/issues/1275)) beside them.
+- The core model and derivation of each slice can start now. Wiring the new kinds into the three-dimensional view and the editor waits for the element kind descriptors ([#688](https://github.com/drmrd/vernacular/issues/688)) and the scene view object ([#689](https://github.com/drmrd/vernacular/issues/689)).
+
+Surface work comes first. Image textures on walls, floors, and ceilings ([#1272](https://github.com/drmrd/vernacular/issues/1272)) come before the texture swatches in the library ([#1277](https://github.com/drmrd/vernacular/issues/1277)) and before the finishes of the new roof, porch, and chimney surfaces. A finish for each room ([#1276](https://github.com/drmrd/vernacular/issues/1276)), model elevation and fit ([#1274](https://github.com/drmrd/vernacular/issues/1274)), and the development aids for packs and models ([#1273](https://github.com/drmrd/vernacular/issues/1273), [#1151](https://github.com/drmrd/vernacular/issues/1151)) do not wait on the roof work and can run at any time.
 
 ## The architecture refactor round
 

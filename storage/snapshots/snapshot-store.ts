@@ -10,16 +10,39 @@ import {
   writeRecoveredCopy,
 } from './recovered-copy'
 import { setAsideRefusedSnapshots } from './set-aside-refused'
+import { timestampedNameParser } from './timestamped-name'
 
 /**
  * The directory of recovery snapshots, a sidecar of the document. An export and an import leave
  * it out; only the unchecked copy of a project that did not open carries it.
  */
 export const AUTOSAVE_DIRECTORY = '.house-autosave'
-const SESSION_START_FILE = 'session-start.json'
+/** The session-start snapshot's file name, which a listing of the directory also needs. */
+export const SESSION_START_FILE = 'session-start.json'
 const SNAPSHOT_PREFIX = 'snapshot-'
 const SNAPSHOT_SUFFIX = '.json'
 const DEFAULT_MAX_SNAPSHOTS = 5
+
+/** The timestamp in a name of the form `snapshot-<digits>.json`, or undefined for any other. */
+export const snapshotTimestampOf = timestampedNameParser(SNAPSHOT_PREFIX, SNAPSHOT_SUFFIX)
+
+/**
+ * Whether the name has the shape `snapshot-<anything>.json`, which a rolling snapshot has and a
+ * foreign file may share. `snapshot-notes.txt` does not.
+ */
+function hasSnapshotFileShape(name: string): boolean {
+  return name.startsWith(SNAPSHOT_PREFIX) && name.endsWith(SNAPSHOT_SUFFIX)
+}
+
+interface RollingSnapshot {
+  name: string
+  timestamp: number
+}
+
+interface RestorableCopy {
+  timestamp: number
+  readBytes: () => Promise<Uint8Array | undefined>
+}
 
 export interface SnapshotStoreOptions {
   /** Rolling snapshots kept besides the session-start snapshot. Default 5. */
@@ -65,9 +88,13 @@ export class SnapshotStore {
     }
   }
 
+  /**
+   * Whether a rolling snapshot named `snapshot-<digits>.json` or a recovered copy that is not empty
+   * is there. It neither reads nor decodes a rolling snapshot; hasRestorableCopy does.
+   */
   async isRecoverable(): Promise<boolean> {
     return (
-      (await this.rollingSnapshotNames()).length > 0 ||
+      (await this.rollingSnapshotsNewestFirst()).length > 0 ||
       (await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)) !== undefined
     )
   }
@@ -83,7 +110,7 @@ export class SnapshotStore {
         return true
       }
     }
-    for (const name of await this.rollingNamesNewestFirst()) {
+    for (const { name } of await this.rollingSnapshotsNewestFirst()) {
       const bytes = await this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${name}`)
       if (bytes?.length && decodeDocument(bytes, this.codec).ok) {
         return true
@@ -99,8 +126,8 @@ export class SnapshotStore {
    * failure rejects.
    */
   async newestSnapshotTime(): Promise<number | undefined> {
-    const [newest] = this.newestFirst(await this.rollingSnapshotNames())
-    const rollingTime = newest === undefined ? undefined : this.timestampOf(newest)
+    const [newest] = await this.rollingSnapshotsNewestFirst()
+    const rollingTime = newest?.timestamp
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY).catch(
       (error: unknown): undefined => {
         if (rollingTime === undefined) throw error
@@ -109,6 +136,14 @@ export class SnapshotStore {
     const times = [rollingTime, recovered?.timestamp]
     const present = times.filter((time): time is number => time !== undefined)
     return present.length === 0 ? undefined : Math.max(...present)
+  }
+
+  /**
+   * The timestamp of the copy restore brings back: the newest recovered copy before every rolling
+   * snapshot, as bytesToRestore chooses; undefined when neither exists.
+   */
+  async restorableCopyTime(): Promise<number | undefined> {
+    return (await this.restorableCopy())?.timestamp
   }
 
   async restore(): Promise<Project | undefined> {
@@ -134,18 +169,18 @@ export class SnapshotStore {
       this.directory,
       this.codec,
       names
-        .filter((name) => this.isRollingSnapshotFile(name) || isRecoveredCopyName(name))
+        .filter((name) => hasSnapshotFileShape(name) || isRecoveredCopyName(name))
         .map((name) => `${AUTOSAVE_DIRECTORY}/${name}`),
     )
   }
 
   /** Copies the newest rolling snapshot to a recovered copy, which prune and the cap leave. */
   async setAsideRecoveredCopy(): Promise<void> {
-    const [newest] = await this.rollingNamesNewestFirst()
+    const [newest] = await this.rollingSnapshotsNewestFirst()
     if (newest !== undefined) {
       await writeRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY, {
-        path: `${AUTOSAVE_DIRECTORY}/${newest}`,
-        timestamp: this.timestampOf(newest),
+        path: `${AUTOSAVE_DIRECTORY}/${newest.name}`,
+        timestamp: newest.timestamp,
       })
     }
   }
@@ -169,8 +204,11 @@ export class SnapshotStore {
     await this.removeRecoveredCopy()
     const newestRemoved = answered?.timestamp ?? Number.POSITIVE_INFINITY
     const names = await this.directory.list(AUTOSAVE_DIRECTORY)
-    const isNewer = (name: string): boolean =>
-      this.isRollingSnapshotFile(name) && this.timestampOf(name) > newestRemoved
+    // A snapshot name with no time is never newer, so discard removes it.
+    const isNewer = (name: string): boolean => {
+      const time = snapshotTimestampOf(name)
+      return time !== undefined && time > newestRemoved
+    }
     for (const name of names.filter((candidate) => this.isSnapshotFile(candidate))) {
       if (!isNewer(name)) {
         await this.directory.removeFile(`${AUTOSAVE_DIRECTORY}/${name}`)
@@ -178,16 +216,26 @@ export class SnapshotStore {
     }
   }
 
-  /** The recovered copy comes before every rolling snapshot, even a newer one. */
   private async bytesToRestore(): Promise<Uint8Array | undefined> {
+    return (await this.restorableCopy())?.readBytes()
+  }
+
+  /**
+   * The copy restore brings back: the recovered copy comes before every rolling snapshot, even a
+   * newer one. A rolling snapshot's bytes are read only when asked for.
+   */
+  private async restorableCopy(): Promise<RestorableCopy | undefined> {
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
     if (recovered !== undefined) {
-      return recovered.bytes
+      return { timestamp: recovered.timestamp, readBytes: async () => recovered.bytes }
     }
-    const [newest] = await this.rollingNamesNewestFirst()
+    const [newest] = await this.rollingSnapshotsNewestFirst()
     return newest === undefined
       ? undefined
-      : this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${newest}`)
+      : {
+          timestamp: newest.timestamp,
+          readBytes: () => this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${newest.name}`),
+        }
   }
 
   /**
@@ -203,42 +251,25 @@ export class SnapshotStore {
   }
 
   /**
-   * Whether prune deletes the file: the session-start snapshot or a rolling snapshot file.
+   * Whether prune deletes the file: the session-start snapshot, a rolling snapshot, or a foreign
+   * file in the shape of one. Discard uses it too, but keeps the files newer than the recovered copy;
+   * set-aside does not: it skips the session-start snapshot and adds recovered copies.
    */
   private isSnapshotFile(name: string): boolean {
-    return name === SESSION_START_FILE || this.isRollingSnapshotFile(name)
+    return name === SESSION_START_FILE || hasSnapshotFileShape(name)
   }
 
   /**
-   * Whether the name has the exact form `snapshot-<anything>.json`, so that a foreign file such as
-   * `snapshot-notes.txt` is neither pruned nor set aside.
+   * The rolling snapshots named `snapshot-<digits>.json`, newest first. A file in the wider shape
+   * `snapshot-<anything>.json` has no time to order by, so it is left out.
    */
-  private isRollingSnapshotFile(name: string): boolean {
-    return name.startsWith(SNAPSHOT_PREFIX) && name.endsWith(SNAPSHOT_SUFFIX)
-  }
-
-  /**
-   * The names with the snapshot prefix. isRecoverable uses this wide rule; newestSnapshotTime,
-   * restore, and prune narrow it to names with a timestamp.
-   */
-  private async rollingSnapshotNames(): Promise<string[]> {
-    const names = await this.directory.list(AUTOSAVE_DIRECTORY)
-    return names.filter((name) => name.startsWith(SNAPSHOT_PREFIX))
-  }
-
-  /**
-   * Well-formed rolling snapshot names sorted newest first. Foreign or stale files whose
-   * timestamp is not a finite number are excluded so they never affect sort, prune, or
-   * newest-snapshot selection.
-   */
-  private async rollingNamesNewestFirst(): Promise<string[]> {
-    return this.newestFirst(await this.rollingSnapshotNames())
-  }
-
-  private newestFirst(names: string[]): string[] {
-    return names
-      .filter((name) => Number.isFinite(this.timestampOf(name)))
-      .sort((left, right) => this.timestampOf(right) - this.timestampOf(left))
+  private async rollingSnapshotsNewestFirst(): Promise<RollingSnapshot[]> {
+    const snapshots: RollingSnapshot[] = []
+    for (const name of await this.directory.list(AUTOSAVE_DIRECTORY)) {
+      const timestamp = snapshotTimestampOf(name)
+      if (timestamp !== undefined) snapshots.push({ name, timestamp })
+    }
+    return snapshots.sort((left, right) => right.timestamp - left.timestamp)
   }
 
   private async pruneOldestRollingSnapshots(): Promise<void> {
@@ -248,8 +279,8 @@ export class SnapshotStore {
     let firstError: unknown
     let failureCount = 0
     try {
-      const ordered = await this.rollingNamesNewestFirst()
-      for (const name of ordered.slice(this.maxSnapshots)) {
+      const ordered = await this.rollingSnapshotsNewestFirst()
+      for (const { name } of ordered.slice(this.maxSnapshots)) {
         try {
           await this.directory.removeFile(`${AUTOSAVE_DIRECTORY}/${name}`)
         } catch (error) {
@@ -264,9 +295,5 @@ export class SnapshotStore {
     if (failureCount > 0) {
       console.error(`${failureCount} step(s) of the old snapshot cleanup failed`, firstError)
     }
-  }
-
-  private timestampOf(name: string): number {
-    return Number(name.slice(SNAPSHOT_PREFIX.length, name.length - SNAPSHOT_SUFFIX.length))
   }
 }

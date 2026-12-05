@@ -1,4 +1,4 @@
-import { type LightingMode } from '../../core'
+import { type ViewStyle } from '../../core'
 import { SceneNavToolbar } from './scene-nav-toolbar'
 import type { BuildingViewState } from './use-building-view-state'
 import type { DoorwayTarget } from './use-doorway-target'
@@ -13,7 +13,7 @@ export interface SceneViewToolbarProps {
   onToggleEdgeOverlay: () => void
   viewEnvironment: SceneEnvironmentState
   doorway: DoorwayTarget | null
-  lightingMode: LightingMode
+  lightingMode: ViewStyle
 }
 
 // Feeds the navigation toolbar from the view's grouped session state: the camera
@@ -22,8 +22,7 @@ export interface SceneViewToolbarProps {
 // toolbar's own props stay flat so it can be exercised in isolation. The shared
 // environment session (observation instant, cloud cover) is still written by the editor's
 // Environment panel; the toolbar sees only the two fields that decide whether the
-// color-temperature slider reaches the render, the effective lighting mode and the color
-// check.
+// color-temperature slider reaches the render, the view style and the color check.
 export function SceneViewToolbar({
   nav,
   buildingView,

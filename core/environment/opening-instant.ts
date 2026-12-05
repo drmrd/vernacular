@@ -8,7 +8,7 @@ import {
   type ObservationInstant,
 } from './observation-time'
 import { DEFAULT_CLOUD_COVER } from './sky-model'
-import { solarPosition } from './solar-position'
+import { solarAnglesAt } from './solar-angles-at'
 import { sunWorldDirection } from './sun-world-direction'
 import type { Vector3 } from '../scene/vector3'
 import type { ViewingConditions } from '../model/environment-scene'
@@ -62,12 +62,7 @@ function sunLightsFront(
   front: PlanDirection,
   observedAt: ObservationInstant,
 ): boolean {
-  const angles = solarPosition({
-    latitude: daylightSite.latLong.latitude,
-    longitude: daylightSite.latLong.longitude,
-    observedAt,
-    utcOffsetMinutes: daylightSite.utcOffsetMinutes,
-  })
+  const angles = solarAnglesAt(daylightSite, observedAt)
   if (toDegrees(angles.altitude) < MINIMUM_SUN_HEIGHT_DEGREES) return false
   const sun = sunWorldDirection(angles, daylightSite.northBearing)
   return frontNormalCosine(sun, front) >= MINIMUM_FRONT_COSINE

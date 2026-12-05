@@ -38,21 +38,11 @@ function missingSentence(count: number): string {
 /** What the library of the application lists now. A case sets it before it renders. */
 const library = vi.hoisted(() => ({ items: [] as LibraryItem[] }))
 
-vi.mock('./create-asset-library-registry', async () => {
-  const { AssetRegistry, InMemoryAssetCache, UserSource } = await import('../storage')
-  const userIndex = { list: () => Promise.resolve([]), add: () => Promise.resolve() }
-  const packSource = {
-    id: 'pack',
-    read: () => Promise.resolve(undefined),
-    list: () => Promise.resolve(library.items),
-  }
-  return {
-    createAssetLibrary: () => ({
-      registry: new AssetRegistry([{ kind: 'pack', source: packSource }]),
-      userSource: new UserSource(new InMemoryAssetCache(), userIndex),
-    }),
-  }
-})
+vi.mock('./create-asset-library-registry', async () =>
+  (await import('./asset-library-test-support')).assetLibraryModule(() =>
+    Promise.resolve(library.items),
+  ),
+)
 
 setUpProjectsScreenTests()
 afterEach(() => {

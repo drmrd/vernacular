@@ -9,16 +9,12 @@ import {
   type AmbientOcclusionPipeline,
 } from '../../engine'
 
-import { effectiveLightingMode } from './effective-lighting-mode'
-
 /**
- * Whether the ambient-occlusion pass runs for a view: true only in realistic mode, with or
- * without a site location. Routes the request through the effectiveLightingMode predicate
- * shared with scene-lighting.tsx so AO, the solar provider, and AgX turn on together. A
- * schematic view falls back to the plain renderer draw.
+ * Whether the ambient-occlusion pass runs for a view: true only in the daylight style, with or
+ * without a site location. A drafting view falls back to the plain renderer draw.
  */
 export function ambientOcclusionActiveFor(realistic: boolean): boolean {
-  return ambientOcclusionParamsFor(effectiveLightingMode(realistic)) !== null
+  return ambientOcclusionParamsFor(realistic ? 'daylight' : 'drafting') !== null
 }
 
 /**

@@ -52,7 +52,7 @@ describe('scene-nav-toolbar.css', () => {
   })
 
   it('gives the 3D nav buttons and mode pills a 40px minimum target height', () => {
-    const btn = css.match(/\.scene-nav-toolbar__btn\s*\{[^}]*\}/)?.[0] ?? ''
+    const btn = ruleBody('.scene-nav-toolbar__btn') ?? ''
     const mode = css.match(/\.scene-nav-toolbar__mode\s*\{[^}]*\}/)?.[0] ?? ''
 
     expect(btn).not.toBe('')
@@ -133,6 +133,14 @@ describe('the compact reveal-interior group', () => {
     expect(declaredValue(hidden, 'clip-path')).toBe('inset(50%)')
     expect(declaredValue(hidden, 'position')).toBe('absolute')
     expect(declaredValue(hidden, 'display')).not.toBe('none')
+  })
+})
+
+describe('the secondary tier of the 3D navigation toolbar', () => {
+  it('keeps the secondary-tier buttons compact enough that the presets, scene objects, and display options share one toolbar row', () => {
+    const button = ruleBody('.scene-nav-toolbar__secondary .scene-nav-toolbar__btn') ?? ''
+
+    expect(declaredValue(button, 'padding')).toBe('0 var(--space-1)')
   })
 })
 

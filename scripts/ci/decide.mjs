@@ -27,6 +27,8 @@ const DEFAULT_BASE = 'origin/main'
 //   browser only in the end-to-end suite. src/setupTests.ts is also a setup file
 //   of the story test project (through vite.config.ts), so it turns on the story
 //   job too.
+// - storage/service-worker/ and scripts/build/: the worker modules and the build
+//   stamp step make the shell cache that the end-to-end suite opens offline.
 // - session/: it holds application code that is in the bundle the end-to-end
 //   suite loads, so a change there must turn on the end-to-end run.
 // - index.html: it is the entry document of the bundle that the suite loads.
@@ -52,14 +54,16 @@ const DEFAULT_BASE = 'origin/main'
 // - .nvmrc: the check job proves the Node version.
 //
 // Not decided yet:
-// - core/, storage/, and .github/workflows/ can each change a heavy suite.
-//   ADR-0171 states the open choices for them.
+// - core/, the rest of storage/, and .github/workflows/ can each change a heavy
+//   suite. ADR-0171 states the open choices for them.
 const E2E_PATHS = [
   'app/',
   'editor/',
   'bridge/',
   'session/',
   'engine/',
+  'storage/service-worker/',
+  'scripts/build/',
   'e2e/',
   'playwright.config.ts',
   'vite.config.ts',

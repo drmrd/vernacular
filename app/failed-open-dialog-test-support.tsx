@@ -1,13 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect } from 'vitest'
+import { encodeDocument, type AssetReference } from '../core'
 import { reconcileIndex } from '../session'
 import {
   PROJECT_ID,
   mixedPaintBytes,
   placeInWorkspace,
+  soundBytes,
 } from '../session/flows/open-failed-test-kit'
 import type { TestPorts } from '../session/handle/handle-test-kit'
+import { projectReferring } from '../storage/zip/zip-test-kit'
 import {
   FAILED_ID,
   filesUnder,
@@ -97,6 +100,68 @@ export async function portsWithARepairableProject(
 /** The files below the directory of the repairable project, to compare before and after. */
 export function filesOfTheRepairableProject(ports: TestPorts): Promise<Map<string, string>> {
   return filesUnder(ports.root, PROJECT_ID)
+}
+
+/** The time in the name of the snapshot: the year 2100, after the time of any backup that a test writes. */
+const SNAPSHOT_TIME_MS = 4_102_444_800_000
+
+/** The file of the sound snapshot that `portsWithRecoveryCopies` keeps, with a time after the backup's. */
+export const SNAPSHOT_FILE = `.house-autosave/snapshot-${SNAPSHOT_TIME_MS}.json`
+
+/** The file of the backup whose bytes are not JSON that `portsWithRecoveryCopies` keeps. */
+export const UNREADABLE_BACKUP_FILE = '.house-backups/unreadable-previous-v0-0123abcd.json'
+
+/**
+ * The ports of `portsWithARepairableProject` with two copies of the project: a sound snapshot, kept
+ * after the backup, and a backup whose bytes are not JSON.
+ */
+export async function portsWithRecoveryCopies(): Promise<TestPorts> {
+  const ports = await portsWithARepairableProject()
+  await ports.root.writeFile(`${PROJECT_ID}/${SNAPSHOT_FILE}`, soundBytes())
+  await ports.root.writeFile(
+    `${PROJECT_ID}/${UNREADABLE_BACKUP_FILE}`,
+    new TextEncoder().encode('this is not json'),
+  )
+  return ports
+}
+
+/** Rewrites the snapshot of `portsWithRecoveryCopies` with bytes that are not JSON and differ from the backup's. */
+export function changeTheSnapshot(ports: TestPorts): Promise<void> {
+  return ports.root.writeFile(
+    `${PROJECT_ID}/${SNAPSHOT_FILE}`,
+    new TextEncoder().encode('the snapshot changed, and it is not json either'),
+  )
+}
+
+/** The length of a content hash in hexadecimal digits. */
+const SHA_256_HEX_LENGTH = 64
+
+/** The pack asset that the snapshot of `portsWithACopyLackingAnAsset` places and no pool holds. */
+const LACKED_ASSET: AssetReference = {
+  scope: 'pack:vernacular-starter@1.0.0',
+  contentHash: 'd'.repeat(SHA_256_HEX_LENGTH),
+}
+
+/**
+ * The ports of `portsWithARepairableProject` with one sound snapshot whose document places a piece of
+ * furniture of an asset that no pool holds.
+ */
+export async function portsWithACopyLackingAnAsset(): Promise<TestPorts> {
+  const ports = await portsWithARepairableProject()
+  await ports.root.writeFile(
+    `${PROJECT_ID}/${SNAPSHOT_FILE}`,
+    encodeDocument(projectReferring([LACKED_ASSET]), undefined).bytes,
+  )
+  return ports
+}
+
+/** A promise that settles when the test says so, so that a read of the copies stays open. */
+export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
 }
 
 /** Renders the Projects page, clicks the card that did not open, and waits for the dialog. */

@@ -1,7 +1,7 @@
 // A dependency-free static file server built on node built-ins. Used to serve a
-// directory of pre-built files (the Storybook static build) to Playwright's
-// webServer for visual-regression runs without adding a server package under the
-// 30-day dependency cooldown.
+// directory of pre-built files (the Storybook static build and the application
+// build) to Playwright's webServer for visual-regression and end-to-end runs
+// without adding a server package under the 30-day dependency cooldown.
 
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
@@ -21,11 +21,19 @@ const CONTENT_TYPE_BY_EXTENSION = {
   '.mjs': 'text/javascript',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.webmanifest': 'application/manifest+json',
 }
 
 function contentTypeFor(filePath) {
   const extension = path.extname(filePath).toLowerCase()
   return CONTENT_TYPE_BY_EXTENSION[extension] ?? DEFAULT_CONTENT_TYPE
+}
+
+function withFolderIndex(pathname) {
+  return pathname.endsWith('/') ? `${pathname}index.html` : pathname
 }
 
 function requestedPathname(requestUrl) {
@@ -58,7 +66,7 @@ async function respondWithFile(response, filePath) {
  */
 export function createStaticServer(rootDir) {
   return createServer((request, response) => {
-    const pathname = requestedPathname(request.url ?? '/')
+    const pathname = withFolderIndex(requestedPathname(request.url ?? '/'))
     const { resolved, isInsideRoot } = resolveWithinRoot(rootDir, pathname)
     if (!isInsideRoot) {
       response.writeHead(STATUS_FORBIDDEN)

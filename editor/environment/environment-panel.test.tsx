@@ -26,7 +26,7 @@ const SCHEMATIC_LIGHTING_NOTICE =
 
 // The observation and cloud controls only reach the render under realistic lighting, so the
 // cases that drive them start from a realistic environment on a located site.
-const REALISTIC_ENVIRONMENT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, mode: 'realistic' }
+const REALISTIC_ENVIRONMENT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
 
 // The sample notice is a status region whose whole text is the notice.
 function sampleDaylightNotices(): HTMLElement[] {
@@ -60,14 +60,14 @@ describe('EnvironmentPanel', () => {
     const modeGroup = screen.getByRole('group', { name: /lighting mode/i })
     await user.click(within(modeGroup).getByRole('button', { name: 'Realistic' }))
 
-    expect(onEnvironmentChange).toHaveBeenCalledWith({ ...environment, mode: 'realistic' })
+    expect(onEnvironmentChange).toHaveBeenCalledWith({ ...environment, style: 'daylight' })
   })
 
   it('shows the site coordinates and timezone with no sample daylight notice when the site has a location and timezone', () => {
     render(
       <EnvironmentPanel
         site={SITE_WITH_TIMEZONE}
-        environment={{ ...DEFAULT_ENVIRONMENT_STATE, mode: 'realistic' }}
+        environment={{ ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }}
         onEnvironmentChange={vi.fn()}
       />,
     )
@@ -99,7 +99,7 @@ describe('EnvironmentPanel', () => {
   })
 
   it('does not show the sample daylight notice in schematic mode even when the site has no coordinates', () => {
-    renderPanel(undefined, { ...DEFAULT_ENVIRONMENT_STATE, mode: 'schematic' })
+    renderPanel(undefined, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
     expect(sampleDaylightNotices()).toHaveLength(0)
     expect(screen.getByText(SCHEMATIC_LIGHTING_NOTICE)).toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('EnvironmentPanel', () => {
   })
 
   it('does not show the missing-timezone notice in schematic mode even when the site has no timezone', () => {
-    renderPanel(SITE_WITHOUT_TIMEZONE, { ...DEFAULT_ENVIRONMENT_STATE, mode: 'schematic' })
+    renderPanel(SITE_WITHOUT_TIMEZONE, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
     expect(screen.queryByText(MISSING_TIMEZONE_NOTICE)).toBeNull()
   })

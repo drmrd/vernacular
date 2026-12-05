@@ -3,18 +3,19 @@ import { DEFAULT_ENVIRONMENT_STATE, type EnvironmentState } from '../../core'
 export interface EnvironmentSessionStore {
   subscribe(listener: () => void): () => void
   getEnvironment(): EnvironmentState
+  getOpeningEnvironment(): EnvironmentState
   setEnvironment(next: EnvironmentState): void
 }
 
 /**
- * Creates the session store of the environment. `startState` is the state it
- * opens with: the opening conditions of the project, or the default state when
- * none is given.
+ * Creates the session store of the environment. `openingState` is the state it
+ * opens with, which `getOpeningEnvironment` keeps returning: the opening conditions of the
+ * project, or the default state when none is given.
  */
 export function createEnvironmentSessionStore(
-  startState: EnvironmentState = DEFAULT_ENVIRONMENT_STATE,
+  openingState: EnvironmentState = DEFAULT_ENVIRONMENT_STATE,
 ): EnvironmentSessionStore {
-  let environment: EnvironmentState = startState
+  let environment: EnvironmentState = openingState
   const listeners = new Set<() => void>()
 
   const notify = (): void => {
@@ -25,6 +26,7 @@ export function createEnvironmentSessionStore(
 
   return {
     getEnvironment: () => environment,
+    getOpeningEnvironment: () => openingState,
     setEnvironment: (next) => {
       environment = next
       notify()
