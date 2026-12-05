@@ -1,10 +1,12 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { formatAssetReference, parseAssetReference, type AssetReference } from '../../core'
+import type { AssetReference } from '../../core'
 import { decodeImageTexture, disposeImageTexture, type SurfaceImages } from '../../engine'
 import {
+  distinctTextureKey,
   readySurfaceImages,
   sameSurfaceImages,
   surfaceTextureStatus,
+  texturesOfKey,
   type SurfaceImageAssignments,
   type SurfaceTextureStatus,
 } from './surface-images'
@@ -32,7 +34,7 @@ const NO_IMAGES: SurfaceImages = {}
  */
 function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCache | undefined {
   const retireOnCleanup = useRef(retire)
-  const [held, setHeld] = useState<SourceCache | undefined>(undefined)
+  const [sourceCache, setSourceCache] = useState<SourceCache | undefined>(undefined)
   useEffect(() => {
     const retireNow = retireOnCleanup.current
     const cache = createTextureCache({
@@ -40,36 +42,34 @@ function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCa
       decode: decodeImageTexture,
       dispose: disposeImageTexture,
     })
-    setHeld({ source, cache })
+    setSourceCache({ source, cache })
     return () => {
       if (retireNow) retireNow(() => cache.dispose())
       else cache.dispose()
-      setHeld(undefined)
+      setSourceCache(undefined)
     }
   }, [source])
-  return held
+  return sourceCache
 }
 
 function useRequestedReferences(
-  held: SourceCache | undefined,
+  sourceCache: SourceCache | undefined,
   assignments: SurfaceImageAssignments,
 ) {
-  const [, settled] = useReducer((count: number) => count + 1, 0)
-  const referenceKeys = [
-    ...new Set(Object.values(assignments).map(({ texture }) => formatAssetReference(texture))),
-  ].join('\n')
+  const [, rerender] = useReducer((count: number) => count + 1, 0)
+  const textureKey = distinctTextureKey(assignments)
   useEffect(() => {
-    if (!held) return
+    if (!sourceCache) return
     let cancelled = false
-    for (const key of referenceKeys === '' ? [] : referenceKeys.split('\n')) {
-      void held.cache.request(parseAssetReference(key)).then(() => {
-        if (!cancelled) settled()
+    for (const texture of texturesOfKey(textureKey)) {
+      void sourceCache.cache.request(texture).then(() => {
+        if (!cancelled) rerender()
       })
     }
     return () => {
       cancelled = true
     }
-  }, [held, referenceKeys])
+  }, [sourceCache, textureKey])
 }
 
 export function useSurfaceTextures(
@@ -77,11 +77,11 @@ export function useSurfaceTextures(
   source: TextureSource,
   retire?: RetireTexture,
 ): SurfaceTextures {
-  const held = useSourceCache(source, retire)
-  useRequestedReferences(held, assignments)
+  const sourceCache = useSourceCache(source, retire)
+  useRequestedReferences(sourceCache, assignments)
   const [shownImages, setShownImages] = useState<SurfaceImages>(NO_IMAGES)
   const stateOf = (reference: AssetReference) =>
-    held?.source === source ? held.cache.get(reference) : LOADING
+    sourceCache?.source === source ? sourceCache.cache.get(reference) : LOADING
   const readyImages = readySurfaceImages(assignments, stateOf)
   const images = sameSurfaceImages(shownImages, readyImages) ? shownImages : readyImages
   if (images !== shownImages) setShownImages(images)

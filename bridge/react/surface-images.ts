@@ -1,5 +1,5 @@
-import type { AssetReference } from '../../core'
-import type { SurfaceImages } from '../../engine'
+import { formatAssetReference, parseAssetReference, type AssetReference } from '../../core'
+import type { SurfaceImage, SurfaceImages } from '../../engine'
 import type { TextureState } from './texture-cache'
 
 export interface SurfaceImageAssignment {
@@ -13,12 +13,22 @@ export type SurfaceTextureStatus = 'none' | 'loading' | 'ready' | 'failed'
 
 type StateOf = (reference: AssetReference) => TextureState
 
+/** A stable string naming the distinct textures the assignments use, independent of order. */
+export function distinctTextureKey(assignments: SurfaceImageAssignments): string {
+  const keys = Object.values(assignments).map(({ texture }) => formatAssetReference(texture))
+  return JSON.stringify([...new Set(keys)].sort())
+}
+
+export function texturesOfKey(key: string): AssetReference[] {
+  return (JSON.parse(key) as string[]).map(parseAssetReference)
+}
+
 /** The ready subset, as the engine takes it. */
 export function readySurfaceImages(
   assignments: SurfaceImageAssignments,
   stateOf: StateOf,
 ): SurfaceImages {
-  const images: Record<string, SurfaceImages[string]> = {}
+  const images: Record<string, SurfaceImage> = {}
   for (const [surfaceKey, { texture, rotationDeg }] of Object.entries(assignments)) {
     const { status, appearance } = stateOf(texture)
     if (status === 'ready' && appearance) images[surfaceKey] = { appearance, rotationDeg }
