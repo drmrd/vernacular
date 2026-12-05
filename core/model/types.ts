@@ -277,6 +277,9 @@ export interface FurnitureFootprint {
   depth: number // mm
 }
 
+/** How a loaded model fills its box. Absent on an instance means 'contain'. */
+export type FurnitureFit = 'contain' | 'stretch'
+
 export interface FurnitureInstance {
   id: string
   assetRef: AssetReference
@@ -289,6 +292,8 @@ export interface FurnitureInstance {
   footprint: FurnitureFootprint
   /** Vertical extent of the furniture massing in millimeters; the 3D box rises from elevationZ to elevationZ + height. */
   height: number // mm
+  /** How a loaded model fills the box; absent means 'contain' (uniform scale). */
+  fit?: FurnitureFit
   name?: string
   /** Reserved for future per-instance customization data; see the design spec. */
   customizations?: Record<string, unknown>

@@ -7,6 +7,7 @@ export type {
   Dimension,
   Extensions,
   Floor,
+  FurnitureFit,
   FurnitureFootprint,
   FurnitureInstance,
   Opening,
@@ -30,6 +31,7 @@ export type {
   UnitSystem,
   Wall,
 } from './model/types'
+export { isFurnitureFit } from './model/furniture-fit'
 export type {
   NewDimensionOptions,
   NewFloorOptions,
