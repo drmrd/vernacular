@@ -9,7 +9,7 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob> {
 }
 
 export const rasterizeSwatch: SwatchRasterizer = async (bytes, mediaType) => {
-  const bitmap = await createImageBitmap(new Blob([bytes], { type: mediaType }))
+  const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: mediaType }))
   try {
     const scale = Math.min(1, SWATCH_EDGE_PIXELS / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
