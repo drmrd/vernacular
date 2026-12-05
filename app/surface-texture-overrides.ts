@@ -70,10 +70,14 @@ export function requestedSurfaceTextureRoleMap(): SurfaceTextureRoleMap | undefi
   })
 }
 
-let pageRoleRead: { roles: SurfaceTextureRoleMap | undefined } | undefined
+// The box lets a cached undefined count as read, so the page address is read once.
+let cachedPageRoles: { roles: SurfaceTextureRoleMap | undefined } | undefined
 
-/** Reads the page address on first call only, so a remount or a StrictMode render repeats no notice. */
+/**
+ * Reads the page address on first call only, so a remount or a StrictMode render repeats no notice.
+ * Tests reset this module state with `vi.resetModules()`.
+ */
 export function pageSurfaceTextureRoleMap(): SurfaceTextureRoleMap | undefined {
-  pageRoleRead ??= { roles: requestedSurfaceTextureRoleMap() }
-  return pageRoleRead.roles
+  cachedPageRoles ??= { roles: requestedSurfaceTextureRoleMap() }
+  return cachedPageRoles.roles
 }
