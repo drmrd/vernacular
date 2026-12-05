@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseHex } from '../color/hex'
 import { preToneMapBackdropFor, toneMappingOperatorFor } from './tone-mapping'
 import {
   displayChannelsOf,
@@ -66,14 +67,14 @@ describe('preToneMapBackdropFor', () => {
   ])(
     'draws %s as itself once Neutral tone mapping has run, within half an 8-bit step',
     (_name, display) => {
-      const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(display))
+      const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(parseHex(display)))
 
       expect(largestChannelGap(shown, displayChannelsOf(display))).toBeLessThanOrEqual(0.5)
     },
   )
 
   it('draws white as white within half an 8-bit step', () => {
-    const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor('#ffffff'))
+    const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(parseHex('#ffffff')))
 
     expect(largestChannelGap(shown, displayChannelsOf('#ffffff'))).toBeLessThanOrEqual(0.5)
   })
@@ -87,7 +88,7 @@ describe('preToneMapBackdropFor', () => {
   ])(
     'returns finite, non-negative channels for %s, even where Neutral cannot show the color',
     (_name, display) => {
-      const channels = preToneMapBackdropFor(display)
+      const channels = preToneMapBackdropFor(parseHex(display))
 
       expect(isUsableBackdrop(channels)).toBe(true)
     },
@@ -95,14 +96,24 @@ describe('preToneMapBackdropFor', () => {
 
   it('returns finite, non-negative channels for every color on a coarse sweep of the 8-bit cube', () => {
     const codes = [0, 51, 102, 153, 204, 238, 254, 255]
-    const unusable = hexCubeOf(codes).filter((hex) => !isUsableBackdrop(preToneMapBackdropFor(hex)))
+    const unusable = hexCubeOf(codes).filter(
+      (hex) => !isUsableBackdrop(preToneMapBackdropFor(parseHex(hex))),
+    )
 
     expect(unusable).toEqual([])
   })
 
   it('lifts the paper above the display white so the tone-mapped result is not darkened', () => {
-    const [red] = preToneMapBackdropFor('#fbf7ef')
+    const [red] = preToneMapBackdropFor(parseHex('#fbf7ef'))
 
     expect(red).toBeGreaterThan(1)
+  })
+
+  it('takes display sRGB channels from 0 to 1 rather than a hex string', () => {
+    const paper = { r: 251 / 255, g: 247 / 255, b: 239 / 255 }
+
+    const shown = displayedChannelsAfterNeutral(preToneMapBackdropFor(paper))
+
+    expect(largestChannelGap(shown, displayChannelsOf('#fbf7ef'))).toBeLessThanOrEqual(0.5)
   })
 })
