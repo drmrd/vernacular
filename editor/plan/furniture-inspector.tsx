@@ -4,6 +4,7 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   resizeFurniture,
   rotateFurniture,
+  setFurnitureElevation,
   setFurnitureHeight,
   setFurnitureName,
   type Command,
@@ -84,6 +85,39 @@ function FootprintFields({ furniture, preferences, onResize }: FootprintFieldsPr
   )
 }
 
+interface VerticalFieldsProps {
+  furniture: FurnitureInstance
+  preferences: UnitPreferences
+  onSetHeight: (heightMm: number) => void
+  onSetElevation: (elevationMm: number) => void
+}
+
+function VerticalFields({
+  furniture,
+  preferences,
+  onSetHeight,
+  onSetElevation,
+}: VerticalFieldsProps): ReactElement {
+  return (
+    <>
+      <LengthField
+        inputId={`furniture-height-${furniture.id}`}
+        label="Height"
+        valueMm={furniture.height}
+        preferences={preferences}
+        onCommitMm={onSetHeight}
+      />
+      <LengthField
+        inputId={`furniture-elevation-${furniture.id}`}
+        label="Elevation"
+        valueMm={furniture.elevationZ}
+        preferences={preferences}
+        onCommitMm={onSetElevation}
+      />
+    </>
+  )
+}
+
 export function FurnitureInspector({
   floorId,
   furniture,
@@ -109,12 +143,11 @@ export function FurnitureInspector({
         preferences={preferences}
         onResize={(footprint) => dispatch(resizeFurniture(floorId, furniture.id, footprint))}
       />
-      <LengthField
-        inputId={`furniture-height-${furniture.id}`}
-        label="Height"
-        valueMm={furniture.height}
+      <VerticalFields
+        furniture={furniture}
         preferences={preferences}
-        onCommitMm={(mm) => dispatch(setFurnitureHeight(floorId, furniture.id, mm))}
+        onSetHeight={(mm) => dispatch(setFurnitureHeight(floorId, furniture.id, mm))}
+        onSetElevation={(mm) => dispatch(setFurnitureElevation(floorId, furniture.id, mm))}
       />
     </Stack>
   )
