@@ -176,9 +176,11 @@ do not move when the application default flips.
 
 Drafting shows the paper color of the design language
 ([[ADR-0154-arris-visual-design-language]]) in both the light and the dark theme. The token
-`--color-canvas-drafting-backdrop` is `--vellum-50` in both. The editor resolves it and hands the
+`--color-canvas-drafting-backdrop` is `--vellum-50` (`#fbf7ef`) in both themes, and `--rag-vellum` (`#f7f6f2`) in both themes under the Arris design language. The editor resolves it and hands the
 engine a value, never a style name. One legibility reading and one baseline set then hold for both
 themes. The owner chose this on 4 December 2026.
+
+The renderer tone maps the background along with the frame. The paper is authored in display sRGB, so the provider hands the renderer the pre-tone-map color from `preToneMapBackdropFor` in `core/environment/tone-mapping.ts`. Neutral tone mapping at exposure 1 then draws the paper as authored. A color the operator cannot reach is drawn as the nearest reachable one: any channel at 255 and light saturated colors fall short, the peak is capped at 0.999, and channels are clamped at 0. A change to the drafting operator or exposure must change that inverse too.
 
 ### The edge overlay rule
 
