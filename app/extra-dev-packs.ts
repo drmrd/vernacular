@@ -29,8 +29,9 @@ export function extraPackNames(request: ExtraPackRequest): string[] {
 
 /** Reads the build flag, searchParam('packs'), and import.meta.env.VITE_EXTRA_PACKS. */
 export function requestedExtraPackNames(): string[] {
+  if (!isDevelopmentBuild()) return []
   return extraPackNames({
-    developmentBuild: isDevelopmentBuild(),
+    developmentBuild: true,
     urlValue: searchParam(EXTRA_PACKS_PARAM),
     environmentValue: import.meta.env.VITE_EXTRA_PACKS,
   })
