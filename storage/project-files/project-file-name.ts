@@ -1,6 +1,11 @@
 /** Canonical project file name written at the root of each project folder. */
 export const PROJECT_FILE = 'vernacular.json'
 
+/** Whether a directory listing names the project's document file. */
+export function listsDocumentFile(listing: readonly string[]): boolean {
+  return listing.includes(PROJECT_FILE)
+}
+
 const SECOND_DOCUMENT_FILE_PREFIX = 'vernacular.format-'
 
 const VERSION_AND_EXTENSION_PATTERN = /^([1-9]\d*)\.json$/
