@@ -46,7 +46,7 @@ sourceFiles:
     e2e/tests/live-pane-camera-drags.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-05
 ---
 
 # ADR-0170: Scene session state moves into a bridge-owned provider
@@ -411,3 +411,10 @@ wrapper with a fake controller, including the wheel and a controller built again
 `bridge/react/use-scene-navigation-saved-camera.test.tsx` tests when a camera is kept. Neither live
 spec applies a camera preset and then orbits. Issue #594 asks for a journey that does this with
 the Doorway preset.
+
+## Note 2026-12-05: the view color temperature is gone
+
+The view color temperature this record moves into the scene session is removed along with the
+toolbar slider and `core/color/color-temperature.ts`.
+[[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] records why. The scene session keeps
+the other fields named here. The view style lives in `EnvironmentState.style`.
