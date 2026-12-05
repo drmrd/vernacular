@@ -28,6 +28,9 @@ export async function extraPackProblem(
   const response = await fetchManifestResponse(name, fetchFn)
   if (!response) return 'manifest.json could not be fetched'
   if (!response.ok) return `manifest.json was not found (HTTP ${response.status})`
+  if (response.headers.get('content-type')?.includes('text/html')) {
+    return 'manifest.json was not found (the server returned an HTML page)'
+  }
   const json = await readJson(response)
   if (!json) return 'manifest.json is not valid JSON'
   return validatePackManifest(json.parsed).errors[0]
