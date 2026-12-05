@@ -8,11 +8,10 @@ import {
   type PlanDirection,
   type Site,
   type SurfaceTreatment,
-  type ViewStyle,
 } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
-import { edgeOverlayDrawn } from './environment-session-context'
+import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import { buildFramedScene } from './framed-scene'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
@@ -39,7 +38,9 @@ const HARNESS_WIDTH = 320
 const HARNESS_HEIGHT = 240
 
 // An opaque clear color so the rendered frame is a real, non-transparent render rather
-// than a blank alpha=0 canvas.
+// than a blank alpha=0 canvas. It shows only when no backdrop is given: the drafting lighting
+// provider's paper backdrop overrides it, since this attach commits before the lighting's
+// layout effect runs.
 const HARNESS_BACKGROUND = 0x1b2a3a
 
 // The paint of a state that names none, held once so the memoized fixture build keeps its
@@ -157,9 +158,10 @@ export function resolveHarnessCameraPose(
 // Forwards the canonical environment override, when present, so its site,
 // observation instant, cloud cover, and color-check flag drive the realistic solar
 // provider. Without one, SceneLighting's own drafting defaults apply (realistic
-// off, no site). The front comes from the fixture's own scene graph, the same input the
-// live view gives the sun. The readiness callback bubbles up so the harness can render its
-// captured frame only after asynchronous lighting (the lazy sky) has attached.
+// off, no site), and a drafting state also takes the paper backdrop. The front comes from the
+// fixture's own scene graph, the same input the live view gives the sun. The readiness callback
+// bubbles up so the harness can render its captured frame only after asynchronous lighting (the
+// lazy sky) has attached.
 function HarnessLighting({
   bounds,
   front,
@@ -182,7 +184,7 @@ function HarnessLighting({
       observedAt={environment?.observedAt}
       cloudCover={environment?.cloudCover}
       colorCheck={environment?.colorCheck}
-      backdrop={harnessViewStyle(environment) === 'drafting' ? backdrop : undefined}
+      backdrop={viewStyleFor(environment?.realistic) === 'drafting' ? backdrop : undefined}
       onReady={onReady}
     />
   )
@@ -191,8 +193,9 @@ function HarnessLighting({
 /**
  * A deterministic, test-only three-dimensional render harness. It boots the same
  * scene-plus-lighting pipeline production uses against a fixed wall-shell fixture,
- * pins the canvas size, uses a fixed opaque background, forces the WebGL 2 backend, and
- * renders a single static frame. The Playwright visual baseline screenshots this canvas.
+ * pins the canvas size, uses a fixed opaque background (the drafting paper where given), forces
+ * the WebGL 2 backend, and renders a single static frame. The Playwright visual baseline
+ * screenshots this canvas.
  * It is mounted only when the `?fixture=scene-harness` query parameter is present (see
  * the App), so a normal page load never reaches it.
  */
@@ -273,11 +276,6 @@ function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefin
   return ambientOcclusionActiveFor(environment?.realistic ?? false)
 }
 
-// A state without a realistic environment is drafting, as SceneLighting reads the same flag.
-function harnessViewStyle(environment: HarnessEnvironment | undefined): ViewStyle {
-  return environment?.realistic === true ? 'daylight' : 'drafting'
-}
-
 // Builds and frames the selected fixture, memoized on the scene key, paint, and edge overlay so
 // the static frame reuses one derived scene graph across re-renders. It also loads the ground
 // grass and returns the status applied to the drawn root as groundTexture.
@@ -286,7 +284,7 @@ function useFramedHarnessScene(
   paint: Record<string, SurfaceTreatment>,
   environment: HarnessEnvironment | undefined,
 ) {
-  const edgeOverlay = edgeOverlayDrawn(harnessViewStyle(environment), false)
+  const edgeOverlay = edgeOverlayDrawn(viewStyleFor(environment?.realistic), false)
   const framed = useMemo(() => {
     const fixture = HARNESS_FIXTURES[scene]
     return { ...buildFramedScene(fixture, paint, { edgeOverlay }), front: frontDirection(fixture) }

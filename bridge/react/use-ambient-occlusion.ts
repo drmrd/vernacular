@@ -8,13 +8,14 @@ import {
   renderSceneFrame,
   type AmbientOcclusionPipeline,
 } from '../../engine'
+import { viewStyleFor } from './environment-session-context'
 
 /**
  * Whether the ambient-occlusion pass runs for a view: true only in the daylight style, with or
  * without a site location. A drafting view falls back to the plain renderer draw.
  */
 export function ambientOcclusionActiveFor(realistic: boolean): boolean {
-  return ambientOcclusionParamsFor(realistic ? 'daylight' : 'drafting') !== null
+  return ambientOcclusionParamsFor(viewStyleFor(realistic)) !== null
 }
 
 /**

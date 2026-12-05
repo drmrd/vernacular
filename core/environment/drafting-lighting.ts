@@ -8,7 +8,8 @@ import { NEUTRAL_DOME_SPHERICAL_HARMONICS } from './spherical-harmonics'
 
 /**
  * The direct level of the drafting key light, held below `COLOR_CHECK_SUN_LEVEL` so the white
- * dome carries most of the light. Provisional until the drafting look is frozen.
+ * dome carries most of the light. Held by the drafting legibility gate (spec 6.9). ADR-0247 gives
+ * the derivation.
  */
 export const DRAFTING_KEY_LIGHT_LEVEL = 0.5
 
