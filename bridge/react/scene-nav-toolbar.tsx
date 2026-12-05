@@ -99,6 +99,9 @@ const ORBIT_ONLY_REASONS = {
 const NO_DOORWAY_REASON =
   'No door in view to frame. Add a door, or show the floor its doors are on, to use this preset.'
 
+/** Explains the Entrance preset, which stands outside and looks at the front of the house. */
+const ENTRANCE_TITLE = 'Looks at the front of the house from outside.'
+
 /** Shown when the underground toggle sits inert because the view holds one floor only. */
 const UNDERGROUND_WHOLE_BUILDING_ONLY =
   'Applies to the whole-building view. Choose Whole building to show or hide the levels below grade.'
@@ -165,7 +168,7 @@ function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsPro
       <ToolbarButton
         label="Entrance"
         unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.preset : undefined}
-        title="Looks at the front of the house from outside."
+        title={ENTRANCE_TITLE}
         onActivate={() => onPreset?.('entrance')}
       />
     </div>
