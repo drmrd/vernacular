@@ -1,6 +1,7 @@
-import type { FurnitureInstance, Project } from '../../model/types'
+import type { FurnitureFit, FurnitureInstance, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import { isFurnitureFit } from '../../model/furniture-fit'
 import { assertNonNegativeLength } from '../../units/length-bounds'
 import { mapTargetFloor } from './map-target-floor'
 import { mapTargetFurniture } from './map-target-furniture'
@@ -38,8 +39,48 @@ const setFurnitureElevationHandler: CommandHandler<Project, SetFurnitureElevatio
   },
 }
 
+export const SET_FURNITURE_FIT = 'floor/set-furniture-fit'
+
+export interface SetFurnitureFitParams {
+  floorId: string
+  furnitureId: string
+  fit: FurnitureFit
+}
+
+export function setFurnitureFit(
+  floorId: string,
+  furnitureId: string,
+  fit: FurnitureFit,
+): Command<SetFurnitureFitParams> {
+  return {
+    type: SET_FURNITURE_FIT,
+    params: { floorId, furnitureId, fit },
+    description: 'Set furniture fit',
+  }
+}
+
+function withFit(furniture: FurnitureInstance, fit: FurnitureFit): FurnitureInstance {
+  if (fit === 'stretch') return { ...furniture, fit }
+  const copy = { ...furniture }
+  delete copy.fit
+  return copy
+}
+
+const setFurnitureFitHandler: CommandHandler<Project, SetFurnitureFitParams> = {
+  apply(state, params) {
+    if (!isFurnitureFit(params.fit)) {
+      throw new Error(`Unknown furniture fit: ${String(params.fit)}`)
+    }
+    mapTargetFloor(state, params.floorId, (floor) =>
+      mapTargetFurniture(floor, params.furnitureId, (furniture) => withFit(furniture, params.fit)),
+    )
+  },
+}
+
 export function registerFurnitureElevationAndFitCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
-  return registry.register(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
+  return registry
+    .register(SET_FURNITURE_ELEVATION, setFurnitureElevationHandler)
+    .register(SET_FURNITURE_FIT, setFurnitureFitHandler)
 }

@@ -317,11 +317,16 @@ export type {
   SetFurnitureHeightParams,
   SetFurnitureNameParams,
 } from './commands/handlers/furniture-commands'
-export type { SetFurnitureElevationParams } from './commands/handlers/furniture-elevation-and-fit-commands'
+export type {
+  SetFurnitureElevationParams,
+  SetFurnitureFitParams,
+} from './commands/handlers/furniture-elevation-and-fit-commands'
 export {
   SET_FURNITURE_ELEVATION,
+  SET_FURNITURE_FIT,
   registerFurnitureElevationAndFitCommands,
   setFurnitureElevation,
+  setFurnitureFit,
 } from './commands/handlers/furniture-elevation-and-fit-commands'
 export {
   MOVE_FURNITURE,
