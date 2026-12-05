@@ -37,13 +37,15 @@ const NEUTRAL_START_COMPRESSION = 0.8 - 0.04
 const NEUTRAL_DESATURATION = 0.15
 const NEUTRAL_FLAT_OFFSET = 0.04
 const NEUTRAL_TOE_SCALE = 6.25
+const NEUTRAL_LARGEST_INVERTIBLE_PEAK = 0.999
 /* eslint-enable no-magic-numbers */
 
 /**
  * The scene-linear color to draw as a backdrop so that, after Khronos PBR Neutral tone mapping at
  * an exposure of 1 and sRGB encoding, it shows as `displayHex`. The renderer tone-maps the
  * background with the rest of the frame, so drawing the display color directly would darken it;
- * this inverts the operator, which lifts light colors above 1.
+ * this inverts the operator, which lifts light colors above 1. A color the operator cannot show
+ * comes back as the nearest one it can.
  */
 export function preToneMapBackdropFor(displayHex: string): SceneLinearRgb {
   const { r, g, b } = parseHex(displayHex)
@@ -58,14 +60,17 @@ export function preToneMapBackdropFor(displayHex: string): SceneLinearRgb {
 
 /** Inverts the Neutral highlight compression and desaturation, given the tone-mapped channels. */
 function undoNeutralCompression(display: SceneLinearRgb): SceneLinearRgb {
-  const compressedPeak = Math.max(...display)
-  if (compressedPeak < NEUTRAL_START_COMPRESSION) return display
+  const displayPeak = Math.max(...display)
+  if (displayPeak < NEUTRAL_START_COMPRESSION) return display
+  const compressedPeak = Math.min(displayPeak, NEUTRAL_LARGEST_INVERTIBLE_PEAK)
   const headroom = 1 - NEUTRAL_START_COMPRESSION
   const peak = (headroom * headroom) / (1 - compressedPeak) - headroom + NEUTRAL_START_COMPRESSION
   const desaturation = 1 - 1 / (NEUTRAL_DESATURATION * (peak - compressedPeak) + 1)
-  const [red, green, blue] = display.map(
-    (channel) =>
+  const [red, green, blue] = display.map((channel) =>
+    Math.max(
+      0,
       ((channel - desaturation * compressedPeak) / (1 - desaturation)) * (peak / compressedPeak),
+    ),
   )
   return [red!, green!, blue!]
 }
