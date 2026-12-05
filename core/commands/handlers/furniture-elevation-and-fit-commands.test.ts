@@ -1,0 +1,122 @@
+import { describe, it, expect } from 'vitest'
+import {
+  setFurnitureElevation,
+  registerFurnitureElevationAndFitCommands,
+  SET_FURNITURE_ELEVATION,
+} from './furniture-elevation-and-fit-commands'
+import { placeFurniture, registerFurnitureCommands } from './furniture-commands'
+import { CommandRegistry } from '../command-registry'
+import { Dispatcher } from '../dispatcher'
+import { createEmptyProject, createFloor, createFurnitureInstance } from '../../model/factories'
+import { InvalidLengthError } from '../../index'
+import type { FurnitureInstance, Project } from '../../model/types'
+
+const RAISED_MM = 2700
+
+function furnitureFixture(id = 'fu-1'): FurnitureInstance {
+  return createFurnitureInstance({
+    assetRef: { scope: 'user', contentHash: 'hash-1' },
+    position: { x: 100, y: 200 },
+    footprint: { width: 600, depth: 600 },
+    id,
+  })
+}
+
+function projectWithTwoFloors(): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.0.0',
+  })
+  project.floors = [createFloor('Ground', { id: 'g' }), createFloor('Upper', { id: 'u' })]
+  return project
+}
+
+function dispatcherFor(project: Project): Dispatcher<Project> {
+  const registry = new CommandRegistry<Project>()
+  registerFurnitureCommands(registry)
+  registerFurnitureElevationAndFitCommands(registry)
+  return new Dispatcher<Project>(project, registry)
+}
+
+describe('setFurnitureElevation', () => {
+  it('carries a stable command type', () => {
+    expect(SET_FURNITURE_ELEVATION).toBe('floor/set-furniture-elevation')
+    expect(setFurnitureElevation('g', 'fu-1', RAISED_MM).type).toBe(SET_FURNITURE_ELEVATION)
+  })
+
+  it('raises the target instance to the given elevation', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    dispatcher.dispatch(setFurnitureElevation('g', instance.id, RAISED_MM))
+
+    expect(project.floors[0]?.furniture[0]).toEqual({ ...instance, elevationZ: RAISED_MM })
+  })
+
+  it('puts the instance back on the floor at an elevation of 0', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+    dispatcher.dispatch(setFurnitureElevation('g', instance.id, RAISED_MM))
+
+    dispatcher.dispatch(setFurnitureElevation('g', instance.id, 0))
+
+    expect(project.floors[0]?.furniture[0]?.elevationZ).toBe(0)
+  })
+
+  it('leaves a sibling instance reference-equal', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const target = furnitureFixture('fu-1')
+    const sibling = furnitureFixture('fu-2')
+    dispatcher.dispatch(placeFurniture('g', target))
+    dispatcher.dispatch(placeFurniture('g', sibling))
+
+    dispatcher.dispatch(setFurnitureElevation('g', target.id, RAISED_MM))
+
+    expect(project.floors[0]?.furniture[1]).toBe(sibling)
+  })
+
+  it('restores the previous elevation on undo, in one step', () => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    project.floors[0]?.furniture.push(instance)
+    dispatcher.dispatch(setFurnitureElevation('g', instance.id, RAISED_MM))
+
+    dispatcher.undo()
+
+    expect(project.floors[0]?.furniture[0]?.elevationZ).toBe(0)
+    expect(dispatcher.canUndo()).toBe(false)
+  })
+
+  it.each([
+    ['negative', -1],
+    ['not a number', Number.NaN],
+    ['infinite', Number.POSITIVE_INFINITY],
+    ['above 100 meters', 100_001],
+  ])('rejects an elevation that is %s', (_name, rejected) => {
+    const project = projectWithTwoFloors()
+    const dispatcher = dispatcherFor(project)
+    const instance = furnitureFixture()
+    dispatcher.dispatch(placeFurniture('g', instance))
+
+    let thrown: unknown
+    expect(() => {
+      try {
+        dispatcher.dispatch(setFurnitureElevation('g', instance.id, rejected))
+      } catch (error) {
+        thrown = error
+        throw error
+      }
+    }).toThrow(/rolled back/)
+
+    expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
+    expect(project.floors[0]?.furniture[0]).toEqual(instance)
+  })
+})
