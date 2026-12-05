@@ -213,9 +213,8 @@ Three frames, two conversion choke points. Never write a parallel projection.
   realistic mode takes AgX; the color check forces Neutral in both so the two modes cannot
   disagree about a paint color.
 - Perceptual color math is OKLab (`core/color/oklab.ts`), the internal color representation per
-  the design spec glossary. `kelvinToLinearRgb` (`core/color/color-temperature.ts`) clamps to
-  2700 to 6500 K and peak-normalizes; it is the schematic slider's conversion and is deliberately
-  NOT reused for sky tints (it can neither reach horizon red nor dim; ADR-0144).
+  the design spec glossary. The kelvin-to-RGB helper and the color temperature slider are gone
+  (ADR-0247); sky and sun tints come from the sky model (ADR-0144).
 
 ## 5. Solar, sky, light probe, ambient occlusion
 
@@ -264,7 +263,9 @@ finished values through the `LightingProvider` seam.
 - `LightingProvider` contract: `apply` (one-time creation) plus
   `update(scene, lighting, bounds)` (re-aim and re-tint an applied rig; null bounds makes the
   shadow refit a no-op).
-- `BasicLightingProvider`: static schematic rig; `update` is a documented no-op.
+- There is one provider class, `SolarLightingProvider`. Drafting is a view style of it, not a second
+  provider: `sky: false` and `castShadow: false`, fed `draftingLighting(front)`
+  (`core/environment/drafting-lighting.ts`; ADR-0247). The static schematic provider is removed.
 - `SolarLightingProvider`: sets sun and sky colors independently, refits the shadow frustum
   along the computed direction, sets the direct sun to `sunLevel` (night scenes stay
   sky-lit, never black).
@@ -428,8 +429,8 @@ defined from their actual usage sites in this repo.
   `planToWorld` and read ADR-0139 first; a reflection here mirrors the whole building.
 - Converting units ad hoc. Use `core/units/`; the integer-fraction and 15-digit-snap rules exist
   to keep round trips drift-free.
-- Reusing `kelvinToLinearRgb` for sky or sun tints. It clamps at 2700 K and peak-normalizes; the
-  sky model has its own curves.
+- Looking for a kelvin-to-RGB helper for sky or sun tints. None exists (removed with the color
+  temperature slider, ADR-0247); the sky model has its own curves (ADR-0144).
 - Adding a persisted model field without bumping `CURRENT_SCHEMA_VERSION`, regenerating
   `schema/<n>/`, and registering a migration. `additionalProperties: false` makes the old
   document invalid otherwise, and `pnpm schema:check` fails on drift.

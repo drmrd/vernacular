@@ -60,12 +60,11 @@ http://localhost:4173/?fixture=scene-harness
 
 All parsed in `app/app.tsx` and `app/harness-environment.ts`.
 
-| Parameter | Values                     | Effect                                                                                                                                              |
-| --------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fixture` | `scene-harness`            | Required to mount the harness at all.                                                                                                               |
-| `temp`    | Kelvin number, e.g. `2700` | Lighting color temperature. Default 6500 (`DEFAULT_COLOR_TEMPERATURE_K`, `core/color/color-temperature.ts`). Non-numeric falls back to the default. |
-| `paint`   | `demo`                     | Paints the shell room: floor `#cc6633` matte, all four walls `#3f7f5f` matte.                                                                       |
-| `scene`   | see below                  | Selects a geometry fixture or a named environment state; one shared keyspace, keys disjoint by test-pinned contract.                                |
+| Parameter | Values          | Effect                                                                                                               |
+| --------- | --------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `fixture` | `scene-harness` | Required to mount the harness at all.                                                                                |
+| `paint`   | `demo`          | Paints the shell room: floor `#cc6633` matte, all four walls `#3f7f5f` matte.                                        |
+| `scene`   | see below       | Selects a geometry fixture or a named environment state; one shared keyspace, keys disjoint by test-pinned contract. |
 
 `scene=` geometry fixtures (`HARNESS_FIXTURES`): `shell` (default; 4000x3000 mm room, 120 mm walls, 2600 mm tall, one door, one window), `junctions` (T-junction plus acute bay, ADR-0080), `furniture` (shell plus one 1200x600x1500 mm massing box, ADR-0094), `adjacent-rooms` (two rooms sharing a wall, viewed from below the floor datum through a fixed camera pose, ADR-0150).
 
