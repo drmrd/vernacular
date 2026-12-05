@@ -29,14 +29,16 @@ const NO_IMAGES: SurfaceImages = {}
 /**
  * One texture cache lives per `source`, so a changed assignment set decodes only the references
  * that are new and never drops a texture that is already drawn. A texture that no assignment
- * names any more stays cached until unmount (ADR-0250). `retire` is read once, at the first
- * render, so that a caller passing a new function each render does not rebuild the cache.
+ * names any more stays cached until unmount (ADR-0250). The cleanup calls the latest `retire`,
+ * and a new `retire` function never rebuilds the cache.
  */
 function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCache | undefined {
-  const retireOnCleanup = useRef(retire)
+  const latestRetire = useRef(retire)
+  useEffect(() => {
+    latestRetire.current = retire
+  })
   const [sourceCache, setSourceCache] = useState<SourceCache | undefined>(undefined)
   useEffect(() => {
-    const retireNow = retireOnCleanup.current
     const cache = createTextureCache({
       source,
       decode: decodeImageTexture,
@@ -44,6 +46,7 @@ function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCa
     })
     setSourceCache({ source, cache })
     return () => {
+      const retireNow = latestRetire.current
       if (retireNow) retireNow(() => cache.dispose())
       else cache.dispose()
       setSourceCache(undefined)
@@ -54,12 +57,13 @@ function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCa
 
 function useRequestedReferences(
   sourceCache: SourceCache | undefined,
+  source: TextureSource,
   assignments: SurfaceImageAssignments,
 ) {
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const textureKey = distinctTextureKey(assignments)
   useEffect(() => {
-    if (!sourceCache) return
+    if (sourceCache?.source !== source) return
     let cancelled = false
     for (const texture of texturesOfKey(textureKey)) {
       void sourceCache.cache.request(texture).then(() => {
@@ -69,7 +73,7 @@ function useRequestedReferences(
     return () => {
       cancelled = true
     }
-  }, [sourceCache, textureKey])
+  }, [sourceCache, source, textureKey])
 }
 
 export function useSurfaceTextures(
@@ -78,7 +82,7 @@ export function useSurfaceTextures(
   retire?: RetireTexture,
 ): SurfaceTextures {
   const sourceCache = useSourceCache(source, retire)
-  useRequestedReferences(sourceCache, assignments)
+  useRequestedReferences(sourceCache, source, assignments)
   const [shownImages, setShownImages] = useState<SurfaceImages>(NO_IMAGES)
   const stateOf = (reference: AssetReference) =>
     sourceCache?.source === source ? sourceCache.cache.get(reference) : LOADING
