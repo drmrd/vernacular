@@ -60,6 +60,8 @@ export const harness = {
   // of three's environment-map filter. The frame that carries it clears it.
   oneTimeRenderCalls: 0,
   drawnRoot: undefined as object | undefined,
+  // The props the lighting stand-in last rendered with, for a test of what the harness hands it.
+  lightingProps: undefined as { backdrop?: string; realistic?: boolean } | undefined,
   settleLighting: undefined as (() => void) | undefined,
   groundTexture: failedGround as TextureState,
 }
@@ -68,6 +70,7 @@ export function resetHarness(): void {
   harness.draws = 0
   harness.oneTimeRenderCalls = 0
   harness.settleLighting = undefined
+  harness.lightingProps = undefined
   harness.groundTexture = failedGround
   renderer.setAnimationLoop(null)
 }
@@ -108,7 +111,15 @@ export function rendererCanvasModule() {
 export function lightingModule() {
   return {
     // eslint-disable-next-line @typescript-eslint/naming-convention -- the mock key must equal the name of the component export
-    SceneLighting: ({ onReady }: { onReady: () => void }) => {
+    SceneLighting: ({
+      onReady,
+      ...props
+    }: {
+      onReady: () => void
+      backdrop?: string
+      realistic?: boolean
+    }) => {
+      harness.lightingProps = props
       useEffect(() => {
         harness.settleLighting = onReady
       }, [onReady])
