@@ -286,6 +286,52 @@ describe('LengthField owner notices', () => {
   })
 })
 
+describe('LengthField following its value', () => {
+  function renderFollowingField(valueMm: number) {
+    const field = (mm: number) => (
+      <LengthField
+        inputId={INPUT_ID}
+        label={LABEL}
+        valueMm={mm}
+        preferences={DEFAULT_METRIC_PREFERENCES}
+        onCommitMm={vi.fn()}
+      />
+    )
+    const { rerender } = render(field(valueMm))
+    return { changeValueTo: (mm: number) => rerender(field(mm)) }
+  }
+
+  it('shows the new value when it changes from outside and nothing was typed', () => {
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+
+    changeValueTo(1200)
+
+    expect(screen.getByLabelText(LABEL)).toHaveValue('1.2')
+  })
+
+  it('keeps what the user typed and has not committed when the value changes from outside', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '1.5')
+    changeValueTo(1200)
+
+    expect(input).toHaveValue('1.5')
+  })
+
+  it('shows the new value in the selected entry unit after the unit was switched', async () => {
+    const user = userEvent.setup()
+    const { changeValueTo } = renderFollowingField(CURRENT_MM)
+
+    await user.click(within(unitPicker()).getByRole('button', { name: 'cm' }))
+    changeValueTo(1200)
+
+    expect(screen.getByLabelText(LABEL)).toHaveValue('120')
+  })
+})
+
 describe('LengthField rendering', () => {
   it('renders through the styled design-system field wrapper', () => {
     const { container } = render(
