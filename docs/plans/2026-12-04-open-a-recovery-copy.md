@@ -218,6 +218,19 @@ Each cycle: RED (`/test-first`, `test:` commit), GREEN (`/implement`, `feat:` co
 - [ ] Run the same command and `pnpm typecheck`. Expected: PASS.
 - [ ] Commits: `test: list the recovery copies of a stored project`, `feat: list the recovery copies of a stored project`, then BLUE.
 
+### Cycle 5a: The store says whether it holds a project, without reading other projects
+
+Added after the cycle 5 review. `listRecoveryCopies` asks `store.list()` whether the store holds the id. That reads every workspace project, so one sibling folder that cannot be listed gives `storage-unavailable` for a project that is fine.
+
+**Test-author files:** create `storage/documents/document-store-holds-project.test.ts`; extend `session/flows/recovery-copies.test.ts`. **Implementer files:** `storage/documents/document-store.ts` (and the `storage/index.ts` export if needed), `session/flows/recovery-copies.ts`.
+
+- [ ] **RED.**
+  - Storage, through `DocumentStore.holdsProject(id)`: true for each id that `list()` lists (workspace and folder stores, including a document that does not open); false for an id that `list()` does not list; false for another id asked of a folder store; and it reads nothing outside that project's directory (a sibling workspace folder whose listing rejects does not change the answer, and a counting directory counts no read there).
+  - Session: `listRecoveryCopies` still lists the copies of a workspace project when a sibling project folder cannot be listed.
+- [ ] Run `pnpm vitest run storage/documents/document-store-holds-project.test.ts session/flows/recovery-copies.test.ts`. Expected: FAIL.
+- [ ] **GREEN.** `holdsProject(id)` uses `files.holds(id)` plus the same per-project test that `list()` applies to one directory; the flow calls it in place of `list()`.
+- [ ] Commits: `test: ask the store whether it holds one project`, `feat: ask the store whether it holds one project`, then BLUE.
+
 ### Cycle 6: A chosen copy opens as a new project and leaves every stored file as it was
 
 **Test-author files:** `session/flows/recovery-copies.test.ts`, `session/flows/recovery-copies-test-kit.ts`. **Implementer files:** `session/flows/recovery-copies.ts`, `session/index.ts`.
