@@ -3,6 +3,7 @@ import { DEFAULT_ENVIRONMENT_STATE, type EnvironmentState } from '../../core'
 export interface EnvironmentSessionStore {
   subscribe(listener: () => void): () => void
   getEnvironment(): EnvironmentState
+  getOpeningEnvironment(): EnvironmentState
   setEnvironment(next: EnvironmentState): void
 }
 
@@ -25,6 +26,7 @@ export function createEnvironmentSessionStore(
 
   return {
     getEnvironment: () => environment,
+    getOpeningEnvironment: () => startState,
     setEnvironment: (next) => {
       environment = next
       notify()
