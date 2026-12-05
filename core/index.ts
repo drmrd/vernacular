@@ -793,8 +793,8 @@ export {
   DRAFTING_KEY_LIGHT_LEVEL,
   draftingLighting,
 } from './environment/drafting-lighting'
-export type { ToneMappingOperator } from './environment/tone-mapping'
-export { toneMappingOperatorFor } from './environment/tone-mapping'
+export type { SceneLinearRgb, ToneMappingOperator } from './environment/tone-mapping'
+export { preToneMapBackdropFor, toneMappingOperatorFor } from './environment/tone-mapping'
 export type {
   QualityLevel,
   QualityLevelInput,

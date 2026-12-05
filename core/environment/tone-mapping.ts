@@ -1,3 +1,6 @@
+import { parseHex } from '../color/hex'
+import { srgbToLinear } from '../color/oklab'
+
 import type { ViewStyle } from './environment-state'
 
 /**
@@ -19,4 +22,60 @@ export type ToneMappingOperator = 'agx' | 'neutral'
 export function toneMappingOperatorFor(style: ViewStyle, colorCheck: boolean): ToneMappingOperator {
   if (colorCheck) return 'neutral'
   return style === 'daylight' ? 'agx' : 'neutral'
+}
+
+/** A scene-linear RGB color; a channel may exceed 1, as an HDR value before tone mapping. */
+export type SceneLinearRgb = readonly [red: number, green: number, blue: number]
+
+/*
+ * The constants of the Khronos PBR Neutral operator as three.js implements it: compression starts
+ * at 0.8 less the 0.04 toe offset, highlights desaturate by 0.15, and below a channel minimum of
+ * 0.08 the offset follows x - 6.25x^2 instead of the flat 0.04.
+ */
+/* eslint-disable no-magic-numbers -- published Khronos PBR Neutral constants */
+const NEUTRAL_START_COMPRESSION = 0.8 - 0.04
+const NEUTRAL_DESATURATION = 0.15
+const NEUTRAL_FLAT_OFFSET = 0.04
+const NEUTRAL_TOE_SCALE = 6.25
+/* eslint-enable no-magic-numbers */
+
+/**
+ * The scene-linear color to draw as a backdrop so that, after Khronos PBR Neutral tone mapping at
+ * an exposure of 1 and sRGB encoding, it shows as `displayHex`. The renderer tone-maps the
+ * background with the rest of the frame, so drawing the display color directly would darken it;
+ * this inverts the operator, which lifts light colors above 1.
+ */
+export function preToneMapBackdropFor(displayHex: string): SceneLinearRgb {
+  const { r, g, b } = parseHex(displayHex)
+  const [red, green, blue] = undoNeutralCompression([
+    srgbToLinear(r),
+    srgbToLinear(g),
+    srgbToLinear(b),
+  ])
+  const offset = neutralOffsetFor(Math.min(red, green, blue))
+  return [red + offset, green + offset, blue + offset]
+}
+
+/** Inverts the Neutral highlight compression and desaturation, given the tone-mapped channels. */
+function undoNeutralCompression(display: SceneLinearRgb): SceneLinearRgb {
+  const compressedPeak = Math.max(...display)
+  if (compressedPeak < NEUTRAL_START_COMPRESSION) return display
+  const headroom = 1 - NEUTRAL_START_COMPRESSION
+  const peak = (headroom * headroom) / (1 - compressedPeak) - headroom + NEUTRAL_START_COMPRESSION
+  const desaturation = 1 - 1 / (NEUTRAL_DESATURATION * (peak - compressedPeak) + 1)
+  const [red, green, blue] = display.map(
+    (channel) =>
+      ((channel - desaturation * compressedPeak) / (1 - desaturation)) * (peak / compressedPeak),
+  )
+  return [red!, green!, blue!]
+}
+
+/**
+ * The offset Neutral subtracted from every channel, given the smallest channel after it. A shifted
+ * minimum of 0.04 or more came from the flat 0.04 offset; below that it came from the toe, where
+ * x - 6.25x^2 left 6.25x^2. Clamping to 0.04 lets the toe formula give the flat offset too.
+ */
+function neutralOffsetFor(shiftedMinimum: number): number {
+  const toeMinimum = Math.min(shiftedMinimum, NEUTRAL_FLAT_OFFSET)
+  return Math.sqrt(toeMinimum / NEUTRAL_TOE_SCALE) - toeMinimum
 }

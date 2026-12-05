@@ -2,6 +2,7 @@ import * as THREE from 'three'
 
 import {
   MAX_SHADOW_TEXEL_MM,
+  preToneMapBackdropFor,
   shadowFitBounds,
   type Bounds3,
   type EnvironmentLighting,
@@ -87,7 +88,7 @@ export class SolarLightingProvider implements LightingProvider {
     const renderScene = asScene(scene)
     if (backdrop === undefined || renderScene === undefined) return
     this.backgroundBeforeBackdrop = renderScene.background
-    renderScene.background = new THREE.Color(backdrop)
+    renderScene.background = new THREE.Color(...preToneMapBackdropFor(backdrop))
   }
 
   private hideBackdrop(scene: THREE.Object3D): void {
