@@ -16,7 +16,7 @@ export type SwatchImage =
   | { status: 'ready'; url: string; from: 'thumbnail' | 'texture' }
   | { status: 'none' }
 
-export type SwatchRasterizer = (bytes: Uint8Array<ArrayBuffer>, mediaType: string) => Promise<Blob>
+export type SwatchRasterizer = (bytes: Uint8Array, mediaType: string) => Promise<Blob>
 
 const THUMBNAIL_MEDIA_TYPE = 'image/webp'
 
@@ -27,7 +27,7 @@ async function rasterizeOrNothing(
 ): Promise<Blob | undefined> {
   if (!bytes) return undefined
   try {
-    return await rasterize(new Uint8Array(bytes), mediaType)
+    return await rasterize(bytes, mediaType)
   } catch {
     return undefined
   }
