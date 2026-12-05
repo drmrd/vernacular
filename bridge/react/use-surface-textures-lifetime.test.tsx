@@ -171,3 +171,46 @@ describe('useSurfaceTextures when its source changes', () => {
     expect(closeCounts(decoded)).toEqual([1, 0])
   })
 })
+
+describe('useSurfaceTextures when its source and assignments change together', () => {
+  it('requests the new texture from the new source only, and draws it', async () => {
+    const original = { ...source, resolve: vi.fn(source.resolve) }
+    const replacement = { ...source, resolve: vi.fn(source.resolve) }
+    const requestedFrom = (textureSource: { resolve: typeof source.resolve }) =>
+      vi.mocked(textureSource.resolve).mock.calls.map(([asset]) => asset.contentHash)
+    const view = renderHook(recordedHook([]), {
+      initialProps: frame(assign(reference), original),
+    })
+    await settleTextureLoad()
+    expect(view.result.current.status).toBe('ready')
+
+    view.rerender(frame(assign(otherReference), replacement))
+    await settleTextureLoad()
+
+    expect(requestedFrom(original)).toEqual([reference.contentHash])
+    expect(requestedFrom(replacement)).toEqual([otherReference.contentHash])
+    expect(view.result.current.status).toBe('ready')
+    expect(view.result.current.images['surface-0']?.appearance.texture).toBeInstanceOf(Texture)
+    expect(decoded).toHaveLength(2)
+    expect(closeCounts(decoded)).toEqual([1, 0])
+  })
+})
+
+describe('useSurfaceTextures when its retire function changes', () => {
+  it('hands the free function to the latest retire at unmount', async () => {
+    const retiredByFirst: Array<() => void> = []
+    const retiredByLatest: Array<() => void> = []
+    const view = renderHook(recordedHook([]), {
+      initialProps: frame(assign(reference), source, (free) => retiredByFirst.push(free)),
+    })
+    await settleTextureLoad()
+
+    view.rerender(frame(assign(reference), source, (free) => retiredByLatest.push(free)))
+    await settleTextureLoad()
+    view.unmount()
+
+    expect(retiredByLatest).toHaveLength(1)
+    for (const free of [...retiredByFirst, ...retiredByLatest]) free()
+    expect(closeCounts(decoded)).toEqual(decoded.map(() => 1))
+  })
+})
