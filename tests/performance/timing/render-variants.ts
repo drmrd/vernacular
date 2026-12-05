@@ -19,3 +19,14 @@ export const RENDER_VARIANTS: readonly RenderVariant[] = [
   { name: 'building, drafting', scope: 'building', lighting: 'drafting' },
   { name: 'building, daylight', scope: 'building', lighting: 'daylight' },
 ]
+
+/** The view timed after each edit: the building in the drafting style. */
+export function afterEditVariant(): RenderVariant {
+  const variant = RENDER_VARIANTS.find(
+    (each) => each.scope === 'building' && each.lighting === 'drafting',
+  )
+  if (variant === undefined) {
+    throw new Error('No render variant shows the building in the drafting style')
+  }
+  return variant
+}
