@@ -65,7 +65,7 @@ test.describe('Offline application shell takeover', () => {
     'ADR-0242: the takeover is checked on Chromium only; unit tests cover the lifecycle logic.',
   )
 
-  let secondBuildFolder: string
+  let secondBuildFolder: string | undefined
   let server: OfflineShellServer
 
   test.beforeAll(async () => {
@@ -74,7 +74,9 @@ test.describe('Offline application shell takeover', () => {
   })
 
   test.afterAll(async () => {
-    await rm(secondBuildFolder, { recursive: true, force: true })
+    if (secondBuildFolder !== undefined) {
+      await rm(secondBuildFolder, { recursive: true, force: true })
+    }
   })
 
   test.beforeEach(async () => {
