@@ -49,11 +49,11 @@ function projectWithEveryFieldSet(): Project {
         position: { x: 100, y: 200 },
         footprint: { width: 600, depth: 600 },
         id: FURNITURE_ID,
-        fit: 'stretch',
       }),
     ),
   )
   dispatcher.dispatch(setFurnitureName(FLOOR_ID, FURNITURE_ID, 'Armchair'))
+  dispatcher.dispatch(setFurnitureFit(FLOOR_ID, FURNITURE_ID, 'stretch'))
   dispatcher.dispatch(setOpeningLight(OPENING_LIGHT))
   return project
 }
