@@ -124,7 +124,8 @@ surface of the format.
   `appVersion`, and `registryVersions` (a map of registry name to the version the project was
   written against).
 - **Floor**: `id`, `name`, `elevation`, `defaultCeilingHeight`, optional `periodOverride` and
-  `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`.
+  `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
+  `furniture[]`.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
   this version (section 6.1 reserves the path generalization).
 - **Opening**: `id`, `type` (an `ElementTypeRegistry` id), `hostWallId`, `position` along the
@@ -134,6 +135,12 @@ surface of the format.
 - **Underlay**: `id`, `image` (an asset reference), source `width` and `height` in pixels,
   `placement` (`offset`, `millimetersPerPixel`, `rotation`), `opacity`, `visible`.
 - **Dimension**: `id`, `start`, `end`, `offset`.
+- **FurnitureInstance**: `id`, `assetRef` (an asset reference), `position`, `rotation` in degrees,
+  `elevationZ` (millimeters above the piece's floor), `footprint` (`width`, `depth`), and `height`,
+  with an optional `name` and an optional `fit`. `fit` is `contain` or `stretch`. A missing `fit`
+  means `contain`: the model keeps its proportions and fits inside the footprint and the height.
+  `stretch` scales the model's width, depth, and height separately to fill them. A writer stores
+  the key only for `stretch` (schema version 18, revision 1; ADR-0251).
 - **RoomOverride**: optional `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`,
   `periodOverride`, `styleOverride`. Held in `Project.roomOverrides`, keyed by room key.
 
@@ -231,7 +238,7 @@ the design-specification section, ADR, or floor-plan corpus gap that motivates i
 | `floor.wallFeatures`    | reserved | design spec 3.1, ADR-0034                                        |
 | `floor.ceilingFeatures` | reserved | design spec 3.1                                                  |
 | `floor.floorFeatures`   | reserved | design spec 3.1                                                  |
-| `floor.furniture`       | reserved | design spec 3.1 (assets and furniture track)                     |
+| `floor.furniture`       | core     | design spec 3.1 (assets and furniture track), ADR-0092, ADR-0251 |
 | `stairs`                | reserved | design spec 3.1, 3.2 (top-level, spans floors)                   |
 | `palettes`              | reserved | design spec 3.1 (paint and metadata track)                       |
 | `assetIndex`            | reserved | design spec 3.1, 4.8 (license and provenance)                    |
