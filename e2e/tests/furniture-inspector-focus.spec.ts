@@ -7,13 +7,15 @@ import { gotoEditor, placeAndSelectChair } from './journeys/support'
 
 const inspector = (page: Page) => page.getByLabel('Inspector')
 
-test('keeps keyboard focus in the furniture inspector after committing Height or Elevation with Enter or Tab', async ({
+test('keeps keyboard focus in the furniture inspector after committing Width, Depth, Height, or Elevation with Enter or Tab', async ({
   page,
 }) => {
   await gotoEditor(page)
   await placeAndSelectChair(page)
 
   for (const [label, enterValue, tabValue] of [
+    ['Width', '3', '2'],
+    ['Depth', '3', '2'],
     ['Height', '3', '2'],
     ['Elevation', '1', '2'],
   ] as const) {
