@@ -44,3 +44,17 @@ export async function warnAboutUnloadableExtraPacks(
     if (problem) console.warn(`Extra pack "${name}" was not loaded: ${problem}`)
   })
 }
+
+// Pack names already checked, so the several library creations of one page load (one per
+// hook, twice each under StrictMode) check each pack only once.
+const checkedExtraPackNames = new Set<string>()
+
+/** Like `warnAboutUnloadableExtraPacks`, but skips packs already checked on this page load. */
+export function warnOnceAboutUnloadableExtraPacks(
+  names: readonly string[],
+  fetchFn: typeof fetch,
+): Promise<void> {
+  const unchecked = names.filter((name) => !checkedExtraPackNames.has(name))
+  unchecked.forEach((name) => checkedExtraPackNames.add(name))
+  return warnAboutUnloadableExtraPacks(unchecked, fetchFn)
+}
