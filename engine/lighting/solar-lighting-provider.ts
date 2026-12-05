@@ -13,7 +13,7 @@ import {
   buildLightingRig,
   disposeLightingRig,
   fitSunShadowToDirection,
-  setSunAndSkyColor,
+  setLightingColor,
   setSunIntensity,
   SHADOW_MAP_SIZE,
   type LightingRig,
@@ -31,17 +31,25 @@ function maxShadowFitRadiusMm(shadowMapSize: number): number {
 
 /**
  * What a view style asks of the solar provider: whether it draws the sky, whether its sun casts a
- * shadow, and the side of that shadow's square map, the full level's size when absent.
+ * shadow, and the side of that shadow's square map. A casting sun must name its map size; a sun
+ * that casts none may omit it, and the full level's size then sizes its shadow fit.
  */
-export interface SolarLightingOptions {
-  readonly sky: boolean
-  readonly castShadow: boolean
-  readonly shadowMapSize?: number
-}
+export type SolarLightingOptions =
+  | {
+      readonly sky: boolean
+      readonly castShadow: false
+      readonly shadowMapSize?: number
+    }
+  | {
+      readonly sky: boolean
+      readonly castShadow: true
+      readonly shadowMapSize: number
+    }
 
 /**
  * Solar-aware lighting under the LightingProvider contract: `apply` builds the sun rig plus the
- * sky's environment map, and, when the options ask for it, the visible sky; `update` re-aims and
+ * environment map (the sky's ambient in daylight, the neutral dome in drafting), and, when the
+ * options ask for it, the visible sky; `update` re-aims and
  * re-tints it from a computed EnvironmentLighting so the light follows the site, date, and time,
  * or the fixed drafting light. The sun's intensity is the environment `sunLevel`, which carries
  * the fade along the light's path (0 at and below the horizon), so night scenes stay lit by the
@@ -86,7 +94,7 @@ export class SolarLightingProvider implements LightingProvider {
   }
 
   /**
-   * Re-tints the sun and sky, re-aims the sun and refits its shadow frustum to the casters
+   * Re-tints the sun, re-aims the sun and refits its shadow frustum to the casters
    * and their shadow on the ground when the scene has bounds (a null bounds skips the refit
    * per the LightingProvider contract), and sets the sun's intensity to the environment
    * `sunLevel`.
@@ -94,7 +102,7 @@ export class SolarLightingProvider implements LightingProvider {
   update(scene: THREE.Object3D, lighting: EnvironmentLighting, bounds: Bounds3 | null): void {
     const rig = this.rig
     if (rig === null) return
-    setSunAndSkyColor(scene, lighting.sunColor, lighting.skyColor)
+    setLightingColor(scene, lighting.sunColor)
     if (bounds !== null) this.fitSunShadowToCastersAndGround(scene, lighting, bounds)
     setSunIntensity(scene, lighting.sunLevel)
     updateSkyEnvironment(rig, lighting)

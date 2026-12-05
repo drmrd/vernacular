@@ -154,7 +154,7 @@ export function resolveHarnessCameraPose(
 
 // Forwards the canonical environment override, when present, so its site,
 // observation instant, cloud cover, and color-check flag drive the realistic solar
-// provider. Without one, SceneLighting's own schematic defaults apply (realistic
+// provider. Without one, SceneLighting's own drafting defaults apply (realistic
 // off, no site). The front comes from the fixture's own scene graph, the same input the
 // live view gives the sun. The readiness callback bubbles up so the harness can render its
 // captured frame only after asynchronous lighting (the lazy sky) has attached.
@@ -185,7 +185,7 @@ function HarnessLighting({
 
 /**
  * A deterministic, test-only three-dimensional render harness. It boots the same
- * scene-plus-basic-lighting pipeline production uses against a fixed wall-shell fixture,
+ * scene-plus-lighting pipeline production uses against a fixed wall-shell fixture,
  * pins the canvas size, uses a fixed opaque background, forces the WebGL 2 backend, and
  * renders a single static frame. The Playwright visual baseline screenshots this canvas.
  * It is mounted only when the `?fixture=scene-harness` query parameter is present (see
