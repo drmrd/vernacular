@@ -1,8 +1,10 @@
 import { vi } from 'vitest'
+import { act } from '@testing-library/react'
 import type { Mock } from 'vitest'
 import { resolvedAsset } from '../../core'
 import type { AssetReference, ResolvedAsset, TextureDescription } from '../../core'
 import type { TextureAppearance } from '../../engine'
+import type { SurfaceImageAssignments } from './surface-images'
 import type { TextureSource, TextureState } from './texture-cache'
 import { useGroundTexture } from './use-ground-texture'
 
@@ -41,6 +43,20 @@ const DRAINED_TASKS = 10
 export async function drainTasks(): Promise<void> {
   for (let task = 0; task < DRAINED_TASKS; task += 1)
     await new Promise((done) => setTimeout(done, 0))
+}
+
+/** Drains the scheduler inside act, so a load and its state updates have all landed. */
+export async function settleTextureLoad(): Promise<void> {
+  await act(async () => {
+    await drainTasks()
+  })
+}
+
+/** Assigns each reference to its own surface, `surface-0`, `surface-1`, and so on, unrotated. */
+export function assign(...references: AssetReference[]): SurfaceImageAssignments {
+  return Object.fromEntries(
+    references.map((texture, index) => [`surface-${index}`, { texture, rotationDeg: 0 }]),
+  )
 }
 
 export function handedOutTextures(received: TextureState[]): TextureAppearance['texture'][] {

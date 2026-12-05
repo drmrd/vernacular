@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { cleanup, renderHook } from '@testing-library/react'
 import { missingAsset } from '../../core'
-import type { AssetReference } from '../../core'
 import type { SurfaceImageAssignments } from './surface-images'
 import type { TextureSource } from './texture-cache'
 import type { RetireTexture } from './use-ground-texture'
 import {
-  drainTasks,
+  assign,
   otherReference,
   reference,
+  settleTextureLoad,
   source,
   stubImageDecoding,
 } from './use-ground-texture-test-support'
@@ -22,12 +22,6 @@ afterEach(() => {
 
 type Inputs = { assignments: SurfaceImageAssignments }
 
-function assign(...references: AssetReference[]): SurfaceImageAssignments {
-  return Object.fromEntries(
-    references.map((texture, index) => [`surface-${index}`, { texture, rotationDeg: 0 }]),
-  )
-}
-
 function mountSurfaces(
   assignments: SurfaceImageAssignments,
   textureSource: TextureSource = source,
@@ -37,12 +31,6 @@ function mountSurfaces(
     ({ assignments: current }: Inputs) => useSurfaceTextures(current, textureSource, retire),
     { initialProps: { assignments } as Inputs },
   )
-}
-
-async function settleTextureLoad(): Promise<void> {
-  await act(async () => {
-    await drainTasks()
-  })
 }
 
 describe('useSurfaceTextures', () => {
