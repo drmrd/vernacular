@@ -136,8 +136,8 @@ export class DocumentStore {
   }
 
   /**
-   * Whether the project holds a document file, by the listing of its own directory alone. Reads no
-   * other project and no document. An id that cannot name a project directory is not held.
+   * Whether this store holds the project: its own directory lists a document file. Lists only that
+   * directory and reads no file. An id that cannot name a project directory is not held.
    */
   async holdsProject(id: string): Promise<boolean> {
     try {

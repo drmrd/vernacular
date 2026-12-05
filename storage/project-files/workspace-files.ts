@@ -5,7 +5,7 @@ import { SubdirectoryPort } from '../fs/subdirectory-port'
 import { AUTOSAVE_DIRECTORY, SnapshotStore } from '../snapshots/snapshot-store'
 import { isContentHash } from '../zip/archive-layout'
 import { assertProjectId } from './project-id-guard'
-import { listsDocumentFile, PROJECT_FILE } from './project-file-name'
+import { listsDocumentFile } from './project-file-name'
 import type { RecoverableProject, RemovableProjectFiles } from './project-files'
 
 const RECOVERY_LOOKUP_FAILED = 'Could not look up the recovery snapshots of never-saved project'
@@ -38,7 +38,7 @@ export class WorkspaceFiles implements RemovableProjectFiles {
     )
     const withoutDocument = candidates.filter((_name, index) => {
       const listing = listings[index] ?? []
-      return listing.includes(AUTOSAVE_DIRECTORY) && !listing.includes(PROJECT_FILE)
+      return listing.includes(AUTOSAVE_DIRECTORY) && !listsDocumentFile(listing)
     })
     const newestTimes = await Promise.all(
       withoutDocument.map((name) => this.newestTimeOrWarn(name)),
