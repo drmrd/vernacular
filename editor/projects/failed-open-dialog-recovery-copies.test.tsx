@@ -83,6 +83,12 @@ describe('the recovery copies in the failed-open dialog', () => {
     expect(items[1]?.textContent).toMatch(new RegExp(`^${escaped(recoveryCopyLine(PASSING))}`))
   })
 
+  it('names the section of the copies by its heading', () => {
+    const { dialog } = renderDialog()
+
+    expect(within(dialog).getByRole('region', { name: 'Recovery copies' })).toBeVisible()
+  })
+
   it('offers "Open as a new project" only on a copy that opens', () => {
     const { dialog } = renderDialog()
     const [passing, failing] = itemsOf(dialog)

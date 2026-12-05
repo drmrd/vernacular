@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, cleanup, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { timeText } from '../editor/projects/card-text'
 import { reconcileIndex } from '../session'
 import { createTestPorts, storedProject, type TestPorts } from '../session/handle/handle-test-kit'
 import {
@@ -18,6 +19,7 @@ import {
 const CURRENT_NAME = 'Current'
 const RECOVERED_NAME = 'Recovered'
 const OTHER_ID = 'other'
+const RECOVERED_AT = '2026-11-24T16:00:00.000Z'
 
 afterEach(() => {
   cleanup()
@@ -34,6 +36,22 @@ async function portsWithRecoveredWork(id: string = START_ID): Promise<TestPorts>
 }
 
 describe('The recovery prompt of the application', () => {
+  it('says how old the recovered copy is, from the time of its newest snapshot', async () => {
+    stubCapableStorage()
+    const ports = createTestPorts({ durable: true })
+    await plantProject(ports, START_ID, CURRENT_NAME)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(RECOVERED_AT))
+    await ports.workspace.snapshots(START_ID).writeSnapshot(projectWithWalls(RECOVERED_NAME, 1))
+    vi.useRealTimers()
+
+    renderApp(ports)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      `Unsaved changes from ${timeText(RECOVERED_AT)} were recovered. Restore replaces the document you have open.`,
+    )
+  })
+
   it('offers a recovery prompt that restores recovered work into the session', async () => {
     stubCapableStorage()
     renderApp(await portsWithRecoveredWork())
