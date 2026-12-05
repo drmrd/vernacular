@@ -233,17 +233,27 @@ export async function backupNameOf(
   return `${kind}-v${version}-${await digestOf(bytes)}.json`
 }
 
+/** Keeps `bytes` in the backup directory of the project `a` under `name`, and gives its path. */
+async function keepBackupNamed(
+  root: DirectoryPort,
+  name: string,
+  bytes: Uint8Array,
+): Promise<string> {
+  const path = `${BACKUP_DIRECTORY}/${name}`
+  await root.writeFile(path, bytes)
+  return path
+}
+
 /**
  * Keeps `bytes` as a backup of `kind`, named for the digest of those bytes, and gives its path from
- * the root. */
+ * the root.
+ */
 export async function writeBackup(
   root: DirectoryPort,
   kind: string,
   bytes: Uint8Array,
 ): Promise<string> {
-  const path = `${BACKUP_DIRECTORY}/${await backupNameOf(kind, CURRENT_SCHEMA_VERSION, bytes)}`
-  await root.writeFile(path, bytes)
-  return path
+  return keepBackupNamed(root, await backupNameOf(kind, CURRENT_SCHEMA_VERSION, bytes), bytes)
 }
 
 /** The schema version of the older document that `writeOlderBackup` keeps. */
@@ -252,9 +262,11 @@ export const OLDER_SCHEMA_VERSION = 8
 /** Keeps a document of an older schema version, as a pre-migration backup, and gives its path. */
 export async function writeOlderBackup(root: DirectoryPort): Promise<string> {
   const bytes = bytesOf(fixtureDocument(OLDER_SCHEMA_VERSION))
-  const path = `${BACKUP_DIRECTORY}/${await backupNameOf('pre-migration', OLDER_SCHEMA_VERSION, bytes)}`
-  await root.writeFile(path, bytes)
-  return path
+  return keepBackupNamed(
+    root,
+    await backupNameOf('pre-migration', OLDER_SCHEMA_VERSION, bytes),
+    bytes,
+  )
 }
 
 /** A main file of a newer build that differs in its bytes from `newerVersionBytes()`. */

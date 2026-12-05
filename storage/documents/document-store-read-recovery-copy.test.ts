@@ -95,6 +95,7 @@ describe('reading a listed recovery copy of a stored project back as a project',
 
   it.each([
     'vernacular.json',
+    '/vernacular.json',
     '../b/vernacular.json',
     '.house-backups/../vernacular.json',
     '.house-backups/..',
@@ -102,6 +103,7 @@ describe('reading a listed recovery copy of a stored project back as a project',
     '.house-backups/',
     'notes/copy.json',
     '.house-backups/nested/copy.json',
+    '.house-autosave/sub/x',
   ])(
     'refuses the path %s, which is not a recovery copy, though a file there matches',
     async (path) => {
