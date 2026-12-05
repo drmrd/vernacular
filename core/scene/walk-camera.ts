@@ -4,9 +4,6 @@ import { sweepWalkCollision, type PlanarPoint, type WalkCollisionWorld } from '.
 /** Eye height above the floor datum, in millimeters. */
 export const WALK_EYE_HEIGHT_MM = 1700
 
-/** Height of the walker's band: a piece whose underside is at or above it can be walked under. */
-export const WALK_HEADROOM_MM = 2000
-
 /** Walking speed, in millimeters per second. */
 export const WALK_SPEED_MM_PER_S = 3000
 
