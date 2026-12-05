@@ -208,7 +208,7 @@ function useCrashRecovery(context: CrashRecoveryContext): Recovery | null {
       async (recoverable) => {
         if (!isLive() || !recoverable) return
         // The time is an optional detail of the prompt, so a failed read must not hide the prompt.
-        const copyTime = await snapshots.newestSnapshotTime().catch(() => undefined)
+        const copyTime = await snapshots.restorableCopyTime().catch(() => undefined)
         if (!isLive()) return
         offered?.add(current)
         offeredHere.current = current
