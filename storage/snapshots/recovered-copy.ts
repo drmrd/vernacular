@@ -1,10 +1,10 @@
 import { decodeDocument } from '../../core'
 import { storedVersionOf, writeBackup } from '../documents/document-backups'
 import type { DirectoryPort } from '../fs/directory-port'
+import { timestampedNameParser } from './timestamped-name'
 
 const RECOVERED_PREFIX = 'recovered-'
 const RECOVERED_SUFFIX = '.json'
-const RECOVERED_NAME = new RegExp(`^${RECOVERED_PREFIX}(\\d+)\\${RECOVERED_SUFFIX}$`)
 
 interface TimestampedSnapshot {
   path: string
@@ -17,10 +17,7 @@ interface RecoveredCopy {
 }
 
 /** The timestamp in a name of the form `recovered-<digits>.json`, or undefined for any other. */
-export function recoveredTimestampOf(name: string): number | undefined {
-  const digits = RECOVERED_NAME.exec(name)?.[1]
-  return digits === undefined ? undefined : Number(digits)
-}
+export const recoveredTimestampOf = timestampedNameParser(RECOVERED_PREFIX, RECOVERED_SUFFIX)
 
 /**
  * Yields every recovered copy that is not empty, newest first, reading each only when asked for.
@@ -33,12 +30,15 @@ export async function* recoveredCopiesNewestFirst(
 ): AsyncGenerator<RecoveredCopy> {
   const names = await directory.list(autosaveDirectory)
   const newestFirst = names
-    .filter(isRecoveredCopyName)
-    .sort((left, right) => recoveredTimestampOf(right)! - recoveredTimestampOf(left)!)
-  for (const name of newestFirst) {
+    .flatMap((name) => {
+      const timestamp = recoveredTimestampOf(name)
+      return timestamp === undefined ? [] : [{ name, timestamp }]
+    })
+    .sort((left, right) => right.timestamp - left.timestamp)
+  for (const { name, timestamp } of newestFirst) {
     const bytes = await directory.readFile(`${autosaveDirectory}/${name}`)
     if (bytes?.length) {
-      yield { timestamp: recoveredTimestampOf(name)!, bytes }
+      yield { timestamp, bytes }
     }
   }
 }

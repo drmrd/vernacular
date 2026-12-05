@@ -21,10 +21,16 @@ export type RecoveryCopyVerdict =
   | { readonly opens: false; readonly reason: DecodeFailure['kind'] | 'unreadable' }
 
 export interface RecoveryCopy {
-  /** Relative to the project directory, for example `.house-autosave/snapshot-1764000000000.json`. */
+  /**
+   * Relative to the project directory, for example `.house-autosave/snapshot-1764000000000.json`.
+   */
   readonly path: string
   readonly kind: RecoveryCopyKind
-  /** ISO 8601. The name's timestamp for a rolling snapshot or a recovered copy; else `modifiedAt`. Undefined when unknown. */
+  /**
+   * ISO 8601. The name's timestamp for a rolling snapshot or a recovered copy; else `modifiedAt`,
+   * which also stands in when the name's time is no valid date (20 or more digits, for example).
+   * Undefined when unknown.
+   */
   readonly keptAt: string | undefined
   /** SHA-256 hex of the bytes; '' when the read rejected. */
   readonly digest: string
@@ -46,8 +52,8 @@ function autosaveKindOf(name: string): RecoveryCopyKind {
   return name.startsWith(LEGACY_PRE_MIGRATION_PREFIX) ? 'pre-migration' : 'other'
 }
 
-/** Only these two kinds carry their time in the name; the disk's time stands for every other. */
-function timeNamedBy(kind: RecoveryCopyKind, name: string): number | undefined {
+/** A rolling snapshot or a recovered copy carries its time in its name; no other kind does. */
+function timeInNameOf(kind: RecoveryCopyKind, name: string): number | undefined {
   if (kind === 'rolling-snapshot') return snapshotTimestampOf(name)
   return kind === 'recovered-copy' ? recoveredTimestampOf(name) : undefined
 }
@@ -55,9 +61,9 @@ function timeNamedBy(kind: RecoveryCopyKind, name: string): number | undefined {
 async function keptAtOf(
   directory: DirectoryPort,
   path: string,
-  named: number | undefined,
+  timeInName: number | undefined,
 ): Promise<string | undefined> {
-  const fromName = named === undefined ? undefined : new Date(named)
+  const fromName = timeInName === undefined ? undefined : new Date(timeInName)
   return fromName !== undefined && !Number.isNaN(fromName.getTime())
     ? fromName.toISOString()
     : directory.modifiedAt(path)
@@ -76,7 +82,7 @@ async function copiesIn(
       copies.push({
         path,
         kind,
-        keptAt: await keptAtOf(directory, path, timeNamedBy(kind, name)),
+        keptAt: await keptAtOf(directory, path, timeInNameOf(kind, name)),
         digest: '',
         verdict: { opens: false, reason: 'unreadable' },
       })
