@@ -26,6 +26,7 @@ interface ServiceWorkerScope {
   caches: CacheStorageLike
 }
 
+// The build stamp script (scripts/build/stamp-service-worker.mjs) replaces this placeholder.
 const PRECACHE_MANIFEST_TEXT = '__VERNACULAR_PRECACHE_MANIFEST__'
 
 const scope = self as unknown as ServiceWorkerScope
@@ -36,12 +37,12 @@ scope.addEventListener('install', (event) => {
 })
 
 scope.addEventListener('activate', (event) => {
-  // Drop superseded shell caches, then take control of already-open pages.
-  const manifest = readPrecacheManifest(PRECACHE_MANIFEST_TEXT)
-  if (manifest === null) return
-  event.waitUntil(
-    purgeStaleShellCaches(scope.caches, shellCacheName(manifest.buildHash)).then(() =>
-      scope.clients.claim(),
-    ),
-  )
+  event.waitUntil(purgeStaleShellCachesOfStampedBuild().then(() => scope.clients.claim()))
 })
+
+// Only a stamped build knows its hash; an unstamped build leaves every cache alone.
+function purgeStaleShellCachesOfStampedBuild(): Promise<unknown> {
+  const manifest = readPrecacheManifest(PRECACHE_MANIFEST_TEXT)
+  if (manifest === null) return Promise.resolve()
+  return purgeStaleShellCaches(scope.caches, shellCacheName(manifest.buildHash))
+}
