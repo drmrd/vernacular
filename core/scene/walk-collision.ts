@@ -5,6 +5,7 @@ import { openingKindOfType, openingTypeHasFill } from '../registries/opening-kin
 import { effectiveWallThickness } from './construction-profile'
 import { openingPlanEnds } from './opening-span-ends'
 import { planToWorld } from './plan-to-world'
+import { WALK_HEADROOM_MM } from './walk-camera'
 import {
   WALL_NODE_PREFIX,
   type FurnitureSceneNode,
@@ -311,9 +312,12 @@ function footprintSegments(corners: FurnitureSceneNode['footprintCorners']): Wal
 /**
  * Builds the collision segments a walker is blocked by from furniture footprints.
  * Each piece contributes the four perimeter segments of its footprint as a closed
- * loop, so the walker cannot step into a piece of furniture from any side. Plan x
+ * loop, so the walker cannot step into a piece of furniture from any side. A piece
+ * raised to the headroom or above contributes none, so the walker passes under it. Plan x
  * maps to world X and plan north to world -Z, matching the wall mapping.
  */
 export function furnitureSegmentsForWalk(furniture: readonly FurnitureSceneNode[]): WallSegment[] {
-  return furniture.flatMap((node) => footprintSegments(node.footprintCorners))
+  return furniture
+    .filter((node) => node.elevationZ < WALK_HEADROOM_MM)
+    .flatMap((node) => footprintSegments(node.footprintCorners))
 }
