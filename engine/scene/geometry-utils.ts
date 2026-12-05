@@ -29,7 +29,7 @@ export function thicknessSpanningQuad(corners: QuadCorners): number[] {
 
 /** One contiguous geometry section: the surface role it draws, its world positions,
  *  and an optional paint surface ref (set for the two long faces). */
-export interface WallSection {
+export interface GeometrySection {
   role: SurfaceRole
   positions: number[]
   ref?: SurfaceRef
@@ -41,16 +41,16 @@ export interface WallSection {
 const COMPONENTS_PER_UV = 2
 
 /** The section's texture coordinates, or zeros for a section that draws no image. */
-function sectionUvs(section: WallSection): number[] {
+function sectionUvs(section: GeometrySection): number[] {
   const vertexCount = section.positions.length / COMPONENTS_PER_VERTEX
   return section.uvs ?? new Array<number>(vertexCount * COMPONENTS_PER_UV).fill(0)
 }
 
 /**
- * A non-indexed buffer geometry with one material group per wall section. Writes a `uv`
+ * A non-indexed buffer geometry with one material group per section. Writes a `uv`
  * attribute, zero on sections without `uvs`, only when some section has `uvs`.
  */
-export function geometryFromSections(sections: WallSection[]): THREE.BufferGeometry {
+export function geometryFromSections(sections: GeometrySection[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry()
   const positions = sections.flatMap((section) => section.positions)
   geometry.setAttribute(

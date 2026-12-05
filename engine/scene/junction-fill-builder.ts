@@ -7,7 +7,7 @@ import {
   geometryFromSections,
   reverseTriangleWinding,
   type Triangle,
-  type WallSection,
+  type GeometrySection,
 } from './geometry-utils'
 
 /** The datum the junction fill rises from: its base sits at world Y = 0. */
@@ -53,7 +53,7 @@ function sidePositions(polygon: Point[], height: number): number[] {
 }
 
 /** The fill's three contiguous sections, in geometry order: top, base, sides. */
-function fillSections(polygon: Point[], height: number): WallSection[] {
+function fillSections(polygon: Point[], height: number): GeometrySection[] {
   const triangles = capTriangles(polygon)
   // The axis map is orientation-preserving, so the natural triangulation already
   // winds the caps to face up: the top cap keeps that order to face `+Y` while the
