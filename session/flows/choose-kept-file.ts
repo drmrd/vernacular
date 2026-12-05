@@ -7,13 +7,13 @@ import type {
   TwoDocumentFiles,
 } from '../../storage'
 import { sameTwoFiles } from '../../storage'
-import { findDocumentStore } from '../handle/find-document-store'
-import type { DocumentHandle, OpenRequest, ReadFailed } from '../handle/handle-types'
+import type { DocumentHandle } from '../handle/handle-types'
 import { storageUnavailable } from '../handle/thrown-failures'
 import type { SessionPorts } from '../ports'
 import type { FlowResult, SwitchFailure } from './flow-result'
 import { assetsOfFolder, openAsNewProject } from './new-project-copy'
-import { recentTarget, recordOf } from './open-recent'
+import { locate, type Located } from './locate-store'
+import { recordOf } from './open-recent'
 import { freeLock, lockFor } from './project-lock-for'
 import { switchProject } from './switch-project'
 
@@ -69,28 +69,6 @@ const SECOND_FILE_COPY_SUFFIX = ' (second plan file)'
 /** The name of a project made from a second file: "<name> (second plan file)". */
 export function secondFileCopyName(name: string): string {
   return `${name}${SECOND_FILE_COPY_SUFFIX}`
-}
-
-/** Where a project is kept: its store and the request that opens it. */
-interface Located {
-  readonly ok: true
-  readonly store: DocumentStore
-  readonly request: OpenRequest
-}
-
-async function storeAt(ports: SessionPorts, request: OpenRequest): Promise<Located | ReadFailed> {
-  const found = await findDocumentStore(ports, request)
-  return found.ok ? { ok: true, store: found.store, request } : found
-}
-
-async function locateOrReject(ports: SessionPorts, id: string): Promise<Located | ReadFailed> {
-  const target = await recentTarget(ports, id)
-  return target.ok ? storeAt(ports, target.request) : target
-}
-
-/** The project's store and request, found as the recent list finds them. Never rejects. */
-function locate(ports: SessionPorts, id: string): Promise<Located | ReadFailed> {
-  return locateOrReject(ports, id).catch(storageUnavailable)
 }
 
 async function twoFilesOf(store: DocumentStore, id: string): Promise<TwoFilesRead> {
