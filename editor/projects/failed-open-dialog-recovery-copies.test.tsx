@@ -23,6 +23,9 @@ const PASSING: RecoveryCopy = {
   verdict: { opens: true },
 }
 
+const INTRODUCTION =
+  'Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged.'
+
 const FAILING: RecoveryCopy = {
   path: '.house-backups/unreadable-previous-v0-bbb.json',
   kind: 'unreadable-previous',
@@ -44,7 +47,7 @@ function renderDialog(
   copies: readonly RecoveryCopy[] = [PASSING, FAILING],
 ) {
   const onOpenRecoveryCopy = vi.fn()
-  render(
+  const dialogOf = (changes: typeof props) => (
     <FailedOpenDialog
       cause="format-rules"
       details={DETAILS}
@@ -52,9 +55,16 @@ function renderDialog(
       recoveryCopies={{ state: 'listed', copies }}
       onOpenRecoveryCopy={onOpenRecoveryCopy}
       {...props}
-    />,
+      {...changes}
+    />
   )
-  return { user: userEvent.setup(), dialog: screen.getByRole('alertdialog'), onOpenRecoveryCopy }
+  const { rerender } = render(dialogOf({}))
+  return {
+    user: userEvent.setup(),
+    dialog: screen.getByRole('alertdialog'),
+    onOpenRecoveryCopy,
+    show: (changes: typeof props) => rerender(dialogOf(changes)),
+  }
 }
 
 function itemsOf(dialog: HTMLElement): HTMLElement[] {
@@ -66,11 +76,7 @@ describe('the recovery copies in the failed-open dialog', () => {
     const { dialog } = renderDialog({}, [FAILING, PASSING])
 
     expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
-    expect(
-      within(dialog).getByText(
-        'Vernacular keeps these copies of the project. A copy that opens becomes a new project, and the stored files stay unchanged.',
-      ),
-    ).toBeVisible()
+    expect(within(dialog).getByText(INTRODUCTION)).toBeVisible()
     const items = itemsOf(dialog)
     expect(items).toHaveLength(2)
     expect(items[0]?.textContent).toMatch(new RegExp(`^${escaped(recoveryCopyLine(FAILING))}`))
@@ -125,6 +131,19 @@ describe('the recovery copies in the failed-open dialog', () => {
 
     expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
     expect(within(dialog).getByText('Reading the recovery copies.')).toBeVisible()
+    expect(within(dialog).queryByText(INTRODUCTION)).toBeNull()
+    expect(within(dialog).queryByRole('list')).toBeNull()
+  })
+
+  it('announces the reading and the failed text in one status that stays', () => {
+    const { show } = renderDialog({ recoveryCopies: { state: 'reading' } })
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('Reading the recovery copies.')
+
+    show({ recoveryCopies: { state: 'failed' } })
+
+    expect(screen.getByRole('status')).toBe(status)
+    expect(status).toHaveTextContent('The recovery copies could not be read.')
   })
 
   it('says that the copies could not be read and keeps the other controls', async () => {
@@ -138,6 +157,8 @@ describe('the recovery copies in the failed-open dialog', () => {
 
     expect(within(dialog).getByRole('heading', { name: 'Recovery copies' })).toBeVisible()
     expect(within(dialog).getByText('The recovery copies could not be read.')).toBeVisible()
+    expect(within(dialog).queryByText(INTRODUCTION)).toBeNull()
+    expect(within(dialog).queryByRole('list')).toBeNull()
     await user.click(within(dialog).getByRole('button', { name: 'Export' }))
     await user.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(onExport).toHaveBeenCalledOnce()

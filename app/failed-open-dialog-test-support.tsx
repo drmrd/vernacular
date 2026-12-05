@@ -6,6 +6,7 @@ import {
   PROJECT_ID,
   mixedPaintBytes,
   placeInWorkspace,
+  soundBytes,
 } from '../session/flows/open-failed-test-kit'
 import type { TestPorts } from '../session/handle/handle-test-kit'
 import {
@@ -97,6 +98,28 @@ export async function portsWithARepairableProject(
 /** The files below the directory of the repairable project, to compare before and after. */
 export function filesOfTheRepairableProject(ports: TestPorts): Promise<Map<string, string>> {
   return filesUnder(ports.root, PROJECT_ID)
+}
+
+const ONE_HOUR_MS = 3_600_000
+
+/** The file of the sound snapshot that `portsWithRecoveryCopies` keeps, with a time after the backup's. */
+export const SNAPSHOT_FILE = `.house-autosave/snapshot-${Date.now() + ONE_HOUR_MS}.json`
+
+/** The file of the backup whose bytes are not JSON that `portsWithRecoveryCopies` keeps. */
+export const UNREADABLE_BACKUP_FILE = '.house-backups/unreadable-previous-v0-0123abcd.json'
+
+/**
+ * The ports of `portsWithARepairableProject` with two copies of the project: a sound snapshot, kept
+ * after the backup, and a backup whose bytes are not JSON.
+ */
+export async function portsWithRecoveryCopies(): Promise<TestPorts> {
+  const ports = await portsWithARepairableProject()
+  await ports.root.writeFile(`${PROJECT_ID}/${SNAPSHOT_FILE}`, soundBytes())
+  await ports.root.writeFile(
+    `${PROJECT_ID}/${UNREADABLE_BACKUP_FILE}`,
+    new TextEncoder().encode('this is not json'),
+  )
+  return ports
 }
 
 /** Renders the Projects page, clicks the card that did not open, and waits for the dialog. */
