@@ -30,8 +30,9 @@ or on unmerged branches, and ADR-0250 belongs to the image textures plan
 ADR lands.
 
 **Issue keywords:** every commit body carries `Refs #1273`. The pull request body carries
-`Closes #1273` once, in a sentence with no negation near it, and nothing else that names an issue
-with a closing verb. Check `closingIssuesReferences` on the pull request before merge.
+`Refs #1273` once, because the issue stays open: two acceptance items map to #592 and #1151. No
+line in the body names an issue with a closing verb. Check `closingIssuesReferences` on the pull
+request before merge and confirm it is empty.
 
 **Branch:** `feat/dev-server-extra-packs`, from `origin/main`.
 
