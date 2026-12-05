@@ -74,7 +74,7 @@ These add to the invariants and policies above.
 - Force-push `main` without an explicit user authorization for that specific operation.
 - Modify the design specification in `docs/specs/` without a corresponding ADR explaining the change.
 - Touch a test file from the `implementer` agent role; touch implementation source from the `test-author` agent role.
-- Recreate a committed roadmap file, or open a roadmap-status pull request. Delivery status is tracked GitHub-native (issues, the Projects v2 board, and milestones); only the durable strategy narrative is committed, in `docs/delivery-strategy.md`. Update issue and board status on GitHub rather than in the repository.
+- Recreate a committed roadmap file, or open a roadmap-status pull request. Delivery status is tracked GitHub-native (issue states and milestones); only the durable strategy narrative is committed, in `docs/delivery-strategy.md`. Update issue state and milestones on GitHub rather than in the repository.
 
 ## Pointers
 
