@@ -29,6 +29,22 @@ describe('createEnvironmentSessionStore', () => {
     expect(store.getEnvironment()).toEqual(DEFAULT_ENVIRONMENT_STATE)
   })
 
+  it('keeps reporting the state it opened with after the environment is replaced', () => {
+    const store = createEnvironmentSessionStore(earlySummerMorning)
+
+    store.setEnvironment(overcastAfternoon)
+
+    expect(store.getOpeningEnvironment()).toEqual(earlySummerMorning)
+  })
+
+  it('opens at the default environment state when no state is given', () => {
+    const store = createEnvironmentSessionStore()
+
+    store.setEnvironment(overcastAfternoon)
+
+    expect(store.getOpeningEnvironment()).toEqual(DEFAULT_ENVIRONMENT_STATE)
+  })
+
   it('replaces the environment state and notifies subscribers', () => {
     const store = createEnvironmentSessionStore()
     const listener = vi.fn()

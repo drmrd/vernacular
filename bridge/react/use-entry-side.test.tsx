@@ -127,4 +127,25 @@ describe('useEntrySide', () => {
 
     expect(result.current).toBe('right')
   })
+
+  it('holds the opening side when the view mounts again after the user moved the light', () => {
+    const openingLight = marchLight(TEN_THIRTY)
+    const laterLight = marchLight(THREE_O_CLOCK)
+    const store = createEnvironmentSessionStore(openingLight)
+    const session = sessionOfProjectOnSite(NORTH_UP)
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <EditorSessionProvider session={session}>
+        <EnvironmentSessionProvider store={store}>{children}</EnvironmentSessionProvider>
+      </EditorSessionProvider>
+    )
+    expect(shadedSide({ site: NORTH_UP, front: FRONT_NORTH, light: laterLight })).toBe('left')
+
+    renderHook(() => useEntrySide(), { wrapper }).unmount()
+    act(() => {
+      store.setEnvironment(laterLight)
+    })
+    const { result } = renderHook(() => useEntrySide(), { wrapper })
+
+    expect(result.current).toBe('right')
+  })
 })
