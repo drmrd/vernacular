@@ -1,10 +1,4 @@
-import {
-  DEFAULT_COLOR_TEMPERATURE_K,
-  type CameraPose,
-  type OpenParts,
-  type Vector3,
-  type WalkState,
-} from '../../core'
+import { type CameraPose, type OpenParts, type Vector3, type WalkState } from '../../core'
 
 /** Where the departing 3D pane left the camera, and the orbit pivot it turned around. */
 export interface SavedCamera {
@@ -32,7 +26,6 @@ export interface SceneSessionState {
   selectionEnabled: boolean
   revealInterior: RevealInteriorMode
   presetPose: CameraPose | null
-  colorTemperatureK: number
   scope: 'floor' | 'building'
   showUnderground: boolean
   edgeOverlay: boolean
@@ -62,7 +55,6 @@ export const DEFAULT_SCENE_SESSION_STATE: SceneSessionState = Object.freeze({
   selectionEnabled: true,
   revealInterior: 'when-close',
   presetPose: null,
-  colorTemperatureK: DEFAULT_COLOR_TEMPERATURE_K,
   scope: 'floor',
   showUnderground: true,
   edgeOverlay: false,

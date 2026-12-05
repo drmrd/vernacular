@@ -1,7 +1,6 @@
 import { useThree } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_COLOR_TEMPERATURE_K,
   frontDirection,
   type Bounds3,
   type CameraPose,
@@ -160,13 +159,11 @@ export function resolveHarnessCameraPose(
 // live view gives the sun. The readiness callback bubbles up so the harness can render its
 // captured frame only after asynchronous lighting (the lazy sky) has attached.
 function HarnessLighting({
-  colorTemperatureK,
   bounds,
   front,
   environment,
   onReady,
 }: {
-  colorTemperatureK: number
   bounds: Bounds3 | null
   front: PlanDirection
   environment?: HarnessEnvironment | undefined
@@ -174,7 +171,6 @@ function HarnessLighting({
 }) {
   return (
     <SceneLighting
-      colorTemperatureK={colorTemperatureK}
       bounds={bounds}
       realistic={environment?.realistic}
       site={environment?.site}
@@ -196,9 +192,6 @@ function HarnessLighting({
  * the App), so a normal page load never reaches it.
  */
 interface SceneHarnessViewProps {
-  // Admits undefined (not just absent) so the App can forward an optional query
-  // parameter under exactOptionalPropertyTypes; the default applies either way.
-  colorTemperatureK?: number | undefined
   paint?: Record<string, SurfaceTreatment> | undefined
   scene?: HarnessScene | undefined
   environment?: HarnessEnvironment | undefined
@@ -295,12 +288,7 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
   return <HarnessStage key={harnessStateKey(props)} {...props} />
 }
 
-function HarnessStage({
-  colorTemperatureK = DEFAULT_COLOR_TEMPERATURE_K,
-  paint = NO_PAINT,
-  scene = 'shell',
-  environment,
-}: SceneHarnessViewProps) {
+function HarnessStage({ paint = NO_PAINT, scene = 'shell', environment }: SceneHarnessViewProps) {
   const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(scene, paint)
   const cameraOverride = resolveHarnessCameraPose(scene, environment)
   const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
@@ -325,7 +313,6 @@ function HarnessStage({
         <color attach="background" args={[HARNESS_BACKGROUND]} />
         <primitive object={root} />
         <HarnessLighting
-          colorTemperatureK={colorTemperatureK}
           bounds={bounds}
           front={front}
           environment={environment}

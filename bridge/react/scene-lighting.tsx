@@ -6,7 +6,6 @@ import {
   computeEnvironmentLighting,
   DEFAULT_CLOUD_COVER,
   daylightSiteFor,
-  kelvinToLinearRgb,
   NEUTRAL_REFERENCE_WHITE,
   openingInstant,
   toneMappingOperatorFor,
@@ -26,7 +25,6 @@ import {
 } from '../../engine'
 
 interface SceneLightingProps {
-  colorTemperatureK: number
   bounds: Bounds3 | null
   // The environment props admit undefined (not just absent) so callers can forward
   // optional overrides under exactOptionalPropertyTypes; the schematic defaults
@@ -145,14 +143,13 @@ const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 
  * per provider, then keeps it current without rebuilding geometry. The daylight style swaps
  * in the solar provider (dispose + apply, keyed on the provider instance) and drives its
  * sun from the site and observation instant; the drafting default keeps the fixed rig
- * tinted from the color temperature with its shadow fit to the scene bounds. The lights
+ * lit white with its shadow fit to the scene bounds. The lights
  * live on the render scene rather than on the keyed geometry group, so a rebuild does
  * not discard them and a lighting change does not rebuild the geometry. Reports the
  * provider's readiness through the optional onReady callback (the harness gates its
  * captured frame on it). Unit-tested in scene-lighting.test.tsx.
  */
 export function SceneLighting({
-  colorTemperatureK,
   bounds,
   realistic = false,
   site,
@@ -184,11 +181,8 @@ export function SceneLighting({
 
   useLayoutEffect(() => {
     if (solar) return
-    setLightingColor(
-      scene,
-      colorCheck ? NEUTRAL_REFERENCE_WHITE : kelvinToLinearRgb(colorTemperatureK),
-    )
-  }, [solar, scene, colorTemperatureK, colorCheck])
+    setLightingColor(scene, NEUTRAL_REFERENCE_WHITE)
+  }, [solar, scene])
 
   useLayoutEffect(() => {
     if (solar) return
