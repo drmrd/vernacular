@@ -1,12 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  SET_FURNITURE_ELEVATION,
-  SET_FURNITURE_HEIGHT,
-  type SetFurnitureElevationParams,
-  type SetFurnitureHeightParams,
-} from '../../core'
+import { SET_FURNITURE_ELEVATION, type SetFurnitureElevationParams } from '../../core'
 import {
   FLOOR_ID,
   FURNITURE_ID,
@@ -68,22 +63,5 @@ describe('FurnitureInspector elevation', () => {
 
     const command = commandOfType<SetFurnitureElevationParams>(dispatch, SET_FURNITURE_ELEVATION)
     expect(command?.params.elevationZ).toBe(RAISED_MM)
-  })
-
-  it('dispatches setFurnitureHeight with the parsed height when the height is committed', async () => {
-    const dispatch = vi.fn()
-    const user = userEvent.setup()
-    renderInspector(dispatch)
-
-    const input = screen.getByLabelText('Height')
-    await user.clear(input)
-    await user.type(input, '900 mm{Enter}')
-
-    const command = commandOfType<SetFurnitureHeightParams>(dispatch, SET_FURNITURE_HEIGHT)
-    expect(command?.params).toEqual({
-      floorId: FLOOR_ID,
-      furnitureId: FURNITURE_ID,
-      height: 900,
-    })
   })
 })

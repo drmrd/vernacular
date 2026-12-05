@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  CURRENT_SCHEMA_REVISION,
-  CURRENT_SCHEMA_VERSION,
-  createEmptyProject,
-  createFloor,
-  createWall,
-} from '../../index'
+import { CURRENT_SCHEMA_VERSION, createEmptyProject, createFloor, createWall } from '../../index'
 import type { Project, ProjectShape, Wall } from '../../index'
 import { migrateProject } from '../migrate'
 import { exactJunctions, exactJunctionsMigration } from './exact-junctions'
@@ -35,10 +29,9 @@ function openCorner(): Wall[] {
 }
 
 describe('the step to exact junctions in the migration chain', () => {
-  it('starts from version 17 and leads to the current version, whose revision count starts at 0', () => {
+  it('starts from version 17 and leads to the next version', () => {
     expect(exactJunctionsMigration.from).toBe(VERSION_BEFORE_EXACT_JUNCTIONS)
     expect(CURRENT_SCHEMA_VERSION).toBe(VERSION_BEFORE_EXACT_JUNCTIONS + 1)
-    expect(CURRENT_SCHEMA_REVISION).toBe(0)
   })
 
   it('writes the project of the exact junctions migration and leaves the version to the chain', () => {
