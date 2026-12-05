@@ -53,11 +53,11 @@ export function RecoveryCopyList({ view, onOpen }: RecoveryCopyListProps): React
       <h3 className="recovery-copy-list__heading">{HEADING}</h3>
       <p className="recovery-copy-list__introduction">{INTRODUCTION}</p>
       <ul className="recovery-copy-list__items">
-        {view.copies.map((copy) => (
+        {view.copies.map((copy, index) => (
           <RecoveryCopyItem
             key={copy.path}
             copy={copy}
-            lineId={`${idBase}-${copy.path}`}
+            lineId={`${idBase}-${index}`}
             onOpen={onOpen}
           />
         ))}
