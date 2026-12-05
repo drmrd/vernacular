@@ -330,6 +330,35 @@ describe('LengthField following its value', () => {
 
     expect(screen.getByLabelText(LABEL)).toHaveValue('120')
   })
+
+  it('shows the new value and drops the invalid mark when it changes after a rejected entry was left behind', async () => {
+    const reject = () => {
+      throw new InvalidLengthError(LABEL, -1)
+    }
+    const user = userEvent.setup()
+    const field = (mm: number) => (
+      <LengthField
+        inputId={INPUT_ID}
+        label={LABEL}
+        valueMm={mm}
+        preferences={DEFAULT_METRIC_PREFERENCES}
+        onCommitMm={reject}
+      />
+    )
+    const { rerender } = render(field(CURRENT_MM))
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '-1{Enter}')
+    await user.tab()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+
+    // An undo elsewhere puts the model back on a valid value.
+    rerender(field(1200))
+
+    expect(input).toHaveValue('1.2')
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
 })
 
 describe('LengthField rendering', () => {
