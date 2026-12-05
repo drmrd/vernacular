@@ -156,6 +156,12 @@ export const UNCOVERED_COMPONENTS: {
       'hosts the R3F camera-effect helpers (frame-on-bounds and preset snapping) that read the live camera through useThree and render no DOM; they require a live R3F Canvas and a Three.js camera, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'SceneCameraRig',
+    file: 'bridge/react/scene-camera-rig.tsx',
+    reason:
+      'mounts the R3F camera behaviors for the live view and renders no DOM; it needs a live R3F Canvas and a Three.js camera, so an isolated browser-mode story is not feasible. It was split out of live-scene-view.tsx to keep that module under its size budget and is only rendered inside LiveSceneView, which is itself recorded here (see ADR-0111).',
+  },
+  {
     component: 'SceneCanvas',
     file: 'bridge/react/scene-canvas.tsx',
     reason:
