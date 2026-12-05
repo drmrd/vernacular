@@ -1,16 +1,19 @@
 export type QualityLevel = 'full' | 'plain'
 
-export type RenderBackend = 'webgpu' | 'webgl2'
+/** A backend the live preview renders through; 'unsupported' has no quality level. */
+export type WorkingRenderBackend = 'webgpu' | 'webgl2'
 
 export interface QualityLevelInput {
-  readonly backend: RenderBackend
+  readonly backend: WorkingRenderBackend
   readonly pinned: QualityLevel | undefined
+  /** Reserved for the automatic step-down after the scene stage (#689); not read yet. */
   readonly frameTimeMs: number | undefined
 }
 
 export interface QualitySettings {
   readonly occlusionGather: boolean
   readonly shadowMapSize: number
+  /** `undefined` means no cap on the pixel ratio. */
   readonly maxPixelRatio: number | undefined
 }
 

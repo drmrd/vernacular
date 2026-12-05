@@ -785,6 +785,13 @@ export {
 export { NEUTRAL_REFERENCE_WHITE, colorCheckLighting } from './environment/color-check'
 export type { ToneMappingOperator } from './environment/tone-mapping'
 export { toneMappingOperatorFor } from './environment/tone-mapping'
+export type {
+  QualityLevel,
+  QualityLevelInput,
+  QualitySettings,
+  WorkingRenderBackend,
+} from './environment/quality-level'
+export { qualityLevelFor, qualitySettingsFor } from './environment/quality-level'
 export { formatHex, parseHex } from './color/hex'
 export { contrastRatio, linearLuminance, relativeLuminance } from './color/contrast'
 export { readableTextColor } from './color/readable-text-color'
@@ -981,10 +988,3 @@ export { comparePackVersions } from './assets/pack-version'
 export type { ReadablePackSelection } from './assets/catalog-selection'
 export { selectReadablePacks } from './assets/catalog-selection'
 export { isAllowedLicenseMove, mostPermissiveLicense } from './assets/license-moves'
-export type {
-  QualityLevel,
-  QualityLevelInput,
-  QualitySettings,
-  RenderBackend,
-} from './environment/quality-level'
-export { qualityLevelFor, qualitySettingsFor } from './environment/quality-level'
