@@ -165,7 +165,7 @@ export const UNCOVERED_COMPONENTS: {
     component: 'SceneDisplayOptions',
     file: 'bridge/react/scene-display-options.tsx',
     reason:
-      'the display-options group (the surface-edge overlay toggle) that sits beside the environment controls extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the display-options group (the surface-edge overlay toggle) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'SceneChrome',

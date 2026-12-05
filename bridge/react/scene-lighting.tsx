@@ -143,11 +143,11 @@ const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 
  * per provider, then keeps it current without rebuilding geometry. The daylight style swaps
  * in the solar provider (dispose + apply, keyed on the provider instance) and drives its
  * sun from the site and observation instant; the drafting default keeps the fixed rig
- * lit white with its shadow fit to the scene bounds. The lights
- * live on the render scene rather than on the keyed geometry group, so a rebuild does
- * not discard them and a lighting change does not rebuild the geometry. Reports the
- * provider's readiness through the optional onReady callback (the harness gates its
- * captured frame on it). Unit-tested in scene-lighting.test.tsx.
+ * lit white with its shadow fit to the scene bounds. The lights live on the render
+ * scene rather than on the keyed geometry group, so a rebuild does not discard them and
+ * a lighting change does not rebuild the geometry.
+ * Reports the provider's readiness through the optional onReady callback (the harness
+ * gates its captured frame on it). Unit-tested in scene-lighting.test.tsx.
  */
 export function SceneLighting({
   bounds,
