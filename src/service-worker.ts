@@ -1,48 +1,10 @@
-// Service worker entry. This file is the only consumer of shell-cache.ts so the
-// build folds the lifecycle helper into a single self-contained service-worker.js.
-//
-// Real precaching and a fetch strategy are deferred (design specification section 11);
-// this scaffold only establishes the lifecycle and stale-cache cleanup. The worker
-// globals are reached through a minimal local interface to avoid pulling the
-// conflicting "webworker" TypeScript lib into a project compiled with the DOM lib.
-import { readPrecacheManifest } from '../storage/service-worker/precache-manifest'
-import {
-  purgeStaleShellCaches,
-  shellCacheName,
-  type CacheStorageLike,
-} from '../storage/service-worker/shell-cache'
-
-interface ExtendableEventLike {
-  waitUntil(promise: Promise<unknown>): void
-}
-
-interface ServiceWorkerScope {
-  addEventListener(
-    type: 'install' | 'activate',
-    listener: (event: ExtendableEventLike) => void,
-  ): void
-  skipWaiting(): Promise<void>
-  clients: { claim(): Promise<void> }
-  caches: CacheStorageLike
-}
+// Service worker entry. This file is the only consumer of the shell worker modules so the
+// build folds them into a single self-contained service-worker.js. The worker globals are
+// reached through a minimal local interface to avoid pulling the conflicting "webworker"
+// TypeScript lib into a project compiled with the DOM lib.
+import { startShellWorker, type ShellWorkerScope } from '../storage/service-worker/shell-worker'
 
 // The build stamp script (scripts/build/stamp-service-worker.mjs) replaces this placeholder.
 const PRECACHE_MANIFEST_TEXT = '__VERNACULAR_PRECACHE_MANIFEST__'
 
-const scope = self as unknown as ServiceWorkerScope
-
-scope.addEventListener('install', (event) => {
-  // Activate the new worker immediately rather than waiting for old tabs to close.
-  event.waitUntil(scope.skipWaiting())
-})
-
-scope.addEventListener('activate', (event) => {
-  event.waitUntil(purgeStaleShellCachesOfStampedBuild().then(() => scope.clients.claim()))
-})
-
-// Only a stamped build knows its hash; an unstamped build leaves every cache alone.
-function purgeStaleShellCachesOfStampedBuild(): Promise<unknown> {
-  const manifest = readPrecacheManifest(PRECACHE_MANIFEST_TEXT)
-  if (manifest === null) return Promise.resolve()
-  return purgeStaleShellCaches(scope.caches, shellCacheName(manifest.buildHash))
-}
+startShellWorker(self as unknown as ShellWorkerScope, PRECACHE_MANIFEST_TEXT)
