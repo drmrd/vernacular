@@ -210,6 +210,19 @@ describe('useSwatchImage choosing a source', () => {
     })
   })
 
+  it('reports none when the texture read rejects', async () => {
+    const source: AssetSource = { id: PACK_SCOPE, read: () => Promise.reject(new Error('offline')) }
+
+    const { result } = renderHook(() => useSwatchImage(textureSource(), fakeRasterizer()), {
+      wrapper: wrapperFor(registryOf(source)),
+    })
+
+    await waitFor(() => {
+      expect(result.current).toEqual({ status: 'none' })
+    })
+    expect(currentUrls().created).toEqual([])
+  })
+
   it('reads nothing for a null source', async () => {
     const files = pack({ texture: TEXTURE_BYTES, thumbnail: THUMBNAIL_BYTES })
     const rasterize = fakeRasterizer()
