@@ -84,6 +84,8 @@ export class AssetRegistry {
   async thumbnail(reference: AssetReference): Promise<Uint8Array | undefined> {
     const kinds = orderScopesByPrecedence(reference, this.availableKinds())
     const inOrder = [...this.sourcesInOrder(kinds)]
+    // An unloaded pack does not know its id yet, so it lands in `others`. That is safe: a pack
+    // reads only a hash its manifest lists.
     const named = inOrder.filter((scoped) => scoped.source.id === reference.scope)
     const others = inOrder.filter((scoped) => scoped.source.id !== reference.scope)
     for (const scoped of [...named, ...others]) {
