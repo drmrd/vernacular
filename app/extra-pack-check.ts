@@ -20,6 +20,10 @@ async function readJson(response: Response): Promise<{ parsed: unknown } | undef
   }
 }
 
+function isHtmlPage(response: Response): boolean {
+  return response.headers.get('content-type')?.includes('text/html') ?? false
+}
+
 /** The first reason the pack under `/packs/<name>` cannot load, or undefined when it can. */
 export async function extraPackProblem(
   name: string,
@@ -28,8 +32,8 @@ export async function extraPackProblem(
   const response = await fetchManifestResponse(name, fetchFn)
   if (!response) return 'manifest.json could not be fetched'
   if (!response.ok) return `manifest.json was not found (HTTP ${response.status})`
-  if (response.headers.get('content-type')?.includes('text/html')) {
-    return 'manifest.json was not found (the server returned an HTML page)'
+  if (isHtmlPage(response)) {
+    return 'manifest.json was not found (the server returned an HTML page; check the folder name under public/packs)'
   }
   const json = await readJson(response)
   if (!json) return 'manifest.json is not valid JSON'
