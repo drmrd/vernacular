@@ -2,7 +2,9 @@ import * as THREE from 'three'
 
 import {
   builtinFloorPatterns,
+  colorFromHex,
   getEntry,
+  solidTreatment,
   surfaceKey,
   surfaceTintHex,
   type LinearRgb,
@@ -10,13 +12,19 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { HeldMaterialCache } from './held-material-cache'
-import type { MaterialProvider, SurfaceRole } from './material-provider'
+import type { MaterialProvider, SurfaceImagePlacement, SurfaceRole } from './material-provider'
+import type { SurfaceImage, SurfaceImages } from './surface-image'
 import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
 
 export interface SurfaceMaterialOptions {
   lightColor: LinearRgb
   paint?: Record<string, SurfaceTreatment>
+  images?: SurfaceImages
+  floorElevation?: number | undefined
 }
+
+/** A surface with an image draws it over a white base with the ordinary matte paint finish. */
+const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
 
 /**
  * The shared surface-material machinery for the paint providers. It resolves a
@@ -29,23 +37,49 @@ export interface SurfaceMaterialOptions {
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   readonly lightColor: LinearRgb
   private readonly paint: Record<string, SurfaceTreatment>
+  private readonly images: SurfaceImages
+  private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
   private readonly paintedByKey = new HeldMaterialCache<string>()
 
   constructor(options: SurfaceMaterialOptions) {
     this.lightColor = options.lightColor
     this.paint = options.paint ?? {}
+    this.images = options.images ?? {}
+    this.floorElevation = options.floorElevation ?? 0
   }
 
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material {
     if (ref !== undefined) {
       const key = surfaceKey(ref)
+      const image = this.images[key]
+      if (image !== undefined) {
+        return this.imageMaterial(role, key, image)
+      }
       const treatment = this.paint[key]
       if (treatment !== undefined) {
         return this.paintedMaterial(role, key, treatment)
       }
     }
     return this.neutralMaterial(role)
+  }
+
+  placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
+    const image = ref === undefined ? undefined : this.images[surfaceKey(ref)]
+    if (image === undefined) return undefined
+    return {
+      tileSize: image.appearance.tileSize,
+      rotationDeg: image.rotationDeg,
+      floorElevation: this.floorElevation,
+    }
+  }
+
+  private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
+    return this.paintedByKey.get(key, () => {
+      const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
+      ;(material as THREE.MeshStandardMaterial).map = image.appearance.texture
+      return material
+    })
   }
 
   private paintedMaterial(
