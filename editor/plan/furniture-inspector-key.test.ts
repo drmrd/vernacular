@@ -1,0 +1,29 @@
+import { describe, it, expect } from 'vitest'
+import { buildFurniture } from './furniture-inspector-test-support'
+import { furnitureInspectorKey } from './furniture-inspector-key'
+
+describe('furnitureInspectorKey', () => {
+  it('changes when the elevation changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ elevationZ: 0 }))).not.toBe(
+      furnitureInspectorKey(buildFurniture({ elevationZ: 900 })),
+    )
+  })
+
+  it('changes when the height changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ height: 750 }))).not.toBe(
+      furnitureInspectorKey(buildFurniture({ height: 900 })),
+    )
+  })
+
+  it('stays the same when only the fit changes', () => {
+    expect(furnitureInspectorKey(buildFurniture({ fit: 'contain' }))).toBe(
+      furnitureInspectorKey(buildFurniture({ fit: 'stretch' })),
+    )
+  })
+
+  it('differs between two pieces with equal values', () => {
+    expect(furnitureInspectorKey(buildFurniture({ id: 'a' }))).not.toBe(
+      furnitureInspectorKey(buildFurniture({ id: 'b' })),
+    )
+  })
+})
