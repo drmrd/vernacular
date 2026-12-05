@@ -30,4 +30,16 @@ describe('composePointerHandlers', () => {
     composePointerHandlers(sourcesWith(clear)).onPointerDown(event)
     expect(clear).toHaveBeenCalledTimes(1)
   })
+
+  it('forwards a pointer cancel to the underlay move so its drag ends', () => {
+    const onPointerCancel = vi.fn()
+    const sources = new Proxy(
+      { underlayMove: { onPointerCancel } },
+      { get: (target, key) => (key in target ? Reflect.get(target, key) : inertGroup()) },
+    ) as unknown as PointerSources
+
+    composePointerHandlers(sources).onPointerCancel(event)
+
+    expect(onPointerCancel).toHaveBeenCalledWith(event)
+  })
 })

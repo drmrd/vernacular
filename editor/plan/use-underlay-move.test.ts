@@ -9,6 +9,7 @@ import {
   type UnderlaySceneNode,
 } from '../../core'
 import type { DrawableUnderlay } from './draw-underlay'
+import type { ToolId } from '../tools/active-tool-context'
 import { useUnderlayMove } from './use-underlay-move'
 
 afterEach(cleanup)
@@ -21,6 +22,8 @@ const PRIMARY_BUTTON = 0
 const PRESS_ON_UNDERLAY = { x: 3000, y: 1000 }
 const FIRST_MOVE = { x: 3040, y: 1030 }
 const RELEASE = { x: 3100, y: 1050 }
+const POINTER_ID = 7
+const OFF_UNDERLAY = { x: 7900, y: 7900 }
 // Screen y points down while world y points up, so a 50 px downward drag is -50 in world y.
 const TOTAL_WORLD_DELTA = { x: 100, y: -50 }
 
@@ -64,16 +67,18 @@ function buildCanvas(): HTMLCanvasElement {
   return canvas
 }
 
-function openSelectedUnderlay() {
+function openSelectedUnderlay(tool: ToolId = 'select') {
   const dispatch = vi.fn()
   const session = { dispatch } as unknown as EditorSession
   const canvas = buildCanvas()
+  const setPointerCapture = vi.fn()
+  canvas.setPointerCapture = setPointerCapture
   const hook = renderHook(() =>
     useUnderlayMove({
       session,
       graph,
       selectedIds: new Set([node.id]),
-      tool: 'select',
+      tool,
       viewport: IDENTITY_VIEWPORT,
       activeFloorId: FLOOR_ID,
     }),
@@ -83,11 +88,27 @@ function openSelectedUnderlay() {
       clientX: at.x,
       clientY: at.y,
       button: PRIMARY_BUTTON,
+      pointerId: POINTER_ID,
       currentTarget: canvas,
     }) as unknown as PointerEvent<HTMLCanvasElement>
   return {
     dispatch,
+    setPointerCapture,
     press: (at: ScreenPoint) => act(() => void hook.result.current.onPointerDown(pointerAt(at))),
+    cancel: () => {
+      let consumed = false
+      act(() => {
+        consumed = hook.result.current.onPointerCancel(pointerAt(PRESS_ON_UNDERLAY))
+      })
+      return consumed
+    },
+    moveConsumed: (at: ScreenPoint) => {
+      let consumed = false
+      act(() => {
+        consumed = hook.result.current.onPointerMove(pointerAt(at))
+      })
+      return consumed
+    },
     move: (at: ScreenPoint) => act(() => void hook.result.current.onPointerMove(pointerAt(at))),
     release: (at: ScreenPoint) => act(() => void hook.result.current.onPointerUp(pointerAt(at))),
     preview: () => hook.result.current.previewUnderlays(drawables),
@@ -120,5 +141,41 @@ describe('useUnderlayMove live preview', () => {
       moveUnderlay(FLOOR_ID, UNDERLAY_ID, TOTAL_WORLD_DELTA),
     )
     expect(drag.preview()).toBe(drawables)
+  })
+
+  it('captures the pointer when a press grabs the selected underlay', () => {
+    const drag = openSelectedUnderlay()
+
+    drag.press(PRESS_ON_UNDERLAY)
+
+    expect(drag.setPointerCapture).toHaveBeenCalledWith(POINTER_ID)
+  })
+
+  it('does not capture the pointer when the press does not grab an underlay', () => {
+    const offUnderlay = openSelectedUnderlay()
+    offUnderlay.press(OFF_UNDERLAY)
+    const otherTool = openSelectedUnderlay('draw-wall')
+    otherTool.press(PRESS_ON_UNDERLAY)
+
+    expect(offUnderlay.setPointerCapture).not.toHaveBeenCalled()
+    expect(otherTool.setPointerCapture).not.toHaveBeenCalled()
+  })
+
+  it('ends the drag without a command when the pointer is cancelled', () => {
+    const drag = openSelectedUnderlay()
+    drag.press(PRESS_ON_UNDERLAY)
+    drag.move(FIRST_MOVE)
+
+    expect(drag.cancel()).toBe(true)
+
+    expect(drag.dispatch).not.toHaveBeenCalled()
+    expect(drag.preview()).toBe(drawables)
+    expect(drag.moveConsumed(RELEASE)).toBe(false)
+  })
+
+  it('ignores a pointer cancel when no underlay drag is in progress', () => {
+    const drag = openSelectedUnderlay()
+
+    expect(drag.cancel()).toBe(false)
   })
 })
