@@ -11,6 +11,8 @@ import {
 
 afterEach(cleanup)
 
+const MAX_TABS = 50
+
 function fitButton(name: string) {
   return within(screen.getByRole('group', { name: 'Fit' })).getByRole('button', { name })
 }
@@ -19,15 +21,15 @@ describe('FurnitureInspector fit', () => {
   it('shows Keep proportions pressed for a piece with no stored fit', () => {
     renderInspector(vi.fn())
 
-    expect(fitButton('Keep proportions').getAttribute('aria-pressed')).toBe('true')
-    expect(fitButton('Stretch').getAttribute('aria-pressed')).toBe('false')
+    expect(fitButton('Keep proportions')).toHaveAttribute('aria-pressed', 'true')
+    expect(fitButton('Stretch')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('shows Stretch pressed for a piece stored with the stretch fit', () => {
     renderInspector(vi.fn(), { fit: 'stretch' })
 
-    expect(fitButton('Stretch').getAttribute('aria-pressed')).toBe('true')
-    expect(fitButton('Keep proportions').getAttribute('aria-pressed')).toBe('false')
+    expect(fitButton('Stretch')).toHaveAttribute('aria-pressed', 'true')
+    expect(fitButton('Keep proportions')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('dispatches setFurnitureFit with stretch when Stretch is chosen', async () => {
@@ -67,9 +69,10 @@ describe('FurnitureInspector fit', () => {
     renderInspector(dispatch)
 
     const stretch = fitButton('Stretch')
-    for (let presses = 0; document.activeElement !== stretch && presses < 50; presses += 1) {
+    for (let presses = 0; document.activeElement !== stretch && presses < MAX_TABS; presses += 1) {
       await user.tab()
     }
+    expect(stretch).toHaveFocus()
     await user.keyboard(key)
 
     const fitCommands = dispatch.mock.calls.filter((call) => call[0]?.type === SET_FURNITURE_FIT)
