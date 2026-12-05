@@ -1,4 +1,5 @@
-import { dot, leftPerp, subtract, unit } from '../geometry/vector'
+import { dot } from '../geometry/vector'
+import { normalAlong } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
 import type { SurfaceRef } from '../model/paint'
 import type { Point } from '../model/types'
@@ -11,8 +12,8 @@ export type SurfaceTextureRoleMap = Partial<Record<SurfaceTextureRole, AssetRefe
 
 /** The side of the wall that the outward normal of an exterior run points to. */
 export function exteriorFaceSide(wall: WallSceneNode, outwardNormal: Point): 'left' | 'right' {
-  const left = leftPerp(unit(subtract(wall.path.end, wall.path.start)))
-  return dot(left, outwardNormal) > 0 ? 'left' : 'right'
+  const leftNormal = normalAlong(wall.path, 0)
+  return dot(leftNormal, outwardNormal) > 0 ? 'left' : 'right'
 }
 
 function wallFace(wall: WallSceneNode, side: 'left' | 'right'): SurfaceRef {
