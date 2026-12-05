@@ -1,5 +1,6 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { precacheAddresses, precacheManifest } from './precache-list.mjs'
 
 const WORKER_FILE_NAME = 'service-worker.js'
@@ -63,4 +64,19 @@ async function listFiles(distDir) {
   return entries
     .filter((entry) => entry.isFile())
     .map((entry) => relative(distDir, join(entry.parentPath, entry.name)).split(sep).join('/'))
+}
+
+const startedDirectly =
+  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href
+
+if (startedDirectly) {
+  try {
+    const manifest = await stampDist(process.argv[2])
+    console.log(
+      `stamped service worker: build ${manifest.buildHash}, ${manifest.entries.length} entries`,
+    )
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error))
+    process.exitCode = 1
+  }
 }
