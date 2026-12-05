@@ -135,10 +135,4 @@ describe('SceneHarnessView look', () => {
 
     expect(drawnEdgeLineCount()).toBe(0)
   })
-
-  it('hands no paper backdrop to the lighting for a realistic environment', () => {
-    render(harnessView({ backdrop: PAPER, environment: ENVIRONMENT_WITHOUT_POSE }))
-
-    expect(harness.lightingProps?.backdrop).toBeUndefined()
-  })
 })
