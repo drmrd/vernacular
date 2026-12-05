@@ -17,15 +17,13 @@ import {
   type SceneRendererFailureKind,
 } from '../../bridge/react/scene-readiness'
 import { Banner, EmptyState, LoadingState, type Notification } from '../design-system'
+import { DEFAULT_DRAFTING_BACKDROP, resolveDraftingBackdrop } from '../plan/drafting-backdrop'
 import { sceneFailureAnnouncement } from './scene-failure-copy'
 import { ScenePaneFailureView } from './scene-pane-failure-view'
 import './scene-pane.css'
 
 const LIVE_SCENE_CANVAS_SELECTOR = `[data-testid="${LIVE_SCENE_CANVAS_TEST_ID}"]`
 const SCENE_RENDERER_FAILED_SELECTOR = `[${SCENE_RENDERER_FAILED_ATTRIBUTE}]`
-
-const DRAFTING_BACKDROP_TOKEN = '--color-canvas-drafting-backdrop'
-const DEFAULT_DRAFTING_BACKDROP = '#fbf7ef'
 
 type SceneState = 'building' | 'ready' | 'failed'
 
@@ -102,15 +100,16 @@ function useSceneState(paneRef: RefObject<HTMLDivElement | null>): {
   return { sceneState, failureKind }
 }
 
-// The drafting paper color, read from the themed pane element (data-theme sits on the design
-// system's wrapper, not the document root) because the engine takes a color value, never a CSS
-// name. Falls back to the light paper while the token reads empty.
+// The drafting paper color, read from the themed pane element because data-theme sits on the
+// design system's wrapper, not the document root. One read per mount is enough while the paper is
+// the same in both themes; a per-theme paper would need a re-read when the theme changes.
 function useDraftingBackdrop(paneRef: RefObject<HTMLDivElement | null>): string {
   const [backdrop, setBackdrop] = useState(DEFAULT_DRAFTING_BACKDROP)
   useLayoutEffect(() => {
-    if (!paneRef.current) return
-    const value = getComputedStyle(paneRef.current).getPropertyValue(DRAFTING_BACKDROP_TOKEN).trim()
-    setBackdrop(value !== '' ? value : DEFAULT_DRAFTING_BACKDROP)
+    const paneNode = paneRef.current
+    if (!paneNode) return
+    const paneStyle = getComputedStyle(paneNode)
+    setBackdrop(resolveDraftingBackdrop((name) => paneStyle.getPropertyValue(name)))
   }, [paneRef])
   return backdrop
 }
