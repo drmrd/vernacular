@@ -94,6 +94,8 @@ test.describe('Offline application shell takeover', () => {
   }) => {
     if (startedServer === undefined) throw new Error('the offline shell server did not start')
     const server = startedServer
+    if (secondBuildFolder === undefined) throw new Error('the second build folder was not made')
+    const nextBuildFolder = secondBuildFolder
     const marker = (target: Page) => target.locator(`meta[name="${MARKER_NAME}"]`)
 
     await page.goto(`${server.origin}/`)
@@ -101,7 +103,7 @@ test.describe('Offline application shell takeover', () => {
     await page.evaluate(() => navigator.serviceWorker.ready)
     await expect(marker(page)).toHaveCount(0)
 
-    await server.restart(secondBuildFolder)
+    await server.restart(nextBuildFolder)
     await page.reload()
 
     await test.step('the reload shows the new document, a worker waits, two caches exist', async () => {
