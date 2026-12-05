@@ -39,6 +39,11 @@ interface RollingSnapshot {
   timestamp: number
 }
 
+interface RestorableCopy {
+  timestamp: number
+  readBytes: () => Promise<Uint8Array | undefined>
+}
+
 export interface SnapshotStoreOptions {
   /** Rolling snapshots kept besides the session-start snapshot. Default 5. */
   maxSnapshots?: number
@@ -138,12 +143,7 @@ export class SnapshotStore {
    * snapshot, as bytesToRestore chooses; undefined when neither exists.
    */
   async restorableCopyTime(): Promise<number | undefined> {
-    const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
-    if (recovered !== undefined) {
-      return recovered.timestamp
-    }
-    const [newest] = await this.rollingSnapshotsNewestFirst()
-    return newest?.timestamp
+    return (await this.restorableCopy())?.timestamp
   }
 
   async restore(): Promise<Project | undefined> {
@@ -216,16 +216,26 @@ export class SnapshotStore {
     }
   }
 
-  /** The recovered copy comes before every rolling snapshot, even a newer one. */
   private async bytesToRestore(): Promise<Uint8Array | undefined> {
+    return (await this.restorableCopy())?.readBytes()
+  }
+
+  /**
+   * The copy restore brings back: the recovered copy comes before every rolling snapshot, even a
+   * newer one. A rolling snapshot's bytes are read only when asked for.
+   */
+  private async restorableCopy(): Promise<RestorableCopy | undefined> {
     const recovered = await readNewestRecoveredCopy(this.directory, AUTOSAVE_DIRECTORY)
     if (recovered !== undefined) {
-      return recovered.bytes
+      return { timestamp: recovered.timestamp, readBytes: async () => recovered.bytes }
     }
     const [newest] = await this.rollingSnapshotsNewestFirst()
     return newest === undefined
       ? undefined
-      : this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${newest.name}`)
+      : {
+          timestamp: newest.timestamp,
+          readBytes: () => this.directory.readFile(`${AUTOSAVE_DIRECTORY}/${newest.name}`),
+        }
   }
 
   /**
