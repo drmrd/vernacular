@@ -11,7 +11,7 @@ Edwardian, Craftsman, Mid-Century, and earlier.
 > See [`docs/specs/2026-06-01-vernacular-design.md`](docs/specs/2026-06-01-vernacular-design.md)
 > for the design specification and [`docs/plans/`](docs/plans/) for in-progress
 > implementation plans. The current work and what's next are tracked on the
-> [delivery roadmap board](https://github.com/users/drmrd/projects/3); the
+> [milestones](https://github.com/drmrd/vernacular/milestones) and on each issue's state; the
 > strategy and track model are in
 > [`docs/delivery-strategy.md`](docs/delivery-strategy.md).
 
@@ -21,7 +21,7 @@ Edwardian, Craftsman, Mid-Century, and earlier.
   codebase and where to find things.
 - [`docs/delivery-strategy.md`](docs/delivery-strategy.md): delivery strategy and
   track model. Live per-item status is on the
-  [delivery roadmap board](https://github.com/users/drmrd/projects/3).
+  [milestones](https://github.com/drmrd/vernacular/milestones) and on each issue's state.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): contribution workflow, dev setup,
   conventions.
 - [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md): community standards.

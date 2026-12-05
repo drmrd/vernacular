@@ -16,7 +16,7 @@ contributions are all welcome.
   [`docs/specs/2026-06-01-vernacular-design.md`](docs/specs/2026-06-01-vernacular-design.md).
   Skim the table of contents at least.
 - The current work and what is coming next are tracked on the
-  [delivery roadmap board](https://github.com/users/drmrd/projects/3); the
+  [milestones](https://github.com/drmrd/vernacular/milestones) and on each issue's state; the
   strategy and track model are in
   [`docs/delivery-strategy.md`](docs/delivery-strategy.md).
 - All contributors are expected to follow the
