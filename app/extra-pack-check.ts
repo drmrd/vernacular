@@ -21,7 +21,7 @@ async function readJson(response: Response): Promise<{ parsed: unknown } | undef
 }
 
 function isHtmlPage(response: Response): boolean {
-  return response.headers.get('content-type')?.includes('text/html') ?? false
+  return response.headers.get('content-type')?.toLowerCase().includes('text/html') ?? false
 }
 
 /** The first reason the pack under `/packs/<name>` cannot load, or undefined when it can. */
