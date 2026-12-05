@@ -31,8 +31,10 @@ export interface ShellWorkerScope {
 const HEX_RADIX = 16
 const HEX_DIGITS_PER_BYTE = 2
 
-async function sha256Hex(scope: ShellWorkerScope, bytes: ArrayBuffer): Promise<string> {
-  const digest = await scope.crypto.subtle.digest('SHA-256', bytes)
+type SubtleDigest = ShellWorkerScope['crypto']['subtle']
+
+async function sha256Hex(subtle: SubtleDigest, bytes: ArrayBuffer): Promise<string> {
+  const digest = await subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, '0'),
   ).join('')
@@ -75,7 +77,7 @@ export function startShellWorker(scope: ShellWorkerScope, manifestText: string):
         {
           caches: scope.caches,
           fetchFn: (url, init) => scope.fetch(url, init),
-          sha256Hex: (bytes) => sha256Hex(scope, bytes),
+          sha256Hex: (bytes) => sha256Hex(scope.crypto.subtle, bytes),
         },
         manifest,
       ),
