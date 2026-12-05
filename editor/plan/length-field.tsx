@@ -168,6 +168,7 @@ function useLengthEntry(
     setText(formatEntryMagnitude(currentMm(text, entryUnit, valueMm), nextUnit))
     setEntryUnit(nextUnit)
     setError(null)
+    settle()
     switchingUnit.current = false
   }
 
