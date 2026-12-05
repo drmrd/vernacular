@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import {
+  DEFAULT_DRAFTING_BACKDROP,
   MAX_SHADOW_TEXEL_MM,
   preToneMapBackdropFor,
   shadowFitBounds,
@@ -22,6 +23,18 @@ import {
   type ShadowOptions,
 } from './lighting-rig'
 import { attachSkyAmbient, attachSkyEnvironment, updateSkyEnvironment } from './sky-environment'
+
+const UNREAD_CHANNEL = -1
+
+/**
+ * Parses a backdrop color value, falling back to the default paper when the parser cannot read it.
+ * The parser reports a failure only by a warning and by leaving the color unchanged, so a
+ * negative channel sentinel tells an unread value from a read one.
+ */
+function readableBackdropColor(value: string): THREE.Color {
+  const parsed = new THREE.Color(UNREAD_CHANNEL, UNREAD_CHANNEL, UNREAD_CHANNEL).setStyle(value)
+  return parsed.r === UNREAD_CHANNEL ? new THREE.Color(DEFAULT_DRAFTING_BACKDROP) : parsed
+}
 
 /**
  * The largest radius the sun's shadow frustum may fit for a shadow map of `shadowMapSize` texels,
@@ -91,7 +104,10 @@ export class SolarLightingProvider implements LightingProvider {
     const renderScene = asScene(scene)
     if (backdrop === undefined || renderScene === undefined) return
     this.backgroundBeforeBackdrop = renderScene.background
-    const display = new THREE.Color(backdrop).getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace)
+    const display = readableBackdropColor(backdrop).getRGB(
+      { r: 0, g: 0, b: 0 },
+      THREE.SRGBColorSpace,
+    )
     renderScene.background = new THREE.Color(...preToneMapBackdropFor(display))
   }
 
