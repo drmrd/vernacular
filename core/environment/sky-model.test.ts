@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { DAYLIGHT_CALIBRATION } from './daylight-calibration'
 import { skyLighting } from './sky-model'
-import { linearToSrgb, type LinearRgb } from '../color/oklab'
-import { linearLuminance, relativeLuminance } from '../color/contrast'
+import type { LinearRgb } from '../color/oklab'
+import { linearLuminance } from '../color/contrast'
 
 // The clear-sky model is an analytic fit, not a published reference table, so
-// these tests pin down relational facts only: how the sun and sky colors move
+// these tests pin down relational facts only: how the sun color moves
 // as the sun climbs, sets, and disappears behind cloud. Altitudes are radians,
 // matching solarPosition, and negative below the horizon. Cloud cover runs
-// 0 (clear) to 1 (overcast). Both output colors are linear RGB.
+// 0 (clear) to 1 (overcast). The sun color is linear RGB.
 
 const HIGH_SUN_ALTITUDE = Math.PI / 2
 const MODERATE_SUN_ALTITUDE = 0.7
@@ -51,24 +51,8 @@ const SUN_COLOR_SAMPLE_ALTITUDES = [
   BELOW_HORIZON_ALTITUDE,
 ]
 
-function luminance(color: LinearRgb): number {
-  return relativeLuminance({
-    r: linearToSrgb(color.r),
-    g: linearToSrgb(color.g),
-    b: linearToSrgb(color.b),
-  })
-}
-
 function channelSpread(color: LinearRgb): number {
   return Math.max(color.r, color.g, color.b) - Math.min(color.r, color.g, color.b)
-}
-
-function summedLevel(color: LinearRgb): number {
-  return color.r + color.g + color.b
-}
-
-function blueFraction(color: LinearRgb): number {
-  return color.b / summedLevel(color)
 }
 
 describe('skyLighting', () => {
@@ -125,22 +109,14 @@ describe('skyLighting', () => {
     }
   })
 
-  it('tints the clear sky cooler than the direct sun', () => {
-    const { sunColor, skyColor } = skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)
-    expect(blueFraction(skyColor)).toBeGreaterThan(blueFraction(sunColor))
+  it('carries no sky color, because the sky lights through its ambient alone', () => {
+    expect(skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)).not.toHaveProperty('skyColor')
   })
 
-  it('pulls both sun and sky toward neutral grey as cloud cover thickens', () => {
+  it('pulls the sun toward neutral grey as cloud cover thickens', () => {
     const clear = skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)
     const overcast = skyLighting(MODERATE_SUN_ALTITUDE, HEAVY_OVERCAST)
     expect(channelSpread(overcast.sunColor)).toBeLessThan(channelSpread(clear.sunColor))
-    expect(channelSpread(overcast.skyColor)).toBeLessThan(channelSpread(clear.skyColor))
-  })
-
-  it('never brightens the sky under overcast', () => {
-    const clear = skyLighting(MODERATE_SUN_ALTITUDE, CLEAR_SKY)
-    const overcast = skyLighting(MODERATE_SUN_ALTITUDE, HEAVY_OVERCAST)
-    expect(luminance(overcast.skyColor)).toBeLessThanOrEqual(luminance(clear.skyColor))
   })
 
   it('extinguishes sunLevel once the sky is fully overcast', () => {

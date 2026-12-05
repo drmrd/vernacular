@@ -47,7 +47,6 @@ function lightingWithAmbient(skyAmbient: readonly number[]): EnvironmentLighting
   return {
     sunDirection: SUN_DIRECTION,
     sunColor: SUN_COLOR,
-    skyColor: { r: 0.5, g: 0.6, b: 0.8 },
     sunLevel: SUN_LEVEL,
     cloudCover: 0,
     skyAmbient,

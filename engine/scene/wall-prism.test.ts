@@ -84,10 +84,7 @@ describe('buildWallMesh', () => {
     const ref = { kind: 'wall-face', wallId: 'w1', side: 'left' } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'matte') }
 
-    const mesh = buildWallMesh(
-      horizontalWall(),
-      new PhysicalMaterialProvider({ lightColor: { r: 1, g: 1, b: 1 }, paint }),
-    )
+    const mesh = buildWallMesh(horizontalWall(), new PhysicalMaterialProvider({ paint }))
     const materials = mesh.material as THREE.MeshStandardMaterial[]
     const interiorLongFace = materials[4]
     const exteriorLongFace = materials[5]

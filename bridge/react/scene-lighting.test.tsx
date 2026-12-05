@@ -160,7 +160,7 @@ describe('SceneLighting', () => {
       | undefined
     expect(latest).toEqual(draftingLighting(SIDE_FRONT))
     expect(latest?.sunColor).toEqual(NEUTRAL_REFERENCE_WHITE)
-    expect(latest?.skyColor).toEqual(NEUTRAL_REFERENCE_WHITE)
+    expect(latest).not.toHaveProperty('skyColor')
   })
 
   it('keeps the drafting light fixed when the observation instant or the cloud cover changes', () => {

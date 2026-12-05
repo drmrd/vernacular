@@ -31,7 +31,10 @@ describe('draftingLighting', () => {
     const lighting = draftingLighting(front)
 
     expect(lighting.skyAmbient).toEqual(NEUTRAL_DOME_SPHERICAL_HARMONICS)
-    expect(lighting.skyColor).toEqual(NEUTRAL_REFERENCE_WHITE)
+  })
+
+  it('carries no sky color, because the dome alone lights the sky', () => {
+    expect(draftingLighting(front)).not.toHaveProperty('skyColor')
   })
 
   it('colors the key light neutral white', () => {
