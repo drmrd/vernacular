@@ -66,7 +66,7 @@ test.describe('Offline application shell takeover', () => {
   )
 
   let secondBuildFolder: string | undefined
-  let server: OfflineShellServer
+  let startedServer: OfflineShellServer | undefined
 
   test.beforeAll(async () => {
     secondBuildFolder = await mkdtemp(path.join(tmpdir(), 'vernacular-second-build-'))
@@ -80,17 +80,20 @@ test.describe('Offline application shell takeover', () => {
   })
 
   test.beforeEach(async () => {
-    server = await startOfflineShellServer(DIST_FOLDER)
+    startedServer = await startOfflineShellServer(DIST_FOLDER)
   })
 
   test.afterEach(async () => {
-    await server.stop()
+    await startedServer?.stop()
+    startedServer = undefined
   })
 
   test('a new build waits, then replaces the old cache at the next start', async ({
     page,
     context,
   }) => {
+    if (startedServer === undefined) throw new Error('the offline shell server did not start')
+    const server = startedServer
     const marker = (target: Page) => target.locator(`meta[name="${MARKER_NAME}"]`)
 
     await page.goto(`${server.origin}/`)
