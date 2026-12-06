@@ -129,7 +129,7 @@ describe('coverStoryRoofs', () => {
     expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
   })
 
-  it('covers a room and a sliver whose hull side is short of its corner by the outline tolerance', () => {
+  it('covers a room and a sliver whose south walls stop short of the hull corner by the outline tolerance', () => {
     const mainRoom = rectangle({ x: 0, y: 0 }, { x: 10000 - OUTLINE_TOLERANCE_MM, y: 6000 })
     const sliver: Point[] = [
       { x: 10000 - OUTLINE_TOLERANCE_MM, y: 6000 },
@@ -145,7 +145,7 @@ describe('coverStoryRoofs', () => {
   it.each([0.5, 0.01])(
     'covers two rooms whose top walls are %s mm out of line with the roof over their hull',
     (offset) => {
-      const westRoom = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
+      const westRoom = WEST_ROOM
       const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 + offset })
 
       const roof = onlyRoof([westRoom, eastRoom])
@@ -164,10 +164,20 @@ describe('coverStoryRoofs', () => {
   )
 
   it('gives no roof for two rooms whose top walls are 50 mm out of line, which leaves a hull side no wall lies on', () => {
-    const westRoom = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
+    const westRoom = WEST_ROOM
     const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6050 })
 
     expect(coverStoryRoofs([westRoom, eastRoom], VALUES)).toEqual([])
+  })
+
+  it('covers rooms whose wall lies the outline tolerance inside the hull side', () => {
+    const westRoom = rectangle({ x: 0, y: 0 }, { x: 3000, y: 6000 })
+    const middleRoom = rectangle({ x: 3000, y: OUTLINE_TOLERANCE_MM }, { x: 7000, y: 6000 })
+    const eastRoom = rectangle({ x: 7000, y: 0 }, { x: 10000, y: 6000 })
+
+    const roof = onlyRoof([westRoom, middleRoom, eastRoom])
+
+    expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
   })
 
   it('gives no roof for a story with no rooms', () => {
