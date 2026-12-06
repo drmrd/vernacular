@@ -8,7 +8,19 @@ import {
   createSurfaceSelectionStore,
   type SurfaceSelectionStore,
 } from '../../bridge'
-import { colorFromHex } from '../../core'
+import {
+  assignSurfaceTreatment,
+  builtinPalettes,
+  colorFromHex,
+  CommandRegistry,
+  createEmptyProject,
+  Dispatcher,
+  registerPaintCommands,
+  surfaceKey,
+  tiledImageTreatment,
+  type Project,
+  type SurfaceRef,
+} from '../../core'
 import { GRASS, withInstalledTextures } from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 
@@ -248,4 +260,50 @@ describe('RoomFinishSection image textures', () => {
     await user.click(screen.getByRole('button', { name: 'Ceiling' }))
     expect(await screen.findByRole('radio', { name: GRASS.name })).toBeInTheDocument()
   })
+})
+
+describe('RoomFinishSection color on an image finish', () => {
+  it.each<{ surface: SurfaceRef; chip: string }>([
+    { surface: { kind: 'floor', floorId: 'g' }, chip: 'Floor' },
+    { surface: { kind: 'ceiling', floorId: 'g' }, chip: 'Ceiling' },
+  ])(
+    'choosing a color on the $chip with a tiled-image finish keeps the texture and rotation and sets the tint',
+    async ({ surface, chip }) => {
+      const user = userEvent.setup()
+      const project: Project = createEmptyProject({
+        name: 'House',
+        units: 'metric',
+        period: 'victorian',
+        appVersion: '0.1.0',
+      })
+      const registry = new CommandRegistry<Project>()
+      registerPaintCommands(registry)
+      const dispatcher = new Dispatcher<Project>(project, registry)
+      const rotation = 90
+      dispatcher.dispatch(
+        assignSurfaceTreatment(
+          surface,
+          tiledImageTreatment(GRASS.reference, { tint: colorFromHex('#6e2b2b'), rotation }),
+        ),
+      )
+      const chosen = Object.values(builtinPalettes.entries)[0]!.colors[0]!
+      render(
+        <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+          <RoomFinishSection
+            floorId="g"
+            treatmentFor={(ref) => project.paint?.[surfaceKey(ref)]}
+            recent={[]}
+            dispatch={(command) => dispatcher.dispatch(command)}
+          />
+        </SurfaceSelectionProvider>,
+      )
+      await user.click(screen.getByRole('button', { name: chip }))
+
+      await user.click(screen.getByRole('button', { name: chosen.name }))
+
+      expect(project.paint?.[surfaceKey(surface)]).toEqual(
+        tiledImageTreatment(GRASS.reference, { tint: chosen.color, rotation }),
+      )
+    },
+  )
 })
