@@ -31,20 +31,36 @@ export function cacheFor(
   return { cache, dispose }
 }
 
-// The decode stays pending until the test settles or fails it, so a test can act while a texture loads.
+// The first call resolves at once; every later call waits until the test calls open().
+export function gatedResolve() {
+  let calls = 0
+  let open: () => void = () => {}
+  const opened = new Promise<void>((done) => (open = done))
+  const resolve = async (asset: AssetReference): Promise<AssetResolution> => {
+    calls += 1
+    if (calls > 1) await opened
+    return resolvedAsset(bytes, asset.scope)
+  }
+  return { resolve, open: () => open() }
+}
+
+// Each decode stays pending until the test settles or fails it, so a test can act while a texture
+// loads. Every decode produces its own texture, so `decodes` shows how many decodes ran and which
+// texture a holder received.
 export function cacheWithHandDecode(
-  decoded: Texture,
+  makeTexture: () => Texture,
   resolve?: (asset: AssetReference) => Promise<AssetResolution>,
 ) {
-  let finishDecode: (texture: Texture) => void = () => {}
-  let failDecodeWith: (reason: unknown) => void = () => {}
+  const decodes: Texture[] = []
+  const pending: { finish: () => void; fail: (reason: unknown) => void }[] = []
   let decodeStarted: () => void = () => {}
   const started = new Promise<void>((resolve) => (decodeStarted = resolve))
   const decode = vi.fn(
     () =>
-      new Promise<Texture>((resolve, reject) => {
-        finishDecode = resolve
-        failDecodeWith = reject
+      new Promise<Texture>((finish, fail) => {
+        const texture = makeTexture()
+        decodes.push(texture)
+        pending.push({ finish: () => finish(texture), fail })
         decodeStarted()
       }),
   )
@@ -54,12 +70,12 @@ export function cacheWithHandDecode(
     await new Promise((resolve) => setTimeout(resolve, 0))
   }
   const settle = async (...requests: Promise<void>[]) => {
-    finishDecode(decoded)
+    pending.splice(0).forEach(({ finish }) => finish())
     await afterSettling(requests)
   }
   const failDecode = async (...requests: Promise<void>[]) => {
-    failDecodeWith(new Error('decode failed'))
+    pending.splice(0).forEach(({ fail }) => fail(new Error('decode failed')))
     await afterSettling(requests)
   }
-  return { cache, dispose, decode, decoded, started, settle, failDecode }
+  return { cache, dispose, decode, decodes, started, settle, failDecode }
 }
