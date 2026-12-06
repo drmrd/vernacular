@@ -10,6 +10,7 @@ import { expectWellShapedFace, planArea } from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 const RUNS = 200
+const NEAR_STRAIGHT_RUNS = 3000
 const NEAR_STRAIGHT_SEED = 20261205
 const AREA_RELATIVE_TOLERANCE = 1e-6
 const HEIGHT_TOLERANCE_MM = 0.05
@@ -93,7 +94,7 @@ describe('roofFaces at a near-straight corner between two eaves', () => {
 
         expect(Math.abs(total - footprint)).toBeLessThanOrEqual(footprint * AREA_RELATIVE_TOLERANCE)
       }),
-      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
+      { numRuns: NEAR_STRAIGHT_RUNS, seed: NEAR_STRAIGHT_SEED },
     )
   })
 
@@ -104,7 +105,7 @@ describe('roofFaces at a near-straight corner between two eaves', () => {
           expectWellShapedFace(corners)
         }
       }),
-      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
+      { numRuns: NEAR_STRAIGHT_RUNS, seed: NEAR_STRAIGHT_SEED },
     )
   })
 
@@ -123,7 +124,7 @@ describe('roofFaces at a near-straight corner between two eaves', () => {
 
         for (const { corner, other } of touching) expect(hasCornerAt(corner, other)).toBe(true)
       }),
-      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
+      { numRuns: NEAR_STRAIGHT_RUNS, seed: NEAR_STRAIGHT_SEED },
     )
   })
 })
