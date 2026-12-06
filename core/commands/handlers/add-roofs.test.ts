@@ -209,6 +209,18 @@ describe('addRoofs when the roofs do not fit the document', () => {
     },
   )
 
+  it('accepts a roof whose abutting side lies on the supported extent', () => {
+    const project = projectWithRoofs()
+    const roof = boxRoof('roof-edge', { westMm: SUPPORTED_EXTENT_MM - BOX_ROOF_WIDTH_MM })
+    const outline = roof.outline.map((edge) =>
+      edge.id.endsWith('-east') ? { ...edge, kind: 'abutting' as const } : edge,
+    )
+
+    roofDispatcher(project).dispatch(addRoofs(GROUND_FLOOR_ID, [{ ...roof, outline }]))
+
+    expect(groundRoofs(project)).toHaveLength(1)
+  })
+
   it('grows a gable end by the rake overhang when it is larger than the overhang', () => {
     const project = projectWithRoofs()
     const before = structuredClone(project)
