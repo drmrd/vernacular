@@ -45,6 +45,11 @@ export class TextureDecodeStore {
     this.#decoder.dispose(slot.texture)
   }
 
+  /**
+   * Frees every settled texture and frees a pending one when it settles. A hold taken after
+   * `dispose()` still decodes, and shares a slot whose texture is already freed until the next
+   * `dispose()`.
+   */
   dispose(): void {
     this.#disposed = true
     for (const { texture } of this.#slots.values()) if (texture) this.#decoder.dispose(texture)
