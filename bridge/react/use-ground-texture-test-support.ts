@@ -22,6 +22,8 @@ const description: TextureDescription = {
   tileSize: { width: 1000, height: 1500 },
   colorSpace: 'srgb',
 }
+/** An asset service's texture listing for a test that lists none; spread it into a service. */
+export const noTextures = { textures: async () => [] }
 // The decode is stubbed in these tests, so the bytes are never read.
 export const source: TextureSource = {
   resolve: async (asset) => resolvedAsset(new TextEncoder().encode('grass image'), asset.scope),

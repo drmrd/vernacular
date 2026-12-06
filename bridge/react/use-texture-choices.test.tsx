@@ -1,0 +1,45 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { AssetRegistry } from '../../session/testing'
+import { AssetRegistryProvider } from './asset-registry-context'
+import { useTextureChoices } from './use-texture-choices'
+
+afterEach(cleanup)
+
+const MEADOW = {
+  reference: { scope: 'pack:meadow-textures@1.0.0' as const, contentHash: 'meadow-hash' },
+  name: 'Mown grass',
+  categories: ['ground'],
+  tileSize: { width: 1000, height: 1000 },
+}
+
+function registryListing(textures: (typeof MEADOW)[]): AssetRegistry {
+  return new AssetRegistry([
+    {
+      kind: 'pack',
+      source: {
+        id: MEADOW.reference.scope,
+        read: async () => undefined,
+        textures: async () => textures,
+      },
+    },
+  ])
+}
+
+function providerFor(registry: AssetRegistry) {
+  return ({ children }: { children: ReactNode }) => (
+    <AssetRegistryProvider registry={registry}>{children}</AssetRegistryProvider>
+  )
+}
+
+describe('useTextureChoices', () => {
+  it('the hook gives the textures of the registry and an empty list before they load', async () => {
+    const { result } = renderHook(() => useTextureChoices(), {
+      wrapper: providerFor(registryListing([MEADOW])),
+    })
+
+    expect(result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([MEADOW]))
+  })
+})

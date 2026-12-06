@@ -101,6 +101,8 @@ export function stubObjectUrlsPerTest(): () => ObjectUrls {
   return () => urls
 }
 
+const NO_TEXTURES = { textures: async () => [] }
+
 /** A service whose thumbnail read rejects, for a source that does not honor the never-rejects reading. */
 export function withRejectingThumbnail(registry: AssetRegistry): AssetService {
   return {
@@ -108,6 +110,7 @@ export function withRejectingThumbnail(registry: AssetRegistry): AssetService {
     describe: (reference) => registry.describe(reference),
     list: () => registry.list(),
     catalog: () => registry.catalog(),
+    ...NO_TEXTURES,
     thumbnail: () => Promise.reject(new Error('offline')),
   }
 }

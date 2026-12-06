@@ -8,6 +8,7 @@ import { SurfaceTextureOverridesProvider } from './surface-texture-overrides'
 import { useFramedScene } from './use-framed-scene'
 import { framedSceneEnvironment } from './use-framed-scene-test-support'
 import {
+  noTextures,
   reference,
   settleTextureLoad,
   source,
@@ -27,6 +28,7 @@ function registryService(): AssetService {
     ...source,
     list: async () => [],
     catalog: async () => [],
+    ...noTextures,
     thumbnail: async () => undefined,
   }
 }

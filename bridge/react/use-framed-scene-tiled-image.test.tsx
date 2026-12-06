@@ -17,6 +17,7 @@ import { useFramedScene } from './use-framed-scene'
 import { FLOOR_ID, framedSceneEnvironment } from './use-framed-scene-test-support'
 import {
   otherReference,
+  noTextures,
   reference,
   settleTextureLoad,
   source,
@@ -42,6 +43,7 @@ function registryOver(textureSource: AssetService | typeof source): AssetService
     ...textureSource,
     list: async () => [],
     catalog: async () => [],
+    ...noTextures,
     thumbnail: async () => undefined,
   }
 }
