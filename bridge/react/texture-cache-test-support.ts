@@ -32,7 +32,10 @@ export function cacheFor(
 }
 
 // The decode stays pending until the test settles or fails it, so a test can act while a texture loads.
-export function cacheWithHandDecode(decoded: Texture) {
+export function cacheWithHandDecode(
+  decoded: Texture,
+  resolve?: (asset: AssetReference) => Promise<AssetResolution>,
+) {
   let finishDecode: (texture: Texture) => void = () => {}
   let failDecodeWith: (reason: unknown) => void = () => {}
   let decodeStarted: () => void = () => {}
@@ -45,7 +48,7 @@ export function cacheWithHandDecode(decoded: Texture) {
         decodeStarted()
       }),
   )
-  const { cache, dispose } = cacheFor(() => description, decode)
+  const { cache, dispose } = cacheFor(() => description, decode, resolve)
   const afterSettling = async (requests: Promise<void>[]) => {
     await Promise.all(requests)
     await new Promise((resolve) => setTimeout(resolve, 0))

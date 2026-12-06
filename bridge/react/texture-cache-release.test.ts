@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from 'vitest'
-import type { AssetReference } from '../../core'
+import { resolvedAsset } from '../../core'
+import type { AssetReference, AssetResolution } from '../../core'
 import { Texture } from '../../engine/testing'
-import { cacheFor, cacheWithHandDecode, description } from './texture-cache-test-support'
+import { bytes, cacheFor, cacheWithHandDecode, description } from './texture-cache-test-support'
 
 describe('createTextureCache release', () => {
   const lawn: AssetReference = { scope: 'pack:lawn@1.0.0', contentHash: 'sha256-grass' }
@@ -125,5 +126,30 @@ describe('createTextureCache release', () => {
 
     expect(dispose).toHaveBeenCalledTimes(1)
     expect(dispose).toHaveBeenCalledWith(decoded)
+  })
+
+  it('a texture released while it loads and requested again before that request resolves stays drawn, decoded once', async () => {
+    const decoded = new Texture()
+    let finishResolve: () => void = () => {}
+    let calls = 0
+    const resolve = async (asset: AssetReference): Promise<AssetResolution> => {
+      calls += 1
+      if (calls > 1) await new Promise<void>((done) => (finishResolve = done))
+      return resolvedAsset(bytes, asset.scope)
+    }
+    const { cache, dispose, decode, started, settle } = cacheWithHandDecode(decoded, resolve)
+
+    const first = cache.request(lawn)
+    await started
+    cache.release(lawn)
+    const second = cache.request(lawn)
+    await settle(first)
+    finishResolve()
+    await new Promise((done) => setTimeout(done, 0))
+    await settle(second)
+
+    expect(dispose).not.toHaveBeenCalled()
+    expect(decode).toHaveBeenCalledTimes(1)
+    expect(cache.get(lawn).appearance?.texture).toBe(decoded)
   })
 })
