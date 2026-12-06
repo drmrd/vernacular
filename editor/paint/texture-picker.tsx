@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { useTextureChoices } from '../../bridge'
 import type { TextureItem } from '../../session'
+import { chooseTextureCommand } from './texture-choice'
 
 export interface TexturePickerProps {
   surface: SurfaceRef
@@ -129,7 +130,12 @@ export function TexturePicker({
       <TextureChoices
         textures={textures}
         chosen={image?.texture}
-        onChoose={(texture) => assign(texture, image?.rotation ?? 0)}
+        onChoose={(texture) => {
+          const command = chooseTextureCommand(surface, treatment, texture)
+          if (command !== undefined) {
+            dispatch(command)
+          }
+        }}
       />
       {image !== undefined ? (
         <RotationSelect
