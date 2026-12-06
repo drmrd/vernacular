@@ -17,6 +17,8 @@ const EAST = 'r1-east'
 const NORTH = 'r1-north'
 const WEST = 'r1-west'
 const MISSING = 'r1-missing'
+/** Far enough south of the first roof that the two never overlap. */
+const SECOND_ROOF_SOUTH_MM = 20_000
 const GABLE_ENDS: Record<string, RoofEdgeKind> = { [EAST]: 'gable', [WEST]: 'gable' }
 
 /** The box roof with a name and a plate height, so a kind edit can show what else stays. */
@@ -80,12 +82,14 @@ describe('setRoofEdgeKinds', () => {
     expect(groundRoof(project)).toEqual(withKinds(hip, GABLE_ENDS))
   })
 
-  it('leaves the other floors as they were', () => {
-    const project = projectWithRoofs([hipRoof()])
+  it('leaves the other roofs of the floor and the other floors as they were', () => {
+    const other = boxRoof('r2', { southMm: SECOND_ROOF_SOUTH_MM })
+    const project = projectWithRoofs([hipRoof(), other])
     const upperBefore = project.floors[1]
 
     roofDispatcher(project).dispatch(setRoofEdgeKinds(GROUND_FLOOR_ID, 'r1', GABLE_ENDS))
 
+    expect(project.floors[0]?.roofs?.find((roof) => roof.id === 'r2')).toBe(other)
     expect(project.floors[1]).toBe(upperBefore)
   })
 
@@ -112,9 +116,14 @@ describe('setRoofEdgeKinds when the kinds do not fit', () => {
       cause: new RegExp(MISSING),
     },
     {
+      label: 'a known edge id next to one that is not in the outline',
+      kinds: { [EAST]: 'gable', [MISSING]: 'gable' } as Record<string, RoofEdgeKind>,
+      cause: new RegExp(MISSING),
+    },
+    {
       label: 'an empty kinds record',
       kinds: {} as Record<string, RoofEdgeKind>,
-      cause: /./,
+      cause: /needs an edge/,
     },
     {
       label: 'a result with no eave',
