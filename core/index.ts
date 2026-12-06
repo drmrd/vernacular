@@ -1067,3 +1067,10 @@ export { roofEaves } from './roof/roof-eaves'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'
+export type { RoofForm } from './roof/roof-form'
+export {
+  edgeKindsForForm,
+  edgeKindsWithRidgeTurned,
+  roofFormOf,
+  roofFormsFor,
+} from './roof/roof-form'
