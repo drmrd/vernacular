@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import {
   AssetRegistryProvider,
   EditorSessionProvider,
@@ -57,14 +57,19 @@ export function withInstalledTextures(textures: TextureItem[], ui: ReactElement)
   return <AssetRegistryProvider registry={registry}>{ui}</AssetRegistryProvider>
 }
 
-/** An empty project with the paint commands wired to a dispatcher that edits it in place. */
-export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher<Project> } {
-  const project = createEmptyProject({
+/** An empty metric project of a Victorian house, the starting point of the paint specs. */
+export function newHouseProject(): Project {
+  return createEmptyProject({
     name: 'House',
     units: 'metric',
     period: 'victorian',
     appVersion: '0.1.0',
   })
+}
+
+/** An empty project with the paint commands wired to a dispatcher that edits it in place. */
+export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher<Project> } {
+  const project = newHouseProject()
   const registry = new CommandRegistry<Project>()
   registerPaintCommands(registry)
   return { project, dispatcher: new Dispatcher<Project>(project, registry) }
@@ -73,21 +78,14 @@ export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher
 /** An editor session over an empty project, with `selected` as the surface a paint choice lands on. */
 export function newPaintSession(selected: SurfaceRef | null = null): {
   session: EditorSession
-  wrap: (ui: ReactElement) => ReactElement
+  wrap: (ui: ReactNode) => ReactElement
 } {
-  const session = createEditorSession(
-    createEmptyProject({
-      name: 'House',
-      units: 'metric',
-      period: 'victorian',
-      appVersion: '0.1.0',
-    }),
-  )
+  const session = createEditorSession(newHouseProject())
   const selection = createSurfaceSelectionStore()
   if (selected !== null) {
     selection.select(selected)
   }
-  const wrap = (ui: ReactElement): ReactElement => (
+  const wrap = (ui: ReactNode): ReactElement => (
     <EditorSessionProvider session={session}>
       <SurfaceSelectionProvider store={selection}>{ui}</SurfaceSelectionProvider>
     </EditorSessionProvider>

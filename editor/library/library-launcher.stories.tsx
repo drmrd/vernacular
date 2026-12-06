@@ -5,6 +5,7 @@ import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context
 import { packHandlers } from '../../session/testing/pack-handlers'
 import { preferencesForUnits } from '../../core'
 import { LibraryLauncher, type LibraryLauncherProps } from './library-launcher'
+import { sampleTextures } from './texture-test-support'
 
 // LibraryLauncher is the docked disclosure for the furniture library: a trigger
 // that toggles the LibraryPanel open, staying open while the user places items.
@@ -23,7 +24,7 @@ function fetchBackedRegistry(): AssetRegistry {
 }
 
 const TEXTURES: LibraryLauncherProps['textures'] = {
-  listing: { status: 'ready', items: [] },
+  listing: { status: 'ready', items: sampleTextures() },
   units: preferencesForUnits('metric'),
   activeTexture: null,
   canApply: false,
@@ -71,6 +72,10 @@ export const Textures: Story = {
     const screen = within(canvasElement)
     await userEvent.click(screen.getByRole('button', { name: 'Library' }))
     await userEvent.click(screen.getByRole('button', { name: 'Textures' }))
-    await expect(screen.getByRole('region', { name: 'Texture library' })).toBeInTheDocument()
+    const swatches = within(screen.getByRole('region', { name: 'Texture library' })).getAllByRole(
+      'button',
+      { name: /, \d/ },
+    )
+    await expect(swatches).toHaveLength(sampleTextures().length)
   },
 }

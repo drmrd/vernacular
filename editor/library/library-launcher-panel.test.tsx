@@ -5,7 +5,7 @@ import type { UserEvent } from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 
 import { surfaceKey, type LibraryItem, type SurfaceRef } from '../../core'
-import type { EditorSession } from '../../bridge'
+import { EditorSessionProvider, type EditorSession } from '../../bridge'
 import {
   AssetRegistry,
   InMemoryAssetCache,
@@ -19,7 +19,14 @@ import { ActiveToolContext, type ToolId } from '../tools/active-tool-context'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
 import { newPaintSession } from '../paint/texture-picker-test-support'
 
-import { MID_CENTURY_CHAIR_NAME, PACK_TEXTURE, stockedRegistry } from './library-test-support'
+import {
+  MID_CENTURY_CHAIR_NAME,
+  PACK_SCOPE,
+  PACK_TEXTURE,
+  libraryItem,
+  listingSource,
+  stockedRegistry,
+} from './library-test-support'
 import { LibraryLauncherPanel } from './library-launcher-panel'
 
 const GLB_BYTES = Uint8Array.of(0x67, 0x6c, 0x54, 0x46, 1, 0, 0, 0, 9, 9, 9)
@@ -46,6 +53,8 @@ interface HarnessOptions {
   setTool?: (tool: ToolId) => void
   /** The surface a texture choice lands on; none by default. */
   selected?: SurfaceRef | null
+  /** Leave the surface selection provider out, as a host that never selects a surface would. */
+  surfaceSelection?: boolean
 }
 
 function withUserSource(source: UserSource | null, panel: ReactNode): ReactNode {
@@ -63,8 +72,13 @@ function renderConnectedPanel(options: HarnessOptions = {}): EditorSession {
     tool = 'place-furniture',
     setTool = vi.fn(),
     selected = null,
+    surfaceSelection = true,
   } = options
-  const { session, wrap } = newPaintSession(selected)
+  const paint = newPaintSession(selected)
+  const { session } = paint
+  const wrap = surfaceSelection
+    ? paint.wrap
+    : (ui: ReactNode) => <EditorSessionProvider session={session}>{ui}</EditorSessionProvider>
   const panel = (
     <AssetRegistryProvider registry={registry}>
       <ActiveToolContext.Provider value={{ tool, setTool }}>
@@ -76,7 +90,7 @@ function renderConnectedPanel(options: HarnessOptions = {}): EditorSession {
   )
   render(
     <NotificationProvider>
-      {wrap(<>{withUserSource(source, panel)}</>)}
+      {wrap(withUserSource(source, panel))}
       <ToastRegion />
     </NotificationProvider>,
   )
@@ -93,8 +107,10 @@ async function chooseShelf(user: UserEvent, name: 'Furniture' | 'Textures'): Pro
   )
 }
 
-function swatch(): HTMLElement {
-  return screen.getByRole('button', { name: /^Mown grass, / })
+const SWATCH_NAME = new RegExp(`^${PACK_TEXTURE.name}, `)
+
+function findSwatch(): Promise<HTMLElement> {
+  return screen.findByRole('button', { name: SWATCH_NAME })
 }
 
 function fileInput(): HTMLInputElement {
@@ -192,13 +208,13 @@ describe('LibraryLauncherPanel texture shelf', () => {
     await openPanel(user)
     await chooseShelf(user, 'Textures')
 
-    await user.click(await screen.findByRole('button', { name: /^Mown grass, / }))
+    await user.click(await findSwatch())
 
     expect(session.getProject().paint?.[surfaceKey(WALL_FACE)]).toMatchObject({
       kind: 'tiled-image',
       texture: PACK_TEXTURE.reference,
     })
-    expect(swatch()).toHaveAttribute('aria-pressed', 'true')
+    expect(await findSwatch()).toHaveAttribute('aria-pressed', 'true')
     session.undo()
     expect(session.getProject().paint?.[surfaceKey(WALL_FACE)]).toBeUndefined()
   })
@@ -214,15 +230,45 @@ describe('LibraryLauncherPanel texture shelf', () => {
     })
     await openPanel(user)
     await chooseShelf(user, 'Textures')
-    await user.click(await screen.findByRole('button', { name: /^Mown grass, / }))
+    await user.click(await findSwatch())
 
     await chooseShelf(user, 'Furniture')
 
+    await screen.findByRole('button', { name: MID_CENTURY_CHAIR_NAME })
     expect(setTool).not.toHaveBeenCalled()
     expect(screen.queryByText(PLACEMENT_HINT)).toBeNull()
-    expect(await screen.findByRole('button', { name: MID_CENTURY_CHAIR_NAME })).toHaveAttribute(
-      'aria-pressed',
+  })
+
+  it('the Textures shelf lists the textures of the installed packs and none of their models', async () => {
+    const user = userEvent.setup()
+    renderConnectedPanel({ registry: stockedRegistry([PACK_TEXTURE]) })
+    await openPanel(user)
+    await screen.findByRole('button', { name: MID_CENTURY_CHAIR_NAME })
+
+    await chooseShelf(user, 'Textures')
+
+    expect(await findSwatch()).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: MID_CENTURY_CHAIR_NAME })).toBeNull()
+  })
+})
+
+describe('LibraryLauncherPanel without a texture shelf showing', () => {
+  it('a closed library, or one on the Furniture shelf, lists no textures and needs no surface selection', async () => {
+    const user = userEvent.setup()
+    const textures = vi.fn(async () => [PACK_TEXTURE])
+    const source = { ...listingSource(PACK_SCOPE, [libraryItem()]), textures }
+    renderConnectedPanel({
+      registry: new AssetRegistry([{ kind: 'pack', source }]),
+      surfaceSelection: false,
+    })
+
+    expect(screen.getByRole('button', { name: 'Library' })).toHaveAttribute(
+      'aria-expanded',
       'false',
     )
+    await openPanel(user)
+    await screen.findByRole('button', { name: MID_CENTURY_CHAIR_NAME })
+
+    expect(textures).not.toHaveBeenCalled()
   })
 })

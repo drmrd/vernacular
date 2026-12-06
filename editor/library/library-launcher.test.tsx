@@ -158,7 +158,7 @@ describe('LibraryLauncher shelves', () => {
     expect(screen.queryByText(PACK_TEXTURE.name)).toBeNull()
   })
 
-  it('the Textures shelf lists the textures of that pack and none of its models', async () => {
+  it('the Textures shelf shows the texture listing it is given and none of the furniture', async () => {
     const user = userEvent.setup()
     renderLauncher(stockedRegistry([PACK_TEXTURE]))
     await user.click(libraryTrigger())
