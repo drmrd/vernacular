@@ -104,6 +104,23 @@ function expectGableEndWallsWellFormed(roof: Roof): void {
   }
 }
 
+function gableSouthRectangle(width: number, height: number) {
+  const roof = sampleRoof(
+    {},
+    {
+      pitch: 1.5,
+      outline: [
+        { id: 'south', start: { x: 0, y: 0 }, kind: 'gable' },
+        { id: 'east', start: { x: width, y: 0 }, kind: 'eave' },
+        { id: 'north', start: { x: width, y: height }, kind: 'eave' },
+        { id: 'west', start: { x: 0, y: height }, kind: 'eave' },
+      ],
+    },
+  )
+  const body = roofBody(roof, FLOOR)
+  return { body, south: wallOn(gableEndWalls(body), 'south') }
+}
+
 describe('gableEndWalls', () => {
   it('gives a gable roof one wall on each of its east and west edges', () => {
     const walls = wallsOf(sampleRoof(GABLE_KINDS))
@@ -155,21 +172,14 @@ describe('gableEndWalls', () => {
   })
 
   it('keeps the top on the lowest eave plane when the roof is a hair narrower than a whole millimeter', () => {
-    const height = 5000 - 0.0004
-    const roof = sampleRoof(
-      {},
-      {
-        pitch: 1.5,
-        outline: [
-          { id: 'south', start: { x: 0, y: 0 }, kind: 'gable' },
-          { id: 'east', start: { x: 10000, y: 0 }, kind: 'eave' },
-          { id: 'north', start: { x: 10000, y: height }, kind: 'eave' },
-          { id: 'west', start: { x: 0, y: height }, kind: 'eave' },
-        ],
-      },
-    )
-    const body = roofBody(roof, FLOOR)
-    const south = wallOn(gableEndWalls(body), 'south')
+    const { body, south } = gableSouthRectangle(10000, 5000 - 0.0004)
+
+    expectTopsFollowLowestEavePlane(body, south)
+    expect(south.pieces.at(-1)?.topAtTo).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM)
+  })
+
+  it('keeps the top on the lowest eave plane when two eave lines cross one tolerance past a break', () => {
+    const { body, south } = gableSouthRectangle(7000, 3499.9995)
 
     expectTopsFollowLowestEavePlane(body, south)
     expect(south.pieces.at(-1)?.topAtTo).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM)
