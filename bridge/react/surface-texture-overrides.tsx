@@ -10,6 +10,7 @@ import {
 } from '../../core'
 import type { SurfaceImageAssignment, SurfaceImageAssignments } from './surface-images'
 
+// Interim path, gated to a development build (ADR-0249): removal is tracked in #1294.
 const SurfaceTextureOverridesContext = createContext<SurfaceTextureRoleMap | undefined>(undefined)
 
 export function SurfaceTextureOverridesProvider(props: {
