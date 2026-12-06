@@ -32,7 +32,7 @@ sourceFiles:
     editor/library/use-texture-apply.ts,
     editor/paint/texture-choice.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-06
 ---
 
@@ -40,10 +40,10 @@ updated: 2026-12-06
 
 ## Status
 
-Proposed, 2026-12-06. The three open questions of the plan
+Current, 2026-12-06. The three open questions of the plan
 (`docs/plans/2026-12-05-texture-swatches-in-the-library.md`) are settled with the option the plan
-recommends, and the branch builds those answers. The owner confirms them at merge. A different
-ruling on one of them changes only that item.
+recommends, and the branch builds those answers. The owner accepted them. A different ruling on one
+of them changes only that item.
 
 ## Context
 
@@ -140,12 +140,12 @@ was before this change.
 
 ## What stays open
 
-- Importing an image as a texture. It needs its own decisions, such as where the tile size comes
+- Importing an image as a texture (tracked in #1307). It needs its own decisions, such as where the tile size comes
   from and which size limits of ADR-0219 apply to a user's file.
-- A material that groups several images.
-- The check of missing assets on import.
-- Reuse of the swatch image by the texture picker in the finish controls.
-- Arming a swatch for the next selected surface.
+- A material that groups several images (tracked in #1131).
+- The check of missing assets on import (tracked in #1310).
+- Reuse of the swatch image by the texture picker in the finish controls (tracked in #1309).
+- Arming a swatch for the next selected surface (tracked in #1308).
 
 ## References
 
