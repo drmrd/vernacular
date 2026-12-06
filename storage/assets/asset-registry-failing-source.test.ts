@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { AssetRegistry } from './asset-registry'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
@@ -33,7 +33,9 @@ const UNREACHABLE_ID = 'pack:offline-textures@1.0.0'
 const unreachablePack: AssetSource = {
   id: UNREACHABLE_ID,
   read: async () => undefined,
-  list: () => Promise.reject(new Error('manifest fetch failed')),
+  list: () => {
+    throw new Error('manifest fetch failed')
+  },
   textures: () => Promise.reject(new Error('manifest fetch failed')),
 }
 
@@ -51,6 +53,12 @@ function warningsNaming(warn: { mock: { calls: unknown[][] } }, sourceId: string
 }
 
 describe('AssetRegistry with a source that fails to list', () => {
+  let warn: MockInstance<typeof console.warn>
+
+  beforeEach(() => {
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -68,16 +76,12 @@ describe('AssetRegistry with a source that fails to list', () => {
   })
 
   it('warns, naming the failed pack, when listing models skips it', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-
     await registryWithAnUnreachablePack().list()
 
     expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)
   })
 
   it('warns, naming the failed pack, when listing textures skips it', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-
     await registryWithAnUnreachablePack().textures()
 
     expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)

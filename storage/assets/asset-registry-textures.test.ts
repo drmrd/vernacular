@@ -3,21 +3,12 @@ import { AssetRegistry } from './asset-registry'
 import type { AssetSource, TextureItem } from './asset-source'
 import { PackSource } from './pack-source'
 import { InMemoryAssetSource } from './in-memory-asset-source'
-import { GRASS_HASH, grassTextureAsset, texturePackSource } from './texture-pack-test-support'
-
-const MODEL_HASH = '0'.repeat(64)
-
-const CHAIR = {
-  contentHash: MODEL_HASH,
-  name: 'Mid-century chair',
-  kind: 'furniture',
-  mediaType: 'model/gltf-binary',
-  license: 'CC0-1.0',
-  attribution: 'Vernacular project',
-  eras: ['mid-century'],
-  categories: ['seating'],
-  dimensions: { width: 500, depth: 520, height: 800 },
-}
+import {
+  GRASS_HASH,
+  chairModelAsset,
+  grassTextureAsset,
+  texturePackSource,
+} from './texture-pack-test-support'
 
 function sourceOfTextures(id: string, items: TextureItem[]): AssetSource {
   return { id, read: async () => undefined, textures: async () => items }
@@ -33,7 +24,7 @@ function mixedPack(): PackSource {
       attribution: 'Vernacular project',
       eras: ['mid-century'],
       categories: ['ground', 'seating'],
-      assets: [CHAIR, grassTextureAsset(1000)],
+      assets: [{ ...chairModelAsset, mediaType: 'model/gltf-binary' }, grassTextureAsset(1000)],
     }),
     readAsset: async () => undefined,
     readThumbnail: async () => undefined,
