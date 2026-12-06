@@ -18,6 +18,7 @@ import {
   SUPPORTED_SQUARE,
 } from './roof-body'
 import { type DefinedCorner, sharedCornerByCorner } from './roof-corner-groups'
+import { conformedRegions } from './roof-face-conformance'
 
 export interface RoofFace {
   roofId: string
@@ -103,7 +104,9 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
 export function roofFaces(body: RoofBody): RoofFace[] {
   const lines = regionLines(body.roof)
   const footprint = keyedFootprint(lines)
-  const keyedRegions = lines.planes.map((_, index) => lowestRegion(lines, index, footprint))
+  const keyedRegions = conformedRegions(
+    lines.planes.map((_, index) => lowestRegion(lines, index, footprint)),
+  )
   const corners = cornersWithTheirFaces(keyedRegions)
   const shared = sharedCornerByCorner({ body, planes: lines.planes }, corners)
   const regions = keyedRegions.map((region) => region.map((corner) => corner.point))
