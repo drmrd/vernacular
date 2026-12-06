@@ -13,7 +13,9 @@ function acceptedRoof(roof: Roof): Roof | undefined {
 
 /**
  * The world height of the highest roof surface over a plan point, or undefined with no roof there.
- * A roof that `checkedRoof` rejects is ignored, the same convention as `deriveRoofGeometry`.
+ * A point on a footprint edge or vertex counts as inside, so where roofs share an edge the taller
+ * surface wins. A roof that `checkedRoof` rejects is skipped, so an unchecked file never yields a
+ * non-finite height; a clockwise roof is wound first.
  */
 export function roofSurfaceHeightAt(
   project: Pick<Project, 'floors'>,
