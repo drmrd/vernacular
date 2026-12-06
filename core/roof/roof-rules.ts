@@ -1,0 +1,105 @@
+import { distance } from '../geometry/point'
+import { polygonArea } from '../geometry/polygon'
+import { dot, leftPerp, subtract } from '../geometry/vector'
+import type { Point } from '../model/types'
+import type { Roof, RoofEdge } from '../model/roof'
+
+export const MINIMUM_ROOF_EDGES = 3
+export const MINIMUM_ROOF_EDGE_LENGTH_MM = 1
+export const MAXIMUM_ROOF_PITCH = 5
+export const MAXIMUM_ROOF_OVERHANG_MM = 2000
+
+/** The turning angles of a loop that goes around once add up to one full turn. */
+const FULL_TURN_RAD = 2 * Math.PI
+const FULL_TURN_TOLERANCE_RAD = 1e-6
+
+function requireRule(holds: boolean, message: string): void {
+  if (!holds) throw new Error(message)
+}
+
+function nextOf<T>(items: readonly T[], index: number): T {
+  return items[(index + 1) % items.length]!
+}
+
+/** The roof's corners in outline order. */
+function cornersOf(outline: readonly RoofEdge[]): Point[] {
+  return outline.map((edge) => edge.start)
+}
+
+/** Reversing the loop keeps each edge's id and kind and gives it the start of the edge after it. */
+function reversedOutline(outline: readonly RoofEdge[]): RoofEdge[] {
+  return outline.map((edge, index) => ({ ...edge, start: nextOf(outline, index).start })).reverse()
+}
+
+function checkOutlineShape(outline: readonly RoofEdge[]): void {
+  requireRule(outline.length >= MINIMUM_ROOF_EDGES, 'A roof needs at least three edges')
+  requireRule(
+    outline.every((edge) => Number.isFinite(edge.start.x) && Number.isFinite(edge.start.y)),
+    'Every roof corner must be a finite point',
+  )
+  requireRule(
+    new Set(outline.map((edge) => edge.id)).size === outline.length,
+    'Roof edge ids must be unique within a roof',
+  )
+  const corners = cornersOf(outline)
+  requireRule(
+    corners.every(
+      (corner, index) => distance(corner, nextOf(corners, index)) >= MINIMUM_ROOF_EDGE_LENGTH_MM,
+    ),
+    'Every roof edge must be at least 1 mm long',
+  )
+}
+
+function checkConvex(outline: readonly RoofEdge[]): void {
+  const corners = cornersOf(outline)
+  const vectors = corners.map((corner, index) => subtract(nextOf(corners, index), corner))
+  const turns = vectors.map((vector, index) => {
+    const following = nextOf(vectors, index)
+    return { cross: dot(leftPerp(vector), following), along: dot(vector, following) }
+  })
+  const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
+  requireRule(
+    turns.every((turn) => turn.cross > 0) &&
+      Math.abs(turning - FULL_TURN_RAD) <= FULL_TURN_TOLERANCE_RAD,
+    'A roof outline must be strictly convex and go around once',
+  )
+}
+
+function checkParameter(value: number, within: (value: number) => boolean, message: string): void {
+  requireRule(Number.isFinite(value) && within(value), message)
+}
+
+function checkOverhang(value: number, name: string): void {
+  checkParameter(
+    value,
+    (overhang) => overhang >= 0 && overhang <= MAXIMUM_ROOF_OVERHANG_MM,
+    `The ${name} must be between 0 and ${MAXIMUM_ROOF_OVERHANG_MM} mm`,
+  )
+}
+
+function checkParameters(roof: Roof): void {
+  requireRule(
+    roof.outline.some((edge) => edge.kind === 'eave'),
+    'A roof needs at least one eave edge',
+  )
+  checkParameter(
+    roof.pitch,
+    (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH,
+    `The pitch must be above 0 and at most ${MAXIMUM_ROOF_PITCH}`,
+  )
+  checkOverhang(roof.overhang, 'overhang')
+  checkOverhang(roof.rakeOverhang, 'rake overhang')
+  if (roof.plateHeight !== undefined) {
+    checkParameter(roof.plateHeight, (height) => height > 0, 'The plate height must be above 0')
+  }
+}
+
+/** The roof with its outline wound counterclockwise. Throws an Error that names the broken rule. */
+export function checkedRoof(roof: Roof): Roof {
+  checkOutlineShape(roof.outline)
+  const clockwise = polygonArea(cornersOf(roof.outline)) < 0
+  const outline = clockwise ? reversedOutline(roof.outline) : roof.outline
+  checkConvex(outline)
+  checkParameters(roof)
+  return clockwise ? { ...roof, outline } : roof
+}
