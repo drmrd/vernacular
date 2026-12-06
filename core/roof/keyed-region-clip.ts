@@ -1,6 +1,6 @@
 import type { HalfPlane } from '../geometry/convex-clip'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { isDegenerateFace, snapToDerivedGrid } from '../geometry/tolerance'
+import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { EavePlane } from './roof-body'
@@ -139,6 +139,26 @@ interface ClipStep {
   lines: RegionLines
 }
 
+function crossesCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
+  return (isInside(from) && isOutside(to)) || (isOutside(from) && isInside(to))
+}
+
+/**
+ * The ends of a crossing edge whose side of the cut is rounding noise. When the edge and the cut
+ * are nearly parallel, an end a hair on the wrong side moves the keyed crossing off the edge,
+ * before `from` or past `to`; that end lies on the cut.
+ */
+function noisyEnds(from: MeasuredCorner, to: MeasuredCorner, step: ClipStep): MeasuredCorner[] {
+  const crossing = keyedPoint(joinedLabels(from.corner.outgoing, step.cut.line), step.lines)
+  const edge = subtract(to.corner.point, from.corner.point)
+  const length = Math.hypot(edge.x, edge.y)
+  const along = dot(subtract(crossing, from.corner.point), edge) / length
+  return [
+    ...(along < -LENGTH_TOLERANCE_MM ? [from] : []),
+    ...(along > length + LENGTH_TOLERANCE_MM ? [to] : []),
+  ]
+}
+
 /** The corners kept at `from`, and where the edge to `to` crosses the cut, if it does. */
 function clippedAt(from: MeasuredCorner, to: MeasuredCorner, { cut, lines }: ClipStep) {
   const edge = from.corner.outgoing
@@ -162,7 +182,16 @@ export function clipKeyed(
   cut: KeyedCut,
   lines: RegionLines,
 ): KeyedCorner[] {
-  const corners = measured(polygon, cut.halfPlane)
+  const measuredCorners = measured(polygon, cut.halfPlane)
+  const noisy = new Set(
+    measuredCorners.flatMap((from, index) => {
+      const to = measuredCorners[(index + 1) % measuredCorners.length] ?? from
+      return crossesCut(from, to) ? noisyEnds(from, to, { cut, lines }) : []
+    }),
+  )
+  const corners = measuredCorners.map((corner) =>
+    noisy.has(corner) ? { ...corner, distance: 0 } : corner,
+  )
   const clipped = corners.flatMap((from, index) =>
     clippedAt(from, corners[(index + 1) % corners.length] ?? from, { cut, lines }),
   )
