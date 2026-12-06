@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest'
+import { createFloor } from '../model/factories'
+import type { Floor, Project } from '../model/types'
+import type { Roof } from '../model/roof'
+import { roofSurfaceHeightAt } from './roof-surface-height'
+import { SAMPLE_PLATE_HEIGHT_MM, sampleRoof } from './roof-samples-test-support'
+
+/** The middle of the 10 m by 6 m sample, 3000 mm from each long eave, where a hip is at its ridge. */
+const SAMPLE_CENTER = { x: 5000, y: 3000 }
+/** The pitch of 0.5 raises the surface 1500 mm over the 3000 mm from an eave to the middle. */
+const HIP_HEIGHT_AT_CENTER_MM = 4200
+const UPPER_ELEVATION_MM = 3000
+const TALLER_PLATE_HEIGHT_MM = 3500
+const TALLER_HEIGHT_AT_CENTER_MM = 5000
+/** Well past the 400 mm overhang of the sample, so no footprint holds it. */
+const OUTSIDE_POINT = { x: 20_000, y: 3000 }
+
+function floorWith(id: string, elevation: number, roofs?: Roof[]): Floor {
+  const floor = createFloor('Floor', { id, elevation })
+  return roofs ? { ...floor, roofs } : floor
+}
+
+function projectOf(floors: Floor[]): Pick<Project, 'floors'> {
+  return { floors }
+}
+
+describe('roofSurfaceHeightAt', () => {
+  it('gives the height of a hip roof over its middle on a floor at elevation 0', () => {
+    const project = projectOf([floorWith('ground', 0, [sampleRoof()])])
+
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(HIP_HEIGHT_AT_CENTER_MM)
+  })
+
+  it('adds the elevation of the floor that holds the roof', () => {
+    const project = projectOf([floorWith('upper', UPPER_ELEVATION_MM, [sampleRoof()])])
+
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(
+      UPPER_ELEVATION_MM + HIP_HEIGHT_AT_CENTER_MM,
+    )
+  })
+
+  it('gives the highest surface where two roofs of one outline overlap', () => {
+    const taller = sampleRoof({}, { id: 'roof-taller', plateHeight: TALLER_PLATE_HEIGHT_MM })
+    const project = projectOf([floorWith('ground', 0, [sampleRoof(), taller])])
+
+    expect(SAMPLE_PLATE_HEIGHT_MM).toBeLessThan(TALLER_PLATE_HEIGHT_MM)
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(TALLER_HEIGHT_AT_CENTER_MM)
+  })
+
+  it('gives undefined for a point outside every footprint', () => {
+    const project = projectOf([floorWith('ground', 0, [sampleRoof()])])
+
+    expect(roofSurfaceHeightAt(project, OUTSIDE_POINT)).toBeUndefined()
+  })
+
+  it('gives undefined for a project with no roof', () => {
+    expect(roofSurfaceHeightAt(projectOf([]), SAMPLE_CENTER)).toBeUndefined()
+  })
+
+  it('gives undefined when the floors have no roofs key', () => {
+    const project = projectOf([floorWith('ground', 0), floorWith('upper', UPPER_ELEVATION_MM)])
+
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBeUndefined()
+  })
+})
