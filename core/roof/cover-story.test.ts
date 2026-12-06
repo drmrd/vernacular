@@ -5,8 +5,9 @@ import {
   projectWithRoofs,
   roofDispatcher,
 } from '../commands/handlers/roof-commands-test-support'
-import { OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
-import { checkedRoof, roofFormOf } from '../index'
+import { OUTLINE_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import { checkedRoof, deriveRooms, roofFormOf } from '../index'
+import { createWall } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { coverStoryRoofs, type RoofStartingValues } from './cover-story'
@@ -21,8 +22,10 @@ const SAMPLE_RECTANGLE: Point[] = [
   { x: 0, y: 6000 },
 ]
 
-const WEST_ROOM: Point[] = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
-const EAST_ROOM: Point[] = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 })
+// Hand-made samples that share a 114 mm strip. Real outer polygons meet at the
+// centerline and never overlap; this only checks that the hull ignores such a strip.
+const WEST_ROOM_WITH_STRIP: Point[] = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
+const EAST_ROOM_WITH_STRIP: Point[] = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 })
 
 function rectangle(southWest: Point, northEast: Point): Point[] {
   return [
@@ -80,8 +83,8 @@ describe('coverStoryRoofs', () => {
     expect(roofFormOf(roof.outline)).toBe('hip')
   })
 
-  it('covers two overlapping side-by-side rooms with the one roof that covers the rectangle', () => {
-    const roof = onlyRoof([WEST_ROOM, EAST_ROOM])
+  it('covers two side-by-side rooms that share a strip with the one roof that covers the rectangle', () => {
+    const roof = onlyRoof([WEST_ROOM_WITH_STRIP, EAST_ROOM_WITH_STRIP])
 
     expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
   })
@@ -141,11 +144,13 @@ describe('coverStoryRoofs', () => {
 
     expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
   })
+})
 
+describe('coverStoryRoofs hull corners and acceptance', () => {
   it.each([0.5, 0.01])(
-    'covers two rooms whose top walls are %s mm out of line with the roof over their hull',
+    'covers two rooms whose top walls are %s mm out of line with a roof that has no hidden corner',
     (offset) => {
-      const westRoom = WEST_ROOM
+      const westRoom = WEST_ROOM_WITH_STRIP
       const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 + offset })
 
       const roof = onlyRoof([westRoom, eastRoom])
@@ -155,16 +160,54 @@ describe('coverStoryRoofs', () => {
           { x: 0, y: 0 },
           { x: 10000, y: 0 },
           { x: 10000, y: 6000 + offset },
-          { x: 4943, y: 6000 + offset },
           { x: 0, y: 6000 },
         ]),
       )
-      expect(roof.outline).toHaveLength(5)
+      expect(roof.outline).toHaveLength(4)
+      expect(checkedRoof(roof)).toEqual(roof)
     },
   )
 
+  it('covers a room with one corner cut by a chamfer shorter than the outline tolerance as a four-corner roof', () => {
+    const chamfered: Point[] = [
+      { x: 0.5, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+      { x: 0, y: 6000 },
+      { x: 0, y: 0.5 },
+    ]
+
+    const roof = onlyRoof([chamfered])
+
+    expect(roof.outline).toHaveLength(4)
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('gives no roof for a story beyond the supported extent, which no roof may cover', () => {
+    const beyondExtent = rectangle({ x: 0, y: 0 }, { x: SUPPORTED_EXTENT_MM + 1000, y: 6000 })
+
+    expect(coverStoryRoofs([beyondExtent], VALUES)).toEqual([])
+  })
+
+  it('covers the rooms that deriveRooms finds around a shared wall with one roof that is accepted', () => {
+    const walls = [
+      createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { thickness: 200 }),
+      createWall({ x: 4000, y: 0 }, { x: 8000, y: 0 }, { thickness: 200 }),
+      createWall({ x: 8000, y: 0 }, { x: 8000, y: 3000 }, { thickness: 200 }),
+      createWall({ x: 8000, y: 3000 }, { x: 4000, y: 3000 }, { thickness: 200 }),
+      createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }, { thickness: 200 }),
+      createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }, { thickness: 200 }),
+      createWall({ x: 4000, y: 0 }, { x: 4000, y: 3000 }, { thickness: 200 }),
+    ]
+
+    const roof = onlyRoof(deriveRooms(walls).map((room) => room.outerPolygon))
+
+    expect(roof.outline).toHaveLength(4)
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
   it('gives no roof for two rooms whose top walls are 50 mm out of line, which leaves a hull side no wall lies on', () => {
-    const westRoom = WEST_ROOM
+    const westRoom = WEST_ROOM_WITH_STRIP
     const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6050 })
 
     expect(coverStoryRoofs([westRoom, eastRoom], VALUES)).toEqual([])
