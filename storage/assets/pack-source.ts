@@ -7,7 +7,7 @@ import type {
   MediaType,
   TextureMediaType,
 } from '../../core'
-import type { AssetSource, LibraryItem } from './asset-source'
+import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 export interface PackReader {
   manifest(): Promise<unknown>
@@ -119,6 +119,16 @@ export class PackSource implements AssetSource {
       .map((asset) => this.toLibraryItem(asset))
   }
 
+  async textures(): Promise<TextureItem[]> {
+    const typed = await this.loadManifest()
+    if (typed === undefined) {
+      return []
+    }
+    return typed.assets
+      .filter((asset): asset is PackTextureShape => isPackTexture(asset, typed.formatVersion))
+      .map((asset) => this.toTextureItem(asset))
+  }
+
   private async findAsset(
     contentHash: string,
   ): Promise<{ shape: PackAssetShape; formatVersion: number | undefined } | undefined> {
@@ -158,6 +168,15 @@ export class PackSource implements AssetSource {
   private async fetchValidManifest(): Promise<TypedManifest | undefined> {
     const manifest = await this.reader.manifest()
     return validatePackManifest(manifest).valid ? (manifest as TypedManifest) : undefined
+  }
+
+  private toTextureItem(asset: PackTextureShape): TextureItem {
+    return {
+      reference: { scope: this.scope, contentHash: asset.contentHash },
+      name: asset.name,
+      categories: asset.categories,
+      tileSize: asset.tileSize,
+    }
   }
 
   private toLibraryItem(asset: PackModelShape): LibraryItem {

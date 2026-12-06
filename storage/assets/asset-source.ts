@@ -2,6 +2,14 @@ import type { AssetDescription, AssetReference, LibraryItem } from '../../core'
 
 export type { LibraryItem } from '../../core'
 
+/** A texture a pack offers for painting a surface, with the size one tile covers. */
+export interface TextureItem {
+  reference: AssetReference
+  name: string
+  categories: string[]
+  tileSize: { width: number; height: number }
+}
+
 /**
  * A read seam over one place assets live (a pack, the user library, the project
  * folder, the content cache). Beyond identity and byte-reading, a source may
@@ -12,6 +20,7 @@ export interface AssetSource {
   readonly id: string
   read(contentHash: string): Promise<Uint8Array | undefined>
   list?(): Promise<LibraryItem[]>
+  textures?(): Promise<TextureItem[]>
   readThumbnail?(contentHash: string): Promise<Uint8Array | undefined>
   /** What the asset is (model size, or texture image and tile size), or undefined if unknown. */
   describe?(contentHash: string): Promise<AssetDescription | undefined>

@@ -9,7 +9,7 @@ import {
   type AssetResolution,
   type ScopeKind,
 } from '../../core'
-import type { AssetSource, LibraryItem } from './asset-source'
+import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 /** Options that adjust how the registry degrades when an asset is missing. */
 export interface AssetRegistryOptions {
@@ -63,6 +63,15 @@ export class AssetRegistry {
 
   async catalog(): Promise<LibraryItem[]> {
     return this.collectItems(() => true)
+  }
+
+  async textures(): Promise<TextureItem[]> {
+    const items: TextureItem[] = []
+    for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
+      if (scoped.listed === false) continue
+      items.push(...((await scoped.source.textures?.()) ?? []))
+    }
+    return items
   }
 
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
