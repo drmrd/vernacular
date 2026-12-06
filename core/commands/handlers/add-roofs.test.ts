@@ -61,6 +61,14 @@ function roofWhoseRakeOverhangLeavesExtent(): Roof {
   return { ...roof, outline, rakeOverhang: LARGE_RAKE_OVERHANG_MM }
 }
 
+/** The roof with its first edge renamed. */
+function withEdgeId(roof: Roof, id: string): Roof {
+  return {
+    ...roof,
+    outline: roof.outline.map((edge, index) => (index === 0 ? { ...edge, id } : edge)),
+  }
+}
+
 const REFUSED_COMMANDS: {
   label: string
   floorId: string
@@ -95,6 +103,20 @@ const REFUSED_COMMANDS: {
     roofs: [boxRoof('r1', { southMm: 20_000 })],
     existing: [boxRoof('r1')],
     cause: /Roof id r1 is already on floor floor-ground/,
+  },
+  {
+    label: 'a roof id with a colon',
+    floorId: GROUND_FLOOR_ID,
+    roofs: [boxRoof('r:1')],
+    existing: [],
+    cause: /:/,
+  },
+  {
+    label: 'an edge id with a colon',
+    floorId: GROUND_FLOOR_ID,
+    roofs: [withEdgeId(boxRoof('r1'), 'r1:east')],
+    existing: [],
+    cause: /:/,
   },
   {
     label: 'one roof id twice in the command',
