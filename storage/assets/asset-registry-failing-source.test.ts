@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import { AssetRegistry } from './asset-registry'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
+import { createFetchPackReader } from './fetch-pack-reader'
+import { PackSource } from './pack-source'
 
 const WORKING_SCOPE = 'pack:meadow-textures@1.0.0'
 
@@ -46,6 +48,21 @@ function registryWithAnUnreachablePack(): AssetRegistry {
   ])
 }
 
+const OFFLINE_PACK_URL = 'https://assets.example.test/packs/offline-textures'
+const FETCH_FAILURE = new TypeError('Failed to fetch')
+
+// Built as production builds a pack: a reader over a base URL. The pack has not
+// loaded a manifest, so it does not yet know its own pack id.
+function registryWithAnOfflinePackSource(): AssetRegistry {
+  const offline = new PackSource(
+    createFetchPackReader(OFFLINE_PACK_URL, () => Promise.reject(FETCH_FAILURE)),
+  )
+  return new AssetRegistry([
+    { kind: 'pack', source: offline },
+    { kind: 'pack', source: workingPack },
+  ])
+}
+
 function warningsNaming(warn: { mock: { calls: unknown[][] } }, sourceId: string): unknown[][] {
   return warn.mock.calls.filter((args) =>
     args.some((arg) => typeof arg === 'string' && arg.includes(sourceId)),
@@ -85,5 +102,21 @@ describe('AssetRegistry with a source that fails to list', () => {
     await registryWithAnUnreachablePack().textures()
 
     expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)
+  })
+
+  it('names a pack source that never loaded by its location and passes the error when listing models', async () => {
+    await registryWithAnOfflinePackSource().list()
+
+    expect(warningsNaming(warn, OFFLINE_PACK_URL)).toEqual([
+      expect.arrayContaining([FETCH_FAILURE]),
+    ])
+  })
+
+  it('names a pack source that never loaded by its location and passes the error when listing textures', async () => {
+    await registryWithAnOfflinePackSource().textures()
+
+    expect(warningsNaming(warn, OFFLINE_PACK_URL)).toEqual([
+      expect.arrayContaining([FETCH_FAILURE]),
+    ])
   })
 })
