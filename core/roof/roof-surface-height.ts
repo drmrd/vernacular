@@ -1,15 +1,6 @@
 import type { Point, Project } from '../model/types'
-import type { Roof } from '../model/roof'
 import { roofBody, roofBodyHeightAt } from './roof-body'
-import { checkedRoof } from './roof-rules'
-
-function acceptedRoof(roof: Roof): Roof | undefined {
-  try {
-    return checkedRoof(roof)
-  } catch {
-    return undefined
-  }
-}
+import { acceptedRoof } from './roof-rules'
 
 /**
  * The world height of the highest roof surface over a plan point, or undefined with no roof there.

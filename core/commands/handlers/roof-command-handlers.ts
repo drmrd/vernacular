@@ -119,7 +119,7 @@ function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof 
   return checkedRoof({
     ...roof,
     outline: roof.outline.map((edge) => {
-      const kind = kinds[edge.id]
+      const kind = Object.hasOwn(kinds, edge.id) ? kinds[edge.id] : undefined
       return kind === undefined ? edge : { ...edge, kind }
     }),
   })

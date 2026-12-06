@@ -159,3 +159,12 @@ export function checkedRoof(roof: Roof): Roof {
   checkSupportedExtent(wound)
   return wound
 }
+
+/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+export function acceptedRoof(roof: Roof): Roof | undefined {
+  try {
+    return checkedRoof(roof)
+  } catch {
+    return undefined
+  }
+}
