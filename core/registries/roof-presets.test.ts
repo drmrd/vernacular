@@ -33,6 +33,13 @@ describe('roof presets', () => {
     expect(builtinRoofPresets.version).toBe(ROOF_PRESET_REGISTRY_VERSION)
   })
 
+  it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__'])(
+    'gives the inherited object member %s the values of the unknown period',
+    (id) => {
+      expect(roofPresetFor(id)).toEqual(roofPresetFor('unknown'))
+    },
+  )
+
   it('gives an id that is in no registry the values of the unknown period', () => {
     expect(roofPresetFor('not-a-period')).toEqual(roofPresetFor('unknown'))
   })

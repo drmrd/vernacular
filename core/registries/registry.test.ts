@@ -21,6 +21,13 @@ describe('registry pattern', () => {
     expect(getEntry(makeBase(), 'missing')).toBeUndefined()
   })
 
+  it.each(['constructor', 'toString', 'hasOwnProperty', '__proto__'])(
+    'finds no entry for the inherited object member %s',
+    (id) => {
+      expect(getEntry(makeBase(), id)).toBeUndefined()
+    },
+  )
+
   it('merges overlays so later sources win on id collision', () => {
     const overlay = createRegistry<Sample>(2, [{ id: 'b', label: 'Overlay B' }])
     const merged = mergeRegistries(makeBase(), overlay)
