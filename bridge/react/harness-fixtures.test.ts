@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { openingRoomSide } from '../../core'
+import {
+  openingRoomSide,
+  pathEnd,
+  pathStart,
+  rawWallId,
+  WALL_NODE_PREFIX,
+  type SceneGraph,
+} from '../../core'
 import { HARNESS_FIXTURES } from './harness-fixtures'
 
 describe('the shell fixture with a south window', () => {
@@ -108,5 +115,41 @@ describe('the fixture with a raised furniture box', () => {
     for (const corner of corners) {
       expect(corner.y).toBeLessThan(0)
     }
+  })
+})
+
+describe('the image-textures fixture', () => {
+  const fixtures: Readonly<Record<string, SceneGraph | undefined>> = HARNESS_FIXTURES
+  const wallLength = (wall: SceneGraph['walls'][number]): number =>
+    Math.hypot(
+      pathEnd(wall.path).x - pathStart(wall.path).x,
+      pathEnd(wall.path).y - pathStart(wall.path).y,
+    )
+
+  it('is one room of 6000 by 4000 mm with a 900 mm return wall and a floor-high 2100 mm door', () => {
+    const fixture = fixtures['image-textures']
+    if (fixture === undefined) throw new Error('the harness has no image-textures fixture')
+
+    const xs = fixture.rooms.flatMap((room) => room.polygon.map((corner) => corner.x))
+    const ys = fixture.rooms.flatMap((room) => room.polygon.map((corner) => corner.y))
+    expect(fixture.rooms).toHaveLength(1)
+    expect(Math.max(...xs) - Math.min(...xs)).toBe(6000)
+    expect(Math.max(...ys) - Math.min(...ys)).toBe(4000)
+    expect(fixture.openings).toHaveLength(1)
+    expect(fixture.openings[0]).toMatchObject({ height: 2100, sillHeight: 0 })
+    expect(fixture.walls.map(wallLength)).toContain(900)
+  })
+
+  it('keeps the wall: node prefix on every wall and the shell raw wall ids, with the door in an outer wall', () => {
+    const fixture = fixtures['image-textures']
+    if (fixture === undefined) throw new Error('the harness has no image-textures fixture')
+    const outerWallIds = ['south', 'east', 'north', 'west']
+
+    expect(fixture.walls.map(rawWallId).sort()).toEqual([...outerWallIds, 'return'].sort())
+    expect(fixture.walls.every((wall) => wall.id.startsWith(WALL_NODE_PREFIX))).toBe(true)
+    expect(fixture.rooms.map((room) => room.floorId)).toEqual(
+      HARNESS_FIXTURES.shell.rooms.map((room) => room.floorId),
+    )
+    expect(outerWallIds).toContain(fixture.openings[0]?.hostWallId)
   })
 })
