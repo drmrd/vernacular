@@ -1,3 +1,4 @@
+import { memo, type ReactNode } from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -12,24 +13,34 @@ import {
 } from './library-test-support'
 import { SHELF_UNITS } from './texture-shelf-test-support'
 import { LibraryLauncher } from './library-launcher'
+import { TextureShelf, type TextureShelfProps } from './texture-shelf'
+import type { LibraryFilterState } from './use-filter-state'
 
 const SEARCH_TERM = 'chair'
 const TEXTURE_SEARCH_TERM = 'grass'
 
-function renderLauncher(registry: AssetRegistry = new AssetRegistry([])): void {
+const MemoTextureShelf = memo(TextureShelf)
+
+function shelfProps(filterState: LibraryFilterState): TextureShelfProps {
+  return {
+    listing: { status: 'ready', items: [PACK_TEXTURE] },
+    units: SHELF_UNITS,
+    activeTexture: null,
+    canApply: true,
+    onChoose: vi.fn(),
+    filterState,
+  }
+}
+
+function renderLauncher(
+  registry: AssetRegistry = new AssetRegistry([]),
+  textures: (filterState: LibraryFilterState) => ReactNode = (filterState) => (
+    <TextureShelf {...shelfProps(filterState)} />
+  ),
+): void {
   render(
     <AssetRegistryProvider registry={registry}>
-      <LibraryLauncher
-        onPick={vi.fn()}
-        onImport={vi.fn()}
-        textures={{
-          listing: { status: 'ready', items: [PACK_TEXTURE] },
-          units: SHELF_UNITS,
-          activeTexture: null,
-          canApply: true,
-          onChoose: vi.fn(),
-        }}
-      />
+      <LibraryLauncher onPick={vi.fn()} onImport={vi.fn()} textures={textures} />
     </AssetRegistryProvider>,
   )
 }
@@ -168,6 +179,19 @@ describe('LibraryLauncher shelves', () => {
 
     expect(screen.getByText(PACK_TEXTURE.name)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: MID_CENTURY_CHAIR_NAME })).toBeNull()
+  })
+
+  it('shows the shelf when the render function returns a memo-wrapped shelf', async () => {
+    const user = userEvent.setup()
+    renderLauncher(new AssetRegistry([]), (filterState) => (
+      <MemoTextureShelf {...shelfProps(filterState)} />
+    ))
+    await user.click(libraryTrigger())
+
+    await user.click(shelfChoice('Textures'))
+
+    expect(screen.getByRole('region', { name: 'Texture library' })).toBeInTheDocument()
+    expect(screen.getByText(PACK_TEXTURE.name)).toBeInTheDocument()
   })
 
   it('the chosen shelf and the filters of each shelf survive a close', async () => {
