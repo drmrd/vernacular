@@ -128,9 +128,16 @@ the refit notice, several bodies and valleys, porches, and chimneys.
 11. **"Cover this story" covers a convex story or nothing.** The story outline is the convex hull
     of the rooms' outer polygons. When part of the hull is not covered by a room edge, the story
     is not convex and the function returns no body. Slice 3 replaces that case.
-12. **Boundary line kinds come from the nearest outset line.** `outsetPolygon` can bevel a
-    near-straight corner between two different overhangs, so a footprint edge takes the kind of
-    the outline edge whose outset line is nearest to its midpoint. One rule, no special case.
+12. **The footprint is the intersection of the outset half-planes.** Each outline edge gives the
+    half-plane to the left of its line, moved outward by `overhang` at an eave edge,
+    `rakeOverhang` at a gable edge, and 0 at an abutting edge. `roofFootprint` returns the convex
+    polygon they share, counterclockwise. It does not use `outsetPolygon`, which turns a segment
+    backwards when an overhang passes the point where the neighbor lines meet, and bevels a
+    near-straight corner between two different overhangs; neither result is convex. An overhang
+    therefore never passes a neighbor's outset line, an outline edge can have a shorter footprint
+    edge or none, and footprint corners do not match outline corners by index. Every footprint
+    edge lies on the outset line of exactly one outline edge and takes that edge's kind; it is
+    found as the outline edge whose outset line is nearest to the footprint edge's midpoint.
 13. **A crease is `ridge` when its two ends are level** within `LENGTH_TOLERANCE_MM`, and `hip`
     otherwise. One body has no valley; the sampling of section 6.3 arrives with slice 3.
 14. **A gable-end wall piece carries a bottom at each end** although both equal the plate height
@@ -344,8 +351,9 @@ export function roofBodyHeightAt(body: RoofBody, point: Point): number | undefin
 - Gable height at `(-300,3000)`, over the rake overhang, is 4200. Shed height at `(5000,6000)`
   is 5700.
 
-**GREEN:** the footprint is `outsetPolygon` with `overhang` at an eave edge, `rakeOverhang` at a
-gable edge, and 0 at an abutting edge. The inward normal of an edge is `leftNormal(a, b)`.
+**GREEN:** the footprint is a square of `SUPPORTED_EXTENT_MM` clipped with `clipConvexPolygon` by
+each edge's `halfPlaneLeftOf`, moved outward by that edge's overhang (decision 12). The inward
+normal of an edge is `leftNormal(a, b)`.
 
 **Commits:** `test: pin the footprint and the surface height of one roof body` /
 `feat: derive the footprint and the surface height of a roof body` / `refactor: ...`.
@@ -520,7 +528,8 @@ export function roofEaves(body: RoofBody): RoofEaves
 
 **GREEN:** the soffit of an eave edge is its face clipped to the outer side of the edge's plate
 line (`halfPlaneLeftOf(b, a)` for an edge from `a` to `b`). A fascia stands on each `eave` line
-of that face.
+of that face. An eave edge with no `eave` line on its
+face (its neighbors' outset lines meet first) gets a level soffit and no fascia.
 
 **Commits:** `test: pin the soffit and the fascia of a boxed eave` /
 `feat: derive the soffit and the fascia of a roof body` / `refactor: ...`.

@@ -295,10 +295,22 @@ The roof surface is the lowest of the eave planes:
 surface(point) = min over eave edges i of plane_i(point)
 ```
 
-It is defined over the footprint, which is the outline moved outward by `overhang` at each eave
-edge, by `rakeOverhang` at each gable edge, and by nothing at an abutting edge.
-`outsetPolygon` in `core/geometry/polygon.ts` already offsets a polygon by a distance for each
-edge.
+It is defined over the footprint, which is the intersection of the outset half-planes (ADR-0256).
+Each outline edge gives the half-plane to its left, moved outward by `overhang` at an eave edge,
+by `rakeOverhang` at a gable edge, and by nothing at an abutting edge. The footprint is the convex
+polygon those half-planes share, counterclockwise. It does not come from offsetting the polygon
+edge by edge, which turns a segment backwards when an overhang passes the point where the
+neighbor lines meet, and bevels a near-straight corner between two different overhangs. An
+overhang therefore never passes a neighbor's outset line. An outline edge can have a shorter
+footprint edge or none, and footprint corners do not match outline corners by index. Each
+footprint edge lies on the outset line of one outline edge and takes that edge's kind. Corners
+that lie within 0.1 mm of each other, and that no eave plane tells apart in height, count as one
+corner.
+
+The known limits are these. Where the outset lines of an eave's neighbors meet before its own outset line, the
+eave is truncated: it gets a level soffit and no fascia. At a near-straight corner between two
+different overhangs, the larger overhang is trimmed, because the footprint stays convex. Issue
+#1297 tracks the limits of the roof geometry, and #1298 tracks the design of the truncated eave.
 
 For a convex outline this one rule gives every simple form:
 
