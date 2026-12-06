@@ -24,7 +24,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const registry: AssetService = { ...source, list: async () => [], catalog: async () => [] }
+const registry: AssetService = {
+  ...source,
+  list: async () => [],
+  catalog: async () => [],
+  thumbnail: async () => undefined,
+}
 
 function overrideWrapper(roles: SurfaceTextureRoleMap | undefined) {
   const env = framedSceneEnvironment()
@@ -49,21 +54,24 @@ function drawsAnImage(root: Object3D): boolean {
 }
 
 describe('the framed scene hook with a surface texture override', () => {
-  it('rebuilds the scene with the drawn image once the override is ready', async () => {
-    stubImageDecoding()
-    const { wrapper } = overrideWrapper({ exterior: reference })
+  it.each(['exterior', 'interior', 'floor', 'ceiling'] as const)(
+    'rebuilds the scene with the drawn image once the %s override is ready',
+    async (role) => {
+      stubImageDecoding()
+      const { wrapper } = overrideWrapper({ [role]: reference })
 
-    const { result } = renderHook(() => useFramedScene(), { wrapper })
-    const tinted = result.current.framed
+      const { result } = renderHook(() => useFramedScene(), { wrapper })
+      const tinted = result.current.framed
 
-    expect(result.current.surfaceTextures).toBe('loading')
-    expect(drawsAnImage(tinted.root)).toBe(false)
-    await settleTextureLoad()
+      expect(result.current.surfaceTextures).toBe('loading')
+      expect(drawsAnImage(tinted.root)).toBe(false)
+      await settleTextureLoad()
 
-    expect(result.current.surfaceTextures).toBe('ready')
-    expect(result.current.framed).not.toBe(tinted)
-    expect(drawsAnImage(result.current.framed.root)).toBe(true)
-  })
+      expect(result.current.surfaceTextures).toBe('ready')
+      expect(result.current.framed).not.toBe(tinted)
+      expect(drawsAnImage(result.current.framed.root)).toBe(true)
+    },
+  )
 
   it('draws an override without dispatching a command', async () => {
     stubImageDecoding()

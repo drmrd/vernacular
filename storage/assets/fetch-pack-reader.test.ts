@@ -101,6 +101,7 @@ describe('createFetchPackReader', () => {
       const unparseable = await answering(new Response(body, { status: 200 })).manifest()
       const notFound = await answering(new Response(null, { status: 404 })).manifest()
 
+      expect(unparseable).toStrictEqual({})
       expect(unparseable).toEqual(notFound)
     },
   )
