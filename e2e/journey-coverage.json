@@ -99,6 +99,11 @@
       "id": "image-texture-finish",
       "title": "apply, undo, and keep an image texture on a floor",
       "status": "required"
+    },
+    {
+      "id": "texture-swatches",
+      "title": "lists pack textures as swatches and applies one from the keyboard",
+      "status": "required"
     }
   ]
 }
