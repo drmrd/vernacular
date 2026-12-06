@@ -5,6 +5,7 @@ import type { Point } from '../model/types'
 import {
   multiBentEaveRoofArbitrary,
   nearStraightEaveRoofArbitrary,
+  SLOW_PROPERTY_TIMEOUT_MS,
 } from './roof-arbitraries-test-support'
 import { roofBody } from './roof-body'
 import { cornersMissingFromNeighbors } from './roof-face-test-support'
@@ -15,7 +16,6 @@ const FLOOR = { defaultCeilingHeight: 2438 }
 const BENT_EAVE_SEED = 20261205
 const NEAR_STRAIGHT_RUNS = 3000
 const MULTI_BEND_RUNS = 1500
-const SLOW_PROPERTY_TIMEOUT_MS = 20_000
 
 /** Six near-straight eave bends and two gables; two faces meet along a 5,446 mm crease. */
 const MULTI_BEND_ROOF = sampleRoof(undefined, {

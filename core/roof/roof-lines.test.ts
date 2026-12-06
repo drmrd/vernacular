@@ -9,6 +9,7 @@ import {
   multiBentEaveRoofArbitrary,
   nearStraightEaveRoofArbitrary,
   roofArbitrary,
+  SLOW_PROPERTY_TIMEOUT_MS,
 } from './roof-arbitraries-test-support'
 import { outsetHalfPlane, roofBody, type RoofPoint } from './roof-body'
 import { roofFaces } from './roof-faces'
@@ -24,7 +25,6 @@ import {
 const FLOOR = { defaultCeilingHeight: 2438 }
 const PROPERTY_RUNS = 1500
 const BENT_EAVE_SEED = 20261205
-const SLOW_PROPERTY_TIMEOUT_MS = 20_000
 const LINE_KIND_OF_EDGE_KIND: Record<RoofEdgeKind, RoofLineKind> = {
   eave: 'eave',
   gable: 'rake',
