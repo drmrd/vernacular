@@ -30,8 +30,12 @@ import {
   type NearWallEnrollmentEntities,
   type NearWallTarget,
   type SceneRoot,
+  type SurfaceImages,
   type TextureAppearance,
 } from '../../engine'
+
+/** The engine's build options plus the ready surface images the scene's materials draw. */
+export type FramedSceneOptions = BuildSceneOptions & { images?: SurfaceImages }
 
 export interface FramedScene {
   root: SceneRoot
@@ -81,11 +85,12 @@ export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]
 export function buildFramedScene(
   graph: SceneGraph,
   paint: Record<string, SurfaceTreatment> = {},
-  view: BuildSceneOptions = {},
+  view: FramedSceneOptions = {},
 ): FramedScene {
   const materials = new PhysicalMaterialProvider({
     lightColor: kelvinToLinearRgb(DEFAULT_COLOR_TEMPERATURE_K),
     paint,
+    images: view.images ?? {},
   })
   const root = buildScene(graph, materials, view)
   markShadowCasters(root)

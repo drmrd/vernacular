@@ -21,6 +21,7 @@ import {
   type EdgeOverlayOptions,
   type MaterialProvider,
   type SceneRoot,
+  type SurfaceImages,
 } from '../../engine'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 
@@ -53,15 +54,16 @@ interface FurnitureSubgroupBuild {
 }
 
 /**
- * The identity a cached floor build is keyed on: the active floor node, the paint set, and
- * the furniture readiness signature. A later reconcile that matches all three reuses the
- * cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
+ * The identity a cached floor build is keyed on: the active floor node, the paint set, the
+ * ready surface images, and the furniture readiness signature. A later reconcile that matches
+ * all four reuses the cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
  * deliberately not part of the key: the ground plane is per-scene, refreshed on the
  * assembled root after the cache lookup, so a grade-only edit stays a cache hit.
  */
 export interface FloorRequest {
   floorNode: SceneNode
   paint: Record<string, SurfaceTreatment>
+  images: SurfaceImages
   readySignature: string
 }
 
@@ -300,12 +302,14 @@ interface FloorBuildInput extends FloorRequest {
  * scene root and seats the shared ground plane per scene, after the cache lookup.
  */
 export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
-  const { floorNode, entities, paint, view, prev, models, readySignature } = input
+  const { floorNode, entities, paint, images, view, prev, models, readySignature } = input
   const materials =
     prev?.materials ??
     new PhysicalMaterialProvider({
       lightColor: kelvinToLinearRgb(DEFAULT_COLOR_TEMPERATURE_K),
       paint,
+      images,
+      floorElevation: floorNode.elevation,
     })
   const context: SubgroupBuildContext = { materials, view, prev }
   const wallOpeningNodes = entities.openings.filter((opening) => opening.hostWallId !== undefined)
@@ -316,6 +320,7 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   return {
     floorNode,
     paint,
+    images,
     readySignature,
     wall,
     entities,
@@ -328,11 +333,19 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   }
 }
 
+/**
+ * Whether a cached build drew from the request's paint and images, so its material provider and
+ * unchanged sub-groups stay valid.
+ */
+export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRequest): boolean {
+  return cached.paint === request.paint && cached.images === request.images
+}
+
 /** Whether a cached build still matches the request in every keyed field, so it can be reused as-is. */
 export function isCachedBuildFresh(cached: CachedFloorBuild, request: FloorRequest): boolean {
   return (
     cached.floorNode === request.floorNode &&
-    cached.paint === request.paint &&
+    sharesMaterialLineage(cached, request) &&
     cached.readySignature === request.readySignature
   )
 }

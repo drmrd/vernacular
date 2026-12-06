@@ -6,9 +6,9 @@ import { useFramedScene } from './use-framed-scene'
 import { framedSceneEnvironment } from './use-framed-scene-test-support'
 import { useGroundTexture } from './use-ground-texture'
 import {
-  drainTasks,
   otherReference,
   reference,
+  settleTextureLoad,
   source,
   stubImageDecoding,
 } from './use-ground-texture-test-support'
@@ -29,12 +29,6 @@ afterEach(() => {
 })
 
 const MOVED_PARTITION_X_MM = 4000
-
-async function settleTextureLoad(): Promise<void> {
-  await act(async () => {
-    await drainTasks()
-  })
-}
 
 describe('a replaced ground texture with a scene attached', () => {
   it('stays open after the commit and is closed once the new scene is attached', async () => {

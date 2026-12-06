@@ -153,6 +153,8 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   )
 }
 
+const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } as const
+
 // Mounts the React Three Fiber canvas with the engine renderer (WebGPU, or its WebGL 2
 // fallback), with a navigation toolbar above it and the accessibility proxy overlay
 // beside it. It is rendered only when a backend is available (WebGPU or WebGL 2), so it
@@ -170,7 +172,7 @@ export function LiveSceneView() {
   const doorway = useDoorwayTarget(graph, selectedIds)
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+    <div style={VIEW_STYLE} data-surface-textures={framedScene.surfaceTextures}>
       <SceneChrome>
         <SceneViewToolbar
           nav={nav}

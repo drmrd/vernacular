@@ -88,4 +88,35 @@ describe('createFetchPackReader', () => {
     const result = await reader.readThumbnail('missing')
     expect(result).toBeUndefined()
   })
+
+  it.each([
+    ['an HTML page', '<!doctype html><title>Vernacular</title>'],
+    ['a malformed JSON body', '{'],
+  ])(
+    'reads %s answered with status 200 as the manifest of a non-ok answer',
+    async (_name, body) => {
+      const answering = (response: Response) =>
+        createFetchPackReader(BASE, fakeFetch({ [`${BASE}/manifest.json`]: response }))
+
+      const unparseable = await answering(new Response(body, { status: 200 })).manifest()
+      const notFound = await answering(new Response(null, { status: 404 })).manifest()
+
+      expect(unparseable).toStrictEqual({})
+      expect(unparseable).toEqual(notFound)
+    },
+  )
+
+  it('rejects the manifest when the body fails to read for a reason other than parsing', async () => {
+    const failingBody = new ReadableStream({
+      pull() {
+        throw new TypeError('network connection lost')
+      },
+    })
+    const reader = createFetchPackReader(
+      BASE,
+      fakeFetch({ [`${BASE}/manifest.json`]: new Response(failingBody, { status: 200 }) }),
+    )
+
+    await expect(reader.manifest()).rejects.toThrow('network connection lost')
+  })
 })

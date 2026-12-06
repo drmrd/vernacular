@@ -57,3 +57,7 @@ reports/stryker/
 # Vitest browser mode, left behind by a failed run
 __screenshots__/
 .vitest-attachments/
+
+# Extra pack folders kept under public/packs for local development; only starter packs are tracked
+public/packs/*
+!public/packs/vernacular-starter-*/

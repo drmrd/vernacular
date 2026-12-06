@@ -67,6 +67,7 @@ export type { MaterialProvider, SurfaceRole } from './materials/material-provide
 export { NeutralMaterialProvider } from './materials/neutral-material-provider'
 export type { SurfaceMaterialOptions } from './materials/surface-material-provider'
 export { PhysicalMaterialProvider } from './materials/physical-material-provider'
+export type { SurfaceImage, SurfaceImages } from './materials/surface-image'
 export type { AmbientOcclusionParams } from './postprocessing/ambient-occlusion-params'
 export {
   AO_DEFAULT_PARAMS,

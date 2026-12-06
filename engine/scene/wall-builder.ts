@@ -30,10 +30,11 @@ import {
   reverseTriangleWinding,
   thicknessSpanningQuad,
   type Triangle,
-  type WallSection,
+  type GeometrySection,
 } from './geometry-utils'
 import { tessellateContourLoop } from './contour-tessellation'
 import { buildJunctionFill } from './junction-fill-builder'
+import { opposingFaceNormals, withWallFaceUvs } from './surface-uvs'
 import { buildWallPrism, wallFaceRef } from './wall-prism'
 import { buildSectionMesh } from './wall-surface-table'
 import {
@@ -340,7 +341,7 @@ function openingWallSections(
   frame: EdgeFrame,
   outline: TriangulatedOutline,
   wallId: string,
-): WallSection[] {
+): GeometrySection[] {
   const [base, baseEnd, topEnd, top] = outlineRectangle(frame)
   // The interior face looks the opposite way from the exterior face, so it takes
   // the reversed outline to wind outward.
@@ -348,7 +349,7 @@ function openingWallSections(
     ...outline,
     triangles: reverseTriangleWinding(outline.triangles),
   }
-  const sections: WallSection[] = [
+  const sections: GeometrySection[] = [
     {
       role: 'interiorFace',
       positions: longFacePositions(frame, reversed, SIDE_INTERIOR),
@@ -427,6 +428,7 @@ function buildOpeningWallMesh(target: OpeningWall, input: WallBuildInput): THREE
   const frame = edgeFrame(a, b, target)
   const outline = triangulatedWallOutline(frame, target.openings)
   const wallId = target.wall.id.slice(WALL_NODE_PREFIX.length)
-  const sections = openingWallSections(frame, outline, wallId)
+  const plain = openingWallSections(frame, outline, wallId)
+  const sections = withWallFaceUvs(plain, opposingFaceNormals(frame.normal), input.materials)
   return buildSectionMesh(sections, input.materials, target.wall.id)
 }
