@@ -60,7 +60,10 @@ export function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): Half
 
 /**
  * The convex counterclockwise polygon where every outline edge's half-plane, moved out by that
- * edge's overhang, overlaps. Its corners do not match the outline's corners by index.
+ * edge's overhang, overlaps. Its corners do not match the outline's corners by index. A corner at
+ * a near-straight bend is ill-conditioned along the line: the region is exact to about 6e-6 mm,
+ * but the corner can sit about 2 mm from the matching face or fascia corner, so callers compare
+ * regions, not corners.
  */
 export function roofFootprint(roof: Roof): Point[] {
   return roof.outline.reduce<Point[]>(
