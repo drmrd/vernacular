@@ -47,7 +47,7 @@ updated: 2026-12-06
 ## Status
 
 Current. Built for #1272. It replaces the shape that ADR-0056 reserved for the `tiled-image`
-treatment, amends the cache rule of ADR-0238, and fulfils what ADR-0130 and ADR-0219 left for a
+treatment, amends the cache rule of ADR-0238, and fulfills what ADR-0130 and ADR-0219 left for a
 later change.
 
 ## Context
@@ -108,11 +108,12 @@ faults. The file does not open, and it is not repaired: the repairs of ADR-0190 
 document that does not come from a higher revision. The stored file is left as it is. Its backups
 and recovery copies stay listed. The reader that lists a file's assets without checking it now
 includes the texture of every finish (`collectFinishHashes` in `core/format/best-effort-read.ts`),
-so the unchecked export of such a file still carries the texture bytes. The commit that pinned the
-revision-1 and revision-2 difference is `9ff265de9`, and the reader change is `7b3289f2e`. Someone
-who saves a project with an image finish and then opens it in an older build sees a refusal that
-says why. Nothing is dropped from the file, and the build does not show a flat-colored fallback in
-its place.
+so the unchecked export of such a file still carries the texture bytes. The revision-1 and
+revision-2 difference is pinned in `core/format/codec/encode-document-tiled-image.test.ts`, and the reader
+change is in `core/format/best-effort-read.ts` and its test. Someone who saves a project with an
+image finish and then opens it in an older build sees a refusal that reads "A part of the project
+breaks the format rules." It does not say the file came from a newer version. Nothing is dropped
+from the file, and the build does not show a flat-colored fallback in its place.
 
 `collectReferencedAssets` in `storage/project-files` counts the texture of each finish as a
 referenced asset, so the project facts, the export bundle, and the delete flow treat it like a
