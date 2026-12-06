@@ -1,9 +1,7 @@
 import type { Roof } from '../model/roof'
 
-/**
- * Roofs where two faces share a corner that lies on a third face's boundary, as exact numbers so
- * they stay examples when the arbitraries change.
- */
+// Roofs where two faces share a corner that lies on a third face's boundary, as exact numbers so
+// they stay examples when the arbitraries change.
 
 /** Five eave edges, pitch 0.997: two bent halves of an eave share a corner on the first face. */
 export const FIVE_EDGE_ROOF_WITH_TWO_BENT_EAVES: Roof = {

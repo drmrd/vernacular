@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { Roof } from '../model/roof'
 import { roofBody } from './roof-body'
 import {
   cornersMissingFromNeighbors,
@@ -12,11 +13,11 @@ import {
   NINE_EDGE_ROOF_OF_NEAR_STRAIGHT_EAVES,
   SIX_EDGE_STEEP_ROOF_WITH_A_BENT_EAVE,
 } from './roof-conformance-samples-test-support'
-import { roofLines, type RoofLine } from './roof-lines'
+import { roofLines, type RoofLine, type RoofLineKind } from './roof-lines'
 import { expectWellShapedFace } from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
-const CREASE_KINDS: readonly string[] = ['ridge', 'hip', 'valley']
+const CREASE_KINDS: readonly RoofLineKind[] = ['ridge', 'hip', 'valley']
 
 function lengthOf({ from, to }: RoofLine): number {
   return Math.hypot(to.x - from.x, to.y - from.y)
@@ -28,7 +29,7 @@ function isInside(line: RoofLine, longer: RoofLine): boolean {
   )
 }
 
-function creasesInsideALongerCrease(roof: Parameters<typeof facesOf>[0]): RoofLine[] {
+function creasesInsideALongerCrease(roof: Roof): RoofLine[] {
   const creases = roofLines(roofBody(roof, FLOOR)).filter(({ kind }) => CREASE_KINDS.includes(kind))
 
   return creases.filter((line) =>
