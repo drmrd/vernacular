@@ -307,6 +307,8 @@ inherit it.
 - Media types for `underlay-image`, `palette`, and `material`, and a material that groups several
   images (color, roughness, normal).
 - Whether the library shows textures once finishes can use them, and with which tool.
+  Update, 2026-12-06: answered by ADR-0252. The library lists textures as swatches on a shelf of
+  its own.
 - A read of a pack's catalog that includes textures, for the check of missing assets on import.
 - Installing a pack by address, and with it the case of an older application that meets a newer
   pack.
