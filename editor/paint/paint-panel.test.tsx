@@ -2,11 +2,18 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  assignSurfaceTreatment,
+  builtinPalettes,
   colorFromHex,
+  CommandRegistry,
+  createEmptyProject,
+  Dispatcher,
+  registerPaintCommands,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
   type PaintableSurface,
+  type Project,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
@@ -37,6 +44,20 @@ function renderPanel(overrides: Partial<Parameters<typeof PaintPanel>[0]> = {}) 
   }
   render(<PaintPanel {...props} />)
   return props
+}
+
+function projectWithWallTreatment(treatment: SurfaceTreatment) {
+  const project: Project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  const registry = new CommandRegistry<Project>()
+  registerPaintCommands(registry)
+  const dispatcher = new Dispatcher<Project>(project, registry)
+  dispatcher.dispatch(assignSurfaceTreatment(WALL_REF, treatment))
+  return { project, dispatcher }
 }
 
 afterEach(cleanup)
@@ -148,5 +169,40 @@ describe('PaintPanel', () => {
     )
 
     expect(await screen.findByRole('radio', { name: GRASS.name })).toBeInTheDocument()
+  })
+
+  it('choosing a color on a surface with an image finish changes the tint and keeps the image', async () => {
+    const user = userEvent.setup()
+    const rotation = 90
+    const { project, dispatcher } = projectWithWallTreatment(
+      tiledImageTreatment(GRASS.reference, { tint: PAINT_COLOR, rotation }),
+    )
+    const chosen = Object.values(builtinPalettes.entries)[0]!.colors[0]!
+    renderPanel({
+      activeSurface: WALL_REF,
+      treatmentFor: (ref) => project.paint?.[surfaceKey(ref)],
+      dispatch: (command) => dispatcher.dispatch(command),
+    })
+
+    await user.click(screen.getByRole('button', { name: chosen.name }))
+
+    expect(project.paint?.[surfaceKey(WALL_REF)]).toEqual(
+      tiledImageTreatment(GRASS.reference, { tint: chosen.color, rotation }),
+    )
+  })
+
+  it('choosing a color on a solid surface paints it that color with its finish', async () => {
+    const user = userEvent.setup()
+    const { project, dispatcher } = projectWithWallTreatment(solidTreatment(PAINT_COLOR, 'matte'))
+    const chosen = Object.values(builtinPalettes.entries)[0]!.colors[0]!
+    renderPanel({
+      activeSurface: WALL_REF,
+      treatmentFor: (ref) => project.paint?.[surfaceKey(ref)],
+      dispatch: (command) => dispatcher.dispatch(command),
+    })
+
+    await user.click(screen.getByRole('button', { name: chosen.name }))
+
+    expect(project.paint?.[surfaceKey(WALL_REF)]).toEqual(solidTreatment(chosen.color, 'matte'))
   })
 })
