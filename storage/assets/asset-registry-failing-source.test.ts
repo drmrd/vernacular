@@ -104,6 +104,14 @@ describe('AssetRegistry with a source that fails to list', () => {
     expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)
   })
 
+  it('names a source with no location by its id alone', async () => {
+    await registryWithAnUnreachablePack().list()
+
+    expect(warningsNaming(warn, UNREACHABLE_ID)[0]?.[0]).toBe(
+      `Asset source ${UNREACHABLE_ID} could not be listed and is skipped.`,
+    )
+  })
+
   it('names a pack source that never loaded by its location and passes the error when listing models', async () => {
     await registryWithAnOfflinePackSource().list()
 
