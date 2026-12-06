@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   colorFromHex,
@@ -10,6 +10,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { PaintPanel } from './paint-panel'
+import { GRASS, withInstalledTextures } from './texture-picker-test-support'
 
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
@@ -112,6 +113,26 @@ describe('PaintPanel', () => {
 
     renderPanel({ activeSurface: WALL_REF, treatmentFor })
 
-    expect(screen.getAllByRole('radio')).toHaveLength(6)
+    expect(
+      within(screen.getByRole('group', { name: 'Finish' })).getAllByRole('radio'),
+    ).toHaveLength(6)
+  })
+
+  it('the paint panel offers image textures for the selected surface', async () => {
+    render(
+      withInstalledTextures(
+        [GRASS],
+        <PaintPanel
+          surfaces={SURFACES}
+          activeSurface={WALL_REF}
+          treatmentFor={noTreatment}
+          recent={[]}
+          onSelectSurface={vi.fn()}
+          dispatch={vi.fn()}
+        />,
+      ),
+    )
+
+    expect(await screen.findByRole('radio', { name: GRASS.name })).toBeInTheDocument()
   })
 })

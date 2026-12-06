@@ -9,6 +9,7 @@ import {
   type SurfaceSelectionStore,
 } from '../../bridge'
 import { colorFromHex } from '../../core'
+import { GRASS, withInstalledTextures } from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 
 afterEach(cleanup)
@@ -217,5 +218,34 @@ describe('RoomFinishSection follows the active surface', () => {
     await user.click(screen.getByRole('button', { name: 'Floor' }))
 
     expect(store.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+  })
+})
+
+describe('RoomFinishSection image textures', () => {
+  function renderWithTextures() {
+    return render(
+      withInstalledTextures(
+        [GRASS],
+        <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+          <RoomFinishSection
+            floorId="g"
+            treatmentFor={() => undefined}
+            recent={[]}
+            dispatch={vi.fn()}
+          />
+        </SurfaceSelectionProvider>,
+      ),
+    )
+  }
+
+  it('the room finish section offers image textures for the floor and for the ceiling', async () => {
+    const user = userEvent.setup()
+    renderWithTextures()
+
+    await user.click(screen.getByRole('button', { name: 'Floor' }))
+    expect(await screen.findByRole('radio', { name: GRASS.name })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Ceiling' }))
+    expect(await screen.findByRole('radio', { name: GRASS.name })).toBeInTheDocument()
   })
 })
