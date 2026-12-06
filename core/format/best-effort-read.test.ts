@@ -283,15 +283,15 @@ describe('reading the textures of the finishes of a stored project', () => {
     { name: 'an entry that is null', paint: { [FLOOR_KEY]: null } },
     { name: 'an entry that is a string', paint: { [FLOOR_KEY]: 'not a finish' } },
     {
-      name: 'a tiled-image with no texture',
+      name: 'a finish with no texture',
       paint: { [FLOOR_KEY]: { kind: 'tiled-image', tint } },
     },
     {
-      name: 'a tiled-image with a null texture',
+      name: 'a finish with a null texture',
       paint: { [FLOOR_KEY]: { kind: 'tiled-image', texture: null, tint } },
     },
     {
-      name: 'a tiled-image whose content hash is not a string',
+      name: 'a finish whose content hash is not a string',
       paint: { [FLOOR_KEY]: tiledImage('x', { texture: { contentHash: NOT_A_STRING } }) },
     },
   ])('skips $name and keeps the hashes beside it', ({ paint }) => {
