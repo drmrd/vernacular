@@ -13,6 +13,7 @@ import {
 } from '../../bridge'
 import {
   WALL_NODE_PREFIX,
+  addWall,
   colorFromHex,
   createEmptyProject,
   createFloor,
@@ -239,10 +240,16 @@ describe('useTextureApply once the wall or room that owns the active surface is 
   const present = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 0 })
 
   function expectInert({ session, hook }: Harness): void {
-    act(() => hook.result.current.apply(BRICK))
-
     expect(hook.result.current.canApply).toBe(false)
     expect(hook.result.current.activeTexture).toBeNull()
+
+    const projectBefore = session.getProject()
+    const canUndoBefore = session.canUndo()
+
+    act(() => hook.result.current.apply(BRICK))
+
+    expect(session.canUndo()).toBe(canUndoBefore)
+    expect(session.getProject()).toEqual(projectBefore)
     expect(Object.values(session.getProject().paint ?? {})).not.toContainEqual(
       expect.objectContaining({ texture: BRICK.reference }),
     )
@@ -256,12 +263,40 @@ describe('useTextureApply once the wall or room that owns the active surface is 
     expectInert(harness)
   })
 
-  it('cannot apply after the selected wall is deleted', () => {
+  it('cannot apply after the selected wall is deleted while it stays selected', () => {
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
     act(() => {
-      harness.session.dispatch(deleteEntities('g', [wallEntityId('w1')]))
-      harness.entities.clear()
+      harness.session.dispatch(deleteEntities('g', ['w1']))
+    })
+
+    expectInert(harness)
+  })
+
+  it('cannot apply to a wall that an undo removed while it stayed selected', () => {
+    const harness = mountHook()
+    harness.session.dispatch(addWall('g', { x: 5000, y: 0 }, { x: 9000, y: 0 }))
+    const wallId = harness.session.getProject().floors[0]?.walls.at(-1)?.id ?? ''
+    act(() => {
+      harness.selection.select({ kind: 'wall-face', wallId, side: 'left' })
+      harness.entities.select(wallEntityId(wallId))
+    })
+    expect(harness.hook.result.current.canApply).toBe(true)
+
+    act(() => {
+      harness.session.undo()
+    })
+
+    expect(harness.hook.result.current.canApply).toBe(false)
+    act(() => harness.hook.result.current.apply(BRICK))
+    expect(harness.session.getProject().paint ?? {}).toEqual({})
+  })
+
+  it('cannot apply to the floor of a selected room once a wall removes it', () => {
+    const harness = mountHook([[FLOOR, present]], FLOOR)
+
+    act(() => {
+      harness.session.dispatch(deleteEntities('g', ['w1']))
     })
 
     expectInert(harness)
@@ -271,6 +306,20 @@ describe('useTextureApply once the wall or room that owns the active surface is 
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
     act(() => harness.entities.setSelection([wallEntityId('w1'), wallEntityId('w2')]))
+
+    expectInert(harness)
+  })
+
+  it('cannot apply to a wall face while a room is the one selected entity', () => {
+    const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
+
+    act(() => harness.entities.select(entityOwning(FLOOR, harness.session)))
+
+    expectInert(harness)
+  })
+
+  it('cannot apply to the floor of another floor while a room is selected', () => {
+    const harness = mountHook([], { kind: 'floor', floorId: 'upstairs' })
 
     expectInert(harness)
   })
