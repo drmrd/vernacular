@@ -4,9 +4,10 @@
 // extensions fixture.
 
 import { colorFromHex } from '../../color/color'
-import { createStair } from '../../model/factories'
+import { createChimney, createStair } from '../../model/factories'
 import { solidTreatment } from '../../model/paint'
 import type { Project } from '../../model/types'
+import * as chimneys from '../handlers/chimney-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as entrance from '../handlers/entrance-commands'
 import * as lights from '../handlers/opening-light-commands'
@@ -111,6 +112,17 @@ const STAIR_SAMPLES: CommandSamples = {
   [stairs.SET_STAIR_RUN_TYPE]: () => stairs.setStairRunType(ids.mainStair, 'l-turn').params,
 }
 
+const ADDED_CHIMNEY = createChimney({
+  id: 'chimney-added',
+  position: { x: 0, y: 0 },
+  baseFloorId: ids.groundFloor,
+})
+
+const CHIMNEY_SAMPLES: CommandSamples = {
+  [chimneys.ADD_CHIMNEY]: () => chimneys.addChimney(structuredClone(ADDED_CHIMNEY)).params,
+  [chimneys.REMOVE_CHIMNEY]: () => chimneys.removeChimney(ids.spareChimney).params,
+}
+
 const ADDED_OBSTRUCTION = {
   id: 'obstruction-added',
   footprint: [
@@ -163,6 +175,7 @@ export const PROJECT_COMMAND_SAMPLES: CommandSamples = {
   ...PALETTE_SAMPLES,
   ...ROOM_SAMPLES,
   ...STAIR_SAMPLES,
+  ...CHIMNEY_SAMPLES,
   ...PAINT_AND_SITE_SAMPLES,
   ...ENVIRONMENT_SCENE_SAMPLES,
   ...OPENING_LIGHT_SAMPLES,
