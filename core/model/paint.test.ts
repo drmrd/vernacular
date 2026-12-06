@@ -127,6 +127,10 @@ describe('surfaceTint', () => {
     expect(surfaceTintHex(treatment)).toBe(tint.srgbHex)
   })
 
+  it('a pattern treatment with no colors shows the neutral color of an unpainted surface', () => {
+    expect(surfaceTint(patternTreatment('plank', 150, []))).toEqual(surfaceTint(undefined))
+  })
+
   it('a surface with no treatment shows a light neutral color', () => {
     const { srgbHex } = surfaceTint(undefined)
     const channel = (start: number) => parseInt(srgbHex.slice(start, start + 2), 16)
