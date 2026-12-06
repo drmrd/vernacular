@@ -120,6 +120,18 @@ describe('TexturePicker', () => {
     )
   })
 
+  it('keeps both the rotation and a tint other than the present color when switching textures', async () => {
+    const tint = colorFromHex('#c0392b')
+    const dispatch = renderPicker(tiledImageTreatment(BRICK.reference, { tint, rotation: 90 }))
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Mown grass' }))
+
+    expectDispatchedOnce(
+      dispatch,
+      assignSurfaceTreatment(REF, tiledImageTreatment(GRASS.reference, { tint, rotation: 90 })),
+    )
+  })
+
   it('does not show the Rotation select while No image is chosen', () => {
     renderPicker(SOLID)
 
