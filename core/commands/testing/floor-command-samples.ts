@@ -1,5 +1,5 @@
 // Sample parameters for the commands that act on the objects of one floor:
-// walls, underlays, openings, furniture, dimensions, and the multi-entity
+// walls, underlays, openings, furniture, dimensions, roofs, and the multi-entity
 // transforms. Built against the ids of the extensions fixture.
 
 import {
@@ -10,10 +10,12 @@ import {
   createWall,
 } from '../../model/factories'
 import type { FurnitureFootprint, Point } from '../../model/types'
+import { createRoof } from '../../roof/create-roof'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
+import * as roofs from '../handlers/roof-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
 import * as walls from '../handlers/wall-commands'
@@ -42,6 +44,9 @@ const FURNITURE_HEIGHT_MM = 900
 const FURNITURE_ROTATION_DEGREES = 45
 const FURNITURE_ELEVATION_MM = 1800
 const QUARTER_TURN_RADIANS = Math.PI / 2
+const ADDED_ROOF_PITCH = 0.5
+const ADDED_ROOF_OVERHANG_MM = 300
+const ADDED_ROOF_SOUTH_MM = 20_000
 
 /** A fresh point one step from the origin, so no sample shares an object with the document. */
 function step(): Point {
@@ -156,6 +161,28 @@ const DIMENSION_SAMPLES: CommandSamples = {
   [dimensions.REMOVE_DIMENSION]: () => dimensions.removeDimension(floor, ids.spareDimension).params,
 }
 
+function addedRoof() {
+  const west = 0
+  const south = ADDED_ROOF_SOUTH_MM
+  const east = MAIN_WALL_LENGTH_MM
+  const north = south + SIDE_WALL_LENGTH_MM
+  return createRoof({
+    id: 'roof-added',
+    edges: [
+      { id: 'roof-added-south', start: { x: west, y: south } },
+      { id: 'roof-added-east', start: { x: east, y: south } },
+      { id: 'roof-added-north', start: { x: east, y: north } },
+      { id: 'roof-added-west', start: { x: west, y: north } },
+    ],
+    pitch: ADDED_ROOF_PITCH,
+    overhang: ADDED_ROOF_OVERHANG_MM,
+  })
+}
+
+const ROOF_SAMPLES: CommandSamples = {
+  [roofs.ADD_ROOFS]: () => roofs.addRoofs(floor, [addedRoof()]).params,
+}
+
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples = {
@@ -178,5 +205,6 @@ export const FLOOR_COMMAND_SAMPLES: CommandSamples = {
   ...OPENING_SAMPLES,
   ...FURNITURE_SAMPLES,
   ...DIMENSION_SAMPLES,
+  ...ROOF_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }
