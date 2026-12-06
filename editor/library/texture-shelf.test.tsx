@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { TextureItem } from '../../session'
 import { installIntersectionObserver } from './intersection-observer-test-support'
@@ -24,8 +24,12 @@ function swatchName(item: TextureItem): string {
   return `${item.name}, ${tileSizeLabel(item.tileSize, SHELF_UNITS)}`
 }
 
+function swatchGrid(): HTMLElement {
+  return screen.getByRole('list')
+}
+
 function swatches(): HTMLElement[] {
-  return screen.getAllByRole('button')
+  return within(swatchGrid()).getAllByRole('button')
 }
 
 describe('TextureShelf', () => {
@@ -108,7 +112,7 @@ describe('TextureShelf', () => {
       activeTexture: { scope: TEXTURE_PACK_SCOPE, contentHash: 'brick-hash' },
     })
 
-    const pressed = screen.getAllByRole('button', { pressed: true })
+    const pressed = within(swatchGrid()).getAllByRole('button', { pressed: true })
 
     expect(pressed).toHaveLength(1)
     expect(pressed[0]).toHaveAccessibleName(swatchName(active))
@@ -117,7 +121,7 @@ describe('TextureShelf', () => {
   it('marks no swatch as pressed when the surface has no texture', () => {
     renderShelf({ activeTexture: null })
 
-    expect(screen.queryByRole('button', { pressed: true })).toBeNull()
+    expect(within(swatchGrid()).queryByRole('button', { pressed: true })).toBeNull()
   })
 
   it('calls onChoose with the texture of the swatch that is chosen', async () => {
@@ -151,7 +155,11 @@ describe('TextureShelf', () => {
     renderShelf()
     const inOrder = swatches()
 
-    for (const swatch of inOrder) {
+    while (!swatchGrid().contains(document.activeElement)) {
+      await userEvent.tab()
+    }
+    expect(inOrder[0]).toHaveFocus()
+    for (const swatch of inOrder.slice(1)) {
       await userEvent.tab()
       expect(swatch).toHaveFocus()
     }
