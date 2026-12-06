@@ -51,11 +51,10 @@ export function setRoofOutline(
     // One drag of a roof corner is one undo step: merge only with an immediately preceding
     // outline edit of the same roof.
     coalesceWith(previous) {
+      if (previous.type !== SET_ROOF_OUTLINE) return null
       const before = previous.params as SetRoofOutlineParams
       const sameRoof = before.floorId === floorId && before.roofId === roofId
-      return previous.type === SET_ROOF_OUTLINE && sameRoof
-        ? setRoofOutline(floorId, roofId, outline)
-        : null
+      return sameRoof ? setRoofOutline(floorId, roofId, outline) : null
     },
   }
 }
