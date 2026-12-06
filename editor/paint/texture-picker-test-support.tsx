@@ -11,6 +11,8 @@ import {
 import {
   CommandRegistry,
   createEmptyProject,
+  createFloor,
+  createWall,
   Dispatcher,
   registerPaintCommands,
   WALL_NODE_PREFIX,
@@ -79,14 +81,20 @@ export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher
 }
 
 /**
- * An editor session over an empty project, with `selected` as the surface a paint choice lands on.
- * A wall face also selects the wall that owns it, as picking it does in the app.
+ * An editor session over a project with one floor and the wall `selected` names, with `selected`
+ * as the surface a paint choice lands on. It supports a wall face only: it selects the wall that
+ * owns the face, as picking it does in the app. A floor or ceiling would leave the entity
+ * selection empty and the shelf inert, so pass a wall face from every caller.
  */
 export function newPaintSession(selected: SurfaceRef | null = null): {
   session: EditorSession
   wrap: (ui: ReactNode) => ReactElement
 } {
-  const session = createEditorSession(newHouseProject())
+  const project = newHouseProject()
+  const wallId = selected?.kind === 'wall-face' ? selected.wallId : 'w1'
+  const wall = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: wallId })
+  project.floors = [createFloor('G', { id: 'g', walls: [wall] })]
+  const session = createEditorSession(project)
   const selection = createSurfaceSelectionStore()
   const entities = createSelectionStore()
   if (selected !== null) {
