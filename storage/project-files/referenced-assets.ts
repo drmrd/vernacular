@@ -10,7 +10,7 @@ function underlayAssetRef(source: UnderlaySource): AssetReference {
   return source.scene
 }
 
-/** Every AssetReference the document references: placed furniture and underlay sources. */
+/** Every AssetReference the document references: placed furniture, underlay sources, and finish textures. */
 export function collectReferencedAssets(project: Project): AssetReference[] {
   const references: AssetReference[] = []
   for (const floor of project.floors) {
@@ -19,6 +19,11 @@ export function collectReferencedAssets(project: Project): AssetReference[] {
     }
     for (const underlay of floor.underlays) {
       references.push(underlayAssetRef(underlay.source))
+    }
+  }
+  for (const treatment of Object.values(project.paint ?? {})) {
+    if (treatment.kind === 'tiled-image') {
+      references.push(treatment.texture)
     }
   }
   return references
