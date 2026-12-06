@@ -57,3 +57,36 @@ describe('harnessEnvironmentState image-textures-interior', () => {
     expect(Math.hypot(target.x - position.x, target.z - position.z)).toBeGreaterThan(0)
   })
 })
+
+// The harness frame is 240 px high under the camera's 75 degree vertical field of view.
+const FRAME_HEIGHT_PX = 240
+const VERTICAL_FOV_DEGREES = 75
+const BRICK_COURSE_MM = 300
+const MIN_COURSE_PX = 8
+
+describe('harnessEnvironmentState image-textures-exterior-close', () => {
+  it('pairs image-textures-exterior-close with the image-textures fixture at the interior state site and instant', () => {
+    const interior = harnessEnvironmentState('image-textures-interior')
+    const close = harnessEnvironmentState('image-textures-exterior-close')
+
+    expect(close?.scene).toBe('image-textures')
+    expect(close?.site).toEqual(interior?.site)
+    expect(close?.observedAt).toEqual(interior?.observedAt)
+    expect(resolveHarnessScene('image-textures-exterior-close')).toBe('image-textures')
+  })
+
+  it('looks level at the south exterior face from near enough that one brick course spans at least 8 px', () => {
+    const pose = harnessEnvironmentState('image-textures-exterior-close')?.cameraPose
+    expect(pose).toBeDefined()
+    const { position, target } = pose as NonNullable<typeof pose>
+    const interior = imageTexturesClearInteriorWorld()
+
+    // South of the room (world z above the south wall) and looking north, level.
+    expect(position.z).toBeGreaterThan(interior.z[1])
+    expect(target.z).toBeLessThan(position.z)
+    expect(target.y).toBe(position.y)
+    const distance = position.z - interior.z[1]
+    const frameSpanMm = 2 * distance * Math.tan((VERTICAL_FOV_DEGREES * Math.PI) / 360)
+    expect((BRICK_COURSE_MM / frameSpanMm) * FRAME_HEIGHT_PX).toBeGreaterThanOrEqual(MIN_COURSE_PX)
+  })
+})
