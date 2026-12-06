@@ -1,7 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { HalfPlane } from '../geometry/convex-clip'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
@@ -263,7 +262,7 @@ function expectMidpointOffFootprintBoundary(line: RoofLine, outsets: readonly Ha
   const midpoint = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 }
 
   for (const outset of outsets) {
-    expect(distanceToLine(midpoint, outset)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
+    expect(distanceToLine(midpoint, outset)).toBeGreaterThan(SNAPPED_CORNER_TOLERANCE_MM)
   }
 }
 
