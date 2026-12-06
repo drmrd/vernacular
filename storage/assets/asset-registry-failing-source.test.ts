@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AssetRegistry } from './asset-registry'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
@@ -28,8 +28,10 @@ const workingPack: AssetSource = {
   textures: async () => [grass],
 }
 
+const UNREACHABLE_ID = 'pack:offline-textures@1.0.0'
+
 const unreachablePack: AssetSource = {
-  id: 'pack:offline-textures@1.0.0',
+  id: UNREACHABLE_ID,
   read: async () => undefined,
   list: () => Promise.reject(new Error('manifest fetch failed')),
   textures: () => Promise.reject(new Error('manifest fetch failed')),
@@ -42,12 +44,42 @@ function registryWithAnUnreachablePack(): AssetRegistry {
   ])
 }
 
+function warningsNaming(warn: { mock: { calls: unknown[][] } }, sourceId: string): unknown[][] {
+  return warn.mock.calls.filter((args) =>
+    args.some((arg) => typeof arg === 'string' && arg.includes(sourceId)),
+  )
+}
+
 describe('AssetRegistry with a source that fails to list', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('lists the textures of the other packs when one pack fails to load', async () => {
     expect(await registryWithAnUnreachablePack().textures()).toEqual([grass])
   })
 
   it('lists the models of the other packs when one pack fails to load', async () => {
     expect(await registryWithAnUnreachablePack().list()).toEqual([chair])
+  })
+
+  it('rejects the catalog when one pack fails to load, so no pack asset counts as missing', async () => {
+    await expect(registryWithAnUnreachablePack().catalog()).rejects.toThrow('manifest fetch failed')
+  })
+
+  it('warns, naming the failed pack, when listing models skips it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    await registryWithAnUnreachablePack().list()
+
+    expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)
+  })
+
+  it('warns, naming the failed pack, when listing textures skips it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+
+    await registryWithAnUnreachablePack().textures()
+
+    expect(warningsNaming(warn, UNREACHABLE_ID)).toHaveLength(1)
   })
 })
