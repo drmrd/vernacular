@@ -10,6 +10,7 @@ import {
 } from './chimney-commands'
 import {
   chimneyDispatcher,
+  captureFailure,
   chimneyProject,
   originChimney,
   UPPER_FLOOR_ID,
@@ -19,15 +20,6 @@ function findChimney(project: Project, id: string): Chimney {
   const found = project.chimneys?.find((chimney) => chimney.id === id)
   if (!found) throw new Error(`no chimney ${id}`)
   return found
-}
-
-function captureFailure(run: () => void): Error {
-  try {
-    run()
-  } catch (error) {
-    return error as Error
-  }
-  throw new Error('expected the command to fail')
 }
 
 describe('the command that changes a chimney stack', () => {
