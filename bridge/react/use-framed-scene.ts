@@ -15,7 +15,7 @@ import type { FramedScene } from './framed-scene'
 import { createFramedSceneReconciler, type FramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
 import { overrideAssignments, useSurfaceTextureOverrides } from './surface-texture-overrides'
-import type { SurfaceTextureStatus } from './surface-images'
+import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
 import type { BuildingViewState } from './use-building-view-state'
 import { useFurnitureModelCache } from './use-furniture-model-cache'
@@ -227,7 +227,10 @@ export function useFramedScene(): FramedSceneState {
   const retire = useTextureRetire(lifetime)
   const texture = useGroundGrass(retire)
   const roles = useSurfaceTextureOverrides()
-  const assignments = useMemo(() => overrideAssignments(graph, roles, paint), [graph, roles, paint])
+  const assignments = useMemo(
+    () => ({ ...overrideAssignments(graph, roles, paint), ...paintAssignments(paint) }),
+    [graph, roles, paint],
+  )
   const registry = useAssetRegistry()
   const surfaceTextures = useSurfaceTextures(assignments, registry, retire)
   const framed = useMemo(() => {
