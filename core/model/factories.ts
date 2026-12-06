@@ -171,6 +171,9 @@ export function createOpening(options: NewOpeningOptions): Opening {
   }
 }
 
+// A nominal single-flue masonry stack: 24 in square (610 mm), rising 3 ft
+// (914 mm) above the roof, the usual minimum clearance; rounded to whole
+// millimeters.
 export const DEFAULT_CHIMNEY_WIDTH_MM = 610
 export const DEFAULT_CHIMNEY_DEPTH_MM = 610
 export const DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM = 914
