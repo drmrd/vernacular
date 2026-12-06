@@ -1,14 +1,21 @@
 import type { ReactElement } from 'react'
-import { AssetRegistryProvider } from '../../bridge'
+import {
+  AssetRegistryProvider,
+  EditorSessionProvider,
+  SurfaceSelectionProvider,
+  createSurfaceSelectionStore,
+  type EditorSession,
+} from '../../bridge'
 import {
   CommandRegistry,
   createEmptyProject,
   Dispatcher,
   registerPaintCommands,
   type Project,
+  type SurfaceRef,
 } from '../../core'
 import type { TextureItem } from '../../session'
-import { AssetRegistry } from '../../session/testing'
+import { AssetRegistry, createEditorSession } from '../../session/testing'
 
 /** The scope of the sample pack the fixture textures come from. */
 export const TEXTURE_PACK_SCOPE = 'pack:meadow-textures@1.0.0'
@@ -61,4 +68,29 @@ export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher
   const registry = new CommandRegistry<Project>()
   registerPaintCommands(registry)
   return { project, dispatcher: new Dispatcher<Project>(project, registry) }
+}
+
+/** An editor session over an empty project, with `selected` as the surface a paint choice lands on. */
+export function newPaintSession(selected: SurfaceRef | null = null): {
+  session: EditorSession
+  wrap: (ui: ReactElement) => ReactElement
+} {
+  const session = createEditorSession(
+    createEmptyProject({
+      name: 'House',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: '0.1.0',
+    }),
+  )
+  const selection = createSurfaceSelectionStore()
+  if (selected !== null) {
+    selection.select(selected)
+  }
+  const wrap = (ui: ReactElement): ReactElement => (
+    <EditorSessionProvider session={session}>
+      <SurfaceSelectionProvider store={selection}>{ui}</SurfaceSelectionProvider>
+    </EditorSessionProvider>
+  )
+  return { session, wrap }
 }

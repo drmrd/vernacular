@@ -1,10 +1,11 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 
-import type { LibraryItem } from '../../core'
+import { surfaceKey, type LibraryItem, type SurfaceRef } from '../../core'
+import type { EditorSession } from '../../bridge'
 import {
   AssetRegistry,
   InMemoryAssetCache,
@@ -16,8 +17,9 @@ import { UserAssetSourceProvider } from '../../bridge/react/user-asset-source-co
 import { NotificationProvider, ToastRegion } from '../design-system'
 import { ActiveToolContext, type ToolId } from '../tools/active-tool-context'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
+import { newPaintSession } from '../paint/texture-picker-test-support'
 
-import { MID_CENTURY_CHAIR_NAME, stockedRegistry } from './library-test-support'
+import { MID_CENTURY_CHAIR_NAME, PACK_TEXTURE, stockedRegistry } from './library-test-support'
 import { LibraryLauncherPanel } from './library-launcher-panel'
 
 const GLB_BYTES = Uint8Array.of(0x67, 0x6c, 0x54, 0x46, 1, 0, 0, 0, 9, 9, 9)
@@ -41,6 +43,9 @@ interface HarnessOptions {
   source?: UserSource | null
   registry?: AssetRegistry
   tool?: ToolId
+  setTool?: (tool: ToolId) => void
+  /** The surface a texture choice lands on; none by default. */
+  selected?: SurfaceRef | null
 }
 
 function withUserSource(source: UserSource | null, panel: ReactNode): ReactNode {
@@ -51,11 +56,18 @@ function withUserSource(source: UserSource | null, panel: ReactNode): ReactNode 
   )
 }
 
-function renderConnectedPanel(options: HarnessOptions = {}): void {
-  const { source = null, registry = new AssetRegistry([]), tool = 'place-furniture' } = options
+function renderConnectedPanel(options: HarnessOptions = {}): EditorSession {
+  const {
+    source = null,
+    registry = new AssetRegistry([]),
+    tool = 'place-furniture',
+    setTool = vi.fn(),
+    selected = null,
+  } = options
+  const { session, wrap } = newPaintSession(selected)
   const panel = (
     <AssetRegistryProvider registry={registry}>
-      <ActiveToolContext.Provider value={{ tool, setTool: vi.fn() }}>
+      <ActiveToolContext.Provider value={{ tool, setTool }}>
         <FurniturePlacementProvider>
           <LibraryLauncherPanel />
         </FurniturePlacementProvider>
@@ -64,14 +76,25 @@ function renderConnectedPanel(options: HarnessOptions = {}): void {
   )
   render(
     <NotificationProvider>
-      {withUserSource(source, panel)}
+      {wrap(<>{withUserSource(source, panel)}</>)}
       <ToastRegion />
     </NotificationProvider>,
   )
+  return session
 }
 
 async function openPanel(user: UserEvent): Promise<void> {
-  await user.click(screen.getByRole('button', { name: 'Furniture' }))
+  await user.click(screen.getByRole('button', { name: 'Library' }))
+}
+
+async function chooseShelf(user: UserEvent, name: 'Furniture' | 'Textures'): Promise<void> {
+  await user.click(
+    within(screen.getByRole('group', { name: 'Shelf' })).getByRole('button', { name }),
+  )
+}
+
+function swatch(): HTMLElement {
+  return screen.getByRole('button', { name: /^Mown grass, / })
 }
 
 function fileInput(): HTMLInputElement {
@@ -151,6 +174,53 @@ describe('LibraryLauncherPanel placement hint', () => {
 
     expect(screen.queryByText(PLACEMENT_HINT)).toBeNull()
     expect(screen.getByRole('button', { name: MID_CENTURY_CHAIR_NAME })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+})
+
+describe('LibraryLauncherPanel texture shelf', () => {
+  const WALL_FACE: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
+
+  it('choosing a swatch with a wall selected assigns the texture, and undo removes it', async () => {
+    const user = userEvent.setup()
+    const session = renderConnectedPanel({
+      registry: stockedRegistry([PACK_TEXTURE]),
+      selected: WALL_FACE,
+    })
+    await openPanel(user)
+    await chooseShelf(user, 'Textures')
+
+    await user.click(await screen.findByRole('button', { name: /^Mown grass, / }))
+
+    expect(session.getProject().paint?.[surfaceKey(WALL_FACE)]).toMatchObject({
+      kind: 'tiled-image',
+      texture: PACK_TEXTURE.reference,
+    })
+    expect(swatch()).toHaveAttribute('aria-pressed', 'true')
+    session.undo()
+    expect(session.getProject().paint?.[surfaceKey(WALL_FACE)]).toBeUndefined()
+  })
+
+  it('choosing a swatch does not arm furniture and keeps the active tool', async () => {
+    const user = userEvent.setup()
+    const setTool = vi.fn()
+    renderConnectedPanel({
+      registry: stockedRegistry([PACK_TEXTURE]),
+      tool: 'place-furniture',
+      setTool,
+      selected: WALL_FACE,
+    })
+    await openPanel(user)
+    await chooseShelf(user, 'Textures')
+    await user.click(await screen.findByRole('button', { name: /^Mown grass, / }))
+
+    await chooseShelf(user, 'Furniture')
+
+    expect(setTool).not.toHaveBeenCalled()
+    expect(screen.queryByText(PLACEMENT_HINT)).toBeNull()
+    expect(await screen.findByRole('button', { name: MID_CENTURY_CHAIR_NAME })).toHaveAttribute(
       'aria-pressed',
       'false',
     )
