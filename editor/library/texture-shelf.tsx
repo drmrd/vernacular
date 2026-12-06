@@ -75,19 +75,21 @@ function ShelfListing({
           {HINT_MESSAGE}
         </p>
       )}
-      <ul className="library-panel__grid">
-        {visible.map((item) => (
-          <ShelfCell
-            key={formatAssetReference(item.reference)}
-            item={item}
-            units={units}
-            pressed={isActive(item, activeTexture)}
-            canApply={canApply}
-            hintId={hintId}
-            onChoose={onChoose}
-          />
-        ))}
-      </ul>
+      {noMatches ? null : (
+        <ul className="library-panel__grid">
+          {visible.map((item) => (
+            <ShelfCell
+              key={formatAssetReference(item.reference)}
+              item={item}
+              units={units}
+              pressed={isActive(item, activeTexture)}
+              canApply={canApply}
+              hintId={hintId}
+              onChoose={onChoose}
+            />
+          ))}
+        </ul>
+      )}
     </>
   )
 }
