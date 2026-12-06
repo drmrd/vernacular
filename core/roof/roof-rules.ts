@@ -1,4 +1,5 @@
 import { distance } from '../geometry/point'
+import { onOneLine } from '../geometry/tolerance'
 import { polygonArea } from '../geometry/polygon'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -57,14 +58,22 @@ function checkOutlineShape(outline: readonly RoofEdge[]): void {
 
 function checkConvex(outline: readonly RoofEdge[]): void {
   const corners = cornersOf(outline)
-  const vectors = corners.map((corner, index) => subtract(nextOf(corners, index, corner), corner))
-  const turns = vectors.map((vector, index) => {
-    const following = nextOf(vectors, index, vector)
-    return { cross: dot(leftPerp(vector), following), along: dot(vector, following) }
+  const turns = corners.map((corner, index) => {
+    const next = nextOf(corners, index, corner)
+    const after = nextOf(corners, index + 1, next)
+    const vector = subtract(next, corner)
+    const following = subtract(after, next)
+    return {
+      cross: dot(leftPerp(vector), following),
+      along: dot(vector, following),
+      // A zero-length segment at the corner asks whether the corner is within tolerance of the line
+      // through its neighbors.
+      onLine: onOneLine(next, next, corner, after),
+    }
   })
   const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
   requireRule(
-    turns.every((turn) => turn.cross > 0) &&
+    turns.every((turn) => turn.cross > 0 && !turn.onLine) &&
       Math.abs(turning - FULL_TURN_RAD) <= FULL_TURN_TOLERANCE_RAD,
     'A roof outline must be strictly convex and go around once',
   )
