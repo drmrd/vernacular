@@ -35,9 +35,12 @@ export interface ScopedAssetSource {
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
  * concatenates every listed source in scope precedence order and skips unlisted
- * sources; `catalog` does the same but includes the unlisted ones. `textures`
- * concatenates the textures of the listed sources in scope precedence order,
- * with no de-duplication. `thumbnail`
+ * sources, and warns about a source that fails to list and lists nothing for
+ * it; `catalog` does the same but includes the unlisted ones and rejects when
+ * any source fails, so a pack asset never counts as missing because its pack
+ * could not be read. `textures` concatenates the textures of the listed
+ * sources in scope precedence order, with no de-duplication, and skips a
+ * failing source with a warning like `list`. `thumbnail`
  * asks the source named by the reference scope first, then the others by
  * precedence, treats a failing read as no thumbnail from that source, and never
  * rejects.
@@ -60,7 +63,9 @@ export class AssetRegistry {
   }
 
   async list(): Promise<LibraryItem[]> {
-    return this.collectFromSources(isListed, (source) => source.list?.())
+    return this.collectFromSources(isListed, (source) =>
+      this.listingOrNothing(source, () => source.list?.()),
+    )
   }
 
   async catalog(): Promise<LibraryItem[]> {
@@ -71,7 +76,9 @@ export class AssetRegistry {
   }
 
   async textures(): Promise<TextureItem[]> {
-    return this.collectFromSources(isListed, (source) => source.textures?.())
+    return this.collectFromSources(isListed, (source) =>
+      this.listingOrNothing(source, () => source.textures?.()),
+    )
   }
 
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
@@ -108,7 +115,7 @@ export class AssetRegistry {
     return undefined
   }
 
-  /** Lists each included source in precedence order. A source that fails lists nothing. */
+  /** Lists each included source in precedence order. A rejecting read rejects the whole call. */
   private async collectFromSources<T>(
     include: (scoped: ScopedAssetSource) => boolean,
     read: (source: AssetSource) => Promise<T[]> | undefined,
@@ -116,13 +123,22 @@ export class AssetRegistry {
     const items: T[] = []
     for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
       if (!include(scoped)) continue
-      try {
-        items.push(...((await read(scoped.source)) ?? []))
-      } catch {
-        continue
-      }
+      items.push(...((await read(scoped.source)) ?? []))
     }
     return items
+  }
+
+  /** Names a failing source in a warning and lists nothing for it. */
+  private async listingOrNothing<T>(
+    source: AssetSource,
+    read: () => Promise<T[]> | undefined,
+  ): Promise<T[]> {
+    try {
+      return (await read()) ?? []
+    } catch {
+      console.warn(`Asset source ${source.id} could not be listed and is skipped.`)
+      return []
+    }
   }
 
   private availableKinds(): ScopeKind[] {
