@@ -121,9 +121,12 @@ abutting edge.
   `constructor` finds nothing.
 - "Cover this story" makes one hip roof on the convex hull of the rooms' outer polygons. The hull
   leaves out a corner that lies within `LENGTH_TOLERANCE_MM` of the line between its neighbors.
+  Corners within `OUTLINE_TOLERANCE_MM` of that line are dropped as well, with the convex hull's
+  own routine, so the roof has no corner that no one can see.
   The roof is made only when room polygon edges that lie on each hull side, within
   `OUTLINE_TOLERANCE_MM`, cover that side from end to end, with gaps up to the same tolerance.
-  When the story is not convex, or a hull side is open, the call makes nothing.
+  When the story is not convex, or a hull side is open, the call makes nothing. It also makes
+  nothing when the roof rules refuse the roof it would build.
 
 ## Alternatives considered
 

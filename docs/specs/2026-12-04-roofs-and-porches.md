@@ -635,8 +635,9 @@ goes after the room fills, and the roof lines go above furniture and below dimen
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
   eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the
-  longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof and
-  moves the eave of a shed roof to the next edge that is not abutting.
+  longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
+  no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves
+  any other roof as it is.
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.

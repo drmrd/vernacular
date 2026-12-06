@@ -40,7 +40,7 @@ ruling says otherwise.
    scene graph is the hand wiring that #688 replaces, and every hand-built scene graph in the
    other layers would need it. Recommendation: wait. This plan ships `deriveRoofGeometry`, a pure
    function with the content of the roof node, and leaves `SceneGraph` and `assembleSceneGraph`
-   untouched. ADR-0255 (drafted in the last task) records the choice. If the owner rules "now",
+   untouched. ADR-0255 records the choice. If the owner rules "now",
    one cycle is added after cycle 16.
 4. **Preset values** (question 11 of the design). No ruling is needed to start. The table of
    section 13 ships as written and every value stays editable.
@@ -127,7 +127,7 @@ CONVEX_SEED }` or `{ numRuns: runs, seed: BENT_EAVE_SEED }`, with the constants 
 7. **Removing the last roof removes the `roofs` key** of the floor.
 8. **Rake overhang starts equal to the eave overhang** in the factory and in "Cover this story".
 9. **`roofThickness()` returns 200 mm,** a placeholder as the floor slab thickness is.
-10. **The forms keep abutting edges** (changed to follow the form ruling). A form is read from,
+10. **The forms keep abutting edges** (changed to follow ADR-0255, section Forms). A form is read from,
     and set on, the edges that are not abutting. The gable form needs four edges and two opposite
     edges that are not abutting. With no abutting edge its eaves go on the opposite pair that lies
     closer together (the smaller span, ties to the first and third edges), so the ridge runs the
@@ -831,7 +831,9 @@ and a floor with no `roofs` key give undefined.
 ### Cycle 17: the forms and "Turn ridge"
 
 **Files:** create `core/roof/roof-form.ts`; modify `core/index.ts`. Test:
-`core/roof/roof-form.test.ts`.
+`core/roof/roof-form.test.ts`, `core/roof/roof-form-of.test.ts`,
+`core/roof/roof-form-edge-kinds.test.ts`, `core/roof/roof-form-shed-ties.test.ts`, and the shared
+fixtures in `core/roof/roof-form-test-support.ts`.
 
 ```ts
 export type RoofForm = 'hip' | 'gable' | 'shed'
@@ -847,12 +849,12 @@ export function edgeKindsWithRidgeTurned(outline: readonly RoofEdge[]): Record<s
 ```
 
 The two `edgeKinds...` results are the `kinds` of `setRoofEdgeKinds`, and name every edge. An
-abutting edge keeps its kind in both (changed to follow the form ruling).
+abutting edge keeps its kind in both (changed to follow ADR-0255, section Forms).
 
 **RED** asserts:
 
 - `roofFormOf`: the three samples read `hip`, `gable`, `shed`; the gable with the other pair as
-  eaves reads `gable`; three eaves and one abutting edge read `hip` (changed to follow the form ruling; it
+  eaves reads `gable`; three eaves and one abutting edge read `hip` (changed to follow ADR-0255, section Forms; it
   was `mixed`); one eave, two gables, and one abutting edge read `shed`; two neighboring eaves
   with two gables read `mixed`; a triangle of eaves reads `hip`.
 - `roofFormsFor`: four edges give `['hip', 'gable', 'shed']`; a triangle gives
@@ -864,7 +866,7 @@ abutting edge keeps its kind in both (changed to follow the form ruling).
 - `edgeKindsWithRidgeTurned`: on the gable sample `east` and `west` become eaves and `south` and
   `north` gables, and a second turn restores the sample; on the shed sample the eave moves to
   `east`; on the hip sample nothing changes.
-- Following the form ruling, also: `roofFormsFor` gives `['hip', 'gable', 'shed']` for one abutting
+- Following ADR-0255 (section Forms), also: `roofFormsFor` gives `['hip', 'gable', 'shed']` for one abutting
   edge, `['hip', 'shed']` for two neighboring abutting edges, `['gable', 'shed']` for two opposite
   ones, and `['shed']` for three. `edgeKindsForForm` keeps every abutting edge, puts the shed eave
   on the free edge that faces away from the abutting edges (the same edge wherever the outline
@@ -872,7 +874,8 @@ abutting edge keeps its kind in both (changed to follow the form ruling).
   opposite pair with the smaller span (the bases of a trapezoid, the long sides of a tapered
   block, wherever the outline starts). `edgeKindsWithRidgeTurned` leaves a porch roof and a gable
   roof with an abutting edge unchanged, and moves a lean-to eave to the next free edge.
-  See the ruling for the full case list.
+  See the case tables in `core/roof/roof-form-of.test.ts`,
+  `core/roof/roof-form-edge-kinds.test.ts`, and `core/roof/roof-form-shed-ties.test.ts`.
 - Dispatching `setRoofEdgeKinds` with the `gable` kinds turns the hip sample into a roof that
   reads `gable`, and `gableEndWalls` then gives two walls.
 
@@ -948,7 +951,7 @@ export function coverStoryRoofs(
   overhang, and no `plateHeight`. `checkedRoof` returns it unchanged, and `roofFormOf` reads
   `hip`.
 - Two rooms side by side, whose outer polygons `(0,0)-(5057,6000)` and `(4943,0)-(10000,6000)`
-  overlap by the wall between them, give the same single roof.
+  that overlap, give the same single roof.
 - A clockwise polygon, and a polygon with an extra corner on one side, give the same roof.
 - Two rooms that form an L give `[]`. No room gives `[]`.
 - Two calls give different roof ids, and the edge ids of one roof are unique.
@@ -962,6 +965,11 @@ with `createRoof`.
 **Commits:** `test: pin the roof that covers a convex story` /
 `feat: compute the hip roof that covers a convex story` / `refactor: ...`.
 
+A cycle 21 followed from the final review. Tests: `core/roof/cover-story.test.ts`. Code:
+`core/roof/cover-story.ts` and `core/geometry/convex-hull.ts`. The roof no longer keeps hull corners
+that sit on the line between their neighbors, and the call returns `[]` when the roof rules refuse
+the roof.
+
 ### Task: the records (no red, green, blue cycle)
 
 One `docs:` commit in pull request 3, `docs: record how the roof core lands ahead of the views`.
@@ -974,10 +982,12 @@ Run the `humanizer` skill over the new prose first, then `pnpm knowledge:index`.
 3. In `docs/specs/2026-12-04-roofs-and-porches.md`, add one sentence to section 6.6 and one to
    section 14.1: the scene graph fields arrive with the view wiring, and until then
    `deriveRoofGeometry` holds the content of the roof node (ADR-0255).
+4. Also record the form paragraph of section 4.1 (rewritten) and the form and ridge-turn rules in
+   section 12.1 (added), which commit 0d996cb98 made.
 
 ADR-0255 is committed at
 `docs/knowledge/decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views.md`.
-It follows the form ruling (abutting edges and the gable eave pair), so no draft is kept here.
+It follows ADR-0255 (section Forms; abutting edges and the gable eave pair), so no draft is kept here.
 
 ## Dependencies and gates outside this plan
 
