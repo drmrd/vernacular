@@ -109,3 +109,42 @@ describe('roofBodyHeightAt', () => {
     expect(roofBodyHeightAt(shed, { x: 5000, y: 6000 })).toBeCloseTo(5700)
   })
 })
+
+describe('a roof body with a diagonal eave', () => {
+  const EAST_RUN = Math.sqrt(29)
+  const trapezoid = sampleRoof(HIP_KINDS, {
+    overhang: 0,
+    outline: [
+      { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+      { id: 'east', start: { x: 10000, y: 0 }, kind: 'eave' },
+      { id: 'north', start: { x: 8000, y: 5000 }, kind: 'eave' },
+      { id: 'west', start: { x: 2000, y: 5000 }, kind: 'eave' },
+    ],
+  })
+
+  it('keeps the corners of a trapezoid outline off the axes', () => {
+    const expected = [
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 8000, y: 5000 },
+      { x: 2000, y: 5000 },
+    ]
+
+    expect(isSamePointSet(roofFootprint(trapezoid), expected)).toBe(true)
+  })
+
+  it('faces the diagonal eave toward the inside as a unit vector', () => {
+    const east = eavePlanes(trapezoid).find(({ edgeId }) => edgeId === 'east')
+
+    expect(east?.inward.x).toBeCloseTo(-5 / EAST_RUN)
+    expect(east?.inward.y).toBeCloseTo(-2 / EAST_RUN)
+  })
+
+  it('rises by the pitch for each millimeter of run inside the diagonal eave', () => {
+    const body = roofBody(trapezoid, FLOOR)
+    const run = 1000
+    const point = { x: 9000 - (5 * run) / EAST_RUN, y: 2500 - (2 * run) / EAST_RUN }
+
+    expect(roofBodyHeightAt(body, point)).toBeCloseTo(2700 + 0.5 * run)
+  })
+})
