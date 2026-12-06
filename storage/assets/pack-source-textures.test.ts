@@ -37,6 +37,11 @@ describe('PackSource textures', () => {
         name: 'Mown grass',
         categories: ['ground'],
         tileSize: { width: 1200, height: 1200 },
+        eras: ['mid-century'],
+        styles: [],
+        license: 'CC0-1.0',
+        attribution: 'Vernacular project',
+        mediaType: 'image/png',
       },
     ])
   })

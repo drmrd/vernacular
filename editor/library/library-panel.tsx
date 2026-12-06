@@ -5,19 +5,17 @@ import { Button, EmptyState, LoadingState, Segmented, type SegmentedOption } fro
 import type { AssetService } from '../../session'
 import { useAssetRegistry } from '../../bridge/react/asset-registry-context'
 
+import { EraChips, FilterStatus, SearchField, StyleChips } from './library-filter-controls'
 import {
-  DEFAULT_FILTERS,
   SOURCE_LABELS,
-  activeFiltersDescription,
   distinctEras,
   distinctStyles,
   furnitureItems,
   visibleLibraryItems,
-  type LibraryFilters,
   type SourceFilter,
 } from './library-filter'
+import { useFilterState, type LibraryFilterState } from './use-filter-state'
 
-import '../design-system/field.css'
 import '../design-system/menu-surface.css'
 import './library-panel.css'
 
@@ -36,20 +34,6 @@ export interface LibraryPanelProps {
   libraryRevision?: number
   /** Filter state held by a host that outlives the panel. Omit to let the panel hold its own. */
   filterState?: LibraryFilterState
-}
-
-/** The browsing filters and the one way to change them, kept together so neither travels alone. */
-export interface LibraryFilterState {
-  filters: LibraryFilters
-  setFilters: (filters: LibraryFilters) => void
-}
-
-// The panel keeps its own browsing filters unless a host supplies them, which is
-// how the launcher keeps a search term alive across a close: the panel holding
-// the state unmounts, the launcher does not.
-function useFilterState(hostState: LibraryFilterState | undefined): LibraryFilterState {
-  const [ownFilters, setOwnFilters] = useState<LibraryFilters>(DEFAULT_FILTERS)
-  return hostState ?? { filters: ownFilters, setFilters: setOwnFilters }
 }
 
 // Load the registry's library items, guarding against a state update after the
@@ -74,8 +58,6 @@ function useLibraryItems(registry: AssetService, revision: number): LibraryItem[
 
 const EMPTY_MESSAGE = 'Your library is empty'
 const LOADING_MESSAGE = 'Loading furniture...'
-const NO_MATCHES_MESSAGE = 'No matches'
-const CLEAR_FILTERS_LABEL = 'Clear filters'
 // The key use-furniture-keyboard binds while the place-furniture tool is active,
 // named where the ghost it turns is waiting to land.
 const ROTATE_KEY_NAME = 'R'
@@ -120,25 +102,7 @@ const SOURCE_OPTIONS = Object.entries(SOURCE_LABELS).map(([value, label]) => ({
   label,
 })) satisfies SegmentedOption[]
 
-// The era segmented control always carries a default-active option that maps to
-// the unfiltered (no-era) state, so exactly one option stays selected even when
-// the user has not narrowed to a specific era.
-const ALL_ERAS_VALUE = '__all-eras__'
-const ALL_ERAS_LABEL = 'All eras'
-
-// The style segmented control mirrors the era control: a default-active option
-// maps to the unfiltered (no-style) state, so exactly one option stays selected.
-const ALL_STYLES_VALUE = '__all-styles__'
-const ALL_STYLES_LABEL = 'All styles'
-
-interface LibraryControlsProps {
-  filters: LibraryFilters
-  eras: string[]
-  styles: string[]
-  setFilters: (filters: LibraryFilters) => void
-}
-
-function SourceToggle({ filters, setFilters }: LibraryControlsProps): ReactElement {
+function SourceToggle({ filters, setFilters }: LibraryFilterState): ReactElement {
   return (
     <Segmented
       label="Source"
@@ -149,81 +113,19 @@ function SourceToggle({ filters, setFilters }: LibraryControlsProps): ReactEleme
   )
 }
 
-function EraChips({ filters, eras, setFilters }: LibraryControlsProps): ReactElement {
-  const options = [
-    { value: ALL_ERAS_VALUE, label: ALL_ERAS_LABEL },
-    ...eras.map((era) => ({ value: era, label: era })),
-  ]
-  return (
-    <Segmented
-      label="Era"
-      options={options}
-      value={filters.era ?? ALL_ERAS_VALUE}
-      onSelect={(value) => setFilters({ ...filters, era: value === ALL_ERAS_VALUE ? null : value })}
-    />
-  )
+interface LibraryControlsProps extends LibraryFilterState {
+  eras: string[]
+  styles: string[]
 }
 
-function StyleChips({ filters, styles, setFilters }: LibraryControlsProps): ReactElement {
-  const options = [
-    { value: ALL_STYLES_VALUE, label: ALL_STYLES_LABEL },
-    ...styles.map((style) => ({ value: style, label: style })),
-  ]
-  return (
-    <Segmented
-      label="Style"
-      options={options}
-      value={filters.style ?? ALL_STYLES_VALUE}
-      onSelect={(value) =>
-        setFilters({ ...filters, style: value === ALL_STYLES_VALUE ? null : value })
-      }
-    />
-  )
-}
-
-// Search box, source toggle, and era chips that drive the visible-item filter.
-function LibraryControls(props: LibraryControlsProps): ReactElement {
-  const { filters, setFilters } = props
+// Search box, source toggle, and era and style chips that drive the visible-item filter.
+function LibraryControls({ eras, styles, ...state }: LibraryControlsProps): ReactElement {
   return (
     <div className="library-panel__controls">
-      <input
-        type="search"
-        className="ds-field__control"
-        aria-label="Search furniture"
-        value={filters.query}
-        onChange={(event) => setFilters({ ...filters, query: event.target.value })}
-      />
-      <SourceToggle {...props} />
-      <EraChips {...props} />
-      <StyleChips {...props} />
-    </div>
-  )
-}
-
-interface FilterStatusProps extends LibraryFilterState {
-  noMatches: boolean
-}
-
-// The live region assistive technology listens to for the outcome of a filter
-// change. It stays mounted for the life of the loaded library and only its
-// content toggles, because many browser/screen-reader pairs only announce
-// *changes* to an already-mounted live region rather than one that mounts
-// already containing text. When the filters (not the library) have emptied the
-// grid, the message names them and offers a way out; otherwise the region is
-// present but empty.
-function FilterStatus({ filters, setFilters, noMatches }: FilterStatusProps): ReactElement {
-  return (
-    <div className="library-panel__status" role="status" aria-live="polite">
-      {noMatches ? (
-        <EmptyState
-          title={NO_MATCHES_MESSAGE}
-          description={activeFiltersDescription(filters)}
-          action={
-            <Button onClick={() => setFilters(DEFAULT_FILTERS)}>{CLEAR_FILTERS_LABEL}</Button>
-          }
-          asRegion={false}
-        />
-      ) : null}
+      <SearchField label="Search furniture" {...state} />
+      <SourceToggle {...state} />
+      <EraChips eras={eras} {...state} />
+      <StyleChips styles={styles} {...state} />
     </div>
   )
 }

@@ -21,6 +21,8 @@ export type { SettingsProviderProps } from './react/settings-context'
 export { AssetRegistryProvider, useAssetRegistry } from './react/asset-registry-context'
 export type { AssetRegistryProviderProps } from './react/asset-registry-context'
 export { useTextureChoices } from './react/use-texture-choices'
+export { useTextureListing } from './react/use-texture-listing'
+export type { TextureListing } from './react/use-texture-listing'
 export { UserAssetSourceProvider, useUserAssetSource } from './react/user-asset-source-context'
 export type { UserAssetSourceProviderProps } from './react/user-asset-source-context'
 export { SelectionContext, useSelection, useSelectionIds } from './react/selection-context'
@@ -73,6 +75,7 @@ export type { EnvironmentSessionProviderProps } from './react/environment-sessio
 export { EnvironmentSessionProvider } from './react/environment-session-provider'
 export { useProjectEnvironmentScenes } from './react/use-project-environment-scenes'
 export { useProjectOpeningLight } from './react/use-project-opening-light'
+export { useProjectPaint } from './react/use-project-paint'
 export type { SceneSessionState, SceneSessionStore } from './scene-session/scene-session-store'
 export {
   DEFAULT_SCENE_SESSION_STATE,

@@ -1,0 +1,8 @@
+.texture-shelf__cell {
+  display: flex;
+  min-width: 0;
+}
+
+.texture-shelf__cell .texture-swatch {
+  flex: 1;
+}

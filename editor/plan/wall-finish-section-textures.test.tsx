@@ -6,16 +6,15 @@ import {
   assignSurfaceTreatment,
   builtinPalettes,
   colorFromHex,
-  CommandRegistry,
-  createEmptyProject,
-  Dispatcher,
-  registerPaintCommands,
   surfaceKey,
   tiledImageTreatment,
-  type Project,
   type SurfaceRef,
 } from '../../core'
-import { GRASS, withInstalledTextures } from '../paint/texture-picker-test-support'
+import {
+  GRASS,
+  newPaintDispatcher,
+  withInstalledTextures,
+} from '../paint/texture-picker-test-support'
 import { WallFinishSection } from './wall-finish-section'
 
 afterEach(cleanup)
@@ -44,15 +43,7 @@ describe('WallFinishSection color on an image finish', () => {
   it('choosing a color on a wall face with a tiled-image finish keeps the texture and rotation and sets the tint', async () => {
     const user = userEvent.setup()
     const face: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
-    const project: Project = createEmptyProject({
-      name: 'House',
-      units: 'metric',
-      period: 'victorian',
-      appVersion: '0.1.0',
-    })
-    const registry = new CommandRegistry<Project>()
-    registerPaintCommands(registry)
-    const dispatcher = new Dispatcher<Project>(project, registry)
+    const { project, dispatcher } = newPaintDispatcher()
     const rotation = 90
     dispatcher.dispatch(
       assignSurfaceTreatment(

@@ -146,3 +146,9 @@ and a reopened project finds its furniture without the original user library.
 - ADR-0007 (content-addressed assets), ADR-0024 (validator location and graduation),
   ADR-0042 (bundled project asset cache), ADR-0091 (pack integrity and build),
   ADR-0092 (the furniture instance model placed here).
+
+## Update, 2026-12-06: a textures shelf
+
+The library has a second shelf for textures (ADR-0252), and its launcher in the tool rail is now
+named "Library" and not "Furniture". The Furniture shelf is the browser described here. The two shelves share the filter
+controls, and choosing the active era or style again clears it on both.

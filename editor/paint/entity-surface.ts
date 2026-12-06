@@ -1,4 +1,10 @@
-import { ROOM_ID_PREFIX, WALL_NODE_PREFIX, type RoomSceneNode, type SurfaceRef } from '../../core'
+import {
+  ROOM_ID_PREFIX,
+  WALL_NODE_PREFIX,
+  type RoomSceneNode,
+  type SceneGraph,
+  type SurfaceRef,
+} from '../../core'
 
 /** What a selection change does to the active paint surface. */
 export type PaintTargetChange =
@@ -51,11 +57,36 @@ function roomPaintTarget(
   if (room === undefined) {
     return { kind: 'keep' }
   }
-  const keepsActive =
-    (active?.kind === 'floor' || active?.kind === 'ceiling') && active.floorId === room.floorId
-  return keepsActive
+  return active !== null && isSurfaceOfRoom(active, room)
     ? { kind: 'keep' }
     : { kind: 'select', surface: { kind: 'floor', floorId: room.floorId } }
+}
+
+function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
+  return (
+    (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === room.floorId
+  )
+}
+
+/**
+ * Whether a surface belongs to the one selected wall or room. An empty or multiple
+ * selection, any other entity, and a wall or room that the scene graph no longer
+ * holds own no surface.
+ */
+export function isSurfaceOfSelection(
+  surface: SurfaceRef,
+  selectedIds: ReadonlySet<string>,
+  { walls, rooms }: Pick<SceneGraph, 'walls' | 'rooms'>,
+): boolean {
+  const [entityId] = selectedIds
+  if (selectedIds.size !== 1 || entityId === undefined) {
+    return false
+  }
+  if (entityId.startsWith(ROOM_ID_PREFIX)) {
+    const room = rooms.find((candidate) => candidate.id === entityId)
+    return room !== undefined && isSurfaceOfRoom(surface, room)
+  }
+  return walls.some((wall) => wall.id === entityId) && isSurfaceOfEntity(surface, entityId)
 }
 
 /**
@@ -82,7 +113,7 @@ function wallIdOf(entityId: string): string | null {
  * Whether a paint surface is one of the surfaces of an entity, so a surface that a
  * 3D click already picked on the entity survives the selection change that follows
  * it. This check covers walls only, which own both of their faces; a room's surfaces are
- * matched in `roomPaintTarget`.
+ * matched in `isSurfaceOfRoom`.
  */
 export function isSurfaceOfEntity(surface: SurfaceRef, entityId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId === wallIdOf(entityId)

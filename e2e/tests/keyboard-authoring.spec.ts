@@ -198,7 +198,7 @@ test.describe('Keyboard plan authoring', () => {
 })
 
 test.describe('Keyboard plan authoring on a focused button', () => {
-  test('Enter on the focused Furniture button opens the library while the Wall tool is armed', async ({
+  test('Enter on the focused Library button opens the library while the Wall tool is armed', async ({
     page,
   }) => {
     await gotoEditor(page)
@@ -206,7 +206,7 @@ test.describe('Keyboard plan authoring on a focused button', () => {
     await armTool(page, 'Wall')
 
     // A real Enter on the focused button activates it: the key does not drop a vertex.
-    await page.getByRole('button', { name: 'Furniture' }).focus()
+    await page.getByRole('button', { name: 'Library', exact: true }).focus()
     await page.keyboard.press('Enter')
 
     const library = page.getByRole('region', { name: 'Furniture library' })

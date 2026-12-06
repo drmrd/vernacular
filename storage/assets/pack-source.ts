@@ -5,6 +5,7 @@ import type {
   AssetReference,
   ColorSpaceName,
   MediaType,
+  ReadablePackAsset,
   TextureMediaType,
 } from '../../core'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
@@ -31,6 +32,9 @@ interface PackAssetShape {
   image?: { width: number; height: number }
   tileSize?: { width: number; height: number }
   colorSpace?: ColorSpaceName
+  license: string
+  attribution: string
+  thumbnail?: ReadablePackAsset['thumbnail']
 }
 
 type PackModelShape = PackAssetShape & { dimensions: NonNullable<PackAssetShape['dimensions']> }
@@ -182,6 +186,14 @@ export class PackSource implements AssetSource {
       name: asset.name,
       categories: asset.categories,
       tileSize: asset.tileSize,
+      eras: asset.eras,
+      styles: asset.styles ?? [],
+      license: asset.license,
+      attribution: asset.attribution,
+      mediaType: asset.mediaType,
+      ...(asset.thumbnail === undefined
+        ? {}
+        : { thumbnail: { scope: this.scope, contentHash: asset.contentHash } }),
     }
   }
 

@@ -3,6 +3,8 @@ import { useCallback, useRef, useState, type ChangeEvent, type ReactElement } fr
 import type { LibraryItem } from '../../core'
 import type { UserLibrary } from '../../session'
 import { useUserAssetSource } from '../../bridge/react/user-asset-source-context'
+import { useEditorSession, useTextureListing } from '../../bridge'
+import { preferencesForUnits } from '../../core'
 import { humanMessage, useNotifications, type PromiseMessages } from '../design-system'
 
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
@@ -10,6 +12,9 @@ import { armedUnderTool, useFurniturePlacement } from '../plan/furniture-placeme
 
 import { importFurnitureGlb } from './use-furniture-import'
 import { LibraryLauncher } from './library-launcher'
+import type { LibraryFilterState } from './use-filter-state'
+import { TextureShelf } from './texture-shelf'
+import { useTextureApply } from './use-texture-apply'
 
 const PLACE_FURNITURE_TOOL: ToolId = 'place-furniture'
 
@@ -66,9 +71,34 @@ function useLibraryImport(userSource: UserLibrary | null): LibraryImport {
   return { canImport: userSource !== null, libraryRevision, onFileChange }
 }
 
-// The connected host for the furniture library launcher, mounted in the tool
-// rail. Picking an item arms it and switches to the place-furniture tool so the
-// next canvas click drops it; the import button reads a chosen model into the
+// The connected Textures shelf: the listing, the project's units, and the apply
+// path for the selected surface. It mounts only inside the open panel, so a
+// closed library neither fetches pack manifests nor reads the surface
+// selection. Choosing a swatch only paints; it never arms furniture or changes
+// the tool.
+function ConnectedTextureShelf({ filterState }: { filterState: LibraryFilterState }): ReactElement {
+  const listing = useTextureListing()
+  const session = useEditorSession()
+  const { canApply, activeTexture, apply } = useTextureApply()
+  return (
+    <TextureShelf
+      listing={listing}
+      units={preferencesForUnits(session.getProject().meta.units)}
+      activeTexture={activeTexture}
+      canApply={canApply}
+      onChoose={apply}
+      filterState={filterState}
+    />
+  )
+}
+
+function renderConnectedTextureShelf(filterState: LibraryFilterState): ReactElement {
+  return <ConnectedTextureShelf filterState={filterState} />
+}
+
+// The connected host for the library launcher, mounted in the tool rail. Picking
+// an item on the furniture shelf arms it and switches to the place-furniture tool
+// so the next canvas click drops it; the import button reads a chosen model into the
 // user's asset source. The list and the user source are provided at app boot;
 // without the user source the import action stays disabled.
 export function LibraryLauncherPanel(): ReactElement {
@@ -102,6 +132,7 @@ export function LibraryLauncherPanel(): ReactElement {
         armed={itemAwaitingPlacement}
         canImport={canImport}
         libraryRevision={libraryRevision}
+        textures={renderConnectedTextureShelf}
       />
       <input
         ref={inputRef}
