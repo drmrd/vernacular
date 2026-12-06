@@ -223,3 +223,6 @@ export const UNIT_NORMAL_DOT_LIMIT = 1e-9
  * the lawn wins; owned by the picking work (engine/scene/pick-scene.ts).
  */
 export const GROUND_PICK_TIE_MM = 1
+
+/** The summed turning angle of a roof outline matches one full turn within this many radians. */
+export const FULL_TURN_TOLERANCE_RAD = 1e-6
