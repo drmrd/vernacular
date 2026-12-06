@@ -148,3 +148,27 @@ describe('a roof body with a diagonal eave', () => {
     expect(roofBodyHeightAt(body, point)).toBeCloseTo(2700 + 0.5 * run)
   })
 })
+
+describe('a roof body whose overhang passes a neighboring corner', () => {
+  const wedge = sampleRoof(HIP_KINDS, {
+    overhang: 1500,
+    rakeOverhang: 0,
+    outline: [
+      { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+      { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
+      { id: 'north', start: { x: 6000, y: 4000 }, kind: 'eave' },
+      { id: 'west', start: { x: 4000, y: 4000 }, kind: 'gable' },
+    ],
+  })
+
+  it('stays convex and leaves the point beyond the north apex outside the roof', () => {
+    const expected = [
+      { x: -1500, y: -1500 },
+      { x: 11500, y: -1500 },
+      { x: 5000, y: 5000 },
+    ]
+
+    expect(isSamePointSet(roofFootprint(wedge), expected)).toBe(true)
+    expect(roofBodyHeightAt(roofBody(wedge, FLOOR), { x: 5000, y: 5300 })).toBeUndefined()
+  })
+})
