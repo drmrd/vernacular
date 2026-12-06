@@ -139,8 +139,10 @@ export const ROOM_RING_TOLERANCE_MM = LENGTH_TOLERANCE_MM
 export const FADE_RUN_REACH_MM = 1
 
 /**
- * How far a point may lie from a daylight room outline and still count as on it; owned by the
- * daylight work (core/daylight/room-validation.ts). It exists for the floating-point error of plan
+ * How far a point may lie from a daylight room outline and still count as on it. Its readers
+ * are the daylight work (core/daylight/room-validation.ts) and the cover-story roof code, which
+ * uses it for how far a room side may lie from a roof hull side and still cover it
+ * (core/roof/cover-story.ts). It exists for the floating-point error of plan
  * coordinates: a point interpolated along a wall that is not parallel to an axis is off the exact
  * line by rounding error. The value is far below any real dimension, so it still refuses an end
  * point that is a few millimeters off the wall. The side test in room-geometry.ts probes twice
