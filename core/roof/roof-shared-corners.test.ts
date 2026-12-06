@@ -55,7 +55,7 @@ describe('roofFaces where two faces meet along a very short ridge', () => {
   })
 })
 
-describe('roofFaces at near-straight eave corners that once left a corner off a neighbor', () => {
+describe('roofFaces at near-straight eave corners that touch a neighbor face', () => {
   it.each(LEFTOVER_SHARED_CORNER_ROOFS)(
     'gives a corner on a neighbor face its edge to that neighbor as well, for %s',
     (_label, roof) => {
