@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
+import { emptyAssetService, type AssetService } from '../../session'
 import { AssetRegistry } from '../../session/testing'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { useTextureChoices } from './use-texture-choices'
@@ -64,10 +65,24 @@ function deferredRegistry() {
   return { registry, resolve }
 }
 
+function rejectingRegistry(): AssetService {
+  const base = emptyAssetService()
+  return {
+    resolve: (reference) => base.resolve(reference),
+    describe: (reference) => base.describe(reference),
+    list: () => base.list(),
+    catalog: () => base.catalog(),
+    thumbnail: (reference) => base.thumbnail(reference),
+    textures: () => Promise.reject(new Error('offline')),
+  }
+}
+
 function renderChoices(initial: AssetRegistry) {
   let latest: ReturnType<typeof useTextureChoices>
+  const rendered: (typeof latest)[] = []
   function Probe() {
     latest = useTextureChoices()
+    rendered.push(latest)
     return null
   }
   const ui = (registry: AssetRegistry) => (
@@ -78,6 +93,7 @@ function renderChoices(initial: AssetRegistry) {
   const view = render(ui(initial))
   return {
     choices: () => latest,
+    rendered: () => rendered,
     switchTo: (registry: AssetRegistry) => view.rerender(ui(registry)),
   }
 }
@@ -135,5 +151,38 @@ describe('useTextureChoices', () => {
     await waitFor(() => expect(view.choices()).toBeUndefined())
     again.resolve([MEADOW])
     await waitFor(() => expect(view.choices()).toEqual([MEADOW]))
+  })
+
+  it('the hook gives no choices at any render after a new registry is given', async () => {
+    const view = renderChoices(registryListing([MEADOW]))
+    await waitFor(() => expect(view.choices()).toEqual([MEADOW]))
+    const before = view.rendered().length
+
+    view.switchTo(pendingRegistry())
+
+    const afterSwitch = view.rendered().slice(before)
+    expect(afterSwitch.length).toBeGreaterThan(0)
+    expect(afterSwitch.every((choices) => choices === undefined)).toBe(true)
+  })
+
+  it('the hook gives no choices and no unhandled rejection when the listing rejects', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const { result } = renderHook(() => useTextureChoices(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <AssetRegistryProvider registry={rejectingRegistry()}>{children}</AssetRegistryProvider>
+        ),
+      })
+
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 0))
+      })
+
+      expect(result.current).toBeUndefined()
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
   })
 })
