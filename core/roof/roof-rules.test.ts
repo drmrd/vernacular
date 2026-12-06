@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof, RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
-import { checkedRoof, MAXIMUM_ROOF_OVERHANG_MM, MAXIMUM_ROOF_PITCH } from './roof-rules'
-import { GABLE_KINDS, HIP_KINDS, SHED_KINDS, sampleRoof } from './roof-samples-test-support'
+import {
+  checkedRoof,
+  MAXIMUM_ROOF_OVERHANG_MM,
+  MAXIMUM_ROOF_PITCH,
+  MINIMUM_ROOF_EDGE_LENGTH_MM,
+} from './roof-rules'
+import {
+  GABLE_KINDS,
+  HIP_KINDS,
+  SHED_KINDS,
+  sampleRoof,
+  sampleRoofWithoutPlateHeight,
+} from './roof-samples-test-support'
 
 function roofThrough(corners: readonly Point[]): Roof {
   const outline: RoofEdge[] = corners.map((start, index) => ({
@@ -56,7 +67,9 @@ describe('checkedRoof', () => {
       { id: 'south', start: { x: 0, y: 6000 }, kind: 'eave' },
     ])
   })
+})
 
+describe('checkedRoof refusals', () => {
   it.each([
     [
       'two edges',
@@ -103,9 +116,9 @@ describe('checkedRoof', () => {
     ['a pitch of 0', sampleRoof({}, { pitch: 0 }), /pitch/],
     ['a pitch above the maximum', sampleRoof({}, { pitch: 5.01 }), /pitch/],
     ['a pitch of NaN', sampleRoof({}, { pitch: NaN }), /pitch/],
-    ['an overhang of -1', sampleRoof({}, { overhang: -1 }), /overhang/],
-    ['an overhang above the maximum', sampleRoof({}, { overhang: 2001 }), /overhang/],
-    ['an overhang of Infinity', sampleRoof({}, { overhang: Infinity }), /overhang/],
+    ['an overhang of -1', sampleRoof({}, { overhang: -1 }), /^The overhang/],
+    ['an overhang above the maximum', sampleRoof({}, { overhang: 2001 }), /^The overhang/],
+    ['an overhang of Infinity', sampleRoof({}, { overhang: Infinity }), /^The overhang/],
     ['a rake overhang of -1', sampleRoof({}, { rakeOverhang: -1 }), /rake overhang/],
     ['a rake overhang above the maximum', sampleRoof({}, { rakeOverhang: 2001 }), /rake overhang/],
     ['a rake overhang of Infinity', sampleRoof({}, { rakeOverhang: Infinity }), /rake overhang/],
@@ -138,13 +151,48 @@ describe('checkedRoof', () => {
   ])('refuses %s', (_name, roof, rule) => {
     expect(() => checkedRoof(roof)).toThrow(rule)
   })
+})
 
+describe('checkedRoof acceptance', () => {
   it.each([
     ['the maximum pitch', { pitch: MAXIMUM_ROOF_PITCH }],
     ['an overhang of 0', { overhang: 0 }],
     ['the maximum overhang', { overhang: MAXIMUM_ROOF_OVERHANG_MM }],
+    ['a rake overhang of 0', { rakeOverhang: 0 }],
+    ['the maximum rake overhang', { rakeOverhang: MAXIMUM_ROOF_OVERHANG_MM }],
   ])('accepts %s', (_name, overrides) => {
     const roof = sampleRoof({}, overrides)
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a roof with no plate height', () => {
+    const roof = sampleRoofWithoutPlateHeight()
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a triangle with one eave', () => {
+    const roof = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
+          { id: 'west', start: { x: 5000, y: 6000 }, kind: 'gable' },
+        ],
+      },
+    )
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts an edge exactly the minimum length', () => {
+    const roof = roofThrough([
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
+    ])
 
     expect(checkedRoof(roof)).toEqual(roof)
   })
