@@ -614,6 +614,8 @@ export type { PixelSegment } from './geometry/calibration'
 export { applyCalibration, calibrationScale } from './geometry/calibration'
 export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
+export type { HalfPlane } from './geometry/convex-clip'
+export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
@@ -1006,3 +1008,32 @@ export type { SurfaceTiling, Uv, WallFacePoint } from './scene/surface-uv'
 export { planSurfaceUv, wallFaceUv } from './scene/surface-uv'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
 export { exteriorFaceSide, surfaceRefsByRole } from './scene/surface-roles'
+export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
+export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
+export { createRoof } from './roof/create-roof'
+export {
+  MAXIMUM_ROOF_OVERHANG_MM,
+  MAXIMUM_ROOF_PITCH,
+  MINIMUM_ROOF_EDGES,
+  MINIMUM_ROOF_EDGE_LENGTH_MM,
+  checkedRoof,
+} from './roof/roof-rules'
+export type { EavePlane, RoofBody, RoofPoint } from './roof/roof-body'
+export {
+  eavePlaneHeightAt,
+  eavePlanes,
+  roofBody,
+  roofBodyHeightAt,
+  roofFootprint,
+} from './roof/roof-body'
+export type { RoofFace } from './roof/roof-faces'
+export { roofFaces } from './roof/roof-faces'
+export type { RoofLine, RoofLineKind } from './roof/roof-lines'
+export { roofLines } from './roof/roof-lines'
+export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
+export { gableEndWalls } from './roof/gable-end-walls'
+export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
+export type { RoofEaves, RoofFascia, RoofSoffit } from './roof/roof-eaves'
+export { roofEaves } from './roof/roof-eaves'
+export type { RoofGeometry } from './roof/roof-geometry'
+export { deriveRoofGeometry } from './roof/roof-geometry'

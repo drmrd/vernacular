@@ -1,0 +1,124 @@
+import { halfPlaneLeftOf } from '../geometry/convex-clip'
+import type { Roof } from '../model/roof'
+import type { Point } from '../model/types'
+import {
+  clipKeyed,
+  halfPlaneBelow,
+  type KeyedCorner,
+  keyedCorner,
+  type Labels,
+  type RegionLines,
+} from './keyed-region-clip'
+import {
+  eavePlanes,
+  lowestEavePlaneHeightAt,
+  outsetHalfPlane,
+  type RoofBody,
+  type RoofPoint,
+  SUPPORTED_SQUARE,
+} from './roof-body'
+import { type DefinedCorner, sharedCornerByCorner } from './roof-corner-groups'
+import { conformedRegions } from './roof-face-conformance'
+
+export interface RoofFace {
+  roofId: string
+  edgeId: string
+  corners: RoofPoint[]
+}
+
+const MINIMUM_CORNERS = 3
+
+/** The sides of the supported square, then each outline edge's line moved out by its overhang. */
+function regionLines(roof: Roof): RegionLines {
+  const squareSides = SUPPORTED_SQUARE.map((corner, index) =>
+    halfPlaneLeftOf(corner, SUPPORTED_SQUARE[(index + 1) % SUPPORTED_SQUARE.length] ?? corner),
+  )
+  const outsetLines = roof.outline.map((edge, index) => outsetHalfPlane(roof, edge, index))
+  return {
+    footprintLines: [...squareSides, ...outsetLines],
+    planes: eavePlanes(roof),
+    pointByKey: new Map(),
+  }
+}
+
+function footprintLine(index: number): Labels {
+  return { footprintLines: [index], planes: [] }
+}
+
+/** The roof footprint, each corner keyed by the footprint lines that meet there. */
+function keyedFootprint(lines: RegionLines): KeyedCorner[] {
+  const sideCount = SUPPORTED_SQUARE.length
+  const square = SUPPORTED_SQUARE.map((_, index) =>
+    keyedCorner(footprintLine((index + sideCount - 1) % sideCount), footprintLine(index), lines),
+  )
+  return lines.footprintLines
+    .slice(sideCount)
+    .reduce(
+      (footprint, halfPlane, index) =>
+        clipKeyed(footprint, { line: footprintLine(sideCount + index), halfPlane }, lines),
+      square,
+    )
+}
+
+/** The part of the footprint where the plane at `planeIndex` is the lowest of all eave planes. */
+function lowestRegion(
+  lines: RegionLines,
+  planeIndex: number,
+  footprint: KeyedCorner[],
+): KeyedCorner[] {
+  const plane = lines.planes[planeIndex]
+  if (!plane) return footprint
+  return lines.planes.reduce((region, other, otherIndex) => {
+    if (otherIndex === planeIndex) return region
+    const line = { footprintLines: [], planes: [planeIndex, otherIndex].sort((a, b) => a - b) }
+    return clipKeyed(region, { line, halfPlane: halfPlaneBelow(plane, other) }, lines)
+  }, footprint)
+}
+
+/**
+ * Each distinct corner of the regions, with the planes that define it and the plane of every
+ * region that has it.
+ */
+function cornersWithTheirFaces(regions: readonly KeyedCorner[][]): DefinedCorner[] {
+  const byPoint = new Map<Point, DefinedCorner>()
+  regions.forEach((region, planeIndex) =>
+    region.forEach((corner) => {
+      const known = byPoint.get(corner.point) ?? corner
+      const planes = [...new Set([...known.planes, planeIndex])]
+      byPoint.set(corner.point, { ...known, planes })
+    }),
+  )
+  return [...byPoint.values()]
+}
+
+/** The polygon on the shared corners with no repeated corner; empty if fewer than three are left. */
+function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Point[] {
+  const snapped = polygon.map((corner) => shared.get(corner) ?? corner)
+  const distinct = snapped.filter(
+    (corner, index) => corner !== snapped[(index + 1) % snapped.length],
+  )
+  return distinct.length < MINIMUM_CORNERS ? [] : distinct
+}
+
+/** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
+export function roofFaces(body: RoofBody): RoofFace[] {
+  const lines = regionLines(body.roof)
+  const footprint = keyedFootprint(lines)
+  const keyedRegions = conformedRegions(
+    lines.planes.map((_, index) => lowestRegion(lines, index, footprint)),
+  )
+  const corners = cornersWithTheirFaces(keyedRegions)
+  const shared = sharedCornerByCorner({ body, planes: lines.planes }, corners)
+  const regions = keyedRegions.map((region) => region.map((corner) => corner.point))
+  // The lowest plane, not the face's own: a corner joined to a near one can sit a hair off the
+  // crease, and every face that shares it must give it one height.
+  return lines.planes.flatMap((plane, index) => {
+    const region = polygonOnSharedCorners(regions[index] ?? [], shared)
+    if (region.length === 0) return []
+    const corners = region.map((point) => ({
+      ...point,
+      height: lowestEavePlaneHeightAt(body, lines.planes, point),
+    }))
+    return [{ roofId: body.roof.id, edgeId: plane.edgeId, corners }]
+  })
+}

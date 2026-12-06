@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest'
+import type { Roof, RoofEdge } from '../model/roof'
+import type { Point } from '../model/types'
+import {
+  checkedRoof,
+  MAXIMUM_ROOF_OVERHANG_MM,
+  MAXIMUM_ROOF_PITCH,
+  MINIMUM_ROOF_EDGE_LENGTH_MM,
+} from './roof-rules'
+import {
+  GABLE_KINDS,
+  HIP_KINDS,
+  SHED_KINDS,
+  sampleRoof,
+  sampleRoofWithoutPlateHeight,
+} from './roof-samples-test-support'
+
+function roofThrough(corners: readonly Point[]): Roof {
+  const outline: RoofEdge[] = corners.map((start, index) => ({
+    id: `edge-${index}`,
+    start,
+    kind: 'eave',
+  }))
+  return sampleRoof({}, { outline })
+}
+
+function roofWithoutEaves(): Roof {
+  return sampleRoof({ south: 'gable', north: 'gable', east: 'gable', west: 'gable' })
+}
+
+function starCorners(): Point[] {
+  const corners = Array.from({ length: 5 }, (_, index) => {
+    const angle = (2 * Math.PI * index) / 5
+    return { x: 5000 * Math.cos(angle), y: 5000 * Math.sin(angle) }
+  })
+  return [0, 2, 4, 1, 3].map((index) => corners[index] ?? { x: 0, y: 0 })
+}
+
+function rotatedAboutOrigin(corners: readonly Point[], degrees: number): Point[] {
+  const angle = (degrees * Math.PI) / 180
+  return corners.map(({ x, y }) => ({
+    x: x * Math.cos(angle) - y * Math.sin(angle),
+    y: x * Math.sin(angle) + y * Math.cos(angle),
+  }))
+}
+
+function rectangleWithMiddleNorthCorner(northMiddleY: number): Point[] {
+  return [
+    { x: 0, y: 0 },
+    { x: 10000, y: 0 },
+    { x: 10000, y: 6000 },
+    { x: 5000, y: northMiddleY },
+    { x: 0, y: 6000 },
+  ]
+}
+
+describe('checkedRoof', () => {
+  it.each([
+    ['hip', HIP_KINDS],
+    ['gable', GABLE_KINDS],
+    ['shed', SHED_KINDS],
+  ])('returns the %s sample roof equal to its input', (_form, kinds) => {
+    const roof = sampleRoof(kinds)
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('winds a clockwise outline counterclockwise, keeping each edge id, kind, and span', () => {
+    const clockwise = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'west', start: { x: 0, y: 6000 }, kind: 'gable' },
+          { id: 'north', start: { x: 10000, y: 6000 }, kind: 'eave' },
+          { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
+        ],
+      },
+    )
+
+    expect(checkedRoof(clockwise).outline).toEqual([
+      { id: 'east', start: { x: 0, y: 0 }, kind: 'gable' },
+      { id: 'north', start: { x: 10000, y: 0 }, kind: 'eave' },
+      { id: 'west', start: { x: 10000, y: 6000 }, kind: 'gable' },
+      { id: 'south', start: { x: 0, y: 6000 }, kind: 'eave' },
+    ])
+  })
+})
+
+describe('checkedRoof refusals', () => {
+  it.each([
+    [
+      'two edges',
+      roofThrough([
+        { x: 0, y: 0 },
+        { x: 10000, y: 0 },
+      ]),
+      /three edges/,
+    ],
+    [
+      'an edge 0.5 mm long',
+      roofThrough([
+        { x: 0, y: 0 },
+        { x: 10000, y: 0 },
+        { x: 10000, y: 0.5 },
+      ]),
+      /1 mm/,
+    ],
+    [
+      'an L-shaped outline',
+      roofThrough([
+        { x: 0, y: 0 },
+        { x: 10000, y: 0 },
+        { x: 10000, y: 3000 },
+        { x: 5000, y: 3000 },
+        { x: 5000, y: 6000 },
+        { x: 0, y: 6000 },
+      ]),
+      /convex/,
+    ],
+    [
+      'a fifth corner in the middle of one side',
+      roofThrough([
+        { x: 0, y: 0 },
+        { x: 10000, y: 0 },
+        { x: 10000, y: 6000 },
+        { x: 5000, y: 6000 },
+        { x: 0, y: 6000 },
+      ]),
+      /convex/,
+    ],
+    [
+      'a corner 0.0005 mm off the line of its neighbors',
+      roofThrough(rectangleWithMiddleNorthCorner(6000.0005)),
+      /convex/,
+    ],
+    [
+      'a corner on the line of its neighbors in a rotated outline',
+      roofThrough(rotatedAboutOrigin(rectangleWithMiddleNorthCorner(6000), 30)),
+      /convex/,
+    ],
+    ['a star whose corners all turn left', roofThrough(starCorners()), /convex/],
+    ['no eave edge', roofWithoutEaves(), /eave/],
+    ['a pitch of 0', sampleRoof({}, { pitch: 0 }), /pitch/],
+    ['a pitch above the maximum', sampleRoof({}, { pitch: 5.01 }), /pitch/],
+    ['a pitch of NaN', sampleRoof({}, { pitch: NaN }), /pitch/],
+    ['an overhang of -1', sampleRoof({}, { overhang: -1 }), /^The overhang/],
+    ['an overhang above the maximum', sampleRoof({}, { overhang: 2001 }), /^The overhang/],
+    ['an overhang of Infinity', sampleRoof({}, { overhang: Infinity }), /^The overhang/],
+    ['a rake overhang of -1', sampleRoof({}, { rakeOverhang: -1 }), /rake overhang/],
+    ['a rake overhang above the maximum', sampleRoof({}, { rakeOverhang: 2001 }), /rake overhang/],
+    ['a rake overhang of Infinity', sampleRoof({}, { rakeOverhang: Infinity }), /rake overhang/],
+    ['a plate height of 0', sampleRoof({}, { plateHeight: 0 }), /plate height/],
+    [
+      'a corner with x of NaN',
+      roofThrough([
+        { x: NaN, y: 0 },
+        { x: 10000, y: 0 },
+        { x: 10000, y: 6000 },
+        { x: 0, y: 6000 },
+      ]),
+      /corner/,
+    ],
+    [
+      'two edges with one id',
+      sampleRoof(
+        {},
+        {
+          outline: [
+            { id: 'same', start: { x: 0, y: 0 }, kind: 'eave' },
+            { id: 'same', start: { x: 10000, y: 0 }, kind: 'eave' },
+            { id: 'north', start: { x: 10000, y: 6000 }, kind: 'eave' },
+            { id: 'west', start: { x: 0, y: 6000 }, kind: 'eave' },
+          ],
+        },
+      ),
+      /edge id/,
+    ],
+  ])('refuses %s', (_name, roof, rule) => {
+    expect(() => checkedRoof(roof)).toThrow(rule)
+  })
+})
+
+describe('checkedRoof acceptance', () => {
+  it.each([
+    ['the maximum pitch', { pitch: MAXIMUM_ROOF_PITCH }],
+    ['an overhang of 0', { overhang: 0 }],
+    ['the maximum overhang', { overhang: MAXIMUM_ROOF_OVERHANG_MM }],
+    ['a rake overhang of 0', { rakeOverhang: 0 }],
+    ['the maximum rake overhang', { rakeOverhang: MAXIMUM_ROOF_OVERHANG_MM }],
+  ])('accepts %s', (_name, overrides) => {
+    const roof = sampleRoof({}, overrides)
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a roof with no plate height', () => {
+    const roof = sampleRoofWithoutPlateHeight()
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a triangle with one eave', () => {
+    const roof = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
+          { id: 'west', start: { x: 5000, y: 6000 }, kind: 'gable' },
+        ],
+      },
+    )
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a corner 0.002 mm beyond the straight-line tolerance', () => {
+    const roof = roofThrough(rectangleWithMiddleNorthCorner(6000 + 0.002))
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts an edge exactly the minimum length', () => {
+    const roof = roofThrough([
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
+    ])
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+})
