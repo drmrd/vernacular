@@ -1,9 +1,14 @@
 import { useState } from 'react'
 
 import { DEFAULT_FILTERS, type LibraryFilters } from './library-filter'
-import type { LibraryFilterState } from './library-panel'
 
-// The panel keeps its own browsing filters unless a host supplies them, which is
+/** The browsing filters and the one way to change them, kept together so neither travels alone. */
+export interface LibraryFilterState {
+  filters: LibraryFilters
+  setFilters: (filters: LibraryFilters) => void
+}
+
+// A listing keeps its own browsing filters unless a host supplies them, which is
 // how the launcher keeps a search term alive across a close: the panel holding
 // the state unmounts, the launcher does not.
 export function useFilterState(hostState: LibraryFilterState | undefined): LibraryFilterState {

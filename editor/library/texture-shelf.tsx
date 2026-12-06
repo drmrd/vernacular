@@ -5,12 +5,11 @@ import type { TextureItem } from '../../session'
 import type { TextureListing } from '../../bridge'
 import { EmptyState, LoadingState } from '../design-system'
 import { matchingItems, distinctEras, distinctStyles } from './library-filter'
-import { EraChips, FilterStatus, StyleChips, type LibraryFilterState } from './library-panel'
-import { useFilterState } from './use-filter-state'
+import { EraChips, FilterStatus, SearchField, StyleChips } from './library-filter-controls'
+import { useFilterState, type LibraryFilterState } from './use-filter-state'
 import { TextureSwatch, type TextureSwatchProps } from './texture-swatch'
 import { useInView } from './use-in-view'
 import { useSwatchImage } from './use-swatch-image'
-import '../design-system/field.css'
 import './library-panel.css'
 import './texture-shelf.css'
 
@@ -72,7 +71,7 @@ function ShelfListing({
       <ShelfControls items={items} filterState={filterState} />
       <FilterStatus filters={filters} setFilters={setFilters} noMatches={noMatches} />
       {canApply ? null : (
-        <p id={hintId} className="library-panel__empty">
+        <p id={hintId} className="library-panel__placement-hint">
           {HINT_MESSAGE}
         </p>
       )}
@@ -104,16 +103,10 @@ function ShelfControls({ items, filterState }: ShelfControlsProps): ReactElement
   const styles = distinctStyles(items)
   return (
     <div className="library-panel__controls">
-      <input
-        type="search"
-        className="ds-field__control"
-        aria-label="Search textures"
-        value={filters.query}
-        onChange={(event) => setFilters({ ...filters, query: event.target.value })}
-      />
-      <EraChips filters={filters} eras={eras} styles={[]} setFilters={setFilters} />
+      <SearchField label="Search textures" filters={filters} setFilters={setFilters} />
+      <EraChips filters={filters} eras={eras} setFilters={setFilters} />
       {styles.length === 0 ? null : (
-        <StyleChips filters={filters} eras={[]} styles={styles} setFilters={setFilters} />
+        <StyleChips filters={filters} styles={styles} setFilters={setFilters} />
       )}
     </div>
   )
