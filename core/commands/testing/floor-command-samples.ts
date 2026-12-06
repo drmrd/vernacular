@@ -171,9 +171,20 @@ function addedRoof() {
   })
 }
 
+/** The main roof's box outline moved one step south, so the sample changes the document. */
+function shiftedMainRoofOutline() {
+  return boxRoof(ids.mainRoof, {
+    southMm: STEP_MM,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
+  }).outline
+}
+
 const ROOF_SAMPLES: CommandSamples = {
   [roofs.ADD_ROOFS]: () => roofs.addRoofs(floor, [addedRoof()]).params,
   [roofs.REMOVE_ROOF]: () => roofs.removeRoof(floor, ids.spareRoof).params,
+  [roofs.SET_ROOF_OUTLINE]: () =>
+    roofs.setRoofOutline(floor, ids.mainRoof, shiftedMainRoofOutline()).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]

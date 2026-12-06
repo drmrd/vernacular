@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest'
+import { colorFromHex } from '../../color/color'
+import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
+import { polygonArea } from '../../geometry/polygon'
+import { solidTreatment, surfaceKey } from '../../model/paint'
+import type { Roof, RoofEdge } from '../../model/roof'
+import type { Project } from '../../model/types'
+import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
+import { SET_ROOF_OUTLINE, removeRoof, setRoofOutline } from './roof-commands'
+import {
+  GROUND_FLOOR_ID,
+  UPPER_FLOOR_ID,
+  clockwiseBoxRoof,
+  projectWithRoofs,
+  refusalCause,
+  roofDispatcher,
+} from './roof-commands-test-support'
+
+const SAGE = solidTreatment(colorFromHex('#9aa583'), 'satin')
+
+/** Smaller than the overhang, so a refused outline has every corner inside the extent. */
+const CLEARANCE_MM = 100
+const WIDE_MM = 12_000
+const WIDER_MM = 14_000
+const WIDEST_MM = 16_000
+const PLATE_HEIGHT_MM = 2700
+const WEST_PLANE_KEY = surfaceKey({ kind: 'roof-plane', roofId: 'r1', edgeId: 'r1-west' })
+
+function outlineOf(width: number, southMm = 0): RoofEdge[] {
+  return boxRoof('r1', { widthMm: width, southMm }).outline
+}
+
+/** The box roof with a name and a plate height, so a replaced outline can show what else stays. */
+function namedRoof(id: string, options = {}): Roof {
+  return { ...boxRoof(id, options), name: 'Main block', plateHeight: PLATE_HEIGHT_MM }
+}
+
+function groundRoof(project: Project, roofId = 'r1'): Roof | undefined {
+  return project.floors[0]?.roofs?.find((roof) => roof.id === roofId)
+}
+
+/** A box outline whose east side, grown by the overhang, ends `gapMm` short of the extent. */
+function outlineEndingShortOfExtent(gapMm: number): RoofEdge[] {
+  const westMm = SUPPORTED_EXTENT_MM - BOX_ROOF_OVERHANG_MM - gapMm - BOX_ROOF_WIDTH_MM
+  return boxRoof('r1', { westMm }).outline
+}
+
+/** Five corners with the fifth pushed inward, so the outline is not convex. */
+function dentedOutline(): RoofEdge[] {
+  const corners = [
+    { x: 0, y: 0 },
+    { x: 10_000, y: 0 },
+    { x: 10_000, y: 6000 },
+    { x: 5000, y: 2000 },
+    { x: 0, y: 6000 },
+  ]
+  return corners.map((start, index) => ({ id: `r1-edge-${index}`, start, kind: 'eave' }))
+}
+
+function outlineWithEdgeId(id: string): RoofEdge[] {
+  return outlineOf(WIDE_MM).map((edge, index) => (index === 0 ? { ...edge, id } : edge))
+}
+
+describe('setRoofOutline', () => {
+  it('carries its type and the floor, roof, and outline it was given', () => {
+    const outline = outlineOf(WIDE_MM)
+
+    const command = setRoofOutline(GROUND_FLOOR_ID, 'r1', outline)
+
+    expect(command.type).toBe(SET_ROOF_OUTLINE)
+    expect(command.type).toBe('floor/set-roof-outline')
+    expect(command.params).toEqual({ floorId: GROUND_FLOOR_ID, roofId: 'r1', outline })
+  })
+
+  it('replaces the outline and keeps every other field of the roof', () => {
+    const roof = namedRoof('r1')
+    const project = projectWithRoofs([roof])
+
+    roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+
+    expect(groundRoof(project)).toEqual({ ...roof, outline: outlineOf(WIDE_MM) })
+  })
+
+  it('leaves the other roofs of the floor and the other floors as they were', () => {
+    const other = boxRoof('r2', { southMm: 20_000 })
+    const project = projectWithRoofs([boxRoof('r1'), other])
+    const upperBefore = project.floors[1]
+
+    roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+
+    expect(groundRoof(project, 'r2')).toBe(other)
+    expect(project.floors[1]).toBe(upperBefore)
+  })
+
+  it('stores a clockwise outline counterclockwise', () => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    const { outline } = clockwiseBoxRoof('r1')
+
+    roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outline))
+
+    const stored = groundRoof(project)?.outline ?? []
+    expect(polygonArea(stored.map((edge) => edge.start))).toBeGreaterThan(0)
+    expect(stored.map((edge) => edge.id).sort()).toEqual(outline.map((edge) => edge.id).sort())
+  })
+
+  it('takes back the old outline with one undo and restores the new one with one redo', () => {
+    const roof = boxRoof('r1')
+    const project = projectWithRoofs([roof])
+    const dispatcher = roofDispatcher(project)
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+
+    dispatcher.undo()
+    expect(groundRoof(project)).toEqual(roof)
+
+    dispatcher.redo()
+    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
+  })
+
+  it('keeps the paint key of an edge that left the outline', () => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    project.paint = { [WEST_PLANE_KEY]: SAGE }
+    const triangle = outlineOf(WIDE_MM).filter((edge) => edge.id !== 'r1-west')
+
+    roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', triangle))
+
+    expect(Object.keys(project.paint)).toEqual([WEST_PLANE_KEY])
+  })
+})
+
+describe('setRoofOutline as one undo step for a drag', () => {
+  it('undoes three commands in a row for one roof back to the first outline', () => {
+    const roof = boxRoof('r1')
+    const project = projectWithRoofs([roof])
+    const dispatcher = roofDispatcher(project)
+
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDEST_MM)))
+    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDEST_MM))
+
+    dispatcher.undo()
+    expect(groundRoof(project)).toEqual(roof)
+  })
+
+  it('starts a new step for a command on another roof', () => {
+    const project = projectWithRoofs([boxRoof('r1'), boxRoof('r2', { southMm: 20_000 })])
+    const dispatcher = roofDispatcher(project)
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+    dispatcher.dispatch(
+      setRoofOutline(
+        GROUND_FLOOR_ID,
+        'r2',
+        boxRoof('r2', { southMm: 20_000, widthMm: WIDE_MM }).outline,
+      ),
+    )
+
+    dispatcher.undo()
+
+    expect(groundRoof(project, 'r1')?.outline).toEqual(outlineOf(WIDE_MM))
+    expect(groundRoof(project, 'r2')?.outline).toEqual(boxRoof('r2', { southMm: 20_000 }).outline)
+  })
+
+  it('starts a new step after a command of another type in between', () => {
+    const project = projectWithRoofs([boxRoof('r1'), boxRoof('r2', { southMm: 20_000 })])
+    const dispatcher = roofDispatcher(project)
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+    dispatcher.dispatch(removeRoof(GROUND_FLOOR_ID, 'r2'))
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
+
+    dispatcher.undo()
+
+    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
+  })
+})
+
+describe('setRoofOutline when the outline does not fit', () => {
+  it.each([
+    ['an outline that is not convex', dentedOutline(), /convex/i],
+    [
+      'a colon in an edge id',
+      outlineWithEdgeId('r1:west'),
+      /Roof and edge ids must not contain a colon/,
+    ],
+    [
+      'a footprint that leaves the supported extent',
+      outlineEndingShortOfExtent(-CLEARANCE_MM),
+      /extent/i,
+    ],
+  ])('throws and changes nothing for %s', (_label, outline, cause) => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    const before = structuredClone(project)
+
+    const thrown = refusalCause(
+      roofDispatcher(project),
+      setRoofOutline(GROUND_FLOOR_ID, 'r1', outline),
+    )
+
+    expect(thrown.message).toMatch(cause)
+    expect(project).toStrictEqual(before)
+  })
+
+  it('accepts an outline whose footprint ends just inside the supported extent', () => {
+    const project = projectWithRoofs([boxRoof('r1')])
+
+    roofDispatcher(project).dispatch(
+      setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineEndingShortOfExtent(CLEARANCE_MM)),
+    )
+
+    expect(groundRoof(project)?.outline).toEqual(outlineEndingShortOfExtent(CLEARANCE_MM))
+  })
+
+  it.each([
+    {
+      label: 'a floor id that does not exist',
+      floorId: 'floor-missing',
+      roofId: 'r1',
+      cause: /Floor floor-missing does not exist/,
+    },
+    {
+      label: 'a roof id that is not on the floor',
+      floorId: GROUND_FLOOR_ID,
+      roofId: 'r9',
+      cause: /Roof r9 is not on floor/,
+    },
+    {
+      label: 'a roof id that is on another floor',
+      floorId: UPPER_FLOOR_ID,
+      roofId: 'r1',
+      cause: /Roof r1 is not on floor/,
+    },
+  ])('throws and changes nothing for $label', ({ floorId, roofId, cause }) => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    const before = structuredClone(project)
+
+    const thrown = refusalCause(
+      roofDispatcher(project),
+      setRoofOutline(floorId, roofId, outlineOf(WIDE_MM)),
+    )
+
+    expect(thrown.message).toMatch(cause)
+    expect(project).toStrictEqual(before)
+  })
+})
