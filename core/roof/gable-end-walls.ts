@@ -31,22 +31,33 @@ function heightAt(line: HeightAlongEdge, fraction: number): number {
   return line.start + line.rise * fraction
 }
 
-/** The line lowest just after the fraction: the lowest there, ties going to the smaller rise. */
-function lowestLineAfter(lines: readonly HeightAlongEdge[], fraction: number): HeightAlongEdge {
+/**
+ * The line lowest one tolerance along the edge past the fraction, ties going to the smaller rise.
+ * Judging there, not at the fraction, keeps the choice in step with the break filter below.
+ */
+function lowestLineAfter(
+  lines: readonly HeightAlongEdge[],
+  fraction: number,
+  length: number,
+): HeightAlongEdge {
+  const probe = fraction + LENGTH_TOLERANCE_MM / length
   return lines.reduce((best, next) => {
-    const gap = heightAt(next, fraction) - heightAt(best, fraction)
-    if (Math.abs(gap) <= LENGTH_TOLERANCE_MM) return next.rise < best.rise ? next : best
-    return gap < 0 ? next : best
+    const gap = heightAt(next, probe) - heightAt(best, probe)
+    return gap < 0 || (gap === 0 && next.rise < best.rise) ? next : best
   })
 }
 
-/** The first fraction past this one where a line falling faster drops below the lowest. */
+/**
+ * The first fraction more than a tolerance past this one where a line falling faster drops below
+ * the lowest, skipping crossings within a tolerance of the end so no sliver piece remains there.
+ */
 function nextBreak(lines: readonly HeightAlongEdge[], fraction: number, length: number): number {
-  const lowest = lowestLineAfter(lines, fraction)
+  const lowest = lowestLineAfter(lines, fraction, length)
   const crossings = lines
     .filter((line) => line.rise < lowest.rise)
     .map((line) => (line.start - lowest.start) / (lowest.rise - line.rise))
     .filter((crossing) => (crossing - fraction) * length > LENGTH_TOLERANCE_MM)
+    .filter((crossing) => (1 - crossing) * length > LENGTH_TOLERANCE_MM)
   return Math.min(1, ...crossings)
 }
 
@@ -59,7 +70,7 @@ function wallPieces(body: RoofBody, from: Point, to: Point): GableWallPiece[] {
   const length = Math.hypot(offset.x, offset.y)
   const pieces: GableWallPiece[] = []
   for (let fraction = 0; fraction < 1; ) {
-    const lowest = lowestLineAfter(lines, fraction)
+    const lowest = lowestLineAfter(lines, fraction, length)
     const end = nextBreak(lines, fraction, length)
     pieces.push({
       fromMm: fraction * length,
