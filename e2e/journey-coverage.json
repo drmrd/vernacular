@@ -94,6 +94,11 @@
       "id": "raise-and-stretch-furniture",
       "title": "raises a placed piece, undoes it, stretches it from the keyboard, and keeps both across a reload",
       "status": "required"
+    },
+    {
+      "id": "image-texture-finish",
+      "title": "apply, undo, and keep an image texture on a floor",
+      "status": "required"
     }
   ]
 }
