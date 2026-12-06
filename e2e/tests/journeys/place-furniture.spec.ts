@@ -7,7 +7,7 @@ test('places a starter-pack furniture piece and edits it in the inspector', asyn
   await gotoEditor(page)
 
   // Open the furniture library launcher pinned in the tool rail.
-  await page.getByRole('button', { name: 'Furniture' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
 
   // The bundled starter pack lists its one chair once the registry resolves.
   const chair = page.getByRole('button', { name: 'Example chair' })
