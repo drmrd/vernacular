@@ -18,6 +18,8 @@ export interface TextureItem {
  */
 export interface AssetSource {
   readonly id: string
+  /** Where the source reads from, when that is known before `id` is (a pack whose manifest has not loaded). */
+  readonly location?: string | undefined
   read(contentHash: string): Promise<Uint8Array | undefined>
   list?(): Promise<LibraryItem[]>
   textures?(): Promise<TextureItem[]>

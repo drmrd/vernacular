@@ -150,15 +150,16 @@ export class AssetRegistry {
   }
 }
 
-/** Names a failing source in a warning and lists nothing for it. */
+/** Warns with the failing source's location (when it has one) and id, and lists nothing for it. */
 async function listingOrNothing<T>(
   source: AssetSource,
   read: () => Promise<T[]> | undefined,
 ): Promise<T[]> {
   try {
     return (await read()) ?? []
-  } catch {
-    console.warn(`Asset source ${source.id} could not be listed and is skipped.`)
+  } catch (error) {
+    const name = source.location === undefined ? source.id : `${source.location} (${source.id})`
+    console.warn(`Asset source ${name} could not be listed and is skipped.`, error)
     return []
   }
 }
