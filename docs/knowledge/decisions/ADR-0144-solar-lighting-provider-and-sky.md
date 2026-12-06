@@ -75,7 +75,7 @@ Everything computable without a renderer lives in `core/environment/`. `solarPos
 (`core/environment/solar-position.ts`) implements the published NOAA solar-calculator formulas
 and returns azimuth clockwise from true north plus the sun's altitude. `sunWorldDirection` turns
 those angles into a unit world-space vector. `skyLighting` (`core/environment/sky-model.ts`)
-derives the sun and sky tints from the altitude and a cloud-cover fraction. The value object
+derives the sun tint and level from the altitude and a cloud-cover fraction (cycle 6a later removed the sky tint). The value object
 `EnvironmentLighting` (sun direction, sun color, sky color, and a `sunIntensity` scalar that
 carries the horizon dimming and falls to zero below the horizon) is composed by
 `computeEnvironmentLighting` from a site, an

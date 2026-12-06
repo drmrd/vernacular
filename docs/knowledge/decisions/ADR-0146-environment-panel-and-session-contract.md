@@ -28,7 +28,7 @@ sourceFiles:
     editor/shell/shell-providers-opening-light.test.tsx,
   ]
 status: current
-updated: 2026-11-22
+updated: 2026-12-05
 ---
 
 # ADR-0146: Environment panel and the session-state contract behind it
@@ -214,3 +214,11 @@ The Environment section of the tool rail gains the opening light control
 saved scenes. The panel's contract in this record did not change. The panel now shares the clock format with the control, and its date guard refuses dates that do not exist. The state still
 never touches the document or undo. Only the button "Use this light when the project opens"
 writes, through one command, and the project then holds a copy of the time and the cloud cover.
+
+## Note 2026-12-05: the color-temperature slider is gone
+
+The toolbar's color-temperature slider, which this record keeps outside the contract, is out of
+the 3D view. [[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] records why, and
+[[ADR-0065-three-dimensional-lighting-and-color-temperature]] carries the matching note. The
+Kelvin readout and the schematic rig that this record describes no longer exist. Daylight and
+drafting are the two view styles.

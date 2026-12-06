@@ -66,12 +66,6 @@ export const UNCOVERED_COMPONENTS: {
       'root editor-session context provider; it only has meaning wrapping the full editor and scene tree, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
-    component: 'EnvironmentControls',
-    file: 'bridge/react/environment-controls.tsx',
-    reason:
-      'the environment control group (color-temperature slider and observation date and time scrubber) split out of scene-nav-toolbar.tsx to keep that module under its size budget; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
-  },
-  {
     component: 'EnvironmentSessionProvider',
     file: 'bridge/react/environment-session-provider.tsx',
     reason:
@@ -171,7 +165,7 @@ export const UNCOVERED_COMPONENTS: {
     component: 'SceneDisplayOptions',
     file: 'bridge/react/scene-display-options.tsx',
     reason:
-      'the display-options group (the surface-edge overlay toggle) that sits beside the environment controls extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the display-options group (the surface-edge overlay toggle) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'SceneChrome',

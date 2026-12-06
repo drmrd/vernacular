@@ -10,7 +10,6 @@ import {
 } from '../../core'
 import { PhysicalMaterialProvider } from './physical-material-provider'
 
-const LIGHT_COLOR = { r: 1, g: 0.8, b: 0.6 }
 const WALL_REF = { kind: 'wall-face', wallId: 'w1', side: 'left' } as const
 const FLOOR_REF = { kind: 'floor', floorId: 'f1' } as const
 const PAINT_HEX = '#3366cc'
@@ -20,7 +19,7 @@ const finishCases = Object.values(builtinFinishes.entries).map(
 
 describe('PhysicalMaterialProvider', () => {
   it('keeps an unpainted surface on the neutral standard material', () => {
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR })
+    const provider = new PhysicalMaterialProvider({})
 
     const material = provider.material('interiorFace')
 
@@ -33,7 +32,7 @@ describe('PhysicalMaterialProvider', () => {
     'renders a solid %s paint as a physical material carrying its finish',
     (finishId, finish) => {
       const paint = { [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), finishId) }
-      const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+      const provider = new PhysicalMaterialProvider({ paint })
 
       const material = provider.material('interiorFace', WALL_REF)
 
@@ -48,7 +47,7 @@ describe('PhysicalMaterialProvider', () => {
 
   it('caches one physical material per painted surface key', () => {
     const paint = { [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), 'satin') }
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const provider = new PhysicalMaterialProvider({ paint })
 
     const first = provider.material('interiorFace', WALL_REF)
     const second = provider.material('interiorFace', WALL_REF)
@@ -61,7 +60,7 @@ describe('PhysicalMaterialProvider', () => {
     const paint = {
       [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), 'no-such-finish'),
     }
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const provider = new PhysicalMaterialProvider({ paint })
 
     const material = provider.material('interiorFace', WALL_REF)
 
@@ -76,7 +75,7 @@ describe('PhysicalMaterialProvider', () => {
     const paint = {
       [surfaceKey(FLOOR_REF)]: patternTreatment('tile-grid', 300, [colorFromHex(PAINT_HEX)]),
     }
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const provider = new PhysicalMaterialProvider({ paint })
 
     const material = provider.material('top', FLOOR_REF)
 
@@ -107,7 +106,7 @@ describe('PhysicalMaterialProvider sheen', () => {
     'tints the sheen of a solid %s paint with its paint color',
     (finishId, finish) => {
       const paint = physicalPaint(WALL_REF, PAINT_HEX, finishId)
-      const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+      const provider = new PhysicalMaterialProvider({ paint })
 
       const physical = provider.material('interiorFace', WALL_REF) as THREE.MeshPhysicalMaterial
 
@@ -121,7 +120,7 @@ describe('PhysicalMaterialProvider sheen', () => {
 
   it.each(sheenlessCases)('renders no sheen lobe for a solid %s paint', (finishId) => {
     const paint = physicalPaint(WALL_REF, PAINT_HEX, finishId)
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const provider = new PhysicalMaterialProvider({ paint })
 
     const physical = provider.material('interiorFace', WALL_REF) as THREE.MeshPhysicalMaterial
 
@@ -135,7 +134,7 @@ describe('PhysicalMaterialProvider sheen', () => {
       ...physicalPaint(WALL_REF, PAINT_HEX, 'semi-gloss'),
       ...physicalPaint(FLOOR_REF, SECOND_PAINT_HEX, 'semi-gloss'),
     }
-    const provider = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const provider = new PhysicalMaterialProvider({ paint })
 
     const wall = provider.material('interiorFace', WALL_REF) as THREE.MeshPhysicalMaterial
     const floor = provider.material('top', FLOOR_REF) as THREE.MeshPhysicalMaterial

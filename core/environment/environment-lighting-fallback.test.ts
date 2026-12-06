@@ -22,7 +22,7 @@ const BASE_INPUT: EnvironmentLightingInput = {
 }
 
 function numbersOf(lighting: EnvironmentLighting): number[] {
-  const { sunDirection, sunColor, skyColor } = lighting
+  const { sunDirection, sunColor } = lighting
   return [
     sunDirection.x,
     sunDirection.y,
@@ -31,9 +31,6 @@ function numbersOf(lighting: EnvironmentLighting): number[] {
     sunColor.r,
     sunColor.g,
     sunColor.b,
-    skyColor.r,
-    skyColor.g,
-    skyColor.b,
     lighting.cloudCover,
     ...lighting.skyAmbient,
   ]

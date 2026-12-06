@@ -42,23 +42,23 @@ the view.
 
 Issue checklist items and the cycles that close them:
 
-| Checklist item                                                      | Cycles                                            |
-| ------------------------------------------------------------------- | ------------------------------------------------- |
-| View style `'daylight' \| 'drafting'`, tone mapping per style       | 2, 27                                             |
-| `effectiveLightingMode` loses its location test                     | done in the previous plan; 2 deletes the function |
-| "Daylight / Drafting" control in toolbar and panel, a command, `T`  | 13, 14, 16                                        |
-| Whole first frame (backdrop held until lighting ready)              | 26                                                |
-| Drafting is a configuration of the one daylight provider            | 3, 4, 6                                           |
-| Remove `BasicLightingProvider`, `SUN_DIRECTION`, fill, ADR-0079 rig | 6                                                 |
-| Key light is the weakest passing the legibility gate                | 9                                                 |
-| Drafting notice; color check disabled with hint                     | 14, 15                                            |
-| Device setting "Open the 3D view in drafting"                       | 17, 18                                            |
-| Color-temperature slider, its spec, and the warm baseline retire    | 5                                                 |
-| Quality policy in `core/`, harness pins `full`                      | 1, 20, 21                                         |
-| "3D quality" setting                                                | 22                                                |
-| Timing in both styles and both levels, 8 ms budget at full          | 23, 29                                            |
-| Baselines: schematic to drafting, live daylight frame, plain frame  | 10, 28, 24                                        |
-| Records and spec edits                                              | 12, 25, 29                                        |
+| Checklist item                                                                        | Cycles                                            |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| View style `'daylight' \| 'drafting'`, tone mapping per style                         | 2, 27                                             |
+| `effectiveLightingMode` loses its location test                                       | done in the previous plan; 2 deletes the function |
+| "Daylight / Drafting" control in toolbar and panel, a command, `T`                    | 13, 14, 16                                        |
+| Whole first frame (backdrop held until lighting ready)                                | 26                                                |
+| Drafting is a configuration of the one daylight provider                              | 3, 4, 6                                           |
+| Remove `BasicLightingProvider`, `SUN_DIRECTION`, fill, ADR-0079 rig                   | 6                                                 |
+| Key light is the weakest passing the legibility gate; harness shows the drafting look | 9                                                 |
+| Drafting notice; color check disabled with hint                                       | 14, 15                                            |
+| Device setting "Open the 3D view in drafting"                                         | 17, 18                                            |
+| Color-temperature slider, its spec, and the warm baseline retire                      | 5                                                 |
+| Quality policy in `core/`, harness pins `full`                                        | 1, 20, 21                                         |
+| "3D quality" setting                                                                  | 22                                                |
+| Timing in both styles and both levels, 8 ms budget at full                            | 23, 29                                            |
+| Baselines: schematic to drafting, live daylight frame, plain frame                    | 10, 28, 24                                        |
+| Records and spec edits                                                                | 12, 25, 29                                        |
 
 ## Global constraints
 
@@ -115,8 +115,11 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    `draftingLighting(front: PlanDirection): EnvironmentLighting`: white sun and sky color
    (`NEUTRAL_REFERENCE_WHITE`), `skyAmbient = NEUTRAL_DOME_SPHERICAL_HARMONICS`, the key light as
    the "sun" with `sunLevel = DRAFTING_KEY_LIGHT_LEVEL`, aimed from the front direction raised
-   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is provisional
-   (0.5) until cycle 9 freezes it. Reusing the daylight lighting record is what makes drafting
+   45 degrees (`DRAFTING_KEY_LIGHT_ELEVATION_RADIANS = Math.PI / 4`). The level is the weakest step of 0.05 at which every shipped palette paint keeps a square
+   corner's two faces at least 0.01 apart in OKLab L (half the just-noticeable difference) in
+   rendered pixels, with one display code to spare. Cycle 9 measures it on Charcoal and Oxblood,
+   changes the constant from its first value of 0.5, and holds it with an absolute gate on the
+   reference white and on Charcoal. Reusing the daylight lighting record is what makes drafting
    "a configuration of the one provider" (spec 6.6).
 3. The engine keeps one provider class, `SolarLightingProvider`, which gains an options object
    `{ sky: boolean; castShadow: boolean; shadowMapSize: number }`. Drafting passes
@@ -169,8 +172,10 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    applied in `shell-providers.tsx` over `openingEnvironmentFor(...)`. `openingEnvironmentFor`
    keeps its three parameters (the ESLint limit).
 9. The scene harness keeps drafting for every state that names no environment, so the
-   environment-less baselines do not move when the app default flips. It pins quality `full`
-   (spec 6.7) and accepts `quality=plain` for the plain-level frame.
+   environment-less baselines do not move when the app default flips. In drafting it draws what
+   the live view draws: the edge overlay and the paper background (cycle 9). A state with a
+   realistic environment keeps the overlay off. The harness pins quality `full` (spec 6.7) and
+   accepts `quality=plain` for the plain-level frame.
 10. The live top-down baseline (`scene-live-view-visual-regression.spec.ts`) selects Drafting
     explicitly from cycle 27 on, and a second test in that file pins the live daylight frame.
 11. `RENDER_VARIANTS` names become `'floor, daylight, full'` and so on, eight variants, default
@@ -178,16 +183,16 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
 
 ## Dependencies and gates outside this plan
 
-- **#627** (open the 3D view facing the front entrance) is OPEN. The entrance guess and mark have
-  merged (#1065, #1085); the view-from-front camera has not. Cycle 27 does not start until #627
+- **#627** (open the 3D view facing the front entrance) is closed: the view-from-front camera
+  merged with #1283, so cycle 27 has no wait on it
   is merged on `main` (spec 6.5, 7).
 - **#684** (performance baseline, the local timing command of ADR-0186) is OPEN. Much of
   `tests/performance/timing/` is on `main`, but no `package.json` script runs a 3D timing (only
   `perf:report`). Cycle 23 extends the variants; the run itself needs the command.
 - **The timing run** is owner-scheduled on the Apple M5 Pro under the conditions of spec 6.7
   (other applications closed, mains power, fixed window, stated run count). No session runs it as
-  a side effect. Cycle 27 does not start until the run shows `full` daylight within the 8 ms render
-  budget, or the defect it finds is fixed first (issue #788).
+  a side effect. The run does not gate cycle 27 (owner ruling, 4 December 2026). If it finds a
+  miss at `full`, the fix is its own issue.
 - **#740 and #851** already track the Intel-class integrated GPU measurement. The record cites
   them; no new tracking issue is filed.
 - **#1082** (WebGPU API present but no adapter) is OPEN. Until it lands, `detectRenderBackend`
@@ -202,6 +207,10 @@ threshold at the midpoint between the shipped and probe readings, check that the
 the run-to-run noise by at least five times the spread, and freeze it as a named constant with a
 comment quoting the readings, the date, and the platform. A gate whose midpoint fails the noise
 check stops and reports.
+
+The drafting legibility gate of cycle 9 is the one exception. Its thresholds are absolute,
+because the reading with no key light is in the same frame and a midpoint would follow whatever
+level ships.
 
 ## Baselines and color gates
 
@@ -243,7 +252,8 @@ drmrd/vernacular`, artifact `story-baselines`.
 
 Pull requests 3 and 4 may run in parallel worktrees after 2 merges; they share
 `editor/shell/settings-dialog.tsx` (cycles 18 and 22), so 4 rebases on 3 if 3 merges first.
-Pull request 5 waits for #627, #684, and the owner's timing run.
+Pull request 5 follows pull request 2 directly. The owner ruled on 4 December 2026 to switch the
+default now: #627 is merged, and #684 and the timing run do not gate it.
 
 ---
 
@@ -362,6 +372,39 @@ needs it; otherwise it goes).
 **Commits:** `test: run the daylight provider without its sky and shadows`,
 `feat: configure the daylight provider per style`, `refactor: ...`.
 
+### Cycle 4a: the shadow bias and fit radius follow the shadow map size
+
+Added after the cycle 4 review. The depth bias, the normal bias, and the provider's largest
+shadow fit radius all derive from the 2048 `SHADOW_MAP_SIZE` constant (ADR-0158 derives the
+bias from one texel diagonal). Cycle 20 passes 1024 at the plain level, so at 1024 the bias
+would be half a texel too small (shadow acne) and the fit radius would allow texels twice the
+`MAX_SHADOW_TEXEL_MM` cap. This cycle runs before cycle 5. The cycle 4 review also asked for a
+shadow options object in place of the `castShadow` boolean of `buildLightingRig`, so the rig sets
+`shadow.mapSize` itself; that change lands in this cycle's GREEN, because the rig needs the map size
+here. The 2048 literal in `scene-lighting.tsx` stays until cycle 20 replaces it with the hook's
+`shadowMapSize`.
+
+**Files:** `engine/lighting/lighting-rig.ts`, its test, `engine/lighting/solar-lighting-provider.ts`,
+its test, `engine/lighting/basic-lighting-provider.ts`.
+
+**RED:**
+
+- `lighting-rig.test.ts`: a rig built with a 1024 shadow map has twice the depth bias and twice
+  the normal bias of a rig built with 2048 (same sign); at 2048 the values are unchanged.
+- `solar-lighting-provider.test.ts`: with `shadowMapSize: 1024`, a scene whose casters need a fit
+  radius between `MAX_SHADOW_TEXEL_MM * 512` and `MAX_SHADOW_TEXEL_MM * 1024` is clamped to the
+  1024 cap (the shadow camera's half-width equals `MAX_SHADOW_TEXEL_MM * 512`); at 2048 the same
+  scene fits unclamped.
+
+**GREEN:** `buildLightingRig` takes a shadow options object (`castShadow`, `shadowMapSize`) in place
+of its `castShadow` boolean, sets `shadow.mapSize` from it, and both providers pass it (the solar
+provider drops its `mapSize` overwrite after the build). The texel diagonal, both biases, and the
+fit-radius cap take the map size from those options; `SHADOW_MAP_SIZE` stays only as the full-level
+default.
+
+**Commits:** `test: scale the shadow bias and fit radius with the shadow map size`,
+`fix: scale the shadow bias and fit radius with the shadow map size`, `refactor: ...`.
+
 ### Cycle 5: the color-temperature slider leaves the toolbar
 
 **Files:** `bridge/react/environment-controls.tsx` (deleted if empty, else trimmed),
@@ -374,7 +417,7 @@ needs it; otherwise it goes).
 `bridge/scene-session/scene-session-store.test.ts`, `bridge/react/scene-harness-view.test.ts`,
 `bridge/react/scene-lighting.test.tsx`. `e2e/tests/scene-color-temperature.spec.ts` (deleted),
 the `&temp=2700` test in `e2e/tests/scene-visual-regression.spec.ts` and its two
-`scene-shell-warm-*` baselines (deleted). `core/color/color-temperature.ts` does not change.
+`scene-shell-warm-*` baselines (deleted). `core/color/color-temperature.ts` does not change in this cycle; cycle 7 deletes it.
 
 **RED:** `scene-view-toolbar.test.tsx`: the 3D toolbar has no slider named
 "Color temperature" (query by role `slider`). `scene-session-store.test.ts`: the default state
@@ -418,6 +461,25 @@ the color gates: unchanged.
 **Commits:** `test: light both styles through the daylight provider`,
 `feat: draw drafting with the daylight provider and remove the basic rig`, `refactor: ...`.
 
+### Cycle 6a: remove the lighting code that only tests use
+
+Added after the cycle 6 review. Cycle 6 left code that only tests reached: `fitSunShadowToBounds`,
+the `lightColor` option of the surface material provider (a 6500 K value nothing read), and
+`EnvironmentLighting.skyColor` (the hemisphere light that used it is gone).
+
+**RED:** move the rig tests to `fitSunShadowToDirection`; stop passing `lightColor` and stop
+reading `skyColor` in tests; pin that the three are gone.
+
+**GREEN:** remove them and their producers. The spec
+`docs/specs/2026-07-01-realistic-environmental-lighting.md` still names `fitSunShadowToBounds`
+(lines 104 and 189); fix it with the spec change that cycle 12 records in an ADR.
+
+**Commits:** `test: remove the lighting code that only tests use`,
+`feat: remove the lighting code that only tests use`, `refactor: ...`.
+
+**Carried into cycle 7's RED:** `kelvinToLinearRgb` and `DEFAULT_COLOR_TEMPERATURE_K`
+(`core/color/color-temperature.ts`) now have only test callers; remove them with their tests.
+
 ### Cycle 7: the paper background in drafting
 
 Drafting shows the light paper in both themes (owner decision D), so drafting looks the same in
@@ -457,6 +519,9 @@ its test, `bridge/react/live-scene-view.tsx`.
 
 **RED:**
 
+- Carried from the cycle 7 review: the rest of `core/color/color-temperature.ts` (formatter,
+  label, minimum and maximum) has no production caller. The barrel pin asserts that the core
+  barrel no longer exports them, and their own tests go. GREEN deletes the module.
 - `use-framed-scene` test: with `style: 'drafting'` the reconciler is created with
   `edgeOverlay: true` whatever the scene session's `edgeOverlay` is; with `'daylight'` it follows
   the session value (default `false`).
@@ -471,31 +536,107 @@ unchanged.
 **Commits:** `test: show surface edges whenever the view is drafting`,
 `feat: turn on the edge overlay in drafting`, `refactor: ...`.
 
-### Cycle 9: the drafting legibility gate freezes the key light
+### Cycle 9: the harness shows the drafting look, and the legibility gate holds the key light
 
-**Files:** `e2e/tests/scene-drafting-legibility.spec.ts` (new), `app/harness-environment.ts`
-(a `drafting-key-probe` state that sets the key level to 0 through a harness-only query, if the
-harness cannot already), `bridge/react/scene-harness-view.tsx`, its test,
-`core/environment/drafting-lighting.ts`, its test.
+**Files:** `bridge/react/scene-harness-view.tsx`, `bridge/react/scene-harness-view.test.ts`
+(and `scene-harness-view-test-support.ts` if the test needs it), `app/app.tsx`,
+`app/harness-paint.ts`, `app/harness-paint.test.ts`, `core/environment/drafting-lighting.ts`,
+`core/environment/drafting-lighting.test.ts`, `e2e/tests/scene-drafting-legibility.spec.ts`
+(new). `app/harness-environment.ts` does not change: the gate needs no key-level control.
 
-**Procedure:** spec 6.9 row "Drafting legibility". On the drafting shell, read L (OKLab) at two
-wall faces of one square corner and at each white-painted face. Sweep the key level down from
-0.5 in steps of 0.05 until either check fails; the shipped level is the weakest step that passes.
-Set both thresholds by "How a pixel gate is set", using the shipped level and the no-key probe.
+**Part 1, the harness look (red, green, blue).** A harness state with no realistic environment
+is drafting, and it must look like the live drafting view:
 
-**RED:** the gate spec (`test(e2e):`) asserting the corner L difference is at least
-`MIN_CORNER_LIGHTNESS_STEP` and every white face is at least `MIN_WHITE_FACE_LIGHTNESS`, logging
-`[reading]` lines. If the shipped level differs from 0.5: a `test:` commit in
-`drafting-lighting.test.ts` stating the frozen value by its closed form, then `fix:`.
+- the scene is built with the edge overlay on:
+  `buildFramedScene(fixture, paint, { edgeOverlay: edgeOverlayDrawn(style, false) })`, where
+  `style` is drafting unless the environment is realistic;
+- the background is the paper color. `SceneHarnessViewProps` gains an optional paper value,
+  `app/app.tsx` passes `DEFAULT_DRAFTING_BACKDROP` from `editor/plan/drafting-backdrop.ts` (the
+  constant, not the theme lookup, so one frame holds for both themes), and the harness hands it
+  to `SceneLighting` as `backdrop`. `bridge/` does not import `editor/`;
+- a state with a realistic environment is unchanged: overlay off, background as today.
 
-**Commits:** `test(e2e): gate drafting legibility on corner contrast and white faces`, then if
-needed `test: hold the drafting key light at the weakest legible level`,
-`fix: set the drafting key light to the weakest legible level`, `refactor: ...`.
+**RED:** `test:` in `bridge/react/scene-harness-view.test.ts`: with no environment the framed
+scene carries the edge overlay and the lighting receives the paper value; with a realistic
+environment neither holds. **GREEN:** `feat:`. After GREEN, run the `scene-solar` states and
+the daylight and color gates on `scene-webgl`; none may move. **BLUE:** the `refactor:` commit
+also replaces "Provisional until the drafting look is frozen." in
+`core/environment/drafting-lighting.ts` with: "Held by the drafting legibility gate (spec 6.9).
+ADR-0247 gives the derivation."
+
+**Part 2, the dark paint key (red, green, blue).** `?paint=drafting-charcoal` paints the
+exterior face of all four harness walls Charcoal `#33312e` matte and no floor, as
+`daylight-white` does with `#ededed`. **RED:** `test:` in `app/harness-paint.test.ts`: the key
+resolves to that store; the color equals the Charcoal entry of `builtinPalettes`; no color in
+any built-in palette has a lower OKLab L, so the gate stays on the darkest shipped paint when a
+palette changes. **GREEN:** `feat:`. **BLUE:** share the exterior-face store with
+`daylight-white`.
+
+**Part 3, the level (measure, then red, green, blue).** The level is the weakest step of 0.05
+that passes this rule for Charcoal and for Oxblood, in the harness on WebGL 2 and in the live
+shell on WebGPU: `L(darkest lit triple, each channel minus 1) - L(brightest unlit triple) >=
+0.01`. A triple is a code triple that holds at least 1 percent of its region's pixels. Read
+every pixel with `samplePatchPixels`, never a patch mean: at 0.5 the Charcoal lit face reads
+four triples, and the strip beside the corner reads (29,25,18) against (27,23,16), a step of
+0.0087 where the patch mean reads 0.00995.
+
+The sweep is scratch work and is never committed. One measuring agent edits only the number in
+`core/environment/drafting-lighting.ts` in the working tree, reads the harness state
+`?fixture=scene-harness&paint=drafting-charcoal` and the live shell painted Charcoal and then
+Oxblood, and restores the file with `git checkout`. Start at 0.80; go down 0.05 while the level
+passes and up 0.05 while it fails; range 0.55 to 1.00. Expected answer 0.80: Charcoal's darkest
+lit triple at (31,27,19) or better against (27,23,16), a step of 0.0171 or more. Stop and report
+if 1.00 fails, if the lanes differ by more than one code on a channel, or if the answer is
+outside 0.70 to 0.90.
+
+**RED:** `test:` in `core/environment/drafting-lighting.test.ts`, a new case that pins
+`DRAFTING_KEY_LIGHT_LEVEL` to the measured number; the case that reads the level by name stays.
+**GREEN:** `fix:` changes the constant. **BLUE:** `refactor:`, or the empty marker.
+
+**Part 4, the gate.** Spec 6.9 row "Drafting legibility", two harness states on `scene-webgl`.
+Log `[reading]` lines and run with `--repeat-each=5`. Both thresholds are absolute. There is no
+sweep and no probe with the key off in the committed spec: the face the key does not reach is
+that probe, in the same frame.
+
+- White state, `?fixture=scene-harness&paint=daylight-white`: read L on the south exterior face,
+  which the key light reaches, and on the east exterior face, which it does not. Check
+  `DEFAULT_VIEW_SOUTH_WALL` and `DEFAULT_VIEW_EAST_WALL` on this frame with the overlay drawn:
+  each region must lie on the painted face, clear of the door and of every edge line. Use them
+  if they do; otherwise measure new regions and name them in the spec file. Assert
+  `south L - east L >= MIN_CORNER_LIGHTNESS_STEP`, with `MIN_CORNER_LIGHTNESS_STEP = 0.01` (half
+  the OKLab just-noticeable difference of 0.02, because the two faces share an edge), and that
+  both faces read at least `MIN_WHITE_FACE_LIGHTNESS = 0.908` (one just-noticeable difference
+  under the face the key light does not reach). Expected: east 0.9280 (231,231,231) at every
+  level; south 0.9521 (239) at 0.70 and 0.75, 0.9551 (240) at 0.80 to 0.90; spread 0.
+- Charcoal state, `?fixture=scene-harness&paint=drafting-charcoal`: read every pixel of a south
+  face region that includes the strip beside the south-east corner, and of the east face
+  region. Assert `L(darkest south triple) - L(brightest east triple) >=
+MIN_CORNER_LIGHTNESS_STEP`. The level of part 3 leaves this one display code to spare on
+  every channel, so the linux lane passes too.
+
+The comment on each constant quotes the measured readings, the date, and the platform, as
+`scene-sunlit-wall.spec.ts` does. If a white reading is more than one display code (0.003) from
+the expected value, if the spread is not under a fifth of the margin, or if the Charcoal state
+passes with less than one code to spare on either platform, stop and report; do not loosen the
+threshold.
+
+**Commits:** `test: show surface edges and the paper background in the drafting harness`,
+`feat: draw surface edges and the paper background in the drafting harness`, `refactor: ...`,
+`test: paint the harness shell in the darkest shipped paint`,
+`feat: add the Charcoal paint key to the scene harness`, `refactor: ...`,
+`test: hold the drafting key light at the measured level`,
+`fix: raise the drafting key light so the darkest paint keeps its corner`, `refactor: ...`,
+`test(e2e): gate drafting legibility on corner contrast and white faces`.
 
 ### Cycles 10 to 12: drafting baselines, specs, and the record
 
 Cycle 10, **harness baselines.** `test(e2e): refresh the drafting harness baselines`: the five
-`scene-visual-regression` baselines, darwin locally and linux from the workflow.
+`scene-visual-regression` baselines, darwin locally and linux from the workflow. They are
+captured after cycle 9, so each shows the drafting look as shipped: the paper background, the
+edge overlay, the white dome, and the key light. Before the commit, look at each image against
+the live drafting view of the same geometry; a navy background or a frame with no edge lines
+means cycle 9 part 1 did not land, so stop. No `scene-solar` baseline moves in this cycle; if
+one does, stop and report.
 
 Cycle 10, **live top-down baseline.** `test(e2e): refresh the live top-down baseline in drafting`:
 darwin only, on the WebGPU lane.
@@ -508,7 +649,11 @@ Cycle 11, **specs that read the drafting look.** Run `scene-ambient-occlusion.sp
 
 Cycle 12, **the record.** `docs: record drafting as a style of the daylight provider` writes ADR-0247:
 the view style and its default (the default switches in pull request 5, stated as pending),
-drafting as a configuration, the legibility gate and the frozen level, the paper background in
+drafting as a configuration, the legibility gate with its two absolute thresholds and the measured table that fixes the level
+(the pixel census of Charcoal and Oxblood per level and per lane, and the note that the matte
+light model reads about one code low on the dark channels of dark paints) (this changes the threshold rule in spec 6.9, and the same commit edits that row and the
+key light line of spec 6.6), the scene harness drawing the overlay and the paper in drafting
+(a refinement of ADR-0132, whose harness default was off), the paper background in
 both themes, the edge overlay rule, and the `T` key (binding lands in pull request 3, stated as
 pending). The `T` section says: the owner chose on 2026-12-04 to bind a key now rather than
 leave the switch palette-only; `T` is the key the keyboard and command model
@@ -524,10 +669,12 @@ the binding collides with nothing; when pane-focus scopes land, the binding narr
 view shows" to the model's Interior-pane focus. It supersedes ADR-0079's rig and locked decision 2 of
 `docs/specs/2026-07-01-realistic-environmental-lighting.md`, closes the ADR-0153 open question on
 schematic shadows (none in drafting), amends ADR-0147 (operator per style) and ADR-0174 (the
-fallback renders the same light model), and notes the slider removal against ADR-0065. The same
+fallback renders the same light model), and notes the slider removal against ADR-0065, with one
+line that cycle 7 removed `kelvinToLinearRgb`. The same
 commit edits the lighting spec's locked decision 2 to point at ADR-0247, and replaces the stale
 ADR-0194 and ADR-0195 names in section 8 of `docs/specs/2026-11-15-daylight-and-shadow.md` with
-ADR-0247 and ADR-0248 (see "Records").
+ADR-0247 and ADR-0248 (see "Records"). It also removes the mentions of the functions that cycle 7
+removed from `docs/specs/2026-07-01-realistic-environmental-lighting.md` (lines 104 and 189).
 
 ---
 
@@ -788,17 +935,16 @@ renders each variant at its pinned style and level.
 
 ### Cycle 25: the quality record
 
-`docs: record the 3D quality levels` writes the second record (number to be pre-assigned, see
-"Records"): the policy, the setting, the harness pin, what stays WebGPU-only (spec 6.7), and a
+`docs: record the 3D quality levels` writes ADR-0248 (see "Records"): the policy, the setting, the harness pin, what stays WebGPU-only (spec 6.7), and a
 "Timing" section stating that no figure is recorded yet and naming the run conditions.
 
 ---
 
 ## Pull request 5: daylight by default
 
-Cycle 26 needs none of the outside gates and may start any time after pull request 2. Cycles
-27 to 29 start only when #627 has merged, the timing command of #684 runs, and the owner's
-timing run shows `full` daylight within 8 ms (or the defect it found is fixed).
+Cycles 26 to 29 need none of the outside gates and may start any time after pull request 2. The
+owner ruled on 4 December 2026 that the timing run does not gate the switch. #627 is merged. The
+timing record of cycle 29 reports the run when it exists.
 
 ### Cycle 26: the whole first frame
 
@@ -867,8 +1013,9 @@ Drafting explicitly.
 ## Risks
 
 - **Rendering.** Drafting under a uniform white dome makes every face of the same paint the same
-  value apart from the key light; form rests on the key light and the edge overlay. If the
-  legibility gate cannot pass at any level below the color check's 1.6, cycle 9 stops and reports.
+  value apart from the key light; form rests on the key light and the edge overlay. If a cycle 9 white reading is more than one display code from the light model, if no key level
+  up to 1.0 keeps Charcoal's corner 0.01 apart with one display code to spare, or if the measured
+  level is outside 0.70 to 0.90, cycle 9 stops and reports.
   Removing the hemisphere fill changes the ambient in any path that still read it; the color gates
   catch the daylight side, the drafting baselines the rest. The paper background behind thin
   geometry can make edges near white faces hard to read in the light theme.

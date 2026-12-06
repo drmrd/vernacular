@@ -51,4 +51,11 @@ describe('dark canvas palette', () => {
       resolveColor('--color-canvas-poche', root),
     )
   })
+
+  it('shows drafting on the same light paper in both themes', () => {
+    const paper = resolveColor('--vellum-50', root)
+
+    expect(resolveColor('--color-canvas-drafting-backdrop', root)).toBe(paper)
+    expect(resolveColor('--color-canvas-drafting-backdrop', dark)).toBe(paper)
+  })
 })

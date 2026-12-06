@@ -355,10 +355,7 @@ describe('buildRoomShell surface paint', () => {
     const ref = { kind: 'floor', floorId: node.floorId } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'matte') }
 
-    const group = buildRoomShell(
-      node,
-      new PhysicalMaterialProvider({ lightColor: { r: 1, g: 1, b: 1 }, paint }),
-    )
+    const group = buildRoomShell(node, new PhysicalMaterialProvider({ paint }))
 
     const slab = findFloorSlab(group) as THREE.Mesh
     const top = (slab.material as THREE.Material[]).find(
@@ -382,10 +379,7 @@ describe('buildRoomShell surface paint', () => {
     const ref = { kind: 'ceiling', floorId: node.floorId } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'matte') }
 
-    const group = buildRoomShell(
-      node,
-      new PhysicalMaterialProvider({ lightColor: { r: 1, g: 1, b: 1 }, paint }),
-    )
+    const group = buildRoomShell(node, new PhysicalMaterialProvider({ paint }))
 
     const ceiling = meshesOf(group).find(
       (mesh) => !Array.isArray(mesh.material) && (mesh.material as THREE.Material).name === 'base',

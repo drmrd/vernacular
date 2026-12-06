@@ -14,8 +14,8 @@ export const NEUTRAL_REFERENCE_WHITE: LinearRgb = { r: 1, g: 1, b: 1 }
 export const COLOR_CHECK_SUN_LEVEL = 1.6
 
 /**
- * Neutralizes the sun and sky tints to the white-balanced reference for the color
- * check: sunColor and skyColor become NEUTRAL_REFERENCE_WHITE, and skyAmbient is
+ * Neutralizes the sun tint to the white-balanced reference for the color
+ * check: sunColor becomes NEUTRAL_REFERENCE_WHITE, and skyAmbient is
  * replaced with the neutral uniform-white dome so ambient light reads unbiased too.
  * sunLevel is pinned to COLOR_CHECK_SUN_LEVEL while the sun is above the horizon
  * and to 0 otherwise. sunDirection and cloudCover pass through untouched so
@@ -25,7 +25,6 @@ export function colorCheckLighting(lighting: EnvironmentLighting): EnvironmentLi
   return {
     ...lighting,
     sunColor: NEUTRAL_REFERENCE_WHITE,
-    skyColor: NEUTRAL_REFERENCE_WHITE,
     skyAmbient: NEUTRAL_DOME_SPHERICAL_HARMONICS,
     sunLevel: lighting.sunDirection.y > 0 ? COLOR_CHECK_SUN_LEVEL : 0,
   }

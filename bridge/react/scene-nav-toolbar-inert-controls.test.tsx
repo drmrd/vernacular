@@ -12,46 +12,7 @@ const baseProps = {
   mode: 'orbit' as const,
   onModeChange: vi.fn(),
   onReset: vi.fn(),
-  colorTemperatureK: 6500,
-  onColorTemperatureChange: vi.fn(),
 }
-
-describe('SceneNavToolbar color-temperature honesty', () => {
-  it('disables the color-temperature slider under realistic lighting, where the sun and sky set the light color', () => {
-    render(<SceneNavToolbar {...baseProps} lightingMode="daylight" />)
-
-    expect(screen.getByRole('slider', { name: /color temperature/i })).toBeDisabled()
-    expect(screen.getByText(/sun and sky/i)).toBeInTheDocument()
-  })
-
-  it('disables the color-temperature slider while the color check holds the light at the reference white', () => {
-    render(<SceneNavToolbar {...baseProps} colorCheck />)
-
-    expect(screen.getByRole('slider', { name: /color temperature/i })).toBeDisabled()
-    expect(screen.getByText(/reference white/i)).toBeInTheDocument()
-  })
-
-  it('gives the inert slider the note text as its accessible description, under realistic lighting and under the color check', () => {
-    const { rerender } = render(<SceneNavToolbar {...baseProps} lightingMode="daylight" />)
-
-    const slider = screen.getByRole('slider', { name: /color temperature/i })
-    expect(slider).toBeDisabled()
-    expect(slider).toHaveAccessibleDescription(/sun and sky/i)
-
-    rerender(<SceneNavToolbar {...baseProps} colorCheck />)
-
-    expect(screen.getByRole('slider', { name: /color temperature/i })).toHaveAccessibleDescription(
-      /reference white/i,
-    )
-  })
-
-  it('keeps the slider live in schematic mode, the one mode whose rig it tints', () => {
-    render(<SceneNavToolbar {...baseProps} lightingMode="drafting" />)
-
-    expect(screen.getByRole('slider', { name: /color temperature/i })).toBeEnabled()
-    expect(screen.queryByText(/sun and sky/i)).toBeNull()
-  })
-})
 
 describe('SceneNavToolbar orbit-only toggles in walk mode', () => {
   const revealInteriorNames = ['Off', 'Near', 'Always']

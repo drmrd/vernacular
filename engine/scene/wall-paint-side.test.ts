@@ -33,7 +33,6 @@ const HALF = 0.5
 const LEFT_PAINT = '#7744aa'
 const RIGHT_PAINT = '#33aa55'
 const FINISH = 'matte'
-const WHITE_LIGHT = { r: 1, g: 1, b: 1 }
 
 const ALONG: Point = { x: WALL_END.x / WALL_LENGTH, y: WALL_END.y / WALL_LENGTH }
 const LEFT_NORMAL: Point = { x: -ALONG.y, y: ALONG.x }
@@ -93,10 +92,7 @@ const paintedScene = (path: BuildPath): THREE.Group => {
     stairs: [],
     furniture: [],
   }
-  const root = buildScene(
-    graph,
-    new PhysicalMaterialProvider({ lightColor: WHITE_LIGHT, paint: PAINT }),
-  )
+  const root = buildScene(graph, new PhysicalMaterialProvider({ paint: PAINT }))
   root.updateMatrixWorld(true)
   return root
 }

@@ -19,15 +19,7 @@ vi.mock('../../engine', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../engine')>()),
   loadSceneRendererFactory: () => Promise.resolve(() => collaborators.factory()),
   releaseSceneRenderer: () => Promise.resolve(),
-  fitSunShadowToBounds: () => {},
-  setLightingColor: () => {},
   // Class exports legitimately keep their PascalCase names in the mock.
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  BasicLightingProvider: class {
-    apply() {}
-    update() {}
-    dispose() {}
-  },
   // eslint-disable-next-line @typescript-eslint/naming-convention
   SolarLightingProvider: class {
     apply() {}
@@ -112,7 +104,6 @@ function mountCanvas(lighting: Pick<ViewStyleCase, 'realistic' | 'colorCheck'>) 
   const ui = (position: [number, number, number]) => (
     <SceneRendererCanvas camera={{ position }}>
       <SceneLighting
-        colorTemperatureK={6500}
         bounds={null}
         site={undefined}
         front={PLAN_DOWN}

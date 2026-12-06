@@ -705,14 +705,6 @@ export { SvgPlanExporter } from './export/svg/svg-plan-exporter'
 export { createPlanPreview } from './export/svg/plan-preview'
 export type { LinearRgb, OkLab, Srgb } from './color/oklab'
 export { linearToSrgb, okLabToSrgb, srgbToLinear, srgbToOkLab } from './color/oklab'
-export {
-  kelvinToLinearRgb,
-  formatColorTemperature,
-  colorTemperatureLabel,
-  MIN_COLOR_TEMPERATURE_K,
-  MAX_COLOR_TEMPERATURE_K,
-  DEFAULT_COLOR_TEMPERATURE_K,
-} from './color/color-temperature'
 export type { ObservationInstant } from './environment/observation-time'
 export {
   MINUTES_PER_DAY,
@@ -796,8 +788,17 @@ export {
   viewingConditionsOf,
 } from './environment/environment-state'
 export { NEUTRAL_REFERENCE_WHITE, colorCheckLighting } from './environment/color-check'
-export type { ToneMappingOperator } from './environment/tone-mapping'
-export { toneMappingOperatorFor } from './environment/tone-mapping'
+export {
+  DRAFTING_KEY_LIGHT_ELEVATION_RADIANS,
+  DRAFTING_KEY_LIGHT_LEVEL,
+  draftingLighting,
+} from './environment/drafting-lighting'
+export type { SceneLinearRgb, ToneMappingOperator } from './environment/tone-mapping'
+export {
+  DEFAULT_DRAFTING_BACKDROP,
+  preToneMapBackdropFor,
+  toneMappingOperatorFor,
+} from './environment/tone-mapping'
 export type {
   QualityLevel,
   QualityLevelInput,

@@ -169,7 +169,7 @@ test('closes a door opened in walk mode from the 3D toolbar, in orbit mode and i
 test('keeps an open door open through scene rebuilds and a view switch, and still closes it', async ({
   page,
 }) => {
-  const { canvas, views } = await startOnLiveRoom(page, SUBJECT)
+  const { canvas, views } = await startOnLiveRoom(page, SUBJECT, 'realistic')
 
   // The view with the door never opened and the surface edges drawn is the reference for the
   // door after the overlay rebuilds the scene.

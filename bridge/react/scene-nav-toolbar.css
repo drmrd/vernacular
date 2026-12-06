@@ -2,9 +2,8 @@
  * Navigation chrome for the three-dimensional scene view. The toolbar matches the
  * 2D editor shell: a band seated on the panel surface with a hairline border, an
  * orbit/walk segmented toggle whose active segment carries the brass indicator,
- * reset and camera-preset buttons styled like the shell's icon buttons, and a
- * mostly-native color-temperature slider. Every color is a semantic design-system
- * token, read off the cascade from the editor shell this renders inside.
+ * reset and camera-preset buttons styled like the shell's icon buttons. Every color is a
+ * semantic design-system token, read off the cascade from the editor shell this renders inside.
  */
 
 .scene-nav-toolbar {
@@ -38,15 +37,6 @@
 .scene-nav-toolbar__secondary {
   padding-left: var(--space-2);
   border-left: 1px solid var(--color-border);
-}
-
-/* The environment (color-temperature) cluster claims its own row so it never forces
-   the whole toolbar to balloon when the split pane narrows. */
-.scene-nav-toolbar__environment {
-  display: inline-flex;
-  flex-basis: 100%;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 /* Each segmented control reads as one: abutting pills inside a single bordered frame,
@@ -204,31 +194,6 @@
 .scene-nav-toolbar__mode[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* The color-temperature control keeps the native range input; only its label
-   typography and spacing are set so it reads as part of the toolbar. */
-.scene-nav-toolbar__temperature {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-family-ui);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
-/* The warm/cool end captions sit either side of the slider, dimmer than the readout
-   so the live value reads as the primary surface. */
-.scene-nav-toolbar__temperature-end {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-xs);
-}
-
-/* The live Kelvin readout carries the toolbar's text color so the current value stays
-   legible alongside the muted captions. */
-.scene-nav-toolbar__temperature-readout {
-  color: var(--color-text);
-  font-variant-numeric: tabular-nums;
 }
 
 /*

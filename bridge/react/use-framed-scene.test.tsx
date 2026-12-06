@@ -90,3 +90,55 @@ describe('useFramedScene overlay setting', () => {
     expect(containsEdgeLines(plainAgain.root)).toBe(false)
   })
 })
+
+describe('useFramedScene overlay in each view style', () => {
+  it('draws edge lines in drafting although the user has the overlay off', () => {
+    const { wrapper, sceneSession } = framedSceneEnvironment({ style: 'drafting' })
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_OFF)
+
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_OFF)
+  })
+
+  it('draws no edge lines in daylight while the user has the overlay off', () => {
+    const { wrapper } = framedSceneEnvironment({ style: 'daylight' })
+
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(false)
+  })
+
+  it('draws edge lines in daylight when the user has the overlay on', () => {
+    const { wrapper, sceneSession } = framedSceneEnvironment({ style: 'daylight' })
+    sceneSession.updateSceneSession({ edgeOverlay: EDGE_OVERLAY_ON })
+
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+  })
+
+  it('goes back to the user choice when the view leaves drafting', () => {
+    const { wrapper, setStyle } = framedSceneEnvironment({ style: 'drafting' })
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+    expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+
+    act(() => setStyle('daylight'))
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(false)
+  })
+
+  it("keeps the user's overlay choice through a trip to drafting", () => {
+    const { wrapper, sceneSession, setStyle } = framedSceneEnvironment({ style: 'daylight' })
+    sceneSession.updateSceneSession({ edgeOverlay: EDGE_OVERLAY_ON })
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    act(() => setStyle('drafting'))
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_ON)
+    act(() => setStyle('daylight'))
+
+    expect(containsEdgeLines(result.current.framed.root)).toBe(true)
+    expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_ON)
+  })
+})

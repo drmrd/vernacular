@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { logReading, settledSceneCanvas, stableFrame } from '../scene-helpers'
-import type { Region } from '../frame-pixels'
+import { frameReader, type Region } from '../frame-pixels'
 import { signatureOf, startSampling, stopSampling, type Signature } from '../region-sampler'
 import {
   clearSelection,
@@ -24,6 +24,7 @@ import {
 import { viewsOf, type Views } from './close-openings-views'
 import { gotoEditor } from './support'
 import { guardLiveSceneSupport } from '../live-webgpu'
+import { chooseRealisticLighting } from '../live-pane-frames'
 
 // Longer flows that put the room into a state a journey then examines: a door open as seen from
 // orbit mode, and the search that walks the camera to an opening.
@@ -36,6 +37,9 @@ const STEP_MS = 80
 const MAX_STEPS = 30
 // Each wrong hit costs a trip to orbit mode and back, so the search gives up after a few.
 const MAX_WRONG_HITS = 3
+// The smallest change, in pixels on each side, that counts as the wanted opening having moved. It
+// keeps a stray pixel of rendering noise from passing for an opening.
+const MIN_OPENING_SIDE_PX = 8
 
 // The door seen from the south in orbit mode: the frame before anything opened, the frame
 // with the door open, and the door's region. The door is opened by the walker with the key.
@@ -71,7 +75,10 @@ export interface SearchTarget {
 }
 
 // The press of the open key hit some opening. Looks from orbit mode whether it is the wanted
-// one, and returns the orbit frame if so.
+// one, and returns the orbit frame if so. The wanted region can be a large area (the whole east
+// half of the view for a window), where an opening is a small share of it, so the check looks for
+// a changed object inside the region and not for an averaged difference over it. An opening that
+// is not the wanted one changes pixels outside the region and leaves it unchanged.
 //
 // If not, the wrong opening is open and the walker is not at the wanted one. The undo goes
 // through the toolbar control, which shuts any wrong opening, and the control being disabled
@@ -83,7 +90,10 @@ async function wantedOpening(
   target: SearchTarget,
 ): Promise<Buffer | null> {
   const orbit = await orbitSouthFrame(page, canvas)
-  if (!(await viewsOf(page).equal(orbit, target.never, target.wanted))) return orbit
+  const changed = await frameReader(page).changedBox(target.never, orbit, target.wanted)
+  if (changed !== null && changed.w >= MIN_OPENING_SIDE_PX && changed.h >= MIN_OPENING_SIDE_PX) {
+    return orbit
+  }
   if (target.otherOpen) {
     throw new Error(
       'the open key changed an opening other than the wanted one, while another opening was open',
@@ -204,13 +214,18 @@ export async function shutReadingWithEdges(
 // Opens the editor, skips or fails where the runner has no WebGPU adapter, builds the room with
 // its door and window, and returns the settled 3D canvas and the frame reader of the page. It
 // chooses Always, so the south view in orbit mode shows the north wall through the south wall.
+// A fresh project draws the drafting look, which always draws the surface edges and disables
+// their toggle (ADR-0227), so a journey that flips the toggle asks for realistic lighting, where
+// the overlay starts off. That choice is made before the first frame the journey reads.
 export async function startOnLiveRoom(
   page: Page,
   subject: string,
+  lighting: 'drafting' | 'realistic' = 'drafting',
 ): Promise<{ canvas: Locator; views: Views }> {
   await gotoEditor(page)
   await guardLiveSceneSupport(page, subject)
   const canvas = await openRoomIn3d(page)
+  if (lighting === 'realistic') await chooseRealisticLighting(page)
   await revealAlways(page, canvas)
   return { canvas, views: viewsOf(page) }
 }

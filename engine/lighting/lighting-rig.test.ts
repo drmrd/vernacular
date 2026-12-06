@@ -1,12 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
-import { BasicLightingProvider } from './basic-lighting-provider'
+import * as lightingRigModule from './lighting-rig'
 import {
   buildLightingRig,
   setLightingColor,
-  fitSunShadowToBounds,
   fitSunShadowToDirection,
-  setSunAndSkyColor,
   SHADOW_MAP_SIZE,
 } from './lighting-rig'
 
@@ -15,9 +13,20 @@ const SHELL_BOUNDS = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 30
 /** Half the bounding-box diagonal: the radius the shadow fitter derives its frustum from. */
 const SHELL_RADIUS = Math.hypot(4000, 2600, 3000) / 2
 
-/** Casting is spelled out because the schematic provider opts out of it (ADR-0153). */
+/** The rig's default aim, a high key from one side, for fits that need no particular sun. */
+function defaultSunDirection(): { x: number; y: number; z: number } {
+  // A fresh rig stands its sun along the default aim, so reading it keeps this in step with the rig.
+  const { x, y, z } = castingSun(new THREE.Scene()).position
+  return { x, y, z }
+}
+
+function fitDefaultSun(scene: THREE.Object3D, bounds: typeof SHELL_BOUNDS | null): void {
+  fitSunShadowToDirection(scene, defaultSunDirection(), bounds)
+}
+
+/** Casting is spelled out because the options make it a choice (a style may opt out, ADR-0153). */
 function castingSun(scene: THREE.Scene): THREE.DirectionalLight {
-  return buildLightingRig(scene, 1, true).sun
+  return buildLightingRig(scene, 1, { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }).sun
 }
 
 /** Millimeter-scale quantities compared against a derivation, so six decimals is ample. */
@@ -33,65 +42,57 @@ describe('SHADOW_MAP_SIZE', () => {
   })
 })
 
-describe('setLightingColor', () => {
-  it('tints the directional sun and the hemisphere sky to a linear color', () => {
+describe('buildLightingRig', () => {
+  it('lights with a directional sun alone, with no hemisphere fill', () => {
     const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
+
+    const rig = buildLightingRig(scene, 1, { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE })
+
+    expect(rig).not.toHaveProperty('fill')
+    expect(scene.children.filter((child) => child instanceof THREE.HemisphereLight)).toEqual([])
+    expect(scene.children.filter((child) => child instanceof THREE.DirectionalLight)).toEqual([
+      rig.sun,
+    ])
+  })
+
+  it.each(['SUN_DIRECTION', 'SCHEMATIC_SUN_INTENSITY'])(
+    'does not export the schematic rig constant %s',
+    (name) => {
+      expect(lightingRigModule).not.toHaveProperty(name)
+    },
+  )
+})
+
+describe('setLightingColor', () => {
+  it('tints the directional sun to a linear color', () => {
+    const scene = new THREE.Scene()
+    const sun = castingSun(scene)
 
     setLightingColor(scene, { r: 1, g: 0.5, b: 0.25 })
 
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
-    const hemisphere = scene.children.find(
-      (child) => child instanceof THREE.HemisphereLight,
-    ) as THREE.HemisphereLight
     const precision = 5
     expect(sun.color.r).toBeCloseTo(1, precision)
     expect(sun.color.g).toBeCloseTo(0.5, precision)
     expect(sun.color.b).toBeCloseTo(0.25, precision)
-    expect(hemisphere.color.r).toBeCloseTo(1, precision)
-    expect(hemisphere.color.g).toBeCloseTo(0.5, precision)
-    expect(hemisphere.color.b).toBeCloseTo(0.25, precision)
-  })
-})
-
-describe('fitSunShadowToBounds', () => {
-  it('sizes the sun shadow frustum to cover the scene bounds', () => {
-    const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
-    const bounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
-
-    fitSunShadowToBounds(scene, bounds)
-
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
-    const camera = sun.shadow.camera
-    const radius = Math.hypot(4000, 2600, 3000) / 2
-    expect(camera.right - camera.left).toBeGreaterThanOrEqual(radius * 2)
-    expect(camera.top - camera.bottom).toBeGreaterThanOrEqual(radius * 2)
-    expect(camera.far).toBeGreaterThanOrEqual(radius * 2)
-  })
-
-  it('leaves the sun untouched for null bounds', () => {
-    const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
-    const positionBefore = sun.position.clone()
-
-    expect(() => fitSunShadowToBounds(scene, null)).not.toThrow()
-
-    expect(sun.position.equals(positionBefore)).toBe(true)
   })
 })
 
 describe('fitSunShadowToDirection', () => {
+  it('sizes the sun shadow frustum to cover the scene bounds', () => {
+    const scene = new THREE.Scene()
+    const sun = castingSun(scene)
+
+    fitDefaultSun(scene, SHELL_BOUNDS)
+
+    const camera = sun.shadow.camera
+    expect(camera.right - camera.left).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
+    expect(camera.top - camera.bottom).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
+    expect(camera.far).toBeGreaterThanOrEqual(SHELL_RADIUS * 2)
+  })
+
   it('places the sun straight above the bounds center for an overhead direction', () => {
     const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
+    castingSun(scene)
     const bounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
 
     fitSunShadowToDirection(scene, { x: 0, y: 1, z: 0 }, bounds)
@@ -114,7 +115,7 @@ describe('fitSunShadowToDirection', () => {
 
   it('places the sun beside the bounds center for a horizontal direction', () => {
     const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
+    castingSun(scene)
     const bounds = { min: { x: 0, y: 0, z: 0 }, max: { x: 4000, y: 2600, z: 3000 } }
 
     fitSunShadowToDirection(scene, { x: 1, y: 0, z: 0 }, bounds)
@@ -131,7 +132,7 @@ describe('fitSunShadowToDirection', () => {
 
   it('leaves the sun untouched for null bounds', () => {
     const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
+    castingSun(scene)
     const sun = scene.children.find(
       (child) => child instanceof THREE.DirectionalLight,
     ) as THREE.DirectionalLight
@@ -185,7 +186,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     const camera = sun.shadow.camera
     expect(camera.far - camera.near).toBeCloseTo(camera.right - camera.left, LENGTH_PRECISION)
@@ -196,7 +197,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     expect(worldDepthBias(sun)).toBeCloseTo(texelDiagonal(sun), LENGTH_PRECISION)
     expect(sun.shadow.bias).toBeLessThan(0)
@@ -208,8 +209,8 @@ describe('sun shadow acne calibration', () => {
     const largeScene = new THREE.Scene()
     const largeSun = castingSun(largeScene)
 
-    fitSunShadowToBounds(smallScene, SHELL_BOUNDS)
-    fitSunShadowToBounds(largeScene, {
+    fitDefaultSun(smallScene, SHELL_BOUNDS)
+    fitDefaultSun(largeScene, {
       min: { x: 0, y: 0, z: 0 },
       max: { x: 40000, y: 9000, z: 30000 },
     })
@@ -227,7 +228,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     expect(sun.shadow.normalBias).toBeCloseTo(texelDiagonal(sun), LENGTH_PRECISION)
   })
@@ -238,8 +239,8 @@ describe('sun shadow acne calibration', () => {
     const largeScene = new THREE.Scene()
     const largeSun = castingSun(largeScene)
 
-    fitSunShadowToBounds(smallScene, SHELL_BOUNDS)
-    fitSunShadowToBounds(largeScene, {
+    fitDefaultSun(smallScene, SHELL_BOUNDS)
+    fitDefaultSun(largeScene, {
       min: { x: 0, y: 0, z: 0 },
       max: { x: 8000, y: 5200, z: 6000 },
     })
@@ -273,7 +274,7 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     // With no normal offset the condition is `diagonal >= diagonal * tan(theta)`, so the limit
     // is wherever tan reaches 1, independently of scene size or texel count.
@@ -284,37 +285,13 @@ describe('sun shadow acne calibration', () => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
 
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
 
     // Both halves of the pair are one diagonal, so the condition reduces to
     // `cos(theta) + 1 >= tan(theta)` and the limit is the root of that equation, near 57
     // degrees. Asserting the equation rather than the angle keeps the derivation in the test.
     const limit = coverageLimitRadians(sun, sun.shadow.normalBias)
     expect(Math.cos(limit) + 1).toBeCloseTo(Math.tan(limit), ANGLE_PRECISION)
-  })
-})
-
-describe('setSunAndSkyColor', () => {
-  it('colors the directional sun and the hemisphere sky independently', () => {
-    const scene = new THREE.Scene()
-    new BasicLightingProvider().apply(scene)
-
-    setSunAndSkyColor(scene, { r: 1, g: 0.5, b: 0.25 }, { r: 0.2, g: 0.4, b: 0.9 })
-
-    const sun = scene.children.find(
-      (child) => child instanceof THREE.DirectionalLight,
-    ) as THREE.DirectionalLight
-    const hemisphere = scene.children.find(
-      (child) => child instanceof THREE.HemisphereLight,
-    ) as THREE.HemisphereLight
-    const precision = 5
-    expect(sun.color.r).toBeCloseTo(1, precision)
-    expect(sun.color.g).toBeCloseTo(0.5, precision)
-    expect(sun.color.b).toBeCloseTo(0.25, precision)
-    expect(hemisphere.color.r).toBeCloseTo(0.2, precision)
-    expect(hemisphere.color.g).toBeCloseTo(0.4, precision)
-    expect(hemisphere.color.b).toBeCloseTo(0.9, precision)
-    expect(sun.color.equals(hemisphere.color)).toBe(false)
   })
 })
 
@@ -338,7 +315,7 @@ describe('fitSunShadowToDirection with a direction that cannot be used', () => {
   const sunAimedByDefault = (): THREE.DirectionalLight => {
     const scene = new THREE.Scene()
     const sun = castingSun(scene)
-    fitSunShadowToBounds(scene, SHELL_BOUNDS)
+    fitDefaultSun(scene, SHELL_BOUNDS)
     return sun
   }
 
@@ -374,5 +351,23 @@ describe('fitSunShadowToDirection with a direction that cannot be used', () => {
     const long = sunAimedAlong({ x: 0, y: LONG_DIRECTION_LENGTH, z: 0 })
 
     expect(long.position.toArray()).toEqual(unit.position.toArray())
+  })
+})
+
+describe('buildLightingRig shadow map size', () => {
+  const fittedShadow = (shadowMapSize: number): THREE.LightShadow => {
+    const scene = new THREE.Scene()
+    const { sun } = buildLightingRig(scene, 1, { castShadow: true, shadowMapSize })
+    fitDefaultSun(scene, SHELL_BOUNDS)
+    return sun.shadow
+  }
+
+  it('sizes the shadow map from the options and doubles both biases when it halves', () => {
+    const full = fittedShadow(SHADOW_MAP_SIZE)
+    const halved = fittedShadow(SHADOW_MAP_SIZE / 2)
+
+    expect(halved.mapSize.toArray()).toEqual([SHADOW_MAP_SIZE / 2, SHADOW_MAP_SIZE / 2])
+    // Halving a power-of-two map size doubles each bias exactly, with no rounding.
+    expect([halved.bias, halved.normalBias]).toEqual([full.bias * 2, full.normalBias * 2])
   })
 })
