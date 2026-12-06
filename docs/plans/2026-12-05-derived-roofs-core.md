@@ -658,11 +658,13 @@ export function registerRoofCommands(registry: CommandRegistry<Project>): Comman
   empty list; a roof with pitch 0; a roof whose id is already on any floor; one id twice in the
   command.
 - The sample for `ADD_ROOFS` in `floor-command-samples.ts` adds a roof with a new id.
-- The supported extent: `checkedRoof` (`core/roof/roof-rules.ts`) or the handler refuses a roof
-  whose outline corners, grown by the largest overhang, leave the square of `SUPPORTED_EXTENT_MM`
-  (`core/geometry/tolerance.ts`), with a rule name in the error. A test adds a roof just inside
-  the extent, which is accepted, and one just outside, which throws and leaves the document
-  unchanged. Without this rule such a roof derives to nothing.
+- The supported extent: `checkedRoof` (`core/roof/roof-rules.ts`) refuses a roof whose footprint,
+  taken before the square of `SUPPORTED_EXTENT_MM` cuts it, does not lie inside or on that square,
+  with a rule name in the error. Each edge moves out by its own overhang, so an abutting edge may
+  lie on the square, and an acute corner counts by its miter point, `overhang / sin(angle / 2)`
+  from the corner. Tests add a roof just inside the extent, which is accepted, and one just
+  outside, which throws and leaves the document unchanged. Without this rule such a roof is cut
+  at the square or derives to nothing.
 
 **Commits:** `test: pin the command that adds roofs to a floor` /
 `feat: add roofs to a floor in one command` / `refactor: ...`.
@@ -734,8 +736,8 @@ first outline; a command for another roof, or another command type in between, s
 step; an outline that is not convex throws and changes nothing; an unknown floor or roof throws;
 a paint key of an edge that left the outline stays.
 
-The same supported-extent rule as cycle 11 applies: an outline whose corners, grown by the largest
-overhang, leave the square of `SUPPORTED_EXTENT_MM` throws and changes nothing, and a test pins it.
+The supported-extent rule of cycle 11 applies through `checkedRoof`: an outline whose footprint
+leaves the square of `SUPPORTED_EXTENT_MM` throws and changes nothing, and a test pins it.
 
 **Commits:** `test: pin the outline edit of a roof and its coalescing` /
 `feat: set the outline of a roof, one undo step for a drag` / `refactor: ...`.
@@ -789,7 +791,9 @@ export function setRoofParameters(
 **RED** asserts: the four values are replaced and the outline, name, and extensions stay;
 parameters with no `plateHeight` leave a roof with no `plateHeight` key, and `roofBody` then
 gives the floor's wall height; a scrub of five commands for one roof is one undo step; pitch
-5.01 and overhang 2001 throw and change nothing; an unknown floor or roof throws.
+5.01 and overhang 2001 throw and change nothing; an overhang that carries the footprint out of
+the supported extent throws and changes nothing (the rule of cycle 11, through `checkedRoof`); an
+unknown floor or roof throws.
 
 **Commits:** `test: pin the parameter edit of a roof and its coalescing` /
 `feat: set the parameters of a roof, one undo step for a scrub` / `refactor: ...`.
