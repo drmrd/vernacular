@@ -1,5 +1,7 @@
 import fc from 'fast-check'
+import { distance } from '../geometry/point'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
+import { checkedRoof } from './roof-rules'
 
 const MIN_CORNERS = 3
 const MAX_CORNERS = 8
@@ -14,6 +16,9 @@ const MIN_PLATE_HEIGHT_MM = 2000
 const MAX_PLATE_HEIGHT_MM = 4000
 const MIN_PITCH = 0.05
 const MAX_PITCH = 5
+
+const MIN_BEND_MM = 0.002
+const MAX_BEND_MM = 10
 
 const KINDS: readonly RoofEdgeKind[] = ['eave', 'gable', 'abutting']
 
@@ -64,3 +69,42 @@ export const roofArbitrary: fc.Arbitrary<Roof> = fc
     plateHeight: fc.integer({ min: MIN_PLATE_HEIGHT_MM, max: MAX_PLATE_HEIGHT_MM }),
   })
   .map((fields) => ({ id: 'roof-random', ...fields }))
+
+function isAccepted(roof: Roof): boolean {
+  try {
+    checkedRoof(roof)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** The roof with one eave edge cut in two by a corner `bendMm` outside the straight line. */
+function withBentEave(roof: Roof, eavePick: number, bendMm: number): Roof {
+  const eaves = roof.outline.flatMap((edge, index) => (edge.kind === 'eave' ? [index] : []))
+  const at = eaves[eavePick % eaves.length] ?? 0
+  const edge = roof.outline[at]
+  const next = roof.outline[(at + 1) % roof.outline.length]
+  if (edge === undefined || next === undefined) return roof
+  const length = distance(edge.start, next.start)
+  const middle = {
+    x: (edge.start.x + next.start.x) / 2 + (bendMm * (next.start.y - edge.start.y)) / length,
+    y: (edge.start.y + next.start.y) / 2 - (bendMm * (next.start.x - edge.start.x)) / length,
+  }
+  const second: RoofEdge = { id: `${edge.id}-second`, start: middle, kind: 'eave' }
+  const outline = [...roof.outline.slice(0, at + 1), second, ...roof.outline.slice(at + 1)]
+  return { ...roof, outline }
+}
+
+/**
+ * Roofs like `roofArbitrary` where one eave is split by a corner 0.002 to 10 mm off the straight
+ * line, so two eaves meet at a near-straight corner that `checkedRoof` still accepts.
+ */
+export const nearStraightEaveRoofArbitrary: fc.Arbitrary<Roof> = fc
+  .record({
+    roof: roofArbitrary,
+    eavePick: fc.nat(),
+    bendMm: fc.double({ min: MIN_BEND_MM, max: MAX_BEND_MM, noNaN: true }),
+  })
+  .map(({ roof, eavePick, bendMm }) => withBentEave(roof, eavePick, bendMm))
+  .filter(isAccepted)

@@ -1,12 +1,16 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
+import { distance } from '../geometry/point'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { Point } from '../model/types'
 import { eavePlaneHeightAt, eavePlanes, roofBody, roofFootprint } from './roof-body'
-import { roofFaces } from './roof-faces'
-import { roofArbitrary } from './roof-arbitraries-test-support'
+import { roofFaces, type RoofFace } from './roof-faces'
+import { nearStraightEaveRoofArbitrary, roofArbitrary } from './roof-arbitraries-test-support'
 import { expectWellShapedFace, planArea } from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 const RUNS = 200
+const NEAR_STRAIGHT_SEED = 20261205
 const AREA_RELATIVE_TOLERANCE = 1e-6
 const HEIGHT_TOLERANCE_MM = 0.05
 
@@ -53,6 +57,58 @@ describe('roofFaces over random roofs', () => {
         }
       }),
       { numRuns: RUNS },
+    )
+  })
+})
+
+function distanceToSegment(point: Point, from: Point, to: Point): number {
+  const run = { x: to.x - from.x, y: to.y - from.y }
+  const lengthSquared = run.x * run.x + run.y * run.y
+  const along = ((point.x - from.x) * run.x + (point.y - from.y) * run.y) / lengthSquared
+  const clamped = Math.min(1, Math.max(0, along))
+  return distance(point, { x: from.x + clamped * run.x, y: from.y + clamped * run.y })
+}
+
+function liesOnBoundary(point: Point, face: RoofFace): boolean {
+  return face.corners.some(
+    (corner, index) =>
+      distanceToSegment(point, corner, face.corners[(index + 1) % face.corners.length] ?? corner) <=
+      LENGTH_TOLERANCE_MM,
+  )
+}
+
+function hasCornerAt(point: Point, face: RoofFace): boolean {
+  return face.corners.some((corner) => distance(point, corner) <= LENGTH_TOLERANCE_MM)
+}
+
+describe('roofFaces at a near-straight corner between two eaves', () => {
+  it('gives every face a counterclockwise convex shape with no needlessly short edge', () => {
+    fc.assert(
+      fc.property(nearStraightEaveRoofArbitrary, (roof) => {
+        for (const { corners } of roofFaces(roofBody(roof, FLOOR))) {
+          expectWellShapedFace(corners)
+        }
+      }),
+      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
+    )
+  })
+
+  it('shares every corner with each neighbor face whose boundary it touches', () => {
+    fc.assert(
+      fc.property(nearStraightEaveRoofArbitrary, (roof) => {
+        const faces = roofFaces(roofBody(roof, FLOOR))
+
+        const touching = faces.flatMap((face) =>
+          face.corners.flatMap((corner) =>
+            faces
+              .filter((other) => other !== face && liesOnBoundary(corner, other))
+              .map((other) => ({ corner, other })),
+          ),
+        )
+
+        for (const { corner, other } of touching) expect(hasCornerAt(corner, other)).toBe(true)
+      }),
+      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
     )
   })
 })
