@@ -16,6 +16,7 @@ import type { TextureItem } from '../../session'
 export interface TexturePickerProps {
   surface: SurfaceRef
   treatment: SurfaceTreatment | undefined
+  /** `undefined` means the texture listing is still loading. */
   textures: TextureItem[] | undefined
   dispatch: (command: Command) => void
 }
@@ -71,6 +72,7 @@ function ChoiceRadio({ label, value, checked, onChoose }: ChoiceRadioProps): Rea
 }
 
 interface TextureChoicesProps {
+  /** `undefined` means the texture listing is still loading. */
   textures: TextureItem[] | undefined
   chosen: AssetReference | undefined
   onChoose: (texture: AssetReference) => void
