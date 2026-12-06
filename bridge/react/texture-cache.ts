@@ -139,9 +139,9 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
   const { decodeOnce, dispose: disposeTextures, free } = createTextureStore(decode, dispose)
   const entries = new Map<string, CacheEntry>()
 
-  function freeUnlessHeld(released: CacheEntry): void {
+  function freeUnlessHeld(released: CacheEntry, key: string): void {
     const texture = released.state.appearance?.texture
-    if (!texture) return
+    if (!texture || entries.has(key)) return
     const heldByAnother = [...entries.values()].some(
       ({ state }) => state.appearance?.texture === texture,
     )
@@ -169,8 +169,9 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
       const key = formatAssetReference(reference)
       const entry = entries.get(key)
       entries.delete(key)
-      if (entry?.state.status === 'loading') void entry.settled.then(() => freeUnlessHeld(entry))
-      else if (entry) freeUnlessHeld(entry)
+      if (entry?.state.status === 'loading')
+        void entry.settled.then(() => freeUnlessHeld(entry, key))
+      else if (entry) freeUnlessHeld(entry, key)
     },
     dispose: disposeTextures,
   }
