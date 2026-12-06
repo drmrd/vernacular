@@ -1,7 +1,13 @@
 // @vitest-environment node
 // Pure storage/zip logic; node aligns Uint8Array realms with fflate.
 import { describe, expect, it, vi } from 'vitest'
-import { CURRENT_SCHEMA_VERSION } from '../../core'
+import {
+  colorFromHex,
+  CURRENT_SCHEMA_VERSION,
+  surfaceKey,
+  tiledImageTreatment,
+  type AssetReference,
+} from '../../core'
 import { secondDocumentFileName } from '../project-files/project-file-name'
 import { buildUncheckedCopy } from './unchecked-copy'
 import {
@@ -91,6 +97,30 @@ describe('the assets that the document files of an unchecked copy name', () => {
     expect(assetNames(entriesOf(copy))).toEqual([`assets/${FIRST}`, `assets/${SECOND}`])
     expect(copy.includedAssets).toBe(2)
     expect(read.mock.calls.filter(([hash]) => hash === FIRST)).toHaveLength(1)
+  })
+})
+
+describe('the finish textures that a document of an unchecked copy names', () => {
+  it('holds the texture of a tiled-image finish that the document names in its paint', async () => {
+    const pool = await poolHolding([[FIRST, FIRST_BYTES]])
+    const texture: AssetReference = { scope: 'pack:surfaces@1.0.0', contentHash: FIRST }
+    const paint = {
+      [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(texture, {
+        tint: colorFromHex('#aa6644'),
+      }),
+    }
+    const document = new TextEncoder().encode(
+      JSON.stringify({
+        meta: { name: 'Elm Street', schemaVersion: NEWER_VERSION },
+        floors: [],
+        paint,
+      }),
+    )
+
+    const copy = await buildUncheckedCopy(projectFiles(document), pool, [])
+
+    expect(entriesOf(copy).get(`assets/${FIRST}`)).toEqual(FIRST_BYTES)
+    expect(copy.includedAssets).toBe(1)
   })
 })
 

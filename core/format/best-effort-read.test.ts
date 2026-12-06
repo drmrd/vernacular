@@ -7,6 +7,9 @@ import {
 import type { Json } from '../../tests/fixtures/projects/versions/fixture-documents'
 import { VERSION_FIXTURE_VERSIONS } from '../../tests/fixtures/projects/versions'
 import { CURRENT_SCHEMA_VERSION } from '../index'
+import { colorFromHex } from '../color/color'
+import type { AssetReference } from '../model/asset-reference'
+import { surfaceKey, tiledImageTreatment } from '../model/paint'
 import { bestEffortProjectName, readStoredFacts } from './best-effort-read'
 
 const OLDEST_FIXTURE_VERSION = 8
@@ -228,6 +231,46 @@ describe('reading the name and the asset hashes of a stored project', () => {
     ])
 
     expect(factsOf(document).assetHashes).toEqual(['hash-pack', 'hash-project', 'hash-user'])
+  })
+})
+
+describe('reading the textures of the finishes of a stored project', () => {
+  const tint = colorFromHex('#aa6644')
+  const texture = (contentHash: string): AssetReference => ({
+    scope: 'pack:surfaces@1.0.0',
+    contentHash,
+  })
+
+  it('lists the texture of a tiled-image finish among the hashes', () => {
+    const document = {
+      ...documentOf([floorOf([furnitureWith('hash-furniture')])]),
+      paint: {
+        [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(
+          texture('hash-texture'),
+          { tint },
+        ),
+      },
+    }
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-furniture', 'hash-texture'])
+  })
+
+  it('lists a texture that two surfaces share once', () => {
+    const document = {
+      ...documentOf([]),
+      paint: {
+        [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(
+          texture('hash-texture'),
+          { tint },
+        ),
+        [surfaceKey({ kind: 'wall-face', wallId: 'w1', side: 'left' })]: tiledImageTreatment(
+          texture('hash-texture'),
+          { tint, rotation: 90 },
+        ),
+      },
+    }
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-texture'])
   })
 })
 
