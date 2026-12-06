@@ -88,7 +88,9 @@ function boundaryCrossing(first: HalfPlane, second: HalfPlane): Point {
 
 /**
  * Where the lines that define the corner meet. Three planes give three creases through one point;
- * the two that cross most nearly square give it with the least rounding.
+ * the two that cross most nearly square give it with the least rounding. The labels must name at
+ * least two non-parallel lines: fewer throw, and exactly parallel lines give NaN. No roof the
+ * tests sample reaches either case.
  */
 function solvedPoint(labels: Labels, lines: RegionLines): Point {
   const through = linesThrough(labels, lines)
@@ -139,8 +141,16 @@ interface ClipStep {
   lines: RegionLines
 }
 
+function leavesCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
+  return isInside(from) && isOutside(to)
+}
+
+function entersCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
+  return isOutside(from) && isInside(to)
+}
+
 function crossesCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
-  return (isInside(from) && isOutside(to)) || (isOutside(from) && isInside(to))
+  return leavesCut(from, to) || entersCut(from, to)
 }
 
 /**
@@ -166,34 +176,36 @@ function clippedAt(from: MeasuredCorner, to: MeasuredCorner, { cut, lines }: Cli
   const kept = isOutside(from)
     ? []
     : [leavesAlongCut ? { ...from.corner, outgoing: cut.line } : from.corner]
-  if (isInside(from) && isOutside(to)) return [...kept, keyedCorner(edge, cut.line, lines)]
-  if (isOutside(from) && isInside(to)) return [keyedCorner(cut.line, edge, lines)]
+  if (leavesCut(from, to)) return [...kept, keyedCorner(edge, cut.line, lines)]
+  if (entersCut(from, to)) return [keyedCorner(cut.line, edge, lines)]
   return kept
 }
 
 /**
  * Clips a convex region to the cut. A corner on the cut's line stays, and the edge it leaves by
  * runs along the line if the next corner is outside; a new corner where an edge crosses the line
- * is keyed by the edge's line and the cut's. The test is exact: corners a hair apart are joined
- * later, by what defines them, not here.
+ * is keyed by the edge's line and the cut's. The side test is the sign of the distance, except that
+ * an end whose side is rounding noise (its crossing lands off the edge, see `noisyEnds`) counts as
+ * on the line. Corners a hair apart are joined later, by what defines them, not here.
  */
 export function clipKeyed(
   polygon: readonly KeyedCorner[],
   cut: KeyedCut,
   lines: RegionLines,
 ): KeyedCorner[] {
+  const step = { cut, lines }
   const measuredCorners = measured(polygon, cut.halfPlane)
   const noisy = new Set(
     measuredCorners.flatMap((from, index) => {
       const to = measuredCorners[(index + 1) % measuredCorners.length] ?? from
-      return crossesCut(from, to) ? noisyEnds(from, to, { cut, lines }) : []
+      return crossesCut(from, to) ? noisyEnds(from, to, step) : []
     }),
   )
   const corners = measuredCorners.map((corner) =>
     noisy.has(corner) ? { ...corner, distance: 0 } : corner,
   )
   const clipped = corners.flatMap((from, index) =>
-    clippedAt(from, corners[(index + 1) % corners.length] ?? from, { cut, lines }),
+    clippedAt(from, corners[(index + 1) % corners.length] ?? from, step),
   )
   const points = clipped.map((corner) => corner.point)
   const degenerate =
