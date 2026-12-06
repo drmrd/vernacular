@@ -1,4 +1,4 @@
-/** The depth of a roof from its top surface to its soffit, in millimeters. */
+/** The vertical depth of a roof at its eave line, from its top surface down to the soffit, in millimeters. */
 export const DEFAULT_ROOF_THICKNESS_MM = 200
 
 /** A placeholder until a layered roof assembly replaces it (ADR-0237). */
