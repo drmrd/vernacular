@@ -19,6 +19,8 @@ const MAX_PITCH = 5
 
 const MIN_BEND_MM = 0.002
 const MAX_BEND_MM = 10
+const MIN_BENDS = 2
+const MAX_BENDS = 4
 
 const KINDS: readonly RoofEdgeKind[] = ['eave', 'gable', 'abutting']
 
@@ -91,7 +93,11 @@ function withBentEave(roof: Roof, eavePick: number, bendMm: number): Roof {
     x: (edge.start.x + next.start.x) / 2 + (bendMm * (next.start.y - edge.start.y)) / length,
     y: (edge.start.y + next.start.y) / 2 - (bendMm * (next.start.x - edge.start.x)) / length,
   }
-  const second: RoofEdge = { id: `${edge.id}-second`, start: middle, kind: 'eave' }
+  const taken = new Set(roof.outline.map(({ id }) => id))
+  const id = taken.has(`${edge.id}-second`)
+    ? `${edge.id}-second-${taken.size}`
+    : `${edge.id}-second`
+  const second: RoofEdge = { id, start: middle, kind: 'eave' }
   const outline = [...roof.outline.slice(0, at + 1), second, ...roof.outline.slice(at + 1)]
   return { ...roof, outline }
 }
@@ -107,4 +113,24 @@ export const nearStraightEaveRoofArbitrary: fc.Arbitrary<Roof> = fc
     bendMm: fc.double({ min: MIN_BEND_MM, max: MAX_BEND_MM, noNaN: true }),
   })
   .map(({ roof, eavePick, bendMm }) => withBentEave(roof, eavePick, bendMm))
+  .filter(isAccepted)
+
+/**
+ * Roofs like `nearStraightEaveRoofArbitrary` with two to four bends, each cutting an eave in two,
+ * possibly one already cut, so several near-straight corners can land close together.
+ */
+export const multiBentEaveRoofArbitrary: fc.Arbitrary<Roof> = fc
+  .record({
+    roof: roofArbitrary,
+    bends: fc.array(
+      fc.record({
+        eavePick: fc.nat(),
+        bendMm: fc.double({ min: MIN_BEND_MM, max: MAX_BEND_MM, noNaN: true }),
+      }),
+      { minLength: MIN_BENDS, maxLength: MAX_BENDS },
+    ),
+  })
+  .map(({ roof, bends }) =>
+    bends.reduce((bent, { eavePick, bendMm }) => withBentEave(bent, eavePick, bendMm), roof),
+  )
   .filter(isAccepted)
