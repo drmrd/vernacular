@@ -44,13 +44,13 @@ export function tiledImageTreatment(
   return { kind: 'tiled-image', texture, rotation: options.rotation ?? 0, tint: options.tint }
 }
 
-/** The fallback tint for a pattern with no colors, which the registry never seeds. */
-const NEUTRAL_TINT_HEX = '#d8d4cc'
+/** The tint of a surface with no treatment, and of a pattern with no colors (which the registry never seeds). */
+const NEUTRAL_TINT: Color = colorFromHex('#d8d4cc')
 
 /** The color a surface shows without an image: solid color, first pattern color, tint, or neutral. */
 export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
   if (treatment === undefined) {
-    return colorFromHex(NEUTRAL_TINT_HEX)
+    return NEUTRAL_TINT
   }
   switch (treatment.kind) {
     case 'solid':
@@ -58,7 +58,7 @@ export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
     case 'tiled-image':
       return treatment.tint
     case 'pattern':
-      return treatment.colors[0] ?? colorFromHex(NEUTRAL_TINT_HEX)
+      return treatment.colors[0] ?? NEUTRAL_TINT
   }
 }
 
