@@ -40,12 +40,17 @@ function overhangAt(roof: Roof, edge: RoofEdge): number {
   }
 }
 
-export const SUPPORTED_SQUARE: readonly Point[] = [
-  { x: -SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
-  { x: SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
-  { x: SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
-  { x: -SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
-]
+/** The counterclockwise square of the given half side, centered on the origin. */
+export function centeredSquare(halfSideMm: number): readonly Point[] {
+  return [
+    { x: -halfSideMm, y: -halfSideMm },
+    { x: halfSideMm, y: -halfSideMm },
+    { x: halfSideMm, y: halfSideMm },
+    { x: -halfSideMm, y: halfSideMm },
+  ]
+}
+
+export const SUPPORTED_SQUARE: readonly Point[] = centeredSquare(SUPPORTED_EXTENT_MM)
 
 /** The edge after this one, wrapping around the outline; `edge` itself only satisfies the type checker. */
 export function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
@@ -63,12 +68,12 @@ export function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): Half
  * edge's overhang, overlaps. Its corners do not match the outline's corners by index. A corner at
  * a near-straight bend is ill-conditioned along the line: the region is exact to about 6e-6 mm,
  * but the corner can sit about 2 mm from the matching face or fascia corner, so callers compare
- * regions, not corners.
+ * regions, not corners. The result is cut to `bounds`, which defaults to the supported square.
  */
-export function roofFootprint(roof: Roof, square: readonly Point[] = SUPPORTED_SQUARE): Point[] {
+export function roofFootprint(roof: Roof, bounds: readonly Point[] = SUPPORTED_SQUARE): Point[] {
   return roof.outline.reduce<Point[]>(
     (footprint, edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, edge, index)),
-    [...square],
+    [...bounds],
   )
 }
 

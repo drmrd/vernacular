@@ -1,11 +1,10 @@
 import { distance } from '../geometry/point'
-import { FULL_TURN_TOLERANCE_RAD, onOneLine } from '../geometry/tolerance'
+import { FULL_TURN_TOLERANCE_RAD, onOneLine, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { polygonArea } from '../geometry/polygon'
-import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { Roof, RoofEdge } from '../model/roof'
-import { roofFootprint } from './roof-body'
+import { centeredSquare, roofFootprint } from './roof-body'
 
 export const MINIMUM_ROOF_EDGES = 3
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = 1
@@ -116,21 +115,18 @@ function checkParameters(roof: Roof): void {
   }
 }
 
-const WIDER_EXTENT_MM = 2 * SUPPORTED_EXTENT_MM
-
 /** A square twice the supported one, so the footprint is clipped to it only when it is far out. */
-const WIDER_SQUARE: readonly Point[] = [
-  { x: -WIDER_EXTENT_MM, y: -WIDER_EXTENT_MM },
-  { x: WIDER_EXTENT_MM, y: -WIDER_EXTENT_MM },
-  { x: WIDER_EXTENT_MM, y: WIDER_EXTENT_MM },
-  { x: -WIDER_EXTENT_MM, y: WIDER_EXTENT_MM },
-]
+const WIDER_SQUARE = centeredSquare(2 * SUPPORTED_EXTENT_MM)
 
 function withinSupportedExtent(point: Point): boolean {
   return Math.abs(point.x) <= SUPPORTED_EXTENT_MM && Math.abs(point.y) <= SUPPORTED_EXTENT_MM
 }
 
-/** The footprint is convex and holds the outline, so its corners decide whether the square cuts it. */
+/**
+ * The footprint is convex and holds the outline, so its corners decide whether the square cuts it.
+ * The outline corners are checked too: a roof wholly beyond the wider square clips to an empty
+ * footprint, and `every` on an empty list passes.
+ */
 function checkSupportedExtent(roof: Roof): void {
   requireRule(
     cornersOf(roof.outline).every(withinSupportedExtent) &&
@@ -147,7 +143,7 @@ export function checkedRoof(roof: Roof): Roof {
   checkConvex(outline)
   checkHasEave(outline)
   checkParameters(roof)
-  const counterclockwise = clockwise ? { ...roof, outline } : roof
-  checkSupportedExtent(counterclockwise)
-  return counterclockwise
+  const wound = clockwise ? { ...roof, outline } : roof
+  checkSupportedExtent(wound)
+  return wound
 }
