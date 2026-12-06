@@ -1,101 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { emptyAssetService, type AssetService } from '../../session'
-import { AssetRegistry } from '../../session/testing'
-import { AssetRegistryProvider } from './asset-registry-context'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import {
+  deferredRegistry,
+  MEADOW,
+  pendingRegistry,
+  providerFor,
+  registryListing,
+  rejectingRegistry,
+  renderProbe,
+} from './texture-listing-test-support'
+import type { AssetService } from '../../session'
 import { useTextureChoices } from './use-texture-choices'
 
 afterEach(cleanup)
 
-const MEADOW = {
-  reference: { scope: 'pack:meadow-textures@1.0.0' as const, contentHash: 'meadow-hash' },
-  name: 'Mown grass',
-  categories: ['ground'],
-  tileSize: { width: 1000, height: 1000 },
-  eras: ['mid-century'],
-  license: 'CC0-1.0',
-  attribution: 'Vernacular project',
-  mediaType: 'image/png' as const,
-}
-
-function registryListing(textures: (typeof MEADOW)[]): AssetRegistry {
-  return new AssetRegistry([
-    {
-      kind: 'pack',
-      source: {
-        id: MEADOW.reference.scope,
-        read: async () => undefined,
-        textures: async () => textures,
-      },
-    },
-  ])
-}
-
-function pendingRegistry(): AssetRegistry {
-  return new AssetRegistry([
-    {
-      kind: 'pack',
-      source: {
-        id: MEADOW.reference.scope,
-        read: async () => undefined,
-        textures: () => new Promise<(typeof MEADOW)[]>(() => undefined),
-      },
-    },
-  ])
-}
-
-function providerFor(registry: AssetRegistry) {
-  return ({ children }: { children: ReactNode }) => (
-    <AssetRegistryProvider registry={registry}>{children}</AssetRegistryProvider>
-  )
-}
-
-function deferredRegistry() {
-  let resolve: (textures: (typeof MEADOW)[]) => void = () => undefined
-  const listing = new Promise<(typeof MEADOW)[]>((done) => {
-    resolve = done
-  })
-  const registry = new AssetRegistry([
-    {
-      kind: 'pack',
-      source: { id: MEADOW.reference.scope, read: async () => undefined, textures: () => listing },
-    },
-  ])
-  return { registry, resolve }
-}
-
-function rejectingRegistry(): AssetService {
-  const base = emptyAssetService()
-  return {
-    resolve: (reference) => base.resolve(reference),
-    describe: (reference) => base.describe(reference),
-    list: () => base.list(),
-    catalog: () => base.catalog(),
-    thumbnail: (reference) => base.thumbnail(reference),
-    textures: () => Promise.reject(new Error('offline')),
-  }
-}
-
-function renderChoices(initial: AssetRegistry) {
-  let latest: ReturnType<typeof useTextureChoices>
-  const rendered: (typeof latest)[] = []
-  function Probe() {
-    latest = useTextureChoices()
-    rendered.push(latest)
-    return null
-  }
-  const ui = (registry: AssetRegistry) => (
-    <AssetRegistryProvider registry={registry}>
-      <Probe />
-    </AssetRegistryProvider>
-  )
-  const view = render(ui(initial))
-  return {
-    choices: () => latest,
-    rendered: () => rendered,
-    switchTo: (registry: AssetRegistry) => view.rerender(ui(registry)),
-  }
+function renderChoices(initial: AssetService) {
+  const probe = renderProbe(useTextureChoices, initial)
+  return { ...probe, choices: probe.latest }
 }
 
 describe('useTextureChoices', () => {
@@ -170,9 +91,7 @@ describe('useTextureChoices', () => {
     process.on('unhandledRejection', unhandled)
     try {
       const { result } = renderHook(() => useTextureChoices(), {
-        wrapper: ({ children }: { children: ReactNode }) => (
-          <AssetRegistryProvider registry={rejectingRegistry()}>{children}</AssetRegistryProvider>
-        ),
+        wrapper: providerFor(rejectingRegistry()),
       })
 
       await act(async () => {

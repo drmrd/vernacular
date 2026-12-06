@@ -151,17 +151,15 @@ describe('TextureShelf', () => {
     expect(screen.queryByText(SHELF_HINT)).toBeNull()
   })
 
-  it('every swatch is reachable with Tab in list order', async () => {
+  it('Tab visits the search box first, then the era chips, then every swatch in list order', async () => {
     renderShelf()
-    const inOrder = swatches()
+    const search = screen.getByRole('searchbox', { name: 'Search textures' })
+    const eraChips = within(screen.getByRole('group', { name: 'Era' })).getAllByRole('button')
+    const inOrder = [search, ...eraChips, ...swatches()]
 
-    while (!swatchGrid().contains(document.activeElement)) {
+    for (const stop of inOrder) {
       await userEvent.tab()
-    }
-    expect(inOrder[0]).toHaveFocus()
-    for (const swatch of inOrder.slice(1)) {
-      await userEvent.tab()
-      expect(swatch).toHaveFocus()
+      expect(stop).toHaveFocus()
     }
   })
 })
