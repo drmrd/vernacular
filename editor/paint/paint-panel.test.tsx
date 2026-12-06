@@ -13,7 +13,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { PaintPanel } from './paint-panel'
-import { GRASS, newPaintSession, withInstalledTextures } from './texture-picker-test-support'
+import { GRASS, newPaintDispatcher, withInstalledTextures } from './texture-picker-test-support'
 
 const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
 const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
@@ -42,7 +42,7 @@ function renderPanel(overrides: Partial<Parameters<typeof PaintPanel>[0]> = {}) 
 }
 
 function projectWithWallTreatment(treatment: SurfaceTreatment) {
-  const { project, dispatcher } = newPaintSession()
+  const { project, dispatcher } = newPaintDispatcher()
   dispatcher.dispatch(assignSurfaceTreatment(WALL_REF, treatment))
   return { project, dispatcher }
 }

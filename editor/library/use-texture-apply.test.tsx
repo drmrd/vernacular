@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { ReactNode } from 'react'
-import { act, cleanup, renderHook } from '@testing-library/react'
+import { act, cleanup, renderHook, type RenderHookResult } from '@testing-library/react'
 import {
   EditorSessionProvider,
   SurfaceSelectionProvider,
@@ -13,13 +13,14 @@ import {
   createEmptyProject,
   solidTreatment,
   surfaceKey,
+  surfaceTint,
   tiledImageTreatment,
   type SurfaceRef,
   type SurfaceTreatment,
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { BRICK, GRASS } from '../paint/texture-picker-test-support'
-import { useTextureApply } from './use-texture-apply'
+import { useTextureApply, type TextureApply } from './use-texture-apply'
 
 afterEach(cleanup)
 
@@ -31,7 +32,7 @@ const MAROON = colorFromHex('#6e2b2b')
 interface Harness {
   session: EditorSession
   selection: SurfaceSelectionStore
-  hook: ReturnType<typeof renderHook<ReturnType<typeof useTextureApply>, unknown>>
+  hook: RenderHookResult<TextureApply, unknown>
 }
 
 /** A session whose surfaces already carry `painted`, with `selected` as the active surface. */
@@ -140,6 +141,9 @@ describe('useTextureApply', () => {
       session.undo()
     })
     expect(hook.result.current.activeTexture).toBeNull()
+
+    act(() => hook.result.current.apply(GRASS))
+    expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
   })
 
   it('choosing the texture the surface already has dispatches nothing', () => {
@@ -161,7 +165,9 @@ describe('useTextureApply', () => {
     expect(hook.result.current.activeTexture).toBeNull()
 
     act(() => hook.result.current.apply(BRICK))
-    expect(treatmentOf(session, FLOOR)).toMatchObject({ texture: BRICK.reference })
+    expect(treatmentOf(session, FLOOR)).toEqual(
+      tiledImageTreatment(BRICK.reference, { tint: surfaceTint(undefined), rotation: 0 }),
+    )
     expect(treatmentOf(session, WALL_FACE)).toEqual(present)
   })
 })

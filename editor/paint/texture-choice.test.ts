@@ -9,14 +9,14 @@ import {
   type AssetReference,
   type SurfaceRef,
 } from '../../core'
-import { BRICK, GRASS, newPaintSession } from './texture-picker-test-support'
+import { BRICK, GRASS, newPaintDispatcher } from './texture-picker-test-support'
 import { chooseTextureCommand } from './texture-choice'
 
 const FACE: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
 
 describe('chooseTextureCommand', () => {
   it('puts a tiled-image finish with the texture on an unpainted surface', () => {
-    const { project, dispatcher } = newPaintSession()
+    const { project, dispatcher } = newPaintDispatcher()
 
     const command = chooseTextureCommand(FACE, undefined, GRASS.reference)
     dispatcher.dispatch(command!)
@@ -27,7 +27,7 @@ describe('chooseTextureCommand', () => {
   })
 
   it('keeps the solid color of the surface as the tint', () => {
-    const { project, dispatcher } = newPaintSession()
+    const { project, dispatcher } = newPaintDispatcher()
     const color = colorFromHex('#6e2b2b')
     dispatcher.dispatch(assignSurfacePaint(FACE, color))
 
@@ -40,7 +40,7 @@ describe('chooseTextureCommand', () => {
   })
 
   it('keeps the rotation and tint of a surface that already has another image', () => {
-    const { project, dispatcher } = newPaintSession()
+    const { project, dispatcher } = newPaintDispatcher()
     const tint = colorFromHex('#6e2b2b')
     dispatcher.dispatch(
       assignSurfaceTreatment(FACE, tiledImageTreatment(GRASS.reference, { tint, rotation: 90 })),
@@ -78,7 +78,7 @@ describe('chooseTextureCommand', () => {
   })
 
   it('the command is one undo step', () => {
-    const { project, dispatcher } = newPaintSession()
+    const { project, dispatcher } = newPaintDispatcher()
 
     dispatcher.dispatch(chooseTextureCommand(FACE, undefined, GRASS.reference)!)
     dispatcher.undo()

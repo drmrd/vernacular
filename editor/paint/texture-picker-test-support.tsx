@@ -51,7 +51,7 @@ export function withInstalledTextures(textures: TextureItem[], ui: ReactElement)
 }
 
 /** An empty project with the paint commands wired to a dispatcher that edits it in place. */
-export function newPaintSession(): { project: Project; dispatcher: Dispatcher<Project> } {
+export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher<Project> } {
   const project = createEmptyProject({
     name: 'House',
     units: 'metric',
