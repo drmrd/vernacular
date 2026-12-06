@@ -200,7 +200,8 @@ None of these was taken.
 ## Update, 2026-12-06: a textures shelf
 
 The Context above says the library shows furniture only. The library now has a second shelf that
-lists textures as swatches (ADR-0252). The furniture shelf is unchanged.
+lists textures as swatches (ADR-0252). The two shelves share the filter
+controls, and choosing the active era or style again clears it on both.
 
 ## References
 

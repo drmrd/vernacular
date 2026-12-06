@@ -150,4 +150,5 @@ and a reopened project finds its furniture without the original user library.
 ## Update, 2026-12-06: a textures shelf
 
 The library has a second shelf for textures (ADR-0252), and its launcher in the tool rail is now
-named "Library" and not "Furniture". The Furniture shelf is the browser described here, unchanged.
+named "Library" and not "Furniture". The Furniture shelf is the browser described here. The two shelves share the filter
+controls, and choosing the active era or style again clears it on both.

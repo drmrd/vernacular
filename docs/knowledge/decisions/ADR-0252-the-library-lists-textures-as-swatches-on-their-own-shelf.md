@@ -9,6 +9,8 @@ related:
     decisions/ADR-0093-in-app-asset-library,
     decisions/ADR-0130-finishes-system-architecture,
     decisions/ADR-0219-pack-assets-carry-textures,
+    decisions/ADR-0229-one-library-over-a-shared-hash-addressed-asset-store,
+    decisions/ADR-0230-vernacular-is-free-software-and-stays-free,
     decisions/ADR-0234-assets-are-classified-by-domain-and-tier-and-references-point-down,
     decisions/ADR-0236-asset-contracts-are-optional-manifest-fields-in-millimeters,
     decisions/ADR-0250-tiled-image-finishes-and-world-anchored-texture-coordinates,
@@ -59,7 +61,8 @@ ceiling. It must work from the keyboard, with accessible names.
 
 **Textures get a shelf, and the library gets one rail button.** The rail button that read
 "Furniture" now reads "Library". The open panel starts with a "Shelf" switch with two options,
-Furniture and Textures. The furniture panel is unchanged. The launcher remembers the chosen shelf
+Furniture and Textures. The two shelves share the filter controls, and choosing the active era or style again
+clears it on both. The launcher remembers the chosen shelf
 and one search and filter state for each shelf, so all three survive closing and opening the
 library. A texture never becomes a placeable library item: the registry's `list()` still returns
 models only, and a texture is listed through its own `textures()` call.
@@ -85,7 +88,9 @@ not one per texture in the pack.
 **Choosing a swatch assigns a `tiled-image` finish to the active surface in one command.** The
 command keeps the surface's present tint and, when the surface already has an image, its rotation.
 It does nothing when the surface already carries that texture, so choosing the same swatch twice
-adds no undo step. It dispatches nothing when no surface is selected. One undo restores the
+adds no undo step. It dispatches nothing when no surface is selected. Here "selected" means the active face, floor,
+or ceiling of the one selected wall or room that still exists. With nothing selected, several
+things selected, or the selected wall or room deleted, applying does nothing. One undo restores the
 earlier finish. Choosing a swatch does not arm furniture and does not change the active tool. A
 swatch whose texture is on the active surface reports itself as pressed.
 
@@ -127,6 +132,9 @@ was before this change.
   shelves filter the same way.
 - The finish controls and the swatches assign the same kind of finish through the same command
   builder, so a texture picked in either place is the same stored finish.
+- A pack that fails to list is skipped with a warning, as in the furniture list, so the shelf then
+  shows the empty state. The "Textures could not be loaded" state covers only a texture service
+  that rejects.
 - The closed library does no new work. The Textures shelf costs requests only after the user opens
   it.
 
