@@ -165,7 +165,7 @@ function drawWallBands(
   let stretches: WallFaceStretch[] | undefined
   for (const side of FACE_SIDES) {
     const treatment = layer.treatmentForFace(rawWallId(wall), side)
-    if (treatment?.kind !== 'solid' && treatment?.kind !== 'tiled-image') continue
+    if (treatment === undefined) continue
     stretches ??= bandStretches(wall, painter.openings)
     painter.ctx.strokeStyle = surfaceTintHex(treatment)
     painter.ctx.lineWidth = BAND_LINE_WIDTH
