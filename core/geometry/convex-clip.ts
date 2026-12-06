@@ -1,6 +1,6 @@
 import type { Point } from '../model/types'
 import { polygonArea, polygonPerimeter } from './polygon'
-import { isDegenerateFace, LENGTH_TOLERANCE_MM, SNAP_UNITS_PER_MM } from './tolerance'
+import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from './tolerance'
 import { dot, leftPerp, subtract } from './vector'
 
 const MINIMUM_CORNERS = 3
@@ -15,10 +15,6 @@ export interface HalfPlane {
 export function halfPlaneLeftOf(from: Point, to: Point): HalfPlane {
   const normal = leftPerp(subtract(to, from))
   return { normal, offset: dot(from, normal) }
-}
-
-function snap(value: number): number {
-  return Math.round(value * SNAP_UNITS_PER_MM) / SNAP_UNITS_PER_MM
 }
 
 /** A polygon corner with its signed distance, in millimeters, inside the half-plane. */
@@ -42,14 +38,15 @@ function crosses(from: MeasuredCorner, to: MeasuredCorner): boolean {
 function crossing(from: MeasuredCorner, to: MeasuredCorner): Point {
   const fraction = from.distance / (from.distance - to.distance)
   return {
-    x: snap(from.point.x + (to.point.x - from.point.x) * fraction),
-    y: snap(from.point.y + (to.point.y - from.point.y) * fraction),
+    x: snapToDerivedGrid(from.point.x + (to.point.x - from.point.x) * fraction),
+    y: snapToDerivedGrid(from.point.y + (to.point.y - from.point.y) * fraction),
   }
 }
 
 /**
  * Clips a convex polygon to a half-plane, in one pass over its edges. A corner within the length
- * tolerance of the boundary counts as on it, so it makes no new corner. The winding is kept.
+ * tolerance of the boundary counts as on it, so it makes no new corner. The winding is kept. A result with fewer than three
+ * corners, or a degenerate one, comes back as `[]`.
  */
 export function clipConvexPolygon(polygon: readonly Point[], halfPlane: HalfPlane): Point[] {
   const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
