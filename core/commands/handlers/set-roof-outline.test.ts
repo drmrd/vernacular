@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../../color/color'
 import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
-import { polygonArea } from '../../geometry/polygon'
 import { solidTreatment, surfaceKey } from '../../model/paint'
+import { checkedRoof } from '../../roof/roof-rules'
 import type { Roof, RoofEdge } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
@@ -24,15 +24,21 @@ const WIDE_MM = 12_000
 const WIDER_MM = 14_000
 const WIDEST_MM = 16_000
 const PLATE_HEIGHT_MM = 2700
+/** Far enough south of the first roof that the two never overlap. */
+const SECOND_ROOF_SOUTH_MM = 20_000
 const WEST_PLANE_KEY = surfaceKey({ kind: 'roof-plane', roofId: 'r1', edgeId: 'r1-west' })
 
-function outlineOf(width: number, southMm = 0): RoofEdge[] {
-  return boxRoof('r1', { widthMm: width, southMm }).outline
+function outlineOf(width: number): RoofEdge[] {
+  return boxRoof('r1', { widthMm: width }).outline
+}
+
+function secondRoof(widthMm = BOX_ROOF_WIDTH_MM): Roof {
+  return boxRoof('r2', { southMm: SECOND_ROOF_SOUTH_MM, widthMm })
 }
 
 /** The box roof with a name and a plate height, so a replaced outline can show what else stays. */
-function namedRoof(id: string, options = {}): Roof {
-  return { ...boxRoof(id, options), name: 'Main block', plateHeight: PLATE_HEIGHT_MM }
+function namedRoof(id: string): Roof {
+  return { ...boxRoof(id), name: 'Main block', plateHeight: PLATE_HEIGHT_MM }
 }
 
 function groundRoof(project: Project, roofId = 'r1'): Roof | undefined {
@@ -82,7 +88,7 @@ describe('setRoofOutline', () => {
   })
 
   it('leaves the other roofs of the floor and the other floors as they were', () => {
-    const other = boxRoof('r2', { southMm: 20_000 })
+    const other = secondRoof()
     const project = projectWithRoofs([boxRoof('r1'), other])
     const upperBefore = project.floors[1]
 
@@ -98,9 +104,7 @@ describe('setRoofOutline', () => {
 
     roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outline))
 
-    const stored = groundRoof(project)?.outline ?? []
-    expect(polygonArea(stored.map((edge) => edge.start))).toBeGreaterThan(0)
-    expect(stored.map((edge) => edge.id).sort()).toEqual(outline.map((edge) => edge.id).sort())
+    expect(groundRoof(project)?.outline).toEqual(checkedRoof(clockwiseBoxRoof('r1')).outline)
   })
 
   it('takes back the old outline with one undo and restores the new one with one redo', () => {
@@ -119,10 +123,12 @@ describe('setRoofOutline', () => {
   it('keeps the paint key of an edge that left the outline', () => {
     const project = projectWithRoofs([boxRoof('r1')])
     project.paint = { [WEST_PLANE_KEY]: SAGE }
+    const paintBefore = project.paint
     const triangle = outlineOf(WIDE_MM).filter((edge) => edge.id !== 'r1-west')
 
     roofDispatcher(project).dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', triangle))
 
+    expect(project.paint).toBe(paintBefore)
     expect(Object.keys(project.paint)).toEqual([WEST_PLANE_KEY])
   })
 })
@@ -140,28 +146,40 @@ describe('setRoofOutline as one undo step for a drag', () => {
 
     dispatcher.undo()
     expect(groundRoof(project)).toEqual(roof)
+
+    dispatcher.redo()
+    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDEST_MM))
   })
 
   it('starts a new step for a command on another roof', () => {
-    const project = projectWithRoofs([boxRoof('r1'), boxRoof('r2', { southMm: 20_000 })])
+    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
     const dispatcher = roofDispatcher(project)
     dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
-    dispatcher.dispatch(
-      setRoofOutline(
-        GROUND_FLOOR_ID,
-        'r2',
-        boxRoof('r2', { southMm: 20_000, widthMm: WIDE_MM }).outline,
-      ),
-    )
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r2', secondRoof(WIDE_MM).outline))
 
     dispatcher.undo()
 
     expect(groundRoof(project, 'r1')?.outline).toEqual(outlineOf(WIDE_MM))
-    expect(groundRoof(project, 'r2')?.outline).toEqual(boxRoof('r2', { southMm: 20_000 }).outline)
+    expect(groundRoof(project, 'r2')?.outline).toEqual(secondRoof().outline)
+  })
+
+  it('starts a new step for a roof with the same id on another floor', () => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    const upper = project.floors[1]
+    if (!upper) throw new Error('The project has an upper floor')
+    project.floors[1] = { ...upper, roofs: [boxRoof('r1')] }
+    const dispatcher = roofDispatcher(project)
+    dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
+    dispatcher.dispatch(setRoofOutline(UPPER_FLOOR_ID, 'r1', outlineOf(WIDER_MM)))
+
+    dispatcher.undo()
+
+    expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
+    expect(project.floors[1]?.roofs?.[0]).toEqual(boxRoof('r1'))
   })
 
   it('starts a new step after a command of another type in between', () => {
-    const project = projectWithRoofs([boxRoof('r1'), boxRoof('r2', { southMm: 20_000 })])
+    const project = projectWithRoofs([boxRoof('r1'), secondRoof()])
     const dispatcher = roofDispatcher(project)
     dispatcher.dispatch(setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM)))
     dispatcher.dispatch(removeRoof(GROUND_FLOOR_ID, 'r2'))
@@ -170,6 +188,12 @@ describe('setRoofOutline as one undo step for a drag', () => {
     dispatcher.undo()
 
     expect(groundRoof(project)?.outline).toEqual(outlineOf(WIDE_MM))
+  })
+
+  it('does not merge with a command of another type that names the same floor and roof', () => {
+    const edit = setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM))
+
+    expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
   })
 })
 
