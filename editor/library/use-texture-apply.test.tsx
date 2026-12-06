@@ -209,10 +209,13 @@ describe('useTextureApply', () => {
 
   it('follows the selection when it moves to another surface', () => {
     const present = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 0 })
-    const { session, selection, hook } = mountHook([[WALL_FACE, present]], WALL_FACE)
+    const { session, selection, entities, hook } = mountHook([[WALL_FACE, present]], WALL_FACE)
     expect(hook.result.current.activeTexture).toEqual(GRASS.reference)
 
-    act(() => selection.select(FLOOR))
+    act(() => {
+      selection.select(FLOOR)
+      entities.select(entityOwning(FLOOR, session))
+    })
     expect(hook.result.current.activeTexture).toBeNull()
 
     act(() => hook.result.current.apply(BRICK))
