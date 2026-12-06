@@ -117,6 +117,15 @@ describe('TextureShelf filters', () => {
     expect(searchBox()).toHaveValue('')
   })
 
+  it('renders no empty list when the filters match nothing', async () => {
+    renderFilteredShelf()
+
+    await userEvent.type(searchBox(), 'zzz')
+
+    expect(screen.getByRole('status')).toHaveTextContent('No matches')
+    expect(screen.queryByRole('list')).toBeNull()
+  })
+
   it('shows the filters a host holds and reports a change to the host', async () => {
     const setFilters = vi.fn()
     renderShelf({
