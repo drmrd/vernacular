@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Roof, RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import {
@@ -227,11 +228,18 @@ describe('checkedRoof acceptance', () => {
       { x: 0, y: 0 },
       { x: 10000, y: 0 },
       { x: 10000, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
+      { x: 0, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
     ])
 
     expect(checkedRoof(roof)).toEqual(roof)
   })
 })
+
+const SLIVER_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 10000, y: 0 },
+  { x: 10000, y: 1 },
+]
 
 describe('checkedRoof supported extent', () => {
   it('refuses a roof whose footprint crosses the extent while its outline stays inside', () => {
@@ -244,5 +252,43 @@ describe('checkedRoof supported extent', () => {
     const roof = acuteRoofWhoseFootprintEndsShortOfExtent(100)
 
     expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('refuses a sliver at the origin whose eave corner runs past the extent', () => {
+    const roof = roofThrough(SLIVER_CORNERS)
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
+  })
+
+  it('accepts the same sliver when it has no overhang', () => {
+    const roof = roofThrough(SLIVER_CORNERS, { overhang: 0, rakeOverhang: 0 })
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a near-straight corner between an eave and a gable with different overhangs', () => {
+    const roof = roofThrough(rectangleWithMiddleNorthCorner(6000 + 0.003), {
+      overhang: 400,
+      rakeOverhang: 300,
+    })
+    const outline = roof.outline.map((edge, index) =>
+      index === 3 ? { ...edge, kind: 'gable' as const } : edge,
+    )
+    const withGable = { ...roof, outline }
+
+    expect(checkedRoof(withGable)).toEqual(withGable)
+  })
+
+  it('refuses a roof wholly beyond the extent', () => {
+    const roof = roofThrough(
+      [
+        { x: 0, y: 0 },
+        { x: 10000, y: 0 },
+        { x: 10000, y: 6000 },
+        { x: 0, y: 6000 },
+      ].map(({ x, y }) => ({ x: x + 3 * SUPPORTED_EXTENT_MM, y })),
+    )
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
   })
 })
