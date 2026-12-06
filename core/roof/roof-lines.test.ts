@@ -167,10 +167,9 @@ function containsLine(lines: readonly PlanLine[], expected: PlanLine): boolean {
   return lines.some((line) => isSameLineSet([line], [expected]))
 }
 
-/** The plan edges of a face; heights are left out because neighbors may differ by thousandths. */
+/** The edges of a face, with the height of each end. */
 function edgesOf(corners: readonly RoofPoint[]): PlanLine[] {
-  const plan = corners.map(({ x, y }) => ({ x, y }))
-  return plan.map((from, index) => ({ from, to: plan[(index + 1) % plan.length] ?? from }))
+  return corners.map((from, index) => ({ from, to: corners[(index + 1) % corners.length] ?? from }))
 }
 
 /** The edges that two faces of one roof both run along, each listed once. */
