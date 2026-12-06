@@ -1,20 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { PackSource } from './pack-source'
-import { GRASS_HASH, grassTextureAsset } from './texture-pack-test-support'
+import { GRASS_HASH, chairModelAsset, grassTextureAsset } from './texture-pack-test-support'
 
-const MODEL_HASH = '0'.repeat(64)
 const PACK_SCOPE = 'pack:meadow-textures@2.0.0'
-
-const CHAIR = {
-  contentHash: MODEL_HASH,
-  name: 'Mid-century chair',
-  kind: 'furniture',
-  license: 'CC0-1.0',
-  attribution: 'Vernacular project',
-  eras: ['mid-century'],
-  categories: ['seating'],
-  dimensions: { width: 500, depth: 520, height: 800 },
-}
 
 const PACK_FIELDS = {
   packId: 'meadow-textures',
@@ -38,7 +26,7 @@ describe('PackSource textures', () => {
     const source = sourceOver({
       ...PACK_FIELDS,
       formatVersion: 2,
-      assets: [grassTextureAsset(1200), { ...CHAIR, mediaType: 'model/gltf-binary' }],
+      assets: [grassTextureAsset(1200), { ...chairModelAsset, mediaType: 'model/gltf-binary' }],
     })
 
     const textures = await source.textures()
@@ -56,7 +44,10 @@ describe('PackSource textures', () => {
   it('a format 1 pack lists no texture', async () => {
     const source = sourceOver({
       ...PACK_FIELDS,
-      assets: [CHAIR, { ...CHAIR, contentHash: GRASS_HASH, name: 'Old image', kind: 'texture' }],
+      assets: [
+        chairModelAsset,
+        { ...chairModelAsset, contentHash: GRASS_HASH, name: 'Old image', kind: 'texture' },
+      ],
     })
 
     expect(await source.textures()).toEqual([])

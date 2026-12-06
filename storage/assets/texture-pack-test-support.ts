@@ -2,6 +2,19 @@ import { PackSource } from './pack-source'
 
 const HASH_LENGTH = 64
 export const GRASS_HASH = '1'.repeat(HASH_LENGTH)
+export const MODEL_HASH = '0'.repeat(HASH_LENGTH)
+
+/** A manifest entry for a mid-century chair model. */
+export const chairModelAsset = {
+  contentHash: MODEL_HASH,
+  name: 'Mid-century chair',
+  kind: 'furniture',
+  license: 'CC0-1.0',
+  attribution: 'Vernacular project',
+  eras: ['mid-century'],
+  categories: ['seating'],
+  dimensions: { width: 500, depth: 520, height: 800 },
+}
 
 /** A format 2 manifest entry for a mown-grass texture tiled at the given size. */
 export const grassTextureAsset = (tileSize: number) => ({
