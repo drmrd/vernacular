@@ -38,7 +38,9 @@ export interface ScopedAssetSource {
  * unlisted sources. A source that fails to list is skipped with a warning.
  * `catalog` concatenates every source, listed or not, in the same order, and
  * rejects when any source fails, so a caller can tell a partial catalog from a
- * full one. `textures` concatenates the textures of the listed sources in scope
+ * full one. A caller that must keep every asset the library holds, such as a
+ * project delete, reads `catalog`: `list` would hide a failed read and an
+ * unlisted source. `textures` concatenates the textures of the listed sources in scope
  * precedence order, with no de-duplication, and skips a failing source with a
  * warning like `list`. `thumbnail` asks the source named by the reference scope
  * first, then the others by precedence, treats a failing read as no thumbnail
@@ -68,10 +70,7 @@ export class AssetRegistry {
   }
 
   async catalog(): Promise<LibraryItem[]> {
-    return this.collectFromSources(
-      () => true,
-      (source) => source.list?.(),
-    )
+    return this.collectFromSources(() => true, itemsOf)
   }
 
   async textures(): Promise<TextureItem[]> {
@@ -148,6 +147,11 @@ export class AssetRegistry {
     const footprint = this.options.footprintFor?.(reference)
     return missingAsset(reference, footprint)
   }
+}
+
+/** The items one source lists; a source that cannot list holds none. */
+function itemsOf(source: AssetSource): Promise<LibraryItem[]> | undefined {
+  return source.list?.()
 }
 
 /** Warns with the failing source's location (when it has one) and id, and lists nothing for it. */
