@@ -9,7 +9,10 @@ import { SAMPLE_PLATE_HEIGHT_MM, sampleRoof } from './roof-samples-test-support'
 const SAMPLE_CENTER = { x: 5000, y: 3000 }
 /** The pitch of 0.5 raises the surface 1500 mm over the 3000 mm from an eave to the middle. */
 const HIP_HEIGHT_AT_CENTER_MM = 4200
+/** The rise over the 3000 mm from an eave to the middle. */
+const RISE_TO_CENTER_MM = 1500
 const UPPER_ELEVATION_MM = 3000
+const LOW_UPPER_ELEVATION_MM = 1000
 const TALLER_PLATE_HEIGHT_MM = 3500
 /** 3500 + 0.5 * 3000, the same rise over the middle as the hip. */
 const TALLER_HEIGHT_AT_CENTER_MM = 5000
@@ -57,7 +60,7 @@ describe('roofSurfaceHeightAt', () => {
     ])
 
     expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(
-      UPPER_ELEVATION_MM + LOW_PLATE_HEIGHT_MM + 1500,
+      UPPER_ELEVATION_MM + LOW_PLATE_HEIGHT_MM + RISE_TO_CENTER_MM,
     )
   })
 
@@ -66,10 +69,22 @@ describe('roofSurfaceHeightAt', () => {
     const lowPlate = sampleRoof({}, { id: 'roof-upper', plateHeight: LOW_PLATE_HEIGHT_MM })
     const project = projectOf([
       floorWith('ground', 0, [taller]),
-      floorWith('upper', 1000, [lowPlate]),
+      floorWith('upper', LOW_UPPER_ELEVATION_MM, [lowPlate]),
     ])
 
     expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(TALLER_HEIGHT_AT_CENTER_MM)
+  })
+
+  it('answers for a roof whose corners are listed clockwise', () => {
+    const clockwise = sampleRoof()
+    const [south, east, north, west] = clockwise.outline
+    if (!south || !east || !north || !west) throw new Error('The sample roof has four edges')
+    clockwise.outline = [south, west, north, east]
+    const project = projectOf([floorWith('ground', 0, [clockwise])])
+
+    // Passing the unwound roof to roofBody would give outward half-planes that never meet,
+    // an empty footprint, and so undefined here.
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(HIP_HEIGHT_AT_CENTER_MM)
   })
 
   it('gives undefined for a point outside every footprint', () => {
@@ -106,7 +121,7 @@ describe('roofSurfaceHeightAt', () => {
       expect(roofSurfaceHeightAt(project, OUTSIDE_POINT)).toBeUndefined()
     })
 
-    it('still answers for a valid roof that sits beside an unchecked one', () => {
+    it('still answers for a valid roof that sits beside a rejected one', () => {
       const allGable = sampleRoof(
         { south: 'gable', north: 'gable', east: 'gable', west: 'gable' },
         { id: 'roof-all-gable' },
