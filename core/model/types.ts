@@ -189,7 +189,7 @@ export interface Floor {
   dimensions: Dimension[]
   /** Placed furniture and other movable objects on this floor. */
   furniture: FurnitureInstance[]
-  /** Roofs that sit on this floor's walls. Absent when the floor has no roof. */
+  /** Roofs hosted by this floor; their heights are measured from its finished floor. Absent when the floor has no roof. */
   roofs?: Roof[]
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions

@@ -46,11 +46,12 @@ import type {
 export const CURRENT_SCHEMA_VERSION = 18
 
 /**
- * The additive revision of the current schema version that this build publishes. See ADR-0178.
- * Revisions 1 to 3 of version 17 added the optional `meta.schemaRevision`, Opening.entrance,
- * and Project.openingLight fields. Revision 1 of version 18 adds the optional
- * FurnitureInstance.fit field. Revision 2 of version 18 adds the `tiled-image` surface treatment.
- * Revision 3 of version 18 adds the optional Floor.roofs field.
+ * The additive revision of the current schema version that this build publishes. See ADR-0178,
+ * and section 4.1 of the format specification for the fields of each revision. Revisions 1 to 3
+ * of version 17 added the optional `meta.schemaRevision`, Opening.entrance, and
+ * Project.openingLight fields. Revisions 1 to 3 of version 18 added the optional
+ * FurnitureInstance.fit field, the `tiled-image` surface treatment, and the optional Floor.roofs
+ * field.
  */
 export const CURRENT_SCHEMA_REVISION = 3
 

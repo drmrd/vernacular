@@ -217,7 +217,7 @@
           "items": {
             "$ref": "#/definitions/Roof"
           },
-          "description": "Roofs that sit on this floor's walls. Absent when the floor has no roof."
+          "description": "Roofs hosted by this floor; their heights are measured from its finished floor. Absent when the floor has no roof."
         },
         "extensions": {
           "$ref": "#/definitions/Extensions",
