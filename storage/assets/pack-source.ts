@@ -10,6 +10,8 @@ import type {
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 export interface PackReader {
+  /** Where the pack is read from, known before the manifest loads. Used to name the pack in a warning. */
+  readonly location?: string
   manifest(): Promise<unknown>
   readAsset(contentHash: string, mediaType: MediaType): Promise<Uint8Array | undefined>
   readThumbnail(contentHash: string): Promise<Uint8Array | undefined>
@@ -67,6 +69,10 @@ export class PackSource implements AssetSource {
 
   get id(): string {
     return this.scope
+  }
+
+  get location(): string | undefined {
+    return this.reader.location
   }
 
   async read(contentHash: string): Promise<Uint8Array | undefined> {
