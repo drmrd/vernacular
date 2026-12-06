@@ -1,4 +1,4 @@
-import { surfaceKey } from '../../model/paint'
+import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
@@ -53,7 +53,9 @@ export function assertValidChimney(chimney: Chimney, floors: readonly Floor[]): 
   }
 }
 
-// Reassigns `chimneys` whole so the inverse-capture proxy records the change.
+// The inverse-capture proxy records only top-level `set` and `delete`, so both handlers
+// replace `chimneys` whole. An emptied list is deleted, not set to `undefined`
+// (`exactOptionalPropertyTypes` forbids it), so add then remove leaves the document unchanged.
 const addChimneyHandler: CommandHandler<Project, AddChimneyParams> = {
   apply(state, params) {
     const existing = state.chimneys ?? []
@@ -67,8 +69,9 @@ const addChimneyHandler: CommandHandler<Project, AddChimneyParams> = {
 
 const removeChimneyHandler: CommandHandler<Project, RemoveChimneyParams> = {
   apply(state, params) {
-    const remaining = (state.chimneys ?? []).filter((chimney) => chimney.id !== params.chimneyId)
-    if (remaining.length === (state.chimneys ?? []).length) {
+    const existing = state.chimneys ?? []
+    const remaining = existing.filter((chimney) => chimney.id !== params.chimneyId)
+    if (remaining.length === existing.length) {
       return
     }
     if (remaining.length > 0) {
@@ -76,10 +79,12 @@ const removeChimneyHandler: CommandHandler<Project, RemoveChimneyParams> = {
     } else {
       delete state.chimneys
     }
-    if (state.paint) {
-      const next = { ...state.paint }
-      delete next[surfaceKey({ kind: 'chimney', chimneyId: params.chimneyId })]
-      state.paint = Object.keys(next).length > 0 ? next : undefined
+    const paint = withoutPaintEntry(
+      state.paint,
+      surfaceKey({ kind: 'chimney', chimneyId: params.chimneyId }),
+    )
+    if (paint !== state.paint) {
+      state.paint = paint
     }
   },
 }

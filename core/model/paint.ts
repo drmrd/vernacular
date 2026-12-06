@@ -71,6 +71,23 @@ export function surfaceTintHex(treatment: SurfaceTreatment): string {
   return surfaceTint(treatment).srgbHex
 }
 
+/**
+ * The paint map without one entry. An absent entry returns the same map, so callers
+ * can tell nothing changed; an emptied map collapses to `undefined`, because the paint
+ * field treats an absent map as "none".
+ */
+export function withoutPaintEntry(
+  paint: Record<string, SurfaceTreatment> | undefined,
+  key: string,
+): Record<string, SurfaceTreatment> | undefined {
+  if (paint === undefined || !Object.hasOwn(paint, key)) {
+    return paint
+  }
+  const next = { ...paint }
+  delete next[key]
+  return Object.keys(next).length > 0 ? next : undefined
+}
+
 /** Joins the parts of a surface key; no id inside a key may contain it. */
 export const SURFACE_KEY_SEPARATOR = ':'
 

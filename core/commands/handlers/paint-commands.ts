@@ -4,6 +4,7 @@ import {
   surfaceKey,
   type SurfaceRef,
   type SurfaceTreatment,
+  withoutPaintEntry,
 } from '../../model/paint'
 import type { Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
@@ -63,11 +64,7 @@ export function clearSurfacePaint(ref: SurfaceRef): Command<ClearSurfacePaintPar
 
 const clearSurfacePaintHandler: CommandHandler<Project, ClearSurfacePaintParams> = {
   apply(state, params) {
-    const next = { ...state.paint }
-    delete next[params.key]
-    // The paint field treats an absent map as "none", so collapse an emptied map
-    // back to undefined rather than leaving a contract-violating empty object.
-    state.paint = Object.keys(next).length > 0 ? next : undefined
+    state.paint = withoutPaintEntry(state.paint, params.key)
   },
 }
 
