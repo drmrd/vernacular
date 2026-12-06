@@ -5,7 +5,7 @@ import type { AssetService } from '../../session'
 import { AssetRegistry } from '../../session/testing'
 import { wrapperFor } from './use-swatch-image-test-support'
 import { textureItem, TEXTURE_PACK_SCOPE } from './texture-test-support'
-import { useTextureListing } from './use-texture-listing'
+import { useTextureListing } from '../../bridge'
 
 describe('useTextureListing', () => {
   it('is loading, then ready with the textures of the registry', async () => {
