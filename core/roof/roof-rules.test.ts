@@ -7,6 +7,7 @@ import {
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGE_LENGTH_MM,
 } from './roof-rules'
+import { acuteRoofWhoseFootprintEndsShortOfExtent } from './roof-extent-test-support'
 import {
   GABLE_KINDS,
   HIP_KINDS,
@@ -15,13 +16,13 @@ import {
   sampleRoofWithoutPlateHeight,
 } from './roof-samples-test-support'
 
-function roofThrough(corners: readonly Point[]): Roof {
+function roofThrough(corners: readonly Point[], overrides: Partial<Roof> = {}): Roof {
   const outline: RoofEdge[] = corners.map((start, index) => ({
     id: `edge-${index}`,
     start,
     kind: 'eave',
   }))
-  return sampleRoof({}, { outline })
+  return sampleRoof({}, { outline, ...overrides })
 }
 
 function roofWithoutEaves(): Roof {
@@ -227,6 +228,20 @@ describe('checkedRoof acceptance', () => {
       { x: 10000, y: 0 },
       { x: 10000, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
     ])
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+})
+
+describe('checkedRoof supported extent', () => {
+  it('refuses a roof whose footprint crosses the extent while its outline stays inside', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-100)
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
+  })
+
+  it('accepts a roof whose footprint ends just inside the extent', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(100)
 
     expect(checkedRoof(roof)).toEqual(roof)
   })

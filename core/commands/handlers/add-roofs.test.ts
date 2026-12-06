@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
 import { polygonArea } from '../../geometry/polygon'
+import { acuteRoofWhoseFootprintEndsShortOfExtent } from '../../roof/roof-extent-test-support'
 import { checkedRoof } from '../../roof/roof-rules'
 import type { Roof } from '../../model/roof'
 import type { Project } from '../../model/types'
@@ -212,6 +213,17 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const project = projectWithRoofs()
     const before = structuredClone(project)
     const roof = roofWhoseRakeOverhangLeavesExtent()
+
+    const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
+
+    expect(cause.message).toMatch(/extent/i)
+    expect(project).toEqual(before)
+  })
+
+  it('refuses an acute-cornered roof whose footprint leaves the extent while its outline stays inside', () => {
+    const project = projectWithRoofs()
+    const before = structuredClone(project)
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-CLEARANCE_MM)
 
     const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
