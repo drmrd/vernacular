@@ -40,11 +40,11 @@ function collectFloorHashes(floor: unknown): (string | undefined)[] {
   return [...furnitureHashes, ...underlayHashes]
 }
 
+/** Reads the texture of every paint entry and ignores its kind, as the underlay reader does. */
 function collectFinishHashes(paint: unknown): (string | undefined)[] {
-  return Object.values(asRecord(paint) ?? {}).map((treatment) => {
-    const record = asRecord(treatment)
-    return record?.kind === 'tiled-image' ? readContentHash(record.texture) : undefined
-  })
+  return Object.values(asRecord(paint) ?? {}).map((treatment) =>
+    readContentHash(asRecord(treatment)?.texture),
+  )
 }
 
 /**
