@@ -34,6 +34,7 @@ export type {
 } from './model/types'
 export { DEFAULT_FURNITURE_FIT, isFurnitureFit } from './model/furniture-fit'
 export type {
+  NewChimneyOptions,
   NewDimensionOptions,
   NewFloorOptions,
   NewFurnitureOptions,
@@ -47,10 +48,10 @@ export {
   CURRENT_SCHEMA_REVISION,
   CURRENT_SCHEMA_VERSION,
   DEFAULT_CEILING_HEIGHT_MM,
-  DEFAULT_FURNITURE_FOOTPRINT_MM,
   DEFAULT_CHIMNEY_DEPTH_MM,
   DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
   DEFAULT_CHIMNEY_WIDTH_MM,
+  DEFAULT_FURNITURE_FOOTPRINT_MM,
   DEFAULT_FURNITURE_HEIGHT_MM,
   DEFAULT_OPENING_HEIGHT_MM,
   DEFAULT_OPENING_WIDTH_MM,
