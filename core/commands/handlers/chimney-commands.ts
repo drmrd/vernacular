@@ -43,7 +43,9 @@ export interface SetChimneyParams {
 function sameKeySet(first: ChimneyChanges, second: ChimneyChanges): boolean {
   const firstKeys = Object.keys(first)
   const secondKeys = Object.keys(second)
-  return firstKeys.length === secondKeys.length && firstKeys.every((key) => key in second)
+  return (
+    firstKeys.length === secondKeys.length && firstKeys.every((key) => Object.hasOwn(second, key))
+  )
 }
 
 export function setChimney(chimneyId: string, changes: ChimneyChanges): Command<SetChimneyParams> {
