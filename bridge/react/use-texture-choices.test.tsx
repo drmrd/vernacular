@@ -12,6 +12,10 @@ const MEADOW = {
   name: 'Mown grass',
   categories: ['ground'],
   tileSize: { width: 1000, height: 1000 },
+  eras: ['mid-century'],
+  license: 'CC0-1.0',
+  attribution: 'Vernacular project',
+  mediaType: 'image/png' as const,
 }
 
 function registryListing(textures: (typeof MEADOW)[]): AssetRegistry {

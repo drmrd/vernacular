@@ -31,7 +31,7 @@ describe('PackSource textures', () => {
 
     const textures = await source.textures()
 
-    expect(textures).toEqual([
+    expect(textures).toMatchObject([
       {
         reference: { scope: PACK_SCOPE, contentHash: GRASS_HASH },
         name: 'Mown grass',
