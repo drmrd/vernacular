@@ -21,8 +21,13 @@ export interface ChimneyExtent {
 /** The base floor, or grade when that is lower and the base is the lowest floor. */
 function chimneyBottom(chimney: Chimney, context: ChimneyExtentContext): number {
   const { floors, gradeElevation } = context
-  const baseElevation =
-    floors.find((floor) => floor.id === chimney.baseFloorId)?.elevation ?? gradeElevation
+  const baseFloor = floors.find((floor) => floor.id === chimney.baseFloorId)
+  if (!baseFloor) {
+    throw new Error(
+      `Chimney ${chimney.id}: its base floor ${chimney.baseFloorId} is not in the project`,
+    )
+  }
+  const baseElevation = baseFloor.elevation
   const lowestElevation = Math.min(...floors.map((floor) => floor.elevation))
   return baseElevation === lowestElevation ? Math.min(baseElevation, gradeElevation) : baseElevation
 }
@@ -31,7 +36,7 @@ function chimneyBottom(chimney: Chimney, context: ChimneyExtentContext): number 
 function roofSamples(chimney: Chimney, roofHeightAt: RoofHeightQuery): number[] {
   return [...chimneyFootprintCorners(chimney), chimney.position]
     .map(roofHeightAt)
-    .filter((height): height is number => height !== undefined)
+    .filter((height): height is number => height !== undefined && Number.isFinite(height))
 }
 
 /** Follows the roof when one covers the footprint, else the highest ceiling. */
