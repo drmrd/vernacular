@@ -7,9 +7,9 @@ import type { Command } from '../command'
 function coalesceSameRoof(floorId: string, roofId: string, rebuild: () => Command) {
   return (previous: Command) => {
     const next = rebuild()
+    if (previous.type !== next.type) return null
     const before = previous.params as { floorId: string; roofId: string }
-    const sameRoof = before.floorId === floorId && before.roofId === roofId
-    return previous.type === next.type && sameRoof ? next : null
+    return before.floorId === floorId && before.roofId === roofId ? next : null
   }
 }
 
