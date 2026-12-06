@@ -834,7 +834,14 @@ export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
 export type { SurfaceRef, SurfaceTreatment } from './model/paint'
-export { patternTreatment, solidTreatment, surfaceKey, surfaceTintHex } from './model/paint'
+export {
+  patternTreatment,
+  solidTreatment,
+  surfaceKey,
+  surfaceTint,
+  surfaceTintHex,
+  tiledImageTreatment,
+} from './model/paint'
 export { resolveSurfacePaint } from './paint/resolve-surface-paint'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'

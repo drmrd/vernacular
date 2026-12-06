@@ -106,6 +106,27 @@ const RAISED_FURNITURE_CAMERA_POSE: CameraPose = {
   far: 40000,
 }
 
+// The image-textures state stands in the middle of its 6000 by 4000 mm room, 1500 mm up, and
+// looks south-west and slightly down at a point 900 mm up near the south-west corner, so the
+// frame holds the floor, the ceiling, the west and south walls, the return wall, and the door.
+const IMAGE_TEXTURES_INTERIOR_CAMERA_POSE: CameraPose = {
+  position: { x: 3700, y: 1500, z: -2700 },
+  target: { x: 500, y: 900, z: -500 },
+  near: 100,
+  far: 40000,
+}
+
+// The image-textures-exterior-close state stands 1800 mm south of the south wall's centerline,
+// 1200 mm up, and looks straight north at the wall's exterior face between the door and the
+// south-east corner, so the face fills the frame width and one 300 mm brick course of a 600 mm
+// tile spans about 27 of the frame's 240 px (75 degree vertical field of view).
+const IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE: CameraPose = {
+  position: { x: 4000, y: 1200, z: 1800 },
+  target: { x: 4000, y: 1200, z: 0 },
+  near: 100,
+  far: 40000,
+}
+
 // The reference instant of the daylight calibration: the place and instant that core states
 // for the calibration (read here from its reference lighting input, so they are written once),
 // with plan-up as true north and UTC. It sets no cloud cover, so the default of 0 applies and
@@ -300,6 +321,26 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       cameraPose: RAISED_FURNITURE_CAMERA_POSE,
     },
   ],
+  [
+    'image-textures-interior',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'image-textures',
+      cameraPose: IMAGE_TEXTURES_INTERIOR_CAMERA_POSE,
+    },
+  ],
+  [
+    'image-textures-exterior-close',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'image-textures',
+      cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
+    },
+  ],
 ])
 
 /** Resolves a named canonical environment state; unknown or absent names resolve to none. */
@@ -312,12 +353,15 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * (`?fixture=scene-harness&scene=junctions` and friends): `junctions` renders the
  * T-junction and acute-bay fixture (ADR-0080), `furniture` renders the wall shell with
  * one massing box (ADR-0094), and `adjacent-rooms` renders two rooms sharing a wall,
- * viewed from below, for the shared-slab-boundary baseline (ADR-0150).
+ * viewed from below, for the shared-slab-boundary baseline (ADR-0150), and `image-textures`
+ * renders a 6000 by 4000 mm room with a 900 mm return wall and a south door (the shell's wall
+ * and floor ids, so the harness paint reaches it), for tiled-image finishes.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
   'furniture',
   'adjacent-rooms',
+  'image-textures',
 ]
 
 /**

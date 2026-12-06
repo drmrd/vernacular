@@ -3,9 +3,12 @@ import {
   patternTreatment,
   solidTreatment,
   surfaceKey,
+  surfaceTint,
   surfaceTintHex,
+  tiledImageTreatment,
   type SurfaceRef,
 } from './paint'
+import type { AssetReference } from './asset-reference'
 import { colorFromHex } from '../color/color'
 
 const leftFace: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
@@ -94,5 +97,45 @@ describe('surfaceTintHex', () => {
     const base = colorFromHex('#8a6240')
     const grain = colorFromHex('#6f4d31')
     expect(surfaceTintHex(patternTreatment('plank', 150, [base, grain]))).toBe(base.srgbHex)
+  })
+})
+
+const lawnTexture: AssetReference = { scope: 'pack:starter@1.0.0', contentHash: 'hash-lawn' }
+
+describe('tiledImageTreatment', () => {
+  it('a tiled-image treatment keeps its texture reference, rotation, and tint', () => {
+    const tint = colorFromHex('#8a9a5b')
+    expect(tiledImageTreatment(lawnTexture, { tint, rotation: 45 })).toEqual({
+      kind: 'tiled-image',
+      texture: { scope: 'pack:starter@1.0.0', contentHash: 'hash-lawn' },
+      rotation: 45,
+      tint: colorFromHex('#8a9a5b'),
+    })
+  })
+
+  it('rotation defaults to zero', () => {
+    const treatment = tiledImageTreatment(lawnTexture, { tint: colorFromHex('#8a9a5b') })
+    expect(treatment).toMatchObject({ kind: 'tiled-image', rotation: 0 })
+  })
+})
+
+describe('surfaceTint', () => {
+  it('the tint of a tiled-image treatment is the color it shows without the image', () => {
+    const tint = colorFromHex('#8a9a5b')
+    const treatment = tiledImageTreatment(lawnTexture, { tint })
+    expect(surfaceTint(treatment)).toEqual(tint)
+    expect(surfaceTintHex(treatment)).toBe(tint.srgbHex)
+  })
+
+  it('a pattern treatment with no colors shows the neutral color of an unpainted surface', () => {
+    expect(surfaceTint(patternTreatment('plank', 150, []))).toEqual(surfaceTint(undefined))
+  })
+
+  it('a surface with no treatment shows a light neutral color', () => {
+    const { srgbHex } = surfaceTint(undefined)
+    const channel = (start: number) => parseInt(srgbHex.slice(start, start + 2), 16)
+    const [red, green, blue] = [channel(1), channel(3), channel(5)] as const
+    expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThanOrEqual(16)
+    expect(Math.min(red, green, blue)).toBeGreaterThan(128)
   })
 })

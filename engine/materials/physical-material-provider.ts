@@ -5,9 +5,9 @@ import type { SurfaceRole } from './material-provider'
 import { SurfaceMaterialProvider, basePaintedParameters } from './surface-material-provider'
 
 /**
- * A solid paint that names a finish the registry does not define renders like the
- * matte finish: ordinary wall paint, so an unknown finish never inherits three.js's
- * glossy specular default of 1.0.
+ * A paint with no finish of its own (a tiled image whose image is not drawn, or a solid
+ * that names a finish the registry does not define) renders like the matte finish:
+ * ordinary wall paint, so it never inherits three.js's glossy specular default of 1.0.
  */
 const FALLBACK_FINISH_ID = 'matte'
 
@@ -20,27 +20,42 @@ const SHEEN_ROUGHNESS = 1
 
 /**
  * A finish-aware paint material provider. It shares the surface-material dispatch and
- * cache with SurfaceMaterialProvider, but a solid paint additionally reads its finish
+ * cache with SurfaceMaterialProvider, but a paint additionally reads its finish
  * (roughness, sheen, specular) and emits a MeshPhysicalMaterial, so gloss and flat
  * paints no longer render at one default roughness. The sheen lobe takes the paint's
- * own color, because three.js leaves it black and a black sheen renders nothing. A
- * pattern keeps its standard material and an unpainted surface keeps the neutral gray.
+ * own color, because three.js leaves it black and a black sheen renders nothing. Only a
+ * pattern keeps its standard material, and an unpainted surface keeps the neutral gray.
  */
 export class PhysicalMaterialProvider extends SurfaceMaterialProvider {
   protected createPaintedMaterial(
     role: SurfaceRole,
     treatment: SurfaceTreatment,
   ): THREE.MeshStandardMaterial {
-    if (treatment.kind === 'solid') {
+    if (treatment.kind !== 'pattern') {
       const base = basePaintedParameters(role, treatment)
+      const finishId = finishIdOf(treatment)
       return new THREE.MeshPhysicalMaterial({
         ...base,
-        ...finishParameters(treatment.finishId),
+        ...finishParameters(finishId),
         sheenColor: base.color,
         sheenRoughness: SHEEN_ROUGHNESS,
       })
     }
     return this.standardPaintedMaterial(role, treatment)
+  }
+}
+
+// A tiled image takes the physical path because its tint is drawn as matte paint while the image is not ready.
+function finishIdOf(treatment: Exclude<SurfaceTreatment, { kind: 'pattern' }>): string {
+  switch (treatment.kind) {
+    case 'solid':
+      return treatment.finishId
+    case 'tiled-image':
+      return FALLBACK_FINISH_ID
+    default: {
+      const unhandled: never = treatment
+      return unhandled
+    }
   }
 }
 

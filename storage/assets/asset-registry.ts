@@ -9,7 +9,7 @@ import {
   type AssetResolution,
   type ScopeKind,
 } from '../../core'
-import type { AssetSource, LibraryItem } from './asset-source'
+import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 /** Options that adjust how the registry degrades when an asset is missing. */
 export interface AssetRegistryOptions {
@@ -23,7 +23,7 @@ export interface ScopedAssetSource {
   source: AssetSource
   /**
    * Absent means listed. An unlisted source still resolves and describes its
-   * hashes, but `list` skips it.
+   * hashes, but `list` and `textures` skip it.
    */
   listed?: boolean
 }
@@ -34,11 +34,17 @@ export interface ScopedAssetSource {
  * first, then a hash match in another source by precedence. `describe` asks the
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
- * concatenates every listed source in scope precedence order and skips unlisted
- * sources; `catalog` does the same but includes the unlisted ones. `thumbnail`
- * asks the source named by the reference scope first, then the others by
- * precedence, treats a failing read as no thumbnail from that source, and never
- * rejects.
+ * concatenates every listed source in scope precedence order and skips
+ * unlisted sources. A source that fails to list is skipped with a warning.
+ * `catalog` concatenates every source, listed or not, in the same order, and
+ * rejects when any source fails, so a caller can tell a partial catalog from a
+ * full one. A caller that must keep every asset the library holds, such as a
+ * project delete, reads `catalog`: `list` would hide a failed read and an
+ * unlisted source. `textures` concatenates the textures of the listed sources
+ * in scope precedence order, with no de-duplication, and skips a failing source
+ * with a warning like `list`. `thumbnail` asks the source named by the reference scope
+ * first, then the others by precedence, treats a failing read as no thumbnail
+ * from that source, and never rejects.
  */
 export class AssetRegistry {
   constructor(
@@ -58,11 +64,19 @@ export class AssetRegistry {
   }
 
   async list(): Promise<LibraryItem[]> {
-    return this.collectItems((scoped) => scoped.listed !== false)
+    return this.collectFromSources(isListed, (source) =>
+      listingOrNothing(source, () => itemsOf(source)),
+    )
   }
 
   async catalog(): Promise<LibraryItem[]> {
-    return this.collectItems(() => true)
+    return this.collectFromSources(() => true, itemsOf)
+  }
+
+  async textures(): Promise<TextureItem[]> {
+    return this.collectFromSources(isListed, (source) =>
+      listingOrNothing(source, () => source.textures?.()),
+    )
   }
 
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
@@ -99,13 +113,15 @@ export class AssetRegistry {
     return undefined
   }
 
-  private async collectItems(
+  /** Lists each included source in precedence order. A rejecting read rejects the whole call. */
+  private async collectFromSources<T>(
     include: (scoped: ScopedAssetSource) => boolean,
-  ): Promise<LibraryItem[]> {
-    const items: LibraryItem[] = []
+    read: (source: AssetSource) => Promise<T[]> | undefined,
+  ): Promise<T[]> {
+    const items: T[] = []
     for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
       if (!include(scoped)) continue
-      items.push(...((await scoped.source.list?.()) ?? []))
+      items.push(...((await read(scoped.source)) ?? []))
     }
     return items
   }
@@ -131,6 +147,29 @@ export class AssetRegistry {
     const footprint = this.options.footprintFor?.(reference)
     return missingAsset(reference, footprint)
   }
+}
+
+/** The items one source lists, or undefined (not an empty list) when it has no listing. */
+function itemsOf(source: AssetSource): Promise<LibraryItem[]> | undefined {
+  return source.list?.()
+}
+
+/** Warns with the failing source's location (when it has one) and id, and lists nothing for it. */
+async function listingOrNothing<T>(
+  source: AssetSource,
+  read: () => Promise<T[]> | undefined,
+): Promise<T[]> {
+  try {
+    return (await read()) ?? []
+  } catch (error) {
+    const name = source.location === undefined ? source.id : `${source.location} (${source.id})`
+    console.warn(`Asset source ${name} could not be listed and is skipped.`, error)
+    return []
+  }
+}
+
+function isListed(scoped: ScopedAssetSource): boolean {
+  return scoped.listed !== false
 }
 
 /**

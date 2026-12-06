@@ -1,13 +1,9 @@
-// Interim path (issue #1272): a development build reads `?surfaceTextures=` so a texture can be
-// tried on a role's surfaces before the project format stores surface images. Remove this module
-// once a surface image is saved in the project and chosen in the editor.
-import {
-  parseAssetReference,
-  type AssetReference,
-  type SurfaceTextureRole,
-  type SurfaceTextureRoleMap,
-} from '../core'
+// Interim path, gated to a development build (ADR-0249). A development build reads
+// `?surfaceTextures=` so a texture can be tried on a role's surfaces. Its removal condition is
+// met; removal is tracked in #1294.
+import type { SurfaceTextureRoleMap } from '../core'
 import { isDevelopmentBuild } from './development-build'
+import { parseSurfaceTextureEntries } from './surface-texture-entries'
 import { searchParam } from './url-seams'
 
 export const SURFACE_TEXTURES_PARAM = 'surfaceTextures'
@@ -18,42 +14,13 @@ export interface SurfaceTextureRequest {
   urlValue: string | null
 }
 
-const ROLES: readonly SurfaceTextureRole[] = ['exterior', 'interior', 'floor', 'ceiling']
-const CONTENT_HASH = /^[0-9a-f]{64}$/
-
-function readReference(text: string): AssetReference | undefined {
-  try {
-    const reference = parseAssetReference(text)
-    return CONTENT_HASH.test(reference.contentHash) ? reference : undefined
-  } catch {
-    return undefined
-  }
-}
-
-function isSurfaceTextureRole(text: string): text is SurfaceTextureRole {
-  return (ROLES as readonly string[]).includes(text)
-}
-
-function readEntry(entry: string): [SurfaceTextureRole, AssetReference] | undefined {
-  const colonIndex = entry.indexOf(':')
-  if (colonIndex === -1) return undefined
-  const role = entry.slice(0, colonIndex)
-  const reference = readReference(entry.slice(colonIndex + 1))
-  return isSurfaceTextureRole(role) && reference !== undefined ? [role, reference] : undefined
-}
-
 export function surfaceTextureRoleMap(
   request: SurfaceTextureRequest,
 ): SurfaceTextureRoleMap | undefined {
   if (!request.developmentBuild || request.urlValue === null) return undefined
-  const roles: SurfaceTextureRoleMap = {}
-  for (const entry of request.urlValue.split(',')) {
-    const parsed = readEntry(entry)
-    if (parsed === undefined) {
-      console.warn(`surfaceTextures: "${entry}" is not <role>:<asset reference>`)
-      continue
-    }
-    roles[parsed[0]] = parsed[1]
+  const { roles, rejectedEntries } = parseSurfaceTextureEntries(request.urlValue)
+  for (const entry of rejectedEntries) {
+    console.warn(`surfaceTextures: "${entry}" is not <role>:<asset reference>`)
   }
   console.warn(
     'surfaceTextures is a development-only interim path (issue #1272); it saves nothing to the project.',

@@ -48,6 +48,7 @@ describe('each union in the generated table of known keys', () => {
         variants: [
           { value: 'solid', type: 'SurfaceTreatment.solid' },
           { value: 'pattern', type: 'SurfaceTreatment.pattern' },
+          { value: 'tiled-image', type: 'SurfaceTreatment.tiled-image' },
         ],
       },
     })

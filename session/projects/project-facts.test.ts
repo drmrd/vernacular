@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  colorFromHex,
   createEmptyProject,
   createFloor,
   createFurnitureInstance,
@@ -8,9 +9,11 @@ import {
   createWall,
   encodeDocument,
   readStoredFacts,
+  surfaceKey,
+  tiledImageTreatment,
 } from '../../core'
 import type { AssetReference, Floor, Project } from '../../core'
-import { factsOf } from './project-facts'
+import { assetHashesOf, factsOf } from './project-facts'
 
 const FIRST_HASH = 'a'.repeat(64)
 const SECOND_HASH = 'b'.repeat(64)
@@ -109,5 +112,22 @@ describe('the facts of a document that cannot give all of them', () => {
       assetHashes: [],
       assetsListed: false,
     })
+  })
+})
+
+describe('the asset hashes of a project with painted finishes', () => {
+  it('two surfaces with one texture give one content hash', () => {
+    const texture: AssetReference = { scope: 'pack:surfaces@1.0.0', contentHash: FIRST_HASH }
+    const tint = colorFromHex('#aa6644')
+    const project = emptyProject('Painted house')
+    project.paint = {
+      [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(texture, { tint }),
+      [surfaceKey({ kind: 'wall-face', wallId: 'w1', side: 'left' })]: tiledImageTreatment(
+        texture,
+        { tint, rotation: 90 },
+      ),
+    }
+
+    expect(assetHashesOf(project)).toEqual([texture.contentHash])
   })
 })

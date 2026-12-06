@@ -4,6 +4,7 @@ import { useActiveSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
 import { FinishPicker, FloorPatternPicker } from '../paint/finish-picker'
+import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
 
@@ -136,6 +137,7 @@ function RoomFinishControls({
       <ColorPicker
         surface={surface}
         finishId={solid?.finishId ?? DEFAULT_FINISH_ID}
+        treatment={treatment}
         recent={recent}
         dispatch={dispatch}
       />
@@ -151,6 +153,7 @@ function RoomFinishControls({
       {kind === 'floor' ? (
         <FloorPatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
       ) : null}
+      <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>
   )
 }

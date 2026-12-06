@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import {
   surfaceKey,
+  surfaceTintHex,
   type Color,
   type Command,
   type PaintableSurface,
@@ -9,6 +10,7 @@ import {
 } from '../../core'
 import { ColorPicker } from './color-picker'
 import { FinishPicker } from './finish-picker'
+import { InstalledTexturePicker } from './texture-picker'
 import { EmptyState, Stack } from '../design-system'
 
 export interface PaintPanelProps {
@@ -23,7 +25,7 @@ export interface PaintPanelProps {
 const UNPAINTED = 'none'
 
 function paintHex(treatment: SurfaceTreatment | undefined): string {
-  return treatment?.kind === 'solid' ? treatment.color.srgbHex : UNPAINTED
+  return treatment === undefined ? UNPAINTED : surfaceTintHex(treatment)
 }
 
 function isSurfaceActive(active: SurfaceRef | null, surface: SurfaceRef): boolean {
@@ -94,6 +96,7 @@ function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {
       <ColorPicker
         surface={props.activeSurface}
         finishId={finishId}
+        treatment={treatment}
         recent={props.recent}
         dispatch={props.dispatch}
       />
@@ -105,6 +108,11 @@ function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {
           dispatch={props.dispatch}
         />
       ) : null}
+      <InstalledTexturePicker
+        surface={props.activeSurface}
+        treatment={treatment}
+        dispatch={props.dispatch}
+      />
     </Stack>
   )
 }

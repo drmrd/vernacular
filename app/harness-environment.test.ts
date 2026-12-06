@@ -282,6 +282,7 @@ describe('resolveHarnessScene', () => {
     expect(resolveHarnessScene('junctions')).toBe('junctions')
     expect(resolveHarnessScene('furniture')).toBe('furniture')
     expect(resolveHarnessScene('adjacent-rooms')).toBe('adjacent-rooms')
+    expect(resolveHarnessScene('image-textures')).toBe('image-textures')
   })
 
   it('resolves an environment state name to its paired geometry fixture', () => {

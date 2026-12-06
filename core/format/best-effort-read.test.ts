@@ -231,6 +231,75 @@ describe('reading the name and the asset hashes of a stored project', () => {
   })
 })
 
+describe('reading the textures of the finishes of a stored project', () => {
+  const FLOOR_KEY = 'floor:g'
+  const WALL_KEY = 'wall-face:w1:left'
+  const tint = { srgbHex: '#aa6644' }
+  const tiledImage = (contentHash: string, extra: Json = {}): Json => ({
+    kind: 'tiled-image',
+    texture: { scope: 'pack:surfaces@1.0.0', contentHash },
+    rotation: 0,
+    tint,
+    ...extra,
+  })
+  const withPaint = (paint: unknown): Json => ({
+    ...documentOf([floorOf([furnitureWith('hash-kept')])]),
+    paint,
+  })
+
+  it('lists the texture of a tiled-image finish among the hashes', () => {
+    const document = {
+      ...documentOf([floorOf([furnitureWith('hash-furniture')])]),
+      paint: { [FLOOR_KEY]: tiledImage('hash-texture') },
+    }
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-furniture', 'hash-texture'])
+  })
+
+  it('lists a texture that two surfaces share once', () => {
+    const document = {
+      ...documentOf([]),
+      paint: {
+        [FLOOR_KEY]: tiledImage('hash-texture'),
+        [WALL_KEY]: tiledImage('hash-texture', { rotation: 90 }),
+      },
+    }
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-texture'])
+  })
+
+  it('lists the texture of a finish whatever the finish kind says', () => {
+    const document = withPaint({
+      [FLOOR_KEY]: tiledImage('hash-newer-kind', { kind: 'tiled-image-v2' }),
+    })
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-kept', 'hash-newer-kind'])
+  })
+
+  it.each([
+    { name: 'a paint that is null', paint: null },
+    { name: 'a paint that is a string', paint: 'not a store' },
+    { name: 'a paint that is an array', paint: [tiledImage('hash-lost')] },
+    { name: 'an entry that is null', paint: { [FLOOR_KEY]: null } },
+    { name: 'an entry that is a string', paint: { [FLOOR_KEY]: 'not a finish' } },
+    {
+      name: 'a finish with no texture',
+      paint: { [FLOOR_KEY]: { kind: 'tiled-image', tint } },
+    },
+    {
+      name: 'a finish with a null texture',
+      paint: { [FLOOR_KEY]: { kind: 'tiled-image', texture: null, tint } },
+    },
+    {
+      name: 'a finish whose content hash is not a string',
+      paint: { [FLOOR_KEY]: tiledImage('x', { texture: { contentHash: NOT_A_STRING } }) },
+    },
+  ])('skips $name and keeps the hashes beside it', ({ paint }) => {
+    expect(() => factsOf(withPaint(paint))).not.toThrow()
+    expect(factsOf(withPaint(paint))).toEqual({ name: 'House', assetHashes: ['hash-kept'] })
+  })
+})
+
 describe('the name that a best-effort read gives', () => {
   it.each(VERSION_FIXTURE_VERSIONS)(
     'is the name that bestEffortProjectName gives for the version %i fixture',

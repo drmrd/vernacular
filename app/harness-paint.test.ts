@@ -1,17 +1,23 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   builtinPalettes,
   pathEnd,
   pathStart,
   colorFromHex,
   solidTreatment,
+  formatAssetReference,
   srgbToLinear,
   surfaceKey,
+  surfaceRefsByRole,
+  surfaceTint,
+  tiledImageTreatment,
+  withinColorTolerance,
+  type AssetReference,
   type Point,
   type SurfaceTreatment,
 } from '../core'
 import { HARNESS_FIXTURES } from '../bridge/react/harness-fixtures'
-import { resolveHarnessPaint } from './harness-paint'
+import { HARNESS_TILED_IMAGE_TINT_HEX, resolveHarnessPaint } from './harness-paint'
 
 const floorKey = surfaceKey({ kind: 'floor', floorId: 'demo' })
 
@@ -171,5 +177,80 @@ describe('resolveHarnessPaint', () => {
     )
 
     expect(southExterior.color.oklab.L).toBeLessThanOrEqual(darkestShippedLightness)
+  })
+})
+
+describe('resolveHarnessPaint with an exterior color', () => {
+  it('resolves exterior and a six-digit hex to a matte of that color on the exterior side of the four walls', () => {
+    const store = resolveHarnessPaint('exterior:A8553C')
+
+    expect(Object.keys(store ?? {})).toHaveLength(4)
+    for (const wallId of ['south', 'east', 'north', 'west']) {
+      const wallKey = surfaceKey({ kind: 'wall-face', wallId, side: 'right' })
+      expect(store?.[wallKey], `${wallId} wall exterior`).toEqual(
+        solidTreatment(colorFromHex('#a8553c'), 'matte'),
+      )
+    }
+  })
+
+  it('resolves exterior with a malformed hex to undefined', () => {
+    expect(resolveHarnessPaint('exterior:a8553')).toBeUndefined()
+    expect(resolveHarnessPaint('exterior:')).toBeUndefined()
+  })
+})
+
+const BRICK: AssetReference = { scope: 'pack:sample-pack@1.0.0', contentHash: 'a'.repeat(64) }
+const PLANK: AssetReference = { scope: 'pack:sample-pack@1.0.0', contentHash: 'b'.repeat(64) }
+
+const harnessTiledImage = (texture: AssetReference): SurfaceTreatment =>
+  tiledImageTreatment(texture, { tint: colorFromHex(HARNESS_TILED_IMAGE_TINT_HEX) })
+
+const shellKeysOf = (role: 'exterior' | 'floor' | 'ceiling'): string[] =>
+  surfaceRefsByRole(HARNESS_FIXTURES.shell)[role].map(surfaceKey)
+
+describe('resolveHarnessPaint with tiled-image entries', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('the harness paints the outward faces from the exterior entry', () => {
+    const store = resolveHarnessPaint(`tiled-image:exterior:${formatAssetReference(BRICK)}`)
+
+    const exteriorKeys = shellKeysOf('exterior')
+    expect(exteriorKeys).toHaveLength(4)
+    expect(store).toEqual(
+      Object.fromEntries(exteriorKeys.map((key) => [key, harnessTiledImage(BRICK)])),
+    )
+  })
+
+  it('the harness paints the floor and the ceiling', () => {
+    const entries = `floor:${formatAssetReference(BRICK)},ceiling:${formatAssetReference(PLANK)}`
+
+    const store = resolveHarnessPaint(`tiled-image:${entries}`)
+
+    expect(store).toEqual({
+      ...Object.fromEntries(shellKeysOf('floor').map((key) => [key, harnessTiledImage(BRICK)])),
+      ...Object.fromEntries(shellKeysOf('ceiling').map((key) => [key, harnessTiledImage(PLANK)])),
+    })
+  })
+
+  it('the harness tint stands apart from the neutral tint of a surface with no treatment', () => {
+    const tint = colorFromHex(HARNESS_TILED_IMAGE_TINT_HEX)
+
+    expect(withinColorTolerance(tint, surfaceTint(undefined))).toBe(false)
+  })
+
+  it('an empty tiled-image value and one with only a malformed entry give no paint', () => {
+    expect(resolveHarnessPaint('tiled-image:')).toBeUndefined()
+    expect(resolveHarnessPaint('tiled-image:exterior')).toBeUndefined()
+  })
+
+  it('an unknown paint value still gives no paint', () => {
+    expect(resolveHarnessPaint('tiled-images')).toBeUndefined()
+    expect(resolveHarnessPaint(`brick:floor:${formatAssetReference(BRICK)}`)).toBeUndefined()
   })
 })

@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Command } from './command'
 import { CommandRegistry } from './command-registry'
 import { Dispatcher } from './dispatcher'
+import { assignSurfaceTreatment } from './handlers/paint-commands'
 import { PAINTED_SURFACE } from './testing/extensions-fixture'
 import { fullRegistry, resultOfSample } from './testing/sample-results'
 import { schemaFixture } from './testing/schema-fixture'
 import { checkCurrentSchema } from '../format/current-schema'
-import { surfaceKey } from '../model/paint'
+import { colorFromHex } from '../color/color'
+import { surfaceKey, tiledImageTreatment } from '../model/paint'
 import type { Project } from '../model/types'
 
 const MIXED_PAINT_COMMAND = 'test.mix-paint-entry'
@@ -60,6 +62,22 @@ describe('the check after a command', () => {
     })
 
     expect(changing.length).toBeGreaterThan(0)
+  })
+})
+
+describe('the check after assigning a finish', () => {
+  it('assigning a tiled-image treatment keeps the document valid', () => {
+    const treatment = tiledImageTreatment(
+      { scope: 'pack:starter@1.0.0', contentHash: 'hash-lawn' },
+      { tint: colorFromHex('#8a9a5b'), rotation: 90 },
+    )
+
+    const result = applyToFixture(fullRegistry(), () =>
+      assignSurfaceTreatment(PAINTED_SURFACE, treatment),
+    )
+
+    expect(result.paint?.[surfaceKey(PAINTED_SURFACE)]).toEqual(treatment)
+    expect(checkCurrentSchema(result, 'strict')).toEqual([])
   })
 })
 

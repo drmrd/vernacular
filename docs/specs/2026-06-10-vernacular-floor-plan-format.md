@@ -143,6 +143,15 @@ surface of the format.
   the key only for `stretch` (schema version 18, revision 1; ADR-0251).
 - **RoomOverride**: optional `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`,
   `periodOverride`, `styleOverride`. Held in `Project.roomOverrides`, keyed by room key.
+- **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
+  three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
+  `colors`. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
+  degrees, and `tint` (the color a surface shows while no image is drawn), and no other keys. The
+  tile size comes from the pack manifest, and the document stores none. The `tiled-image` kind is
+  schema version 18, revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
+  file tolerantly, but a `tiled-image` entry matches none of the kinds it knows, so the file fails
+  the check and is refused, with the stored file left as it is. The repairs of ADR-0190 do not
+  apply to a Document from a higher revision.
 
 ### 4.2 Normative invariants
 

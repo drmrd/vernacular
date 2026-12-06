@@ -173,3 +173,45 @@ describe('useSurfaceTextures', () => {
     expect(describeAsset).not.toHaveBeenCalled()
   })
 })
+
+describe('useSurfaceTextures without retire', () => {
+  const closeCounts = (decoded: ReturnType<typeof stubImageDecoding>) =>
+    decoded.map((bitmap) => bitmap.close.mock.calls.length)
+
+  it('a texture that no assignment names any more is released at once', async () => {
+    const decoded = stubImageDecoding()
+    const view = mountSurfaces(assign(reference))
+    await settleTextureLoad()
+
+    view.rerender({ assignments: assign(otherReference) })
+    await settleTextureLoad()
+
+    expect(decoded).toHaveLength(2)
+    expect(closeCounts(decoded)).toEqual([1, 0])
+  })
+
+  it('a texture that another surface still names stays open', async () => {
+    const decoded = stubImageDecoding()
+    const view = mountSurfaces(assign(reference, reference))
+    await settleTextureLoad()
+
+    view.rerender({ assignments: assign(reference, otherReference) })
+    await settleTextureLoad()
+
+    expect(decoded).toHaveLength(2)
+    expect(closeCounts(decoded)).toEqual([0, 0])
+  })
+
+  it('a texture that a development override still names stays open', async () => {
+    const decoded = stubImageDecoding()
+    // The override's surface is the second key; the first is the painted surface that moves.
+    const view = mountSurfaces(assign(reference, reference))
+    await settleTextureLoad()
+
+    view.rerender({ assignments: assign(otherReference, reference) })
+    await settleTextureLoad()
+
+    expect(decoded).toHaveLength(2)
+    expect(closeCounts(decoded)).toEqual([0, 0])
+  })
+})

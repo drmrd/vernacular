@@ -25,7 +25,7 @@ sourceFiles:
     scripts/schema/build-validators.mjs,
   ]
 status: current
-updated: 2026-11-17
+updated: 2026-12-06
 ---
 
 # ADR-0178: schemaVersion counts breaking changes and schemaRevision counts additive ones
@@ -110,3 +110,7 @@ Where the published schemas live for each revision is left to the persistence sp
 
 - `docs/specs/2026-11-14-architecture-refactor-round.md`, section 5.2.
 - `docs/specs/2026-06-10-vernacular-floor-plan-format.md`, section 7.
+
+## Update, 2026-12-06: revision 2 adds the `tiled-image` finish
+
+ADR-0250 raises `CURRENT_SCHEMA_REVISION` from 1 to 2 for the `tiled-image` finish and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-2/vernacular.schema.json`. A build at revision 1 reads a revision 2 file tolerantly and does not open it, because the new variant fails on `kind`.

@@ -48,6 +48,5 @@ jobs:
         with:
           name: scene-baselines
           path: |
-            e2e/tests/scene-visual-regression.spec.ts-snapshots/*-scene-webgl-linux.png
-            e2e/tests/scene-solar.spec.ts-snapshots/*-scene-webgl-linux.png
+            e2e/tests/scene-*.spec.ts-snapshots/*-scene-webgl-linux.png
           retention-days: 7

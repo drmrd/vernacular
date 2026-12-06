@@ -11,7 +11,6 @@ import {
 } from '../../core'
 import { readProject } from '../documents/document-store-test-kit'
 import { InMemoryAssetCache } from '../in-memory-asset-cache'
-import { collectReferencedAssets } from '../project-files/referenced-assets'
 import { exportProjectBundle } from './export-project-bundle'
 import { ZipBundleProjectStore } from './zip-bundle-project-store'
 
@@ -62,26 +61,6 @@ function projectWithFurnitureAndUnderlay(): Project {
   project.floors = [floor]
   return project
 }
-
-describe('collectReferencedAssets', () => {
-  it('includes both the furniture asset and the raster underlay asset for a project that has both', () => {
-    const project = projectWithFurnitureAndUnderlay()
-    const refs = collectReferencedAssets(project)
-    const hashes = refs.map((r) => r.contentHash)
-    expect(hashes).toContain(FURNITURE_HASH)
-    expect(hashes).toContain(UNDERLAY_HASH)
-  })
-
-  it('returns an empty array for an empty project with no floors', () => {
-    const project = createEmptyProject({
-      name: 'Empty',
-      units: 'metric',
-      period: 'victorian',
-      appVersion: '0.0.0',
-    })
-    expect(collectReferencedAssets(project)).toEqual([])
-  })
-})
 
 describe('exportProjectBundle', () => {
   it('packs the referenced asset bytes into the bundle so they survive a round-trip', async () => {

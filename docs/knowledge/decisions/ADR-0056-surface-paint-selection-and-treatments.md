@@ -53,7 +53,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-06
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -262,3 +262,12 @@ mark, so picking and drawing read one state.
 The fade by distance is no longer open. A line hit on the edge overlay of a faded wall was settled
 by ADR-0224 (#1070). The color readout can now sample through a part-faded wall, and issue #1120
 tracks a flag for such samples.
+
+## Update, 2026-12-06: the reserved `tiled-image` shape is replaced
+
+ADR-0250 builds the `tiled-image` treatment, and its stored shape is not the one reserved in the
+section "Stored paint is a `SurfaceTreatment` discriminated union". The fields `assetRef`,
+`repeatMm`, and `rotationDeg` are replaced by `{ kind: 'tiled-image'; texture; rotation; tint }`.
+The tile size comes from the pack manifest and is not stored, and `tint` is the color a surface
+shows while its image is not drawn. The union has three built variants, `solid`, `pattern`, and
+`tiled-image`. The reserved text above stays as the record of what was planned then.

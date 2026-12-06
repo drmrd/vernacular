@@ -10,6 +10,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
+import { useAssetRegistry } from './asset-registry-context'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
 import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import { buildFramedScene } from './framed-scene'
@@ -24,9 +25,11 @@ import {
 import { harnessStateKey } from './scene-harness-state-key'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
+import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
 import { useGroundGrass } from './use-ground-grass'
+import { useSurfaceTextures } from './use-surface-textures'
 
 // Re-exported so the fixtures' own module owns the geometry while every existing
 // import path (the bridge index, and thus app/) keeps resolving HarnessScene here.
@@ -69,6 +72,12 @@ interface HarnessReadiness {
   handleLightingReady: () => void
   handleAmbientOcclusionSettled: () => void
   handleReadyFrameDrawn: (frame: HarnessReadyFrame) => void
+}
+
+// The status of the ground grass applied to the drawn root, and of the surface textures.
+interface HarnessTextureStatuses {
+  ground: TextureStatus
+  surface: SurfaceTextureStatus
 }
 
 function StaticFrame({
@@ -238,8 +247,8 @@ function useHarnessAmbientOcclusionReadiness() {
   return { ambientOcclusionSettled, handleAmbientOcclusionSettled }
 }
 
-// Combines the three asynchronous readiness signals (lighting, ambient occlusion, and the
-// ground texture not loading) into the single gate the captured frame and
+// Combines the four asynchronous readiness signals (lighting, ambient occlusion, and the
+// ground and surface textures not loading) into the single gate the captured frame and
 // SCENE_READY_ATTRIBUTE share. When the ambient-occlusion pass is active the frame
 // waits for both the lazy sky and the pipeline build; when it is inactive the gate is lighting
 // readiness alone, so schematic states keep their existing single-signal
@@ -247,7 +256,7 @@ function useHarnessAmbientOcclusionReadiness() {
 // sets from inside the animation loop once a frame requested with that gate open has drawn.
 function useHarnessReadiness(
   ambientOcclusionActive: boolean,
-  groundTexture: TextureStatus,
+  textures: HarnessTextureStatuses,
 ): HarnessReadiness {
   const { lightingReady, handleLightingReady } = useHarnessLightingReadiness()
   const { ambientOcclusionSettled, handleAmbientOcclusionSettled } =
@@ -258,7 +267,8 @@ function useHarnessReadiness(
     [],
   )
   const harnessReady =
-    groundTexture !== 'loading' &&
+    textures.ground !== 'loading' &&
+    textures.surface !== 'loading' &&
     lightingReady &&
     (!ambientOcclusionActive || ambientOcclusionSettled)
   return {
@@ -276,26 +286,34 @@ function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefin
   return ambientOcclusionActiveFor(environment?.realistic ?? false)
 }
 
-// Builds and frames the selected fixture, memoized on the scene key, paint, and edge overlay so
-// the static frame reuses one derived scene graph across re-renders. It also loads the ground
-// grass and returns the status applied to the drawn root as groundTexture.
+// Builds and frames the selected fixture, memoized on the scene key, paint, edge overlay, and
+// surface images so the static frame reuses one derived scene graph across re-renders. It also
+// loads the ground grass and the textures of the paint's tiled-image finishes, and returns the
+// ground status applied to the drawn root and the surface texture status as textures.
 function useFramedHarnessScene(
   scene: HarnessScene,
   paint: Record<string, SurfaceTreatment>,
   environment: HarnessEnvironment | undefined,
 ) {
   const edgeOverlay = edgeOverlayDrawn(viewStyleFor(environment?.realistic), false)
+  const { images, status: surfaceTextures } = useSurfaceTextures(
+    paintAssignments(paint),
+    useAssetRegistry(),
+  )
   const framed = useMemo(() => {
     const fixture = HARNESS_FIXTURES[scene]
-    return { ...buildFramedScene(fixture, paint, { edgeOverlay }), front: frontDirection(fixture) }
-  }, [scene, paint, edgeOverlay])
+    return {
+      ...buildFramedScene(fixture, paint, { edgeOverlay, images }),
+      front: frontDirection(fixture),
+    }
+  }, [scene, paint, edgeOverlay, images])
   const texture = useGroundGrass()
   const groundTexture = useHarnessGround(
     framed.root,
     HARNESS_FIXTURES[scene].gradeElevation,
     texture,
   )
-  return { ...framed, groundTexture }
+  return { ...framed, textures: { ground: groundTexture, surface: surfaceTextures } }
 }
 
 // The stage owns the readiness flags, so the view gives it a key made from the whole harness
@@ -306,14 +324,10 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
 
 function HarnessStage(props: SceneHarnessViewProps) {
   const { paint = NO_PAINT, scene = 'shell', environment, backdrop } = props
-  const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(
-    scene,
-    paint,
-    environment,
-  )
+  const { root, pose, bounds, front, textures } = useFramedHarnessScene(scene, paint, environment)
   const cameraOverride = resolveHarnessCameraPose(scene, environment)
   const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
-  const readiness = useHarnessReadiness(ambientOcclusionActive, groundTexture)
+  const readiness = useHarnessReadiness(ambientOcclusionActive, textures)
 
   // React Three Fiber overwrites gl.shadowMap.enabled with !!shadows, so the Canvas
   // `shadows` prop keeps create-renderer's shadowMap setup (and its PCFSoftShadowMap type) alive.
@@ -322,7 +336,8 @@ function HarnessStage(props: SceneHarnessViewProps) {
   return (
     <div
       data-testid="scene-harness"
-      {...harnessReadyProps(readiness.drawnReadyFrame, groundTexture)}
+      {...harnessReadyProps(readiness.drawnReadyFrame, textures.ground)}
+      data-surface-textures={textures.surface}
       style={{ width: HARNESS_WIDTH, height: HARNESS_HEIGHT }}
     >
       <SceneRendererCanvas
