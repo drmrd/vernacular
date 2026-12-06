@@ -125,15 +125,15 @@ surface of the format.
   written against).
 - **Floor**: `id`, `name`, `elevation`, `defaultCeilingHeight`, optional `periodOverride` and
   `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
-  `furniture[]`, and an optional `roofs[]`.
+  `furniture[]`, plus an optional `roofs[]`.
 - **Roof**: `id`, an `outline`, `pitch`, `overhang`, and `rakeOverhang`, with an optional `name`,
-  `plateHeight`, and `extensions`. The `outline` is a closed convex loop of at least three edges
-  on the plate line, counterclockwise. Each edge has an `id`, a `start` corner in plan
+  `plateHeight`, and `extensions`. The `outline` is a convex loop of at least three edges on the
+  plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
   millimeters (the edge runs to the next edge's start), and a `kind` of `eave`, `gable`, or
   `abutting`. `pitch` is rise over run, so 0.5 is a rise of 6 in 12. `overhang` and
   `rakeOverhang` are horizontal distances in millimeters past the eave edges and the gable
-  edges. A missing `plateHeight` means the floor's wall height. A writer stores `roofs` only for
-  a floor that has a roof, and the schema refuses unknown keys on a roof (schema version 18,
+  edges. A missing `plateHeight` means the floor's wall height. A writer leaves `roofs` out of a
+  floor with no roof, and the schema refuses unknown keys on a roof (schema version 18,
   revision 3; ADR-0245).
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
   this version (section 6.1 reserves the path generalization).
