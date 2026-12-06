@@ -42,6 +42,8 @@ function expectDispatchedOnce(dispatch: ReturnType<typeof vi.fn>, expected: Comm
   expect(sent.params).toEqual(expected.params)
 }
 
+const REMOVED = { scope: BRICK.reference.scope, contentHash: 'removed-hash' }
+
 describe('TexturePicker', () => {
   it('lists the installed textures by name with a No image choice', () => {
     renderPicker(SOLID)
@@ -133,17 +135,48 @@ describe('TexturePicker', () => {
       ['0°', '0'],
       ['90°', '90'],
     ])
-    expect(screen.getByRole('option', { name: '90°' })).toBeInTheDocument()
   })
 
   it('offers a checked Unavailable image choice when the current texture is not listed', () => {
-    const removed = { scope: BRICK.reference.scope, contentHash: 'removed-hash' }
-    renderPicker(tiledImageTreatment(removed, { tint: COLOR }))
+    renderPicker(tiledImageTreatment(REMOVED, { tint: COLOR }))
 
     expect(screen.getByRole('radio', { name: 'Unavailable image' })).toBeChecked()
     expect(screen.getByRole('radio', { name: 'No image' })).not.toBeChecked()
     expect(screen.getByRole('radio', { name: 'Mown grass' })).not.toBeChecked()
     expect(screen.getByRole('radio', { name: 'Red brick' })).not.toBeChecked()
+  })
+
+  it('choosing a listed texture off Unavailable image dispatches once and keeps the rotation', async () => {
+    const dispatch = renderPicker(tiledImageTreatment(REMOVED, { tint: COLOR, rotation: 90 }))
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Mown grass' }))
+
+    expectDispatchedOnce(
+      dispatch,
+      assignSurfaceTreatment(
+        REF,
+        tiledImageTreatment(GRASS.reference, { tint: COLOR, rotation: 90 }),
+      ),
+    )
+  })
+
+  it('re-assigns the unavailable image at the new rotation while it is unavailable', async () => {
+    const dispatch = renderPicker(tiledImageTreatment(REMOVED, { tint: COLOR }))
+
+    await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: 'Rotation' }), '90°')
+
+    expectDispatchedOnce(
+      dispatch,
+      assignSurfaceTreatment(REF, tiledImageTreatment(REMOVED, { tint: COLOR, rotation: 90 })),
+    )
+  })
+
+  it('clicking the checked Unavailable image choice dispatches nothing', async () => {
+    const dispatch = renderPicker(tiledImageTreatment(REMOVED, { tint: COLOR }))
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Unavailable image' }))
+
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('offers no Unavailable image choice when the current texture is listed', () => {
