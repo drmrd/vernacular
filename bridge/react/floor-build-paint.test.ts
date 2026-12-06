@@ -61,6 +61,7 @@ describe('the material provider a scene build makes', () => {
     const build = buildFloorBuild({
       floorNode,
       paint,
+      images: {},
       readySignature: '',
       entities: floorEntities(paintedGraph, floorNode),
       view: {},
