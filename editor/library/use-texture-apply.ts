@@ -1,6 +1,12 @@
 import { useCallback } from 'react'
 
-import { useActiveSurface, useEditorSession, useProjectPaint, useSelectionIds } from '../../bridge'
+import {
+  useActiveSurface,
+  useEditorSession,
+  useProjectPaint,
+  useSceneGraph,
+  useSelectionIds,
+} from '../../bridge'
 import { resolveSurfacePaint, surfaceKey, type AssetReference } from '../../core'
 import type { TextureItem } from '../../session'
 import { isSurfaceOfSelection } from '../paint/entity-surface'
@@ -16,10 +22,10 @@ export interface TextureApply {
 export function useTextureApply(): TextureApply {
   const activeSurface = useActiveSurface()
   const selectedIds = useSelectionIds()
+  const sceneGraph = useSceneGraph()
   const session = useEditorSession()
   const surface =
-    activeSurface !== null &&
-    isSurfaceOfSelection(activeSurface, selectedIds, session.getSceneGraph().rooms)
+    activeSurface !== null && isSurfaceOfSelection(activeSurface, selectedIds, sceneGraph)
       ? activeSurface
       : null
   const paint = useProjectPaint()
