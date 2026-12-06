@@ -1,33 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { resolvedAsset } from '../../core'
-import type { AssetReference, TextureDescription } from '../../core'
+import type { AssetReference } from '../../core'
 import { Texture } from '../../engine/testing'
-import { createTextureCache } from './texture-cache'
-
-const bytes = new Uint8Array([1, 2, 3])
-const description: TextureDescription = {
-  kind: 'texture',
-  mediaType: 'image/png',
-  image: { width: 512, height: 768 },
-  tileSize: { width: 1000, height: 1500 },
-  colorSpace: 'srgb',
-}
-
-function cacheFor(
-  describeFor: (asset: AssetReference) => TextureDescription,
-  decode: () => Promise<Texture>,
-) {
-  const dispose = vi.fn<(texture: Texture) => void>()
-  const cache = createTextureCache({
-    source: {
-      resolve: async (asset) => resolvedAsset(bytes, asset.scope),
-      describe: async (asset) => describeFor(asset),
-    },
-    decode,
-    dispose,
-  })
-  return { cache, dispose }
-}
+import { cacheFor, cacheWithHandDecode, description } from './texture-cache-test-support'
 
 describe('createTextureCache release', () => {
   const lawn: AssetReference = { scope: 'pack:lawn@1.0.0', contentHash: 'sha256-grass' }
@@ -72,29 +46,8 @@ describe('createTextureCache release', () => {
     expect(dispose).toHaveBeenCalledTimes(1)
   })
 
-  function cacheWithHandDecode() {
-    const decoded = new Texture()
-    let finishDecode: (texture: Texture) => void = () => {}
-    let decodeStarted: () => void = () => {}
-    const started = new Promise<void>((resolve) => (decodeStarted = resolve))
-    const { cache, dispose } = cacheFor(
-      () => description,
-      () =>
-        new Promise<Texture>((resolve) => {
-          finishDecode = resolve
-          decodeStarted()
-        }),
-    )
-    const settle = async (...requests: Promise<void>[]) => {
-      finishDecode(decoded)
-      await Promise.all(requests)
-      await new Promise((resolve) => setTimeout(resolve, 0))
-    }
-    return { cache, dispose, decoded, started, settle }
-  }
-
   it('a texture released while it loads is freed once when its decode settles', async () => {
-    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode()
+    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode(new Texture())
 
     const loading = cache.request(lawn)
     await started
@@ -107,7 +60,7 @@ describe('createTextureCache release', () => {
   })
 
   it('a texture released while it loads and requested again stays drawn when its decode settles', async () => {
-    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode()
+    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode(new Texture())
 
     const first = cache.request(lawn)
     await started
@@ -117,5 +70,60 @@ describe('createTextureCache release', () => {
 
     expect(dispose).not.toHaveBeenCalled()
     expect(cache.get(lawn).appearance?.texture).toBe(decoded)
+  })
+
+  it('a texture released while it loads is not freed when its decode fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { cache, dispose, started, failDecode } = cacheWithHandDecode(new Texture())
+
+    const loading = cache.request(lawn)
+    await started
+    cache.release(lawn)
+    await failDecode(loading)
+
+    expect(dispose).not.toHaveBeenCalled()
+    expect(cache.get(lawn).appearance).toBeUndefined()
+    warn.mockRestore()
+  })
+
+  it('releasing a reference twice while it loads frees its texture one time', async () => {
+    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode(new Texture())
+
+    const loading = cache.request(lawn)
+    await started
+    cache.release(lawn)
+    cache.release(lawn)
+    await settle(loading)
+
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(dispose).toHaveBeenCalledWith(decoded)
+  })
+
+  it('a reference released, requested again, and released again while it loads is decoded and freed once', async () => {
+    const { cache, dispose, decode, decoded, started, settle } = cacheWithHandDecode(new Texture())
+
+    const first = cache.request(lawn)
+    await started
+    cache.release(lawn)
+    const second = cache.request(lawn)
+    cache.release(lawn)
+    await settle(first, second)
+
+    expect(decode).toHaveBeenCalledTimes(1)
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(dispose).toHaveBeenCalledWith(decoded)
+  })
+
+  it('disposing the cache while a release waits frees the texture one time', async () => {
+    const { cache, dispose, decoded, started, settle } = cacheWithHandDecode(new Texture())
+
+    const loading = cache.request(lawn)
+    await started
+    cache.release(lawn)
+    cache.dispose()
+    await settle(loading)
+
+    expect(dispose).toHaveBeenCalledTimes(1)
+    expect(dispose).toHaveBeenCalledWith(decoded)
   })
 })
