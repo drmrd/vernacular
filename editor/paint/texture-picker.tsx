@@ -16,7 +16,7 @@ import type { TextureItem } from '../../session'
 export interface TexturePickerProps {
   surface: SurfaceRef
   treatment: SurfaceTreatment | undefined
-  textures: TextureItem[]
+  textures: TextureItem[] | undefined
   dispatch: (command: Command) => void
 }
 
@@ -71,12 +71,15 @@ function ChoiceRadio({ label, value, checked, onChoose }: ChoiceRadioProps): Rea
 }
 
 interface TextureChoicesProps {
-  textures: TextureItem[]
+  textures: TextureItem[] | undefined
   chosen: AssetReference | undefined
   onChoose: (texture: AssetReference) => void
 }
 
-function TextureChoices({ textures, chosen, onChoose }: TextureChoicesProps): ReactElement {
+function TextureChoices({ textures, chosen, onChoose }: TextureChoicesProps): ReactElement | null {
+  if (textures === undefined) {
+    return null
+  }
   const chosenReference = chosen && formatAssetReference(chosen)
   const isListed = textures.some((item) => formatAssetReference(item.reference) === chosenReference)
   return (
