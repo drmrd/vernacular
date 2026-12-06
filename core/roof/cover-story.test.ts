@@ -5,6 +5,7 @@ import {
   projectWithRoofs,
   roofDispatcher,
 } from '../commands/handlers/roof-commands-test-support'
+import { OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { checkedRoof, roofFormOf } from '../index'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
@@ -110,6 +111,63 @@ describe('coverStoryRoofs', () => {
     const wingRoom = rectangle({ x: 0, y: 3000 }, { x: 4000, y: 6000 })
 
     expect(coverStoryRoofs([lengthRoom, wingRoom], VALUES)).toEqual([])
+  })
+
+  it('gives no roof for two rooms with a gap along one side of their hull', () => {
+    const westRoom = rectangle({ x: 0, y: 0 }, { x: 4000, y: 6000 })
+    const eastRoom = rectangle({ x: 6000, y: 0 }, { x: 10000, y: 6000 })
+
+    expect(coverStoryRoofs([westRoom, eastRoom], VALUES)).toEqual([])
+  })
+
+  it('covers two rooms whose gap equals the outline tolerance', () => {
+    const westRoom = rectangle({ x: 0, y: 0 }, { x: 4000, y: 6000 })
+    const eastRoom = rectangle({ x: 4000 + OUTLINE_TOLERANCE_MM, y: 0 }, { x: 10000, y: 6000 })
+
+    const roof = onlyRoof([westRoom, eastRoom])
+
+    expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
+  })
+
+  it('covers a room and a sliver whose hull side is short of its corner by the outline tolerance', () => {
+    const mainRoom = rectangle({ x: 0, y: 0 }, { x: 10000 - OUTLINE_TOLERANCE_MM, y: 6000 })
+    const sliver: Point[] = [
+      { x: 10000 - OUTLINE_TOLERANCE_MM, y: 6000 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+    ]
+
+    const roof = onlyRoof([mainRoom, sliver])
+
+    expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
+  })
+
+  it.each([0.5, 0.01])(
+    'covers two rooms whose top walls are %s mm out of line with the roof over their hull',
+    (offset) => {
+      const westRoom = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
+      const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 + offset })
+
+      const roof = onlyRoof([westRoom, eastRoom])
+
+      expect(cornersOf(roof)).toEqual(
+        expect.arrayContaining([
+          { x: 0, y: 0 },
+          { x: 10000, y: 0 },
+          { x: 10000, y: 6000 + offset },
+          { x: 4943, y: 6000 + offset },
+          { x: 0, y: 6000 },
+        ]),
+      )
+      expect(roof.outline).toHaveLength(5)
+    },
+  )
+
+  it('gives no roof for two rooms whose top walls are 50 mm out of line, which leaves a hull side no wall lies on', () => {
+    const westRoom = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
+    const eastRoom = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6050 })
+
+    expect(coverStoryRoofs([westRoom, eastRoom], VALUES)).toEqual([])
   })
 
   it('gives no roof for a story with no rooms', () => {
