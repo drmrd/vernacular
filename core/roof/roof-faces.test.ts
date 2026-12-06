@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { distance } from '../geometry/point'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { roofBody } from './roof-body'
 import { roofFaces } from './roof-faces'
 import { checkedRoof } from './roof-rules'
@@ -145,5 +147,93 @@ describe('roofFaces', () => {
     const [first, ...rest] = nearApex.flat()
     expect(rest.every((corner) => isSamePointSet([corner], [first ?? corner]))).toBe(true)
     for (const { corners } of faces) expectWellShapedFace(corners)
+  })
+})
+
+describe('roofFaces where corners of a near-straight eave land close together', () => {
+  it('orders two corners that land on one face edge', () => {
+    const bent = checkedRoof(
+      sampleRoof(GABLE_KINDS, {
+        overhang: 0,
+        outline: [
+          { id: 'south-east', start: { x: 8000, y: -0.01 }, kind: 'eave' },
+          { id: 'east', start: { x: 12000, y: 0 }, kind: 'gable' },
+          { id: 'north', start: { x: 12000, y: 6000 }, kind: 'eave' },
+          { id: 'west', start: { x: 0, y: 6000 }, kind: 'gable' },
+          { id: 'south-west', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'south-middle', start: { x: 4000, y: -0.01 }, kind: 'eave' },
+        ],
+      }),
+    )
+
+    const faces = facesOf(bent)
+
+    for (const { corners } of faces) expectWellShapedFace(corners)
+    const north = faces.find(({ edgeId }) => edgeId === 'north')
+    expect(north?.corners).toHaveLength(6)
+    for (const ridgeEnd of [
+      { x: 4000.00375, y: 2999.995 },
+      { x: 7999.99625, y: 2999.995 },
+    ]) {
+      expect(
+        (north?.corners ?? []).some((corner) => distance(corner, ridgeEnd) <= LENGTH_TOLERANCE_MM),
+      ).toBe(true)
+    }
+  })
+
+  it('shares one corner between neighbor faces where two corners end a hair apart', () => {
+    const rounded = checkedRoof(
+      sampleRoof(undefined, {
+        pitch: 0.9857167584703181,
+        overhang: 9,
+        rakeOverhang: 245,
+        plateHeight: 2882,
+        outline: [
+          {
+            id: 'edge-0',
+            start: { x: 2168.0248195666286, y: 3.0472709766177993e-156 },
+            kind: 'eave',
+          },
+          { id: 'edge-1', start: { x: 1940.4069774797183, y: 967.0327709053793 }, kind: 'eave' },
+          { id: 'edge-2', start: { x: 673.208470554829, y: 2060.8546706233656 }, kind: 'eave' },
+          {
+            id: 'edge-2-second',
+            start: { x: -747.3686227999374, y: 1021.0316884346598 },
+            kind: 'eave',
+          },
+          { id: 'edge-3', start: { x: -2167.943353554195, y: -18.79452146512879 }, kind: 'eave' },
+          {
+            id: 'edge-4',
+            start: { x: -1613.8095797392546, y: -1447.7397067838967 },
+            kind: 'gable',
+          },
+          {
+            id: 'edge-5',
+            start: { x: 373.09872921570525, y: -2135.6799752103634 },
+            kind: 'abutting',
+          },
+          {
+            id: 'edge-6',
+            start: { x: 1282.9982756394081, y: -1747.640421529331 },
+            kind: 'abutting',
+          },
+        ],
+      }),
+    )
+
+    const faces = facesOf(rounded)
+
+    for (const { corners } of faces) expectWellShapedFace(corners)
+
+    const junction = { x: 269.96094, y: -731.707828 }
+    const nearJunction = faces
+      .map(({ corners }) => corners.filter((corner) => distance(corner, junction) < 0.01))
+      .filter((corners) => corners.length > 0)
+    expect(nearJunction.length).toBeGreaterThan(1)
+    expect(nearJunction.map((corners) => corners.length).every((count) => count === 1)).toBe(true)
+    const [first, ...rest] = nearJunction.flat()
+    expect(rest.every((corner) => distance(corner, first ?? corner) <= LENGTH_TOLERANCE_MM)).toBe(
+      true,
+    )
   })
 })
