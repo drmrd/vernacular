@@ -12,10 +12,14 @@ import {
   distinctEras,
   distinctStyles,
   furnitureItems,
+  nextEra,
+  nextStyle,
   visibleLibraryItems,
   type LibraryFilters,
   type SourceFilter,
 } from './library-filter'
+
+import { useFilterState } from './use-filter-state'
 
 import '../design-system/field.css'
 import '../design-system/menu-surface.css'
@@ -42,14 +46,6 @@ export interface LibraryPanelProps {
 export interface LibraryFilterState {
   filters: LibraryFilters
   setFilters: (filters: LibraryFilters) => void
-}
-
-// The panel keeps its own browsing filters unless a host supplies them, which is
-// how the launcher keeps a search term alive across a close: the panel holding
-// the state unmounts, the launcher does not.
-function useFilterState(hostState: LibraryFilterState | undefined): LibraryFilterState {
-  const [ownFilters, setOwnFilters] = useState<LibraryFilters>(DEFAULT_FILTERS)
-  return hostState ?? { filters: ownFilters, setFilters: setOwnFilters }
 }
 
 // Load the registry's library items, guarding against a state update after the
@@ -131,7 +127,7 @@ const ALL_ERAS_LABEL = 'All eras'
 const ALL_STYLES_VALUE = '__all-styles__'
 const ALL_STYLES_LABEL = 'All styles'
 
-interface LibraryControlsProps {
+export interface LibraryControlsProps {
   filters: LibraryFilters
   eras: string[]
   styles: string[]
@@ -149,7 +145,7 @@ function SourceToggle({ filters, setFilters }: LibraryControlsProps): ReactEleme
   )
 }
 
-function EraChips({ filters, eras, setFilters }: LibraryControlsProps): ReactElement {
+export function EraChips({ filters, eras, setFilters }: LibraryControlsProps): ReactElement {
   const options = [
     { value: ALL_ERAS_VALUE, label: ALL_ERAS_LABEL },
     ...eras.map((era) => ({ value: era, label: era })),
@@ -159,12 +155,17 @@ function EraChips({ filters, eras, setFilters }: LibraryControlsProps): ReactEle
       label="Era"
       options={options}
       value={filters.era ?? ALL_ERAS_VALUE}
-      onSelect={(value) => setFilters({ ...filters, era: value === ALL_ERAS_VALUE ? null : value })}
+      onSelect={(value) =>
+        setFilters({
+          ...filters,
+          era: value === ALL_ERAS_VALUE ? null : nextEra(filters.era, value),
+        })
+      }
     />
   )
 }
 
-function StyleChips({ filters, styles, setFilters }: LibraryControlsProps): ReactElement {
+export function StyleChips({ filters, styles, setFilters }: LibraryControlsProps): ReactElement {
   const options = [
     { value: ALL_STYLES_VALUE, label: ALL_STYLES_LABEL },
     ...styles.map((style) => ({ value: style, label: style })),
@@ -175,7 +176,10 @@ function StyleChips({ filters, styles, setFilters }: LibraryControlsProps): Reac
       options={options}
       value={filters.style ?? ALL_STYLES_VALUE}
       onSelect={(value) =>
-        setFilters({ ...filters, style: value === ALL_STYLES_VALUE ? null : value })
+        setFilters({
+          ...filters,
+          style: value === ALL_STYLES_VALUE ? null : nextStyle(filters.style, value),
+        })
       }
     />
   )
@@ -200,7 +204,7 @@ function LibraryControls(props: LibraryControlsProps): ReactElement {
   )
 }
 
-interface FilterStatusProps extends LibraryFilterState {
+export interface FilterStatusProps extends LibraryFilterState {
   noMatches: boolean
 }
 
@@ -211,7 +215,7 @@ interface FilterStatusProps extends LibraryFilterState {
 // already containing text. When the filters (not the library) have emptied the
 // grid, the message names them and offers a way out; otherwise the region is
 // present but empty.
-function FilterStatus({ filters, setFilters, noMatches }: FilterStatusProps): ReactElement {
+export function FilterStatus({ filters, setFilters, noMatches }: FilterStatusProps): ReactElement {
   return (
     <div className="library-panel__status" role="status" aria-live="polite">
       {noMatches ? (
