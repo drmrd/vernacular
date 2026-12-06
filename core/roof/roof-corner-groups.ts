@@ -22,8 +22,9 @@ const JOINING_REACH_IN_TOLERANCES = 100
 
 /**
  * How far apart two corners may be and still join, when every plane at either is at one height
- * within the length tolerance at both. Farther corners stay apart even then, as the two ends of a
- * long crease do.
+ * within the length tolerance at both. Keys that are nearly concurrent land up to this far apart,
+ * hence the reach. Farther corners stay apart even then, as the two ends of a long crease do; a
+ * real crease shorter than this collapses (a 19 micrometer hip ridge at pitch 0.05, for example).
  */
 const JOINING_REACH_MM = JOINING_REACH_IN_TOLERANCES * LENGTH_TOLERANCE_MM
 
