@@ -35,17 +35,31 @@ function lowestRegion(planes: EavePlane[], plane: EavePlane, footprint: Point[])
     .reduce((clipped, other) => clipConvexPolygon(clipped, halfPlaneBelow(plane, other)), footprint)
 }
 
-/** One corner for each group of corners within the length tolerance, the first one met. */
-function sharedCorners(polygons: Point[][]): Point[] {
-  const shared: Point[] = []
-  for (const corner of polygons.flat()) {
-    if (!shared.some((kept) => pointsCoincide(kept, corner))) shared.push(corner)
+/**
+ * For each corner, the first one met of its group. A group joins every corner within the length
+ * tolerance of any corner already in it, so two corners a little more than the tolerance apart
+ * still share one corner when a third lies near both.
+ */
+function sharedCornerOf(polygons: Point[][]): Map<Point, Point> {
+  const corners = polygons.flat()
+  const parent = corners.map((_, index) => index)
+  const root = (index: number): number => {
+    const above = parent[index] ?? index
+    return above === index ? index : root(above)
   }
-  return shared
+  corners.forEach((corner, index) => {
+    corners.slice(0, index).forEach((earlier, earlierIndex) => {
+      if (!pointsCoincide(earlier, corner)) return
+      const roots = [root(earlierIndex), root(index)]
+      parent[Math.max(...roots)] = Math.min(...roots)
+    })
+  })
+  return new Map(corners.map((corner, index) => [corner, corners[root(index)] ?? corner]))
 }
 
-function snappedTo(shared: Point[], corner: Point): Point {
-  return shared.find((kept) => pointsCoincide(kept, corner)) ?? corner
+/** One corner for each group of corners within the length tolerance, the first one met. */
+function sharedCorners(polygons: Point[][]): Point[] {
+  return [...new Set(sharedCornerOf(polygons).values())]
 }
 
 function cornerAt(polygon: Point[], index: number): Point {
@@ -78,21 +92,25 @@ function withoutFlatOrReflexCorners(polygon: Point[]): Point[] {
  * The polygon on the shared corners, with no repeated, flat, or reflex corner; empty if fewer than
  * three corners are left.
  */
-function cleanedPolygon(polygon: Point[], shared: Point[]): Point[] {
-  const snapped = polygon.map((corner) => snappedTo(shared, corner))
+function cleanedPolygon(polygon: Point[], shared: Map<Point, Point>): Point[] {
+  const snapped = polygon.map((corner) => shared.get(corner) ?? corner)
   const distinct = snapped.filter((corner, index) => corner !== cornerAt(snapped, index + 1))
   const cleaned = withoutFlatOrReflexCorners(distinct)
   return cleaned.length < MINIMUM_CORNERS ? [] : cleaned
 }
 
-/** The corners of other polygons that lie inside the edge from `start` to `end`. */
+/** The corners of other polygons that lie inside the edge from `start` to `end`, in order along it. */
 function cornersInsideEdge(corners: Point[], start: Point, end: Point): Point[] {
-  return corners.filter(
-    (corner) =>
-      pointOnSegment(corner, start, end, LENGTH_TOLERANCE_MM) &&
-      !pointsCoincide(corner, start) &&
-      !pointsCoincide(corner, end),
-  )
+  const direction = subtract(end, start)
+  const along = (corner: Point): number => dot(subtract(corner, start), direction)
+  return corners
+    .filter(
+      (corner) =>
+        pointOnSegment(corner, start, end, LENGTH_TOLERANCE_MM) &&
+        !pointsCoincide(corner, start) &&
+        !pointsCoincide(corner, end),
+    )
+    .sort((first, second) => along(first) - along(second))
 }
 
 /** The polygon with every corner of `corners` that lies on one of its edges added as a corner. */
@@ -152,7 +170,7 @@ function cornerMerge(regions: Point[][]): CornerMerge | undefined {
  * removes at least one distinct corner object.
  */
 function regionsOnSharedCorners(regions: Point[][]): Point[][] {
-  const shared = sharedCorners(regions)
+  const shared = sharedCornerOf(regions)
   const cleaned = regions.map((region) => cleanedPolygon(region, shared))
   const merge = cornerMerge(cleaned)
   if (merge) {
