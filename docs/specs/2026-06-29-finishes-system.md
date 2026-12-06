@@ -27,9 +27,10 @@ The finishes system sits on a paint foundation that several prior slices already
   with a `floorId`. A `SurfaceTreatment` discriminated union holds what is applied. The
   store is `project.paint`, keyed by a derivation-independent `surfaceKey`. `resolveSurfacePaint`
   reads it.
-- The treatment union has two built variants today: `{ kind: 'solid'; color; finishId }` and
-  `{ kind: 'pattern'; patternId; scale; colors }`. A third variant, `{ kind: 'tiled-image';
-assetRef; repeatMm; rotationDeg }`, is reserved in ADR-0056 and is not built yet.
+- The treatment union has three built variants: `{ kind: 'solid'; color; finishId }`,
+  `{ kind: 'pattern'; patternId; scale; colors }`, and `{ kind: 'tiled-image'; texture; rotation;
+tint }`. The third replaces the shape ADR-0056 reserved (`assetRef`, `repeatMm`,
+  `rotationDeg`); the tile size comes from the pack manifest, and ADR-0250 records the shape.
 - 2D rendering of paint on the plan (a color band along a wall face, a floor fill) and 3D
   rendering through a material provider (`engine/materials/paint-material-provider.ts`) that
   keys a material by surface and reads `resolveSurfacePaint` (ADR-0067).
@@ -107,8 +108,8 @@ mechanisms.
 
 Floor finishes are #377, shipped. This spec records them as the reference instance of the
 seam and does not re-specify them. The only floor follow-up this spec names is the shared
-`tiled-image` variant (photographic wood or stone), which is the reserved-but-unbuilt
-treatment variant and is described under cross-cutting work below.
+`tiled-image` variant (photographic wood or stone), which is now built and is described under
+cross-cutting work below.
 
 ## Interior wall finishes (#378)
 
@@ -117,7 +118,7 @@ flat coverings. The target is the room-facing `wall-face` `SurfaceRef`, which al
 and is already paintable.
 
 - Reuse the non-solid treatment variants built by the floor slice (`pattern`, and
-  `tiled-image` once built). A wallpaper is a `pattern` (a repeating drawn motif) or a
+  `tiled-image`, now built). A wallpaper is a `pattern` (a repeating drawn motif) or a
   `tiled-image` (a photographic repeat); a flat covering is `solid`.
 - Add an interior-wall-finish registry (ADR-0006) where wall materials differ from floor
   materials. Wall and floor registries stay separate so a wall material list is not polluted
@@ -211,7 +212,7 @@ draws. It is not a new wall element type.
   This says what the outside is finished in. Brick bonds (running, English, Flemish,
   Flemish cross, header, stack) are `pattern` data: a bond is a `pattern` treatment whose
   registry entry encodes the bond layout and the brick and mortar colors. A photographic
-  stucco or siding is a `tiled-image` treatment once that variant is built.
+  stucco or siding is a `tiled-image` treatment, which is now built.
 - The two combine to describe real walls without redundancy. A solid brick bearing wall is a
   `solid-masonry` construction profile whose exterior face carries an exposed-brick cladding
   finish (a brick-bond `pattern`), or a stucco-over-brick finish. A wood-framed wall with
@@ -241,13 +242,14 @@ addressing, the registry, and the store are the durable part.
   the pickers.
 - Project data drives both views. Every finish is a treatment in `project.paint`, which both
   the 2D plan and the 3D model read. There is no view-only finish state.
-- Content-addressed assets. The `tiled-image` variant's `assetRef` is content-addressed
+- Content-addressed assets. The `tiled-image` variant's `texture` reference is content-addressed
   (invariant 4), as ADR-0056 already specified. Image-backed cladding and wallpaper reuse the
   asset pipeline; they do not introduce a new asset path.
 - Schema. The `pattern` variant already ships, so wall and cladding finishes that reuse it add
   no schema change; they are new registry entries and new treatments on existing surfaces.
   Building the `tiled-image` variant is additive to the union and needs no migration, because
-  unpainted surfaces stay unpainted and existing treatments keep their shape.
+  unpainted surfaces stay unpainted and existing treatments keep their shape. It is a new schema
+  revision (version 18, revision 2).
 - Registries. Floor, interior-wall, and cladding finishes are separate registries so each
   surface family lists only its own materials. The 3D material lookup resolves a `patternId`
   across them (merged, or namespaced) so one provider renders all three.
@@ -255,13 +257,14 @@ addressing, the registry, and the store are the durable part.
 ## The `tiled-image` shared enabler
 
 Photographic wallpaper (#378) and photographic stucco or siding and a brick photo texture
-(#379) all want the `tiled-image` treatment variant, which ADR-0056 reserved and which no
-slice has built. It is a shared enabler rather than a slice of its own. The recommended
-sequencing is to build it inside whichever wall slice first needs a photographic material
-(most likely #378 for wallpaper), against the content-addressed asset pipeline, and let the
-other slice reuse it. If the owner prefers to track it as its own follow-up issue, this spec
-flags it as a candidate; it is not filed here, to avoid pre-committing the owner to a slice
-boundary the wall work may set differently.
+(#379) all want the `tiled-image` treatment variant. It is a shared enabler rather than a slice
+of its own, and it is built (#1272). The shape is `{ kind: 'tiled-image'; texture: AssetReference;
+rotation: number; tint: Color }`. `texture` names a pack texture by content-addressed reference,
+`rotation` is in degrees, and `tint` is the color a surface shows while no image is drawn. The
+tile size is the pack manifest's, so the document stores none. A wall face, a floor, and a
+ceiling can carry it, and ADR-0250 records the shape, the schema revision, and how a point on a
+surface maps to a texture coordinate. The wall slices reuse the variant and add their own
+registries and entries.
 
 ## Sequencing and decomposition
 

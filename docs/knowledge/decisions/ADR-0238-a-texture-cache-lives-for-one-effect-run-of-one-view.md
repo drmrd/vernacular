@@ -31,7 +31,7 @@ sourceFiles:
     docs/plans/2026-12-04-texture-release-after-last-frame.md,
   ]
 status: current
-updated: 2026-12-04
+updated: 2026-12-06
 ---
 
 # ADR-0238: A texture cache lives for one effect run of one view
@@ -240,3 +240,18 @@ closes a microtask after unmount.
 - [[ADR-0093-in-app-asset-library]], the asset registry and the pack source.
 - Issues #409 (the grass of the ground), #378 and #379 (finishes with images), and #1115 (the
   registry lookup by exact scope).
+
+## Update, 2026-12-06: one cache serves many surface textures
+
+A 3D view with image finishes loads many textures, and ADR-0250 amends the rule above for it.
+`useSurfaceTextures` in `bridge/react/use-surface-textures.ts` builds one cache for each view and
+source, requests each new reference from that cache without building another, and releases a
+reference that no surface names any more through the `retire` function. A decode is shared by every
+reference to the same image and color space, and the texture is freed when the last holder lets go
+(`bridge/react/texture-decode-store.ts`). The cache is freed through `retire` at cleanup.
+
+The ground texture still uses `useGroundTexture` and its one cache for each effect run, as
+decided above. The tests are `bridge/react/use-surface-textures.test.tsx`, which pins that a
+texture that nothing names is released while one that another surface names stays open, and
+`bridge/react/use-framed-scene-surface-texture-release.test.tsx`, which pins that a replaced
+texture stays open until the new scene is attached.
