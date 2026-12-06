@@ -36,6 +36,7 @@ const NEW_CEILING_HEIGHT_MM = 2700
 const ELEVATION_STEP_MM = 200
 const NEW_UPPER_ELEVATION_MM = UPPER_FLOOR_ELEVATION_MM + ELEVATION_STEP_MM
 const STAIR_POSITION_MM = 600
+const CHIMNEY_HEIGHT_ABOVE_ROOF_MM = 1200
 const STAIR_ROTATION_RADIANS = Math.PI / 2
 const NORTH_BEARING_RADIANS = 0.785
 const SITE_LATITUDE = 40.71
@@ -121,6 +122,8 @@ const ADDED_CHIMNEY = createChimney({
 const CHIMNEY_SAMPLES: CommandSamples = {
   [chimneys.ADD_CHIMNEY]: () => chimneys.addChimney(structuredClone(ADDED_CHIMNEY)).params,
   [chimneys.REMOVE_CHIMNEY]: () => chimneys.removeChimney(ids.spareChimney).params,
+  [chimneys.SET_CHIMNEY]: () =>
+    chimneys.setChimney(ids.mainChimney, { heightAboveRoof: CHIMNEY_HEIGHT_ABOVE_ROOF_MM }).params,
 }
 
 const ADDED_OBSTRUCTION = {
