@@ -46,11 +46,6 @@ export function roofFootprint(roof: Roof): Point[] {
   )
 }
 
-/** Adding zero turns a negative zero into zero, so equal normals compare equal. */
-function withoutNegativeZero(vector: Point): Point {
-  return { x: vector.x + 0, y: vector.y + 0 }
-}
-
 /** One plane per eave edge, rising toward the inside of the roof. */
 export function eavePlanes(roof: Roof): EavePlane[] {
   return roof.outline.flatMap((edge, index) => {
@@ -60,7 +55,7 @@ export function eavePlanes(roof: Roof): EavePlane[] {
       {
         edgeId: edge.id,
         origin: edge.start,
-        inward: withoutNegativeZero(leftNormal(edge.start, next.start)),
+        inward: leftNormal(edge.start, next.start),
       },
     ]
   })
