@@ -99,4 +99,8 @@ test('lists pack textures as swatches and applies one from the keyboard', async 
 
   await page.keyboard.press('ControlOrMeta+z')
   await expect(target).toHaveAttribute('aria-pressed', 'false')
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByText(SELECT_HINT)).toBeVisible()
+  await expect(target).toHaveAttribute('aria-disabled', 'true')
 })
