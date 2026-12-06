@@ -20,6 +20,7 @@ export { SettingsProvider, useSetting, useSettingsService } from './react/settin
 export type { SettingsProviderProps } from './react/settings-context'
 export { AssetRegistryProvider, useAssetRegistry } from './react/asset-registry-context'
 export type { AssetRegistryProviderProps } from './react/asset-registry-context'
+export { useTextureChoices } from './react/use-texture-choices'
 export { UserAssetSourceProvider, useUserAssetSource } from './react/user-asset-source-context'
 export type { UserAssetSourceProviderProps } from './react/user-asset-source-context'
 export { SelectionContext, useSelection, useSelectionIds } from './react/selection-context'

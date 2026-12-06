@@ -9,6 +9,7 @@ import {
 } from '../../core'
 import { ColorPicker } from './color-picker'
 import { FinishPicker } from './finish-picker'
+import { InstalledTexturePicker } from './texture-picker'
 import { EmptyState, Stack } from '../design-system'
 
 export interface PaintPanelProps {
@@ -105,6 +106,11 @@ function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {
           dispatch={props.dispatch}
         />
       ) : null}
+      <InstalledTexturePicker
+        surface={props.activeSurface}
+        treatment={treatment}
+        dispatch={props.dispatch}
+      />
     </Stack>
   )
 }

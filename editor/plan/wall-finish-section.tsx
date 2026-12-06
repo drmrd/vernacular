@@ -5,6 +5,7 @@ import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
 import { FinishPicker } from '../paint/finish-picker'
+import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
 
@@ -129,6 +130,7 @@ export function WallFinishSection({
           dispatch={dispatch}
         />
       ) : null}
+      <InstalledTexturePicker surface={ref} treatment={treatment} dispatch={dispatch} />
     </section>
   )
 }
