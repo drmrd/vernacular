@@ -49,7 +49,6 @@ function createTextureStore(
   disposeTexture: TextureCacheOptions['dispose'],
 ) {
   const decodes = new Map<string, Promise<Texture>>()
-  const textures = new Set<Texture>()
   const keyOfTexture = new Map<Texture, string>()
   let disposed = false
 
@@ -60,7 +59,6 @@ function createTextureStore(
       markCacheHeld(texture)
       if (disposed) disposeTexture(texture)
       else {
-        textures.add(texture)
         keyOfTexture.set(texture, key)
       }
       return texture
@@ -71,14 +69,15 @@ function createTextureStore(
 
   function dispose(): void {
     disposed = true
-    for (const texture of textures) disposeTexture(texture)
-    textures.clear()
+    for (const texture of keyOfTexture.keys()) disposeTexture(texture)
+    keyOfTexture.clear()
   }
 
   function free(texture: Texture): void {
-    if (!textures.delete(texture)) return
-    decodes.delete(keyOfTexture.get(texture) ?? '')
+    const key = keyOfTexture.get(texture)
+    if (key === undefined) return
     keyOfTexture.delete(texture)
+    decodes.delete(key)
     disposeTexture(texture)
   }
 
@@ -158,10 +157,10 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
       const key = formatAssetReference(reference)
       const texture = entries.get(key)?.state.appearance?.texture
       entries.delete(key)
-      const stillDrawn = [...entries.values()].some(
+      const heldByAnother = [...entries.values()].some(
         ({ state }) => state.appearance?.texture === texture,
       )
-      if (texture && !stillDrawn) free(texture)
+      if (texture && !heldByAnother) free(texture)
     },
     dispose: disposeTextures,
   }

@@ -227,6 +227,7 @@ export function useFramedScene(): FramedSceneState {
   const retire = useTextureRetire(lifetime)
   const texture = useGroundGrass(retire)
   const roles = useSurfaceTextureOverrides()
+  // overrideAssignments already skips painted surfaces, so the document finish wins.
   const assignments = useMemo(
     () => ({ ...overrideAssignments(graph, roles, paint), ...paintAssignments(paint) }),
     [graph, roles, paint],

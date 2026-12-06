@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { formatAssetReference, parseAssetReference, type AssetReference } from '../../core'
+import { formatAssetReference, type AssetReference } from '../../core'
 import { decodeImageTexture, disposeImageTexture, type SurfaceImages } from '../../engine'
 import {
   distinctTextureKey,
@@ -28,8 +28,7 @@ const NO_IMAGES: SurfaceImages = {}
 
 /**
  * One texture cache lives per `source`, so a changed assignment set decodes only the references
- * that are new. A texture that no assignment names any more is released through `retire`, so it
- * stays open until the scene that replaces it is attached (ADR-0238, issue #1272). Cleanup
+ * that are new. Cleanup
  * frees through the `retire` of the last committed render, so a source change frees the old
  * cache through the `retire` that drew it (the ref is written in a passive effect, after the
  * cleanups; do not move it earlier). A new `retire` alone never rebuilds the cache.
@@ -57,6 +56,31 @@ function useSourceCache(source: TextureSource, retire?: RetireTexture): SourceCa
   return sourceCache
 }
 
+interface RequestedReferences {
+  readonly cache: TextureCache
+  readonly wanted: Map<string, AssetReference>
+}
+
+function retireDropped(
+  context: {
+    cache: TextureCache
+    previous: Map<string, AssetReference>
+    requested: { current: RequestedReferences | undefined }
+  },
+  wanted: Map<string, AssetReference>,
+  retire?: RetireTexture,
+): void {
+  const { cache, previous, requested } = context
+  for (const [key, reference] of previous) {
+    if (wanted.has(key)) continue
+    const release = () => {
+      if (!requested.current?.wanted.has(key)) cache.release(reference)
+    }
+    if (retire) retire(release)
+    else release()
+  }
+}
+
 /**
  * Requests every texture the assignments name and, when an assignment set stops naming one,
  * retires its release so the old texture stays open until the scene that replaces it is
@@ -69,28 +93,19 @@ function useRequestedReferences(
 ) {
   const [, rerender] = useReducer((count: number) => count + 1, 0)
   const textureKey = distinctTextureKey(assignments)
-  const requested = useRef<{ cache: TextureCache; formatted: Set<string> } | undefined>(undefined)
+  const requested = useRef<RequestedReferences | undefined>(undefined)
   useEffect(() => {
     if (!sourceCache) return
     const { cache } = sourceCache
-    const wanted = texturesOfKey(textureKey)
-    const formatted = new Set(wanted.map(formatAssetReference))
-    const previous =
-      requested.current?.cache === cache ? requested.current.formatted : new Set<string>()
-    requested.current = { cache, formatted }
-    for (const reference of [...previous]
-      .filter((key) => !formatted.has(key))
-      .map(parseAssetReference)) {
-      const release = () => {
-        if (!requested.current?.formatted.has(formatAssetReference(reference))) {
-          cache.release(reference)
-        }
-      }
-      if (retire) retire(release)
-      else release()
-    }
+    const wantedList = texturesOfKey(textureKey)
+    const wanted = new Map(
+      wantedList.map((reference) => [formatAssetReference(reference), reference]),
+    )
+    const previous = requested.current?.cache === cache ? requested.current.wanted : new Map()
+    requested.current = { cache, wanted }
+    retireDropped({ cache, previous, requested }, wanted, retire)
     let cancelled = false
-    for (const texture of wanted) {
+    for (const texture of wantedList) {
       void cache.request(texture).then(() => {
         if (!cancelled) rerender()
       })
