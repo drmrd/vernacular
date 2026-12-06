@@ -68,7 +68,8 @@ function standingCorner(group: readonly DefinedCorner[]): DefinedCorner | undefi
  * For each corner point, the point that stands for its group. A corner joins the first group whose
  * every corner is the same corner as it, so moving any corner of a group to any other keeps every
  * face that has either on its own plane. The corner on the most footprint lines stands for the
- * group, so the footprint outline stays where it is; on a tie, the first one met.
+ * group, so a footprint corner stands for any group that has one; on a tie, the first one met. Two
+ * footprint corners within the joining reach of each other can therefore merge into one.
  */
 export function sharedCornerByCorner(
   context: CornerContext,
