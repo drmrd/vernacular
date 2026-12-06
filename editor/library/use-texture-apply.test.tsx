@@ -156,6 +156,21 @@ describe('useTextureApply', () => {
     expect(treatmentOf(session, WALL_FACE)).toEqual(present)
   })
 
+  it('choosing the same texture twice in one batch leaves one undo step', () => {
+    const { session, hook } = mountHook([], WALL_FACE)
+
+    act(() => {
+      hook.result.current.apply(GRASS)
+      hook.result.current.apply(GRASS)
+    })
+
+    expect(treatmentOf(session, WALL_FACE)).toMatchObject({ texture: GRASS.reference })
+    act(() => {
+      session.undo()
+    })
+    expect(session.canUndo()).toBe(false)
+  })
+
   it('follows the selection when it moves to another surface', () => {
     const present = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 0 })
     const { session, selection, hook } = mountHook([[WALL_FACE, present]], WALL_FACE)
