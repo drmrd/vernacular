@@ -1,50 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { createChimney, createEmptyProject, createFloor } from '../../model/factories'
 import type { Chimney, Project } from '../../model/types'
 import type { Command } from '../command'
-import { CommandRegistry } from '../command-registry'
-import { Dispatcher } from '../dispatcher'
 import {
   SET_CHIMNEY,
   addChimney,
-  registerChimneyCommands,
   removeChimney,
   setChimney,
   type ChimneyChanges,
 } from './chimney-commands'
-
-const GROUND_FLOOR_ID = 'floor-ground'
-const UPPER_FLOOR_ID = 'floor-upper'
-
-function chimneyAt(id: string): Chimney {
-  return createChimney({ id, position: { x: 0, y: 0 }, baseFloorId: GROUND_FLOOR_ID })
-}
-
-function newProject(chimneys: Chimney[]): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-  project.floors = [
-    createFloor('Ground', { id: GROUND_FLOOR_ID }),
-    createFloor('Upper', { id: UPPER_FLOOR_ID }),
-  ]
-  project.chimneys = chimneys
-  return project
-}
-
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = new CommandRegistry<Project>()
-  registerChimneyCommands(registry)
-  return new Dispatcher<Project>(project, registry)
-}
+import {
+  chimneyDispatcher,
+  chimneyProject,
+  originChimney,
+  UPPER_FLOOR_ID,
+} from '../testing/chimney-fixture'
 
 function findChimney(project: Project, id: string): Chimney {
   const found = project.chimneys?.find((chimney) => chimney.id === id)
   if (!found) throw new Error(`no chimney ${id}`)
   return found
+}
+
+function captureFailure(run: () => void): Error {
+  try {
+    run()
+  } catch (error) {
+    return error as Error
+  }
+  throw new Error('expected the command to fail')
 }
 
 describe('the command that changes a chimney stack', () => {
@@ -64,22 +47,26 @@ describe('changing a chimney stack', () => {
     ['base floor', { baseFloorId: UPPER_FLOOR_ID }],
     ['height above the roof', { heightAboveRoof: 1200 }],
   ] satisfies [string, ChimneyChanges][])('changes the %s alone', (_name, changes) => {
-    const project = newProject([chimneyAt('c1'), chimneyAt('c2')])
+    const project = chimneyProject([originChimney('c1'), originChimney('c2')])
     const untouched = findChimney(project, 'c2')
     const before = findChimney(project, 'c1')
 
-    dispatcherFor(project).dispatch(setChimney('c1', changes))
+    chimneyDispatcher(project).dispatch(setChimney('c1', changes))
 
     expect(findChimney(project, 'c1')).toEqual({ ...before, ...changes })
     expect(findChimney(project, 'c2')).toBe(untouched)
   })
 
   it('throws for a stack id that is not in the list', () => {
-    const project = newProject([chimneyAt('c1')])
+    const project = chimneyProject([originChimney('c1')])
+    const before = structuredClone(project)
 
     const command = setChimney('missing', { width: 700 })
 
-    expect(() => dispatcherFor(project).dispatch(command)).toThrow()
+    const failure = captureFailure(() => chimneyDispatcher(project).dispatch(command))
+
+    expect((failure.cause as Error).message).toMatch(/Chimney not found/)
+    expect(project).toEqual(before)
   })
 
   it.each([
@@ -94,19 +81,19 @@ describe('changing a chimney stack', () => {
     ['a position that is not finite', { position: { x: Number.NaN, y: 0 } }],
     ['a base floor that is not in the project', { baseFloorId: 'floor-missing' }],
   ] satisfies [string, ChimneyChanges][])('throws for %s and changes nothing', (_name, changes) => {
-    const project = newProject([chimneyAt('c1')])
+    const project = chimneyProject([originChimney('c1')])
     const before = structuredClone(project)
 
     const command = setChimney('c1', changes)
 
-    expect(() => dispatcherFor(project).dispatch(command)).toThrow()
+    expect(() => chimneyDispatcher(project).dispatch(command)).toThrow()
     expect(project).toEqual(before)
   })
 
   it('restores the earlier values when the change is undone', () => {
-    const project = newProject([chimneyAt('c1')])
+    const project = chimneyProject([originChimney('c1')])
     const before = structuredClone(project)
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = chimneyDispatcher(project)
 
     dispatcher.dispatch(setChimney('c1', { width: 700, depth: 800 }))
     dispatcher.undo()
@@ -125,6 +112,14 @@ describe('merging a run of changes to one chimney stack', () => {
     expect(merged?.params).toEqual({ chimneyId: 'c1', changes: { position: { x: 200, y: 300 } } })
   })
 
+  it('merges a change of several fields whatever order the fields are listed in', () => {
+    const merged = setChimney('c1', { depth: 800, width: 700 }).coalesceWith?.(
+      setChimney('c1', { width: 600, depth: 600 }),
+    )
+
+    expect(merged?.params).toEqual({ chimneyId: 'c1', changes: { width: 700, depth: 800 } })
+  })
+
   it('does not merge with a change to another stack', () => {
     expect(setChimney('c2', { position: { x: 5, y: 5 } }).coalesceWith?.(previousMove())).toBeNull()
   })
@@ -136,20 +131,28 @@ describe('merging a run of changes to one chimney stack', () => {
     ).toBeNull()
   })
 
+  it('does not merge with a change to the same number of different fields', () => {
+    const previous = setChimney('c1', { width: 600, depth: 600 })
+
+    expect(setChimney('c1', { width: 700, rotation: 1 }).coalesceWith?.(previous)).toBeNull()
+  })
+
   it('does not merge with a command of another type', () => {
     const other: Command = removeChimney('c1')
 
     expect(setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(other)).toBeNull()
     expect(
-      setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(addChimney(chimneyAt('c1'))),
+      setChimney('c1', { position: { x: 5, y: 5 } }).coalesceWith?.(
+        addChimney(originChimney('c1')),
+      ),
     ).toBeNull()
   })
 })
 
 describe('dragging a chimney stack', () => {
   it('undoes three position changes in a row in one step to the first position', () => {
-    const project = newProject([chimneyAt('c1')])
-    const dispatcher = dispatcherFor(project)
+    const project = chimneyProject([originChimney('c1')])
+    const dispatcher = chimneyDispatcher(project)
 
     dispatcher.dispatch(setChimney('c1', { position: { x: 100, y: 100 } }))
     dispatcher.dispatch(setChimney('c1', { position: { x: 200, y: 200 } }))
@@ -159,17 +162,20 @@ describe('dragging a chimney stack', () => {
     expect(dispatcher.undo()).toBe(true)
     expect(findChimney(project, 'c1').position).toEqual({ x: 0, y: 0 })
     expect(dispatcher.undo()).toBe(false)
+
+    expect(dispatcher.redo()).toBe(true)
+    expect(findChimney(project, 'c1').position).toEqual({ x: 300, y: 300 })
   })
 
   it('keeps a width change after a move as a second undo step', () => {
-    const project = newProject([chimneyAt('c1')])
-    const dispatcher = dispatcherFor(project)
+    const project = chimneyProject([originChimney('c1')])
+    const dispatcher = chimneyDispatcher(project)
 
     dispatcher.dispatch(setChimney('c1', { position: { x: 100, y: 100 } }))
     dispatcher.dispatch(setChimney('c1', { width: 700 }))
 
     dispatcher.undo()
-    expect(findChimney(project, 'c1').width).toBe(chimneyAt('c1').width)
+    expect(findChimney(project, 'c1').width).toBe(originChimney('c1').width)
     expect(findChimney(project, 'c1').position).toEqual({ x: 100, y: 100 })
 
     dispatcher.undo()
