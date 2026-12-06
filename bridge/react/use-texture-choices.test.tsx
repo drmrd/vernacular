@@ -34,12 +34,20 @@ function providerFor(registry: AssetRegistry) {
 }
 
 describe('useTextureChoices', () => {
-  it('the hook gives the textures of the registry and an empty list before they load', async () => {
+  it('the hook gives no choices until the listing resolves, then the textures of the registry', async () => {
     const { result } = renderHook(() => useTextureChoices(), {
       wrapper: providerFor(registryListing([MEADOW])),
     })
 
-    expect(result.current).toEqual([])
+    expect(result.current).toBeUndefined()
     await waitFor(() => expect(result.current).toEqual([MEADOW]))
+  })
+
+  it('the hook resolves an empty listing to an empty list', async () => {
+    const { result } = renderHook(() => useTextureChoices(), {
+      wrapper: providerFor(registryListing([])),
+    })
+
+    await waitFor(() => expect(result.current).toEqual([]))
   })
 })
