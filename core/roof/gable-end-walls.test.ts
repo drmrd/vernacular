@@ -16,7 +16,7 @@ import {
   sampleRoof,
   sampleRoofWithoutPlateHeight,
 } from './roof-samples-test-support'
-import type { Roof } from '../model/roof'
+import type { Roof, RoofEdgeKind } from '../model/roof'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 const RUNS = 200
@@ -27,6 +27,8 @@ const BENT_EAVE_SEED = 20261205
 const MAX_PITCH = 5
 /** A break skipped within the length tolerance leaves a height gap of up to twice the pitch times it, plus a tie within it. */
 const HEIGHT_TOLERANCE_MM = LENGTH_TOLERANCE_MM * (2 * MAX_PITCH + 1)
+/** A break clamped to the probe distance can fall short of the tolerance by float error, never by more than this. */
+const ROUNDING_SLACK_MM = 1e-9
 const SAMPLE_FRACTIONS = [0, 0.25, 0.5, 0.75, 1]
 
 type PieceSpec = [fromMm: number, toMm: number, topAtFrom: number, topAtTo: number]
@@ -88,7 +90,9 @@ function expectPiecesTileTheEdge(wall: GableEndWall): void {
   expect(last?.toMm).toBeCloseTo(length, 6)
   for (const [index, piece] of wall.pieces.entries()) {
     if (index > 0) expect(piece.fromMm).toBe(wall.pieces[index - 1]?.toMm)
-    expect(piece.toMm - piece.fromMm).toBeGreaterThanOrEqual(LENGTH_TOLERANCE_MM)
+    expect(piece.toMm - piece.fromMm).toBeGreaterThanOrEqual(
+      LENGTH_TOLERANCE_MM - ROUNDING_SLACK_MM,
+    )
   }
 }
 
@@ -104,7 +108,7 @@ function expectGableEndWallsWellFormed(roof: Roof): void {
   }
 }
 
-function gableSouthRectangle(width: number, height: number) {
+function gableSouthRectangle(width: number, height: number, westKind: RoofEdgeKind = 'eave') {
   const roof = sampleRoof(
     {},
     {
@@ -113,7 +117,7 @@ function gableSouthRectangle(width: number, height: number) {
         { id: 'south', start: { x: 0, y: 0 }, kind: 'gable' },
         { id: 'east', start: { x: width, y: 0 }, kind: 'eave' },
         { id: 'north', start: { x: width, y: height }, kind: 'eave' },
-        { id: 'west', start: { x: 0, y: height }, kind: 'eave' },
+        { id: 'west', start: { x: 0, y: height }, kind: westKind },
       ],
     },
   )
@@ -181,8 +185,27 @@ describe('gableEndWalls', () => {
   it('keeps the top on the lowest eave plane when two eave lines cross one tolerance past a break', () => {
     const { body, south } = gableSouthRectangle(7000, 3499.9995)
 
+    expectPiecesTileTheEdge(south)
     expectTopsFollowLowestEavePlane(body, south)
     expect(south.pieces.at(-1)?.topAtTo).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM)
+  })
+
+  it('adds no piece when two eave lines cross within the tolerance of the edge end', () => {
+    const { body, south } = gableSouthRectangle(10000, 0.0005, 'gable')
+
+    expectPiecesTileTheEdge(south)
+    expect(south.pieces).toHaveLength(1)
+    expect(south.pieces[0]?.topAtTo).toBeCloseTo(south.pieces[0]?.topAtFrom ?? Number.NaN)
+    expectTopsFollowLowestEavePlane(body, south)
+  })
+
+  it('takes the lowest eave plane just after a break, where the crossing lines part ways', () => {
+    const { south } = gableSouthRectangle(10000, 8000)
+
+    expectPieces(south, SAMPLE_PLATE_HEIGHT_MM, [
+      [0, 5000, 2700, 10200],
+      [5000, 10000, 10200, 2700],
+    ])
   })
 })
 
