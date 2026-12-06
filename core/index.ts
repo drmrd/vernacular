@@ -1107,3 +1107,11 @@ export {
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
+export type { ChimneyCap, ChimneySceneNode } from './scene/chimney-scene-node'
+export {
+  CHIMNEY_CAP_HEIGHT_MM,
+  CHIMNEY_CAP_OVERHANG_MM,
+  CHIMNEY_NODE_PREFIX,
+  chimneySelectionId,
+  deriveChimneyNodes,
+} from './scene/chimney-scene-node'

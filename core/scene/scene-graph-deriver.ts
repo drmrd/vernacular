@@ -1,3 +1,4 @@
+import { createChimneyNodeCache } from './chimney-node-cache'
 import { openingsWithHosts } from './opening-hosts'
 import { openingRoomSide } from './opening-room-side'
 import {
@@ -243,6 +244,7 @@ export function createSceneGraphDeriver(): (project: Project) => SceneGraph {
   const stairCache = new WeakMap<readonly Stair[], StairSceneNode[]>()
   const openingCache = new WeakMap<Opening, CachedOpeningNode>()
   const furnitureCache = new WeakMap<FurnitureInstance, CachedFurnitureNode>()
+  const chimneyNodesOf = createChimneyNodeCache()
   const planGeometryOfFloor = createPlanGeometryDeriver()
 
   const derivations: SceneNodeDerivations = {
@@ -257,6 +259,7 @@ export function createSceneGraphDeriver(): (project: Project) => SceneGraph {
     stairNodes: (project) =>
       getOrCreate(stairCache, project.stairs, () => deriveStairNodes(project)),
     furnitureNode: (floor, item) => furnitureNodeFor(furnitureCache, floor, item),
+    chimneyNodes: chimneyNodesOf,
   }
 
   return (project) => assembleSceneGraph(project, derivations)
