@@ -14,7 +14,8 @@ function underlayAssetRef(source: UnderlaySource): AssetReference {
  * Every AssetReference the document references: placed furniture, underlay
  * sources, and finish textures.
  * `readAssetHashes` in `core/format/best-effort-read.ts` keeps a parallel list
- * of the same reference places and must change with this function.
+ * of the same reference places, so a new place goes in both. The reader
+ * deliberately skips the finish kind check, because it reads unchecked data.
  */
 export function collectReferencedAssets(project: Project): AssetReference[] {
   const references: AssetReference[] = []

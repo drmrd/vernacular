@@ -49,8 +49,10 @@ function collectFinishHashes(paint: unknown): (string | undefined)[] {
 
 /**
  * Every distinct content hash of the furniture, underlays, and finish textures, ordered by UTF-16
- * code unit. Keeps a parallel list of the places `collectReferencedAssets` in
- * `storage/project-files/referenced-assets.ts` reads, and must change with it.
+ * code unit. Names the same places as `collectReferencedAssets` in
+ * `storage/project-files/referenced-assets.ts`, so a new place goes in both. One difference is
+ * deliberate: this unchecked reader takes the texture of a finish whatever its kind says, as it
+ * takes underlay members whatever their kind, while that function keeps only `tiled-image` finishes.
  */
 function readAssetHashes(root: Record<string, unknown> | undefined): string[] {
   const hashes = [
