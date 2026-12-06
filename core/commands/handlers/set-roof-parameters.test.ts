@@ -24,10 +24,10 @@ const STEEP_PITCH = 0.75
 const SMALL_OVERHANG_MM = 300
 const SMALL_RAKE_OVERHANG_MM = 200
 const NEW_PLATE_HEIGHT_MM = 3000
-/** The largest pitch the roof rules allow, and a pitch just past it. */
+/** A pitch just past the largest the roof rules allow (5). */
 const TOO_STEEP_PITCH = 5.01
 const TOO_LONG_OVERHANG_MM = 2001
-/** Smaller than the larger overhang, so the footprint ends past the extent by a known margin. */
+/** The larger overhang is `BOX_ROOF_OVERHANG_MM + 2 * CLEARANCE_MM`, so the footprint ends `CLEARANCE_MM` past the extent. */
 const CLEARANCE_MM = 100
 const LARGER_OVERHANG_MM = BOX_ROOF_OVERHANG_MM + 2 * CLEARANCE_MM
 /** Far enough south of the first roof that the two never overlap. */
@@ -40,6 +40,12 @@ const PARAMETERS: RoofParameters = {
   overhang: SMALL_OVERHANG_MM,
   rakeOverhang: SMALL_RAKE_OVERHANG_MM,
   plateHeight: NEW_PLATE_HEIGHT_MM,
+}
+
+const WITHOUT_PLATE_HEIGHT: RoofParameters = {
+  pitch: STEEP_PITCH,
+  overhang: SMALL_OVERHANG_MM,
+  rakeOverhang: SMALL_RAKE_OVERHANG_MM,
 }
 
 /** The box roof with a name, a plate height, and extensions, so an edit can show what else stays. */
@@ -94,13 +100,8 @@ describe('setRoofParameters', () => {
 
   it('leaves a roof with no plate height key when the parameters name none', () => {
     const project = projectWithRoofs([namedRoof('r1')])
-    const withoutPlateHeight: RoofParameters = {
-      pitch: STEEP_PITCH,
-      overhang: SMALL_OVERHANG_MM,
-      rakeOverhang: SMALL_RAKE_OVERHANG_MM,
-    }
 
-    roofDispatcher(project).dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', withoutPlateHeight))
+    roofDispatcher(project).dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', WITHOUT_PLATE_HEIGHT))
 
     const roof = groundRoof(project)
     expect(roof).toBeDefined()
@@ -128,10 +129,35 @@ describe('setRoofParameters', () => {
     dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS))
 
     dispatcher.undo()
-    expect(groundRoof(project)).toEqual(roof)
+    expect(groundRoof(project)).toStrictEqual(roof)
 
     dispatcher.redo()
-    expect(groundRoof(project)).toEqual({ ...roof, ...PARAMETERS })
+    expect(groundRoof(project)).toStrictEqual({ ...roof, ...PARAMETERS })
+  })
+
+  it('brings back the plate height with one undo of an edit that cleared it', () => {
+    const roof = namedRoof('r1')
+    const project = projectWithRoofs([roof])
+    const dispatcher = roofDispatcher(project)
+    dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', WITHOUT_PLATE_HEIGHT))
+
+    dispatcher.undo()
+
+    expect(groundRoof(project)).toStrictEqual(roof)
+    expect(groundRoof(project)?.plateHeight).toBe(PLATE_HEIGHT_MM)
+  })
+
+  it('leaves no plate height key when the parameters carry an explicit undefined', () => {
+    const project = projectWithRoofs([namedRoof('r1')])
+    // A loaded file or a UI value can carry this although the type forbids it.
+    const explicitlyUndefined = {
+      ...PARAMETERS,
+      plateHeight: undefined,
+    } as unknown as RoofParameters
+
+    roofDispatcher(project).dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', explicitlyUndefined))
+
+    expect(Object.keys(groundRoof(project) ?? {})).not.toContain('plateHeight')
   })
 
   describe('given parameters that also carry the fields of another roof', () => {
@@ -154,15 +180,17 @@ describe('setRoofParameters', () => {
       expect(groundRoof(project)).toStrictEqual({ ...roof, ...PARAMETERS })
     })
 
-    it('restores the exact prior roof with one undo', () => {
+    it('restores the exact prior roof with one undo and the same edit with one redo', () => {
       const roof = namedRoof('r1')
       const project = projectWithRoofs([roof])
       const dispatcher = roofDispatcher(project)
       dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', wideParameters()))
 
       dispatcher.undo()
-
       expect(groundRoof(project)).toStrictEqual(roof)
+
+      dispatcher.redo()
+      expect(groundRoof(project)).toStrictEqual({ ...roof, ...PARAMETERS })
     })
   })
 })
@@ -179,10 +207,10 @@ describe('setRoofParameters as one undo step for a scrub', () => {
     expect(groundRoof(project)?.pitch).toBe(SCRUB_PITCHES.at(-1))
 
     dispatcher.undo()
-    expect(groundRoof(project)).toEqual(roof)
+    expect(groundRoof(project)).toStrictEqual(roof)
 
     dispatcher.redo()
-    expect(groundRoof(project)).toEqual({ ...roof, ...withPitch(SCRUB_PITCHES.at(-1) ?? 0) })
+    expect(groundRoof(project)).toStrictEqual({ ...roof, ...withPitch(SCRUB_PITCHES.at(-1) ?? 0) })
   })
 
   it('starts a new step for a command on another roof', () => {
