@@ -39,7 +39,7 @@ function RotationSelect({ rotation, onChange }: RotationSelectProps): ReactEleme
       <select value={rotation} onChange={(event) => onChange(Number(event.target.value))}>
         {ROTATIONS.map((degrees) => (
           <option key={degrees} value={degrees}>
-            {degrees}
+            {`${degrees}°`}
           </option>
         ))}
       </select>
@@ -51,7 +51,7 @@ interface ChoiceRadioProps {
   label: string
   value: string
   checked: boolean
-  onChoose: () => void
+  onChoose?: () => void
 }
 
 function ChoiceRadio({ label, value, checked, onChoose }: ChoiceRadioProps): ReactElement {
@@ -62,6 +62,7 @@ function ChoiceRadio({ label, value, checked, onChoose }: ChoiceRadioProps): Rea
         name="image-texture"
         value={value}
         checked={checked}
+        readOnly={onChoose === undefined}
         onChange={onChoose}
       />
       {label}
@@ -77,8 +78,12 @@ interface TextureChoicesProps {
 
 function TextureChoices({ textures, chosen, onChoose }: TextureChoicesProps): ReactElement {
   const chosenReference = chosen && formatAssetReference(chosen)
+  const isListed = textures.some((item) => formatAssetReference(item.reference) === chosenReference)
   return (
     <>
+      {chosen !== undefined && !isListed ? (
+        <ChoiceRadio label="Unavailable image" value={formatAssetReference(chosen)} checked />
+      ) : null}
       {textures.map((item) => {
         const reference = formatAssetReference(item.reference)
         return (
