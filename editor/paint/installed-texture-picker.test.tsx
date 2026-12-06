@@ -1,6 +1,11 @@
+/**
+ * Tests the hosted picker, which reads the installed texture listing from the
+ * asset registry. While the listing loads it shows no choice as checked and
+ * never calls the current texture unavailable.
+ */
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { act, render, screen, cleanup } from '@testing-library/react'
-import { colorFromHex, tiledImageTreatment, type SurfaceRef } from '../../core'
+import { colorFromHex, tiledImageTreatment, type AssetReference, type SurfaceRef } from '../../core'
 import { AssetRegistryProvider } from '../../bridge'
 import type { TextureItem } from '../../session'
 import { AssetRegistry } from '../../session/testing'
@@ -18,7 +23,7 @@ interface PendingListing {
 }
 
 /** Renders the installed-texture picker while the pack's texture listing is still pending. */
-function renderWhileListing(current: typeof REMOVED): PendingListing {
+function renderWhileListing(current: AssetReference): PendingListing {
   let resolveListing: (textures: TextureItem[]) => void = () => undefined
   const listing = new Promise<TextureItem[]>((resolve) => {
     resolveListing = resolve
