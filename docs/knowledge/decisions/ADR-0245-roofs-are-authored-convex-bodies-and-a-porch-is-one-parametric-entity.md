@@ -43,8 +43,8 @@ updated: 2026-12-06
 
 Accepted. Proposed on 4 December 2026 with the design in `docs/specs/2026-12-04-roofs-and-porches.md`,
 and accepted by the owner the same day, who chose authored outlines over a roof bound to the
-walls (question 1 in section 17 of the design). No code has landed. ADR-0246 records the beta
-scope that follows.
+walls (question 1 in section 17 of the design). The core of slice 1 has landed ahead of the views
+(ADR-0255). ADR-0246 records the beta scope that follows.
 
 ## Context
 
