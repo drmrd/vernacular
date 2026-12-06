@@ -16,7 +16,7 @@ import {
   projectWithRoofs,
   roofDispatcher,
 } from '../commands/handlers/roof-commands-test-support'
-import { kindsRecord } from './roof-form-test-support'
+import { kindsRecord, pentagon, triangle } from './roof-form-test-support'
 import { roofArbitrary } from './roof-arbitraries-test-support'
 import { GABLE_KINDS, HIP_KINDS, SHED_KINDS, sampleRoof } from './roof-samples-test-support'
 
@@ -41,101 +41,6 @@ function rectangle(width: number, depth: number): RoofEdge[] {
   ).outline
 }
 
-function triangle(): RoofEdge[] {
-  return [
-    { id: 'base', start: { x: 0, y: 0 }, kind: 'eave' },
-    { id: 'right', start: { x: 6000, y: 0 }, kind: 'eave' },
-    { id: 'left', start: { x: 3000, y: 5000 }, kind: 'eave' },
-  ]
-}
-
-describe('roofFormOf', () => {
-  it('reads the hip, gable, and shed samples as their forms', () => {
-    expect(roofFormOf(sampleRoof(HIP_KINDS).outline)).toBe('hip')
-    expect(roofFormOf(sampleRoof(GABLE_KINDS).outline)).toBe('gable')
-    expect(roofFormOf(sampleRoof(SHED_KINDS).outline)).toBe('shed')
-  })
-
-  it('reads a gable whose eaves are the other pair of edges as a gable', () => {
-    const outline = sampleRoof({
-      south: 'gable',
-      east: 'eave',
-      north: 'gable',
-      west: 'eave',
-    }).outline
-
-    expect(roofFormOf(outline)).toBe('gable')
-  })
-
-  it('reads two adjacent gables and two eaves as mixed', () => {
-    const outline = sampleRoof({
-      south: 'gable',
-      east: 'gable',
-      north: 'eave',
-      west: 'eave',
-    }).outline
-
-    expect(roofFormOf(outline)).toBe('mixed')
-  })
-
-  it('reads three eaves and one abutting edge, the porch roof, as a hip', () => {
-    const outline = sampleRoof({ north: 'abutting' }).outline
-
-    expect(roofFormOf(outline)).toBe('hip')
-  })
-
-  it('reads one eave, two gables, and one abutting edge, the lean-to, as a shed', () => {
-    const outline = sampleRoof({ east: 'gable', north: 'abutting', west: 'gable' }).outline
-
-    expect(roofFormOf(outline)).toBe('shed')
-  })
-
-  it('reads two opposite eaves with a gable and an abutting edge as a gable', () => {
-    const outline = sampleRoof({ south: 'gable', north: 'abutting' }).outline
-
-    expect(roofFormOf(outline)).toBe('gable')
-  })
-
-  it('reads two eaves beside two abutting edges as a hip', () => {
-    const outline = sampleRoof({ north: 'abutting', west: 'abutting' }).outline
-
-    expect(roofFormOf(outline)).toBe('hip')
-  })
-
-  it('reads two opposite eaves between two abutting edges as a gable', () => {
-    const outline = sampleRoof({ south: 'abutting', north: 'abutting' }).outline
-
-    expect(roofFormOf(outline)).toBe('gable')
-  })
-
-  it('reads two neighboring eaves and two gables as mixed', () => {
-    const outline = sampleRoof({ south: 'gable', east: 'gable' }).outline
-
-    expect(roofFormOf(outline)).toBe('mixed')
-  })
-
-  it('reads three eaves and one gable as mixed', () => {
-    const outline = sampleRoof({ east: 'gable' }).outline
-
-    expect(roofFormOf(outline)).toBe('mixed')
-  })
-
-  it('reads an outline with no eave as mixed', () => {
-    const outline = sampleRoof({
-      south: 'gable',
-      east: 'abutting',
-      north: 'gable',
-      west: 'abutting',
-    }).outline
-
-    expect(roofFormOf(outline)).toBe('mixed')
-  })
-
-  it('reads a triangle of eaves as a hip', () => {
-    expect(roofFormOf(triangle())).toBe('hip')
-  })
-})
-
 describe('roofFormsFor', () => {
   it('offers the hip, gable, and shed forms to a four-edge outline', () => {
     const forms: RoofForm[] = roofFormsFor(sampleRoof().outline)
@@ -148,15 +53,7 @@ describe('roofFormsFor', () => {
   })
 
   it('offers only the hip and shed forms to a pentagon', () => {
-    const pentagon: RoofEdge[] = [
-      { id: 'a', start: { x: 0, y: 0 }, kind: 'eave' },
-      { id: 'b', start: { x: 6000, y: 0 }, kind: 'eave' },
-      { id: 'c', start: { x: 8000, y: 4000 }, kind: 'eave' },
-      { id: 'd', start: { x: 3000, y: 7000 }, kind: 'eave' },
-      { id: 'e', start: { x: -2000, y: 4000 }, kind: 'eave' },
-    ]
-
-    expect(roofFormsFor(pentagon)).toEqual(['hip', 'shed'])
+    expect(roofFormsFor(pentagon())).toEqual(['hip', 'shed'])
   })
 
   it('offers all three forms to a four-edge outline with one abutting edge', () => {

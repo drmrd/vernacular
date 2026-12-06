@@ -40,18 +40,54 @@ export function taperedBlock(): RoofEdge[] {
   ]
 }
 
-export function turnedSquare(): RoofEdge[] {
+export function triangle(): RoofEdge[] {
+  return [
+    { id: 'base', start: { x: 0, y: 0 }, kind: 'eave' },
+    { id: 'right', start: { x: 6000, y: 0 }, kind: 'eave' },
+    { id: 'left', start: { x: 3000, y: 5000 }, kind: 'eave' },
+  ]
+}
+
+export function pentagon(): RoofEdge[] {
+  return [
+    { id: 'a', start: { x: 0, y: 0 }, kind: 'eave' },
+    { id: 'b', start: { x: 6000, y: 0 }, kind: 'eave' },
+    { id: 'c', start: { x: 8000, y: 4000 }, kind: 'eave' },
+    { id: 'd', start: { x: 3000, y: 7000 }, kind: 'eave' },
+    { id: 'e', start: { x: -2000, y: 4000 }, kind: 'eave' },
+  ]
+}
+
+/** The outline with the given edges set to the given kinds, every other edge unchanged. */
+export function withKinds(
+  outline: readonly RoofEdge[],
+  kinds: Record<string, RoofEdgeKind>,
+): RoofEdge[] {
+  return outline.map((edge) => ({ ...edge, kind: kinds[edge.id] ?? edge.kind }))
+}
+
+/** The outline turned about the origin, so that its edge lengths and ties carry rounding noise. */
+export function rotated(outline: readonly RoofEdge[], radians: number): RoofEdge[] {
+  const cos = Math.cos(radians)
+  const sin = Math.sin(radians)
+  return outline.map((edge) => ({
+    ...edge,
+    start: {
+      x: edge.start.x * cos - edge.start.y * sin,
+      y: edge.start.x * sin + edge.start.y * cos,
+    },
+  }))
+}
+
+export function turnedSquare(radians = TURNED_SQUARE_RADIANS): RoofEdge[] {
   const corners = [
     { x: 0, y: 0 },
     { x: SQUARE_MM, y: 0 },
     { x: SQUARE_MM, y: SQUARE_MM },
     { x: 0, y: SQUARE_MM },
   ]
-  const cos = Math.cos(TURNED_SQUARE_RADIANS)
-  const sin = Math.sin(TURNED_SQUARE_RADIANS)
-  return corners.map(({ x, y }, index) => ({
-    id: `edge-${index}`,
-    start: { x: x * cos - y * sin, y: x * sin + y * cos },
-    kind: 'eave',
-  }))
+  return rotated(
+    corners.map((start, index) => ({ id: `edge-${index}`, start, kind: 'eave' as const })),
+    radians,
+  )
 }

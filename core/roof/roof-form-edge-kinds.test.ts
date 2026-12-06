@@ -102,10 +102,19 @@ describe('edgeKindsForForm', () => {
       }
     })
 
-    it('puts the gable eaves on the first and third edges of a turned square', () => {
-      expect(edgeKindsForForm(turnedSquare(), 'gable')).toEqual(
-        kindsById(['edge-0', 'eave'], ['edge-1', 'gable'], ['edge-2', 'eave'], ['edge-3', 'gable']),
-      )
+    it('puts the gable eaves on the first and third edges of a turned square wherever it starts', () => {
+      for (const outline of eachStart(turnedSquare())) {
+        const [first, second, third, fourth] = outline.map(({ id }) => id)
+
+        expect(edgeKindsForForm(outline, 'gable')).toEqual(
+          kindsById(
+            [first ?? '', 'eave'],
+            [second ?? '', 'gable'],
+            [third ?? '', 'eave'],
+            [fourth ?? '', 'gable'],
+          ),
+        )
+      }
     })
   })
 })
