@@ -36,6 +36,24 @@ function starCorners(): Point[] {
   return [0, 2, 4, 1, 3].map((index) => corners[index] ?? { x: 0, y: 0 })
 }
 
+function rotatedAboutOrigin(corners: readonly Point[], degrees: number): Point[] {
+  const angle = (degrees * Math.PI) / 180
+  return corners.map(({ x, y }) => ({
+    x: x * Math.cos(angle) - y * Math.sin(angle),
+    y: x * Math.sin(angle) + y * Math.cos(angle),
+  }))
+}
+
+function rectangleWithMiddleNorthCorner(northMiddleY: number): Point[] {
+  return [
+    { x: 0, y: 0 },
+    { x: 10000, y: 0 },
+    { x: 10000, y: 6000 },
+    { x: 5000, y: northMiddleY },
+    { x: 0, y: 6000 },
+  ]
+}
+
 describe('checkedRoof', () => {
   it.each([
     ['hip', HIP_KINDS],
@@ -109,6 +127,16 @@ describe('checkedRoof refusals', () => {
         { x: 5000, y: 6000 },
         { x: 0, y: 6000 },
       ]),
+      /convex/,
+    ],
+    [
+      'a corner 0.0005 mm off the line of its neighbors',
+      roofThrough(rectangleWithMiddleNorthCorner(6000.0005)),
+      /convex/,
+    ],
+    [
+      'a corner on the line of its neighbors in a rotated outline',
+      roofThrough(rotatedAboutOrigin(rectangleWithMiddleNorthCorner(6000), 30)),
       /convex/,
     ],
     ['a star whose corners all turn left', roofThrough(starCorners()), /convex/],
