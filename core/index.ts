@@ -225,14 +225,17 @@ export {
 export type {
   AddRoofsParams,
   RemoveRoofParams,
+  SetRoofEdgeKindParams,
   SetRoofOutlineParams,
 } from './commands/handlers/roof-commands'
 export {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_KIND,
   SET_ROOF_OUTLINE,
   addRoofs,
   removeRoof,
+  setRoofEdgeKinds,
   setRoofOutline,
 } from './commands/handlers/roof-commands'
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'

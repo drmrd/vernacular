@@ -8,9 +8,11 @@ import { mapTargetFloor } from './map-target-floor'
 import {
   ADD_ROOFS,
   REMOVE_ROOF,
+  SET_ROOF_EDGE_KIND,
   SET_ROOF_OUTLINE,
   type AddRoofsParams,
   type RemoveRoofParams,
+  type SetRoofEdgeKindParams,
   type SetRoofOutlineParams,
 } from './roof-commands'
 
@@ -108,9 +110,35 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   },
 }
 
+function withEdgeKinds(roof: Roof, kinds: SetRoofEdgeKindParams['kinds']): Roof {
+  const unknown = Object.keys(kinds).find((id) => !roof.outline.some((edge) => edge.id === id))
+  requireRule(unknown === undefined, `Roof ${roof.id} has no edge ${unknown}`)
+  return checkedRoof({
+    ...roof,
+    outline: roof.outline.map((edge) => {
+      const kind = kinds[edge.id]
+      return kind === undefined ? edge : { ...edge, kind }
+    }),
+  })
+}
+
+const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    requireRule(Object.keys(params.kinds).length > 0, 'A set-roof-edge-kind command needs an edge')
+    mapTargetFloor(state, params.floorId, (floor) => ({
+      ...floor,
+      roofs: (floor.roofs ?? []).map((roof) =>
+        roof.id === params.roofId ? withEdgeKinds(roof, params.kinds) : roof,
+      ),
+    }))
+  },
+}
+
 export function registerRoofCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
   return registry
     .register(ADD_ROOFS, addRoofsHandler)
     .register(REMOVE_ROOF, removeRoofHandler)
     .register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
+    .register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
 }
