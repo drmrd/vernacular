@@ -8,6 +8,7 @@ export type RoofForm = 'hip' | 'gable' | 'shed'
 
 const FOUR_EDGES = 4
 const OPPOSITE_OFFSET = 2
+const PAIR_COUNT = 2
 const FORMS_IN_ORDER: readonly RoofForm[] = ['hip', 'gable', 'shed']
 
 interface Segment {
@@ -96,46 +97,61 @@ function gableEavePair(outline: readonly RoofEdge[]): number {
   )
 }
 
+function pairOf(index: number): number {
+  return index % PAIR_COUNT
+}
+
 function gableKinds(outline: readonly RoofEdge[]): Record<string, RoofEdgeKind> {
   if (outline.length !== FOUR_EDGES) throw new Error('A gable roof needs an outline of four edges')
   const eavePair = gableEavePair(outline)
-  return kindsOfFreeEdges(outline, (index) =>
-    index % OPPOSITE_OFFSET === eavePair ? 'eave' : 'gable',
-  )
+  return kindsOfFreeEdges(outline, (index) => (pairOf(index) === eavePair ? 'eave' : 'gable'))
 }
 
 function sumOf(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0)
 }
 
-/** The outward normals of the abutting edges, each scaled by its edge length, added together. */
-function abutmentPush(outline: readonly RoofEdge[], segments: readonly Segment[]): Point {
-  const abutting = segments.filter((_, index) => outline[index]?.kind === 'abutting')
+function outwardNormal(segment: Segment): Point {
+  return negate(leftNormal(segment.start, segment.end))
+}
+
+/** The normals of the abutting edges away from the roof, each scaled by its edge length, added. */
+function abutmentNormalSum(outline: readonly RoofEdge[], segments: readonly Segment[]): Point {
+  const scaledNormals = segments
+    .filter((_, index) => outline[index]?.kind === 'abutting')
+    .map((segment) => {
+      const normal = outwardNormal(segment)
+      const length = edgeLength(segment)
+      return { x: normal.x * length, y: normal.y * length }
+    })
   return {
-    x: sumOf(abutting.map((segment) => segment.end.y - segment.start.y)),
-    y: sumOf(abutting.map((segment) => segment.start.x - segment.end.x)),
+    x: sumOf(scaledNormals.map((normal) => normal.x)),
+    y: sumOf(scaledNormals.map((normal) => normal.y)),
   }
 }
 
 function shedEaveIndex(outline: readonly RoofEdge[]): number {
   const segments = segmentsOf(outline)
-  const push = abutmentPush(outline, segments)
+  const abutmentNormals = abutmentNormalSum(outline, segments)
   const candidates = segments
     .map((segment, index) => ({
       index,
       length: edgeLength(segment),
-      facing: dot(negate(leftNormal(segment.start, segment.end)), push),
+      towardAbutment: dot(outwardNormal(segment), abutmentNormals),
     }))
     .filter((candidate) => outline[candidate.index]?.kind !== 'abutting')
-  const lowest = Math.min(...candidates.map((candidate) => candidate.facing))
+  const lowest = Math.min(...candidates.map((candidate) => candidate.towardAbutment))
   return candidates
-    .filter((candidate) => candidate.facing <= lowest + LENGTH_TOLERANCE_MM)
+    .filter((candidate) => candidate.towardAbutment <= lowest + LENGTH_TOLERANCE_MM)
     .reduce((best, candidate) =>
       candidate.length > best.length + LENGTH_TOLERANCE_MM ? candidate : best,
     ).index
 }
 
-/** The edge kinds that give the outline this form, naming every edge; an abutting edge keeps its kind. */
+/**
+ * The edge kinds that give the outline this form, naming every edge. An abutting edge keeps its
+ * kind.
+ */
 export function edgeKindsForForm(
   outline: readonly RoofEdge[],
   form: RoofForm,
