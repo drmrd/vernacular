@@ -23,7 +23,7 @@ export interface ScopedAssetSource {
   source: AssetSource
   /**
    * Absent means listed. An unlisted source still resolves and describes its
-   * hashes, but `list` skips it.
+   * hashes, but `list` and `textures` skip it.
    */
   listed?: boolean
 }
@@ -35,7 +35,9 @@ export interface ScopedAssetSource {
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
  * concatenates every listed source in scope precedence order and skips unlisted
- * sources; `catalog` does the same but includes the unlisted ones. `thumbnail`
+ * sources; `catalog` does the same but includes the unlisted ones. `textures`
+ * concatenates the textures of the listed sources in scope precedence order,
+ * with no de-duplication. `thumbnail`
  * asks the source named by the reference scope first, then the others by
  * precedence, treats a failing read as no thumbnail from that source, and never
  * rejects.
@@ -58,20 +60,18 @@ export class AssetRegistry {
   }
 
   async list(): Promise<LibraryItem[]> {
-    return this.collectItems((scoped) => scoped.listed !== false)
+    return this.collectFromSources(isListed, (source) => source.list?.())
   }
 
   async catalog(): Promise<LibraryItem[]> {
-    return this.collectItems(() => true)
+    return this.collectFromSources(
+      () => true,
+      (source) => source.list?.(),
+    )
   }
 
   async textures(): Promise<TextureItem[]> {
-    const items: TextureItem[] = []
-    for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
-      if (scoped.listed === false) continue
-      items.push(...((await scoped.source.textures?.()) ?? []))
-    }
-    return items
+    return this.collectFromSources(isListed, (source) => source.textures?.())
   }
 
   async describe(reference: AssetReference): Promise<AssetDescription | undefined> {
@@ -108,13 +108,14 @@ export class AssetRegistry {
     return undefined
   }
 
-  private async collectItems(
+  private async collectFromSources<T>(
     include: (scoped: ScopedAssetSource) => boolean,
-  ): Promise<LibraryItem[]> {
-    const items: LibraryItem[] = []
+    read: (source: AssetSource) => Promise<T[]> | undefined,
+  ): Promise<T[]> {
+    const items: T[] = []
     for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
       if (!include(scoped)) continue
-      items.push(...((await scoped.source.list?.()) ?? []))
+      items.push(...((await read(scoped.source)) ?? []))
     }
     return items
   }
@@ -140,6 +141,10 @@ export class AssetRegistry {
     const footprint = this.options.footprintFor?.(reference)
     return missingAsset(reference, footprint)
   }
+}
+
+function isListed(scoped: ScopedAssetSource): boolean {
+  return scoped.listed !== false
 }
 
 /**
