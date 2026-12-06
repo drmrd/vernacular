@@ -13,6 +13,9 @@ export type SurfaceRef =
   | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
+  | { kind: 'roof-plane'; roofId: string; edgeId?: string }
+  | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
+  | { kind: 'roof-trim'; roofId: string }
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
@@ -78,5 +81,13 @@ export function surfaceKey(ref: SurfaceRef): string {
       return `floor:${ref.floorId}`
     case 'ceiling':
       return `ceiling:${ref.floorId}`
+    case 'roof-plane':
+      return ref.edgeId === undefined
+        ? `roof-plane:${ref.roofId}`
+        : `roof-plane:${ref.roofId}:${ref.edgeId}`
+    case 'gable-wall':
+      return `gable-wall:${ref.roofId}:${ref.edgeId}:${ref.side}`
+    case 'roof-trim':
+      return `roof-trim:${ref.roofId}`
   }
 }
