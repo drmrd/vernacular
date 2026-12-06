@@ -46,6 +46,10 @@ function rotatedAboutOrigin(corners: readonly Point[], degrees: number): Point[]
   }))
 }
 
+function translatedEast(corners: readonly Point[], dx: number): Point[] {
+  return corners.map(({ x, y }) => ({ x: x + dx, y }))
+}
+
 function rectangleWithMiddleNorthCorner(northMiddleY: number): Point[] {
   return [
     { x: 0, y: 0 },
@@ -248,6 +252,19 @@ describe('checkedRoof supported extent', () => {
     expect(() => checkedRoof(roof)).toThrow(/extent/i)
   })
 
+  it('refuses the clockwise form of a roof whose footprint crosses the extent', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-100)
+    const clockwise = {
+      ...roof,
+      outline: roof.outline.map((edge, index, edges) => ({
+        ...edge,
+        start: edges[edges.length - 1 - index]?.start ?? edge.start,
+      })),
+    }
+
+    expect(() => checkedRoof(clockwise)).toThrow(/extent/i)
+  })
+
   it('accepts a roof whose footprint ends just inside the extent', () => {
     const roof = acuteRoofWhoseFootprintEndsShortOfExtent(100)
 
@@ -271,8 +288,9 @@ describe('checkedRoof supported extent', () => {
       overhang: 400,
       rakeOverhang: 300,
     })
-    const outline = roof.outline.map((edge, index) =>
-      index === 3 ? { ...edge, kind: 'gable' as const } : edge,
+    // edge-3 runs from the near-straight north corner (5000, 6000.003) to (0, 6000).
+    const outline = roof.outline.map((edge) =>
+      edge.id === 'edge-3' ? { ...edge, kind: 'gable' as const } : edge,
     )
     const withGable = { ...roof, outline }
 
@@ -280,14 +298,13 @@ describe('checkedRoof supported extent', () => {
   })
 
   it('refuses a roof wholly beyond the extent', () => {
-    const roof = roofThrough(
-      [
-        { x: 0, y: 0 },
-        { x: 10000, y: 0 },
-        { x: 10000, y: 6000 },
-        { x: 0, y: 6000 },
-      ].map(({ x, y }) => ({ x: x + 3 * SUPPORTED_EXTENT_MM, y })),
-    )
+    const box = [
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+      { x: 0, y: 6000 },
+    ]
+    const roof = roofThrough(translatedEast(box, 3 * SUPPORTED_EXTENT_MM))
 
     expect(() => checkedRoof(roof)).toThrow(/extent/i)
   })
