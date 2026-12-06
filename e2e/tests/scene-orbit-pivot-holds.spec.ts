@@ -13,6 +13,7 @@ import {
 import {
   chooseRealisticLighting,
   settledLiveFrame,
+  allowDaylightCaptureTimes,
   waitForLiveCanvasReady,
   waitForLiveFrameEqualTo,
 } from './live-pane-frames'
@@ -51,16 +52,23 @@ const SECOND_ROOM: readonly Corner[] = [
   { x: 340, y: 120 },
 ]
 
-// Opens the split view on the empty floor and returns the settled frame of the empty floor.
-async function openSplitView(page: Page): Promise<NamedFrame> {
+// Opens the split view on the empty floor and returns the settled frame of the empty floor. The
+// pane starts in the drafting look. Only the case that flips the Surface edges toggle needs
+// realistic lighting, because the drafting look disables that toggle. Realistic lighting draws far
+// more slowly under a software renderer, so that case also gets the capture budget that fits it.
+async function openSplitView(
+  page: Page,
+  { realisticLighting = false }: { realisticLighting?: boolean } = {},
+): Promise<NamedFrame> {
   await gotoEditor(page)
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
   await page.getByRole('button', { name: 'Split view' }).click()
-  // The drafting look always draws the surface edges and disables their toggle, so the cases
-  // that flip it choose realistic lighting first, where the toggle starts off.
-  await chooseRealisticLighting(page)
+  if (realisticLighting) {
+    allowDaylightCaptureTimes(page)
+    await chooseRealisticLighting(page)
+  }
   await waitForLiveCanvasReady(page)
   return { name: 'the empty floor', frame: await settledLiveFrame(page) }
 }
@@ -83,8 +91,11 @@ async function drawRoom(
 
 // Opens the split view on the empty floor, draws the first room, and returns the settled frame of
 // the room. That frame differs from the empty floor, so the pane has drawn the room.
-async function openDrawnRoom(page: Page): Promise<NamedFrame> {
-  const empty = await openSplitView(page)
+async function openDrawnRoom(
+  page: Page,
+  options: { realisticLighting?: boolean } = {},
+): Promise<NamedFrame> {
+  const empty = await openSplitView(page, options)
   await drawRoom(page, FIRST_ROOM, 1)
   const room = await settledFrameAfterChange(page, empty, 'drawing the room')
   return { name: 'the framed view of the room', frame: room }
@@ -93,7 +104,7 @@ async function openDrawnRoom(page: Page): Promise<NamedFrame> {
 test.describe('Live three-dimensional pane keeps its orbit pivot and its framing', () => {
   test('keeps a panned camera when the scene rebuilds', async ({ page }) => {
     test.slow()
-    const room = await openDrawnRoom(page)
+    const room = await openDrawnRoom(page, { realisticLighting: true })
 
     await panOrbitCamera(page)
     const panned = {

@@ -1,7 +1,8 @@
 import { errors, expect, type Locator, type Page } from '@playwright/test'
 
 // Helpers for the specs that read what the live three-dimensional pane drew. They take the page
-// and keep no state, so a spec can open and close the pane any number of times.
+// and keep no state, so a spec can open and close the pane any number of times. The one exception
+// is the capture budget of a page (below), which a case sets on its own page.
 //
 // Until the renderer module loads, the canvas wrapper shows a full-height stand-in canvas, and it
 // then swaps it for the renderer's own canvas (bridge/react/scene-renderer-canvas.tsx). Every
@@ -28,25 +29,69 @@ const DRAWN_REVISION_ATTRIBUTE = 'data-drawn-revision'
 // the real pane box; a settled canvas is past that default.
 const SETTLED_CANVAS_MIN_HEIGHT = 200
 
-// How long a changed frame may take to appear in the live pane. A frame reaches the pane within a
-// few frames once the scene changes, so the bound is generous margin, not a measured wait.
-const FRAME_CHANGE_TIMEOUT_MS = 10_000
-
 // How long the first drawn frame of one mount may take. On a slow software renderer the first frame
 // follows a shader build, so this is generous margin, not a measured wait. It is not below the
 // default expect timeout (5 s) that these waits used before.
 const LIVE_CANVAS_READY_TIMEOUT_MS = 10_000
 
-// The limit of one screenshot call. Playwright runs the screenshots of a page one at a time, and
-// the poll around a capture gives up waiting without cancelling a call that is stuck, so one
-// stuck call would block every later capture until the test timeout. A normal capture of the
-// canvas takes well under a second; this limit is a few times that.
-const SCREENSHOT_TIMEOUT_MS = 3_000
+// The time limits of the waits that read the live canvas. A capture of the canvas takes well under
+// a second in the drafting look, so these are generous margins and not measured waits.
+interface CaptureBudget {
+  // The limit of one screenshot call. Playwright runs the screenshots of a page one at a time, and
+  // the poll around a capture gives up waiting without cancelling a call that is stuck, so one
+  // stuck call would block every later capture until the test timeout.
+  readonly screenshotMs: number
+  // The limit of the whole poll around one capture. It leaves room for several tries (each ends at
+  // the screenshot limit at the latest), so a pane that never becomes readable fails there with a
+  // clear message and not at the test timeout.
+  readonly captureMs: number
+  // How long the frame may take to hold still: two captures in a row must match.
+  readonly settleMs: number
+  // How long a changed frame may take to appear in the live pane. A frame reaches the pane within
+  // a few frames once the scene changes.
+  readonly frameChangeMs: number
+}
 
-// The limit of the whole poll around one capture. It leaves room for several tries (each ends at
-// the screenshot limit at the latest) and stays well under the 30 s test timeout, so a pane that
-// never becomes readable fails here with a clear message and not at the test timeout.
-const CAPTURE_TIMEOUT_MS = 12_000
+const DRAFTING_CAPTURE_BUDGET: CaptureBudget = {
+  screenshotMs: 3_000,
+  captureMs: 12_000,
+  settleMs: 5_000,
+  frameChangeMs: 10_000,
+}
+
+// A pane in realistic lighting under a software renderer draws the occlusion pass, the sky, the
+// shadow map and the environment lighting, and one capture of its canvas then takes about three
+// seconds. The settle wait must fit two captures and a retry, and a changed frame needs several.
+const DAYLIGHT_CAPTURE_BUDGET: CaptureBudget = {
+  screenshotMs: 8_000,
+  captureMs: 24_000,
+  settleMs: 20_000,
+  frameChangeMs: 30_000,
+}
+
+const captureBudgets = new WeakMap<Page, CaptureBudget>()
+
+function captureBudgetOf(page: Page): CaptureBudget {
+  return captureBudgets.get(page) ?? DRAFTING_CAPTURE_BUDGET
+}
+
+/**
+ * Gives the captures and the frame waits of this page the limits for realistic lighting under a
+ * software renderer. Only a case that chooses realistic lighting needs it; every other case keeps
+ * the tight limits of the drafting look. Pair it with test.slow() for the longer waits.
+ */
+export function allowDaylightCaptureTimes(page: Page): void {
+  captureBudgets.set(page, DAYLIGHT_CAPTURE_BUDGET)
+}
+
+/** How long a changed frame may take to appear in the live pane of this page. */
+export function frameChangeTimeoutMs(page: Page): number {
+  return captureBudgetOf(page).frameChangeMs
+}
+
+// How long a revision attribute of the live canvas wrapper may take to show a change. Reading an
+// attribute takes no capture, so this does not depend on how slowly the renderer draws.
+const REVISION_TIMEOUT_MS = 10_000
 
 // Applied only for the duration of one screenshot. Visibility is inherited but can be restored
 // on a descendant, so the canvas stays visible while every other element is hidden.
@@ -103,11 +148,11 @@ function isRetryableCaptureError(error: unknown): boolean {
   return error instanceof Error && DETACHED_ELEMENT.test(error.message)
 }
 
-async function captureCanvasOnce(page: Page): Promise<Buffer | undefined> {
+async function captureCanvasOnce(page: Page, timeoutMs: number): Promise<Buffer | undefined> {
   try {
     return await liveSceneCanvas(page)
       .locator('canvas')
-      .screenshot({ style: CANVAS_ONLY_STYLE, timeout: SCREENSHOT_TIMEOUT_MS })
+      .screenshot({ style: CANVAS_ONLY_STYLE, timeout: timeoutMs })
   } catch (error) {
     if (isRetryableCaptureError(error)) return undefined
     throw error
@@ -124,18 +169,19 @@ async function captureCanvasOnce(page: Page): Promise<Buffer | undefined> {
  * poll's limit is over.
  */
 export async function captureLiveFrame(page: Page): Promise<Buffer> {
+  const budget = captureBudgetOf(page)
   let frame: Buffer | undefined
   await expect
     .poll(
       async () => {
-        frame = await captureCanvasOnce(page)
+        frame = await captureCanvasOnce(page, budget.screenshotMs)
         return frame !== undefined
       },
       {
         message:
           'waiting for a capture of the live 3D canvas: either the canvas was replaced during ' +
-          `each try, or the screenshot did not finish within ${SCREENSHOT_TIMEOUT_MS} ms`,
-        timeout: CAPTURE_TIMEOUT_MS,
+          `each try, or the screenshot did not finish within ${budget.screenshotMs} ms`,
+        timeout: budget.captureMs,
       },
     )
     .toBe(true)
@@ -153,7 +199,10 @@ export async function settledLiveFrame(page: Page): Promise<Buffer> {
         last = next
         return steady
       },
-      { message: 'waiting for the live 3D canvas to reach a stable frame' },
+      {
+        message: 'waiting for the live 3D canvas to reach a stable frame',
+        timeout: captureBudgetOf(page).settleMs,
+      },
     )
     .toBe(true)
   return last
@@ -167,7 +216,7 @@ async function waitForLiveFrame(
   await expect
     .poll(async () => (await captureLiveFrame(page)).equals(reference), {
       message: expected.message,
-      timeout: FRAME_CHANGE_TIMEOUT_MS,
+      timeout: frameChangeTimeoutMs(page),
     })
     .toBe(expected.equal)
 }
@@ -200,7 +249,7 @@ export interface LiveSceneRevisions {
 /** Reads the two revision attributes of the live canvas wrapper; '' (no frame yet) reads as null. */
 export async function liveSceneRevisions(page: Page): Promise<LiveSceneRevisions> {
   const wrapper = liveSceneCanvas(page)
-  const options = { timeout: FRAME_CHANGE_TIMEOUT_MS }
+  const options = { timeout: REVISION_TIMEOUT_MS }
   const scene = await wrapper.getAttribute(SCENE_REVISION_ATTRIBUTE, options)
   const drawn = await wrapper.getAttribute(DRAWN_REVISION_ATTRIBUTE, options)
   return {
@@ -223,7 +272,7 @@ async function pollDrawnRevision(
         }
         return true
       },
-      { message, timeout: FRAME_CHANGE_TIMEOUT_MS },
+      { message, timeout: REVISION_TIMEOUT_MS },
     )
     .toBe(true)
 }
