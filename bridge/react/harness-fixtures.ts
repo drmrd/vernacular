@@ -1,4 +1,9 @@
 import {
+  createEmptyProject,
+  createFloor,
+  createOpening,
+  createWall,
+  deriveSceneGraph,
   furnitureFootprintCorners,
   linePath,
   type FurnitureSceneNode,
@@ -6,6 +11,7 @@ import {
   type Point,
   type RoomSceneNode,
   type SceneGraph,
+  type Wall,
   withRoomSide,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
@@ -229,6 +235,64 @@ const RAISED_FURNITURE_FIXTURE: SceneGraph = {
   furniture: [RAISED_FURNITURE],
 }
 
+// One 6000 by 4000 mm room, built through the real derive pipeline, with the shell's wall
+// and floor ids so the harness paint reaches it. A floor-high 2100 mm door sits in the south
+// wall, and a 900 mm return wall stands inward from the south wall beside the door, so one frame
+// shows a long face, a short face, a corner, and a door.
+const IMAGE_TEXTURES_WIDTH = 6000
+const IMAGE_TEXTURES_DEPTH = 4000
+const IMAGE_TEXTURES_DOOR_CENTER = 1500
+const IMAGE_TEXTURES_DOOR_HEIGHT = 2100
+const IMAGE_TEXTURES_RETURN_X = 2500
+const IMAGE_TEXTURES_RETURN_LENGTH = 900
+
+function imageTexturesWalls(): Wall[] {
+  const corners: Point[] = [
+    { x: 0, y: 0 },
+    { x: IMAGE_TEXTURES_WIDTH, y: 0 },
+    { x: IMAGE_TEXTURES_WIDTH, y: IMAGE_TEXTURES_DEPTH },
+    { x: 0, y: IMAGE_TEXTURES_DEPTH },
+  ]
+  const outerWallIds = ['south', 'east', 'north', 'west']
+  const walls = outerWallIds.map((id, index) =>
+    createWall(corners[index] as Point, corners[(index + 1) % corners.length] as Point, { id }),
+  )
+  walls.push(
+    createWall(
+      { x: IMAGE_TEXTURES_RETURN_X, y: 0 },
+      { x: IMAGE_TEXTURES_RETURN_X, y: IMAGE_TEXTURES_RETURN_LENGTH },
+      { id: 'return' },
+    ),
+  )
+  return walls
+}
+
+function buildImageTexturesFixture(): SceneGraph {
+  const walls = imageTexturesWalls()
+  const floor = {
+    ...createFloor('Image textures', { id: 'demo', walls }),
+    openings: [
+      createOpening({
+        id: 'south-door',
+        type: 'single-swing-door',
+        hostWallId: 'south',
+        position: IMAGE_TEXTURES_DOOR_CENTER,
+        height: IMAGE_TEXTURES_DOOR_HEIGHT,
+        sillHeight: 0,
+      }),
+    ],
+  }
+  return deriveSceneGraph({
+    ...createEmptyProject({
+      name: 'Image textures',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: 'harness',
+    }),
+    floors: [floor],
+  })
+}
+
 /**
  * The harness fixtures, selected by the `scene` prop / `?scene=` query parameter.
  * `adjacent-rooms` is two rooms sharing an interior wall, built through the real
@@ -248,6 +312,8 @@ export const HARNESS_FIXTURES = {
   'furniture-raised': RAISED_FURNITURE_FIXTURE,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value matching the baseline filename, not a code identifier
   'adjacent-rooms': buildAdjacentRoomsFixture(),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'image-textures': buildImageTexturesFixture(),
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

@@ -2,9 +2,15 @@ import {
   colorFromHex,
   solidTreatment,
   surfaceKey,
+  surfaceTint,
+  tiledImageTreatment,
   type Color,
+  type SurfaceRef,
+  type SurfaceTextureRole,
+  type SurfaceTextureRoleMap,
   type SurfaceTreatment,
 } from '../core'
+import { surfaceTextureRoleMap } from './surface-texture-overrides'
 
 // Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
 // (`?fixture=scene-harness&paint=demo`) and the specular-contrast gate
@@ -107,11 +113,38 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
   return exteriorWallsPaintStore('#33312e')
 }
 
+const TILED_IMAGE_PREFIX = 'tiled-image:'
+const TILED_IMAGE_EXTERIOR_SIDE = 'right'
+const TILED_IMAGE_INTERIOR_SIDE = FINISH_CONTRAST_ROOM_SIDE
+
+// The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
+// the floor, and the ceiling.
+function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
+  if (role === 'floor') return [{ kind: 'floor', floorId: 'demo' }]
+  if (role === 'ceiling') return [{ kind: 'ceiling', floorId: 'demo' }]
+  const side = role === 'exterior' ? TILED_IMAGE_EXTERIOR_SIDE : TILED_IMAGE_INTERIOR_SIDE
+  return DEMO_WALL_IDS.map((wallId) => ({ kind: 'wall-face', wallId, side }))
+}
+
+function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, SurfaceTreatment> {
+  const store: Record<string, SurfaceTreatment> = {}
+  for (const [role, texture] of Object.entries(roles) as [
+    SurfaceTextureRole,
+    NonNullable<SurfaceTextureRoleMap[SurfaceTextureRole]>,
+  ][]) {
+    for (const ref of harnessSurfacesOfRole(role)) {
+      store[surfaceKey(ref)] = tiledImageTreatment(texture, { tint: surfaceTint(undefined) })
+    }
+  }
+  return store
+}
+
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
  * base color with contrasting finishes, a bare six-hex-digit value paints just the floor
- * with that color, and anything else (including no parameter) leaves paint unset.
+ * with that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
+ * surfaces a tiled-image finish with the neutral tint, and anything else (including no parameter) leaves paint unset.
  */
 export function resolveHarnessPaint(
   paintParam: string | null,
@@ -120,6 +153,15 @@ export function resolveHarnessPaint(
   if (paintParam === 'finish-contrast') return finishContrastPaintStore()
   if (paintParam === 'daylight-white') return daylightWhitePaintStore()
   if (paintParam === 'drafting-charcoal') return draftingCharcoalPaintStore()
+  if (paintParam?.startsWith(TILED_IMAGE_PREFIX)) {
+    const roles = surfaceTextureRoleMap({
+      developmentBuild: true,
+      urlValue: paintParam.slice(TILED_IMAGE_PREFIX.length),
+    })
+    return roles === undefined || Object.keys(roles).length === 0
+      ? undefined
+      : tiledImagePaintStore(roles)
+  }
   if (paintParam !== null && FLOOR_HEX_PATTERN.test(paintParam)) return floorPaintStore(paintParam)
   return undefined
 }
