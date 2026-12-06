@@ -47,7 +47,8 @@ export const SUPPORTED_SQUARE: readonly Point[] = [
   { x: -SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
 ]
 
-function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
+/** The edge after this one, wrapping around the outline; `edge` itself only satisfies the type checker. */
+export function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
   return roof.outline[(index + 1) % roof.outline.length] ?? edge
 }
 
