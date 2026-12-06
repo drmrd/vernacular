@@ -72,8 +72,9 @@ footprint trims the overhang that does not fit, so a roof inside the supported e
 footprint, though it can be a sliver. The footprint starts from the square of the supported extent
 (`SUPPORTED_EXTENT_MM`, 1,000,000 mm, in `core/geometry/tolerance.ts`). `checkedRoof`
 (`core/roof/roof-rules.ts`) refuses a roof unless its footprint, taken before that square cuts it,
-lies inside or on the square, so a roof is never cut or dropped without a message. This is not the
-refusal rule rejected above. The footprint only grows as an overhang grows, so a scrub crosses one
+lies inside or on the square, so a command never stores a roof that the square would cut. A roof
+read from a file that breaks this rule is kept as it is and gives no geometry (format
+specification, section 4.1). This is not the refusal rule rejected above. The footprint only grows as an overhang grows, so a scrub crosses one
 threshold. The check clips from a square twice the supported extent and compares with `<=`, so a
 footprint that ends exactly on the edge may be refused by a rounding step of about a nanometer but is
 never wrongly accepted.
