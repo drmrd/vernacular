@@ -6,7 +6,7 @@ import { roofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { roofFaces, type RoofFace } from './roof-faces'
 import { roofLines, type RoofLine } from './roof-lines'
 
-/** Everything the scene draws for one roof. */
+/** The derived geometry of one roof: plan points and heights in millimeters, heights above the host floor. */
 export interface RoofGeometry {
   roofId: string
   plateHeight: number
@@ -18,6 +18,7 @@ export interface RoofGeometry {
   fascias: RoofFascia[]
 }
 
+/** Derives the roof's geometry; the plate height falls back to the floor's default ceiling height. */
 export function deriveRoofGeometry(
   roof: Roof,
   floor: Pick<Floor, 'defaultCeilingHeight'>,
