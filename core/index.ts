@@ -1018,3 +1018,11 @@ export {
   MINIMUM_ROOF_EDGE_LENGTH_MM,
   checkedRoof,
 } from './roof/roof-rules'
+export type { EavePlane, RoofBody, RoofPoint } from './roof/roof-body'
+export {
+  eavePlaneHeightAt,
+  eavePlanes,
+  roofBody,
+  roofBodyHeightAt,
+  roofFootprint,
+} from './roof/roof-body'
