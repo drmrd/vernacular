@@ -10,8 +10,15 @@ import {
   colorFromHex,
   effectiveWallThickness,
   solidTreatment,
+  tiledImageTreatment,
 } from '../../core'
-import type { OpeningSceneNode, Point, SurfaceTreatment, WallSceneNode } from '../../core'
+import type {
+  AssetReference,
+  OpeningSceneNode,
+  Point,
+  SurfaceTreatment,
+  WallSceneNode,
+} from '../../core'
 
 // A muted sage finish; colorFromHex normalizes so its srgbHex round-trips to the
 // same lowercase hex, which is the value the painted band's stroke style carries.
@@ -107,6 +114,12 @@ function nearBand(
 /** A treatment resolver that paints every wall face with the sage finish. */
 const paintEveryFace = (): SurfaceTreatment => solidTreatment(colorFromHex(SAGE_HEX), 'matte')
 
+const LAWN_TEXTURE: AssetReference = { scope: 'pack:starter@1.0.0', contentHash: 'hash-lawn' }
+
+/** A treatment resolver that finishes every wall face with an image tinted sage. */
+const imageEveryFace = (): SurfaceTreatment =>
+  tiledImageTreatment(LAWN_TEXTURE, { tint: colorFromHex(SAGE_HEX) })
+
 /** A treatment resolver that leaves every wall face unpainted. */
 const paintNothing = (): undefined => undefined
 
@@ -128,6 +141,16 @@ describe('drawSurfacePaint', () => {
     drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintEveryFace }))
 
     expect(recorder.segments.some((segment) => segment.style === SAGE_HEX)).toBe(true)
+  })
+
+  it('draws a wall face with an image finish as a band in its tint', () => {
+    const recorder = recordingContext()
+
+    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: imageEveryFace }))
+
+    const bands = recorder.segments.filter((segment) => segment.style === SAGE_HEX)
+    expect(bands.some((segment) => matchesBand(segment, faceBand('left')))).toBe(true)
+    expect(bands.some((segment) => matchesBand(segment, faceBand('right')))).toBe(true)
   })
 
   it('draws nothing for a wall whose faces are all unpainted', () => {
