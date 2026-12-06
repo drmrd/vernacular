@@ -66,6 +66,12 @@ describe('createRoof', () => {
     )
   })
 
+  it('keeps a rake overhang of zero rather than falling back to the eave overhang', () => {
+    const edges = CORNERS.map((start) => ({ start }))
+
+    expect(createRoof({ edges, pitch: 0.5, overhang: 400, rakeOverhang: 0 }).rakeOverhang).toBe(0)
+  })
+
   it('carries the pitch, overhang, name, and plate height it is given', () => {
     const roof = createRoof({
       edges: CORNERS.map((start) => ({ start })),
