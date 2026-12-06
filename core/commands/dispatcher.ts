@@ -95,7 +95,8 @@ export class Dispatcher<S extends object> {
     } catch (cause) {
       // Atomic on error: replay the inverse so a failed command leaves no trace.
       inverse.revert()
-      throw new Error(`Command "${command.type}" failed and was rolled back`, {
+      const reason = cause instanceof Error ? `: ${cause.message}` : ''
+      throw new Error(`Command "${command.type}" failed and was rolled back${reason}`, {
         cause,
       })
     }
