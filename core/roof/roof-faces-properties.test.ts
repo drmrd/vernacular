@@ -82,6 +82,21 @@ function hasCornerAt(point: Point, face: RoofFace): boolean {
 }
 
 describe('roofFaces at a near-straight corner between two eaves', () => {
+  it('covers the footprint exactly once', () => {
+    fc.assert(
+      fc.property(nearStraightEaveRoofArbitrary, (roof) => {
+        const footprint = planArea(roofFootprint(roof))
+        const total = roofFaces(roofBody(roof, FLOOR)).reduce(
+          (sum, { corners }) => sum + planArea(corners),
+          0,
+        )
+
+        expect(Math.abs(total - footprint)).toBeLessThanOrEqual(footprint * AREA_RELATIVE_TOLERANCE)
+      }),
+      { numRuns: RUNS, seed: NEAR_STRAIGHT_SEED },
+    )
+  })
+
   it('gives every face a counterclockwise convex shape with no needlessly short edge', () => {
     fc.assert(
       fc.property(nearStraightEaveRoofArbitrary, (roof) => {
