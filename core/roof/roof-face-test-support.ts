@@ -2,7 +2,7 @@ import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
-import { eavePlaneHeightAt, eavePlanes, roofBody } from './roof-body'
+import { eavePlaneHeightAt, eavePlanes, roofBody, type RoofPoint } from './roof-body'
 import { roofFaces, type RoofFace } from './roof-faces'
 
 /** Corner snapping in `roofFaces` leaves corners a few thousandths off exact; closer counts as touching. */
@@ -44,4 +44,26 @@ export function cornersOffOwnPlane(roof: Roof) {
       return offBy > LENGTH_TOLERANCE_MM ? [{ face: face.edgeId, corner, offBy }] : []
     })
   })
+}
+
+function distanceInSpace(first: RoofPoint, second: RoofPoint): number {
+  return Math.hypot(first.x - second.x, first.y - second.y, first.height - second.height)
+}
+
+function hasCornerAt(point: RoofPoint, face: RoofFace): boolean {
+  return face.corners.some((corner) => distanceInSpace(point, corner) <= LENGTH_TOLERANCE_MM)
+}
+
+/** The corners of one face that sit on another face's boundary but are not a corner of it. */
+export function cornersMissingFromNeighbors(roof: Roof) {
+  const faces = facesOf(roof)
+
+  return faces.flatMap((face) =>
+    face.corners.flatMap((corner) =>
+      faces
+        .filter((other) => other !== face && liesOnBoundary(corner, other))
+        .filter((other) => !hasCornerAt(corner, other))
+        .map((other) => ({ face: face.edgeId, corner, missingFrom: other.edgeId })),
+    ),
+  )
 }

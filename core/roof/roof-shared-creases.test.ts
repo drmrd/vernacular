@@ -1,15 +1,13 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import {
   multiBentEaveRoofArbitrary,
   nearStraightEaveRoofArbitrary,
 } from './roof-arbitraries-test-support'
-import { roofBody, type RoofPoint } from './roof-body'
-import type { RoofFace } from './roof-faces'
-import { facesOf, liesOnBoundary, SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
+import { roofBody } from './roof-body'
+import { cornersMissingFromNeighbors, SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
 import { roofLines, type RoofLine } from './roof-lines'
 import { sampleRoof } from './roof-samples-test-support'
 
@@ -49,28 +47,6 @@ const STEEP_ROOF = sampleRoof(undefined, {
     { id: 'edge-2-second', start: { x: 5375.66676440783, y: 4429.39506030031 }, kind: 'eave' },
   ],
 })
-
-function distanceInSpace(first: RoofPoint, second: RoofPoint): number {
-  return Math.hypot(first.x - second.x, first.y - second.y, first.height - second.height)
-}
-
-function hasCornerAt(point: RoofPoint, face: RoofFace): boolean {
-  return face.corners.some((corner) => distanceInSpace(point, corner) <= LENGTH_TOLERANCE_MM)
-}
-
-/** The corners of one face that sit on another face's boundary but are not a corner of it. */
-function cornersMissingFromNeighbors(roof: Roof) {
-  const faces = facesOf(roof)
-
-  return faces.flatMap((face) =>
-    face.corners.flatMap((corner) =>
-      faces
-        .filter((other) => other !== face && liesOnBoundary(corner, other))
-        .filter((other) => !hasCornerAt(corner, other))
-        .map((other) => ({ face: face.edgeId, corner, missingFrom: other.edgeId })),
-    ),
-  )
-}
 
 describe('roofFaces along a crease two faces share', () => {
   it('gives both faces of a multi-bend roof the same corners along their long crease', () => {
