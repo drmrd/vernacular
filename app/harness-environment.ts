@@ -106,10 +106,9 @@ const RAISED_FURNITURE_CAMERA_POSE: CameraPose = {
   far: 40000,
 }
 
-// The image-textures state stands inside the shell room near the north-east corner at mid
-// height and aims at the south-west floor corner a little lower, so a wide view holds a good
-// part of the floor, the ceiling, and the return wall (clear interior: world x 60..3940,
-// y 0..2600, z -2940..-60).
+// The image-textures state stands in the middle of its 6000 by 4000 mm room, 1500 mm up, and
+// looks south-west and slightly down at a point 900 mm up near the south-west corner, so the
+// frame holds the floor, the ceiling, the west and south walls, the return wall, and the door.
 const IMAGE_TEXTURES_INTERIOR_CAMERA_POSE: CameraPose = {
   position: { x: 3700, y: 1500, z: -2700 },
   target: { x: 500, y: 900, z: -500 },
