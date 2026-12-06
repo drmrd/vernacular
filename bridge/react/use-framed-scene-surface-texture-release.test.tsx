@@ -23,7 +23,12 @@ afterEach(() => {
 })
 
 function registryService(): AssetService {
-  return { ...source, list: async () => [], catalog: async () => [] }
+  return {
+    ...source,
+    list: async () => [],
+    catalog: async () => [],
+    thumbnail: async () => undefined,
+  }
 }
 
 function overrideEnvironment() {
