@@ -201,4 +201,5 @@ can find them. It also states what a reader does with a roof that breaks them: t
 the roof is kept and written back as it is, and it gives no geometry and no roof surface height. A
 clockwise outline is read as its counterclockwise form. Section 4.2 now says that a roof id is
 unique in the whole Document, not only within its floor. `Floor.roofs` is revision 3 of schema
-version 18 (ADR-0178), and sections 2 and 5 of the roofs design now name that revision.
+version 18 (ADR-0178), and sections 2 and 5 of the roofs design now name that revision. Section
+4.4 of the roofs design now lists the same roof rules and points to the format specification.
