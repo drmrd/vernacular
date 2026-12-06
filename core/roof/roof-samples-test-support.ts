@@ -4,19 +4,23 @@ import type { Point } from '../model/types'
 
 export type SampleSide = 'south' | 'east' | 'north' | 'west'
 
+/** A plan point that may also carry a height; heights are compared only when both have one. */
+export type MaybeHeightPoint = Point & { height?: number }
+
 export interface PlanLine {
-  start: Point
-  end: Point
+  from: MaybeHeightPoint
+  to: MaybeHeightPoint
 }
 
-const SAMPLE_CORNERS: Record<SampleSide, Point> = {
+const SAMPLE_EDGE_STARTS: Record<SampleSide, Point> = {
   south: { x: 0, y: 0 },
   east: { x: 10000, y: 0 },
   north: { x: 10000, y: 6000 },
   west: { x: 0, y: 6000 },
 }
 const SIDES: readonly SampleSide[] = ['south', 'east', 'north', 'west']
-const HIP_KINDS: Record<SampleSide, RoofEdgeKind> = {
+/** The hip form: every side is an eave. */
+export const HIP_KINDS: Record<SampleSide, RoofEdgeKind> = {
   south: 'eave',
   east: 'eave',
   north: 'eave',
@@ -53,7 +57,7 @@ export function sampleRoof(
     id: 'roof-sample',
     outline: SIDES.map((side) => ({
       id: side,
-      start: { ...SAMPLE_CORNERS[side] },
+      start: { ...SAMPLE_EDGE_STARTS[side] },
       kind: kinds[side] ?? HIP_KINDS[side],
     })),
     pitch: SAMPLE_PITCH,
@@ -64,14 +68,22 @@ export function sampleRoof(
   }
 }
 
-function isSamePoint(a: Point, b: Point): boolean {
-  return Math.abs(a.x - b.x) <= LENGTH_TOLERANCE_MM && Math.abs(a.y - b.y) <= LENGTH_TOLERANCE_MM
+function isSamePoint(a: MaybeHeightPoint, b: MaybeHeightPoint): boolean {
+  const sameHeight =
+    a.height === undefined ||
+    b.height === undefined ||
+    Math.abs(a.height - b.height) <= LENGTH_TOLERANCE_MM
+  return (
+    sameHeight &&
+    Math.abs(a.x - b.x) <= LENGTH_TOLERANCE_MM &&
+    Math.abs(a.y - b.y) <= LENGTH_TOLERANCE_MM
+  )
 }
 
 function isSameLine(a: PlanLine, b: PlanLine): boolean {
   return (
-    (isSamePoint(a.start, b.start) && isSamePoint(a.end, b.end)) ||
-    (isSamePoint(a.start, b.end) && isSamePoint(a.end, b.start))
+    (isSamePoint(a.from, b.from) && isSamePoint(a.to, b.to)) ||
+    (isSamePoint(a.from, b.to) && isSamePoint(a.to, b.from))
   )
 }
 
@@ -90,8 +102,21 @@ function isSameCollection<T>(
   return true
 }
 
+/** A sample roof with no `plateHeight` key, which `Partial<Roof>` cannot express. */
+export function sampleRoofWithoutPlateHeight(
+  kinds: Partial<Record<SampleSide, RoofEdgeKind>> = {},
+  overrides: Partial<Omit<Roof, 'plateHeight'>> = {},
+): Roof {
+  const roof = sampleRoof(kinds, overrides)
+  delete roof.plateHeight
+  return roof
+}
+
 /** True when both lists hold the same points, in any order, within the length tolerance. */
-export function isSamePointSet(actual: readonly Point[], expected: readonly Point[]): boolean {
+export function isSamePointSet(
+  actual: readonly MaybeHeightPoint[],
+  expected: readonly MaybeHeightPoint[],
+): boolean {
   return isSameCollection(actual, expected, isSamePoint)
 }
 
