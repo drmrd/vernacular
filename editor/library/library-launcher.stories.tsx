@@ -1,11 +1,14 @@
+import type { ReactElement } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent } from 'storybook/test'
 import { AssetRegistry, PackSource, createFetchPackReader } from '../../session/testing'
 import { AssetRegistryProvider } from '../../bridge/react/asset-registry-context'
 import { packHandlers } from '../../session/testing/pack-handlers'
 import { preferencesForUnits } from '../../core'
-import { LibraryLauncher, type LibraryLauncherProps } from './library-launcher'
+import { LibraryLauncher } from './library-launcher'
+import { TextureShelf } from './texture-shelf'
 import { sampleTextures } from './texture-test-support'
+import type { LibraryFilterState } from './use-filter-state'
 
 // LibraryLauncher is the docked disclosure for the furniture library: a trigger
 // that toggles the LibraryPanel open, staying open while the user places items.
@@ -23,13 +26,16 @@ function fetchBackedRegistry(): AssetRegistry {
   ])
 }
 
-const TEXTURES: LibraryLauncherProps['textures'] = {
-  listing: { status: 'ready', items: sampleTextures() },
-  units: preferencesForUnits('metric'),
-  activeTexture: null,
-  canApply: false,
-  onChoose: () => {},
-}
+const TEXTURES = (filterState: LibraryFilterState): ReactElement => (
+  <TextureShelf
+    listing={{ status: 'ready', items: sampleTextures() }}
+    units={preferencesForUnits('metric')}
+    activeTexture={null}
+    canApply={false}
+    onChoose={() => {}}
+    filterState={filterState}
+  />
+)
 
 const meta: Meta<typeof LibraryLauncher> = {
   title: 'Editor/Library Launcher',
