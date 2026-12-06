@@ -50,6 +50,7 @@ function snappedTo(shared: Point[], corner: Point): Point {
 
 function cornerAt(polygon: Point[], index: number): Point {
   const count = polygon.length
+  // The origin only satisfies the type checker: callers never pass an empty polygon.
   return polygon[(index + count) % count] ?? { x: 0, y: 0 }
 }
 
@@ -61,13 +62,16 @@ function cornerBulge(polygon: Point[], index: number): number {
   return -offset / Math.hypot(chord.x, chord.y)
 }
 
-/** The polygon without its corners that bulge by no more than the length tolerance, flattest first. */
-function withoutFlatCorners(polygon: Point[]): Point[] {
+/**
+ * The polygon without its corners that bulge by no more than the length tolerance, flattest first.
+ * A reflex corner has a negative bulge, so it goes too, however deep.
+ */
+function withoutFlatOrReflexCorners(polygon: Point[]): Point[] {
   const bulges = polygon.map((_, index) => cornerBulge(polygon, index))
   const smallestBulge = Math.min(...bulges)
   if (polygon.length < MINIMUM_CORNERS || !(smallestBulge <= LENGTH_TOLERANCE_MM)) return polygon
   const flattest = bulges.indexOf(smallestBulge)
-  return withoutFlatCorners(polygon.filter((_, index) => index !== flattest))
+  return withoutFlatOrReflexCorners(polygon.filter((_, index) => index !== flattest))
 }
 
 /**
@@ -77,7 +81,7 @@ function withoutFlatCorners(polygon: Point[]): Point[] {
 function cleanedPolygon(polygon: Point[], shared: Point[]): Point[] {
   const snapped = polygon.map((corner) => snappedTo(shared, corner))
   const distinct = snapped.filter((corner, index) => corner !== cornerAt(snapped, index + 1))
-  const cleaned = withoutFlatCorners(distinct)
+  const cleaned = withoutFlatOrReflexCorners(distinct)
   return cleaned.length < MINIMUM_CORNERS ? [] : cleaned
 }
 
@@ -101,7 +105,7 @@ function withCornersOnEdges(polygon: Point[], corners: Point[]): Point[] {
 
 /**
  * The corners that bulge by more than the length tolerance in at least one polygon. Any other
- * corner is a clip artifact: flat in every polygon that has it, or reflex in one of them.
+ * corner is a clip artifact: flat or reflex in every polygon that has it.
  */
 function standingCorners(polygons: Point[][]): Set<Point> {
   return new Set(
@@ -143,7 +147,9 @@ function cornerMerge(regions: Point[][]): CornerMerge | undefined {
 /**
  * The regions with corners shared among neighbors: corners within the length tolerance merge, a
  * corner of one region on an edge of another becomes a corner of both, and a region left with
- * fewer than three corners is empty.
+ * fewer than three corners is empty. Sharing relies on object identity (`===`, `Set<Point>`), so
+ * every step reuses existing corner objects. The recursion ends because each pass either returns or
+ * removes at least one distinct corner object.
  */
 function regionsOnSharedCorners(regions: Point[][]): Point[][] {
   const shared = sharedCorners(regions)
