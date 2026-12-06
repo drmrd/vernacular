@@ -135,7 +135,9 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
-// Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
+// Copies only the four named parameters, because a wider object (a whole roof) is assignable to
+// RoofParameters. Parameters with no plateHeight mean "the floor's wall height", so the old key
+// must not survive.
 function withParameters(roof: Roof, parameters: RoofParameters): Roof {
   const { pitch, overhang, rakeOverhang, plateHeight } = parameters
   const next: Roof = { ...roof, pitch, overhang, rakeOverhang }

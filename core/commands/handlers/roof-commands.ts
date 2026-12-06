@@ -1,6 +1,18 @@
 import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
 import type { Command } from '../command'
 
+// Merges a roof edit with the immediately preceding command of the same type on the same roof, so
+// one continuous gesture is one undo step. `rebuild` runs only while coalescing, never at
+// construction time, which would recurse.
+function coalesceSameRoof(floorId: string, roofId: string, rebuild: () => Command) {
+  return (previous: Command) => {
+    const next = rebuild()
+    const before = previous.params as { floorId: string; roofId: string }
+    const sameRoof = before.floorId === floorId && before.roofId === roofId
+    return previous.type === next.type && sameRoof ? next : null
+  }
+}
+
 export const ADD_ROOFS = 'floor/add-roofs'
 
 export interface AddRoofsParams {
@@ -48,14 +60,7 @@ export function setRoofOutline(
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
     description: 'Set roof outline',
-    // One drag of a roof corner is one undo step: merge only with an immediately preceding
-    // outline edit of the same roof.
-    coalesceWith(previous) {
-      if (previous.type !== SET_ROOF_OUTLINE) return null
-      const before = previous.params as SetRoofOutlineParams
-      const sameRoof = before.floorId === floorId && before.roofId === roofId
-      return sameRoof ? setRoofOutline(floorId, roofId, outline) : null
-    },
+    coalesceWith: coalesceSameRoof(floorId, roofId, () => setRoofOutline(floorId, roofId, outline)),
   }
 }
 
@@ -99,13 +104,8 @@ export function setRoofParameters(
     type: SET_ROOF_PARAMETERS,
     params: { floorId, roofId, parameters },
     description: 'Set roof parameters',
-    // One scrub of a roof slider is one undo step: merge only with an immediately preceding
-    // parameter edit of the same roof.
-    coalesceWith(previous) {
-      if (previous.type !== SET_ROOF_PARAMETERS) return null
-      const before = previous.params as SetRoofParametersParams
-      const sameRoof = before.floorId === floorId && before.roofId === roofId
-      return sameRoof ? setRoofParameters(floorId, roofId, parameters) : null
-    },
+    coalesceWith: coalesceSameRoof(floorId, roofId, () =>
+      setRoofParameters(floorId, roofId, parameters),
+    ),
   }
 }
