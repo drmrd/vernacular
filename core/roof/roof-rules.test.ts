@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Roof, RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import {
@@ -7,6 +8,7 @@ import {
   MAXIMUM_ROOF_PITCH,
   MINIMUM_ROOF_EDGE_LENGTH_MM,
 } from './roof-rules'
+import { acuteRoofWhoseFootprintEndsShortOfExtent } from './roof-extent-test-support'
 import {
   GABLE_KINDS,
   HIP_KINDS,
@@ -15,13 +17,23 @@ import {
   sampleRoofWithoutPlateHeight,
 } from './roof-samples-test-support'
 
-function roofThrough(corners: readonly Point[]): Roof {
+function roofThrough(corners: readonly Point[], overrides: Partial<Roof> = {}): Roof {
   const outline: RoofEdge[] = corners.map((start, index) => ({
     id: `edge-${index}`,
     start,
     kind: 'eave',
   }))
-  return sampleRoof({}, { outline })
+  return sampleRoof({}, { outline, ...overrides })
+}
+
+const COLON_RULE = /Roof and edge ids must not contain a colon/
+
+/** The roof with its first edge renamed. */
+function withFirstEdgeId(roof: Roof, id: string): Roof {
+  return {
+    ...roof,
+    outline: roof.outline.map((edge, index) => (index === 0 ? { ...edge, id } : edge)),
+  }
 }
 
 function roofWithoutEaves(): Roof {
@@ -42,6 +54,10 @@ function rotatedAboutOrigin(corners: readonly Point[], degrees: number): Point[]
     x: x * Math.cos(angle) - y * Math.sin(angle),
     y: x * Math.sin(angle) + y * Math.cos(angle),
   }))
+}
+
+function translatedEast(corners: readonly Point[], dx: number): Point[] {
+  return corners.map(({ x, y }) => ({ x: x + dx, y }))
 }
 
 function rectangleWithMiddleNorthCorner(northMiddleY: number): Point[] {
@@ -176,6 +192,8 @@ describe('checkedRoof refusals', () => {
       ),
       /edge id/,
     ],
+    ['a roof id with a colon', sampleRoof({}, { id: 'roof:1' }), COLON_RULE],
+    ['an edge id with a colon', withFirstEdgeId(sampleRoof(), 'east:side'), COLON_RULE],
   ])('refuses %s', (_name, roof, rule) => {
     expect(() => checkedRoof(roof)).toThrow(rule)
   })
@@ -226,8 +244,80 @@ describe('checkedRoof acceptance', () => {
       { x: 0, y: 0 },
       { x: 10000, y: 0 },
       { x: 10000, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
+      { x: 0, y: MINIMUM_ROOF_EDGE_LENGTH_MM },
     ])
 
     expect(checkedRoof(roof)).toEqual(roof)
+  })
+})
+
+const SLIVER_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 10000, y: 0 },
+  { x: 10000, y: 1 },
+]
+
+describe('checkedRoof supported extent', () => {
+  it('refuses a roof whose footprint crosses the extent while its outline stays inside', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-100)
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
+  })
+
+  it('refuses the clockwise form of a roof whose footprint crosses the extent', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(-100)
+    const clockwise = {
+      ...roof,
+      outline: roof.outline.map((edge, index, edges) => ({
+        ...edge,
+        start: edges[edges.length - 1 - index]?.start ?? edge.start,
+      })),
+    }
+
+    expect(() => checkedRoof(clockwise)).toThrow(/extent/i)
+  })
+
+  it('accepts a roof whose footprint ends just inside the extent', () => {
+    const roof = acuteRoofWhoseFootprintEndsShortOfExtent(100)
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('refuses a sliver at the origin whose eave corner runs past the extent', () => {
+    const roof = roofThrough(SLIVER_CORNERS)
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
+  })
+
+  it('accepts the same sliver when it has no overhang', () => {
+    const roof = roofThrough(SLIVER_CORNERS, { overhang: 0, rakeOverhang: 0 })
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('accepts a near-straight corner between an eave and a gable with different overhangs', () => {
+    const roof = roofThrough(rectangleWithMiddleNorthCorner(6000 + 0.003), {
+      overhang: 400,
+      rakeOverhang: 300,
+    })
+    // edge-3 runs from the near-straight north corner (5000, 6000.003) to (0, 6000).
+    const outline = roof.outline.map((edge) =>
+      edge.id === 'edge-3' ? { ...edge, kind: 'gable' as const } : edge,
+    )
+    const withGable = { ...roof, outline }
+
+    expect(checkedRoof(withGable)).toEqual(withGable)
+  })
+
+  it('refuses a roof wholly beyond the extent', () => {
+    const box = [
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+      { x: 0, y: 6000 },
+    ]
+    const roof = roofThrough(translatedEast(box, 3 * SUPPORTED_EXTENT_MM))
+
+    expect(() => checkedRoof(roof)).toThrow(/extent/i)
   })
 })

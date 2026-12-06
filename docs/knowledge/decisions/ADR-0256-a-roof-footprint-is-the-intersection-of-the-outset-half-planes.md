@@ -17,6 +17,7 @@ sourceFiles:
     core/roof/roof-eaves.ts,
     core/roof/roof-corner-groups.ts,
     core/geometry/convex-clip.ts,
+    core/roof/roof-rules.ts,
   ]
 status: current
 updated: 2026-12-06
@@ -69,10 +70,14 @@ its outline. A user scrubbing the overhang field would see the roof flicker betw
 refused values, and the point where it flips depends on every edge, so it is not predictable. The
 footprint trims the overhang that does not fit, so a roof inside the supported extent has a
 footprint, though it can be a sliver. The footprint starts from the square of the supported extent
-(`SUPPORTED_EXTENT_MM`, 1,000,000 mm, in `core/geometry/tolerance.ts`). A roof entirely beyond that
-square derives to an empty geometry, and a roof across its edge is cut at it. The command that adds
-or edits a roof will refuse such a roof, so it never vanishes without a message (planned, with the
-roof commands).
+(`SUPPORTED_EXTENT_MM`, 1,000,000 mm, in `core/geometry/tolerance.ts`). `checkedRoof`
+(`core/roof/roof-rules.ts`) refuses a roof unless its footprint, taken before that square cuts it,
+lies inside or on the square, so a command never stores a roof that the square would cut. A roof
+read from a file that breaks this rule is kept as it is and gives no geometry (format
+specification, section 4.1). This is not the refusal rule rejected above. The footprint only grows as an overhang grows, so a scrub crosses one
+threshold. The check clips from a square twice the supported extent and compares with `<=`, so a
+footprint that ends exactly on the edge may be refused by a rounding step of about a nanometer but is
+never wrongly accepted.
 
 **Corners join within 0.1 mm.** Where the clips leave two region corners almost on top of each other, they are
 treated as one corner when every eave plane at either corner is at the same height within the length
@@ -109,6 +114,10 @@ corner. Callers compare regions, not corners.
 - Issue #1297 tracks the limits of the roof geometry, including the trimmed overhang at a
   near-straight corner and a possible true non-convex footprint for 1.0.
 - Issue #1298 tracks the design of the truncated eave.
+- An acute corner has no miter limit. Its footprint corner lies `overhang / sin(angle / 2)` from the
+  outline corner, 7.7 m for a 30 degree corner at the largest overhang, and only the supported
+  extent bounds it. Issue #1301 tracks the miter at an acute corner and a flat outline that derives
+  no footprint.
 
 ## References
 

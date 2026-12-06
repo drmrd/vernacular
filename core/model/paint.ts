@@ -13,6 +13,9 @@ export type SurfaceRef =
   | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
+  | { kind: 'roof-plane'; roofId: string; edgeId?: string }
+  | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
+  | { kind: 'roof-trim'; roofId: string }
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
@@ -67,16 +70,28 @@ export function surfaceTintHex(treatment: SurfaceTreatment): string {
   return surfaceTint(treatment).srgbHex
 }
 
+/** Joins the parts of a surface key; no id inside a key may contain it. */
+export const SURFACE_KEY_SEPARATOR = ':'
+
 /** The stable string key the paint store is keyed by. Derivation-independent. */
 export function surfaceKey(ref: SurfaceRef): string {
+  return surfaceKeyParts(ref).join(SURFACE_KEY_SEPARATOR)
+}
+
+function surfaceKeyParts(ref: SurfaceRef): string[] {
   switch (ref.kind) {
     case 'wall-face':
       return ref.region === undefined
-        ? `wall-face:${ref.wallId}:${ref.side}`
-        : `wall-face:${ref.wallId}:${ref.side}:${ref.region}`
+        ? [ref.kind, ref.wallId, ref.side]
+        : [ref.kind, ref.wallId, ref.side, ref.region]
     case 'floor':
-      return `floor:${ref.floorId}`
     case 'ceiling':
-      return `ceiling:${ref.floorId}`
+      return [ref.kind, ref.floorId]
+    case 'roof-plane':
+      return ref.edgeId === undefined ? [ref.kind, ref.roofId] : [ref.kind, ref.roofId, ref.edgeId]
+    case 'gable-wall':
+      return [ref.kind, ref.roofId, ref.edgeId, ref.side]
+    case 'roof-trim':
+      return [ref.kind, ref.roofId]
   }
 }

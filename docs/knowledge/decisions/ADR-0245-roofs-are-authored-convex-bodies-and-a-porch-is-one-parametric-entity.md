@@ -31,9 +31,10 @@ sourceFiles:
     core/scene/exterior-walls.ts,
     core/commands/inverse-capture.ts,
     core/commands/handlers/stair-commands.ts,
+    core/roof/roof-rules.ts,
   ]
 status: current
-updated: 2026-12-04
+updated: 2026-12-06
 ---
 
 # ADR-0245: Roofs are authored convex bodies, and a porch is one parametric entity
@@ -190,3 +191,15 @@ roof assemblies, and porch detail beyond round and square columns are not decide
 - [[ADR-0237-a-layered-assembly-holds-structure-and-the-finish-stays-a-surface-treatment]]
 - [[ADR-0246-porches-and-chimney-stacks-join-the-public-beta]]
 - Issues #86, #1034, #1035, #79, #790, #688, #689, #1275, #1278, #1279.
+
+## Update, 2026-12-06: the format specification states the roof rules
+
+The decision is unchanged. The Roof entry in section 4.1 of the format specification now lists
+the rules that `checkedRoof` (`core/roof/roof-rules.ts`) enforces beyond the schema, because a
+published revision cannot tighten its schema later and the prose is the only place a file author
+can find them. It also states what a reader does with a roof that breaks them: the Document opens,
+the roof is kept and written back as it is, and it gives no geometry and no roof surface height. A
+clockwise outline is read as its counterclockwise form. Section 4.2 now says that a roof id is
+unique in the whole Document, not only within its floor. `Floor.roofs` is revision 3 of schema
+version 18 (ADR-0178), and sections 2 and 5 of the roofs design now name that revision. Section
+4.4 of the roofs design now lists the same roof rules and points to the format specification.

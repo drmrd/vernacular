@@ -114,3 +114,7 @@ Where the published schemas live for each revision is left to the persistence sp
 ## Update, 2026-12-06: revision 2 adds the `tiled-image` finish
 
 ADR-0250 raises `CURRENT_SCHEMA_REVISION` from 1 to 2 for the `tiled-image` finish and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-2/vernacular.schema.json`. A build at revision 1 reads a revision 2 file tolerantly and does not open it, because the new variant fails on `kind`.
+
+## Update, 2026-12-06: revision 3 adds the roofs of a floor
+
+ADR-0245 raises `CURRENT_SCHEMA_REVISION` from 2 to 3 for the optional `Floor.roofs` field and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-3/vernacular.schema.json`. A build at revision 2 or below reads a revision 3 file tolerantly and keeps the roofs it does not know, as section 6.4 of the format specification requires.

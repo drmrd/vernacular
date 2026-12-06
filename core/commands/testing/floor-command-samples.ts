@@ -1,5 +1,5 @@
 // Sample parameters for the commands that act on the objects of one floor:
-// walls, underlays, openings, furniture, dimensions, and the multi-entity
+// walls, underlays, openings, furniture, dimensions, roofs, and the multi-entity
 // transforms. Built against the ids of the extensions fixture.
 
 import {
@@ -14,6 +14,7 @@ import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
+import * as roofs from '../handlers/roof-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
 import * as walls from '../handlers/wall-commands'
@@ -23,6 +24,7 @@ import {
   MAIN_WALL_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
 } from './extensions-fixture'
+import { boxRoof } from './box-roof'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
@@ -42,6 +44,13 @@ const FURNITURE_HEIGHT_MM = 900
 const FURNITURE_ROTATION_DEGREES = 45
 const FURNITURE_ELEVATION_MM = 1800
 const QUARTER_TURN_RADIANS = Math.PI / 2
+const ADDED_ROOF_PITCH = 0.5
+const ADDED_ROOF_OVERHANG_MM = 300
+const ADDED_ROOF_SOUTH_MM = 20_000
+const EDITED_ROOF_PITCH = 0.75
+const EDITED_ROOF_OVERHANG_MM = 300
+const EDITED_ROOF_RAKE_OVERHANG_MM = 200
+const EDITED_ROOF_PLATE_HEIGHT_MM = 2800
 
 /** A fresh point one step from the origin, so no sample shares an object with the document. */
 function step(): Point {
@@ -156,6 +165,41 @@ const DIMENSION_SAMPLES: CommandSamples = {
   [dimensions.REMOVE_DIMENSION]: () => dimensions.removeDimension(floor, ids.spareDimension).params,
 }
 
+function addedRoof() {
+  return boxRoof('roof-added', {
+    southMm: ADDED_ROOF_SOUTH_MM,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
+    pitch: ADDED_ROOF_PITCH,
+    overhang: ADDED_ROOF_OVERHANG_MM,
+  })
+}
+
+/** The main roof's box outline moved one step south, so the sample changes the document. */
+function shiftedMainRoofOutline() {
+  return boxRoof(ids.mainRoof, {
+    southMm: STEP_MM,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
+  }).outline
+}
+
+const ROOF_SAMPLES: CommandSamples = {
+  [roofs.ADD_ROOFS]: () => roofs.addRoofs(floor, [addedRoof()]).params,
+  [roofs.REMOVE_ROOF]: () => roofs.removeRoof(floor, ids.spareRoof).params,
+  [roofs.SET_ROOF_OUTLINE]: () =>
+    roofs.setRoofOutline(floor, ids.mainRoof, shiftedMainRoofOutline()).params,
+  [roofs.SET_ROOF_EDGE_KIND]: () =>
+    roofs.setRoofEdgeKinds(floor, ids.mainRoof, { [`${ids.mainRoof}-east`]: 'gable' }).params,
+  [roofs.SET_ROOF_PARAMETERS]: () =>
+    roofs.setRoofParameters(floor, ids.mainRoof, {
+      pitch: EDITED_ROOF_PITCH,
+      overhang: EDITED_ROOF_OVERHANG_MM,
+      rakeOverhang: EDITED_ROOF_RAKE_OVERHANG_MM,
+      plateHeight: EDITED_ROOF_PLATE_HEIGHT_MM,
+    }).params,
+}
+
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples = {
@@ -178,5 +222,6 @@ export const FLOOR_COMMAND_SAMPLES: CommandSamples = {
   ...OPENING_SAMPLES,
   ...FURNITURE_SAMPLES,
   ...DIMENSION_SAMPLES,
+  ...ROOF_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }
