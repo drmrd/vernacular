@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 import {
   assignSurfacePaint,
   assignSurfaceTreatment,
+  formatAssetReference,
   surfaceTint,
   tiledImageTreatment,
   type AssetReference,
@@ -26,14 +27,6 @@ function chosenImage(treatment: SurfaceTreatment | undefined) {
   return treatment?.kind === 'tiled-image' ? treatment : undefined
 }
 
-function isChosen(chosen: AssetReference | undefined, item: TextureItem): boolean {
-  return (
-    chosen !== undefined &&
-    chosen.scope === item.reference.scope &&
-    chosen.contentHash === item.reference.contentHash
-  )
-}
-
 interface RotationSelectProps {
   rotation: number
   onChange: (rotation: number) => void
@@ -54,24 +47,51 @@ function RotationSelect({ rotation, onChange }: RotationSelectProps): ReactEleme
   )
 }
 
-interface TextureRadioProps {
-  item: TextureItem
+interface ChoiceRadioProps {
+  label: string
+  value: string
   checked: boolean
   onChoose: () => void
 }
 
-function TextureRadio({ item, checked, onChoose }: TextureRadioProps): ReactElement {
+function ChoiceRadio({ label, value, checked, onChoose }: ChoiceRadioProps): ReactElement {
   return (
     <label>
       <input
         type="radio"
         name="image-texture"
-        value={item.reference.contentHash}
+        value={value}
         checked={checked}
         onChange={onChoose}
       />
-      {item.name}
+      {label}
     </label>
+  )
+}
+
+interface TextureChoicesProps {
+  textures: TextureItem[]
+  chosen: AssetReference | undefined
+  onChoose: (texture: AssetReference) => void
+}
+
+function TextureChoices({ textures, chosen, onChoose }: TextureChoicesProps): ReactElement {
+  const chosenReference = chosen && formatAssetReference(chosen)
+  return (
+    <>
+      {textures.map((item) => {
+        const reference = formatAssetReference(item.reference)
+        return (
+          <ChoiceRadio
+            key={reference}
+            label={item.name}
+            value={reference}
+            checked={chosenReference === reference}
+            onChoose={() => onChoose(item.reference)}
+          />
+        )
+      })}
+    </>
   )
 }
 
@@ -89,24 +109,17 @@ export function TexturePicker({
   return (
     <fieldset>
       <legend>Image texture</legend>
-      <label>
-        <input
-          type="radio"
-          name="image-texture"
-          value=""
-          checked={image === undefined}
-          onChange={() => dispatch(assignSurfacePaint(surface, tint))}
-        />
-        No image
-      </label>
-      {textures.map((item) => (
-        <TextureRadio
-          key={`${item.reference.scope}:${item.reference.contentHash}`}
-          item={item}
-          checked={isChosen(image?.texture, item)}
-          onChoose={() => assign(item.reference, image?.rotation ?? 0)}
-        />
-      ))}
+      <ChoiceRadio
+        label="No image"
+        value=""
+        checked={image === undefined}
+        onChoose={() => dispatch(assignSurfacePaint(surface, tint))}
+      />
+      <TextureChoices
+        textures={textures}
+        chosen={image?.texture}
+        onChoose={(texture) => assign(texture, image?.rotation ?? 0)}
+      />
       {image !== undefined ? (
         <RotationSelect
           rotation={image.rotation}

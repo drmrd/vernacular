@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
 import { colorFromHex, tiledImageTreatment, type SurfaceRef } from '../../core'
-import type { TextureItem } from '../../session'
 import { TexturePicker } from './texture-picker'
+import { BRICK, GRASS } from './texture-picker-test-support'
 
 const meta: Meta<typeof TexturePicker> = {
   title: 'Editor/TexturePicker',
@@ -15,22 +15,6 @@ export default meta
 type Story = StoryObj<typeof TexturePicker>
 
 const SURFACE: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
-const SCOPE = 'pack:meadow-textures@1.0.0'
-
-const BRICK: TextureItem = {
-  reference: { scope: SCOPE, contentHash: 'brick-hash' },
-  name: 'Red brick',
-  categories: ['wall'],
-  tileSize: { width: 600, height: 300 },
-}
-
-const GRASS: TextureItem = {
-  reference: { scope: SCOPE, contentHash: 'grass-hash' },
-  name: 'Mown grass',
-  categories: ['ground'],
-  tileSize: { width: 1000, height: 1000 },
-}
-
 export const NoImageChosen: Story = {
   args: { surface: SURFACE, treatment: undefined, textures: [BRICK, GRASS], dispatch: fn() },
   play: async ({ args, canvasElement }) => {
