@@ -18,21 +18,38 @@ export interface ChimneyExtent {
   roofOver: boolean
 }
 
-/** Bottom is the base floor, or grade when that is lower and the base is the lowest floor; top follows the roof, else the highest ceiling. */
-export function chimneyExtent(chimney: Chimney, context: ChimneyExtentContext): ChimneyExtent {
-  const { floors, gradeElevation, roofHeightAt } = context
+/** The base floor, or grade when that is lower and the base is the lowest floor. */
+function chimneyBottom(chimney: Chimney, context: ChimneyExtentContext): number {
+  const { floors, gradeElevation } = context
   const baseElevation =
     floors.find((floor) => floor.id === chimney.baseFloorId)?.elevation ?? gradeElevation
   const lowestElevation = Math.min(...floors.map((floor) => floor.elevation))
-  const bottomWorld =
-    baseElevation === lowestElevation ? Math.min(baseElevation, gradeElevation) : baseElevation
-  const samples = [...chimneyFootprintCorners(chimney), chimney.position]
+  return baseElevation === lowestElevation ? Math.min(baseElevation, gradeElevation) : baseElevation
+}
+
+/** The roof heights over the footprint corners and center; empty where no roof covers them. */
+function roofSamples(chimney: Chimney, roofHeightAt: RoofHeightQuery): number[] {
+  return [...chimneyFootprintCorners(chimney), chimney.position]
     .map(roofHeightAt)
     .filter((height): height is number => height !== undefined)
-  const roofOver = samples.length > 0
-  const highestSurface = roofOver
-    ? Math.max(...samples)
-    : Math.max(...floors.map((floor) => floor.elevation + floor.defaultCeilingHeight))
-  const topWorld = Math.max(highestSurface + chimney.heightAboveRoof, bottomWorld)
-  return { bottomWorld, topWorld, roofOver }
+}
+
+/** Follows the roof when one covers the footprint, else the highest ceiling. */
+function chimneyTop(
+  chimney: Chimney,
+  floors: readonly Floor[],
+  samples: readonly number[],
+): number {
+  const highestSurface =
+    samples.length > 0
+      ? Math.max(...samples)
+      : Math.max(...floors.map((floor) => floor.elevation + floor.defaultCeilingHeight))
+  return highestSurface + chimney.heightAboveRoof
+}
+
+export function chimneyExtent(chimney: Chimney, context: ChimneyExtentContext): ChimneyExtent {
+  const bottomWorld = chimneyBottom(chimney, context)
+  const samples = roofSamples(chimney, context.roofHeightAt)
+  const topWorld = Math.max(chimneyTop(chimney, context.floors, samples), bottomWorld)
+  return { bottomWorld, topWorld, roofOver: samples.length > 0 }
 }
