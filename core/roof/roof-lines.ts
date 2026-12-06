@@ -1,4 +1,5 @@
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import type { Point } from '../model/types'
 import { dot } from '../geometry/vector'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { roofFaces } from './roof-faces'
@@ -17,8 +18,8 @@ const FOOTPRINT_LINE_KIND = {
   abutting: 'abutment',
 } as const
 
-function midpointOf(from: RoofPoint, to: RoofPoint): RoofPoint {
-  return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, height: (from.height + to.height) / 2 }
+function midpointOf(from: RoofPoint, to: RoofPoint): Point {
+  return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
 }
 
 function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
