@@ -34,16 +34,15 @@ export interface ScopedAssetSource {
  * first, then a hash match in another source by precedence. `describe` asks the
  * sources by the same precedence and returns at once the description from the
  * source named by the reference scope, else the first description found. `list`
- * concatenates every listed source in scope precedence order and skips unlisted
- * sources, and warns about a source that fails to list and lists nothing for
- * it; `catalog` does the same but includes the unlisted ones and rejects when
- * any source fails, so a pack asset never counts as missing because its pack
- * could not be read. `textures` concatenates the textures of the listed
- * sources in scope precedence order, with no de-duplication, and skips a
- * failing source with a warning like `list`. `thumbnail`
- * asks the source named by the reference scope first, then the others by
- * precedence, treats a failing read as no thumbnail from that source, and never
- * rejects.
+ * concatenates every listed source in scope precedence order and skips
+ * unlisted sources. A source that fails to list is skipped with a warning.
+ * `catalog` concatenates every source, listed or not, in the same order, and
+ * rejects when any source fails, so a caller can tell a partial catalog from a
+ * full one. `textures` concatenates the textures of the listed sources in scope
+ * precedence order, with no de-duplication, and skips a failing source with a
+ * warning like `list`. `thumbnail` asks the source named by the reference scope
+ * first, then the others by precedence, treats a failing read as no thumbnail
+ * from that source, and never rejects.
  */
 export class AssetRegistry {
   constructor(
@@ -64,7 +63,7 @@ export class AssetRegistry {
 
   async list(): Promise<LibraryItem[]> {
     return this.collectFromSources(isListed, (source) =>
-      this.listingOrNothing(source, () => source.list?.()),
+      listingOrNothing(source, () => source.list?.()),
     )
   }
 
@@ -77,7 +76,7 @@ export class AssetRegistry {
 
   async textures(): Promise<TextureItem[]> {
     return this.collectFromSources(isListed, (source) =>
-      this.listingOrNothing(source, () => source.textures?.()),
+      listingOrNothing(source, () => source.textures?.()),
     )
   }
 
@@ -128,19 +127,6 @@ export class AssetRegistry {
     return items
   }
 
-  /** Names a failing source in a warning and lists nothing for it. */
-  private async listingOrNothing<T>(
-    source: AssetSource,
-    read: () => Promise<T[]> | undefined,
-  ): Promise<T[]> {
-    try {
-      return (await read()) ?? []
-    } catch {
-      console.warn(`Asset source ${source.id} could not be listed and is skipped.`)
-      return []
-    }
-  }
-
   private availableKinds(): ScopeKind[] {
     return this.sources.map((scoped) => scoped.kind)
   }
@@ -161,6 +147,19 @@ export class AssetRegistry {
   private notResolved(reference: AssetReference): AssetResolution {
     const footprint = this.options.footprintFor?.(reference)
     return missingAsset(reference, footprint)
+  }
+}
+
+/** Names a failing source in a warning and lists nothing for it. */
+async function listingOrNothing<T>(
+  source: AssetSource,
+  read: () => Promise<T[]> | undefined,
+): Promise<T[]> {
+  try {
+    return (await read()) ?? []
+  } catch {
+    console.warn(`Asset source ${source.id} could not be listed and is skipped.`)
+    return []
   }
 }
 
