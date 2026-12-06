@@ -10,6 +10,7 @@ import { registerOpeningLightCommands } from './opening-light-commands'
 import { registerPaintCommands } from './paint-commands'
 import { registerPaletteCommands } from './palette-commands'
 import { registerProjectCommands } from './project-commands'
+import { registerRoofCommands } from './roof-command-handlers'
 import { registerRoomCommands } from './room-commands'
 import { registerSiteCommands } from './site-commands'
 import { registerStairCommands } from './stair-commands'
@@ -30,6 +31,7 @@ export function registerAllProjectCommands(
   registerFurnitureElevationAndFitCommands(registry)
   registerDimensionCommands(registry)
   registerStairCommands(registry)
+  registerRoofCommands(registry)
   registerTransformCommands(registry)
   registerPaintCommands(registry)
   registerSiteCommands(registry)
