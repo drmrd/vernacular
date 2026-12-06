@@ -40,9 +40,10 @@ function isCovered(hullSide: Side, roomSides: readonly Side[]): boolean {
   const spans = roomSides
     .filter((side) => liesOnLine(side, hullSide.start, direction))
     .map((side) => {
-      const from = dot(subtract(side.start, hullSide.start), direction)
-      const to = dot(subtract(side.end, hullSide.start), direction)
-      return { from: Math.max(Math.min(from, to), 0), to: Math.min(Math.max(from, to), length) }
+      const clamp = (value: number) => Math.min(Math.max(value, 0), length)
+      const a = clamp(dot(subtract(side.start, hullSide.start), direction))
+      const b = clamp(dot(subtract(side.end, hullSide.start), direction))
+      return { from: Math.min(a, b), to: Math.max(a, b) }
     })
     .sort((a, b) => a.from - b.from)
   const reached = spans.reduce(
