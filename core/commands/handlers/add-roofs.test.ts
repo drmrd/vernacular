@@ -6,17 +6,23 @@ import type { Roof } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { ADD_ROOFS, addRoofs } from './roof-commands'
 import {
+  BOX_ROOF_DEPTH_MM,
+  BOX_ROOF_OVERHANG_MM,
+  BOX_ROOF_WIDTH_MM,
+  boxRoof,
+} from '../testing/box-roof'
+import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
-  boxRoof,
   clockwiseBoxRoof,
   projectWithRoofs,
+  refusalCause,
   roofDispatcher,
 } from './roof-commands-test-support'
 
-const BOX_WIDTH_MM = 10_000
-const OVERHANG_MM = 400
-const CLEARANCE_MM = 1000
+/** Smaller than the overhang, so a refused roof has every outline corner inside the extent. */
+const CLEARANCE_MM = 100
+const LARGE_RAKE_OVERHANG_MM = 1500
 
 function groundRoofs(project: Project): Roof[] | undefined {
   return project.floors[0]?.roofs
@@ -26,37 +32,75 @@ function cornersOf(roof: Roof) {
   return roof.outline.map((edge) => edge.start)
 }
 
-/** A roof whose east side, grown by its overhang, ends `gapMm` short of the supported extent. */
-function roofEndingShortOfExtent(gapMm: number): Roof {
-  const westMm = SUPPORTED_EXTENT_MM - OVERHANG_MM - BOX_WIDTH_MM - gapMm
-  return boxRoof('roof-far', { westMm, overhang: OVERHANG_MM })
+type Side = 'east' | 'west' | 'north' | 'south'
+
+const SIDES: Side[] = ['east', 'west', 'north', 'south']
+
+/** A box roof whose `side`, grown by its overhang, ends `gapMm` short of the supported extent. */
+function roofEndingShortOfExtent(side: Side, gapMm: number): Roof {
+  const reachMm = SUPPORTED_EXTENT_MM - BOX_ROOF_OVERHANG_MM - gapMm
+  const placement = {
+    east: { westMm: reachMm - BOX_ROOF_WIDTH_MM },
+    west: { westMm: -reachMm },
+    north: { southMm: reachMm - BOX_ROOF_DEPTH_MM },
+    south: { southMm: -reachMm },
+  }[side]
+  return boxRoof('roof-far', placement)
 }
 
-const REFUSED_COMMANDS: { label: string; floorId: string; roofs: Roof[]; existing: Roof[] }[] = [
+/** A box roof whose east side is a gable end that the large rake overhang pushes past the extent. */
+function roofWhoseRakeOverhangLeavesExtent(): Roof {
+  const roof = roofEndingShortOfExtent(
+    'east',
+    LARGE_RAKE_OVERHANG_MM - BOX_ROOF_OVERHANG_MM - CLEARANCE_MM,
+  )
+  const outline = roof.outline.map((edge) =>
+    edge.id.endsWith('-east') ? { ...edge, kind: 'gable' as const } : edge,
+  )
+  return { ...roof, outline, rakeOverhang: LARGE_RAKE_OVERHANG_MM }
+}
+
+const REFUSED_COMMANDS: {
+  label: string
+  floorId: string
+  roofs: Roof[]
+  existing: Roof[]
+  cause: RegExp
+}[] = [
   {
     label: 'a floor id that does not exist',
     floorId: 'floor-missing',
     roofs: [boxRoof('r1')],
     existing: [],
+    cause: /Floor floor-missing does not exist/,
   },
-  { label: 'an empty list', floorId: GROUND_FLOOR_ID, roofs: [], existing: [] },
+  {
+    label: 'an empty list',
+    floorId: GROUND_FLOOR_ID,
+    roofs: [],
+    existing: [],
+    cause: /at least one roof/,
+  },
   {
     label: 'a roof with pitch 0',
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r1', { pitch: 0 })],
     existing: [],
+    cause: /pitch/,
   },
   {
     label: 'a roof id that is already on the floor',
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r1', { southMm: 20_000 })],
     existing: [boxRoof('r1')],
+    cause: /Roof id r1 is already on floor floor-ground/,
   },
   {
     label: 'one roof id twice in the command',
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r1'), boxRoof('r1', { southMm: 20_000 })],
     existing: [],
+    cause: /Roof id r1 appears twice/,
   },
 ]
 
@@ -137,32 +181,41 @@ describe('addRoofs', () => {
 })
 
 describe('addRoofs when the roofs do not fit the document', () => {
-  it('accepts a roof whose overhang ends just inside the supported extent', () => {
-    const project = projectWithRoofs()
+  it.each(SIDES)(
+    'accepts a roof whose %s overhang ends just inside the supported extent',
+    (side) => {
+      const project = projectWithRoofs()
 
-    roofDispatcher(project).dispatch(
-      addRoofs(GROUND_FLOOR_ID, [roofEndingShortOfExtent(CLEARANCE_MM)]),
-    )
+      roofDispatcher(project).dispatch(
+        addRoofs(GROUND_FLOOR_ID, [roofEndingShortOfExtent(side, CLEARANCE_MM)]),
+      )
 
-    expect(groundRoofs(project)).toHaveLength(1)
-  })
+      expect(groundRoofs(project)).toHaveLength(1)
+    },
+  )
 
-  it('refuses a roof whose overhang ends just outside the supported extent, and names the rule', () => {
+  it.each(SIDES)(
+    'refuses a roof whose %s overhang ends just outside the supported extent, and names the rule',
+    (side) => {
+      const project = projectWithRoofs()
+      const before = structuredClone(project)
+      const roof = roofEndingShortOfExtent(side, -CLEARANCE_MM)
+
+      const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
+
+      expect(cause.message).toMatch(/extent/i)
+      expect(project).toEqual(before)
+    },
+  )
+
+  it('grows a gable end by the rake overhang when it is larger than the overhang', () => {
     const project = projectWithRoofs()
     const before = structuredClone(project)
-    const dispatcher = roofDispatcher(project)
+    const roof = roofWhoseRakeOverhangLeavesExtent()
 
-    let thrown: unknown
-    expect(() => {
-      try {
-        dispatcher.dispatch(addRoofs(GROUND_FLOOR_ID, [roofEndingShortOfExtent(-CLEARANCE_MM)]))
-      } catch (error) {
-        thrown = error
-        throw error
-      }
-    }).toThrow(/rolled back/)
+    const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
-    expect(((thrown as Error).cause as Error).message).toMatch(/extent/i)
+    expect(cause.message).toMatch(/extent/i)
     expect(project).toEqual(before)
   })
 
@@ -170,10 +223,9 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const project = projectWithRoofs(refused.existing)
     const before = structuredClone(project)
 
-    expect(() =>
-      roofDispatcher(project).dispatch(addRoofs(refused.floorId, refused.roofs)),
-    ).toThrow(/rolled back/)
+    const cause = refusalCause(roofDispatcher(project), addRoofs(refused.floorId, refused.roofs))
 
+    expect(cause.message).toMatch(refused.cause)
     expect(project).toEqual(before)
   })
 
@@ -181,12 +233,12 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const project = projectWithRoofs([boxRoof('r1')])
     const before = structuredClone(project)
 
-    expect(() =>
-      roofDispatcher(project).dispatch(
-        addRoofs(UPPER_FLOOR_ID, [boxRoof('r1', { southMm: 20_000 })]),
-      ),
-    ).toThrow(/rolled back/)
+    const cause = refusalCause(
+      roofDispatcher(project),
+      addRoofs(UPPER_FLOOR_ID, [boxRoof('r1', { southMm: 20_000 })]),
+    )
 
+    expect(cause.message).toMatch(/Roof id r1 is already on floor floor-ground/)
     expect(project).toEqual(before)
   })
 })
