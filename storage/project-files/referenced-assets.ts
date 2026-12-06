@@ -10,7 +10,12 @@ function underlayAssetRef(source: UnderlaySource): AssetReference {
   return source.scene
 }
 
-/** Every AssetReference the document references: placed furniture, underlay sources, and finish textures. */
+/**
+ * Every AssetReference the document references: placed furniture, underlay
+ * sources, and finish textures.
+ * `readAssetHashes` in `core/format/best-effort-read.ts` keeps a parallel list
+ * of the same reference places and must change with this function.
+ */
 export function collectReferencedAssets(project: Project): AssetReference[] {
   const references: AssetReference[] = []
   for (const floor of project.floors) {
