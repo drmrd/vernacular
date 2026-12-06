@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import {
   assignSurfacePaint,
+  assignSurfaceTreatment,
   builtinPalettes,
   readableTextColor,
+  tiledImageTreatment,
   type Color,
   type Command,
   type NamedColor,
   type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../core'
 import { SectionLabel, Stack } from '../design-system'
 import { searchColorNames } from './color-name-search'
@@ -14,8 +17,20 @@ import { searchColorNames } from './color-name-search'
 export interface ColorPickerProps {
   surface: SurfaceRef
   finishId: string
+  /** The surface's current treatment; an image finish keeps its image and takes the color as its tint. */
+  treatment?: SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: Command) => void
+}
+
+type ColorChoiceTarget = Pick<ColorPickerProps, 'surface' | 'finishId' | 'treatment'>
+
+function colorChoiceCommand({ surface, finishId, treatment }: ColorChoiceTarget, color: Color) {
+  if (treatment?.kind === 'tiled-image') {
+    const { texture, rotation } = treatment
+    return assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint: color, rotation }))
+  }
+  return assignSurfacePaint(surface, color, finishId)
 }
 
 function paletteColors(): NamedColor[] {
@@ -50,12 +65,12 @@ function ColorChip({ label, srgbHex, onSelect }: ColorChipProps) {
   )
 }
 
-export function ColorPicker({ surface, finishId, recent, dispatch }: ColorPickerProps) {
+export function ColorPicker({ surface, finishId, treatment, recent, dispatch }: ColorPickerProps) {
   const [query, setQuery] = useState('')
   const matches = searchColorNames(query, paletteColors())
 
   function choose(color: Color) {
-    dispatch(assignSurfacePaint(surface, color, finishId))
+    dispatch(colorChoiceCommand({ surface, finishId, treatment }, color))
   }
 
   return (

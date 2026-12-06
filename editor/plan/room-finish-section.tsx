@@ -137,6 +137,7 @@ function RoomFinishControls({
       <ColorPicker
         surface={surface}
         finishId={solid?.finishId ?? DEFAULT_FINISH_ID}
+        treatment={treatment}
         recent={recent}
         dispatch={dispatch}
       />

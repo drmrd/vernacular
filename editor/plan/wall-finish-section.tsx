@@ -120,7 +120,13 @@ export function WallFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <p className="finish-section__hint">A and B are the wall&apos;s two paintable faces.</p>
       <WallFaceSwitch side={side} preview={preview} onSelect={selectSide} onHover={onHoverFace} />
-      <ColorPicker surface={ref} finishId={finishId} recent={recent} dispatch={dispatch} />
+      <ColorPicker
+        surface={ref}
+        finishId={finishId}
+        treatment={treatment}
+        recent={recent}
+        dispatch={dispatch}
+      />
       <PerceivedColorReadout surface={ref} reference={reference} />
       {treatment?.kind === 'solid' ? (
         <FinishPicker
