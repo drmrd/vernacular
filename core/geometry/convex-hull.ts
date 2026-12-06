@@ -26,7 +26,11 @@ function hullChain(points: readonly Point[]): Point[] {
   return chain
 }
 
-function liesOnSideBetweenNeighbors(corners: readonly Point[], index: number): boolean {
+function liesOnSideBetweenNeighbors(
+  corners: readonly Point[],
+  index: number,
+  tolerance: number,
+): boolean {
   const before = corners.at(index - 1)
   const corner = corners[index]
   const after = corners.at((index + 1) % corners.length)
@@ -34,22 +38,22 @@ function liesOnSideBetweenNeighbors(corners: readonly Point[], index: number): b
     before !== undefined &&
     corner !== undefined &&
     after !== undefined &&
-    pointOnSegment(corner, before, after, LENGTH_TOLERANCE_MM)
+    pointOnSegment(corner, before, after, tolerance)
   )
 }
 
 /**
- * Drops corners within the length tolerance of the side between their neighbors, one at a time
+ * Drops corners within the tolerance of the side between their neighbors, one at a time
  * around the closed ring, until no such corner is left. A corner close to a neighbor is on that side too.
- * Removal is greedy: on input sampled far below a millimeter, dropped points can lie more than the
- * tolerance outside the result.
+ * Removal is greedy: on input sampled far below the tolerance, dropped points can lie more than the
+ * tolerance outside the result. It stops at three corners.
  */
-function withoutCornersOnSides(corners: readonly Point[]): Point[] {
+export function withoutCornersOnSides(corners: readonly Point[], tolerance: number): Point[] {
   const remaining = [...corners]
   let removed = true
   while (removed && remaining.length >= MINIMUM_CORNERS) {
     const index = remaining.findIndex((_, cornerIndex) =>
-      liesOnSideBetweenNeighbors(remaining, cornerIndex),
+      liesOnSideBetweenNeighbors(remaining, cornerIndex, tolerance),
     )
     removed = index >= 0
     if (removed) remaining.splice(index, 1)
@@ -62,6 +66,9 @@ export function convexHull(points: readonly Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
   const lower = hullChain(sorted)
   const upper = hullChain([...sorted].reverse())
-  const corners = withoutCornersOnSides([...lower.slice(0, -1), ...upper.slice(0, -1)])
+  const corners = withoutCornersOnSides(
+    [...lower.slice(0, -1), ...upper.slice(0, -1)],
+    LENGTH_TOLERANCE_MM,
+  )
   return corners.length < MINIMUM_CORNERS ? [] : corners
 }
