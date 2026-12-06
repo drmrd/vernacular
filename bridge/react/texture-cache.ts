@@ -155,12 +155,17 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
     },
     release(reference) {
       const key = formatAssetReference(reference)
-      const texture = entries.get(key)?.state.appearance?.texture
+      const entry = entries.get(key)
       entries.delete(key)
-      const heldByAnother = [...entries.values()].some(
-        ({ state }) => state.appearance?.texture === texture,
-      )
-      if (texture && !heldByAnother) free(texture)
+      const freeUnlessHeld = (): void => {
+        const texture = entry?.state.appearance?.texture
+        const heldByAnother = [...entries.values()].some(
+          ({ state }) => state.appearance?.texture === texture,
+        )
+        if (texture && !heldByAnother) free(texture)
+      }
+      if (entry?.state.status === 'loading') void entry.settled.then(freeUnlessHeld)
+      else freeUnlessHeld()
     },
     dispose: disposeTextures,
   }
