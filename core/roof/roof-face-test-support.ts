@@ -5,9 +5,6 @@ import type { Point } from '../model/types'
 import { eavePlaneHeightAt, eavePlanes, roofBody, type RoofPoint } from './roof-body'
 import { roofFaces, type RoofFace } from './roof-faces'
 
-/** Corner snapping in `roofFaces` leaves corners a few thousandths off exact; closer counts as touching. */
-export const SNAPPED_CORNER_TOLERANCE_MM = 0.01
-
 const FLOOR = { defaultCeilingHeight: 2438 }
 
 export function facesOf(roof: Roof): RoofFace[] {
@@ -22,12 +19,12 @@ export function distanceToSegment(point: Point, from: Point, to: Point): number 
   return distance(point, { x: from.x + clamped * run.x, y: from.y + clamped * run.y })
 }
 
-/** True when `point` lies within the snapped-corner tolerance of any edge of the face. */
+/** True when `point` lies within the length tolerance of any edge of the face. */
 export function liesOnBoundary(point: Point, face: RoofFace): boolean {
   return face.corners.some(
     (corner, index) =>
       distanceToSegment(point, corner, face.corners[(index + 1) % face.corners.length] ?? corner) <=
-      SNAPPED_CORNER_TOLERANCE_MM,
+      LENGTH_TOLERANCE_MM,
   )
 }
 

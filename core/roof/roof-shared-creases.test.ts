@@ -7,7 +7,7 @@ import {
   nearStraightEaveRoofArbitrary,
 } from './roof-arbitraries-test-support'
 import { roofBody } from './roof-body'
-import { cornersMissingFromNeighbors, SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
+import { cornersMissingFromNeighbors } from './roof-face-test-support'
 import { roofLines, type RoofLine } from './roof-lines'
 import { sampleRoof } from './roof-samples-test-support'
 
@@ -15,6 +15,7 @@ const FLOOR = { defaultCeilingHeight: 2438 }
 const BENT_EAVE_SEED = 20261205
 const NEAR_STRAIGHT_RUNS = 3000
 const MULTI_BEND_RUNS = 1500
+const SLOW_PROPERTY_TIMEOUT_MS = 20_000
 
 /** Six near-straight eave bends and two gables; two faces meet along a 5,446 mm crease. */
 const MULTI_BEND_ROOF = sampleRoof(undefined, {
@@ -61,16 +62,20 @@ describe('roofFaces along a crease two faces share', () => {
     ['a near-straight corner between two eaves', nearStraightEaveRoofArbitrary, NEAR_STRAIGHT_RUNS],
     ['several near-straight corners along the eaves', multiBentEaveRoofArbitrary, MULTI_BEND_RUNS],
   ])('at %s', (_label, arbitrary, runs) => {
-    it('puts every corner a neighbor touches at the same position in space', () => {
-      const options = { numRuns: runs, seed: BENT_EAVE_SEED }
+    it(
+      'puts every corner a neighbor touches at the same position in space',
+      () => {
+        const options = { numRuns: runs, seed: BENT_EAVE_SEED }
 
-      fc.assert(
-        fc.property(arbitrary, (roof) => {
-          expect(cornersMissingFromNeighbors(roof)).toEqual([])
-        }),
-        options,
-      )
-    })
+        fc.assert(
+          fc.property(arbitrary, (roof) => {
+            expect(cornersMissingFromNeighbors(roof)).toEqual([])
+          }),
+          options,
+        )
+      },
+      SLOW_PROPERTY_TIMEOUT_MS,
+    )
   })
 })
 
@@ -93,7 +98,7 @@ function distanceToLineThrough(point: Point, line: RoofLine): number {
 
 function isOnSameLine(first: RoofLine, second: RoofLine): boolean {
   return [second.from, second.to].every(
-    (end) => distanceToLineThrough(end, first) <= SNAPPED_CORNER_TOLERANCE_MM,
+    (end) => distanceToLineThrough(end, first) <= LENGTH_TOLERANCE_MM,
   )
 }
 

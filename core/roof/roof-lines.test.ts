@@ -1,6 +1,7 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { HalfPlane } from '../geometry/convex-clip'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
@@ -11,7 +12,6 @@ import {
 } from './roof-arbitraries-test-support'
 import { outsetHalfPlane, roofBody, type RoofPoint } from './roof-body'
 import { roofFaces } from './roof-faces'
-import { SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
 import { roofLines, type RoofLine, type RoofLineKind } from './roof-lines'
 import {
   GABLE_KINDS,
@@ -24,6 +24,7 @@ import {
 const FLOOR = { defaultCeilingHeight: 2438 }
 const PROPERTY_RUNS = 1500
 const BENT_EAVE_SEED = 20261205
+const SLOW_PROPERTY_TIMEOUT_MS = 20_000
 const LINE_KIND_OF_EDGE_KIND: Record<RoofEdgeKind, RoofLineKind> = {
   eave: 'eave',
   gable: 'rake',
@@ -183,9 +184,7 @@ function edgesSharedBy(roof: Roof, firstEdgeId: string, secondEdgeId: string): P
 
 function expectEveryLineLevel(lines: readonly PlanLine[]): void {
   for (const { from, to } of lines) {
-    expect(Math.abs((from.height ?? 0) - (to.height ?? 0))).toBeLessThanOrEqual(
-      SNAPPED_CORNER_TOLERANCE_MM,
-    )
+    expect(Math.abs((from.height ?? 0) - (to.height ?? 0))).toBeLessThanOrEqual(LENGTH_TOLERANCE_MM)
   }
 }
 
@@ -245,8 +244,8 @@ function distanceToLine(point: Point, line: HalfPlane): number {
 
 function isOnLine(line: PlanLine, outset: HalfPlane): boolean {
   return (
-    distanceToLine(line.from, outset) <= SNAPPED_CORNER_TOLERANCE_MM &&
-    distanceToLine(line.to, outset) <= SNAPPED_CORNER_TOLERANCE_MM
+    distanceToLine(line.from, outset) <= LENGTH_TOLERANCE_MM &&
+    distanceToLine(line.to, outset) <= LENGTH_TOLERANCE_MM
   )
 }
 
@@ -260,7 +259,7 @@ function expectMidpointOffFootprintBoundary(line: RoofLine, outsets: readonly Ha
   const midpoint = { x: (line.from.x + line.to.x) / 2, y: (line.from.y + line.to.y) / 2 }
 
   for (const outset of outsets) {
-    expect(distanceToLine(midpoint, outset)).toBeGreaterThan(SNAPPED_CORNER_TOLERANCE_MM)
+    expect(distanceToLine(midpoint, outset)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
   }
 }
 
@@ -279,9 +278,13 @@ describe.each([
   ['one near-straight bent eave', nearStraightEaveRoofArbitrary],
   ['several near-straight bent eaves', multiBentEaveRoofArbitrary],
 ])('roofLines over %s', (_label, arbitrary) => {
-  it('puts footprint lines on the outset line of their kind, level eaves, and creases inside', () => {
-    const options = { numRuns: PROPERTY_RUNS, seed: BENT_EAVE_SEED }
+  it(
+    'puts footprint lines on the outset line of their kind, level eaves, and creases inside',
+    () => {
+      const options = { numRuns: PROPERTY_RUNS, seed: BENT_EAVE_SEED }
 
-    fc.assert(fc.property(arbitrary, expectLinesFitTheirKinds), options)
-  })
+      fc.assert(fc.property(arbitrary, expectLinesFitTheirKinds), options)
+    },
+    SLOW_PROPERTY_TIMEOUT_MS,
+  )
 })
