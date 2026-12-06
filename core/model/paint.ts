@@ -70,24 +70,28 @@ export function surfaceTintHex(treatment: SurfaceTreatment): string {
   return surfaceTint(treatment).srgbHex
 }
 
+/** Joins the parts of a surface key; no id inside a key may contain it. */
+export const SURFACE_KEY_SEPARATOR = ':'
+
 /** The stable string key the paint store is keyed by. Derivation-independent. */
 export function surfaceKey(ref: SurfaceRef): string {
+  return surfaceKeyParts(ref).join(SURFACE_KEY_SEPARATOR)
+}
+
+function surfaceKeyParts(ref: SurfaceRef): string[] {
   switch (ref.kind) {
     case 'wall-face':
       return ref.region === undefined
-        ? `wall-face:${ref.wallId}:${ref.side}`
-        : `wall-face:${ref.wallId}:${ref.side}:${ref.region}`
+        ? [ref.kind, ref.wallId, ref.side]
+        : [ref.kind, ref.wallId, ref.side, ref.region]
     case 'floor':
-      return `floor:${ref.floorId}`
     case 'ceiling':
-      return `ceiling:${ref.floorId}`
+      return [ref.kind, ref.floorId]
     case 'roof-plane':
-      return ref.edgeId === undefined
-        ? `roof-plane:${ref.roofId}`
-        : `roof-plane:${ref.roofId}:${ref.edgeId}`
+      return ref.edgeId === undefined ? [ref.kind, ref.roofId] : [ref.kind, ref.roofId, ref.edgeId]
     case 'gable-wall':
-      return `gable-wall:${ref.roofId}:${ref.edgeId}:${ref.side}`
+      return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-trim':
-      return `roof-trim:${ref.roofId}`
+      return [ref.kind, ref.roofId]
   }
 }
