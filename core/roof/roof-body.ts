@@ -65,10 +65,10 @@ export function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): Half
  * but the corner can sit about 2 mm from the matching face or fascia corner, so callers compare
  * regions, not corners.
  */
-export function roofFootprint(roof: Roof): Point[] {
+export function roofFootprint(roof: Roof, square: readonly Point[] = SUPPORTED_SQUARE): Point[] {
   return roof.outline.reduce<Point[]>(
     (footprint, edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, edge, index)),
-    [...SUPPORTED_SQUARE],
+    [...square],
   )
 }
 
