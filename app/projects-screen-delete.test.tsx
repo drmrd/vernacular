@@ -52,20 +52,30 @@ const PACK_SCOPE = 'pack:vernacular-starter@1.0.0'
 const FIRST_NAME = nameOf(FIRST_ID)
 const SECOND_NAME = nameOf(SECOND_ID)
 
-/** What the library of the application lists now, and whether listing it fails. A case sets it. */
-const library = vi.hoisted(() => ({ items: [] as LibraryItem[], rejects: false }))
+/**
+ * What the library of the application lists now, what only an unlisted source holds, and whether
+ * reading the library fails. A case sets it.
+ */
+const library = vi.hoisted(() => ({
+  items: [] as LibraryItem[],
+  unlistedItems: [] as LibraryItem[],
+  rejects: false,
+}))
 
 vi.mock('./create-asset-library-registry', async () =>
-  (await import('./asset-library-test-support')).assetLibraryModule(() =>
-    library.rejects
-      ? Promise.reject(new Error('The library cannot be read.'))
-      : Promise.resolve(library.items),
+  (await import('./asset-library-test-support')).assetLibraryModule(
+    () =>
+      library.rejects
+        ? Promise.reject(new Error('The library cannot be read.'))
+        : Promise.resolve(library.items),
+    () => Promise.resolve(library.unlistedItems),
   ),
 )
 
 setUpProjectsScreenTests()
 afterEach(() => {
   library.items = []
+  library.unlistedItems = []
   library.rejects = false
 })
 
@@ -149,7 +159,20 @@ describe('A delete from the card of a project on the Projects page', () => {
     expect(await poolHashes(ports)).toEqual([hash])
   })
 
-  it('removes the project and no asset when the list of the library rejects', async () => {
+  it('leaves an asset that only an unlisted source of the library holds in the pool', async () => {
+    const ports = await durablePortsWith(FIRST_ID, SECOND_ID)
+    renderAppAt(ports, PROJECTS_ADDRESS)
+    await findCardLink(SECOND_NAME)
+    const hash = await givePoolAssetTo(ports, SECOND_ID)
+    library.unlistedItems = [furnitureItem({ scope: PACK_SCOPE, contentHash: hash })]
+
+    await chooseDeleteAndAnswer(SECOND_NAME, 'Delete project')
+
+    await waitForNoCardNamed(SECOND_NAME)
+    expect(await poolHashes(ports)).toEqual([hash])
+  })
+
+  it('removes the project and no asset when a source of the library cannot be read', async () => {
     const ports = await durablePortsWith(FIRST_ID, SECOND_ID)
     renderAppAt(ports, PROJECTS_ADDRESS)
     await findCardLink(SECOND_NAME)
