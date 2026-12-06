@@ -133,6 +133,38 @@ describe('setRoofParameters', () => {
     dispatcher.redo()
     expect(groundRoof(project)).toEqual({ ...roof, ...PARAMETERS })
   })
+
+  describe('given parameters that also carry the fields of another roof', () => {
+    /** A whole roof is assignable to the parameters, so it can arrive with every field of it. */
+    function wideParameters(): RoofParameters {
+      const stranger: Roof = {
+        ...boxRoof('stranger', { southMm: SECOND_ROOF_SOUTH_MM }),
+        name: 'Other block',
+        extensions: { houseNote: 'replaced' },
+      }
+      return { ...stranger, ...PARAMETERS }
+    }
+
+    it('changes only the four values and keeps the id, outline, name, and extensions', () => {
+      const roof = namedRoof('r1')
+      const project = projectWithRoofs([roof])
+
+      roofDispatcher(project).dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', wideParameters()))
+
+      expect(groundRoof(project)).toStrictEqual({ ...roof, ...PARAMETERS })
+    })
+
+    it('restores the exact prior roof with one undo', () => {
+      const roof = namedRoof('r1')
+      const project = projectWithRoofs([roof])
+      const dispatcher = roofDispatcher(project)
+      dispatcher.dispatch(setRoofParameters(GROUND_FLOOR_ID, 'r1', wideParameters()))
+
+      dispatcher.undo()
+
+      expect(groundRoof(project)).toStrictEqual(roof)
+    })
+  })
 })
 
 describe('setRoofParameters as one undo step for a scrub', () => {
