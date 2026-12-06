@@ -67,7 +67,12 @@ The rule has these consequences, all intended:
 **There is no refusal rule.** The derivation does not reject a roof whose overhang is too large for
 its outline. A user scrubbing the overhang field would see the roof flicker between accepted and
 refused values, and the point where it flips depends on every edge, so it is not predictable. The
-roof always has a footprint, and the footprint trims the overhang that does not fit.
+footprint trims the overhang that does not fit, so a roof inside the supported extent has a
+footprint, though it can be a sliver. The footprint starts from the square of the supported extent
+(`SUPPORTED_EXTENT_MM`, 1,000,000 mm, in `core/geometry/tolerance.ts`). A roof entirely beyond that
+square derives to an empty geometry, and a roof across its edge is cut at it. The command that adds
+or edits a roof will refuse such a roof, so it never vanishes without a message (planned, with the
+roof commands).
 
 **Corners join within 0.1 mm.** Where the clips leave two region corners almost on top of each other, they are
 treated as one corner when every eave plane at either corner is at the same height within the length
