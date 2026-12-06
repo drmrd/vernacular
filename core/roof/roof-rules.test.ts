@@ -26,6 +26,16 @@ function roofThrough(corners: readonly Point[], overrides: Partial<Roof> = {}): 
   return sampleRoof({}, { outline, ...overrides })
 }
 
+const COLON_RULE = /Roof and edge ids must not contain a colon/
+
+/** The roof with its first edge renamed. */
+function withFirstEdgeId(roof: Roof, id: string): Roof {
+  return {
+    ...roof,
+    outline: roof.outline.map((edge, index) => (index === 0 ? { ...edge, id } : edge)),
+  }
+}
+
 function roofWithoutEaves(): Roof {
   return sampleRoof({ south: 'gable', north: 'gable', east: 'gable', west: 'gable' })
 }
@@ -182,22 +192,8 @@ describe('checkedRoof refusals', () => {
       ),
       /edge id/,
     ],
-    ['a roof id with a colon', sampleRoof({}, { id: 'roof:1' }), /:/],
-    [
-      'an edge id with a colon',
-      sampleRoof(
-        {},
-        {
-          outline: [
-            { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
-            { id: 'east:side', start: { x: 10000, y: 0 }, kind: 'eave' },
-            { id: 'north', start: { x: 10000, y: 6000 }, kind: 'eave' },
-            { id: 'west', start: { x: 0, y: 6000 }, kind: 'eave' },
-          ],
-        },
-      ),
-      /:/,
-    ],
+    ['a roof id with a colon', sampleRoof({}, { id: 'roof:1' }), COLON_RULE],
+    ['an edge id with a colon', withFirstEdgeId(sampleRoof(), 'east:side'), COLON_RULE],
   ])('refuses %s', (_name, roof, rule) => {
     expect(() => checkedRoof(roof)).toThrow(rule)
   })
