@@ -56,6 +56,12 @@ function checkOutlineShape(outline: readonly RoofEdge[]): void {
   )
 }
 
+function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
+  // A zero-length segment at the corner asks whether the corner is within tolerance of the line
+  // through its neighbors.
+  return onOneLine(corner, corner, before, after)
+}
+
 function checkConvex(outline: readonly RoofEdge[]): void {
   const corners = cornersOf(outline)
   const turns = corners.map((corner, index) => {
@@ -66,9 +72,7 @@ function checkConvex(outline: readonly RoofEdge[]): void {
     return {
       cross: dot(leftPerp(vector), following),
       along: dot(vector, following),
-      // A zero-length segment at the corner asks whether the corner is within tolerance of the line
-      // through its neighbors.
-      onLine: onOneLine(next, next, corner, after),
+      onLine: cornerOnNeighborLine(corner, next, after),
     }
   })
   const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
