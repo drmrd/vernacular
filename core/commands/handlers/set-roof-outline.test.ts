@@ -195,6 +195,15 @@ describe('setRoofOutline as one undo step for a drag', () => {
 
     expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
   })
+
+  it.each([undefined, null])(
+    'does not merge with a command of another type whose params are %s',
+    (params) => {
+      const edit = setRoofOutline(GROUND_FLOOR_ID, 'r1', outlineOf(WIDE_MM))
+
+      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
+    },
+  )
 })
 
 describe('setRoofOutline when the outline does not fit', () => {
