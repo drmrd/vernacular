@@ -6,7 +6,6 @@ import { PhysicalMaterialProvider } from './physical-material-provider'
 import { slabTopDepthBiasParameters } from './role-appearance'
 import type { SurfaceImage } from './surface-image'
 
-const LIGHT_COLOR = { r: 1, g: 0.8, b: 0.6 }
 const WALL_REF = { kind: 'wall-face', wallId: 'w1', side: 'left' } as const
 const OTHER_WALL_REF = { kind: 'wall-face', wallId: 'w2', side: 'left' } as const
 const FLOOR_REF = { kind: 'floor', floorId: 'f1' } as const
@@ -21,7 +20,6 @@ function imageFor(texture: THREE.Texture): SurfaceImage {
 
 function providerWithImage(texture: THREE.Texture, floorElevation?: number) {
   return new PhysicalMaterialProvider({
-    lightColor: LIGHT_COLOR,
     images: { [surfaceKey(WALL_REF)]: imageFor(texture) },
     floorElevation,
   })
@@ -43,7 +41,6 @@ describe('a surface that has a ready image', () => {
   it('a floor top with an image keeps the slab-top depth bias', () => {
     const texture = new THREE.Texture()
     const provider = new PhysicalMaterialProvider({
-      lightColor: LIGHT_COLOR,
       images: { [surfaceKey(FLOOR_REF)]: imageFor(texture) },
     })
 
@@ -65,7 +62,6 @@ describe('a surface that has a ready image', () => {
   it('a surface with an image and a paint treatment draws the image', () => {
     const texture = new THREE.Texture()
     const provider = new PhysicalMaterialProvider({
-      lightColor: LIGHT_COLOR,
       paint: { [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), 'matte') },
       images: { [surfaceKey(WALL_REF)]: imageFor(texture) },
     })
@@ -79,11 +75,10 @@ describe('a surface that has a ready image', () => {
   it('a surface with no image draws as before', () => {
     const paint = { [surfaceKey(WALL_REF)]: solidTreatment(colorFromHex(PAINT_HEX), 'matte') }
     const withImages = new PhysicalMaterialProvider({
-      lightColor: LIGHT_COLOR,
       paint,
       images: { [surfaceKey(OTHER_WALL_REF)]: imageFor(new THREE.Texture()) },
     })
-    const withoutImages = new PhysicalMaterialProvider({ lightColor: LIGHT_COLOR, paint })
+    const withoutImages = new PhysicalMaterialProvider({ paint })
     const cases = [
       ['interiorFace', WALL_REF],
       ['top', FLOOR_REF],
