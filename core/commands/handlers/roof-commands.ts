@@ -1,4 +1,4 @@
-import type { Roof, RoofEdge } from '../../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
 import type { Command } from '../command'
 
 export const ADD_ROOFS = 'floor/add-roofs'
@@ -56,5 +56,26 @@ export function setRoofOutline(
       const sameRoof = before.floorId === floorId && before.roofId === roofId
       return sameRoof ? setRoofOutline(floorId, roofId, outline) : null
     },
+  }
+}
+
+export const SET_ROOF_EDGE_KIND = 'floor/set-roof-edge-kind'
+
+export interface SetRoofEdgeKindParams {
+  floorId: string
+  roofId: string
+  /** The new kind of each named edge, by edge id. */
+  kinds: Record<string, RoofEdgeKind>
+}
+
+export function setRoofEdgeKinds(
+  floorId: string,
+  roofId: string,
+  kinds: Record<string, RoofEdgeKind>,
+): Command<SetRoofEdgeKindParams> {
+  return {
+    type: SET_ROOF_EDGE_KIND,
+    params: { floorId, roofId, kinds },
+    description: 'Set roof edge kind',
   }
 }
