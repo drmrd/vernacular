@@ -7,9 +7,6 @@ import {
 import type { Json } from '../../tests/fixtures/projects/versions/fixture-documents'
 import { VERSION_FIXTURE_VERSIONS } from '../../tests/fixtures/projects/versions'
 import { CURRENT_SCHEMA_VERSION } from '../index'
-import { colorFromHex } from '../color/color'
-import type { AssetReference } from '../model/asset-reference'
-import { surfaceKey, tiledImageTreatment } from '../model/paint'
 import { bestEffortProjectName, readStoredFacts } from './best-effort-read'
 
 const OLDEST_FIXTURE_VERSION = 8
@@ -235,21 +232,25 @@ describe('reading the name and the asset hashes of a stored project', () => {
 })
 
 describe('reading the textures of the finishes of a stored project', () => {
-  const tint = colorFromHex('#aa6644')
-  const texture = (contentHash: string): AssetReference => ({
-    scope: 'pack:surfaces@1.0.0',
-    contentHash,
+  const FLOOR_KEY = 'floor:g'
+  const WALL_KEY = 'wall-face:w1:left'
+  const tint = { srgbHex: '#aa6644' }
+  const tiledImage = (contentHash: string, extra: Json = {}): Json => ({
+    kind: 'tiled-image',
+    texture: { scope: 'pack:surfaces@1.0.0', contentHash },
+    rotation: 0,
+    tint,
+    ...extra,
+  })
+  const withPaint = (paint: unknown): Json => ({
+    ...documentOf([floorOf([furnitureWith('hash-kept')])]),
+    paint,
   })
 
   it('lists the texture of a tiled-image finish among the hashes', () => {
     const document = {
       ...documentOf([floorOf([furnitureWith('hash-furniture')])]),
-      paint: {
-        [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(
-          texture('hash-texture'),
-          { tint },
-        ),
-      },
+      paint: { [FLOOR_KEY]: tiledImage('hash-texture') },
     }
 
     expect(factsOf(document).assetHashes).toEqual(['hash-furniture', 'hash-texture'])
@@ -259,18 +260,35 @@ describe('reading the textures of the finishes of a stored project', () => {
     const document = {
       ...documentOf([]),
       paint: {
-        [surfaceKey({ kind: 'floor', floorId: 'g' })]: tiledImageTreatment(
-          texture('hash-texture'),
-          { tint },
-        ),
-        [surfaceKey({ kind: 'wall-face', wallId: 'w1', side: 'left' })]: tiledImageTreatment(
-          texture('hash-texture'),
-          { tint, rotation: 90 },
-        ),
+        [FLOOR_KEY]: tiledImage('hash-texture'),
+        [WALL_KEY]: tiledImage('hash-texture', { rotation: 90 }),
       },
     }
 
     expect(factsOf(document).assetHashes).toEqual(['hash-texture'])
+  })
+
+  it.each([
+    { name: 'a paint that is null', paint: null },
+    { name: 'a paint that is a string', paint: 'not a store' },
+    { name: 'a paint that is an array', paint: [tiledImage('hash-lost')] },
+    { name: 'an entry that is null', paint: { [FLOOR_KEY]: null } },
+    { name: 'an entry that is a string', paint: { [FLOOR_KEY]: 'not a finish' } },
+    {
+      name: 'a tiled-image with no texture',
+      paint: { [FLOOR_KEY]: { kind: 'tiled-image', tint } },
+    },
+    {
+      name: 'a tiled-image with a null texture',
+      paint: { [FLOOR_KEY]: { kind: 'tiled-image', texture: null, tint } },
+    },
+    {
+      name: 'a tiled-image whose content hash is not a string',
+      paint: { [FLOOR_KEY]: tiledImage('x', { texture: { contentHash: NOT_A_STRING } }) },
+    },
+  ])('skips $name and keeps the hashes beside it', ({ paint }) => {
+    expect(() => factsOf(withPaint(paint))).not.toThrow()
+    expect(factsOf(withPaint(paint))).toEqual({ name: 'House', assetHashes: ['hash-kept'] })
   })
 })
 
