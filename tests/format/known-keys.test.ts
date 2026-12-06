@@ -24,6 +24,7 @@ const GENERATION_TIMEOUT_MS = 30_000
 const KNOWN_KEYS_FILE = 'core/model/known-keys.json'
 
 const TYPES_WITH_EXTENSIONS = [
+  'Chimney',
   'Dimension',
   'EnvironmentScene',
   'Floor',
