@@ -1,13 +1,6 @@
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
-import type { Point } from '../model/types'
-import {
-  eavePlaneHeightAt,
-  eavePlanes,
-  outsetHalfPlane,
-  type RoofBody,
-  type RoofPoint,
-} from './roof-body'
+import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { roofFaces } from './roof-faces'
 
 export type RoofLineKind = 'eave' | 'rake' | 'abutment' | 'ridge' | 'hip' | 'valley'
@@ -28,52 +21,35 @@ function midpointOf(from: RoofPoint, to: RoofPoint): RoofPoint {
   return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2, height: (from.height + to.height) / 2 }
 }
 
-type FootprintKindAt = (point: Point) => RoofLineKind
-
-/** Classifies a plan point by the kind of the outline edge whose outset line is nearest to it. */
-function footprintKindAtFor(body: RoofBody): FootprintKindAt {
-  const outsetLines = body.roof.outline.map((edge, index) => ({
-    kind: edge.kind,
-    ...outsetHalfPlane(body.roof, edge, index),
-  }))
-  return (point) => {
-    const candidates = outsetLines.map(({ kind, normal, offset }) => ({
-      kind,
-      distance: Math.abs(dot(point, normal) - offset),
-    }))
-    const nearest = candidates.reduce((best, next) => (next.distance < best.distance ? next : best))
-    return FOOTPRINT_LINE_KIND[nearest.kind]
-  }
-}
-
-/** Whether another eave plane than the face's own is as high as the face at the midpoint. */
-function isCrease(body: RoofBody, edgeId: string, midpoint: RoofPoint): boolean {
-  return eavePlanes(body.roof).some(
-    (plane) =>
-      plane.edgeId !== edgeId &&
-      Math.abs(eavePlaneHeightAt(body, plane, midpoint) - midpoint.height) <= LENGTH_TOLERANCE_MM,
-  )
-}
-
 function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
   return Math.abs(from.height - to.height) <= LENGTH_TOLERANCE_MM ? 'ridge' : 'hip'
 }
 
+type LineKindOf = (from: RoofPoint, to: RoofPoint) => RoofLineKind
+
+/**
+ * Names a face edge by the outline edge whose outset line is nearest to its midpoint when the
+ * midpoint lies on that line; every other edge is a crease between two faces.
+ */
+function lineKindOfFor(body: RoofBody): LineKindOf {
+  const outsetLines = body.roof.outline.map((edge, index) => ({
+    kind: edge.kind,
+    ...outsetHalfPlane(body.roof, edge, index),
+  }))
+  return (from, to) => {
+    const midpoint = midpointOf(from, to)
+    const candidates = outsetLines.map(({ kind, normal, offset }) => ({
+      kind,
+      distance: Math.abs(dot(midpoint, normal) - offset),
+    }))
+    const nearest = candidates.reduce((best, next) => (next.distance < best.distance ? next : best))
+    if (nearest.distance <= LENGTH_TOLERANCE_MM) return FOOTPRINT_LINE_KIND[nearest.kind]
+    return creaseKind(from, to)
+  }
+}
+
 function isSameLine(first: RoofLine, second: RoofLine): boolean {
   return pointsCoincide(first.from, second.to) && pointsCoincide(first.to, second.from)
-}
-
-interface FaceEdge {
-  edgeId: string
-  from: RoofPoint
-  to: RoofPoint
-}
-
-function lineOfEdge(body: RoofBody, footprintKindAt: FootprintKindAt, edge: FaceEdge): RoofLine {
-  const { edgeId, from, to } = edge
-  const midpoint = midpointOf(from, to)
-  if (isCrease(body, edgeId, midpoint)) return { kind: creaseKind(from, to), from, to }
-  return { kind: footprintKindAt(midpoint), from, to }
 }
 
 /**
@@ -82,13 +58,13 @@ function lineOfEdge(body: RoofBody, footprintKindAt: FootprintKindAt, edge: Face
  * or a ridge. `valley` stays in the type for a later slice.
  */
 export function roofLines(body: RoofBody): RoofLine[] {
-  const footprintKindAt = footprintKindAtFor(body)
+  const lineKindOf = lineKindOfFor(body)
   const lines: RoofLine[] = []
   for (const face of roofFaces(body)) {
     face.corners.forEach((from, index) => {
       // `from` only satisfies the type checker: the index is always within the corners.
       const to = face.corners[(index + 1) % face.corners.length] ?? from
-      const line = lineOfEdge(body, footprintKindAt, { edgeId: face.edgeId, from, to })
+      const line = { kind: lineKindOf(from, to), from, to }
       if (!lines.some((existing) => isSameLine(existing, line))) lines.push(line)
     })
   }
