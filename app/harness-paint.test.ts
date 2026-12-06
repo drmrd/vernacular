@@ -1,12 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   builtinPalettes,
   pathEnd,
   pathStart,
   colorFromHex,
   solidTreatment,
+  formatAssetReference,
   srgbToLinear,
   surfaceKey,
+  surfaceRefsByRole,
+  surfaceTint,
+  tiledImageTreatment,
+  type AssetReference,
   type Point,
   type SurfaceTreatment,
 } from '../core'
@@ -171,5 +176,55 @@ describe('resolveHarnessPaint', () => {
     )
 
     expect(southExterior.color.oklab.L).toBeLessThanOrEqual(darkestShippedLightness)
+  })
+})
+
+const BRICK: AssetReference = { scope: 'pack:sample-pack@1.0.0', contentHash: 'a'.repeat(64) }
+const PLANK: AssetReference = { scope: 'pack:sample-pack@1.0.0', contentHash: 'b'.repeat(64) }
+
+const neutralTiledImage = (texture: AssetReference): SurfaceTreatment =>
+  tiledImageTreatment(texture, { tint: surfaceTint(undefined) })
+
+const shellKeysOf = (role: 'exterior' | 'floor' | 'ceiling'): string[] =>
+  surfaceRefsByRole(HARNESS_FIXTURES.shell)[role].map(surfaceKey)
+
+describe('resolveHarnessPaint with tiled-image entries', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('the harness paints the outward faces from the exterior entry', () => {
+    const store = resolveHarnessPaint(`tiled-image:exterior:${formatAssetReference(BRICK)}`)
+
+    const exteriorKeys = shellKeysOf('exterior')
+    expect(exteriorKeys).toHaveLength(4)
+    expect(store).toEqual(
+      Object.fromEntries(exteriorKeys.map((key) => [key, neutralTiledImage(BRICK)])),
+    )
+  })
+
+  it('the harness paints the floor and the ceiling', () => {
+    const entries = `floor:${formatAssetReference(BRICK)},ceiling:${formatAssetReference(PLANK)}`
+
+    const store = resolveHarnessPaint(`tiled-image:${entries}`)
+
+    expect(store).toEqual({
+      ...Object.fromEntries(shellKeysOf('floor').map((key) => [key, neutralTiledImage(BRICK)])),
+      ...Object.fromEntries(shellKeysOf('ceiling').map((key) => [key, neutralTiledImage(PLANK)])),
+    })
+  })
+
+  it('an empty tiled-image value and one with only a malformed entry give no paint', () => {
+    expect(resolveHarnessPaint('tiled-image:')).toBeUndefined()
+    expect(resolveHarnessPaint('tiled-image:exterior')).toBeUndefined()
+  })
+
+  it('an unknown paint value still gives no paint', () => {
+    expect(resolveHarnessPaint('tiled-images')).toBeUndefined()
+    expect(resolveHarnessPaint(`brick:floor:${formatAssetReference(BRICK)}`)).toBeUndefined()
   })
 })
