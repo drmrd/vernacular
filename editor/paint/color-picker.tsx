@@ -18,7 +18,7 @@ export interface ColorPickerProps {
   surface: SurfaceRef
   finishId: string
   /** The surface's current treatment; an image finish keeps its image and takes the color as its tint. */
-  treatment?: SurfaceTreatment | undefined
+  treatment: SurfaceTreatment | undefined
   recent: Color[]
   dispatch: (command: Command) => void
 }
