@@ -47,6 +47,10 @@ const QUARTER_TURN_RADIANS = Math.PI / 2
 const ADDED_ROOF_PITCH = 0.5
 const ADDED_ROOF_OVERHANG_MM = 300
 const ADDED_ROOF_SOUTH_MM = 20_000
+const EDITED_ROOF_PITCH = 0.75
+const EDITED_ROOF_OVERHANG_MM = 300
+const EDITED_ROOF_RAKE_OVERHANG_MM = 200
+const EDITED_ROOF_PLATE_HEIGHT_MM = 2800
 
 /** A fresh point one step from the origin, so no sample shares an object with the document. */
 function step(): Point {
@@ -187,6 +191,13 @@ const ROOF_SAMPLES: CommandSamples = {
     roofs.setRoofOutline(floor, ids.mainRoof, shiftedMainRoofOutline()).params,
   [roofs.SET_ROOF_EDGE_KIND]: () =>
     roofs.setRoofEdgeKinds(floor, ids.mainRoof, { [`${ids.mainRoof}-east`]: 'gable' }).params,
+  [roofs.SET_ROOF_PARAMETERS]: () =>
+    roofs.setRoofParameters(floor, ids.mainRoof, {
+      pitch: EDITED_ROOF_PITCH,
+      overhang: EDITED_ROOF_OVERHANG_MM,
+      rakeOverhang: EDITED_ROOF_RAKE_OVERHANG_MM,
+      plateHeight: EDITED_ROOF_PLATE_HEIGHT_MM,
+    }).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
