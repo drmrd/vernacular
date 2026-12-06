@@ -5,41 +5,16 @@ import type {
   AssetReference,
   AssetResolution,
   ModelDescription,
-  TextureDescription,
 } from '../../core'
 import { Texture, isCacheHeld } from '../../engine/testing'
 import { createTextureCache } from './texture-cache'
+import { bytes, cacheFor, description } from './texture-cache-test-support'
 
 const reference: AssetReference = { scope: 'pack:grass@1.0.0', contentHash: 'sha256-grass' }
-const bytes = new Uint8Array([1, 2, 3])
-const description: TextureDescription = {
-  kind: 'texture',
-  mediaType: 'image/png',
-  image: { width: 512, height: 768 },
-  tileSize: { width: 1000, height: 1500 },
-  colorSpace: 'srgb',
-}
-
 const modelDescription: ModelDescription = {
   kind: 'model',
   mediaType: 'model/gltf-binary',
   dimensions: { width: 1000, depth: 500, height: 800 },
-}
-
-function cacheFor(
-  describeFor: (asset: AssetReference) => TextureDescription,
-  decode: () => Promise<Texture>,
-) {
-  const dispose = vi.fn<(texture: Texture) => void>()
-  const cache = createTextureCache({
-    source: {
-      resolve: async (asset) => resolvedAsset(bytes, asset.scope),
-      describe: async (asset) => describeFor(asset),
-    },
-    decode,
-    dispose,
-  })
-  return { cache, dispose }
 }
 
 afterEach(() => {
