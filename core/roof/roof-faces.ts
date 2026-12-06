@@ -1,5 +1,7 @@
 import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
-import { dot, subtract } from '../geometry/vector'
+import { pointOnSegment } from '../geometry/segment'
+import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import {
   type EavePlane,
@@ -16,6 +18,8 @@ export interface RoofFace {
   corners: RoofPoint[]
 }
 
+const MINIMUM_CORNERS = 3
+
 /** The plan points where `plane` is at most as high as `other`. */
 function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
   return {
@@ -31,12 +35,142 @@ function lowestRegion(planes: EavePlane[], plane: EavePlane, footprint: Point[])
     .reduce((clipped, other) => clipConvexPolygon(clipped, halfPlaneBelow(plane, other)), footprint)
 }
 
+/** One corner for each group of corners within the length tolerance, the first one met. */
+function sharedCorners(polygons: Point[][]): Point[] {
+  const shared: Point[] = []
+  for (const corner of polygons.flat()) {
+    if (!shared.some((kept) => pointsCoincide(kept, corner))) shared.push(corner)
+  }
+  return shared
+}
+
+function snappedTo(shared: Point[], corner: Point): Point {
+  return shared.find((kept) => pointsCoincide(kept, corner)) ?? corner
+}
+
+function cornerAt(polygon: Point[], index: number): Point {
+  const count = polygon.length
+  return polygon[(index + count) % count] ?? { x: 0, y: 0 }
+}
+
+/** How far a corner stands out past the chord between its neighbors; negative for a reflex corner. */
+function cornerBulge(polygon: Point[], index: number): number {
+  const previous = cornerAt(polygon, index - 1)
+  const chord = subtract(cornerAt(polygon, index + 1), previous)
+  const offset = dot(subtract(cornerAt(polygon, index), previous), leftPerp(chord))
+  return -offset / Math.hypot(chord.x, chord.y)
+}
+
+/** The polygon without its corners that bulge by no more than the length tolerance, flattest first. */
+function withoutFlatCorners(polygon: Point[]): Point[] {
+  const bulges = polygon.map((_, index) => cornerBulge(polygon, index))
+  const smallestBulge = Math.min(...bulges)
+  if (polygon.length < MINIMUM_CORNERS || !(smallestBulge <= LENGTH_TOLERANCE_MM)) return polygon
+  const flattest = bulges.indexOf(smallestBulge)
+  return withoutFlatCorners(polygon.filter((_, index) => index !== flattest))
+}
+
+/**
+ * The polygon on the shared corners, with no repeated, flat, or reflex corner; empty if fewer than
+ * three corners are left.
+ */
+function cleanedPolygon(polygon: Point[], shared: Point[]): Point[] {
+  const snapped = polygon.map((corner) => snappedTo(shared, corner))
+  const distinct = snapped.filter((corner, index) => corner !== cornerAt(snapped, index + 1))
+  const cleaned = withoutFlatCorners(distinct)
+  return cleaned.length < MINIMUM_CORNERS ? [] : cleaned
+}
+
+/** The corners of other polygons that lie inside the edge from `start` to `end`. */
+function cornersInsideEdge(corners: Point[], start: Point, end: Point): Point[] {
+  return corners.filter(
+    (corner) =>
+      pointOnSegment(corner, start, end, LENGTH_TOLERANCE_MM) &&
+      !pointsCoincide(corner, start) &&
+      !pointsCoincide(corner, end),
+  )
+}
+
+/** The polygon with every corner of `corners` that lies on one of its edges added as a corner. */
+function withCornersOnEdges(polygon: Point[], corners: Point[]): Point[] {
+  return polygon.flatMap((corner, index) => [
+    corner,
+    ...cornersInsideEdge(corners, corner, cornerAt(polygon, index + 1)),
+  ])
+}
+
+/**
+ * The corners that bulge by more than the length tolerance in at least one polygon. Any other
+ * corner is a clip artifact: flat in every polygon that has it, or reflex in one of them.
+ */
+function standingCorners(polygons: Point[][]): Set<Point> {
+  return new Set(
+    polygons.flatMap((polygon) =>
+      polygon.filter((_, index) => cornerBulge(polygon, index) > LENGTH_TOLERANCE_MM),
+    ),
+  )
+}
+
+interface CornerMerge {
+  from: Point
+  to: Point
+}
+
+function liesOnBothEdgesAt(polygon: Point[], index: number, point: Point): boolean {
+  const corner = cornerAt(polygon, index)
+  return (
+    pointOnSegment(point, cornerAt(polygon, index - 1), corner, LENGTH_TOLERANCE_MM) &&
+    pointOnSegment(point, corner, cornerAt(polygon, index + 1), LENGTH_TOLERANCE_MM)
+  )
+}
+
+/**
+ * A corner within the length tolerance of both edges at a corner of a region, to merge into that
+ * corner. Near-parallel clip lines meet at a shallow angle, so one corner can come out of the clips
+ * as copies set further apart than the length tolerance.
+ */
+function cornerMerge(regions: Point[][]): CornerMerge | undefined {
+  const corners = sharedCorners(regions)
+  for (const region of regions) {
+    for (const [index, to] of region.entries()) {
+      const from = corners.find((other) => other !== to && liesOnBothEdgesAt(region, index, other))
+      if (from) return { from, to }
+    }
+  }
+  return undefined
+}
+
+/**
+ * The regions with corners shared among neighbors: corners within the length tolerance merge, a
+ * corner of one region on an edge of another becomes a corner of both, and a region left with
+ * fewer than three corners is empty.
+ */
+function regionsOnSharedCorners(regions: Point[][]): Point[][] {
+  const shared = sharedCorners(regions)
+  const cleaned = regions.map((region) => cleanedPolygon(region, shared))
+  const merge = cornerMerge(cleaned)
+  if (merge) {
+    const merged = cleaned.map((region) =>
+      region.map((corner) => (corner === merge.from ? merge.to : corner)),
+    )
+    return regionsOnSharedCorners(merged)
+  }
+  const corners = sharedCorners(cleaned)
+  const joined = cleaned.map((region) => withCornersOnEdges(region, corners))
+  const kept = standingCorners(joined)
+  if (kept.size === corners.length) return joined
+  return regionsOnSharedCorners(joined.map((region) => region.filter((corner) => kept.has(corner))))
+}
+
 /** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const planes = eavePlanes(body.roof)
   const footprint = roofFootprint(body.roof)
-  return planes.flatMap((plane) => {
-    const region = lowestRegion(planes, plane, footprint)
+  const regions = regionsOnSharedCorners(
+    planes.map((plane) => lowestRegion(planes, plane, footprint)),
+  )
+  return planes.flatMap((plane, index) => {
+    const region = regions[index] ?? []
     if (region.length === 0) return []
     const corners = region.map((point) => ({
       ...point,
