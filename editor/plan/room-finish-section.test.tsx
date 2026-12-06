@@ -12,16 +12,11 @@ import {
   assignSurfaceTreatment,
   builtinPalettes,
   colorFromHex,
-  CommandRegistry,
-  createEmptyProject,
-  Dispatcher,
-  registerPaintCommands,
   surfaceKey,
   tiledImageTreatment,
-  type Project,
   type SurfaceRef,
 } from '../../core'
-import { GRASS, withInstalledTextures } from '../paint/texture-picker-test-support'
+import { GRASS, newPaintSession, withInstalledTextures } from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 
 afterEach(cleanup)
@@ -270,15 +265,7 @@ describe('RoomFinishSection color on an image finish', () => {
     'choosing a color on the $chip with a tiled-image finish keeps the texture and rotation and sets the tint',
     async ({ surface, chip }) => {
       const user = userEvent.setup()
-      const project: Project = createEmptyProject({
-        name: 'House',
-        units: 'metric',
-        period: 'victorian',
-        appVersion: '0.1.0',
-      })
-      const registry = new CommandRegistry<Project>()
-      registerPaintCommands(registry)
-      const dispatcher = new Dispatcher<Project>(project, registry)
+      const { project, dispatcher } = newPaintSession()
       const rotation = 90
       dispatcher.dispatch(
         assignSurfaceTreatment(

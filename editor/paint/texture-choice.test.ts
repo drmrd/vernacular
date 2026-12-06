@@ -3,31 +3,16 @@ import {
   assignSurfacePaint,
   assignSurfaceTreatment,
   colorFromHex,
-  CommandRegistry,
-  createEmptyProject,
-  Dispatcher,
-  registerPaintCommands,
   surfaceKey,
+  surfaceTint,
   tiledImageTreatment,
-  type Project,
+  type AssetReference,
   type SurfaceRef,
 } from '../../core'
-import { BRICK, GRASS } from './texture-picker-test-support'
+import { BRICK, GRASS, newPaintSession } from './texture-picker-test-support'
 import { chooseTextureCommand } from './texture-choice'
 
 const FACE: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
-
-function newPaintSession(): { project: Project; dispatcher: Dispatcher<Project> } {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-  const registry = new CommandRegistry<Project>()
-  registerPaintCommands(registry)
-  return { project, dispatcher: new Dispatcher<Project>(project, registry) }
-}
 
 describe('chooseTextureCommand', () => {
   it('puts a tiled-image finish with the texture on an unpainted surface', () => {
@@ -36,11 +21,9 @@ describe('chooseTextureCommand', () => {
     const command = chooseTextureCommand(FACE, undefined, GRASS.reference)
     dispatcher.dispatch(command!)
 
-    expect(project.paint?.[surfaceKey(FACE)]).toMatchObject({
-      kind: 'tiled-image',
-      texture: GRASS.reference,
-      rotation: 0,
-    })
+    expect(project.paint?.[surfaceKey(FACE)]).toEqual(
+      tiledImageTreatment(GRASS.reference, { tint: surfaceTint(undefined), rotation: 0 }),
+    )
   })
 
   it('keeps the solid color of the surface as the tint', () => {
@@ -79,6 +62,19 @@ describe('chooseTextureCommand', () => {
     const sameTextureByValue = { ...GRASS.reference }
 
     expect(chooseTextureCommand(FACE, current, sameTextureByValue)).toBeUndefined()
+  })
+
+  it('gives a command when the same content hash comes from another scope', () => {
+    const current = tiledImageTreatment(GRASS.reference, {
+      tint: colorFromHex('#6e2b2b'),
+      rotation: 90,
+    })
+    const sameHashOtherScope: AssetReference = {
+      scope: 'user',
+      contentHash: GRASS.reference.contentHash,
+    }
+
+    expect(chooseTextureCommand(FACE, current, sameHashOtherScope)).toBeDefined()
   })
 
   it('the command is one undo step', () => {

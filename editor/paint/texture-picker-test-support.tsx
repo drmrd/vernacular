@@ -1,5 +1,12 @@
 import type { ReactElement } from 'react'
 import { AssetRegistryProvider } from '../../bridge'
+import {
+  CommandRegistry,
+  createEmptyProject,
+  Dispatcher,
+  registerPaintCommands,
+  type Project,
+} from '../../core'
 import type { TextureItem } from '../../session'
 import { AssetRegistry } from '../../session/testing'
 
@@ -41,4 +48,17 @@ export function withInstalledTextures(textures: TextureItem[], ui: ReactElement)
     },
   ])
   return <AssetRegistryProvider registry={registry}>{ui}</AssetRegistryProvider>
+}
+
+/** An empty project with the paint commands wired to a dispatcher that edits it in place. */
+export function newPaintSession(): { project: Project; dispatcher: Dispatcher<Project> } {
+  const project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  const registry = new CommandRegistry<Project>()
+  registerPaintCommands(registry)
+  return { project, dispatcher: new Dispatcher<Project>(project, registry) }
 }
