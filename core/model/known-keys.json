@@ -192,6 +192,13 @@
           "type": "FurnitureInstance"
         }
       },
+      "roofs": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "Roof"
+        }
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -199,6 +206,7 @@
     "optional": [
       "periodOverride",
       "styleOverride",
+      "roofs",
       "extensions"
     ]
   },
@@ -475,6 +483,58 @@
         "kind": "leaf"
       },
       "depth": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "Roof": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "name": {
+        "kind": "leaf"
+      },
+      "outline": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "RoofEdge"
+        }
+      },
+      "pitch": {
+        "kind": "leaf"
+      },
+      "overhang": {
+        "kind": "leaf"
+      },
+      "rakeOverhang": {
+        "kind": "leaf"
+      },
+      "plateHeight": {
+        "kind": "leaf"
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "name",
+      "plateHeight",
+      "extensions"
+    ]
+  },
+  "RoofEdge": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "start": {
+        "kind": "object",
+        "type": "Point"
+      },
+      "kind": {
         "kind": "leaf"
       }
     },
