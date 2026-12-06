@@ -183,6 +183,28 @@ describe('coverStoryRoofs hull corners and acceptance', () => {
     expect(checkedRoof(roof)).toEqual(roof)
   })
 
+  it('covers a room with two adjacent bottom corners 0.6 mm out of line as an accepted four-corner roof', () => {
+    const bumped: Point[] = [
+      { x: 0, y: 0 },
+      { x: 3000, y: 0.6 },
+      { x: 7000, y: 0.6 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 6000 },
+      { x: 0, y: 6000 },
+    ]
+
+    const roof = onlyRoof([bumped])
+
+    expect(roof.outline).toHaveLength(4)
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
+  it('gives no roof for a room 0.5 mm deep, which is a sliver', () => {
+    const sliver = rectangle({ x: 0, y: 0 }, { x: 10000, y: 0.5 })
+
+    expect(coverStoryRoofs([sliver], VALUES)).toEqual([])
+  })
+
   it('gives no roof for a story beyond the supported extent, which no roof may cover', () => {
     const beyondExtent = rectangle({ x: 0, y: 0 }, { x: SUPPORTED_EXTENT_MM + 1000, y: 6000 })
 
