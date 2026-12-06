@@ -39,7 +39,7 @@ sourceFiles:
     core/environment/ground-surface.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-06
 ---
 
 # ADR-0219: Each pack asset declares a media type, and texture assets carry tiled images
@@ -329,3 +329,11 @@ inherit it.
 - [[ADR-0192-daylight-calibrated-from-three-targets-with-a-fixed-white-point]], the ground bounce
   that the grass must keep.
 - Issues #409 (the grass of the ground), #378 and #379 (the finishes that need images).
+
+## Update, 2026-12-06: surfaces use textures
+
+The open question about whether the library shows textures once finishes can use them is now
+narrower. ADR-0250 builds the `tiled-image` finish, so a wall face, a floor,
+and a ceiling draw a pack texture at its tile size, and the finish controls list the installed
+textures by name. The library still lists models only, and whether it shows textures as swatches
+moves to #1277. Finishes now reference texture assets, as the Consequences section expected.
