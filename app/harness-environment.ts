@@ -116,6 +116,17 @@ const IMAGE_TEXTURES_INTERIOR_CAMERA_POSE: CameraPose = {
   far: 40000,
 }
 
+// The image-textures-exterior-close state stands 1800 mm south of the south wall's centerline,
+// 1200 mm up, and looks straight north at the wall's exterior face between the door and the
+// south-east corner, so the face fills the frame width and one 300 mm brick course of a 600 mm
+// tile spans about 27 of the frame's 240 px (75 degree vertical field of view).
+const IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE: CameraPose = {
+  position: { x: 4000, y: 1200, z: 1800 },
+  target: { x: 4000, y: 1200, z: 0 },
+  near: 100,
+  far: 40000,
+}
+
 // The reference instant of the daylight calibration: the place and instant that core states
 // for the calibration (read here from its reference lighting input, so they are written once),
 // with plan-up as true north and UTC. It sets no cloud cover, so the default of 0 applies and
@@ -318,6 +329,16 @@ const HARNESS_ENVIRONMENT_STATES = new Map<string, HarnessEnvironmentState>([
       realistic: true,
       scene: 'image-textures',
       cameraPose: IMAGE_TEXTURES_INTERIOR_CAMERA_POSE,
+    },
+  ],
+  [
+    'image-textures-exterior-close',
+    {
+      site: CANONICAL_SITE,
+      observedAt: EQUINOX_NOON_OBSERVATION,
+      realistic: true,
+      scene: 'image-textures',
+      cameraPose: IMAGE_TEXTURES_EXTERIOR_CLOSE_CAMERA_POSE,
     },
   ],
 ])
