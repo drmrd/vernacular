@@ -5,6 +5,7 @@ import { SectionLabel, Segmented } from '../design-system'
 import { useWallFaceHighlight } from './use-wall-face-highlight'
 import { ColorPicker } from '../paint/color-picker'
 import { FinishPicker } from '../paint/finish-picker'
+import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
 
@@ -119,7 +120,13 @@ export function WallFinishSection({
       <SectionLabel>Finish</SectionLabel>
       <p className="finish-section__hint">A and B are the wall&apos;s two paintable faces.</p>
       <WallFaceSwitch side={side} preview={preview} onSelect={selectSide} onHover={onHoverFace} />
-      <ColorPicker surface={ref} finishId={finishId} recent={recent} dispatch={dispatch} />
+      <ColorPicker
+        surface={ref}
+        finishId={finishId}
+        treatment={treatment}
+        recent={recent}
+        dispatch={dispatch}
+      />
       <PerceivedColorReadout surface={ref} reference={reference} />
       {treatment?.kind === 'solid' ? (
         <FinishPicker
@@ -129,6 +136,7 @@ export function WallFinishSection({
           dispatch={dispatch}
         />
       ) : null}
+      <InstalledTexturePicker surface={ref} treatment={treatment} dispatch={dispatch} />
     </section>
   )
 }

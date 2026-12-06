@@ -28,6 +28,7 @@ const registry: AssetService = {
   ...source,
   list: async () => [],
   catalog: async () => [],
+  textures: async () => [],
   thumbnail: async () => undefined,
 }
 

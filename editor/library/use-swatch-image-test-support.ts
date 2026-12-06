@@ -108,6 +108,7 @@ export function withRejectingThumbnail(registry: AssetRegistry): AssetService {
     describe: (reference) => registry.describe(reference),
     list: () => registry.list(),
     catalog: () => registry.catalog(),
+    textures: () => registry.textures(),
     thumbnail: () => Promise.reject(new Error('offline')),
   }
 }

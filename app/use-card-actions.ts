@@ -16,9 +16,13 @@ import { createAssetLibrary } from './create-asset-library-registry'
 import { libraryHashesOf } from './library-hashes'
 import type { HistoryNavigation } from './use-history-navigation'
 
-/** A library that lists the items it holds. */
-interface LibraryLister {
-  list(): Promise<readonly LibraryItem[]>
+/**
+ * A library read through its catalog. A delete keeps the assets of every source, so it needs the
+ * catalog, which includes unlisted sources and rejects when a source cannot be read; the list
+ * skips both and would let a delete remove an asset that a library source still holds.
+ */
+interface LibraryCatalog {
+  catalog(): Promise<readonly LibraryItem[]>
 }
 
 export interface CardActionsParts {
@@ -40,8 +44,8 @@ export interface CardActionsParts {
 type ActionRunner = Pick<HistoryNavigation, 'runPageAction'> &
   Pick<CardActionsParts, 'onActionStart' | 'onActionEnd'>
 
-/** The lister of the library, or undefined while there is no library. */
-function useLibraryLister(libraryAssets: CardActionsParts['libraryAssets']) {
+/** The catalog of the library, or undefined while there is no library. */
+function useLibraryCatalog(libraryAssets: CardActionsParts['libraryAssets']) {
   return useMemo(
     () => (libraryAssets ? createAssetLibrary(libraryAssets).registry : undefined),
     [libraryAssets],
@@ -106,10 +110,10 @@ function useListChange<Failure>(
 }
 
 /** The library's hashes are read inside the change, at the click, so they are never stale. */
-function useDelete(runner: ActionRunner, library: LibraryLister | undefined) {
+function useDelete(runner: ActionRunner, library: LibraryCatalog | undefined) {
   const deleteWithLibrary = useCallback<ListChange<DeleteFailure>>(
     async (ports, current, id) => {
-      const libraryHashes = library ? await libraryHashesOf(() => library.list()) : undefined
+      const libraryHashes = library ? await libraryHashesOf(() => library.catalog()) : undefined
       return deleteProject(ports, current, { id, libraryHashes })
     },
     [library],
@@ -132,7 +136,7 @@ export function useCardActions({
 }: CardActionsParts): ProjectCardActions {
   const runner = { runPageAction: navigation.runPageAction, onActionStart, onActionEnd }
   const onRename = useRename(runner)
-  const library = useLibraryLister(libraryAssets)
+  const library = useLibraryCatalog(libraryAssets)
   const onDelete = useDelete(runner, library)
   const onRemoveFromList = useListChange(runner, removeFolderFromList, removeFromListFailureText)
   const onExport = useCardExport({ ports, handle: navigation.handle, cards, packs: library })

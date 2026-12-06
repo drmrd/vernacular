@@ -88,6 +88,7 @@ export type {
   ProjectCardStateLine,
 } from './projects/project-cards'
 export type { AssetService } from './assets/asset-service'
+export type { TextureItem } from '../storage'
 export { createMemoryAssetCache, emptyAssetService } from './assets/asset-service'
 export type { UserAssetMeta, UserLibrary } from './assets/user-library'
 export type {

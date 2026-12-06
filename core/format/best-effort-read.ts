@@ -40,11 +40,25 @@ function collectFloorHashes(floor: unknown): (string | undefined)[] {
   return [...furnitureHashes, ...underlayHashes]
 }
 
-/** Every distinct content hash of the furniture and underlays, ordered by UTF-16 code unit. */
+/** Reads the texture of every paint entry and ignores its kind, as the underlay reader does. */
+function collectFinishHashes(paint: unknown): (string | undefined)[] {
+  return Object.values(asRecord(paint) ?? {}).map((treatment) =>
+    readContentHash(asRecord(treatment)?.texture),
+  )
+}
+
+/**
+ * Every distinct content hash of the furniture, underlays, and finish textures, ordered by UTF-16
+ * code unit. Names the same places as `collectReferencedAssets` in
+ * `storage/project-files/referenced-assets.ts`, so a new place goes in both. One difference is
+ * deliberate: this unchecked reader takes the texture of a finish whatever its kind says, as it
+ * takes underlay members whatever their kind, while that function keeps only `tiled-image` finishes.
+ */
 function readAssetHashes(root: Record<string, unknown> | undefined): string[] {
-  const hashes = listItems(root?.floors)
-    .flatMap(collectFloorHashes)
-    .filter((hash): hash is string => hash !== undefined)
+  const hashes = [
+    ...listItems(root?.floors).flatMap(collectFloorHashes),
+    ...collectFinishHashes(root?.paint),
+  ].filter((hash): hash is string => hash !== undefined)
   return [...new Set(hashes)].sort()
 }
 

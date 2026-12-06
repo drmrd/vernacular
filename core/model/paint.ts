@@ -1,4 +1,5 @@
-import type { Color } from '../color/color'
+import { colorFromHex, type Color } from '../color/color'
+import type { AssetReference } from './asset-reference'
 
 /**
  * A reference to a paintable surface. The scene graph does not yet model wall
@@ -14,14 +15,15 @@ export type SurfaceRef =
   | { kind: 'ceiling'; floorId: string }
 
 /**
- * A surface treatment. Solid color and pattern are the built variants; the
- * discriminated `kind` keeps `tiled-image` as a future extension seam (ADR-0056).
- * A `pattern` treatment names a floor-pattern registry entry plus the repeat scale
- * (in millimeters) and the resolved colors the pattern is drawn in.
+ * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
+ * entry plus the repeat scale (in millimeters) and the resolved colors the pattern is
+ * drawn in. A `tiled-image` treatment names a texture by content-addressed reference,
+ * turns it by `rotation` degrees, and carries the `tint` a surface shows without the image.
  */
 export type SurfaceTreatment =
   | { kind: 'solid'; color: Color; finishId: string }
   | { kind: 'pattern'; patternId: string; scale: number; colors: Color[] }
+  | { kind: 'tiled-image'; texture: AssetReference; rotation: number; tint: Color }
 
 export function solidTreatment(color: Color, finishId: string): SurfaceTreatment {
   return { kind: 'solid', color, finishId }
@@ -35,17 +37,35 @@ export function patternTreatment(
   return { kind: 'pattern', patternId, scale, colors }
 }
 
-/** The sRGB hex a 2D plan tints a surface with: the solid color, or a pattern's base color. */
-export function surfaceTintHex(treatment: SurfaceTreatment): string {
-  if (treatment.kind === 'solid') {
-    return treatment.color.srgbHex
-  }
-  const base = treatment.colors[0]
-  return base === undefined ? NEUTRAL_TINT_HEX : base.srgbHex
+export function tiledImageTreatment(
+  texture: AssetReference,
+  options: { tint: Color; rotation?: number },
+): SurfaceTreatment {
+  return { kind: 'tiled-image', texture, rotation: options.rotation ?? 0, tint: options.tint }
 }
 
-/** The fallback tint for a pattern with no colors, which the registry never seeds. */
-const NEUTRAL_TINT_HEX = '#d8d4cc'
+/** The tint of a surface with no treatment, and of a pattern with no colors (which the registry never seeds). */
+const NEUTRAL_TINT: Color = colorFromHex('#d8d4cc')
+
+/** The color a surface shows without an image: solid color, first pattern color, tint, or neutral. */
+export function surfaceTint(treatment: SurfaceTreatment | undefined): Color {
+  if (treatment === undefined) {
+    return NEUTRAL_TINT
+  }
+  switch (treatment.kind) {
+    case 'solid':
+      return treatment.color
+    case 'tiled-image':
+      return treatment.tint
+    case 'pattern':
+      return treatment.colors[0] ?? NEUTRAL_TINT
+  }
+}
+
+/** The sRGB hex a 2D plan tints a surface with: the solid color, a pattern's base color, or a tint. */
+export function surfaceTintHex(treatment: SurfaceTreatment): string {
+  return surfaceTint(treatment).srgbHex
+}
 
 /** The stable string key the paint store is keyed by. Derivation-independent. */
 export function surfaceKey(ref: SurfaceRef): string {

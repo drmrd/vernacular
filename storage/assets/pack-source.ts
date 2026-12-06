@@ -7,9 +7,11 @@ import type {
   MediaType,
   TextureMediaType,
 } from '../../core'
-import type { AssetSource, LibraryItem } from './asset-source'
+import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
 
 export interface PackReader {
+  /** Where the pack is read from, known before the manifest loads. Used to name the pack in a warning. */
+  readonly location?: string
   manifest(): Promise<unknown>
   readAsset(contentHash: string, mediaType: MediaType): Promise<Uint8Array | undefined>
   readThumbnail(contentHash: string): Promise<Uint8Array | undefined>
@@ -69,6 +71,10 @@ export class PackSource implements AssetSource {
     return this.scope
   }
 
+  get location(): string | undefined {
+    return this.reader.location
+  }
+
   async read(contentHash: string): Promise<Uint8Array | undefined> {
     const found = await this.findAsset(contentHash)
     if (found === undefined) {
@@ -119,6 +125,16 @@ export class PackSource implements AssetSource {
       .map((asset) => this.toLibraryItem(asset))
   }
 
+  async textures(): Promise<TextureItem[]> {
+    const typed = await this.loadManifest()
+    if (typed === undefined) {
+      return []
+    }
+    return typed.assets
+      .filter((asset): asset is PackTextureShape => isPackTexture(asset, typed.formatVersion))
+      .map((asset) => this.toTextureItem(asset))
+  }
+
   private async findAsset(
     contentHash: string,
   ): Promise<{ shape: PackAssetShape; formatVersion: number | undefined } | undefined> {
@@ -158,6 +174,15 @@ export class PackSource implements AssetSource {
   private async fetchValidManifest(): Promise<TypedManifest | undefined> {
     const manifest = await this.reader.manifest()
     return validatePackManifest(manifest).valid ? (manifest as TypedManifest) : undefined
+  }
+
+  private toTextureItem(asset: PackTextureShape): TextureItem {
+    return {
+      reference: { scope: this.scope, contentHash: asset.contentHash },
+      name: asset.name,
+      categories: asset.categories,
+      tileSize: asset.tileSize,
+    }
   }
 
   private toLibraryItem(asset: PackModelShape): LibraryItem {

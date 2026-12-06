@@ -9,13 +9,24 @@ import {
   pathStart,
   colorFromHex,
   effectiveWallThickness,
+  patternTreatment,
   solidTreatment,
+  tiledImageTreatment,
 } from '../../core'
-import type { OpeningSceneNode, Point, SurfaceTreatment, WallSceneNode } from '../../core'
+import type {
+  AssetReference,
+  OpeningSceneNode,
+  Point,
+  SurfaceTreatment,
+  WallSceneNode,
+} from '../../core'
 
 // A muted sage finish; colorFromHex normalizes so its srgbHex round-trips to the
 // same lowercase hex, which is the value the painted band's stroke style carries.
 const SAGE_HEX = '#9aa583'
+
+// The base (first) color of the pattern finish; no other fixture color shares it.
+const TERRACOTTA_HEX = '#b4593d'
 
 // The brass accent the active-surface highlight and the new face highlight both stroke.
 const ACCENT_HEX = '#b5894a'
@@ -57,18 +68,6 @@ function faceBand(side: 'left' | 'right'): { from: Point; to: Point } {
   return faceBandAtOffset(side, sampleWall.thickness * HALF)
 }
 
-/** Whether a recorded segment runs between the two endpoints of `band` (either direction). */
-function matchesBand(
-  segment: { from: [number, number]; to: [number, number] },
-  band: { from: Point; to: Point },
-): boolean {
-  const at = (a: [number, number], p: Point): boolean => a[0] === p.x && a[1] === p.y
-  return (
-    (at(segment.from, band.from) && at(segment.to, band.to)) ||
-    (at(segment.from, band.to) && at(segment.to, band.from))
-  )
-}
-
 // The sample wall runs along +x from the world origin, so a distance along it is
 // simply an x coordinate and a face band sits at a constant world y.
 const WALL_LENGTH_MM = 1000
@@ -107,6 +106,16 @@ function nearBand(
 /** A treatment resolver that paints every wall face with the sage finish. */
 const paintEveryFace = (): SurfaceTreatment => solidTreatment(colorFromHex(SAGE_HEX), 'matte')
 
+const LAWN_TEXTURE: AssetReference = { scope: 'pack:starter@1.0.0', contentHash: 'hash-lawn' }
+
+/** A treatment resolver that finishes every wall face with an image tinted sage. */
+const imageEveryFace = (): SurfaceTreatment =>
+  tiledImageTreatment(LAWN_TEXTURE, { tint: colorFromHex(SAGE_HEX) })
+
+/** A treatment resolver that finishes every wall face with a pattern whose base color is terracotta. */
+const patternEveryFace = (): SurfaceTreatment =>
+  patternTreatment('herringbone', 300, [colorFromHex(TERRACOTTA_HEX), colorFromHex(SAGE_HEX)])
+
 /** A treatment resolver that leaves every wall face unpainted. */
 const paintNothing = (): undefined => undefined
 
@@ -128,6 +137,26 @@ describe('drawSurfacePaint', () => {
     drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: paintEveryFace }))
 
     expect(recorder.segments.some((segment) => segment.style === SAGE_HEX)).toBe(true)
+  })
+
+  it('draws a wall face with an image finish as a band in its tint', () => {
+    const recorder = recordingContext()
+
+    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: imageEveryFace }))
+
+    const bands = recorder.segments.filter((segment) => segment.style === SAGE_HEX)
+    expect(bands.some((segment) => nearBand(segment, faceBand('left')))).toBe(true)
+    expect(bands.some((segment) => nearBand(segment, faceBand('right')))).toBe(true)
+  })
+
+  it('a pattern-finished wall face draws a band in its base color', () => {
+    const recorder = recordingContext()
+
+    drawSurfacePaint(recorder.ctx, layer({ treatmentForFace: patternEveryFace }))
+
+    const bands = recorder.segments.filter((segment) => segment.style === TERRACOTTA_HEX)
+    expect(bands.some((segment) => nearBand(segment, faceBand('left')))).toBe(true)
+    expect(bands.some((segment) => nearBand(segment, faceBand('right')))).toBe(true)
   })
 
   it('draws nothing for a wall whose faces are all unpainted', () => {
@@ -184,9 +213,7 @@ describe('drawSurfacePaint', () => {
     // projects to screen y = -4.56 at the default scale: from (0, -4.56) to (80, -4.56).
     const band = faceBand('left')
     expect(
-      recorder.segments.some(
-        (segment) => segment.style === ACCENT_HEX && matchesBand(segment, band),
-      ),
+      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, band)),
     ).toBe(true)
   })
 
@@ -203,14 +230,10 @@ describe('drawSurfacePaint', () => {
     const right = faceBand('right')
     const left = faceBand('left')
     expect(
-      recorder.segments.some(
-        (segment) => segment.style === ACCENT_HEX && matchesBand(segment, right),
-      ),
+      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, right)),
     ).toBe(true)
     expect(
-      recorder.segments.some(
-        (segment) => segment.style === ACCENT_HEX && matchesBand(segment, left),
-      ),
+      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, left)),
     ).toBe(false)
   })
 
@@ -229,8 +252,7 @@ describe('drawSurfacePaint', () => {
       expect(
         recorder.segments.some(
           (segment) =>
-            segment.style === ACCENT_HEX &&
-            (matchesBand(segment, left) || matchesBand(segment, right)),
+            segment.style === ACCENT_HEX && (nearBand(segment, left) || nearBand(segment, right)),
         ),
       ).toBe(false)
     }
@@ -250,9 +272,7 @@ describe('drawSurfacePaint', () => {
     // The highlight tracks selection, not treatment: an unpainted face still lights up.
     const band = faceBand('left')
     expect(
-      recorder.segments.some(
-        (segment) => segment.style === ACCENT_HEX && matchesBand(segment, band),
-      ),
+      recorder.segments.some((segment) => segment.style === ACCENT_HEX && nearBand(segment, band)),
     ).toBe(true)
   })
 })
@@ -276,7 +296,7 @@ describe('drawSurfacePaint construction-profile thickness', () => {
     // thickness (114 mm), so a band still keyed on raw thickness cannot land here.
     const band = faceBandAtOffset('left', halfAssembly)
     expect(
-      recorder.segments.some((segment) => segment.style === SAGE_HEX && matchesBand(segment, band)),
+      recorder.segments.some((segment) => segment.style === SAGE_HEX && nearBand(segment, band)),
     ).toBe(true)
   })
 })

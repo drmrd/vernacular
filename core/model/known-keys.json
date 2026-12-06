@@ -53,6 +53,10 @@
             {
               "value": "pattern",
               "type": "SurfaceTreatment.pattern"
+            },
+            {
+              "value": "tiled-image",
+              "type": "SurfaceTreatment.tiled-image"
             }
           ]
         }
@@ -711,6 +715,25 @@
           "kind": "object",
           "type": "Color"
         }
+      }
+    },
+    "optional": []
+  },
+  "SurfaceTreatment.tiled-image": {
+    "keys": {
+      "kind": {
+        "kind": "leaf"
+      },
+      "texture": {
+        "kind": "object",
+        "type": "AssetReference"
+      },
+      "rotation": {
+        "kind": "leaf"
+      },
+      "tint": {
+        "kind": "object",
+        "type": "Color"
       }
     },
     "optional": []

@@ -27,6 +27,7 @@ function registryService(): AssetService {
     ...source,
     list: async () => [],
     catalog: async () => [],
+    textures: async () => [],
     thumbnail: async () => undefined,
   }
 }
