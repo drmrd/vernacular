@@ -3,7 +3,7 @@ import { useCallback } from 'react'
 import { useActiveSurface, useEditorSession, useProjectPaint } from '../../bridge'
 import { resolveSurfacePaint, surfaceKey, type AssetReference } from '../../core'
 import type { TextureItem } from '../../session'
-import { chooseTextureCommand } from '../paint/texture-choice'
+import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
 
 export interface TextureApply {
   canApply: boolean
@@ -17,7 +17,7 @@ export function useTextureApply(): TextureApply {
   const session = useEditorSession()
   const paint = useProjectPaint()
   const current = surface === null ? undefined : paint[surfaceKey(surface)]
-  const activeTexture = current?.kind === 'tiled-image' ? current.texture : null
+  const activeTexture = tiledTexture(current)?.texture ?? null
 
   const apply = useCallback(
     (item: TextureItem) => {
