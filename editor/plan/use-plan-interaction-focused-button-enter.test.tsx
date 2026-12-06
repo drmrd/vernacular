@@ -48,7 +48,7 @@ function openPointerWallRun() {
   )
   render(
     <>
-      <button type="button">Furniture</button>
+      <button type="button">Library</button>
       <div role="radiogroup" aria-label="Tools">
         <button type="button" role="radio" aria-checked="true">
           Wall
@@ -85,7 +85,7 @@ describe('Enter on a focused element while a pointer wall run is open', () => {
     const run = openPointerWallRun()
     expect(run.wallCount()).toBe(1)
 
-    pressEnterOn(screen.getByRole('button', { name: 'Furniture' }))
+    pressEnterOn(screen.getByRole('button', { name: 'Library' }))
     run.dropCorner(THIRD_CORNER)
 
     // The button owned the Enter, so this corner chains a second wall.

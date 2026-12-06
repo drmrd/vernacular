@@ -56,7 +56,7 @@ function Plan({ session, tool }: PlanProps) {
   })
   return (
     <>
-      <button type="button">Furniture</button>
+      <button type="button">Library</button>
       <div role="radiogroup" aria-label="Tools">
         <button type="button" role="radio" aria-checked="true">
           Armed chip
@@ -104,7 +104,7 @@ describe('Enter on a focused button while an authoring tool is armed', () => {
   it('leaves the button to activate and drops no wall vertex under the wall tool', () => {
     const { dispatch } = renderPlan('draw-wall')
 
-    const prevented = press(screen.getByRole('button', { name: 'Furniture' }), ENTER)
+    const prevented = press(screen.getByRole('button', { name: 'Library' }), ENTER)
 
     expect(announcement()).not.toContain(VERTEX_DROPPED)
     expect(dispatch).not.toHaveBeenCalled()
@@ -114,7 +114,7 @@ describe('Enter on a focused button while an authoring tool is armed', () => {
   it('leaves the button to activate and places no opening under the opening tool', () => {
     const { session, dispatch } = renderPlan('place-opening')
 
-    const prevented = press(screen.getByRole('button', { name: 'Furniture' }), ENTER)
+    const prevented = press(screen.getByRole('button', { name: 'Library' }), ENTER)
 
     expect(session.getProject().floors[0]!.openings).toHaveLength(0)
     expect(dispatch).not.toHaveBeenCalled()
@@ -159,7 +159,7 @@ describe('Enter on a focused button while an authoring tool is armed', () => {
     expect(announcement()).toContain(VERTEX_DROPPED)
 
     act(() => {
-      press(screen.getByRole('button', { name: 'Furniture' }), ESCAPE)
+      press(screen.getByRole('button', { name: 'Library' }), ESCAPE)
     })
 
     expect(announcement()).toMatch(/cancel|abandon/i)
