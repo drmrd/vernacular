@@ -24,7 +24,7 @@ export async function assetLibraryModule(
     createAssetLibrary: () => ({
       registry: new AssetRegistry([
         { kind: 'pack', source: packSource },
-        { kind: 'bundled', source: olderSource, listed: false },
+        { kind: 'pack', source: olderSource, listed: false },
       ]),
       userSource: new UserSource(new InMemoryAssetCache(), userIndex),
     }),
