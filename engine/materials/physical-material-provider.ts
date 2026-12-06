@@ -31,11 +31,12 @@ export class PhysicalMaterialProvider extends SurfaceMaterialProvider {
     role: SurfaceRole,
     treatment: SurfaceTreatment,
   ): THREE.MeshStandardMaterial {
-    if (treatment.kind === 'solid') {
+    if (treatment.kind !== 'pattern') {
       const base = basePaintedParameters(role, treatment)
+      const finishId = treatment.kind === 'solid' ? treatment.finishId : FALLBACK_FINISH_ID
       return new THREE.MeshPhysicalMaterial({
         ...base,
-        ...finishParameters(treatment.finishId),
+        ...finishParameters(finishId),
         sheenColor: base.color,
         sheenRoughness: SHEEN_ROUGHNESS,
       })
