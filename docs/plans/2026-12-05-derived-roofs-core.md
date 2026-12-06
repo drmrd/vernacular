@@ -38,7 +38,7 @@ ruling says otherwise.
    scene graph is the hand wiring that #688 replaces, and every hand-built scene graph in the
    other layers would need it. Recommendation: wait. This plan ships `deriveRoofGeometry`, a pure
    function with the content of the roof node, and leaves `SceneGraph` and `assembleSceneGraph`
-   untouched. ADR-0250 (drafted in the last task) records the choice. If the owner rules "now",
+   untouched. ADR-0255 (drafted in the last task) records the choice. If the owner rules "now",
    one cycle is added after cycle 16.
 4. **Preset values** (question 11 of the design). No ruling is needed to start. The table of
    section 13 ships as written and every value stays editable.
@@ -927,18 +927,18 @@ with `createRoof`.
 One `docs:` commit in pull request 3, `docs: record how the roof core lands ahead of the views`.
 Run the `humanizer` skill over the new prose first, then `pnpm knowledge:index`.
 
-1. Create `docs/knowledge/decisions/ADR-0250-the-roof-core-lands-as-pure-functions-ahead-of-the-views.md`
-   from the draft below. Check that ADR-0250 is still free on `main` before the commit.
+1. Create `docs/knowledge/decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views.md`
+   from the draft below. Check that ADR-0255 is still free on `main` before the commit.
 2. In ADR-0245, replace "No code has landed." with one sentence that says the core of slice 1
-   has landed and points to ADR-0250. Set `updated`.
+   has landed and points to ADR-0255. Set `updated`.
 3. In `docs/specs/2026-12-04-roofs-and-porches.md`, add one sentence to section 6.6 and one to
    section 14.1: the scene graph fields arrive with the view wiring, and until then
-   `deriveRoofGeometry` holds the content of the roof node (ADR-0250).
+   `deriveRoofGeometry` holds the content of the roof node (ADR-0255).
 
 ```markdown
 ---
-slug: decisions/ADR-0250-the-roof-core-lands-as-pure-functions-ahead-of-the-views
-title: 'ADR-0250: The roof core lands as pure functions ahead of the views'
+slug: decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views
+title: 'ADR-0255: The roof core lands as pure functions ahead of the views'
 type: decision
 tags: [roofs, model, schema, derived-geometry, commands, public-beta]
 related:
@@ -961,7 +961,7 @@ status: current
 updated: <the date of the commit>
 ---
 
-# ADR-0250: The roof core lands as pure functions ahead of the views
+# ADR-0255: The roof core lands as pure functions ahead of the views
 
 ## Status
 
