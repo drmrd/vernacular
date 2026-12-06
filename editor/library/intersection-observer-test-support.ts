@@ -30,8 +30,12 @@ class FakeIntersectionObserver {
   }
   observe(element: Element): void {
     this.state.observed.add(element)
-    // A real observer reports once right after observe(), even for an element that is off screen.
-    this.state.callback([entryFor(element, false)], this as never)
+    // A real observer reports once, asynchronously, after observe(), even for an element that is off screen.
+    queueMicrotask(() => {
+      if (this.state.observed.has(element)) {
+        this.state.callback([entryFor(element, false)], this as never)
+      }
+    })
   }
   unobserve(element: Element): void {
     this.state.observed.delete(element)
