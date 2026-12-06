@@ -234,6 +234,14 @@ export {
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
+export type { AddChimneyParams, RemoveChimneyParams } from './commands/handlers/chimney-commands'
+export {
+  ADD_CHIMNEY,
+  REMOVE_CHIMNEY,
+  addChimney,
+  registerChimneyCommands,
+  removeChimney,
+} from './commands/handlers/chimney-commands'
 export type {
   AddRoofsParams,
   RemoveRoofParams,

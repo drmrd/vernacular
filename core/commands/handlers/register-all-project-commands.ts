@@ -1,5 +1,6 @@
 import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
+import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
 import { registerEntranceCommands } from './entrance-commands'
 import { registerEnvironmentSceneCommands } from './environment-scene-commands'
@@ -32,6 +33,7 @@ export function registerAllProjectCommands(
   registerDimensionCommands(registry)
   registerStairCommands(registry)
   registerRoofCommands(registry)
+  registerChimneyCommands(registry)
   registerTransformCommands(registry)
   registerPaintCommands(registry)
   registerSiteCommands(registry)
