@@ -3,14 +3,21 @@ import type { ReactNode } from 'react'
 import { act, cleanup, renderHook, type RenderHookResult } from '@testing-library/react'
 import {
   EditorSessionProvider,
+  SelectionProvider,
   SurfaceSelectionProvider,
+  createSelectionStore,
   createSurfaceSelectionStore,
   type EditorSession,
+  type SelectionStore,
   type SurfaceSelectionStore,
 } from '../../bridge'
 import {
+  WALL_NODE_PREFIX,
   colorFromHex,
   createEmptyProject,
+  createFloor,
+  createWall,
+  deleteEntities,
   solidTreatment,
   surfaceKey,
   surfaceTint,
@@ -25,17 +32,25 @@ import { useTextureApply, type TextureApply } from './use-texture-apply'
 afterEach(cleanup)
 
 const WALL_FACE: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
+const WALL_FACE_RIGHT: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'right' }
 const FLOOR: SurfaceRef = { kind: 'floor', floorId: 'g' }
 const CEILING: SurfaceRef = { kind: 'ceiling', floorId: 'g' }
 const MAROON = colorFromHex('#6e2b2b')
 
+const wallEntityId = (wallId: string): string => `${WALL_NODE_PREFIX}${wallId}`
+
 interface Harness {
   session: EditorSession
   selection: SurfaceSelectionStore
+  entities: SelectionStore
   hook: RenderHookResult<TextureApply, unknown>
 }
 
-/** A session whose surfaces already carry `painted`, with `selected` as the active surface. */
+/**
+ * A session over floor `g`, a closed square of walls `w1` to `w4` that derives one room, whose
+ * surfaces already carry `painted`. `selected` is the active surface, and the wall or room
+ * that owns it is the one selected entity.
+ */
 function mountHook(
   painted: [SurfaceRef, SurfaceTreatment][] = [],
   selected: SurfaceRef | null = null,
@@ -46,20 +61,41 @@ function mountHook(
     period: 'victorian',
     appVersion: '0.1.0',
   })
+  const corners = [
+    { x: 0, y: 0 },
+    { x: 4000, y: 0 },
+    { x: 4000, y: 3000 },
+    { x: 0, y: 3000 },
+  ]
+  const walls = corners.map((start, index) =>
+    createWall(start, corners[(index + 1) % corners.length] ?? start, { id: `w${index + 1}` }),
+  )
+  project.floors = [createFloor('G', { id: 'g', walls })]
   project.paint = Object.fromEntries(
     painted.map(([ref, treatment]) => [surfaceKey(ref), treatment]),
   )
   const session = createEditorSession(project)
   const selection = createSurfaceSelectionStore()
+  const entities = createSelectionStore()
   if (selected !== null) {
     selection.select(selected)
+    entities.select(entityOwning(selected, session))
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <EditorSessionProvider session={session}>
-      <SurfaceSelectionProvider store={selection}>{children}</SurfaceSelectionProvider>
+      <SelectionProvider store={entities}>
+        <SurfaceSelectionProvider store={selection}>{children}</SurfaceSelectionProvider>
+      </SelectionProvider>
     </EditorSessionProvider>
   )
-  return { session, selection, hook: renderHook(() => useTextureApply(), { wrapper }) }
+  return { session, selection, entities, hook: renderHook(() => useTextureApply(), { wrapper }) }
+}
+
+function entityOwning(surface: SurfaceRef, session: EditorSession): string {
+  if (surface.kind === 'wall-face') return wallEntityId(surface.wallId)
+  const [room] = session.getSceneGraph().rooms
+  if (room === undefined) throw new Error('expected the closed square of walls to derive a room')
+  return room.id
 }
 
 function treatmentOf(session: EditorSession, surface: SurfaceRef): SurfaceTreatment | undefined {
@@ -184,5 +220,55 @@ describe('useTextureApply', () => {
       tiledImageTreatment(BRICK.reference, { tint: surfaceTint(undefined), rotation: 0 }),
     )
     expect(treatmentOf(session, WALL_FACE)).toEqual(present)
+  })
+
+  it('applies to the right face of the one selected wall', () => {
+    const { session, hook } = mountHook([], WALL_FACE_RIGHT)
+
+    act(() => hook.result.current.apply(GRASS))
+
+    expect(hook.result.current.canApply).toBe(true)
+    expect(treatmentOf(session, WALL_FACE_RIGHT)).toMatchObject({ texture: GRASS.reference })
+  })
+})
+
+describe('useTextureApply once the wall or room that owns the active surface is not the one selection', () => {
+  const present = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 0 })
+
+  function expectInert({ session, hook }: Harness): void {
+    act(() => hook.result.current.apply(BRICK))
+
+    expect(hook.result.current.canApply).toBe(false)
+    expect(hook.result.current.activeTexture).toBeNull()
+    expect(Object.values(session.getProject().paint ?? {})).not.toContainEqual(
+      expect.objectContaining({ texture: BRICK.reference }),
+    )
+  }
+
+  it('cannot apply after the selection empties', () => {
+    const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
+
+    act(() => harness.entities.clear())
+
+    expectInert(harness)
+  })
+
+  it('cannot apply after the selected wall is deleted', () => {
+    const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
+
+    act(() => {
+      harness.session.dispatch(deleteEntities('g', [wallEntityId('w1')]))
+      harness.entities.clear()
+    })
+
+    expectInert(harness)
+  })
+
+  it('cannot apply while several entities are selected', () => {
+    const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
+
+    act(() => harness.entities.setSelection([wallEntityId('w1'), wallEntityId('w2')]))
+
+    expectInert(harness)
   })
 })
