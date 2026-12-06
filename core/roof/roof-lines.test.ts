@@ -11,6 +11,7 @@ import {
 } from './roof-arbitraries-test-support'
 import { outsetHalfPlane, roofBody, type RoofPoint } from './roof-body'
 import { roofFaces } from './roof-faces'
+import { SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
 import { roofLines, type RoofLine, type RoofLineKind } from './roof-lines'
 import {
   GABLE_KINDS,
@@ -23,8 +24,6 @@ import {
 const FLOOR = { defaultCeilingHeight: 2438 }
 const PROPERTY_RUNS = 1500
 const BENT_EAVE_SEED = 20261205
-/** Corner snapping in `roofFaces` leaves the ends of a line a few thousandths off its plane. */
-const SNAPPED_CORNER_TOLERANCE_MM = 0.01
 const LINE_KIND_OF_EDGE_KIND: Record<RoofEdgeKind, RoofLineKind> = {
   eave: 'eave',
   gable: 'rake',

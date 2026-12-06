@@ -1,6 +1,5 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
@@ -9,7 +8,8 @@ import {
   nearStraightEaveRoofArbitrary,
 } from './roof-arbitraries-test-support'
 import { roofBody, type RoofPoint } from './roof-body'
-import { roofFaces, type RoofFace } from './roof-faces'
+import type { RoofFace } from './roof-faces'
+import { facesOf, liesOnBoundary, SNAPPED_CORNER_TOLERANCE_MM } from './roof-face-test-support'
 import { roofLines, type RoofLine } from './roof-lines'
 import { sampleRoof } from './roof-samples-test-support'
 
@@ -17,8 +17,6 @@ const FLOOR = { defaultCeilingHeight: 2438 }
 const BENT_EAVE_SEED = 20261205
 const NEAR_STRAIGHT_RUNS = 3000
 const MULTI_BEND_RUNS = 1500
-/** Corners this close to a neighbor's boundary count as touching it; corner snapping can leave a few thousandths. */
-const TOUCHING_DISTANCE_MM = 0.01
 
 /** Six near-straight eave bends and two gables; two faces meet along a 5,446 mm crease. */
 const MULTI_BEND_ROOF = sampleRoof(undefined, {
@@ -51,26 +49,6 @@ const STEEP_ROOF = sampleRoof(undefined, {
     { id: 'edge-2-second', start: { x: 5375.66676440783, y: 4429.39506030031 }, kind: 'eave' },
   ],
 })
-
-function facesOf(roof: Roof): RoofFace[] {
-  return roofFaces(roofBody(roof, FLOOR))
-}
-
-function distanceToSegment(point: Point, from: Point, to: Point): number {
-  const run = { x: to.x - from.x, y: to.y - from.y }
-  const along =
-    ((point.x - from.x) * run.x + (point.y - from.y) * run.y) / (run.x ** 2 + run.y ** 2)
-  const clamped = Math.min(1, Math.max(0, along))
-  return distance(point, { x: from.x + clamped * run.x, y: from.y + clamped * run.y })
-}
-
-function liesOnBoundary(point: Point, face: RoofFace): boolean {
-  return face.corners.some(
-    (corner, index) =>
-      distanceToSegment(point, corner, face.corners[(index + 1) % face.corners.length] ?? corner) <=
-      TOUCHING_DISTANCE_MM,
-  )
-}
 
 function distanceInSpace(first: RoofPoint, second: RoofPoint): number {
   return Math.hypot(first.x - second.x, first.y - second.y, first.height - second.height)
@@ -139,7 +117,7 @@ function distanceToLineThrough(point: Point, line: RoofLine): number {
 
 function isOnSameLine(first: RoofLine, second: RoofLine): boolean {
   return [second.from, second.to].every(
-    (end) => distanceToLineThrough(end, first) <= TOUCHING_DISTANCE_MM,
+    (end) => distanceToLineThrough(end, first) <= SNAPPED_CORNER_TOLERANCE_MM,
   )
 }
 
