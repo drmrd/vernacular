@@ -10,10 +10,12 @@ import {
   REMOVE_ROOF,
   SET_ROOF_EDGE_KIND,
   SET_ROOF_OUTLINE,
+  SET_ROOF_PARAMETERS,
   type AddRoofsParams,
   type RemoveRoofParams,
   type SetRoofEdgeKindParams,
   type SetRoofOutlineParams,
+  type SetRoofParametersParams,
 } from './roof-commands'
 
 function firstDuplicate(ids: readonly string[]): string | undefined {
@@ -132,10 +134,27 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
+// Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
+function withoutPlateHeight(roof: Roof): Roof {
+  return Object.fromEntries(Object.entries(roof).filter(([key]) => key !== 'plateHeight')) as Roof
+}
+
+const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withRoofChanged(floor, params.roofId, (roof) =>
+        checkedRoof({ ...withoutPlateHeight(roof), ...params.parameters }),
+      ),
+    )
+  },
+}
+
 export function registerRoofCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
   return registry
     .register(ADD_ROOFS, addRoofsHandler)
     .register(REMOVE_ROOF, removeRoofHandler)
     .register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
     .register(SET_ROOF_EDGE_KIND, setRoofEdgeKindHandler)
+    .register(SET_ROOF_PARAMETERS, setRoofParametersHandler)
 }
