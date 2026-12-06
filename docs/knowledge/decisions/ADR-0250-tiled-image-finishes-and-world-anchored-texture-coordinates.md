@@ -109,10 +109,10 @@ document that does not come from a higher revision. The stored file is left as i
 and recovery copies stay listed. The reader that lists a file's assets without checking it now
 includes the texture of every finish (`collectFinishHashes` in `core/format/best-effort-read.ts`),
 so the unchecked export of such a file still carries the texture bytes. The revision-1 and
-revision-2 difference is pinned in `core/format/codec/encode-document-tiled-image.test.ts`, and the reader
-change is in `core/format/best-effort-read.ts` and its test. Someone who saves a project with an
-image finish and then opens it in an older build sees a refusal that reads "A part of the project
-breaks the format rules." It does not say the file came from a newer version. Nothing is dropped
+revision-2 difference is pinned in `core/format/codec/encode-document-tiled-image.test.ts`, and the
+reader change is in `core/format/best-effort-read.ts` and its test. Someone who saves a project with
+an image finish and then opens it in an older build sees a refusal that reads "A part of the
+project breaks the format rules." It does not say the file came from a newer version. Nothing is dropped
 from the file, and the build does not show a flat-colored fallback in its place.
 
 `collectReferencedAssets` in `storage/project-files` counts the texture of each finish as a
@@ -163,8 +163,9 @@ and keeps today's geometry.
 
 The surfaces that take an image are the two long faces of a wall, the floor top of a story, and
 the ceiling of a story. A wall end cap, a corner fill, a door or window reveal, a slab side, a
-door leaf, glass, furniture, and a roof keep their present material. The exterior scene baseline
-shows no visible strip at a corner, a wall end, or a door reveal, so no issue tracks them.
+door leaf, glass, furniture, and a roof keep their present material. The far baseline of the
+exterior scene shows no visible strip at a corner, a wall end, or a door reveal, so no issue tracks
+them.
 
 ### The engine takes ready images by surface key
 
@@ -172,9 +173,10 @@ The engine never sees a treatment kind. It receives `SurfaceImages`, a record ke
 `surfaceKey(ref)` whose entries hold a decoded texture, its tile size, and a rotation, and only
 for images that are ready (`engine/materials/surface-image.ts`). A surface with an entry draws
 the texture as the color map over a white base, with the matte finish parameters of a painted
-surface. A surface with no entry draws exactly as it did before, which for a `tiled-image`
-treatment is its tint. The material provider also reports each surface's tile size, rotation, and
-floor elevation as its `placement`, which the builders turn into coordinates.
+surface. A surface with no entry takes no texture. For a `tiled-image` treatment that means it
+draws its tint with the matte finish, both while the image loads and when it is unavailable. The
+material provider also reports each surface's tile size, rotation, and floor elevation as its
+`placement`, which the builders turn into coordinates.
 
 The bridge decides which surfaces have images. `paintAssignments` takes one assignment from each
 `tiled-image` treatment in the document, and the ready subset goes to the engine. Because the
@@ -228,6 +230,12 @@ texture dispatches `assignSurfaceTreatment` with a `tiled-image` treatment whose
 surface's present color. Choosing "No image" returns the surface to a solid finish of that tint.
 Each choice is one command and one undo step. A texture the installed packs no longer hold shows
 as an unavailable image and draws the tint.
+
+Choosing a color on a surface that has an image finish keeps the texture and its rotation and
+makes the color the tint, again as one command and one undo step. While the image is drawn, the
+tint does not show in 3D, so that choice changes only the 2D plan and the swatch in the paint
+panel. The 2D plan draws a band for every finished wall face, whether solid, pattern, or image, in
+`surfaceTintHex(treatment)`, and the paint panel lists each such surface in that same color.
 
 ## Consequences
 
