@@ -40,7 +40,9 @@ export interface TextureCache {
   release(reference: AssetReference): void
   /**
    * Frees every texture the cache holds, one time each. A decode that settles after
-   * `dispose()` is freed when it settles.
+   * `dispose()` is freed when it settles. A disposed cache is not used again: a later request
+   * still decodes and settles `ready` with a texture the cache has already freed, so a caller
+   * must not draw from it.
    */
   dispose(): void
 }
