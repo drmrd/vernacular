@@ -333,7 +333,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * T-junction and acute-bay fixture (ADR-0080), `furniture` renders the wall shell with
  * one massing box (ADR-0094), and `adjacent-rooms` renders two rooms sharing a wall,
  * viewed from below, for the shared-slab-boundary baseline (ADR-0150), and `image-textures`
- * renders the shell room with a 900 mm return wall and a south door, for tiled-image finishes.
+ * renders a 6000 by 4000 mm room with a 900 mm return wall and a south door (the shell's wall
+ * and floor ids, so the harness paint reaches it), for tiled-image finishes.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',

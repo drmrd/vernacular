@@ -18,14 +18,15 @@ import { parseSurfaceTextureEntries } from './surface-texture-entries'
 // the floor and another to every wall, so the committed baselines show real paint.
 const DEMO_FLOOR_HEX = '#cc6633'
 const DEMO_WALL_HEX = '#3f7f5f'
-// The harness room's four walls (model ids, the scene `wall:` prefix stripped). South
-// hosts the door (an opening wall), so painting all four exercises both wall mesh paths.
 // The id of the harness room's one floor, which owns the floor and ceiling surface refs.
 const HARNESS_FLOOR_ID = 'demo'
+// The harness room's four walls (model ids, the scene `wall:` prefix stripped). South
+// hosts the door (an opening wall), so painting all four exercises both wall mesh paths.
 const DEMO_WALL_IDS = ['south', 'east', 'north', 'west']
 // The four shell walls run counter-clockwise, so the room lies on each wall's left-hand
-// side (the normal (-dy, dx) of its start-to-end direction); the exterior side stays bare.
+// side (the normal (-dy, dx) of its start-to-end direction); the other side is the exterior.
 const SHELL_ROOM_SIDE = 'left'
+const EXTERIOR_SIDE = 'right'
 
 // The finish-contrast gate's shared base color: the floor and every wall paint this
 // same hue but differ in finish, so the gate isolates specular response from hue.
@@ -92,8 +93,6 @@ function floorPaintStore(hex: string): Record<string, SurfaceTreatment> {
   }
 }
 
-const EXTERIOR_SIDE = 'right'
-
 // Covers the exterior (right) face of all four walls and no floor.
 function exteriorWallsPaintStore(hex: string): Record<string, SurfaceTreatment> {
   const store: Record<string, SurfaceTreatment> = {}
@@ -119,14 +118,13 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
 }
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
-const TILED_IMAGE_EXTERIOR_SIDE = 'right'
 
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
 // the floor, and the ceiling.
 function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
   if (role === 'floor') return [{ kind: 'floor', floorId: HARNESS_FLOOR_ID }]
   if (role === 'ceiling') return [{ kind: 'ceiling', floorId: HARNESS_FLOOR_ID }]
-  const side = role === 'exterior' ? TILED_IMAGE_EXTERIOR_SIDE : SHELL_ROOM_SIDE
+  const side = role === 'exterior' ? EXTERIOR_SIDE : SHELL_ROOM_SIDE
   return DEMO_WALL_IDS.map((wallId) => ({ kind: 'wall-face', wallId, side }))
 }
 

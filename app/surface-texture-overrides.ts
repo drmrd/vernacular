@@ -1,6 +1,6 @@
-// Interim path (issue #1272): a development build reads `?surfaceTextures=` so a texture can be
-// tried on a role's surfaces before the project format stores surface images. Remove this module
-// once a surface image is saved in the project and chosen in the editor.
+// Interim path, gated to a development build (ADR-0249). A development build reads
+// `?surfaceTextures=` so a texture can be tried on a role's surfaces. Its removal condition is
+// met; removal is tracked in #1294.
 import type { SurfaceTextureRoleMap } from '../core'
 import { isDevelopmentBuild } from './development-build'
 import { parseSurfaceTextureEntries } from './surface-texture-entries'
