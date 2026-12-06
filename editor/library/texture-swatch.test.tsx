@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { preferencesForUnits } from '../../core'
 import type { TextureItem } from '../../session'
@@ -55,6 +55,14 @@ describe('TextureSwatch', () => {
     expect(swatchButton()).toHaveAccessibleName(
       `Mown grass, ${tileSizeLabel(item.tileSize, preferencesForUnits('imperial'))}`,
     )
+  })
+
+  it('shows the texture name and the tile size as visible text', () => {
+    const item = textureItem({ name: 'Red brick', tileSize: { width: 600, height: 300 } })
+    renderSwatch({ item })
+
+    expect(within(swatchButton()).getByText('Red brick')).toBeVisible()
+    expect(within(swatchButton()).getByText(tileSizeLabel(item.tileSize, UNITS))).toBeVisible()
   })
 
   it('is described by its license and attribution', () => {
@@ -122,17 +130,33 @@ describe('TextureSwatch', () => {
     expect(onChoose).toHaveBeenCalledExactlyOnceWith(item)
   })
 
-  it('with no surface to apply to it is aria-disabled, described by the hint, and does not call onChoose', async () => {
-    const { onChoose } = renderSwatch({ canApply: false, hintId: HINT_ID })
-
-    await userEvent.click(swatchButton())
-    await userEvent.keyboard('{Enter}')
+  it('with no surface to apply to it is aria-disabled and described by the hint', () => {
+    renderSwatch({ canApply: false, hintId: HINT_ID })
 
     expect(swatchButton()).toHaveAttribute('aria-disabled', 'true')
     expect(swatchButton()).toHaveAccessibleDescription(expect.stringContaining(HINT))
     expect(swatchButton()).toHaveAccessibleDescription(
       expect.stringContaining('CC0-1.0 · Vernacular project'),
     )
+  })
+
+  it('does not call onChoose when clicked while it cannot apply', async () => {
+    const { onChoose } = renderSwatch({ canApply: false, hintId: HINT_ID })
+
+    await userEvent.click(swatchButton())
+
+    expect(onChoose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('does not call onChoose when %s is pressed while it cannot apply', async (_name, keys) => {
+    const { onChoose } = renderSwatch({ canApply: false, hintId: HINT_ID })
+
+    await userEvent.tab()
+    await userEvent.keyboard(keys)
+
     expect(onChoose).not.toHaveBeenCalled()
   })
 
