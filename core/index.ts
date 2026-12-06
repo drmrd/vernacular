@@ -222,8 +222,8 @@ export {
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
-export type { AddRoofsParams } from './commands/handlers/roof-commands'
-export { ADD_ROOFS, addRoofs } from './commands/handlers/roof-commands'
+export type { AddRoofsParams, RemoveRoofParams } from './commands/handlers/roof-commands'
+export { ADD_ROOFS, REMOVE_ROOF, addRoofs, removeRoof } from './commands/handlers/roof-commands'
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
 export type {
   AddStairParams,
@@ -1040,6 +1040,7 @@ export type { RoofFace } from './roof/roof-faces'
 export { roofFaces } from './roof/roof-faces'
 export type { RoofLine, RoofLineKind } from './roof/roof-lines'
 export { roofLines } from './roof/roof-lines'
+export { isRoofPaintKey } from './paint/roof-paint-keys'
 export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
 export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
