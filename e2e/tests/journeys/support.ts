@@ -154,7 +154,7 @@ const HALF = 0.5
 // Drops the starter-pack chair at the plan center and leaves it selected. Gives the drop point,
 // in canvas pixels, so that a later click can select the piece again.
 export async function placeAndSelectChair(page: Page): Promise<{ x: number; y: number }> {
-  await page.getByRole('button', { name: 'Furniture' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   const chair = page.getByRole('button', { name: 'Example chair' })
   await expect(chair).toBeVisible()
   await chair.click()

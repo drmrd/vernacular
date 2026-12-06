@@ -42,7 +42,7 @@ test('a production build ignores the packs parameter', async ({ page }) => {
 
   await page.goto(`/?packs=${SAMPLE_EXTRA_FOLDER}`)
   await webFontsSettled(page)
-  await page.getByRole('button', { name: 'Furniture' }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
 
   // The registry resolves every source together, so the starter chair appearing means any
   // extra-pack request would already have been made.
