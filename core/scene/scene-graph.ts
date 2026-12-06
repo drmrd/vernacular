@@ -1,7 +1,9 @@
 import { dimensionLength } from '../geometry/dimension'
 import { wallPath, type WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
+import { NO_ROOF_OVER } from '../chimney/chimney-extent'
 import { furnitureFootprintCorners } from '../model/furniture-footprint'
+import { deriveChimneyNodes, type ChimneySceneNode } from './chimney-scene-node'
 import { effectiveWallThickness } from './construction-profile'
 import { openingsWithHosts, type OpeningWithHost } from './opening-hosts'
 import { withRoomSide } from './opening-room-side'
@@ -189,6 +191,8 @@ export interface SceneGraph {
   dimensions: DimensionSceneNode[]
   stairs: StairSceneNode[]
   furniture: FurnitureSceneNode[]
+  /** One node for each floor a chimney stack crosses. Absent when the project has no stack. */
+  chimneys?: ChimneySceneNode[]
   /**
    * Ground-surface grade datum in millimeters for this projection. Optional so
    * hand-built literals omit it; `deriveSceneGraph` always sets it and readers
@@ -382,6 +386,7 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   dimensionNodes: deriveDimensionNodesForFloor,
   stairNodes: deriveStairNodes,
   furnitureNode: deriveFurnitureNode,
+  chimneyNodes: (project) => deriveChimneyNodes(project, NO_ROOF_OVER),
 }
 
 /** Pure projection of the project model into a normalized scene graph. */
