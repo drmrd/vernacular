@@ -40,7 +40,7 @@ ruling says otherwise.
    scene graph is the hand wiring that #688 replaces, and every hand-built scene graph in the
    other layers would need it. Recommendation: wait. This plan ships `deriveRoofGeometry`, a pure
    function with the content of the roof node, and leaves `SceneGraph` and `assembleSceneGraph`
-   untouched. ADR-0255 (drafted in the last task) records the choice. If the owner rules "now",
+   untouched. ADR-0255 records the choice. If the owner rules "now",
    one cycle is added after cycle 16.
 4. **Preset values** (question 11 of the design). No ruling is needed to start. The table of
    section 13 ships as written and every value stays editable.
@@ -127,9 +127,14 @@ CONVEX_SEED }` or `{ numRuns: runs, seed: BENT_EAVE_SEED }`, with the constants 
 7. **Removing the last roof removes the `roofs` key** of the floor.
 8. **Rake overhang starts equal to the eave overhang** in the factory and in "Cover this story".
 9. **`roofThickness()` returns 200 mm,** a placeholder as the floor slab thickness is.
-10. **The gable form needs four edges.** Eaves go on the longer opposite pair, so the ridge runs
-    the long way. The shed form puts its one eave on the first of the longest edges. "Turn ridge"
-    gives each edge the kind of the edge before it.
+10. **The forms keep abutting edges** (changed to follow ADR-0255, section Forms). A form is read from,
+    and set on, the edges that are not abutting. The gable form needs four edges and two opposite
+    edges that are not abutting. With no abutting edge its eaves go on the opposite pair that lies
+    closer together (the smaller span, ties to the first and third edges), so the ridge runs the
+    long way. The shed form puts its one eave on the edge that faces most directly away from the
+    abutting edges; with none, or on a tie, on the first of the longest edges. "Turn ridge" swaps
+    the eaves and gables of a gable roof that has no abutting edge, moves the eave of a shed roof
+    to the next edge that is not abutting, and changes nothing else.
 11. **"Cover this story" covers a convex story or nothing.** The story outline is the convex hull
     of the rooms' outer polygons. When part of the hull is not covered by a room edge, the story
     is not convex and the function returns no body. Slice 3 replaces that case.
@@ -826,7 +831,9 @@ and a floor with no `roofs` key give undefined.
 ### Cycle 17: the forms and "Turn ridge"
 
 **Files:** create `core/roof/roof-form.ts`; modify `core/index.ts`. Test:
-`core/roof/roof-form.test.ts`.
+`core/roof/roof-form.test.ts`, `core/roof/roof-form-of.test.ts`,
+`core/roof/roof-form-edge-kinds.test.ts`, `core/roof/roof-form-shed-ties.test.ts`, and the shared
+fixtures in `core/roof/roof-form-test-support.ts`.
 
 ```ts
 export type RoofForm = 'hip' | 'gable' | 'shed'
@@ -841,13 +848,15 @@ export function edgeKindsForForm(
 export function edgeKindsWithRidgeTurned(outline: readonly RoofEdge[]): Record<string, RoofEdgeKind>
 ```
 
-The two `edgeKinds...` results are the `kinds` of `setRoofEdgeKinds`, and name every edge.
+The two `edgeKinds...` results are the `kinds` of `setRoofEdgeKinds`, and name every edge. An
+abutting edge keeps its kind in both (changed to follow ADR-0255, section Forms).
 
 **RED** asserts:
 
 - `roofFormOf`: the three samples read `hip`, `gable`, `shed`; the gable with the other pair as
-  eaves reads `gable`; three eaves and one abutting edge read `mixed`; a triangle of eaves reads
-  `hip`.
+  eaves reads `gable`; three eaves and one abutting edge read `hip` (changed to follow ADR-0255, section Forms; it
+  was `mixed`); one eave, two gables, and one abutting edge read `shed`; two neighboring eaves
+  with two gables read `mixed`; a triangle of eaves reads `hip`.
 - `roofFormsFor`: four edges give `['hip', 'gable', 'shed']`; a triangle gives
   `['hip', 'shed']`.
 - `edgeKindsForForm` on the sample outline: `hip` gives four eaves; `gable` gives `south` and
@@ -857,6 +866,16 @@ The two `edgeKinds...` results are the `kinds` of `setRoofEdgeKinds`, and name e
 - `edgeKindsWithRidgeTurned`: on the gable sample `east` and `west` become eaves and `south` and
   `north` gables, and a second turn restores the sample; on the shed sample the eave moves to
   `east`; on the hip sample nothing changes.
+- Following ADR-0255 (section Forms), also: `roofFormsFor` gives `['hip', 'gable', 'shed']` for one abutting
+  edge, `['hip', 'shed']` for two neighboring abutting edges, `['gable', 'shed']` for two opposite
+  ones, and `['shed']` for three. `edgeKindsForForm` keeps every abutting edge, puts the shed eave
+  on the free edge that faces away from the abutting edges (the same edge wherever the outline
+  starts), throws for `gable` when no two opposite edges are free, and puts the gable eaves on the
+  opposite pair with the smaller span (the bases of a trapezoid, the long sides of a tapered
+  block, wherever the outline starts). `edgeKindsWithRidgeTurned` leaves a porch roof and a gable
+  roof with an abutting edge unchanged, and moves a lean-to eave to the next free edge.
+  See the case tables in `core/roof/roof-form-of.test.ts`,
+  `core/roof/roof-form-edge-kinds.test.ts`, and `core/roof/roof-form-shed-ties.test.ts`.
 - Dispatching `setRoofEdgeKinds` with the `gable` kinds turns the hip sample into a roof that
   reads `gable`, and `gableEndWalls` then gives two walls.
 
@@ -932,7 +951,7 @@ export function coverStoryRoofs(
   overhang, and no `plateHeight`. `checkedRoof` returns it unchanged, and `roofFormOf` reads
   `hip`.
 - Two rooms side by side, whose outer polygons `(0,0)-(5057,6000)` and `(4943,0)-(10000,6000)`
-  overlap by the wall between them, give the same single roof.
+  that overlap, give the same single roof.
 - A clockwise polygon, and a polygon with an extra corner on one side, give the same roof.
 - Two rooms that form an L give `[]`. No room gives `[]`.
 - Two calls give different roof ids, and the edge ids of one roof are unique.
@@ -946,125 +965,29 @@ with `createRoof`.
 **Commits:** `test: pin the roof that covers a convex story` /
 `feat: compute the hip roof that covers a convex story` / `refactor: ...`.
 
+A cycle 21 followed from the final review. Tests: `core/roof/cover-story.test.ts`. Code:
+`core/roof/cover-story.ts` and `core/geometry/convex-hull.ts`. The roof no longer keeps hull corners
+that sit on the line between their neighbors, and the call returns `[]` when the roof rules refuse
+the roof.
+
 ### Task: the records (no red, green, blue cycle)
 
 One `docs:` commit in pull request 3, `docs: record how the roof core lands ahead of the views`.
 Run the `humanizer` skill over the new prose first, then `pnpm knowledge:index`.
 
 1. Create `docs/knowledge/decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views.md`
-   from the draft below. Check that ADR-0255 is still free on `main` before the commit.
+   (already committed; see the note below). Check that ADR-0255 is still free on `main`.
 2. In ADR-0245, replace "No code has landed." with one sentence that says the core of slice 1
    has landed and points to ADR-0255. Set `updated`.
 3. In `docs/specs/2026-12-04-roofs-and-porches.md`, add one sentence to section 6.6 and one to
    section 14.1: the scene graph fields arrive with the view wiring, and until then
    `deriveRoofGeometry` holds the content of the roof node (ADR-0255).
+4. Also record the form paragraph of section 4.1 (rewritten) and the form and ridge-turn rules in
+   section 12.1 (added), which commit 0d996cb98 made.
 
-```markdown
----
-slug: decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views
-title: 'ADR-0255: The roof core lands as pure functions ahead of the views'
-type: decision
-tags: [roofs, model, schema, derived-geometry, commands, public-beta]
-related:
-  [
-    decisions/ADR-0178-schema-version-and-revision,
-    decisions/ADR-0179-domain-rules-in-command-handlers,
-    decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
-    decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
-  ]
-sourceFiles:
-  [
-    docs/specs/2026-12-04-roofs-and-porches.md,
-    docs/plans/2026-12-05-derived-roofs-core.md,
-    core/model/roof.ts,
-    core/roof/roof-geometry.ts,
-    core/roof/roof-rules.ts,
-    core/commands/handlers/roof-commands.ts,
-  ]
-status: current
-updated: <the date of the commit>
----
-
-# ADR-0255: The roof core lands as pure functions ahead of the views
-
-## Status
-
-Accepted with the plan `docs/plans/2026-12-05-derived-roofs-core.md`. The core of slice 1 of the
-roof design has landed. No view draws a roof yet.
-
-## Context
-
-ADR-0245 fixed the roof model, and ADR-0246 ruled that the core work starts now while the 3D
-view and the editor wait for the element kind descriptors (#688) and the scene view object
-(#689). The design put the scene nodes in the first pull request of slice 1. A `roofs` field on
-the scene graph is wiring that the descriptors replace, and each hand-built scene graph in the
-other layers would have needed it. The design also left some handler rules and command shapes
-open.
-
-## Decision
-
-### The scene graph does not change yet
-
-`deriveRoofGeometry(roof, floor)` in `core/roof/` returns what a roof node will hold: the
-footprint, a face for each eave edge, the lines, the gable-end walls, and the soffit and fascia
-of each boxed eave. `SceneGraph` and `assembleSceneGraph` stay as they were. The view wiring adds
-the field, the memoization, the texture frames, and the thickness of a gable-end wall.
-
-### The document can hold a roof before a view shows one
-
-`Floor.roofs` and its schema revision land with the commands. No control in the app adds a roof
-until the tool lands, so the only document with a roof is one written by a later build.
-
-### Rules the design left open
-
-- A roof outline is strictly convex. Two consecutive edges on one line are refused, because two
-  eave edges on one line would give two equal planes.
-- A roof id is unique across all floors, because a paint key names a roof by its id alone. Edge
-  ids are unique within a roof.
-- No roof id or edge id contains a colon, because the colon separates the parts of a paint key.
-- Every outline corner and every footprint corner lies within the supported extent, 1,000,000 mm
-  from the origin on each axis (ADR-0256).
-- A document with a roof that breaks one of these rules still opens. The roof is kept as it is
-  and gives no geometry and no roof surface height. The roof id rule is not checked on read
-  (format specification, section 4.1). A clockwise outline is read as its counterclockwise
-  form.
-- The schema checks the shape of a roof. The ranges for pitch, overhang, and plate height are
-  handler rules (ADR-0179).
-- `floor/set-roof-parameters` carries all four values. A command with no plate height clears the
-  stored one.
-- Only `floor/remove-roof` removes paint keys. An edit of the outline or of an edge kind leaves
-  the keys of edges that are gone, as deleting a wall leaves its keys.
-- The gable form needs four edges and puts the eaves on the longer pair. "Turn ridge" gives each
-  edge the kind of the edge before it.
-- "Cover this story" makes one hip roof on the convex hull of the rooms' outer polygons, and
-  makes nothing when the story is not convex.
-
-## Alternatives considered
-
-- **Add `SceneGraph.roofs` now.** It matches the design as written. It touches every layer that
-  builds a scene graph by hand, for wiring that #688 rewrites. Rejected.
-- **Hold `Floor.roofs` until a view exists.** The published schema would then wait for the view
-  work. The commands and their tests need the field, and the owner ruled that the core starts
-  now. Rejected.
-- **Let the schema hold the ranges.** A document from another tool with a pitch of 6 would then
-  fail to open. The handlers already keep such rules. Rejected.
-
-## Consequences
-
-- A roof in a document is invisible until the view wiring lands.
-- A flaw in the roof shape that the view work finds costs another schema revision.
-- An outline that needs two edges on one line, such as an edge that is part eave and part
-  abutting, is not possible until the rule is relaxed with a tie-break between equal planes.
-- Paint keys of edges that are gone can stay in a document. They are harmless and are removed
-  with the roof.
-
-## References
-
-- `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.4, 6.6, 12.2, and 14.1.
-- [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]]
-- [[ADR-0246-porches-and-chimney-stacks-join-the-public-beta]]
-- Issues #1034, #688, #689.
-```
+ADR-0255 is committed at
+`docs/knowledge/decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views.md`.
+It follows ADR-0255 (section Forms; abutting edges and the gable eave pair), so no draft is kept here.
 
 ## Dependencies and gates outside this plan
 

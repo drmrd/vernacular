@@ -124,6 +124,12 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { RoofPreset } from './registries/roof-presets'
+export {
+  ROOF_PRESET_REGISTRY_VERSION,
+  builtinRoofPresets,
+  roofPresetFor,
+} from './registries/roof-presets'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
@@ -637,6 +643,7 @@ export type { DimensionGeometry } from './geometry/dimension'
 export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
 export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
+export { convexHull } from './geometry/convex-hull'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
@@ -1040,6 +1047,8 @@ export { exteriorFaceSide, surfaceRefsByRole } from './scene/surface-roles'
 export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
+export type { RoofStartingValues } from './roof/cover-story'
+export { coverStoryRoofs } from './roof/cover-story'
 export {
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
@@ -1067,3 +1076,10 @@ export { roofEaves } from './roof/roof-eaves'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'
+export type { RoofForm } from './roof/roof-form'
+export {
+  edgeKindsForForm,
+  edgeKindsWithRidgeTurned,
+  roofFormOf,
+  roofFormsFor,
+} from './roof/roof-form'

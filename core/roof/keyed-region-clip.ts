@@ -1,7 +1,7 @@
 import type { HalfPlane } from '../geometry/convex-clip'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
-import { dot, subtract } from '../geometry/vector'
+import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { EavePlane } from './roof-body'
 
@@ -66,10 +66,6 @@ function linesThrough(labels: Labels, lines: RegionLines): HalfPlane[] {
   )
   const footprint = labels.footprintLines.flatMap((index) => lines.footprintLines[index] ?? [])
   return [...footprint, ...creases]
-}
-
-function crossProduct(first: Point, second: Point): number {
-  return first.x * second.y - first.y * second.x
 }
 
 /** The sine of the angle between the two lines: one where they cross square, zero if parallel. */

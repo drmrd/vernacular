@@ -141,9 +141,13 @@ The edge kinds:
 - `abutting`: the roof stops against something taller, such as the wall of a higher block. There
   is no wall and no overhang.
 
-The model stores no roof form. A hip roof is an outline whose edges are all eaves. A gable roof
-has two opposite gable edges. A shed roof has one eave. The inspector offers these as buttons
-that set the edge kinds, and it shows the form it reads from them.
+The model stores no roof form. The form is read from the edges that are not abutting. A shed
+roof has one eave. A gable roof has four edges and two eaves, on opposite edges. A hip roof has
+an eave on every edge that is not abutting. Where two of these fit, shed comes before gable and
+gable before hip, and any other set of kinds reads as mixed. The inspector offers the forms as
+buttons that set the edge kinds, and it shows the form it reads from them. A form button never
+changes an abutting edge, so a porch, a bay, or a lean-to keeps its edge against the house. A
+form that the outline cannot take with its abutting edges is not offered.
 
 The outline lies on the plate line, which is the outer face of the exterior walls. The roof
 surface passes through the plate line at the plate height. The roof thickness is a placeholder
@@ -434,6 +438,9 @@ roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
+The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
+content of the roof node (ADR-0255).
+
 ## 7. Roofs and walls
 
 ### 7.1 Why the roof does not follow the walls
@@ -625,6 +632,12 @@ goes after the room fills, and the roof lines go above furniture and below dimen
   to the outer faces of walls. A selected roof shows corner and edge handles. The inspector has
   the form buttons (hip, gable, shed), "Turn ridge", the kind of the selected edge, pitch, both
   overhangs, plate height, and the refit notice.
+  The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
+  eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
+  The shed button puts the eave on the edge that faces away from the abutting edges, or on the
+  longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
+  no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves
+  any other roof as it is.
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.
@@ -710,6 +723,9 @@ because the porch roof needs both.
 ### 14.1 Slice 1: a roof over one story
 
 About three pull requests: the model and the core derivation; the 3D and plan drawing; the tool.
+
+The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
+content of the roof node (ADR-0255).
 
 Contents: `Floor.roofs` and the revision; the roof commands; the single-body derivation with
 faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, roles,
