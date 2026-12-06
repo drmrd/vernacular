@@ -1,5 +1,5 @@
 import { distance } from '../geometry/point'
-import { onOneLine } from '../geometry/tolerance'
+import { FULL_TURN_TOLERANCE_RAD, onOneLine } from '../geometry/tolerance'
 import { polygonArea } from '../geometry/polygon'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -12,7 +12,6 @@ export const MAXIMUM_ROOF_OVERHANG_MM = 2000
 
 /** The turning angles of a loop that goes around once add up to one full turn. */
 const FULL_TURN_RAD = 2 * Math.PI
-const FULL_TURN_TOLERANCE_RAD = 1e-6
 
 function requireRule(holds: boolean, message: string): void {
   if (!holds) throw new Error(message)
