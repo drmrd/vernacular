@@ -108,6 +108,7 @@ export class AssetRegistry {
     return undefined
   }
 
+  /** Lists each included source in precedence order. A source that fails lists nothing. */
   private async collectFromSources<T>(
     include: (scoped: ScopedAssetSource) => boolean,
     read: (source: AssetSource) => Promise<T[]> | undefined,
@@ -115,7 +116,11 @@ export class AssetRegistry {
     const items: T[] = []
     for (const scoped of this.sourcesInOrder(SCOPE_PRECEDENCE)) {
       if (!include(scoped)) continue
-      items.push(...((await read(scoped.source)) ?? []))
+      try {
+        items.push(...((await read(scoped.source)) ?? []))
+      } catch {
+        continue
+      }
     }
     return items
   }
