@@ -2,7 +2,9 @@ import type { ReactElement, ReactNode } from 'react'
 import {
   AssetRegistryProvider,
   EditorSessionProvider,
+  SelectionProvider,
   SurfaceSelectionProvider,
+  createSelectionStore,
   createSurfaceSelectionStore,
   type EditorSession,
 } from '../../bridge'
@@ -11,6 +13,7 @@ import {
   createEmptyProject,
   Dispatcher,
   registerPaintCommands,
+  WALL_NODE_PREFIX,
   type Project,
   type SurfaceRef,
 } from '../../core'
@@ -75,19 +78,28 @@ export function newPaintDispatcher(): { project: Project; dispatcher: Dispatcher
   return { project, dispatcher: new Dispatcher<Project>(project, registry) }
 }
 
-/** An editor session over an empty project, with `selected` as the surface a paint choice lands on. */
+/**
+ * An editor session over an empty project, with `selected` as the surface a paint choice lands on.
+ * A wall face also selects the wall that owns it, as picking it does in the app.
+ */
 export function newPaintSession(selected: SurfaceRef | null = null): {
   session: EditorSession
   wrap: (ui: ReactNode) => ReactElement
 } {
   const session = createEditorSession(newHouseProject())
   const selection = createSurfaceSelectionStore()
+  const entities = createSelectionStore()
   if (selected !== null) {
     selection.select(selected)
+    if (selected.kind === 'wall-face') {
+      entities.select(`${WALL_NODE_PREFIX}${selected.wallId}`)
+    }
   }
   const wrap = (ui: ReactNode): ReactElement => (
     <EditorSessionProvider session={session}>
-      <SurfaceSelectionProvider store={selection}>{ui}</SurfaceSelectionProvider>
+      <SelectionProvider store={entities}>
+        <SurfaceSelectionProvider store={selection}>{ui}</SurfaceSelectionProvider>
+      </SelectionProvider>
     </EditorSessionProvider>
   )
   return { session, wrap }
