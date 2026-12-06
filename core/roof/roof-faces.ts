@@ -40,18 +40,20 @@ function lowestRegion(planes: EavePlane[], plane: EavePlane, footprint: Point[])
  * tolerance of any corner already in it, so two corners a little more than the tolerance apart
  * still share one corner when a third lies near both.
  */
-function sharedCornerOf(polygons: Point[][]): Map<Point, Point> {
+function sharedCornerByCorner(polygons: Point[][]): Map<Point, Point> {
   const corners = polygons.flat()
   const parent = corners.map((_, index) => index)
   const root = (index: number): number => {
     const above = parent[index] ?? index
     return above === index ? index : root(above)
   }
+  const joinGroups = (first: number, second: number): void => {
+    parent[Math.max(first, second)] = Math.min(first, second)
+  }
   corners.forEach((corner, index) => {
     corners.slice(0, index).forEach((earlier, earlierIndex) => {
       if (!pointsCoincide(earlier, corner)) return
-      const roots = [root(earlierIndex), root(index)]
-      parent[Math.max(...roots)] = Math.min(...roots)
+      joinGroups(root(earlierIndex), root(index))
     })
   })
   return new Map(corners.map((corner, index) => [corner, corners[root(index)] ?? corner]))
@@ -59,7 +61,7 @@ function sharedCornerOf(polygons: Point[][]): Map<Point, Point> {
 
 /** One corner for each group of corners within the length tolerance, the first one met. */
 function sharedCorners(polygons: Point[][]): Point[] {
-  return [...new Set(sharedCornerOf(polygons).values())]
+  return [...new Set(sharedCornerByCorner(polygons).values())]
 }
 
 function cornerAt(polygon: Point[], index: number): Point {
@@ -170,7 +172,7 @@ function cornerMerge(regions: Point[][]): CornerMerge | undefined {
  * removes at least one distinct corner object.
  */
 function regionsOnSharedCorners(regions: Point[][]): Point[][] {
-  const shared = sharedCornerOf(regions)
+  const shared = sharedCornerByCorner(regions)
   const cleaned = regions.map((region) => cleanedPolygon(region, shared))
   const merge = cornerMerge(cleaned)
   if (merge) {
