@@ -1,4 +1,6 @@
-import { outsetPolygon, pointInPolygon } from '../geometry/polygon'
+import { clipConvexPolygon, halfPlaneLeftOf, type HalfPlane } from '../geometry/convex-clip'
+import { pointInPolygon } from '../geometry/polygon'
+import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Floor, Point } from '../model/types'
 import type { Roof, RoofEdge } from '../model/roof'
@@ -38,11 +40,26 @@ function overhangAt(roof: Roof, edge: RoofEdge): number {
   }
 }
 
-/** The outline pushed out by each edge's overhang. */
+const SUPPORTED_SQUARE: readonly Point[] = [
+  { x: -SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
+  { x: SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
+  { x: SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
+  { x: -SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
+]
+
+function outsetHalfPlane(roof: Roof, index: number): HalfPlane {
+  const edge = roof.outline[index] as RoofEdge
+  const next = roof.outline[(index + 1) % roof.outline.length] ?? edge
+  const halfPlane = halfPlaneLeftOf(edge.start, next.start)
+  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  return { ...halfPlane, offset: halfPlane.offset - overhangAt(roof, edge) * normalLength }
+}
+
+/** The convex polygon shared by every outline edge's half-plane, moved out by that edge's overhang. */
 export function roofFootprint(roof: Roof): Point[] {
-  return outsetPolygon(
-    roof.outline.map((edge) => edge.start),
-    roof.outline.map((edge) => overhangAt(roof, edge)),
+  return roof.outline.reduce<Point[]>(
+    (footprint, _edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, index)),
+    [...SUPPORTED_SQUARE],
   )
 }
 
