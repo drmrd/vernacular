@@ -1022,6 +1022,12 @@ until the tool lands, so the only document with a roof is one written by a later
   eave edges on one line would give two equal planes.
 - A roof id is unique across all floors, because a paint key names a roof by its id alone. Edge
   ids are unique within a roof.
+- No roof id or edge id contains a colon, because the colon separates the parts of a paint key.
+- Every outline corner and every footprint corner lies within the supported extent, 1,000,000 mm
+  from the origin on each axis (ADR-0256).
+- A document with a roof that breaks one of these rules still opens. The roof is kept as it is
+  and gives no geometry and no roof surface height. A clockwise outline is read as its
+  counterclockwise form.
 - The schema checks the shape of a roof. The ranges for pitch, overhang, and plate height are
   handler rules (ADR-0179).
 - `floor/set-roof-parameters` carries all four values. A command with no plate height clears the

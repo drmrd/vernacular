@@ -238,13 +238,22 @@ floors.
 
 The command handlers hold the rules (ADR-0179). A handler throws on a command that breaks one.
 
-- An outline has at least three edges, no edge shorter than 1 mm, and is convex. A handler
+- An outline has at least three edges, no edge shorter than 1 mm, and is strictly convex: it
+  goes around once, and no corner lies on the line through its two neighbors. A handler
   normalizes the winding to counterclockwise.
 - A roof has at least one eave edge.
+- Edge ids are unique within a roof, and a roof id is unique across all floors. No roof id or
+  edge id contains a colon, which separates the parts of a paint key.
 - `pitch` is above 0 and at most 5. Overhangs are from 0 to 2,000 mm. A plate height, when
   present, is above 0.
+- Every outline corner and every footprint corner lies within 1,000,000 mm of the origin on each
+  axis (ADR-0256).
 - Porch steps name an `open` edge of the same porch and fit inside it.
 - A chimney's base floor exists, and its width and depth are above 0.
+
+The Roof entry of the format specification (section 4.1) states the same roof rules for file
+authors. A document with a roof that breaks one still opens, and the roof is kept as it is but
+gives no geometry and no roof surface height.
 
 ## 5. Schema change
 
