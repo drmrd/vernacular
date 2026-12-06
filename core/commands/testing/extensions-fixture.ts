@@ -17,7 +17,7 @@ import {
   createWall,
 } from '../../model/factories'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
-import { createRoof } from '../../roof/create-roof'
+import { boxRoof } from './box-roof'
 import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
 import type {
@@ -135,13 +135,14 @@ function dimension(id: string, offset: number): Dimension {
 }
 
 function roof(id: string, westXMm: number): Roof {
-  const edges = [
-    { id: `${id}-south`, start: { x: westXMm, y: 0 } },
-    { id: `${id}-east`, start: { x: westXMm + MAIN_WALL_LENGTH_MM, y: 0 } },
-    { id: `${id}-north`, start: { x: westXMm + MAIN_WALL_LENGTH_MM, y: SIDE_WALL_LENGTH_MM } },
-    { id: `${id}-west`, start: { x: westXMm, y: SIDE_WALL_LENGTH_MM } },
-  ]
-  return probed(createRoof({ id, edges, pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM }), id)
+  const options = {
+    westMm: westXMm,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
+    pitch: ROOF_PITCH,
+    overhang: ROOF_OVERHANG_MM,
+  }
+  return probed(boxRoof(id, options), id)
 }
 
 function groundFloor(): Floor {

@@ -10,7 +10,6 @@ import {
   createWall,
 } from '../../model/factories'
 import type { FurnitureFootprint, Point } from '../../model/types'
-import { createRoof } from '../../roof/create-roof'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
@@ -25,6 +24,7 @@ import {
   MAIN_WALL_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
 } from './extensions-fixture'
+import { boxRoof } from './box-roof'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
@@ -162,18 +162,10 @@ const DIMENSION_SAMPLES: CommandSamples = {
 }
 
 function addedRoof() {
-  const west = 0
-  const south = ADDED_ROOF_SOUTH_MM
-  const east = MAIN_WALL_LENGTH_MM
-  const north = south + SIDE_WALL_LENGTH_MM
-  return createRoof({
-    id: 'roof-added',
-    edges: [
-      { id: 'roof-added-south', start: { x: west, y: south } },
-      { id: 'roof-added-east', start: { x: east, y: south } },
-      { id: 'roof-added-north', start: { x: east, y: north } },
-      { id: 'roof-added-west', start: { x: west, y: north } },
-    ],
+  return boxRoof('roof-added', {
+    southMm: ADDED_ROOF_SOUTH_MM,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
     pitch: ADDED_ROOF_PITCH,
     overhang: ADDED_ROOF_OVERHANG_MM,
   })
