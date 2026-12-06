@@ -102,6 +102,28 @@ describe('TexturePicker', () => {
     )
   })
 
+  it('keeps the chosen rotation when switching from one texture to another', async () => {
+    const dispatch = renderPicker(
+      tiledImageTreatment(BRICK.reference, { tint: COLOR, rotation: 90 }),
+    )
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Mown grass' }))
+
+    expectDispatchedOnce(
+      dispatch,
+      assignSurfaceTreatment(
+        REF,
+        tiledImageTreatment(GRASS.reference, { tint: COLOR, rotation: 90 }),
+      ),
+    )
+  })
+
+  it('does not show the Rotation select while No image is chosen', () => {
+    renderPicker(SOLID)
+
+    expect(screen.queryByRole('combobox', { name: 'Rotation' })).not.toBeInTheDocument()
+  })
+
   it('shows only No image when no texture is installed', () => {
     renderPicker(SOLID, [])
 
