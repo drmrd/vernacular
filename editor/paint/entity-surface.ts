@@ -57,9 +57,7 @@ function roomPaintTarget(
   if (room === undefined) {
     return { kind: 'keep' }
   }
-  const keepsActive =
-    (active?.kind === 'floor' || active?.kind === 'ceiling') && active.floorId === room.floorId
-  return keepsActive
+  return active !== null && isSurfaceOfRoom(active, room)
     ? { kind: 'keep' }
     : { kind: 'select', surface: { kind: 'floor', floorId: room.floorId } }
 }
