@@ -1,8 +1,9 @@
 import { useCallback } from 'react'
 
-import { useActiveSurface, useEditorSession, useProjectPaint } from '../../bridge'
+import { useActiveSurface, useEditorSession, useProjectPaint, useSelectionIds } from '../../bridge'
 import { resolveSurfacePaint, surfaceKey, type AssetReference } from '../../core'
 import type { TextureItem } from '../../session'
+import { isSurfaceOfSelection } from '../paint/entity-surface'
 import { chooseTextureCommand, tiledTexture } from '../paint/texture-choice'
 
 export interface TextureApply {
@@ -13,8 +14,14 @@ export interface TextureApply {
 }
 
 export function useTextureApply(): TextureApply {
-  const surface = useActiveSurface()
+  const activeSurface = useActiveSurface()
+  const selectedIds = useSelectionIds()
   const session = useEditorSession()
+  const surface =
+    activeSurface !== null &&
+    isSurfaceOfSelection(activeSurface, selectedIds, session.getSceneGraph().rooms)
+      ? activeSurface
+      : null
   const paint = useProjectPaint()
   const current = surface === null ? undefined : paint[surfaceKey(surface)]
   const activeTexture = tiledTexture(current)?.texture ?? null
