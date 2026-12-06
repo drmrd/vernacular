@@ -18,7 +18,11 @@ export interface RoofGeometry {
   fascias: RoofFascia[]
 }
 
-/** Derives the roof's geometry; the plate height falls back to the floor's default ceiling height. */
+/**
+ * Derives the roof's geometry; the plate height falls back to the floor's default ceiling height.
+ * Expects a roof that `checkedRoof` accepts (counterclockwise, convex); an unchecked roof gives an
+ * empty geometry, not an error.
+ */
 export function deriveRoofGeometry(
   roof: Roof,
   floor: Pick<Floor, 'defaultCeilingHeight'>,
@@ -31,7 +35,7 @@ export function deriveRoofGeometry(
     plateHeight: body.plateHeight,
     footprint: roofFootprint(roof),
     faces,
-    lines: roofLines(body),
+    lines: roofLines(body, faces),
     gableEndWalls: gableEndWalls(body),
     soffits,
     fascias,
