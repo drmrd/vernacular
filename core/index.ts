@@ -1011,3 +1011,10 @@ export { exteriorFaceSide, surfaceRefsByRole } from './scene/surface-roles'
 export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
+export {
+  MAXIMUM_ROOF_OVERHANG_MM,
+  MAXIMUM_ROOF_PITCH,
+  MINIMUM_ROOF_EDGES,
+  MINIMUM_ROOF_EDGE_LENGTH_MM,
+  checkedRoof,
+} from './roof/roof-rules'
