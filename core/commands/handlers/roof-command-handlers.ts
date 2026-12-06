@@ -46,35 +46,39 @@ const addRoofsHandler: CommandHandler<Project, AddRoofsParams> = {
   },
 }
 
-function withoutRoofPaint(state: Project, roofId: string): void {
-  const paint = state.paint
-  const keys = Object.keys(paint ?? {}).filter((key) => !isRoofPaintKey(key, roofId))
-  if (paint === undefined || keys.length === Object.keys(paint).length) {
+function removeRoofPaint(state: Project, roofId: string): void {
+  if (state.paint === undefined) {
     return
   }
-  state.paint =
-    keys.length > 0 ? Object.fromEntries(keys.map((key) => [key, paint[key]!])) : undefined
+  const kept = Object.entries(state.paint).filter(([key]) => !isRoofPaintKey(key, roofId))
+  if (kept.length === Object.keys(state.paint).length) {
+    return
+  }
+  // The paint field treats an absent map as "none", so an emptied map collapses to undefined.
+  state.paint = kept.length > 0 ? Object.fromEntries(kept) : undefined
+}
+
+function requireRoofOnFloor(state: Project, floorId: string, roofId: string): void {
+  requireFloor(state, floorId)
+  const floor = state.floors.find((candidate) => candidate.id === floorId)
+  requireRule(
+    floor?.roofs?.some((roof) => roof.id === roofId) === true,
+    `Roof ${roofId} is not on floor ${floorId}`,
+  )
+}
+
+function withoutRoof(floor: Floor, roofId: string): Floor {
+  const { roofs = [], ...rest } = floor
+  const remaining = roofs.filter((roof) => roof.id !== roofId)
+  return remaining.length > 0 ? { ...rest, roofs: remaining } : rest
 }
 
 // The roof's paint keys go with it, so one undo restores both.
 const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   apply(state, params) {
-    requireFloor(state, params.floorId)
-    const floor = state.floors.find((candidate) => candidate.id === params.floorId)
-    const roofs = floor?.roofs ?? []
-    requireRule(
-      roofs.some((roof) => roof.id === params.roofId),
-      `Roof ${params.roofId} is not on floor ${params.floorId}`,
-    )
-    mapTargetFloor(state, params.floorId, (target) => {
-      const remaining = roofs.filter((roof) => roof.id !== params.roofId)
-      const next: Floor = { ...target, roofs: remaining }
-      if (remaining.length === 0) {
-        delete next.roofs
-      }
-      return next
-    })
-    withoutRoofPaint(state, params.roofId)
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    mapTargetFloor(state, params.floorId, (floor) => withoutRoof(floor, params.roofId))
+    removeRoofPaint(state, params.roofId)
   },
 }
 
