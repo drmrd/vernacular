@@ -124,6 +124,34 @@ describe('TexturePicker', () => {
     expect(screen.queryByRole('combobox', { name: 'Rotation' })).not.toBeInTheDocument()
   })
 
+  it('names the rotation options with the degree sign while their values stay numeric', () => {
+    renderPicker(tiledImageTreatment(BRICK.reference, { tint: COLOR }))
+
+    const rotation = screen.getByRole('combobox', { name: 'Rotation' })
+    const options = within(rotation).getAllByRole('option') as HTMLOptionElement[]
+    expect(options.map((option) => [option.textContent, option.value])).toEqual([
+      ['0°', '0'],
+      ['90°', '90'],
+    ])
+    expect(screen.getByRole('option', { name: '90°' })).toBeInTheDocument()
+  })
+
+  it('offers a checked Unavailable image choice when the current texture is not listed', () => {
+    const removed = { scope: BRICK.reference.scope, contentHash: 'removed-hash' }
+    renderPicker(tiledImageTreatment(removed, { tint: COLOR }))
+
+    expect(screen.getByRole('radio', { name: 'Unavailable image' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'No image' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Mown grass' })).not.toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Red brick' })).not.toBeChecked()
+  })
+
+  it('offers no Unavailable image choice when the current texture is listed', () => {
+    renderPicker(tiledImageTreatment(BRICK.reference, { tint: COLOR }))
+
+    expect(screen.queryByRole('radio', { name: 'Unavailable image' })).not.toBeInTheDocument()
+  })
+
   it('shows only No image when no texture is installed', () => {
     renderPicker(SOLID, [])
 
