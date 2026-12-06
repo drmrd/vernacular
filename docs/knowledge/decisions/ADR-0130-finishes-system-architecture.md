@@ -47,7 +47,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-11-20
+updated: 2026-12-06
 ---
 
 # ADR-0130: Finishes system architecture
@@ -295,3 +295,7 @@ These readings were measured on macOS. The Linux pixel baseline is refreshed on 
 alone keeps the floor apart from the wall. The pixel-ratio gate in
 `e2e/tests/scene-solar.spec.ts` still catches that probe: re-derived against the new frame, it
 stays at threshold 0 with a ratio of 0.304.
+
+## Update, 2026-12-06: image textures on surfaces
+
+ADR-0250 builds the `tiled-image` surface finish. A wall face, floor, or ceiling can now draw a pack texture with world-anchored texture coordinates, with the tile size taken from the pack manifest.

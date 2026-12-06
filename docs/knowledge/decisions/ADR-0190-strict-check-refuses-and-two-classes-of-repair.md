@@ -27,7 +27,7 @@ sourceFiles:
     session/handle/read-for-open.ts,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-06
 ---
 
 # ADR-0190: A document that fails the strict check does not open, and repairs come in two classes
@@ -137,3 +137,7 @@ has one `kind` and also carries fields that only another variant defines.
 - `docs/specs/2026-06-10-vernacular-floor-plan-format.md`, sections 3, 6.4, 7, and 8.
 - ADR-0051, ADR-0178, ADR-0182, and ADR-0183, each of which carries a note that points here.
 - Issues #685, #631, and #624.
+
+## Update, 2026-12-06: a `tiled-image` file from a higher revision is refused, not repaired
+
+ADR-0250 relies on this rule. A build at revision 1 that reads a revision 2 file holding a `tiled-image` finish reports faults and refuses the file. The repairs here apply only to a document that does not come from a higher revision, so the stored file, its backups, and its recovery copies stay as they are.
