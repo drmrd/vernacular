@@ -296,6 +296,9 @@ surface(point) = min over eave edges i of plane_i(point)
 ```
 
 It is defined over the footprint, which is the intersection of the outset half-planes (ADR-0256).
+The intersection starts from the square of the supported extent (1,000,000 mm each way from the
+origin), so a roof entirely beyond it derives to an empty geometry and a roof across it is cut at
+it. The command that adds or edits a roof refuses such a roof.
 Each outline edge gives the half-plane to its left, moved outward by `overhang` at an eave edge,
 by `rakeOverhang` at a gable edge, and by nothing at an abutting edge. The footprint is the convex
 polygon those half-planes share, counterclockwise. It does not come from offsetting the polygon
@@ -310,7 +313,9 @@ corner.
 The known limits are these. Where the outset lines of an eave's neighbors meet before its own outset line, the
 eave is truncated: it gets a level soffit and no fascia. At a near-straight corner between two
 different overhangs, the larger overhang is trimmed, because the footprint stays convex. Issue
-#1297 tracks the limits of the roof geometry, and #1298 tracks the design of the truncated eave.
+#1297 tracks the limits of the roof geometry, and #1298 tracks the design of the truncated eave. The
+supported extent is a limit too: geometry is derived only inside the square of 1,000,000 mm around
+the origin.
 
 For a convex outline this one rule gives every simple form:
 
