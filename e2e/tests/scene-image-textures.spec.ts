@@ -43,6 +43,10 @@ const HARNESS_GATE = 'the image textures gate'
 // that takes longer than the default 5 s expect limit.
 const TEXTURES_SETTLED_TIMEOUT_MS = 20_000
 
+// How far, in OKLab, the wall of a texture that cannot load may sit from a matte solid of its
+// tint. The fallback draws with the matte finish, so the two read the same to within noise.
+const FAILED_TEXTURE_TOLERANCE = 0.01
+
 /**
  * The east exterior face of the `image-textures` scene seen from the harness's default camera,
  * clear of the face's edges: x 216..227, y 146..157. The face spans about y 134..170 at x 222,
@@ -81,6 +85,10 @@ test.describe('Image textures in the scene harness', () => {
       paintQuery(EXTERIOR_SCENE, sampleTextureEntry('exterior', 'course')),
       'ready',
     )
+    await expect(texturedCanvas).toHaveScreenshot('image-textures-exterior.png', {
+      threshold: SCREENSHOT_THRESHOLD,
+      maxDiffPixelRatio: SCREENSHOT_MAX_DIFF_PIXEL_RATIO,
+    })
     const textured = await wallPatchColor(page, texturedCanvas)
     const unpainted = await wallPatchColor(
       page,
@@ -169,7 +177,7 @@ test.describe('Image textures in the scene harness', () => {
       unpainted,
     )
     expect(
-      withinColorTolerance(failed, tint),
+      withinColorTolerance(failed, tint, FAILED_TEXTURE_TOLERANCE),
       `the wall patch of a texture that cannot load is ${fromTint} from a solid of the tint in OKLab`,
     ).toBe(true)
     expect(
