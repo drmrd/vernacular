@@ -26,7 +26,7 @@ updated: 2026-12-05
 
 ## Status
 
-Current. Landed with the branch `feat/dev-server-extra-packs`. The `surfaceTextures` parameter of
+Current. Landed with #1273 and #1272. The `surfaceTextures` parameter of
 `docs/plans/2026-12-05-image-textures.md` is the next aid to follow the rule.
 
 ## Context
@@ -98,7 +98,7 @@ body still rejects. Reporting a starter pack whose manifest reads as empty is tr
 - A new development aid has a fixed place to ask whether it may act, and a fixed test shape: a
   production build ignores it.
 - The `packs` parameter and `VITE_EXTRA_PACKS` are two new configuration axes. The project skill
-  that lists configuration axes needs both added by its owner.
+  that lists configuration axes lists both.
 - A pack folder left under `public/packs` is still copied into the output of a local build,
   though that build never lists it. A `.gitignore` rule ignores every folder there except the
   starter pack folders, so such a folder cannot be committed by accident.
