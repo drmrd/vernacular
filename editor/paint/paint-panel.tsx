@@ -96,6 +96,7 @@ function ActiveSurfaceEditor(props: ActiveSurfaceEditorProps): ReactElement {
       <ColorPicker
         surface={props.activeSurface}
         finishId={finishId}
+        treatment={treatment}
         recent={props.recent}
         dispatch={props.dispatch}
       />
