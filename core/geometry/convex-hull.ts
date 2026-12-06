@@ -4,7 +4,6 @@ import { LENGTH_TOLERANCE_MM } from './tolerance'
 import { crossProduct, subtract } from './vector'
 
 const MINIMUM_CORNERS = 3
-const LAST_TWO_OF_CHAIN = -2
 
 /** Whether the path `before -> middle -> next` turns strictly left at `middle`, with no tolerance. */
 function turnsLeft(before: Point, middle: Point, next: Point): boolean {
@@ -12,7 +11,8 @@ function turnsLeft(before: Point, middle: Point, next: Point): boolean {
 }
 
 function lastIsNotCorner(chain: readonly Point[], next: Point): boolean {
-  const [before, last] = chain.slice(LAST_TWO_OF_CHAIN)
+  const before = chain[chain.length - 2]
+  const last = chain[chain.length - 1]
   return before !== undefined && last !== undefined && !turnsLeft(before, last, next)
 }
 
@@ -41,6 +41,8 @@ function liesOnSideBetweenNeighbors(corners: readonly Point[], index: number): b
 /**
  * Drops corners within the length tolerance of the side between their neighbors, one at a time
  * around the closed ring, until no such corner is left. A corner close to a neighbor is on that side too.
+ * Removal is greedy: on input sampled far below a millimeter, dropped points can lie more than the
+ * tolerance outside the result.
  */
 function withoutCornersOnSides(corners: readonly Point[]): Point[] {
   const remaining = [...corners]
@@ -59,7 +61,7 @@ function withoutCornersOnSides(corners: readonly Point[]): Point[] {
 export function convexHull(points: readonly Point[]): Point[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
   const lower = hullChain(sorted)
-  const upper = hullChain(sorted.reverse())
+  const upper = hullChain([...sorted].reverse())
   const corners = withoutCornersOnSides([...lower.slice(0, -1), ...upper.slice(0, -1)])
   return corners.length < MINIMUM_CORNERS ? [] : corners
 }
