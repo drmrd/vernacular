@@ -4,6 +4,7 @@
  * it), and the per-file line cap is not a meaningful constraint on a file that is
  * nothing but re-export statements. */
 export type {
+  Chimney,
   Dimension,
   Extensions,
   Floor,
@@ -47,6 +48,9 @@ export {
   CURRENT_SCHEMA_VERSION,
   DEFAULT_CEILING_HEIGHT_MM,
   DEFAULT_FURNITURE_FOOTPRINT_MM,
+  DEFAULT_CHIMNEY_DEPTH_MM,
+  DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
+  DEFAULT_CHIMNEY_WIDTH_MM,
   DEFAULT_FURNITURE_HEIGHT_MM,
   DEFAULT_OPENING_HEIGHT_MM,
   DEFAULT_OPENING_WIDTH_MM,
@@ -54,6 +58,7 @@ export {
   DEFAULT_STAIR_WIDTH_MM,
   DEFAULT_UNDERLAY_MM_PER_PIXEL,
   DEFAULT_WALL_THICKNESS_MM,
+  createChimney,
   createDimension,
   createEmptyProject,
   createFloor,
