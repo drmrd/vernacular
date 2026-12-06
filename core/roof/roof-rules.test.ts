@@ -215,6 +215,12 @@ describe('checkedRoof acceptance', () => {
     expect(checkedRoof(roof)).toEqual(roof)
   })
 
+  it('accepts a corner 0.002 mm beyond the straight-line tolerance', () => {
+    const roof = roofThrough(rectangleWithMiddleNorthCorner(6000 + 0.002))
+
+    expect(checkedRoof(roof)).toEqual(roof)
+  })
+
   it('accepts an edge exactly the minimum length', () => {
     const roof = roofThrough([
       { x: 0, y: 0 },
