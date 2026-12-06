@@ -3,6 +3,7 @@ import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
 import type { Roof } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { roofBody } from '../../roof/roof-body'
+import { MAXIMUM_ROOF_OVERHANG_MM, MAXIMUM_ROOF_PITCH } from '../../roof/roof-rules'
 import { BOX_ROOF_OVERHANG_MM, BOX_ROOF_WIDTH_MM, boxRoof } from '../testing/box-roof'
 import {
   SET_ROOF_PARAMETERS,
@@ -24,9 +25,9 @@ const STEEP_PITCH = 0.75
 const SMALL_OVERHANG_MM = 300
 const SMALL_RAKE_OVERHANG_MM = 200
 const NEW_PLATE_HEIGHT_MM = 3000
-/** A pitch just past the largest the roof rules allow (5). */
-const TOO_STEEP_PITCH = 5.01
-const TOO_LONG_OVERHANG_MM = 2001
+/** A pitch just past the largest the roof rules allow. */
+const TOO_STEEP_PITCH = MAXIMUM_ROOF_PITCH + 0.01
+const TOO_LONG_OVERHANG_MM = MAXIMUM_ROOF_OVERHANG_MM + 1
 /** The larger overhang is `BOX_ROOF_OVERHANG_MM + 2 * CLEARANCE_MM`, so the footprint ends `CLEARANCE_MM` past the extent. */
 const CLEARANCE_MM = 100
 const LARGER_OVERHANG_MM = BOX_ROOF_OVERHANG_MM + 2 * CLEARANCE_MM
