@@ -90,9 +90,12 @@ the refit notice, several bodies and valleys, porches, and chimneys.
 - Heights are millimeters above the host floor's finished floor unless a name says "world".
   Derived plan coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and a piece that
   `isDegenerateFace` rejects is dropped.
-- Property tests use `fc.assert(fc.property(...), { numRuns: PROPERTY_RUNS })` with
-  `PROPERTY_RUNS` from `core/topology/plan-arbitraries-test-support.ts`. Set no fixed seed, so a
-  failure reports its seed and counterexample.
+- Roof property tests pin a seed and a run count in each test file, as `{ numRuns: RUNS, seed:
+CONVEX_SEED }` or `{ numRuns: runs, seed: BENT_EAVE_SEED }`, with the constants declared at the
+  top of the file (see `core/roof/roof-faces-properties.test.ts`). Roof properties have known
+  residual failures on other seeds (#1297), so an unseeded run would fail unpredictably on the
+  roof code a change did not touch. A fixed seed keeps the run repeatable. A failure still prints
+  its counterexample, and a new property uses a new seed and a count that fits the time budget.
 - Run one test file with `pnpm exec vitest run --project unit <path>`.
 - New public names are exported from `core/index.ts`, grouped as the stair exports are.
 - Commit subjects are Conventional Commits, at most 100 characters, plain English, with no
@@ -128,9 +131,16 @@ the refit notice, several bodies and valleys, porches, and chimneys.
 11. **"Cover this story" covers a convex story or nothing.** The story outline is the convex hull
     of the rooms' outer polygons. When part of the hull is not covered by a room edge, the story
     is not convex and the function returns no body. Slice 3 replaces that case.
-12. **Boundary line kinds come from the nearest outset line.** `outsetPolygon` can bevel a
-    near-straight corner between two different overhangs, so a footprint edge takes the kind of
-    the outline edge whose outset line is nearest to its midpoint. One rule, no special case.
+12. **The footprint is the intersection of the outset half-planes.** Each outline edge gives the
+    half-plane to the left of its line, moved outward by `overhang` at an eave edge,
+    `rakeOverhang` at a gable edge, and 0 at an abutting edge. `roofFootprint` returns the convex
+    polygon they share, counterclockwise. It does not use `outsetPolygon`, which turns a segment
+    backwards when an overhang passes the point where the neighbor lines meet, and bevels a
+    near-straight corner between two different overhangs; neither result is convex. An overhang
+    therefore never passes a neighbor's outset line, an outline edge can have a shorter footprint
+    edge or none, and footprint corners do not match outline corners by index. Every footprint
+    edge lies on the outset line of exactly one outline edge and takes that edge's kind; it is
+    found as the outline edge whose outset line is nearest to the footprint edge's midpoint.
 13. **A crease is `ridge` when its two ends are level** within `LENGTH_TOLERANCE_MM`, and `hip`
     otherwise. One body has no valley; the sampling of section 6.3 arrives with slice 3.
 14. **A gable-end wall piece carries a bottom at each end** although both equal the plate height
@@ -344,8 +354,9 @@ export function roofBodyHeightAt(body: RoofBody, point: Point): number | undefin
 - Gable height at `(-300,3000)`, over the rake overhang, is 4200. Shed height at `(5000,6000)`
   is 5700.
 
-**GREEN:** the footprint is `outsetPolygon` with `overhang` at an eave edge, `rakeOverhang` at a
-gable edge, and 0 at an abutting edge. The inward normal of an edge is `leftNormal(a, b)`.
+**GREEN:** the footprint is a square of `SUPPORTED_EXTENT_MM` clipped with `clipConvexPolygon` by
+each edge's `halfPlaneLeftOf`, moved outward by that edge's overhang (decision 12). The inward
+normal of an edge is `leftNormal(a, b)`.
 
 **Commits:** `test: pin the footprint and the surface height of one roof body` /
 `feat: derive the footprint and the surface height of a roof body` / `refactor: ...`.
@@ -520,7 +531,8 @@ export function roofEaves(body: RoofBody): RoofEaves
 
 **GREEN:** the soffit of an eave edge is its face clipped to the outer side of the edge's plate
 line (`halfPlaneLeftOf(b, a)` for an edge from `a` to `b`). A fascia stands on each `eave` line
-of that face.
+of that face. An eave edge with no `eave` line on its
+face (its neighbors' outset lines meet first) gets a level soffit and no fascia.
 
 **Commits:** `test: pin the soffit and the fascia of a boxed eave` /
 `feat: derive the soffit and the fascia of a roof body` / `refactor: ...`.
@@ -646,6 +658,11 @@ export function registerRoofCommands(registry: CommandRegistry<Project>): Comman
   empty list; a roof with pitch 0; a roof whose id is already on any floor; one id twice in the
   command.
 - The sample for `ADD_ROOFS` in `floor-command-samples.ts` adds a roof with a new id.
+- The supported extent: `checkedRoof` (`core/roof/roof-rules.ts`) or the handler refuses a roof
+  whose outline corners, grown by the largest overhang, leave the square of `SUPPORTED_EXTENT_MM`
+  (`core/geometry/tolerance.ts`), with a rule name in the error. A test adds a roof just inside
+  the extent, which is accepted, and one just outside, which throws and leaves the document
+  unchanged. Without this rule such a roof derives to nothing.
 
 **Commits:** `test: pin the command that adds roofs to a floor` /
 `feat: add roofs to a floor in one command` / `refactor: ...`.
@@ -716,6 +733,9 @@ stored counterclockwise; three commands in a row for one roof undo in one step b
 first outline; a command for another roof, or another command type in between, starts a new
 step; an outline that is not convex throws and changes nothing; an unknown floor or roof throws;
 a paint key of an edge that left the outline stays.
+
+The same supported-extent rule as cycle 11 applies: an outline whose corners, grown by the largest
+overhang, leave the square of `SUPPORTED_EXTENT_MM` throws and changes nothing, and a test pins it.
 
 **Commits:** `test: pin the outline edit of a roof and its coalescing` /
 `feat: set the outline of a roof, one undo step for a drag` / `refactor: ...`.

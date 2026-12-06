@@ -1,0 +1,106 @@
+import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
+import { pointInPolygon } from '../geometry/polygon'
+import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import { dot, leftNormal, subtract } from '../geometry/vector'
+import type { Floor, Point } from '../model/types'
+import type { Roof, RoofEdge } from '../model/roof'
+
+/** A plan point with its height in millimeters above the host floor's finished floor. */
+export interface RoofPoint {
+  x: number
+  y: number
+  height: number
+}
+
+/** A roof with its plate height resolved. */
+export interface RoofBody {
+  roof: Roof
+  plateHeight: number
+}
+
+/** The plane over one eave edge: plateHeight + pitch * dot(point - origin, inward). */
+export interface EavePlane {
+  edgeId: string
+  origin: Point
+  inward: Point
+}
+
+export function roofBody(roof: Roof, floor: Pick<Floor, 'defaultCeilingHeight'>): RoofBody {
+  return { roof, plateHeight: roof.plateHeight ?? floor.defaultCeilingHeight }
+}
+
+function overhangAt(roof: Roof, edge: RoofEdge): number {
+  switch (edge.kind) {
+    case 'eave':
+      return roof.overhang
+    case 'gable':
+      return roof.rakeOverhang
+    case 'abutting':
+      return 0
+  }
+}
+
+export const SUPPORTED_SQUARE: readonly Point[] = [
+  { x: -SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
+  { x: SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
+  { x: SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
+  { x: -SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
+]
+
+/** The edge after this one, wrapping around the outline; `edge` itself only satisfies the type checker. */
+export function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
+  return roof.outline[(index + 1) % roof.outline.length] ?? edge
+}
+
+/** The plan points on the inner side of the edge's line, moved out by the edge's overhang. */
+export function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): HalfPlane {
+  const normal = leftNormal(edge.start, nextEdge(roof, index, edge).start)
+  return { normal, offset: dot(edge.start, normal) - overhangAt(roof, edge) }
+}
+
+/**
+ * The convex counterclockwise polygon where every outline edge's half-plane, moved out by that
+ * edge's overhang, overlaps. Its corners do not match the outline's corners by index. A corner at
+ * a near-straight bend is ill-conditioned along the line: the region is exact to about 6e-6 mm,
+ * but the corner can sit about 2 mm from the matching face or fascia corner, so callers compare
+ * regions, not corners.
+ */
+export function roofFootprint(roof: Roof): Point[] {
+  return roof.outline.reduce<Point[]>(
+    (footprint, edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, edge, index)),
+    [...SUPPORTED_SQUARE],
+  )
+}
+
+/** One plane per eave edge, rising toward the inside of the roof. */
+export function eavePlanes(roof: Roof): EavePlane[] {
+  return roof.outline.flatMap((edge, index) => {
+    if (edge.kind !== 'eave') return []
+    return [
+      {
+        edgeId: edge.id,
+        origin: edge.start,
+        inward: leftNormal(edge.start, nextEdge(roof, index, edge).start),
+      },
+    ]
+  })
+}
+
+export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number {
+  return body.plateHeight + body.roof.pitch * dot(subtract(point, plane.origin), plane.inward)
+}
+
+/** The height of the lowest of the eave planes over the point. */
+export function lowestEavePlaneHeightAt(
+  body: RoofBody,
+  planes: readonly EavePlane[],
+  point: Point,
+): number {
+  return Math.min(...planes.map((plane) => eavePlaneHeightAt(body, plane, point)))
+}
+
+/** The lowest eave plane over the point, or undefined outside the footprint. */
+export function roofBodyHeightAt(body: RoofBody, point: Point): number | undefined {
+  if (!pointInPolygon(point, roofFootprint(body.roof))) return undefined
+  return lowestEavePlaneHeightAt(body, eavePlanes(body.roof), point)
+}
