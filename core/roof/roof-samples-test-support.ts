@@ -1,6 +1,11 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { expect } from 'vitest'
+import { distance } from '../geometry/point'
+import { polygonArea } from '../geometry/polygon'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
+
+const MINIMUM_FACE_CORNERS = 3
 
 export type SampleSide = 'south' | 'east' | 'north' | 'west'
 
@@ -123,4 +128,28 @@ export function isSamePointSet(
 /** True when both lists hold the same lines, in any order or direction, within the tolerance. */
 export function isSameLineSet(actual: readonly PlanLine[], expected: readonly PlanLine[]): boolean {
   return isSameCollection(actual, expected, isSameLine)
+}
+
+/** The area a face covers in plan, in squared millimeters, whichever way it winds. */
+export function planArea(corners: readonly Point[]): number {
+  return Math.abs(polygonArea(corners))
+}
+
+function turnSine(before: Point, corner: Point, after: Point): number {
+  const incoming = { x: corner.x - before.x, y: corner.y - before.y }
+  const outgoing = { x: after.x - corner.x, y: after.y - corner.y }
+  const scale = Math.hypot(incoming.x, incoming.y) * Math.hypot(outgoing.x, outgoing.y)
+  return scale === 0 ? 0 : (incoming.x * outgoing.y - incoming.y * outgoing.x) / scale
+}
+
+/** Expects a counterclockwise, convex plan polygon with no edge shorter than the length tolerance. */
+export function expectWellShapedFace(corners: readonly Point[]): void {
+  expect(corners.length).toBeGreaterThanOrEqual(MINIMUM_FACE_CORNERS)
+  expect(polygonArea(corners)).toBeGreaterThan(0)
+  for (const [index, corner] of corners.entries()) {
+    const before = corners[(index + corners.length - 1) % corners.length] ?? corner
+    const after = corners[(index + 1) % corners.length] ?? corner
+    expect(distance(corner, after)).toBeGreaterThanOrEqual(LENGTH_TOLERANCE_MM)
+    expect(turnSine(before, corner, after)).toBeGreaterThanOrEqual(-ANGLE_TOLERANCE_RAD)
+  }
 }

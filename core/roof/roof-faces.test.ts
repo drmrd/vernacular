@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { polygonArea } from '../geometry/polygon'
 import { roofBody } from './roof-body'
 import { roofFaces } from './roof-faces'
-import { GABLE_KINDS, isSamePointSet, SHED_KINDS, sampleRoof } from './roof-samples-test-support'
+import {
+  GABLE_KINDS,
+  isSamePointSet,
+  planArea,
+  SHED_KINDS,
+  sampleRoof,
+} from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
 
 function facesOf(roof = sampleRoof()) {
   return roofFaces(roofBody(roof, FLOOR))
-}
-
-function planArea(corners: readonly { x: number; y: number }[]): number {
-  return Math.abs(polygonArea(corners.map(({ x, y }) => ({ x, y }))))
 }
 
 describe('roofFaces', () => {
@@ -95,11 +96,27 @@ describe('roofFaces', () => {
     expect(faces).toHaveLength(4)
     for (const { corners } of faces) {
       expect(corners).toHaveLength(3)
-      const apex = corners.filter(
-        ({ x, y, height }) =>
-          Math.abs(x - 3000) < 0.01 && Math.abs(y - 3000) < 0.01 && Math.abs(height - 4200) < 0.01,
+      const apex = corners.filter((corner) =>
+        isSamePointSet([corner], [{ x: 3000, y: 3000, height: 4200 }]),
       )
       expect(apex).toHaveLength(1)
     }
+  })
+
+  it('leaves out the face of an eave too short to give one', () => {
+    const sliver = sampleRoof(undefined, {
+      overhang: 0,
+      outline: [
+        { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+        { id: 'east', start: { x: 10000, y: 0 }, kind: 'eave' },
+        { id: 'north', start: { x: 5000.0002, y: 4000 }, kind: 'eave' },
+        { id: 'west', start: { x: 4999.9998, y: 4000 }, kind: 'eave' },
+      ],
+    })
+
+    const faces = facesOf(sliver)
+
+    expect(faces.map(({ edgeId }) => edgeId)).toEqual(['south', 'east', 'west'])
+    expect(faces.every(({ corners }) => corners.length > 0)).toBe(true)
   })
 })
