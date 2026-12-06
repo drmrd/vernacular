@@ -24,17 +24,21 @@ function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
   }
 }
 
+/** The part of the footprint where `plane` is the lowest of `planes`. */
+function lowestRegion(planes: EavePlane[], plane: EavePlane, footprint: Point[]): Point[] {
+  return planes
+    .filter((other) => other !== plane)
+    .reduce((clipped, other) => clipConvexPolygon(clipped, halfPlaneBelow(plane, other)), footprint)
+}
+
 /** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const planes = eavePlanes(body.roof)
+  const footprint = roofFootprint(body.roof)
   return planes.flatMap((plane) => {
-    const outline = planes
-      .filter((other) => other !== plane)
-      .reduce<
-        Point[]
-      >((clipped, other) => clipConvexPolygon(clipped, halfPlaneBelow(plane, other)), roofFootprint(body.roof))
-    if (outline.length === 0) return []
-    const corners = outline.map((point) => ({
+    const region = lowestRegion(planes, plane, footprint)
+    if (region.length === 0) return []
+    const corners = region.map((point) => ({
       ...point,
       height: eavePlaneHeightAt(body, plane, point),
     }))
