@@ -41,7 +41,9 @@ Five design forks were settled in the brainstorming session that produced this s
    today's `BasicLightingProvider`, tuned for legibility and kept as the editing default.
    "Realistic" is the new `SolarLightingProvider`, a controllable Environment mode with
    controls for location, date, time of day, and weather or sky state, plus a neutral
-   color-check toggle.
+   color-check toggle. Superseded on 2026-12-05 by ADR-0247: there is one provider, the solar
+   one, and the two modes became the view styles Daylight and Drafting. Drafting is the same
+   provider with no sky and no shadows. `BasicLightingProvider` is removed.
 3. **Environment-state ownership: location and timezone persist on `Site`**; the active
    date, time, and weather are per-view session state, scrubbed live and kept out of undo,
    the way camera and color temperature already work; named environment scenes persist on
@@ -82,10 +84,10 @@ The single boundary between the panel and the provider is a pure value object,
 location (latitude and longitude read from `Site`), the weather or sky parameters, the mode,
 and the color-check flag. It carries no React and no Three.js.
 
-This mirrors an existing precedent. Color temperature already flows from the user interface
-to the renderer as a plain number: the panel writes `colorTemperatureK` into session state,
-the bridge component receives it as a prop, converts it with the pure-core `kelvinToLinearRgb`,
-and calls the engine setter `setLightingColor(scene, rgb)` (`bridge/react/scene-lighting.tsx`).
+This mirrors the path color temperature took when this specification was written. The panel
+wrote `colorTemperatureK` into session state, the bridge component received it as a prop, converted
+it with a pure-core function, and called an engine setter (`bridge/react/scene-lighting.tsx`).
+That slider, the conversion, and the setter are gone (ADR-0247), but the layering it shows still holds.
 The user interface never touches Three.js, the engine never touches React, and the bridge
 passes only value objects. The layering invariants make a cross-layer shortcut a lint and
 review failure rather than a matter of discipline.
@@ -101,9 +103,10 @@ lighting. The bridge pushes an `EnvironmentState` on change, the same way it pus
 `colorTemperatureK` today. The provider swap point stays where it is today,
 `bridge/react/scene-lighting.tsx`, so selecting a mode changes the provider and nothing else.
 
-The rig helpers `setLightingColor` and `fitSunShadowToBounds` are currently hard-coded to
-one `DirectionalLight` and one `HemisphereLight` coupled through an exported `SUN_DIRECTION`
-constant (`engine/lighting/lighting-rig.ts`). Slice 1a generalizes them for a sun that moves.
+The rig helpers were hard-coded to one `DirectionalLight` and one `HemisphereLight` coupled
+through an exported `SUN_DIRECTION` constant (`engine/lighting/lighting-rig.ts`). Slice 1a
+generalized them for a sun that moves. Later work removed `setLightingColor` and
+`fitSunShadowToBounds`, and `fitSunShadowToDirection` fits the shadow now.
 
 ### Verification checkpoint for the decoupling
 
@@ -118,8 +121,8 @@ contract. The story is permanent regression coverage, not throwaway scaffolding.
 ### Observation instant
 
 A pure-core `ObservationInstant` captures the moment to render: a calendar date, a
-time of day, and a timezone. It is deterministic and unit-tested, the way
-`kelvinToLinearRgb` is. The active instant is per-view session state, scrubbed live and kept
+time of day, and a timezone. It is deterministic and unit-tested, like the rest of the pure
+core. The active instant is per-view session state, scrubbed live and kept
 out of undo. `Meta.period` stays an architectural era (Victorian and so on) and is unrelated.
 
 ### Timezone on Site
@@ -186,7 +189,7 @@ Changes:
   image-based lighting environment, so ambient is correctly colored and directional. A
   single turbidity or cloud-cover dial modulates it, the first and cheapest layer of weather.
 - Implement `SolarLightingProvider` with `apply` and `update(scene, environmentState)`.
-- Generalize `setLightingColor` and `fitSunShadowToBounds` for a moving sun.
+- Generalize the rig helpers for a moving sun.
 
 Acceptance:
 

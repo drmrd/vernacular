@@ -91,6 +91,7 @@
   --color-canvas-marquee-fill: rgba(176, 134, 70, 0.12);
   --color-canvas-ghost: rgba(139, 105, 42, 0.5);
   --color-canvas-label: #4a3c26;
+  --color-canvas-drafting-backdrop: var(--vellum-50);
 
   /* Spacing scale (rem). */
   --space-1: 0.25rem;
@@ -202,6 +203,7 @@
   --color-canvas-ruler-tick: var(--ink-600);
   --color-canvas-ruler-text: var(--brass-300);
   --color-canvas-label: var(--vellum-200);
+  --color-canvas-drafting-backdrop: var(--vellum-50);
   --color-canvas-selection-fill: rgba(176, 134, 70, 0.22);
   --color-canvas-ghost: rgba(200, 183, 143, 0.45);
 }

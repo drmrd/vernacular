@@ -1,12 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { SceneNavToolbar } from './scene-nav-toolbar'
-import {
-  formatColorTemperature,
-  MIN_COLOR_TEMPERATURE_K,
-  MAX_COLOR_TEMPERATURE_K,
-} from '../../core'
 
 afterEach(cleanup)
 
@@ -14,8 +9,6 @@ const baseProps = {
   mode: 'orbit' as const,
   onModeChange: vi.fn(),
   onReset: vi.fn(),
-  colorTemperatureK: 6500,
-  onColorTemperatureChange: vi.fn(),
 }
 
 describe('SceneNavToolbar', () => {
@@ -53,27 +46,6 @@ describe('SceneNavToolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reset view' }))
 
     expect(onReset).toHaveBeenCalledTimes(1)
-  })
-
-  it('renders a color-temperature slider spanning the supported kelvin band', () => {
-    render(<SceneNavToolbar {...baseProps} />)
-
-    const slider = screen.getByRole('slider', { name: /color temperature/i })
-    expect(slider).toHaveAttribute('min', '2700')
-    expect(slider).toHaveAttribute('max', '6500')
-    expect(slider).toHaveValue('6500')
-    expect(slider).toHaveAttribute('aria-valuetext', '6500 kelvin')
-  })
-
-  it('reports a color-temperature change when the slider moves', () => {
-    const onColorTemperatureChange = vi.fn()
-    render(<SceneNavToolbar {...baseProps} onColorTemperatureChange={onColorTemperatureChange} />)
-
-    fireEvent.change(screen.getByRole('slider', { name: /color temperature/i }), {
-      target: { value: '3000' },
-    })
-
-    expect(onColorTemperatureChange).toHaveBeenCalledWith(3000)
   })
 })
 
@@ -185,28 +157,6 @@ describe('SceneNavToolbar click-select toggle', () => {
     )
 
     expect(screen.getByRole('button', { name: /select/i })).toHaveAttribute('aria-pressed', 'true')
-  })
-})
-
-describe('SceneNavToolbar color-temperature readout', () => {
-  it('shows the live Kelvin value and warm/cool captions while keeping the slider accessible name', () => {
-    render(<SceneNavToolbar {...baseProps} colorTemperatureK={MAX_COLOR_TEMPERATURE_K} />)
-
-    expect(screen.getByText(formatColorTemperature(MAX_COLOR_TEMPERATURE_K))).toBeInTheDocument()
-    expect(screen.getByText('Warm')).toBeInTheDocument()
-    expect(screen.getByText('Cool')).toBeInTheDocument()
-
-    const slider = screen.getByRole('slider', { name: /color temperature/i })
-    expect(slider).toHaveAttribute('aria-valuetext', '6500 kelvin')
-  })
-
-  it('reflects the current prop value in the readout rather than a hardcoded number', () => {
-    render(<SceneNavToolbar {...baseProps} colorTemperatureK={MIN_COLOR_TEMPERATURE_K} />)
-
-    expect(screen.getByText(formatColorTemperature(MIN_COLOR_TEMPERATURE_K))).toBeInTheDocument()
-    expect(
-      screen.queryByText(formatColorTemperature(MAX_COLOR_TEMPERATURE_K)),
-    ).not.toBeInTheDocument()
   })
 })
 
@@ -349,20 +299,6 @@ describe('SceneNavToolbar styling hooks', () => {
     expect(presets).toContainElement(screen.getByRole('button', { name: 'East' }))
     expect(presets).toContainElement(screen.getByRole('button', { name: 'West' }))
     expect(presets).toContainElement(screen.getByRole('button', { name: 'Doorway' }))
-  })
-
-  it('places the color-temperature control in its own environment cluster while keeping the slider accessible', () => {
-    const { container } = render(<SceneNavToolbar {...baseProps} />)
-
-    const environment = container.querySelector('.scene-nav-toolbar__environment')
-    expect(environment).not.toBeNull()
-
-    const slider = screen.getByRole('slider', { name: /color temperature/i })
-    expect(environment).toContainElement(slider)
-    expect(slider).toHaveAttribute('aria-valuetext', '6500 kelvin')
-    expect(environment).toContainElement(
-      screen.getByText(formatColorTemperature(baseProps.colorTemperatureK)),
-    )
   })
 })
 

@@ -9,6 +9,7 @@ related:
     decisions/ADR-0019-bridge-dispatch-boundary,
     decisions/ADR-0151-ambient-occlusion-render-pipeline,
     decisions/ADR-0171-live-view-ci-render-lane,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -19,7 +20,7 @@ sourceFiles:
     engine/renderer/create-renderer.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-05
 ---
 
 # ADR-0174: The live 3D pane renders on WebGL 2 instead of refusing to render
@@ -139,3 +140,9 @@ the notice), the dismissal of the notice, and the unsupported branch. Earlier AD
 - ADR-0151 (WebGL 2 is the only baselined backend), ADR-0171 (the live-view CI lane that made this
   safe to widen).
 - `docs/plans/2026-09-07-live-pane-webgl-fallback.md`.
+
+## Amendment 2026-12-05: the fallback renders the same light model
+
+[[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] puts both view styles on one provider. The
+WebGL 2 fallback therefore draws the same light in daylight and in drafting as WebGPU does, and the
+quality levels change only the sampling cost. The notice text above stands.

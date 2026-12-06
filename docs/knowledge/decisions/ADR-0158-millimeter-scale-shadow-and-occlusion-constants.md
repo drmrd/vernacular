@@ -245,7 +245,7 @@ Three things guard it:
 
 Known limits:
 
-- Schematic mode still fits the casters alone, through `fitSunShadowToBounds`.
+- Schematic mode still fits the casters alone. Note: `fitSunShadowToBounds` was removed in cycle 6a, and `fitSunShadowToDirection` now serves this path with the default direction.
 - An edit that changes only the grade does not refit until the next lighting change, because the
   update depends on the caster bounds and not on the ground.
 - The sphere around a long low box wastes shadow-map area. A fit in light space would be tighter.
@@ -383,7 +383,7 @@ instant constant ([[ADR-0193-sample-daylight-for-a-project-with-no-site-location
 `referenceLightingInput()`, which an owner file defines, so the seam holds.
 
 `fitSunShadowToDirection` in `engine/lighting/lighting-rig.ts` aims the sun along `SUN_DIRECTION`,
-as `fitSunShadowToBounds` does, when the direction does not normalize to a finite, nonzero vector.
+as `fitSunShadowToDirection` does with the default direction, when the direction does not normalize to a finite, nonzero vector.
 That covers a component that is not finite and a zero vector. It covers a finite vector too long
 to normalize as well. For a length of 1e200 the length overflows to infinity, the vector normalizes
 to zero, and the check for a zero length catches it. That chain was read from the code, and a test
@@ -481,7 +481,7 @@ Whether the save path validates first was not checked. #852 tracks the handlers.
   valid inputs must keep the composition of the piece functions exactly.
 - `engine/lighting/lighting-rig.test.ts`, 23 tests. Its last describe block,
   "fitSunShadowToDirection with a direction that cannot be used", has six rows that must aim, fit,
-  and bias the sun as `fitSunShadowToBounds` does: a `NaN` in x and in y, an infinite z, a
+  and bias the sun as `fitSunShadowToDirection` does with the default direction: a `NaN` in x and in y, an infinite z, a
   negative infinite x, the zero vector, and a length of 1e200. One more test checks that a valid
   direction of length 5 is normalized and not replaced.
 - `core/environment/daylight-site-location-not-finite.test.ts`, 11 tests, for the location rule of

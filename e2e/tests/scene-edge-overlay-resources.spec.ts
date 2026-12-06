@@ -2,6 +2,7 @@ import { test, expect, type Locator } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import { navButton } from './journeys/close-openings-support'
 import { waitForLiveViewReady } from './live-pane'
+import { chooseRealisticLighting } from './live-pane-frames'
 import { guardLiveSceneSupport } from './live-webgpu'
 import { drawnRoomCanvas, logReading } from './scene-helpers'
 
@@ -74,6 +75,10 @@ test('ten flips of the surface-edge overlay keep the renderer geometry and textu
   await page.goto('/?e2e=1')
   await webFontsSettled(page)
   await guardLiveSceneSupport(page, 'the overlay resource spec')
+
+  // The drafting look always draws the surface edges and disables their toggle, so the first
+  // reading is taken in realistic lighting, where the overlay starts off.
+  await chooseRealisticLighting(page)
 
   // A closed room gives the overlay real wall and floor edges to build and retire.
   const canvas = await drawnRoomCanvas(page)

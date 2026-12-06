@@ -161,7 +161,7 @@ describe('EnvironmentPanel sun controls under schematic lighting', () => {
     expect(screen.queryByText(SCHEMATIC_LIGHTING_NOTICE)).toBeNull()
   })
 
-  it('keeps the color check live in schematic mode, where it still neutralizes the fixed rig', () => {
+  it('keeps the color check available in schematic mode', () => {
     render(
       <EnvironmentPanel
         site={SITE_WITH_TIMEZONE}

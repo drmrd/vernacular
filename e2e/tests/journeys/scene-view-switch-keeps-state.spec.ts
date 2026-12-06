@@ -1,6 +1,13 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './support'
-import { captureLiveFrame, settledLiveFrame, waitForLiveCanvasReady } from '../live-pane-frames'
+import {
+  captureLiveFrame,
+  chooseRealisticLighting,
+  frameChangeTimeoutMs,
+  settledLiveFrame,
+  allowDaylightCaptureTimes,
+  waitForLiveCanvasReady,
+} from '../live-pane-frames'
 import { navButton } from './close-openings-support'
 import {
   DRAG_DX,
@@ -37,10 +44,6 @@ import {
 // macOS job runs named specs only and does not run it. The WebGPU path runs only where someone
 // runs the scene-webgl project on a development Mac, which has a real adapter.
 
-// How long the restored view may take to show the kept frame. It shows it within a few frames, so
-// the bound is generous margin, not a measured wait.
-const FRAME_TIMEOUT_MS = 10_000
-
 // Every case opens the empty floor, draws a room, and then takes settled frames across a view
 // switch. A software renderer draws each frame slowly, and the default time limit is too short
 // there.
@@ -70,7 +73,7 @@ async function expectKeptFrame(
       'a frame that matches none of the frames taken before'
     )
   }
-  await expect.poll(nameOfShownFrame, { timeout: FRAME_TIMEOUT_MS }).toBe(kept.name)
+  await expect.poll(nameOfShownFrame, { timeout: frameChangeTimeoutMs(page) }).toBe(kept.name)
   // A match in passing is not enough: the restored view must stay on the kept frame.
   expect(
     (await settledLiveFrame(page)).equals(kept.frame),
@@ -79,14 +82,24 @@ async function expectKeptFrame(
 }
 
 // Opens the split view on the empty floor, draws a closed room, and returns the settled frame of
-// the room. That frame differs from the empty floor, so the pane has drawn the room.
-async function openDrawnRoom(page: Page): Promise<NamedFrame> {
+// the room. That frame differs from the empty floor, so the pane has drawn the room. The pane
+// starts in the drafting look. Only the case that flips the Surface edges toggle needs realistic
+// lighting, because the drafting look disables that toggle. Realistic lighting draws far more
+// slowly under a software renderer, so that case also gets the capture budget that fits it.
+async function openDrawnRoom(
+  page: Page,
+  { realisticLighting = false }: { realisticLighting?: boolean } = {},
+): Promise<NamedFrame> {
   await page.goto('/')
   await webFontsSettled(page)
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
   await page.getByRole('button', { name: 'Split view' }).click()
+  if (realisticLighting) {
+    allowDaylightCaptureTimes(page)
+    await chooseRealisticLighting(page)
+  }
   await waitForLiveCanvasReady(page)
   const empty = { name: 'the empty floor', frame: await settledLiveFrame(page) }
 
@@ -131,7 +144,8 @@ test.describe('Live three-dimensional pane across a view switch', () => {
   test('keeps a flipped toolbar toggle and a moved orbit camera after the plan view', async ({
     page,
   }) => {
-    const defaultCamera = await openDrawnRoom(page)
+    test.slow()
+    const defaultCamera = await openDrawnRoom(page, { realisticLighting: true })
 
     // Flip the edge overlay away from its default. The toggle shows its state in the DOM, and the
     // overlay changes the frame, so a lost toggle shows in both readings.

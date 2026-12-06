@@ -1,10 +1,8 @@
 import {
   ceilingHeight,
   frameSceneCamera,
-  kelvinToLinearRgb,
   withDepthRangeOf,
   DEFAULT_CEILING_HEIGHT_MM,
-  DEFAULT_COLOR_TEMPERATURE_K,
   FLOOR_NODE_PREFIX,
   type Bounds3,
   type CameraPose,
@@ -78,7 +76,7 @@ export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]
  * (ADR-0067), flags its meshes as shadow casters and receivers, and frames a
  * camera on its world bounds.
  * Lighting is no longer added here: the lights live on the persistent render scene via
- * <SceneLighting> so the color-temperature slider updates them without a rebuild, and
+ * <SceneLighting> so a lighting change updates them without a rebuild, and
  * keeping the lights out of the build keeps them out of the framed bounds. The view
  * options carry the surface-edge overlay toggle, off by default (ADR-0132).
  */
@@ -87,11 +85,7 @@ export function buildFramedScene(
   paint: Record<string, SurfaceTreatment> = {},
   view: FramedSceneOptions = {},
 ): FramedScene {
-  const materials = new PhysicalMaterialProvider({
-    lightColor: kelvinToLinearRgb(DEFAULT_COLOR_TEMPERATURE_K),
-    paint,
-    images: view.images ?? {},
-  })
+  const materials = new PhysicalMaterialProvider({ paint, images: view.images ?? {} })
   const root = buildScene(graph, materials, view)
   markShadowCasters(root)
   // Exterior walls carry their hosted openings and, through the plan-space pairing, the

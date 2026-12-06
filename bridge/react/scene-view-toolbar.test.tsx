@@ -9,7 +9,6 @@ import {
 } from '../index'
 import { SceneViewToolbar } from './scene-view-toolbar'
 import { useBuildingViewState } from './use-building-view-state'
-import { useSceneEnvironment } from './use-scene-environment'
 import { useSceneNavigation } from './use-scene-navigation'
 
 afterEach(cleanup)
@@ -17,16 +16,13 @@ afterEach(cleanup)
 function ToolbarOverSession() {
   const nav = useSceneNavigation()
   const buildingView = useBuildingViewState()
-  const viewEnvironment = useSceneEnvironment()
   return (
     <SceneViewToolbar
       nav={nav}
       buildingView={buildingView}
       edgeOverlay={false}
       onToggleEdgeOverlay={() => {}}
-      viewEnvironment={viewEnvironment}
       doorway={null}
-      lightingMode="drafting"
     />
   )
 }
@@ -69,5 +65,17 @@ describe('SceneViewToolbar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Near' }))
 
     expect(store.getSceneSession().revealInterior).toBe('when-close')
+  })
+
+  it('offers no color-temperature slider', () => {
+    render(
+      <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
+        <SceneSessionProvider store={createSceneSessionStore()}>
+          <ToolbarOverSession />
+        </SceneSessionProvider>
+      </EnvironmentSessionProvider>,
+    )
+
+    expect(screen.queryByRole('slider', { name: /color temperature/i })).toBeNull()
   })
 })

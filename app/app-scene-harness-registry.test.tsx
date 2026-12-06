@@ -2,14 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { GROUND_GRASS_REFERENCE } from '../core'
 import type { AssetService } from '../session'
+import { DEFAULT_DRAFTING_BACKDROP } from '../editor/plan/drafting-backdrop'
 import { App } from './app'
 import { servePublicFiles } from './serve-public-files-test-support'
 
 const seenRegistries = vi.hoisted((): AssetService[] => [])
+const seenBackdrops = vi.hoisted((): Array<string | undefined> => [])
 
 vi.mock('../bridge', async (importOriginal) => {
   const original = await importOriginal<typeof import('../bridge')>()
-  function RegistryProbe() {
+  function RegistryProbe({ backdrop }: { backdrop?: string }) {
+    seenBackdrops.push(backdrop)
     seenRegistries.push(original.useAssetRegistry())
     return null
   }
@@ -35,6 +38,7 @@ describe('the scene harness in the application', () => {
     originalAddress = window.location.pathname + window.location.search + window.location.hash
     window.history.replaceState(null, '', `/${HARNESS_SEARCH}`)
     seenRegistries.length = 0
+    seenBackdrops.length = 0
     fetchSpy = servePublicFiles()
     vi.stubGlobal('fetch', fetchSpy)
   })
@@ -67,5 +71,11 @@ describe('the scene harness in the application', () => {
 
     expect(seenRegistries.length).toBeGreaterThan(1)
     expect(lastSeenRegistry()).toBe(first)
+  })
+
+  it('gives the harness the drafting paper color as its backdrop', () => {
+    render(<App />)
+
+    expect(seenBackdrops.at(-1)).toBe(DEFAULT_DRAFTING_BACKDROP)
   })
 })

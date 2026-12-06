@@ -1,7 +1,34 @@
-import { describe, it, expect } from 'vitest'
+import { cleanup, render } from '@testing-library/react'
+import { createElement, type Attributes, type ComponentProps } from 'react'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import type { CameraPose, ObservationInstant, Site } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
-import { resolveHarnessCameraPose, type HarnessEnvironment } from './scene-harness-view'
+import {
+  SceneHarnessView,
+  resolveHarnessCameraPose,
+  type HarnessEnvironment,
+} from './scene-harness-view'
+import { harness, resetHarness } from './scene-harness-view-test-support'
+
+vi.mock('./use-ground-texture', async () =>
+  (await import('./scene-harness-view-test-support')).groundTextureModule(),
+)
+vi.mock('@react-three/fiber', async () =>
+  (await import('./scene-harness-view-test-support')).fiberModule(),
+)
+vi.mock('./scene-renderer-canvas', async () =>
+  (await import('./scene-harness-view-test-support')).rendererCanvasModule(),
+)
+vi.mock('./scene-lighting', async () =>
+  (await import('./scene-harness-view-test-support')).lightingModule(),
+)
+vi.mock('./fit-camera', async () =>
+  (await import('./scene-harness-view-test-support')).cameraModule(),
+)
+
+beforeEach(resetHarness)
+
+afterEach(cleanup)
 
 // A well-formed inland east-coast site. The resolver keys on the poses, not on any
 // solar math, so the exact coordinates only need to form a valid Site.
@@ -58,5 +85,54 @@ describe('resolveHarnessCameraPose', () => {
   it('auto-frames (undefined) with neither an environment pose nor a geometry override', () => {
     expect(resolveHarnessCameraPose('shell', ENVIRONMENT_WITHOUT_POSE)).toBeUndefined()
     expect(resolveHarnessCameraPose('shell')).toBeUndefined()
+  })
+})
+
+const PAPER = '#fbf7ef'
+
+function harnessView(props: Attributes & ComponentProps<typeof SceneHarnessView>) {
+  return createElement(SceneHarnessView, props)
+}
+
+// Counts the LineSegments objects of the drawn scene root, the edge overlay's line geometry.
+function drawnEdgeLineCount(): number {
+  let count = 0
+  ;(harness.drawnRoot as { traverse(cb: (object: { type: string }) => void): void }).traverse(
+    (object) => {
+      if (object.type === 'LineSegments') count += 1
+    },
+  )
+  return count
+}
+
+describe('SceneHarnessView look', () => {
+  it('draws surface edges when no environment is named, as drafting does', () => {
+    render(harnessView({}))
+
+    expect(drawnEdgeLineCount()).toBeGreaterThan(0)
+  })
+
+  it('hands the paper backdrop to the lighting when no environment is named', () => {
+    render(harnessView({ backdrop: PAPER }))
+
+    expect(harness.lightingProps?.backdrop).toBe(PAPER)
+  })
+
+  it('draws drafting for an environment that is not realistic', () => {
+    render(
+      harnessView({
+        backdrop: PAPER,
+        environment: { ...ENVIRONMENT_WITHOUT_POSE, realistic: false },
+      }),
+    )
+
+    expect(drawnEdgeLineCount()).toBeGreaterThan(0)
+    expect(harness.lightingProps?.backdrop).toBe(PAPER)
+  })
+
+  it('draws no surface edges for a realistic environment', () => {
+    render(harnessView({ environment: ENVIRONMENT_WITHOUT_POSE }))
+
+    expect(drawnEdgeLineCount()).toBe(0)
   })
 })

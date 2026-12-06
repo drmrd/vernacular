@@ -17,6 +17,7 @@ import {
   type SceneRendererFailureKind,
 } from '../../bridge/react/scene-readiness'
 import { Banner, EmptyState, LoadingState, type Notification } from '../design-system'
+import { DEFAULT_DRAFTING_BACKDROP, resolveDraftingBackdrop } from '../plan/drafting-backdrop'
 import { sceneFailureAnnouncement } from './scene-failure-copy'
 import { ScenePaneFailureView } from './scene-pane-failure-view'
 import './scene-pane.css'
@@ -99,6 +100,20 @@ function useSceneState(paneRef: RefObject<HTMLDivElement | null>): {
   return { sceneState, failureKind }
 }
 
+// The drafting paper color, read from the themed pane element because data-theme sits on the
+// design system's wrapper, not the document root. One read per mount is enough while the paper is
+// the same in both themes; a per-theme paper would need a re-read when the theme changes.
+function useDraftingBackdrop(paneRef: RefObject<HTMLDivElement | null>): string {
+  const [backdrop, setBackdrop] = useState(DEFAULT_DRAFTING_BACKDROP)
+  useLayoutEffect(() => {
+    const paneNode = paneRef.current
+    if (!paneNode) return
+    const paneStyle = getComputedStyle(paneNode)
+    setBackdrop(resolveDraftingBackdrop((name) => paneStyle.getPropertyValue(name)))
+  }, [paneRef])
+  return backdrop
+}
+
 // The notice shown while the preview renders through the renderer's WebGL 2 fallback.
 // Dismissal is remembered for as long as the pane stays mounted and no longer: the
 // message is worth one showing per visit, not a permanent stripe across the view.
@@ -114,10 +129,10 @@ function BackendNotice(): ReactElement | null {
   )
 }
 
-function SceneCanvasWithPaneFailureView(): ReactElement {
+function SceneCanvasWithPaneFailureView({ backdrop }: { backdrop: string }): ReactElement {
   return (
     <SceneFailureViewContext.Provider value={ScenePaneFailureView}>
-      <SceneCanvas />
+      <SceneCanvas backdrop={backdrop} />
     </SceneFailureViewContext.Provider>
   )
 }
@@ -139,13 +154,19 @@ function SceneFailureAnnouncer({
   )
 }
 
+function useIsActiveFloorEmpty(): boolean {
+  const graph = useSceneGraph()
+  const activeFloorId = useActiveFloorId()
+  return !sceneGraphHasGeometry(sceneGraphForFloor(graph, activeFloorId))
+}
+
 // The pane lives in the editor layer so the styled fallback can use the design
 // system, which the bridge layer cannot import.
 export function ScenePane(): ReactElement {
-  const graph = useSceneGraph()
-  const activeFloorId = useActiveFloorId()
+  const isActiveFloorEmpty = useIsActiveFloorEmpty()
   const paneRef = useRef<HTMLDivElement | null>(null)
   const { sceneState, failureKind } = useSceneState(paneRef)
+  const backdrop = useDraftingBackdrop(paneRef)
   const backend = detectRenderBackend()
   if (backend === 'unsupported') {
     return (
@@ -156,11 +177,10 @@ export function ScenePane(): ReactElement {
       />
     )
   }
-  const isActiveFloorEmpty = !sceneGraphHasGeometry(sceneGraphForFloor(graph, activeFloorId))
   return (
     <div className="scene-pane" ref={paneRef}>
       <Suspense fallback={<LoadingState message="Preparing 3D view..." />}>
-        <SceneCanvasWithPaneFailureView />
+        <SceneCanvasWithPaneFailureView backdrop={backdrop} />
       </Suspense>
       {backend === 'webgl2' && failureKind === null ? <BackendNotice /> : null}
       {sceneState === 'building' ? (

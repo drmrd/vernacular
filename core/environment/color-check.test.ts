@@ -32,7 +32,6 @@ function tintedLighting(sunLevel: number): EnvironmentLighting {
   return {
     sunDirection: TINTED_SUN_DIRECTION,
     sunColor: { r: 1, g: 0.6, b: 0.3 },
-    skyColor: { r: 0.4, g: 0.5, b: 0.9 },
     sunLevel,
     cloudCover: TINTED_CLOUD_COVER,
     skyAmbient: TINTED_SKY_AMBIENT,
@@ -40,11 +39,10 @@ function tintedLighting(sunLevel: number): EnvironmentLighting {
 }
 
 describe('colorCheckLighting', () => {
-  it('replaces the sun and sky tints with the neutral reference white', () => {
+  it('replaces the sun tint with the neutral reference white', () => {
     const neutralized = colorCheckLighting(tintedLighting(PARTIAL_SUN_LEVEL))
 
     expect(neutralized.sunColor).toEqual(NEUTRAL_REFERENCE_WHITE)
-    expect(neutralized.skyColor).toEqual(NEUTRAL_REFERENCE_WHITE)
   })
 
   it('leaves the sun direction unchanged', () => {

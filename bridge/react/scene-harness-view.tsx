@@ -1,7 +1,6 @@
 import { useThree } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import {
-  DEFAULT_COLOR_TEMPERATURE_K,
   frontDirection,
   type Bounds3,
   type CameraPose,
@@ -12,6 +11,7 @@ import {
 } from '../../core'
 import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
+import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
 import { buildFramedScene } from './framed-scene'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
@@ -38,7 +38,9 @@ const HARNESS_WIDTH = 320
 const HARNESS_HEIGHT = 240
 
 // An opaque clear color so the rendered frame is a real, non-transparent render rather
-// than a blank alpha=0 canvas.
+// than a blank alpha=0 canvas. It shows only when no backdrop is given: the drafting lighting
+// provider's paper backdrop overrides it, since this attach commits before the lighting's
+// layout effect runs.
 const HARNESS_BACKGROUND = 0x1b2a3a
 
 // The paint of a state that names none, held once so the memoized fixture build keeps its
@@ -155,26 +157,26 @@ export function resolveHarnessCameraPose(
 
 // Forwards the canonical environment override, when present, so its site,
 // observation instant, cloud cover, and color-check flag drive the realistic solar
-// provider. Without one, SceneLighting's own schematic defaults apply (realistic
-// off, no site). The front comes from the fixture's own scene graph, the same input the
-// live view gives the sun. The readiness callback bubbles up so the harness can render its
-// captured frame only after asynchronous lighting (the lazy sky) has attached.
+// provider. Without one, SceneLighting's own drafting defaults apply (realistic
+// off, no site), and a drafting state also takes the paper backdrop. The front comes from the
+// fixture's own scene graph, the same input the live view gives the sun. The readiness callback
+// bubbles up so the harness can render its captured frame only after asynchronous lighting (the
+// lazy sky) has attached.
 function HarnessLighting({
-  colorTemperatureK,
   bounds,
   front,
   environment,
+  backdrop,
   onReady,
 }: {
-  colorTemperatureK: number
   bounds: Bounds3 | null
   front: PlanDirection
   environment?: HarnessEnvironment | undefined
+  backdrop: string | undefined
   onReady: () => void
 }) {
   return (
     <SceneLighting
-      colorTemperatureK={colorTemperatureK}
       bounds={bounds}
       realistic={environment?.realistic}
       site={environment?.site}
@@ -182,6 +184,7 @@ function HarnessLighting({
       observedAt={environment?.observedAt}
       cloudCover={environment?.cloudCover}
       colorCheck={environment?.colorCheck}
+      backdrop={backdrop}
       onReady={onReady}
     />
   )
@@ -189,19 +192,20 @@ function HarnessLighting({
 
 /**
  * A deterministic, test-only three-dimensional render harness. It boots the same
- * scene-plus-basic-lighting pipeline production uses against a fixed wall-shell fixture,
- * pins the canvas size, uses a fixed opaque background, forces the WebGL 2 backend, and
- * renders a single static frame. The Playwright visual baseline screenshots this canvas.
+ * scene-plus-lighting pipeline production uses against a fixed wall-shell fixture,
+ * pins the canvas size, uses a fixed opaque background (the drafting paper where given), forces
+ * the WebGL 2 backend, and renders a single static frame. The Playwright visual baseline
+ * screenshots this canvas.
  * It is mounted only when the `?fixture=scene-harness` query parameter is present (see
  * the App), so a normal page load never reaches it.
  */
 interface SceneHarnessViewProps {
-  // Admits undefined (not just absent) so the App can forward an optional query
-  // parameter under exactOptionalPropertyTypes; the default applies either way.
-  colorTemperatureK?: number | undefined
   paint?: Record<string, SurfaceTreatment> | undefined
   scene?: HarnessScene | undefined
   environment?: HarnessEnvironment | undefined
+  // The drafting paper color, handed to the lighting as its backdrop. The app supplies it because
+  // the bridge does not read the editor's theme.
+  backdrop?: string | undefined
 }
 
 // The framed pose as the Canvas camera props: the fitted position with the near and
@@ -272,14 +276,19 @@ function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefin
   return ambientOcclusionActiveFor(environment?.realistic ?? false)
 }
 
-// Builds and frames the selected fixture, memoized on the scene key and paint so the static
-// frame reuses one derived scene graph across re-renders. It also loads the ground grass and
-// returns the status applied to the drawn root as groundTexture. Pulled out of HarnessStage.
-function useFramedHarnessScene(scene: HarnessScene, paint: Record<string, SurfaceTreatment>) {
+// Builds and frames the selected fixture, memoized on the scene key, paint, and edge overlay so
+// the static frame reuses one derived scene graph across re-renders. It also loads the ground
+// grass and returns the status applied to the drawn root as groundTexture.
+function useFramedHarnessScene(
+  scene: HarnessScene,
+  paint: Record<string, SurfaceTreatment>,
+  environment: HarnessEnvironment | undefined,
+) {
+  const edgeOverlay = edgeOverlayDrawn(viewStyleFor(environment?.realistic), false)
   const framed = useMemo(() => {
     const fixture = HARNESS_FIXTURES[scene]
-    return { ...buildFramedScene(fixture, paint), front: frontDirection(fixture) }
-  }, [scene, paint])
+    return { ...buildFramedScene(fixture, paint, { edgeOverlay }), front: frontDirection(fixture) }
+  }, [scene, paint, edgeOverlay])
   const texture = useGroundGrass()
   const groundTexture = useHarnessGround(
     framed.root,
@@ -295,13 +304,13 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
   return <HarnessStage key={harnessStateKey(props)} {...props} />
 }
 
-function HarnessStage({
-  colorTemperatureK = DEFAULT_COLOR_TEMPERATURE_K,
-  paint = NO_PAINT,
-  scene = 'shell',
-  environment,
-}: SceneHarnessViewProps) {
-  const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(scene, paint)
+function HarnessStage(props: SceneHarnessViewProps) {
+  const { paint = NO_PAINT, scene = 'shell', environment, backdrop } = props
+  const { root, pose, bounds, front, groundTexture } = useFramedHarnessScene(
+    scene,
+    paint,
+    environment,
+  )
   const cameraOverride = resolveHarnessCameraPose(scene, environment)
   const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
   const readiness = useHarnessReadiness(ambientOcclusionActive, groundTexture)
@@ -325,10 +334,10 @@ function HarnessStage({
         <color attach="background" args={[HARNESS_BACKGROUND]} />
         <primitive object={root} />
         <HarnessLighting
-          colorTemperatureK={colorTemperatureK}
           bounds={bounds}
           front={front}
           environment={environment}
+          backdrop={backdrop}
           onReady={readiness.handleLightingReady}
         />
         <StaticFrame

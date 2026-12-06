@@ -12,52 +12,45 @@ import type { Bounds3, EnvironmentLighting, LinearRgb, Vector3 } from '../../cor
 
 /** Pure white light at creation; providers re-tint the rig from the environment as needed. */
 const WHITE = 0xffffff
-/** A neutral dark ground bounce for the hemisphere fill. */
-const GROUND_FILL = 0x444444
-// The sun direction's components. The vertical reach dominates so it reads as a high
-// daytime key, and the two horizontal reaches differ (X reaches further than Z) so the
-// asymmetric azimuth turns the two perpendicular exterior walls toward the sun by
-// different amounts; they then separate in value rather than reading equally lit (ADR-0079).
+// The default sun direction's components: a high key from one side, the rig's aim until a
+// provider steers it and the aim wherever no usable direction is given.
 const SUN_REACH_X = 1
 const SUN_REACH_UP = 2
 const SUN_REACH_Z = 0.35
-/** A fixed default sun direction, the rig's initial aim. Treat it as read-only: it is a
- *  shared constant, and the shadow fitter normalizes a clone of it once. */
-export const SUN_DIRECTION = new THREE.Vector3(SUN_REACH_X, SUN_REACH_UP, SUN_REACH_Z)
-/** The schematic rig's sun (ADR-0079): it runs brighter than the hemisphere fill so it sets
- *  the value of the faces it reaches, and faces at different angles separate in value rather
- *  than reading equally lit. The daylight level comes from core's sun level, not from here. */
-export const SCHEMATIC_SUN_INTENSITY = 1.6
-/** The fill only keeps the unlit faces off black; an equal fill washed them out. */
-const FILL_INTENSITY = 0.5
+/** The rig's default sun direction. Treat it as read-only: the shadow fitter normalizes a clone. */
+const DEFAULT_SUN_DIRECTION = new THREE.Vector3(SUN_REACH_X, SUN_REACH_UP, SUN_REACH_Z)
 /**
- * Side of the square shadow map in texels: enough resolution for the shell without a large GPU
- * cost.
+ * The full level's default shadow map size, the side of the square map in texels. The rig takes
+ * the size it actually uses from `ShadowOptions`.
  */
 export const SHADOW_MAP_SIZE = 2048
 /**
  * One shadow-map texel's diagonal, as a fraction of the shadow camera's extent, measured in the
- * light's image plane. Both shadow constants derive from it, because the depth a fragment is
+ * light's image plane. Both shadow biases derive from it, because the depth a fragment is
  * compared against belongs to a surface point roughly a diagonal away in that plane: the texel's
  * own quantization plus the PCFSoft neighborhood the renderer samples. The split between those
  * two is an estimate, so the diagonal is an order-of-magnitude scale rather than an exact budget.
  * ADR-0158 derives it.
  */
-const TEXEL_DIAGONAL_FRACTION = Math.SQRT2 / SHADOW_MAP_SIZE
+function texelDiagonalFraction(shadowMapSize: number): number {
+  return Math.SQRT2 / shadowMapSize
+}
 /**
- * The depth bias, in the normalized [0, 1] light-space depth three adds it to, not a world
- * length. The fitter below stands the sun off at SHADOW_DISTANCE_FACTOR bounding radii, which
+ * The depth bias for a shadow map of `shadowMapSize` texels, in the normalized [0, 1] light-space
+ * depth three adds it to, not a world length. The fitter below stands the sun off at SHADOW_DISTANCE_FACTOR bounding radii, which
  * makes its orthographic shadow camera span 2 * radius in depth as well as laterally (until
  * MIN_SHADOW_NEAR clamps the near plane, which takes a sub-millimeter scene). One texel
  * therefore covers the same fraction of both, and this bias needs no scene size to be right.
  * Negative because three adds it to the fragment's own depth, and the shallower one stays lit.
  * Half of a pair: `calibrateShadowBias` sets it alongside its world-space partner.
  */
-const SHADOW_BIAS = -TEXEL_DIAGONAL_FRACTION
+function shadowBias(shadowMapSize: number): number {
+  return -texelDiagonalFraction(shadowMapSize)
+}
 const SHADOW_DISTANCE_FACTOR = 3
 const MIN_SHADOW_NEAR = 1
 /** The sun direction as a unit vector, normalized once so the per-call fitter does not allocate. */
-const SUN_DIRECTION_NORMALIZED = SUN_DIRECTION.clone().normalize()
+const SUN_DIRECTION_NORMALIZED = DEFAULT_SUN_DIRECTION.clone().normalize()
 
 /**
  * The lights a single rig owns. A provider keeps this reference from `apply` so it can
@@ -66,22 +59,21 @@ const SUN_DIRECTION_NORMALIZED = SUN_DIRECTION.clone().normalize()
  */
 export interface LightingRig {
   sun: THREE.DirectionalLight
-  fill: THREE.HemisphereLight
-  /** The visible sky, solar mode only. */
+  /** The visible sky, present only when the provider's `sky` option is on (the daylight style). */
   sky?: SkyMesh
   /**
-   * The multiplier on the visible sky's color, solar mode only. The sky's color node reads this
-   * very vector through a uniform, so writing it rescales the sky on the next frame. It follows
-   * the sun's height: attachSkyEnvironment sets it, and each updateSkyEnvironment rewrites it in
-   * place, to skyMeshGain of the sun's altitude, the measured gain divided by the white point
-   * for each channel.
+   * The multiplier on the visible sky's color, present only alongside the visible sky. The
+   * sky's color node reads this very vector through a uniform, so writing it rescales the sky
+   * on the next frame. It follows the sun's height: attachSkyEnvironment sets it, and each
+   * updateSkyEnvironment rewrites it in place, to skyMeshGain of the sun's altitude, the
+   * measured gain divided by the white point for each channel.
    */
   skyGain?: THREE.Vector3
   /**
-   * The sky's image-based light, solar mode only: an equirectangular radiance map assigned
-   * to the scene's environment, carrying both the diffuse ambient and the specular
-   * reflection. It replaces the fill, and replaced the light probe that preceded it
-   * (ADR-0161); running any two of the three would count the sky's ambient twice.
+   * The image-based light, attached in both styles (the sky's ambient in daylight, the neutral
+   * dome in drafting): an equirectangular radiance map assigned to the scene's environment,
+   * carrying both the diffuse ambient and the specular reflection. It replaced the light probe
+   * that preceded it (ADR-0161); running both would count the sky's ambient twice.
    */
   environment?: THREE.DataTexture | undefined
   /**
@@ -102,44 +94,51 @@ export interface LightingRig {
   pendingLighting?: EnvironmentLighting | undefined
 }
 
+/** How a rig's sun casts: whether it casts a shadow and the side of its square shadow map. */
+export interface ShadowOptions {
+  readonly castShadow: boolean
+  readonly shadowMapSize: number
+}
+
+/** Shadows on at the full level's map size, the rig's default policy. */
+const DEFAULT_SHADOW_OPTIONS: ShadowOptions = { castShadow: true, shadowMapSize: SHADOW_MAP_SIZE }
+
 /**
- * Builds the rig and adds it to the scene: a directional sun aimed along SUN_DIRECTION
- * plus a hemisphere fill. Providers own the sun's intensity and shadow-casting policies,
+ * Builds the rig and adds it to the scene: a directional sun aimed along the default sun
+ * direction. Providers own the sun's intensity and shadow-casting policies,
  * so both arrive as parameters. Returns the lights so the caller can dispose them by
  * reference.
  */
 export function buildLightingRig(
   scene: THREE.Object3D,
   sunIntensity: number,
-  castShadow = true,
+  shadow: ShadowOptions = DEFAULT_SHADOW_OPTIONS,
 ): LightingRig {
   const sun = new THREE.DirectionalLight(WHITE, sunIntensity)
-  sun.position.copy(SUN_DIRECTION)
-  sun.castShadow = castShadow
-  sun.shadow.mapSize.set(SHADOW_MAP_SIZE, SHADOW_MAP_SIZE)
+  sun.position.copy(DEFAULT_SUN_DIRECTION)
+  sun.castShadow = shadow.castShadow
+  sun.shadow.mapSize.set(shadow.shadowMapSize, shadow.shadowMapSize)
   // Only the scene-independent half of the acne calibration can be set here, since the other
   // half is a world length and no bounds are known yet. `calibrateShadowBias` sets both once the
   // fitter has a radius; until a fit runs the sun casts with no slope compensation at all.
-  sun.shadow.bias = SHADOW_BIAS
-  const fill = new THREE.HemisphereLight(WHITE, GROUND_FILL, FILL_INTENSITY)
-  scene.add(sun, fill)
-  return { sun, fill }
+  sun.shadow.bias = shadowBias(shadow.shadowMapSize)
+  scene.add(sun)
+  return { sun }
 }
 
 /**
- * Tears down a rig a provider built with `buildLightingRig`: removes its two lights from
- * the scene and disposes each, freeing GPU resources. `dispose()` on the sun is what frees
+ * Tears down a rig a provider built with `buildLightingRig`: removes its sun from the scene
+ * and disposes it, freeing GPU resources. `dispose()` on the sun is what frees
  * its shadow map, so a provider must call this rather than just detaching the lights. A
- * solar rig also carries a visible sky, which is removed and disposed when present, and the
- * teardown still works on a rig that never attached one. Marking the rig disposed abandons
- * a sky whose module is still loading so it never joins the scene.
+ * rig built with the `sky` option also carries a visible sky, which is removed and disposed
+ * when present, and the teardown still works on a rig that never attached one. Marking the
+ * rig disposed abandons a sky whose module is still loading so it never joins the scene.
  */
 export function disposeLightingRig(scene: THREE.Object3D, rig: LightingRig): void {
   rig.disposed = true
   rig.pendingLighting = undefined
-  scene.remove(rig.sun, rig.fill)
+  scene.remove(rig.sun)
   rig.sun.dispose()
-  rig.fill.dispose()
   if (rig.sky !== undefined) {
     scene.remove(rig.sky)
     rig.sky.geometry.dispose()
@@ -184,27 +183,11 @@ export function findSun(scene: THREE.Object3D): THREE.DirectionalLight | undefin
   )
 }
 
-/** Tints the sun and the hemisphere sky to a linear-light color. */
+/** Tints the rig's sun to a linear-light color. */
 export function setLightingColor(scene: THREE.Object3D, color: LinearRgb): void {
-  setSunAndSkyColor(scene, color, color)
-}
-
-/**
- * Tints the directional sun and the hemisphere sky to two independent linear-light colors,
- * so a solar model can dim and redden the sun while the sky keeps its own tint.
- */
-export function setSunAndSkyColor(
-  scene: THREE.Object3D,
-  sunColor: LinearRgb,
-  skyColor: LinearRgb,
-): void {
-  for (const child of scene.children) {
-    if (child instanceof THREE.DirectionalLight) {
-      child.color.setRGB(sunColor.r, sunColor.g, sunColor.b, THREE.LinearSRGBColorSpace)
-    } else if (child instanceof THREE.HemisphereLight) {
-      child.color.setRGB(skyColor.r, skyColor.g, skyColor.b, THREE.LinearSRGBColorSpace)
-    }
-  }
+  const sun = findSun(scene)
+  if (sun === undefined) return
+  sun.color.setRGB(color.r, color.g, color.b, THREE.LinearSRGBColorSpace)
 }
 
 /** Sets the sun's intensity directly, e.g. to fade it toward the horizon or extinguish it below. */
@@ -215,22 +198,13 @@ export function setSunIntensity(scene: THREE.Object3D, intensity: number): void 
 }
 
 /**
- * Positions the sun along its fixed direction outside the scene bounds and sizes its
- * orthographic shadow camera to cover them, so the shell casts a shadow without wasting
- * shadow-map resolution. The light direction is preserved.
- */
-export function fitSunShadowToBounds(scene: THREE.Object3D, bounds: Bounds3 | null): void {
-  fitSunShadowAlongUnitDirection(scene, SUN_DIRECTION_NORMALIZED, bounds)
-}
-
-/**
  * Positions the sun along an explicit direction (pointing from the scene toward the sun,
  * normalized internally so callers need not pre-normalize) outside the scene bounds and
  * sizes its orthographic shadow camera to cover them, so a solar model can steer the
  * light while keeping the shadow fit.
  *
  * A direction that does not normalize to a finite, nonzero vector (a component that is not finite,
- * or a length of zero) aims the sun along `SUN_DIRECTION`, exactly as `fitSunShadowToBounds` does,
+ * or a length of zero) aims the sun along the default sun direction,
  * so the sun's position is finite whenever the bounds are. It never throws.
  */
 export function fitSunShadowToDirection(
@@ -252,9 +226,9 @@ function unitAimOf(direction: Vector3): THREE.Vector3 {
   return isUsable ? unitDirection : SUN_DIRECTION_NORMALIZED
 }
 
-/** TEXEL_DIAGONAL_FRACTION in world millimeters, across a shadow camera fitted at `radius`. */
-function shadowTexelDiagonalMm(radius: number): number {
-  return TEXEL_DIAGONAL_FRACTION * (2 * radius)
+/** The texel diagonal fraction in world millimeters, across a shadow camera fitted at `radius`. */
+function shadowTexelDiagonalMm(shadowMapSize: number, radius: number): number {
+  return texelDiagonalFraction(shadowMapSize) * (2 * radius)
 }
 
 /**
@@ -271,8 +245,9 @@ function shadowTexelDiagonalMm(radius: number): number {
  * `cos(theta) + 1 = tan(theta)`. That gain is why the pair exists rather than a constant alone.
  */
 function calibrateShadowBias(sun: THREE.DirectionalLight, radius: number): void {
-  sun.shadow.bias = SHADOW_BIAS
-  sun.shadow.normalBias = shadowTexelDiagonalMm(radius)
+  const shadowMapSize = sun.shadow.mapSize.x
+  sun.shadow.bias = shadowBias(shadowMapSize)
+  sun.shadow.normalBias = shadowTexelDiagonalMm(shadowMapSize, radius)
 }
 
 // Invariant: `direction` must be pre-normalized by the caller; a non-unit vector silently mis-fits the shadow.

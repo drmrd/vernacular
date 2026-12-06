@@ -48,9 +48,9 @@ const SAMPLE_DAYLIGHT_NOTICE =
 const MISSING_TIMEZONE_NOTICE =
   'The site has no timezone, so solar time is estimated from its longitude. Set the timezone in the Site panel for exact sun angles.'
 
-// Shown in the drafting style, where the fixed rig ignores the sun: the observation instant and
-// the cloud cover reach `SceneLighting` but its schematic provider's update is a documented
-// no-op, so scrubbing them would change nothing. They go inert rather than lie.
+// Shown in the drafting style, whose fixed drafting light ignores the sun: the observation
+// instant and the cloud cover reach `SceneLighting`, but drafting is lit only from the
+// building's front, so scrubbing them would change nothing. They go inert rather than lie.
 const SCHEMATIC_LIGHTING_NOTICE =
   'Schematic lighting uses a fixed rig, so the observation time and cloud cover change nothing. Switch to realistic lighting to scrub the sun.'
 
@@ -240,8 +240,8 @@ interface EnvironmentPanelControlsProps {
 /**
  * The observation time, cloud-cover, and color-check controls, grouped so `EnvironmentPanel`
  * stays a thin composition of panel sections. The sun controls go inert in the drafting style,
- * where the fixed rig throws their values away; the color check stays live because it
- * neutralizes either rig.
+ * where the drafting light throws their values away. The color check stays live for now; it
+ * changes nothing in drafting, where the operator is already Neutral.
  */
 function EnvironmentPanelControls({
   environment,

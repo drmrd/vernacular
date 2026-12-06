@@ -35,6 +35,7 @@ related:
     decisions/ADR-0044-mvp-delivery-tracks-and-parallel-resequencing,
     decisions/ADR-0034-future-direction-seams,
     decisions/ADR-0004-three-js-r3f-webgpu,
+    decisions/ADR-0247-drafting-is-a-style-of-the-daylight-provider,
   ]
 sourceFiles:
   [
@@ -53,7 +54,7 @@ sourceFiles:
     e2e/tests/scene-color-temperature.spec.ts,
   ]
 status: current
-updated: 2026-06-13
+updated: 2026-12-05
 ---
 
 # ADR-0065: Lighting and color temperature for the three-dimensional preview: tint the light, not the surface
@@ -249,3 +250,12 @@ camera slice compares frames across a control.
 - [[ADR-0034-future-direction-seams]]: the scene-side material reconciliation this
   slice realizes for color temperature.
 - [[ADR-0004-three-js-r3f-webgpu]]: the renderer stack the shadow map is enabled on.
+
+## Note 2026-12-05: the slider leaves the interface
+
+The color-temperature slider is out of the 3D view, and
+[[ADR-0247-drafting-is-a-style-of-the-daylight-provider]] records why: drafting shows paint at its
+swatch color under a neutral white light, and daylight takes its color from the sun. The tint-the-light
+idea stands for lamps. The conversion helper `kelvinToLinearRgb` and the rest of
+`core/color/color-temperature.ts` are removed, because nothing but their own tests called them. The
+rig of [[ADR-0079-three-dimensional-lighting-legibility]] is superseded.

@@ -37,8 +37,8 @@ export async function chooseRevealInterior(
   await expect(button).toHaveAttribute('aria-pressed', 'true')
 }
 
-// The 3D pane holds two status-role nodes (the color-temperature readout and the selection
-// live region), so scope to the selection one by its vocabulary, as scene-selection.spec.ts does.
+// Scope to the selection live region of the 3D pane by its vocabulary, as scene-selection.spec.ts
+// does, so the locator stays unambiguous among the pane's other status-role nodes.
 export function selectionStatusOf(page: Page): Locator {
   return page
     .getByRole('region', { name: /3d preview/i })

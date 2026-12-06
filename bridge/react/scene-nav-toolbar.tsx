@@ -1,7 +1,6 @@
-import type { CameraPreset, ViewStyle } from '../../core'
+import type { CameraPreset } from '../../core'
 
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
-import { EnvironmentControls } from './environment-controls'
 import { SceneDisplayOptions } from './scene-display-options'
 import { ModeToggle, RevealInteriorToggle, ScopeToggle } from './scene-nav-segmented-toggles'
 import { SceneObjectControls } from './scene-object-controls'
@@ -37,10 +36,6 @@ interface SceneNavToolbarProps {
   mode: NavMode
   onModeChange: (mode: NavMode) => void
   onReset: () => void
-  colorTemperatureK: number
-  onColorTemperatureChange: (kelvin: number) => void
-  lightingMode?: ViewStyle
-  colorCheck?: boolean
   selectionEnabled?: boolean
   onToggleSelection?: () => void
   revealInterior?: RevealInteriorMode
@@ -249,8 +244,6 @@ function PrimaryCluster(props: PrimaryClusterProps) {
 type DefaultedToolbarProps = Required<
   Pick<
     SceneNavToolbarProps,
-    | 'lightingMode'
-    | 'colorCheck'
     | 'selectionEnabled'
     | 'onToggleSelection'
     | 'revealInterior'
@@ -268,8 +261,6 @@ type DefaultedToolbarProps = Required<
  * complexity budget as the prop list grew.
  */
 const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
-  lightingMode: 'drafting',
-  colorCheck: false,
   selectionEnabled: true,
   onToggleSelection: () => {},
   revealInterior: 'when-close',
@@ -283,7 +274,7 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
 /** The toolbar props with every defaulted one resolved to a value. */
 type ResolvedToolbarProps = SceneNavToolbarProps & DefaultedToolbarProps
 
-/** The toolbar's five clusters, in reading order: primary, presets, scene objects, display, environment. */
+/** The toolbar's four clusters, in reading order: primary, presets, scene objects, display. */
 function ToolbarClusters(props: ResolvedToolbarProps) {
   return (
     <>
@@ -310,12 +301,6 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         onToggleEdgeOverlay={props.onToggleEdgeOverlay}
         aimGuide={props.aimGuide}
         onToggleAimGuide={props.onToggleAimGuide}
-      />
-      <EnvironmentControls
-        colorTemperatureK={props.colorTemperatureK}
-        onColorTemperatureChange={props.onColorTemperatureChange}
-        lightingMode={props.lightingMode}
-        colorCheck={props.colorCheck}
       />
     </>
   )
