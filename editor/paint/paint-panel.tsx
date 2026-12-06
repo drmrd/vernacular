@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import {
   surfaceKey,
+  surfaceTintHex,
   type Color,
   type Command,
   type PaintableSurface,
@@ -24,7 +25,7 @@ export interface PaintPanelProps {
 const UNPAINTED = 'none'
 
 function paintHex(treatment: SurfaceTreatment | undefined): string {
-  return treatment?.kind === 'solid' ? treatment.color.srgbHex : UNPAINTED
+  return treatment === undefined ? UNPAINTED : surfaceTintHex(treatment)
 }
 
 function isSurfaceActive(active: SurfaceRef | null, surface: SurfaceRef): boolean {
