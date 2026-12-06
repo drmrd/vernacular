@@ -1028,3 +1028,5 @@ export {
 } from './roof/roof-body'
 export type { RoofFace } from './roof/roof-faces'
 export { roofFaces } from './roof/roof-faces'
+export type { RoofLine, RoofLineKind } from './roof/roof-lines'
+export { roofLines } from './roof/roof-lines'

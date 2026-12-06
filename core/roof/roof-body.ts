@@ -51,7 +51,8 @@ function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
   return roof.outline[(index + 1) % roof.outline.length] ?? edge
 }
 
-function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): HalfPlane {
+/** The plan points on the inner side of the edge's line, moved out by the edge's overhang. */
+export function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): HalfPlane {
   const normal = leftNormal(edge.start, nextEdge(roof, index, edge).start)
   return { normal, offset: dot(edge.start, normal) - overhangAt(roof, edge) }
 }
