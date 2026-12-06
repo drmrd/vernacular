@@ -1,4 +1,4 @@
-import { useState, createElement, type ComponentType, type ReactElement } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 
 import { Button, Segmented, type SegmentedOption } from '../design-system'
 import type { LibraryItem } from '../../core'
@@ -6,7 +6,6 @@ import type { LibraryItem } from '../../core'
 import { DEFAULT_FILTERS, type LibraryFilters } from './library-filter'
 import { LibraryPanel } from './library-panel'
 import type { LibraryFilterState } from './use-filter-state'
-import { TextureShelf, type TextureShelfProps } from './texture-shelf'
 
 import './library-launcher.css'
 
@@ -17,18 +16,6 @@ const SHELF_OPTIONS: SegmentedOption[] = [
   { value: 'textures', label: 'Textures' },
 ]
 
-export interface TextureShelfHostProps {
-  filterState: LibraryFilterState
-}
-
-/**
- * What the Textures shelf lists and applies: its props, or a component that
- * gathers them itself and so runs its hooks only while the shelf is shown.
- */
-export type TextureShelfSource =
-  | Omit<TextureShelfProps, 'filterState'>
-  | ComponentType<TextureShelfHostProps>
-
 export interface LibraryLauncherProps {
   onPick: (item: LibraryItem) => void
   onImport: () => void
@@ -38,8 +25,12 @@ export interface LibraryLauncherProps {
   canImport?: boolean
   /** Bumped by the host after a successful import so the panel lists the registry again. */
   libraryRevision?: number
-  /** The Textures shelf; the launcher supplies its filter state. */
-  textures: TextureShelfSource
+  /**
+   * Renders the Textures shelf with the filter state the launcher keeps for it.
+   * The launcher calls it only while the library is open on that shelf, so a
+   * shelf that fetches or reads the surface selection does so no earlier.
+   */
+  textures: (filterState: LibraryFilterState) => ReactNode
 }
 
 interface LibraryShelvesProps extends LibraryLauncherProps {
@@ -47,18 +38,6 @@ interface LibraryShelvesProps extends LibraryLauncherProps {
   onShelfChange: (shelf: LibraryShelf) => void
   furnitureFilters: LibraryFilterState
   textureFilters: LibraryFilterState
-}
-
-function TexturesShelf(props: {
-  source: TextureShelfSource
-  filterState: LibraryFilterState
-}): ReactElement {
-  const { source, filterState } = props
-  return typeof source === 'function' ? (
-    createElement(source, { filterState })
-  ) : (
-    <TextureShelf {...source} filterState={filterState} />
-  )
 }
 
 function LibraryShelves(props: LibraryShelvesProps): ReactElement {
@@ -80,7 +59,7 @@ function LibraryShelves(props: LibraryShelvesProps): ReactElement {
           filterState={props.furnitureFilters}
         />
       ) : (
-        <TexturesShelf source={props.textures} filterState={props.textureFilters} />
+        props.textures(props.textureFilters)
       )}
     </>
   )

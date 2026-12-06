@@ -11,7 +11,8 @@ import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { armedUnderTool, useFurniturePlacement } from '../plan/furniture-placement-context'
 
 import { importFurnitureGlb } from './use-furniture-import'
-import { LibraryLauncher, type TextureShelfHostProps } from './library-launcher'
+import { LibraryLauncher } from './library-launcher'
+import type { LibraryFilterState } from './use-filter-state'
 import { TextureShelf } from './texture-shelf'
 import { useTextureApply } from './use-texture-apply'
 
@@ -75,7 +76,7 @@ function useLibraryImport(userSource: UserLibrary | null): LibraryImport {
 // closed library neither fetches pack manifests nor reads the surface
 // selection. Choosing a swatch only paints; it never arms furniture or changes
 // the tool.
-function ConnectedTextureShelf({ filterState }: TextureShelfHostProps): ReactElement {
+function ConnectedTextureShelf({ filterState }: { filterState: LibraryFilterState }): ReactElement {
   const listing = useTextureListing()
   const session = useEditorSession()
   const { canApply, activeTexture, apply } = useTextureApply()
@@ -89,6 +90,10 @@ function ConnectedTextureShelf({ filterState }: TextureShelfHostProps): ReactEle
       filterState={filterState}
     />
   )
+}
+
+function renderConnectedTextureShelf(filterState: LibraryFilterState): ReactElement {
+  return <ConnectedTextureShelf filterState={filterState} />
 }
 
 // The connected host for the furniture library launcher, mounted in the tool
@@ -127,7 +132,7 @@ export function LibraryLauncherPanel(): ReactElement {
         armed={itemAwaitingPlacement}
         canImport={canImport}
         libraryRevision={libraryRevision}
-        textures={ConnectedTextureShelf}
+        textures={renderConnectedTextureShelf}
       />
       <input
         ref={inputRef}
