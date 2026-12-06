@@ -53,11 +53,10 @@ describe('chimneyFootprintCorners', () => {
       { x: 800, y: 1300 },
       { x: 800, y: 700 },
     ]
-    corners.forEach((corner, index) => {
-      const want = expected[index]
-      expect(want).toBeDefined()
-      expect(corner.x).toBeCloseTo(want?.x ?? Number.NaN, 6)
-      expect(corner.y).toBeCloseTo(want?.y ?? Number.NaN, 6)
+    expect(corners).toHaveLength(4)
+    expected.forEach((want, index) => {
+      expect(corners[index]?.x).toBeCloseTo(want.x, 6)
+      expect(corners[index]?.y).toBeCloseTo(want.y, 6)
     })
   })
 })
@@ -126,6 +125,38 @@ describe('chimneyExtent top', () => {
     expect(sampled.map(key).sort()).toEqual(wanted)
   })
 
+  it('ignores a non-finite roof sample and uses the finite ones', () => {
+    const stack = stackOn(GROUND)
+    const [corner] = chimneyFootprintCorners(stack)
+    const heights = new Map<string, number>([
+      [key(stack.position), Number.NaN],
+      [key(corner as Point), 6000],
+    ])
+
+    const extent = chimneyExtent(stack, {
+      floors: twoFloors(),
+      gradeElevation: 0,
+      roofHeightAt: roofAt(heights),
+    })
+
+    expect(extent.topWorld).toBe(6000 + 914)
+    expect(extent.roofOver).toBe(true)
+  })
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY])(
+    'treats a roof that answers %s everywhere as no roof',
+    (answer) => {
+      const extent = chimneyExtent(stackOn(GROUND), {
+        floors: twoFloors(),
+        gradeElevation: 0,
+        roofHeightAt: () => answer,
+      })
+
+      expect(extent.topWorld).toBe(UPPER_ELEVATION + CEILING + 914)
+      expect(extent.roofOver).toBe(false)
+    },
+  )
+
   it('ends at the bottom rather than below it when the roof is lower than the base floor', () => {
     const stack = stackOn(UPPER, { heightAboveRoof: 0 })
 
@@ -141,7 +172,7 @@ describe('chimneyExtent top', () => {
 })
 
 describe('chimneyExtent bottom', () => {
-  it('starts at grade when grade is below the base floor', () => {
+  it('starts at grade when the base is the lowest floor and grade is below it', () => {
     const extent = chimneyExtent(stackOn(GROUND), {
       floors: twoFloors(),
       gradeElevation: -450,
@@ -178,5 +209,30 @@ describe('chimneyExtent bottom', () => {
     })
 
     expect(extent.bottomWorld).toBe(UPPER_ELEVATION)
+  })
+
+  it('starts at grade for a base floor tied with another for the lowest elevation', () => {
+    const floors = [
+      createFloor('Ground', { id: GROUND, elevation: 0, defaultCeilingHeight: CEILING }),
+      createFloor('Annex', { id: 'floor-annex', elevation: 0, defaultCeilingHeight: CEILING }),
+    ]
+
+    const extent = chimneyExtent(stackOn('floor-annex'), {
+      floors,
+      gradeElevation: -450,
+      roofHeightAt: NO_ROOF_OVER,
+    })
+
+    expect(extent.bottomWorld).toBe(-450)
+  })
+
+  it('refuses a stack whose base floor is not among the floors', () => {
+    expect(() =>
+      chimneyExtent(stackOn('floor-missing'), {
+        floors: twoFloors(),
+        gradeElevation: 0,
+        roofHeightAt: NO_ROOF_OVER,
+      }),
+    ).toThrow(/base floor/i)
   })
 })
