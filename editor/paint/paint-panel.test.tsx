@@ -5,6 +5,7 @@ import {
   colorFromHex,
   solidTreatment,
   surfaceKey,
+  tiledImageTreatment,
   type PaintableSurface,
   type SurfaceRef,
   type SurfaceTreatment,
@@ -86,6 +87,19 @@ describe('PaintPanel', () => {
       PAINT_COLOR.srgbHex,
     )
     expect(screen.getByRole('button', { name: 'Floor' }).getAttribute('data-paint')).toBe('none')
+  })
+
+  it('shows a surface with a tiled-image finish as painted in the finish tint', () => {
+    const treatmentFor = (ref: SurfaceRef): SurfaceTreatment | undefined =>
+      surfaceKey(ref) === surfaceKey(WALL_REF)
+        ? tiledImageTreatment(GRASS.reference, { tint: PAINT_COLOR })
+        : undefined
+
+    renderPanel({ treatmentFor })
+
+    expect(screen.getByRole('button', { name: 'Wall 1 (side A)' }).getAttribute('data-paint')).toBe(
+      PAINT_COLOR.srgbHex,
+    )
   })
 
   it('mounts the color picker when a surface is active', () => {
