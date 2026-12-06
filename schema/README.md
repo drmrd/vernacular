@@ -36,6 +36,10 @@ matching `$id`. The paths that exist without a revision directory count as revis
 change. The drift check fails when the generated schema differs from the committed one and neither
 the version nor the revision has risen. See ADR-0178.
 
+Version 18 has two revisions. Revision 1 adds the optional `fit` field of a placed model.
+Revision 2 adds the `tiled-image` surface treatment, which names a texture by content-addressed
+reference and carries a rotation in degrees and a tint color.
+
 ## `$id`
 
 Each version's schema carries a stable, versioned `$id`. A resolvable hosting URL is optional; a
