@@ -5,6 +5,7 @@ import type {
   AssetReference,
   ColorSpaceName,
   MediaType,
+  ReadablePackAsset,
   TextureMediaType,
 } from '../../core'
 import type { AssetSource, LibraryItem, TextureItem } from './asset-source'
@@ -33,7 +34,7 @@ interface PackAssetShape {
   colorSpace?: ColorSpaceName
   license: string
   attribution: string
-  thumbnail?: unknown
+  thumbnail?: ReadablePackAsset['thumbnail']
 }
 
 type PackModelShape = PackAssetShape & { dimensions: NonNullable<PackAssetShape['dimensions']> }
