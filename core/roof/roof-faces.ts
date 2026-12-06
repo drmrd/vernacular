@@ -65,9 +65,10 @@ function lowestRegion(
   planeIndex: number,
   footprint: KeyedCorner[],
 ): KeyedCorner[] {
+  const plane = lines.planes[planeIndex]
+  if (!plane) return footprint
   return lines.planes.reduce((region, other, otherIndex) => {
-    const plane = lines.planes[planeIndex]
-    if (!plane || otherIndex === planeIndex) return region
+    if (otherIndex === planeIndex) return region
     const line = { footprintLines: [], planes: [planeIndex, otherIndex].sort((a, b) => a - b) }
     return clipKeyed(region, { line, halfPlane: halfPlaneBelow(plane, other) }, lines)
   }, footprint)

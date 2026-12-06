@@ -98,5 +98,5 @@ export function lowestEavePlaneHeightAt(
 /** The lowest eave plane over the point, or undefined outside the footprint. */
 export function roofBodyHeightAt(body: RoofBody, point: Point): number | undefined {
   if (!pointInPolygon(point, roofFootprint(body.roof))) return undefined
-  return Math.min(...eavePlanes(body.roof).map((plane) => eavePlaneHeightAt(body, plane, point)))
+  return lowestEavePlaneHeightAt(body, eavePlanes(body.roof), point)
 }

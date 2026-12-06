@@ -29,7 +29,10 @@ export interface KeyedCut {
   halfPlane: HalfPlane
 }
 
-/** The lines a roof's regions are cut by, and each corner point solved so far, by its labels. */
+/**
+ * The lines a roof's regions are cut by, and each corner point solved so far, by its labels.
+ * `keyedPoint` fills `pointByKey`.
+ */
 export interface RegionLines {
   footprintLines: readonly HalfPlane[]
   planes: readonly EavePlane[]
@@ -139,9 +142,10 @@ interface ClipStep {
 /** The corners kept at `from`, and where the edge to `to` crosses the cut, if it does. */
 function clippedAt(from: MeasuredCorner, to: MeasuredCorner, { cut, lines }: ClipStep) {
   const edge = from.corner.outgoing
+  const leavesAlongCut = !isInside(from) && isOutside(to)
   const kept = isOutside(from)
     ? []
-    : [isInside(from) || !isOutside(to) ? from.corner : { ...from.corner, outgoing: cut.line }]
+    : [leavesAlongCut ? { ...from.corner, outgoing: cut.line } : from.corner]
   if (isInside(from) && isOutside(to)) return [...kept, keyedCorner(edge, cut.line, lines)]
   if (isOutside(from) && isInside(to)) return [keyedCorner(cut.line, edge, lines)]
   return kept
