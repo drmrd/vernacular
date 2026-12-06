@@ -10,7 +10,11 @@ import {
   tiledImageTreatment,
   type SurfaceRef,
 } from '../../core'
-import { GRASS, newPaintSession, withInstalledTextures } from '../paint/texture-picker-test-support'
+import {
+  GRASS,
+  newPaintDispatcher,
+  withInstalledTextures,
+} from '../paint/texture-picker-test-support'
 import { WallFinishSection } from './wall-finish-section'
 
 afterEach(cleanup)
@@ -39,7 +43,7 @@ describe('WallFinishSection color on an image finish', () => {
   it('choosing a color on a wall face with a tiled-image finish keeps the texture and rotation and sets the tint', async () => {
     const user = userEvent.setup()
     const face: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
-    const { project, dispatcher } = newPaintSession()
+    const { project, dispatcher } = newPaintDispatcher()
     const rotation = 90
     dispatcher.dispatch(
       assignSurfaceTreatment(

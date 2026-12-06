@@ -16,7 +16,11 @@ import {
   tiledImageTreatment,
   type SurfaceRef,
 } from '../../core'
-import { GRASS, newPaintSession, withInstalledTextures } from '../paint/texture-picker-test-support'
+import {
+  GRASS,
+  newPaintDispatcher,
+  withInstalledTextures,
+} from '../paint/texture-picker-test-support'
 import { RoomFinishSection } from './room-finish-section'
 
 afterEach(cleanup)
@@ -265,7 +269,7 @@ describe('RoomFinishSection color on an image finish', () => {
     'choosing a color on the $chip with a tiled-image finish keeps the texture and rotation and sets the tint',
     async ({ surface, chip }) => {
       const user = userEvent.setup()
-      const { project, dispatcher } = newPaintSession()
+      const { project, dispatcher } = newPaintDispatcher()
       const rotation = 90
       dispatcher.dispatch(
         assignSurfaceTreatment(
