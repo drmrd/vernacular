@@ -2,7 +2,6 @@ import {
   colorFromHex,
   solidTreatment,
   surfaceKey,
-  surfaceTint,
   tiledImageTreatment,
   type Color,
   type SurfaceRef,
@@ -34,8 +33,17 @@ const FINISH_CONTRAST_HEX = '#808080'
 
 // A bare six-hex-digit `?paint=` value (e.g. `cc6633`), used by the color-accuracy gate
 // (`?fixture=scene-harness&scene=color-check&paint=<hex>`) to paint the harness floor an
-// arbitrary swatch color for sampling.
-const FLOOR_HEX_PATTERN = /^[0-9a-fA-F]{6}$/
+// arbitrary swatch color for sampling. After `exterior:` the same six digits paint the
+// exterior side of the four walls instead, the solid reference the image texture gate reads.
+const SIX_HEX_DIGITS = /^[0-9a-fA-F]{6}$/
+const EXTERIOR_HEX_PREFIX = 'exterior:'
+
+/**
+ * The tint the harness gives every tiled-image finish. It is far from the neutral color a
+ * surface shows without a treatment, so a frame whose texture cannot load tells the drawn tint
+ * from an ignored finish.
+ */
+export const HARNESS_TILED_IMAGE_TINT_HEX = '#4f6d8a'
 
 /** A surface color and the finish it is painted with. */
 interface ColorFinish {
@@ -117,6 +125,14 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
   return exteriorWallsPaintStore('#33312e')
 }
 
+// The fixed paint stores, by their `?paint=` value.
+const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
+  ['demo', demoPaintStore],
+  ['finish-contrast', finishContrastPaintStore],
+  ['daylight-white', daylightWhitePaintStore],
+  ['drafting-charcoal', draftingCharcoalPaintStore],
+])
+
 const TILED_IMAGE_PREFIX = 'tiled-image:'
 
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
@@ -129,13 +145,14 @@ function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
 }
 
 function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, SurfaceTreatment> {
+  const tint = colorFromHex(HARNESS_TILED_IMAGE_TINT_HEX)
   const store: Record<string, SurfaceTreatment> = {}
   for (const [role, texture] of Object.entries(roles) as [
     SurfaceTextureRole,
     NonNullable<SurfaceTextureRoleMap[SurfaceTextureRole]>,
   ][]) {
     for (const ref of harnessSurfacesOfRole(role)) {
-      store[surfaceKey(ref)] = tiledImageTreatment(texture, { tint: surfaceTint(undefined) })
+      store[surfaceKey(ref)] = tiledImageTreatment(texture, { tint })
     }
   }
   return store
@@ -145,20 +162,24 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
  * base color with contrasting finishes, a bare six-hex-digit value paints just the floor
- * with that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
- * surfaces a tiled-image finish with the neutral tint, and anything else (including no parameter) leaves paint unset.
+ * with that color, `exterior:` and six hex digits paint the exterior side of the four walls
+ * a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
+ * surfaces a tiled-image finish with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), and
+ * anything else (including no parameter) leaves paint unset.
  */
 export function resolveHarnessPaint(
   paintParam: string | null,
 ): Record<string, SurfaceTreatment> | undefined {
-  if (paintParam === 'demo') return demoPaintStore()
-  if (paintParam === 'finish-contrast') return finishContrastPaintStore()
-  if (paintParam === 'daylight-white') return daylightWhitePaintStore()
-  if (paintParam === 'drafting-charcoal') return draftingCharcoalPaintStore()
-  if (paintParam?.startsWith(TILED_IMAGE_PREFIX)) {
+  if (paintParam === null) return undefined
+  const named = NAMED_PAINT_STORES.get(paintParam)
+  if (named !== undefined) return named()
+  if (paintParam.startsWith(TILED_IMAGE_PREFIX)) {
     const { roles } = parseSurfaceTextureEntries(paintParam.slice(TILED_IMAGE_PREFIX.length))
     return Object.keys(roles).length === 0 ? undefined : tiledImagePaintStore(roles)
   }
-  if (paintParam !== null && FLOOR_HEX_PATTERN.test(paintParam)) return floorPaintStore(paintParam)
-  return undefined
+  if (paintParam.startsWith(EXTERIOR_HEX_PREFIX)) {
+    const hex = paintParam.slice(EXTERIOR_HEX_PREFIX.length)
+    return SIX_HEX_DIGITS.test(hex) ? exteriorWallsPaintStore(`#${hex}`) : undefined
+  }
+  return SIX_HEX_DIGITS.test(paintParam) ? floorPaintStore(paintParam) : undefined
 }

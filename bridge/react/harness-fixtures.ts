@@ -238,7 +238,8 @@ const RAISED_FURNITURE_FIXTURE: SceneGraph = {
 // One 6000 by 4000 mm room, built through the real derive pipeline, with the shell's wall
 // and floor ids so the harness paint reaches it. A floor-high 2100 mm door sits in the south
 // wall, and a 900 mm return wall stands inward from the south wall beside the door, so one frame
-// shows a long face, a short face, a corner, and a door.
+// shows a long face, a short face, a corner, and a door. The harness paint names the four outer
+// walls only, so the return wall's faces stay unpainted.
 const IMAGE_TEXTURES_WIDTH = 6000
 const IMAGE_TEXTURES_DEPTH = 4000
 const IMAGE_TEXTURES_DOOR_CENTER = 1500
