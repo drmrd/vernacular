@@ -87,4 +87,33 @@ describe('roofSurfaceHeightAt', () => {
 
     expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBeUndefined()
   })
+
+  describe('given a roof that the roof rules reject', () => {
+    it('gives undefined over an all-gable roof', () => {
+      const allGable = sampleRoof(
+        { south: 'gable', north: 'gable', east: 'gable', west: 'gable' },
+        { id: 'roof-all-gable' },
+      )
+      const project = projectOf([floorWith('ground', 0, [allGable])])
+
+      expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBeUndefined()
+    })
+
+    it('gives undefined for a roof with an empty outline, even far from any roof', () => {
+      const empty = sampleRoof({}, { id: 'roof-empty', outline: [] })
+      const project = projectOf([floorWith('ground', 0, [empty])])
+
+      expect(roofSurfaceHeightAt(project, OUTSIDE_POINT)).toBeUndefined()
+    })
+
+    it('still answers for a valid roof that sits beside an unchecked one', () => {
+      const allGable = sampleRoof(
+        { south: 'gable', north: 'gable', east: 'gable', west: 'gable' },
+        { id: 'roof-all-gable' },
+      )
+      const project = projectOf([floorWith('ground', 0, [allGable, sampleRoof()])])
+
+      expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(HIP_HEIGHT_AT_CENTER_MM)
+    })
+  })
 })
