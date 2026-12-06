@@ -36,6 +36,14 @@ function reversedOutline(outline: readonly RoofEdge[]): RoofEdge[] {
     .reverse()
 }
 
+/** Roof paint keys join kind, roof id and edge id with a colon, so no id may contain one. */
+function checkIdsHaveNoColon(roof: Roof): void {
+  requireRule(
+    !roof.id.includes(':') && roof.outline.every((edge) => !edge.id.includes(':')),
+    'Roof and edge ids must not contain a colon (:)',
+  )
+}
+
 function checkOutlineShape(outline: readonly RoofEdge[]): void {
   requireRule(outline.length >= MINIMUM_ROOF_EDGES, 'A roof needs at least three edges')
   requireRule(
@@ -137,6 +145,7 @@ function checkSupportedExtent(roof: Roof): void {
 
 /** The roof with its outline wound counterclockwise. Throws an Error that names the broken rule. */
 export function checkedRoof(roof: Roof): Roof {
+  checkIdsHaveNoColon(roof)
   checkOutlineShape(roof.outline)
   const clockwise = polygonArea(cornersOf(roof.outline)) < 0
   const outline = clockwise ? reversedOutline(roof.outline) : roof.outline
