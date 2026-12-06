@@ -56,6 +56,7 @@ export {
 } from './react/perceived-color-context'
 export type { PerceivedColorProviderProps } from './react/perceived-color-provider'
 export { PerceivedColorProvider } from './react/perceived-color-provider'
+export { useProjectPaint } from './react/use-project-paint'
 export {
   SurfaceSelectionContext,
   useSurfaceSelection,
