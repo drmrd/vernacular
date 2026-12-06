@@ -10,7 +10,7 @@ import {
   type SurfaceTextureRoleMap,
   type SurfaceTreatment,
 } from '../core'
-import { surfaceTextureRoleMap } from './surface-texture-overrides'
+import { parseSurfaceTextureEntries } from './surface-texture-entries'
 
 // Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
 // (`?fixture=scene-harness&paint=demo`) and the specular-contrast gate
@@ -20,14 +20,16 @@ const DEMO_FLOOR_HEX = '#cc6633'
 const DEMO_WALL_HEX = '#3f7f5f'
 // The harness room's four walls (model ids, the scene `wall:` prefix stripped). South
 // hosts the door (an opening wall), so painting all four exercises both wall mesh paths.
+// The id of the harness room's one floor, which owns the floor and ceiling surface refs.
+const HARNESS_FLOOR_ID = 'demo'
 const DEMO_WALL_IDS = ['south', 'east', 'north', 'west']
+// The four shell walls run counter-clockwise, so the room lies on each wall's left-hand
+// side (the normal (-dy, dx) of its start-to-end direction); the exterior side stays bare.
+const SHELL_ROOM_SIDE = 'left'
 
 // The finish-contrast gate's shared base color: the floor and every wall paint this
 // same hue but differ in finish, so the gate isolates specular response from hue.
 const FINISH_CONTRAST_HEX = '#808080'
-// The four shell walls run counter-clockwise, so the room lies on each wall's left-hand
-// side (the normal (-dy, dx) of its start-to-end direction); the exterior side stays bare.
-const FINISH_CONTRAST_ROOM_SIDE = 'left'
 
 // A bare six-hex-digit `?paint=` value (e.g. `cc6633`), used by the color-accuracy gate
 // (`?fixture=scene-harness&scene=color-check&paint=<hex>`) to paint the harness floor an
@@ -51,7 +53,10 @@ function buildFloorAndWallsStore(
   walls: WallPaint,
 ): Record<string, SurfaceTreatment> {
   const store: Record<string, SurfaceTreatment> = {
-    [surfaceKey({ kind: 'floor', floorId: 'demo' })]: solidTreatment(floor.color, floor.finishId),
+    [surfaceKey({ kind: 'floor', floorId: HARNESS_FLOOR_ID })]: solidTreatment(
+      floor.color,
+      floor.finishId,
+    ),
   }
   for (const wallId of DEMO_WALL_IDS) {
     store[surfaceKey({ kind: 'wall-face', wallId, side: walls.side })] = solidTreatment(
@@ -73,14 +78,14 @@ function finishContrastPaintStore(): Record<string, SurfaceTreatment> {
   const baseColor = colorFromHex(FINISH_CONTRAST_HEX)
   return buildFloorAndWallsStore(
     { color: baseColor, finishId: 'semi-gloss' },
-    { color: baseColor, finishId: 'matte', side: FINISH_CONTRAST_ROOM_SIDE },
+    { color: baseColor, finishId: 'matte', side: SHELL_ROOM_SIDE },
   )
 }
 
 // Matte, so the sampled diffuse color is not skewed by specular highlights.
 function floorPaintStore(hex: string): Record<string, SurfaceTreatment> {
   return {
-    [surfaceKey({ kind: 'floor', floorId: 'demo' })]: solidTreatment(
+    [surfaceKey({ kind: 'floor', floorId: HARNESS_FLOOR_ID })]: solidTreatment(
       colorFromHex(`#${hex}`),
       'matte',
     ),
@@ -115,14 +120,13 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
 const TILED_IMAGE_EXTERIOR_SIDE = 'right'
-const TILED_IMAGE_INTERIOR_SIDE = FINISH_CONTRAST_ROOM_SIDE
 
 // The harness room's surfaces of each texture role: the shell walls' outward and inward faces,
 // the floor, and the ceiling.
 function harnessSurfacesOfRole(role: SurfaceTextureRole): SurfaceRef[] {
-  if (role === 'floor') return [{ kind: 'floor', floorId: 'demo' }]
-  if (role === 'ceiling') return [{ kind: 'ceiling', floorId: 'demo' }]
-  const side = role === 'exterior' ? TILED_IMAGE_EXTERIOR_SIDE : TILED_IMAGE_INTERIOR_SIDE
+  if (role === 'floor') return [{ kind: 'floor', floorId: HARNESS_FLOOR_ID }]
+  if (role === 'ceiling') return [{ kind: 'ceiling', floorId: HARNESS_FLOOR_ID }]
+  const side = role === 'exterior' ? TILED_IMAGE_EXTERIOR_SIDE : SHELL_ROOM_SIDE
   return DEMO_WALL_IDS.map((wallId) => ({ kind: 'wall-face', wallId, side }))
 }
 
@@ -154,13 +158,8 @@ export function resolveHarnessPaint(
   if (paintParam === 'daylight-white') return daylightWhitePaintStore()
   if (paintParam === 'drafting-charcoal') return draftingCharcoalPaintStore()
   if (paintParam?.startsWith(TILED_IMAGE_PREFIX)) {
-    const roles = surfaceTextureRoleMap({
-      developmentBuild: true,
-      urlValue: paintParam.slice(TILED_IMAGE_PREFIX.length),
-    })
-    return roles === undefined || Object.keys(roles).length === 0
-      ? undefined
-      : tiledImagePaintStore(roles)
+    const { roles } = parseSurfaceTextureEntries(paintParam.slice(TILED_IMAGE_PREFIX.length))
+    return Object.keys(roles).length === 0 ? undefined : tiledImagePaintStore(roles)
   }
   if (paintParam !== null && FLOOR_HEX_PATTERN.test(paintParam)) return floorPaintStore(paintParam)
   return undefined
