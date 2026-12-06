@@ -124,6 +124,12 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { RoofPreset } from './registries/roof-presets'
+export {
+  ROOF_PRESET_REGISTRY_VERSION,
+  builtinRoofPresets,
+  roofPresetFor,
+} from './registries/roof-presets'
 export type { TrimCategory, TrimProfile, TrimProfileShape } from './registries/trim-profiles'
 export { TRIM_PROFILE_REGISTRY_VERSION, builtinTrimProfiles } from './registries/trim-profiles'
 export type {
