@@ -17,8 +17,10 @@ function requireRule(holds: boolean, message: string): void {
   if (!holds) throw new Error(message)
 }
 
-function nextOf<T>(items: readonly T[], index: number): T {
-  return items[(index + 1) % items.length]!
+function nextOf<T>(items: readonly T[], index: number, current: T): T {
+  // The wrap-around index is in bounds for any item that has an index; the ??
+  // only satisfies noUncheckedIndexedAccess and never runs.
+  return items[(index + 1) % items.length] ?? current
 }
 
 /** The roof's corners in outline order. */
@@ -28,7 +30,9 @@ function cornersOf(outline: readonly RoofEdge[]): Point[] {
 
 /** Reversing the loop keeps each edge's id and kind and gives it the start of the edge after it. */
 function reversedOutline(outline: readonly RoofEdge[]): RoofEdge[] {
-  return outline.map((edge, index) => ({ ...edge, start: nextOf(outline, index).start })).reverse()
+  return outline
+    .map((edge, index) => ({ ...edge, start: nextOf(outline, index, edge).start }))
+    .reverse()
 }
 
 function checkOutlineShape(outline: readonly RoofEdge[]): void {
@@ -44,17 +48,18 @@ function checkOutlineShape(outline: readonly RoofEdge[]): void {
   const corners = cornersOf(outline)
   requireRule(
     corners.every(
-      (corner, index) => distance(corner, nextOf(corners, index)) >= MINIMUM_ROOF_EDGE_LENGTH_MM,
+      (corner, index) =>
+        distance(corner, nextOf(corners, index, corner)) >= MINIMUM_ROOF_EDGE_LENGTH_MM,
     ),
-    'Every roof edge must be at least 1 mm long',
+    `Every roof edge must be at least ${MINIMUM_ROOF_EDGE_LENGTH_MM} mm long`,
   )
 }
 
 function checkConvex(outline: readonly RoofEdge[]): void {
   const corners = cornersOf(outline)
-  const vectors = corners.map((corner, index) => subtract(nextOf(corners, index), corner))
+  const vectors = corners.map((corner, index) => subtract(nextOf(corners, index, corner), corner))
   const turns = vectors.map((vector, index) => {
-    const following = nextOf(vectors, index)
+    const following = nextOf(vectors, index, vector)
     return { cross: dot(leftPerp(vector), following), along: dot(vector, following) }
   })
   const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
@@ -77,11 +82,14 @@ function checkOverhang(value: number, name: string): void {
   )
 }
 
-function checkParameters(roof: Roof): void {
+function checkHasEave(outline: readonly RoofEdge[]): void {
   requireRule(
-    roof.outline.some((edge) => edge.kind === 'eave'),
+    outline.some((edge) => edge.kind === 'eave'),
     'A roof needs at least one eave edge',
   )
+}
+
+function checkParameters(roof: Roof): void {
   checkParameter(
     roof.pitch,
     (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH,
@@ -100,6 +108,7 @@ export function checkedRoof(roof: Roof): Roof {
   const clockwise = polygonArea(cornersOf(roof.outline)) < 0
   const outline = clockwise ? reversedOutline(roof.outline) : roof.outline
   checkConvex(outline)
+  checkHasEave(outline)
   checkParameters(roof)
   return clockwise ? { ...roof, outline } : roof
 }
