@@ -68,6 +68,17 @@ describe('roofFormOf', () => {
     expect(roofFormOf(outline)).toBe('gable')
   })
 
+  it('reads two adjacent gables and two eaves as mixed', () => {
+    const outline = sampleRoof({
+      south: 'gable',
+      east: 'gable',
+      north: 'eave',
+      west: 'eave',
+    }).outline
+
+    expect(roofFormOf(outline)).toBe('mixed')
+  })
+
   it('reads three eaves and one abutting edge as mixed', () => {
     const outline = sampleRoof({ north: 'abutting' }).outline
 
@@ -128,7 +139,7 @@ describe('edgeKindsForForm', () => {
       right: 'eave',
       left: 'eave',
     })
-    expect(() => edgeKindsForForm(triangle(), 'gable')).toThrow()
+    expect(() => edgeKindsForForm(triangle(), 'gable')).toThrow(/needs an outline of four edges/)
   })
 })
 
