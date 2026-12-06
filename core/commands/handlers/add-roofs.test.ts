@@ -109,14 +109,14 @@ const REFUSED_COMMANDS: {
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r:1')],
     existing: [],
-    cause: /:/,
+    cause: /Roof and edge ids must not contain a colon/,
   },
   {
     label: 'an edge id with a colon',
     floorId: GROUND_FLOOR_ID,
     roofs: [withEdgeId(boxRoof('r1'), 'r1:east')],
     existing: [],
-    cause: /:/,
+    cause: /Roof and edge ids must not contain a colon/,
   },
   {
     label: 'one roof id twice in the command',
