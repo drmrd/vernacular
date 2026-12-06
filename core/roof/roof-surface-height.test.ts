@@ -11,7 +11,9 @@ const SAMPLE_CENTER = { x: 5000, y: 3000 }
 const HIP_HEIGHT_AT_CENTER_MM = 4200
 const UPPER_ELEVATION_MM = 3000
 const TALLER_PLATE_HEIGHT_MM = 3500
+/** 3500 + 0.5 * 3000, the same rise over the middle as the hip. */
 const TALLER_HEIGHT_AT_CENTER_MM = 5000
+const LOW_PLATE_HEIGHT_MM = 500
 /** Well past the 400 mm overhang of the sample, so no footprint holds it. */
 const OUTSIDE_POINT = { x: 20_000, y: 3000 }
 
@@ -41,9 +43,32 @@ describe('roofSurfaceHeightAt', () => {
 
   it('gives the highest surface where two roofs of one outline overlap', () => {
     const taller = sampleRoof({}, { id: 'roof-taller', plateHeight: TALLER_PLATE_HEIGHT_MM })
-    const project = projectOf([floorWith('ground', 0, [sampleRoof(), taller])])
+    const project = projectOf([floorWith('ground', 0, [taller, sampleRoof()])])
 
     expect(SAMPLE_PLATE_HEIGHT_MM).toBeLessThan(TALLER_PLATE_HEIGHT_MM)
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(TALLER_HEIGHT_AT_CENTER_MM)
+  })
+
+  it('gives the highest world height across floors when a later floor is higher', () => {
+    const lowPlate = sampleRoof({}, { id: 'roof-upper', plateHeight: LOW_PLATE_HEIGHT_MM })
+    const project = projectOf([
+      floorWith('ground', 0, [sampleRoof()]),
+      floorWith('upper', UPPER_ELEVATION_MM, [lowPlate]),
+    ])
+
+    expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(
+      UPPER_ELEVATION_MM + LOW_PLATE_HEIGHT_MM + 1500,
+    )
+  })
+
+  it('gives the highest world height across floors when the first floor is higher', () => {
+    const taller = sampleRoof({}, { id: 'roof-taller', plateHeight: TALLER_PLATE_HEIGHT_MM })
+    const lowPlate = sampleRoof({}, { id: 'roof-upper', plateHeight: LOW_PLATE_HEIGHT_MM })
+    const project = projectOf([
+      floorWith('ground', 0, [taller]),
+      floorWith('upper', 1000, [lowPlate]),
+    ])
+
     expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(TALLER_HEIGHT_AT_CENTER_MM)
   })
 
