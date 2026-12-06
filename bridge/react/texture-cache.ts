@@ -29,7 +29,10 @@ export interface TextureCacheOptions {
 export interface TextureCache {
   request(reference: AssetReference): Promise<void>
   get(reference: AssetReference): TextureState
-  /** Forgets the reference and frees its texture unless another reference still draws it. */
+  /**
+   * Forgets the reference and frees its texture unless another reference still draws it. A
+   * reference that is still loading is freed when it settles, under the same condition.
+   */
   release(reference: AssetReference): void
   /**
    * Frees every texture the cache holds, one time each. A decode that settles after
@@ -136,6 +139,15 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
   const { decodeOnce, dispose: disposeTextures, free } = createTextureStore(decode, dispose)
   const entries = new Map<string, CacheEntry>()
 
+  function freeUnlessHeld(released: CacheEntry): void {
+    const texture = released.state.appearance?.texture
+    if (!texture) return
+    const heldByAnother = [...entries.values()].some(
+      ({ state }) => state.appearance?.texture === texture,
+    )
+    if (!heldByAnother) free(texture)
+  }
+
   return {
     request(reference) {
       const key = formatAssetReference(reference)
@@ -157,15 +169,8 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
       const key = formatAssetReference(reference)
       const entry = entries.get(key)
       entries.delete(key)
-      const freeUnlessHeld = (): void => {
-        const texture = entry?.state.appearance?.texture
-        const heldByAnother = [...entries.values()].some(
-          ({ state }) => state.appearance?.texture === texture,
-        )
-        if (texture && !heldByAnother) free(texture)
-      }
-      if (entry?.state.status === 'loading') void entry.settled.then(freeUnlessHeld)
-      else freeUnlessHeld()
+      if (entry?.state.status === 'loading') void entry.settled.then(() => freeUnlessHeld(entry))
+      else if (entry) freeUnlessHeld(entry)
     },
     dispose: disposeTextures,
   }
