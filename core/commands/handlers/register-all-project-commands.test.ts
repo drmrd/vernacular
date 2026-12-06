@@ -12,6 +12,7 @@ import { SET_OPENING_LIGHT } from './opening-light-commands'
 import { ASSIGN_SURFACE_TREATMENT } from './paint-commands'
 import { CREATE_PROJECT_PALETTE } from './palette-commands'
 import { RENAME_PROJECT } from './project-commands'
+import { ADD_ROOFS } from './roof-commands'
 import { SET_ROOM_NAME } from './room-commands'
 import { SET_SITE_LOCATION } from './site-commands'
 import { ADD_STAIR } from './stair-commands'
@@ -19,7 +20,7 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 74
+const REGISTERED_COMMAND_COUNT = 79
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['dimension-commands', ADD_DIMENSION],
@@ -32,6 +33,7 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['paint-commands', ASSIGN_SURFACE_TREATMENT],
   ['palette-commands', CREATE_PROJECT_PALETTE],
   ['project-commands', RENAME_PROJECT],
+  ['roof-commands', ADD_ROOFS],
   ['room-commands', SET_ROOM_NAME],
   ['site-commands', SET_SITE_LOCATION],
   ['stair-commands', ADD_STAIR],

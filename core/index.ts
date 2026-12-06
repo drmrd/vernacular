@@ -223,6 +223,27 @@ export {
   setUnits,
 } from './commands/handlers/project-commands'
 export type {
+  AddRoofsParams,
+  RemoveRoofParams,
+  RoofParameters,
+  SetRoofEdgeKindParams,
+  SetRoofOutlineParams,
+  SetRoofParametersParams,
+} from './commands/handlers/roof-commands'
+export {
+  ADD_ROOFS,
+  REMOVE_ROOF,
+  SET_ROOF_EDGE_KIND,
+  SET_ROOF_OUTLINE,
+  SET_ROOF_PARAMETERS,
+  addRoofs,
+  removeRoof,
+  setRoofEdgeKinds,
+  setRoofOutline,
+  setRoofParameters,
+} from './commands/handlers/roof-commands'
+export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
+export type {
   AddStairParams,
   MoveStairParams,
   RemoveStairParams,
@@ -845,6 +866,7 @@ export {
 export { resolveSurfacePaint } from './paint/resolve-surface-paint'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'
+export { isRoofPaintKey } from './paint/roof-paint-keys'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export type {
@@ -1044,3 +1066,4 @@ export type { RoofEaves, RoofFascia, RoofSoffit } from './roof/roof-eaves'
 export { roofEaves } from './roof/roof-eaves'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
+export { roofSurfaceHeightAt } from './roof/roof-surface-height'

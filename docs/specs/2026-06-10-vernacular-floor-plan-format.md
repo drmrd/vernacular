@@ -125,7 +125,36 @@ surface of the format.
   written against).
 - **Floor**: `id`, `name`, `elevation`, `defaultCeilingHeight`, optional `periodOverride` and
   `styleOverride`, and the arrays `walls[]`, `openings[]`, `dimensions[]`, `underlays[]`, and
-  `furniture[]`.
+  `furniture[]`, plus an optional `roofs[]`.
+- **Roof**: `id`, an `outline`, `pitch`, `overhang`, and `rakeOverhang`, with an optional `name`,
+  `plateHeight`, and `extensions`. The `outline` is a convex loop of at least three edges on the
+  plate line, stored counterclockwise. Each edge has an `id`, a `start` corner in plan
+  millimeters (the edge runs to the next edge's start), and a `kind` of `eave`, `gable`, or
+  `abutting`. `pitch` is rise over run, so 0.5 is a rise of 6 in 12. `overhang` and
+  `rakeOverhang` are horizontal distances in millimeters past the eave edges and the gable
+  edges. `plateHeight` is in millimeters above the finished floor of the floor that holds the
+  roof (its `elevation`), and a missing `plateHeight` means that floor's `defaultCeilingHeight`.
+  A writer leaves `roofs` out of a floor with no roof, and the schema refuses unknown keys on a
+  roof (schema version 18, revision 3; ADR-0245). The schema checks the types and keys of a
+  roof and no more. The commands also hold every roof to these rules. The outline has at least
+  three edges and at least one `eave` edge, has no edge shorter than 1 mm, and is strictly
+  convex: it goes around once, and no corner lies on the line through its two neighbors. Edge
+  ids are unique within the roof, and a roof id is unique in the Document, because a roof's
+  paint keys name it by its id alone. No roof id or edge id contains a colon, which separates
+  the parts of a paint key. `pitch` is above 0 and at most 5. `overhang` and `rakeOverhang` are
+  each from 0 to 2,000 mm. `plateHeight`, when present, is above 0. Every outline corner and
+  every corner of the footprint lies within 1,000,000 mm of the origin on each axis, where the
+  footprint is the outline moved out by `overhang` at each eave edge and by `rakeOverhang` at
+  each gable edge. A Document with a roof that breaks one of these rules still opens. The
+  application keeps the roof in the Document as it is and writes it back unchanged, but derives
+  no geometry and no roof surface height from it. A command that would leave the roof outside
+  the rules is refused; the roof can still be removed, or changed by a command whose result
+  meets every rule. The roof id rule is the exception, because only the command that adds a
+  roof checks it: two roofs that share an id are both used and share their paint keys, a
+  command that names the id changes or removes every roof with that id on its floor, and
+  removing one removes the paint keys of all. The application reads a clockwise outline as the same loop wound
+  counterclockwise, each edge keeping its `id` and `kind`, and a command that changes the roof
+  stores that counterclockwise form.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in
   this version (section 6.1 reserves the path generalization).
 - **Opening**: `id`, `type` (an `ElementTypeRegistry` id), `hostWallId`, `position` along the
@@ -165,7 +194,8 @@ surface of the format.
   along that wall, and its orientation. An opening MUST reference an existing wall id on the
   same floor.
 - **Identifiers are opaque within the Document.** `id` values are unique within their floor
-  (walls, openings, dimensions, underlays) and are referenced by id (for example
+  (walls, openings, dimensions, underlays), a roof `id` is unique in the whole Document (section
+  4.1), and all are referenced by id (for example
   `Opening.hostWallId`). Registry ids (`period`, `style`, `type`, `purpose`) are validated as
   well-formed strings only; their meaning is resolved against registries (section 5).
 
@@ -254,7 +284,6 @@ the design-specification section, ADR, or floor-plan corpus gap that motivates i
 | `building`              | reserved | corpus gap `multi-building-properties` (multiple structures)     |
 | `wall.curve`            | reserved | ADR-0034 (curved walls), corpus gap `curved-and-nonlinear-walls` |
 | `wall.heightProfile`    | reserved | ADR-0034 (variable and sloped wall heights)                      |
-| `roof`                  | reserved | corpus gap `roof-and-sloped-ceiling-geometry`                    |
 | `room.coveredOutdoor`   | reserved | corpus gap `covered-outdoor-rooms`                               |
 | `room.holes`            | reserved | corpus gap `courtyard-and-atrium-spaces`                         |
 | `accessibility`         | reserved | corpus gap `accessibility-clearances-and-turning-spaces`         |

@@ -5,6 +5,7 @@ import { roofBody, roofFootprint } from './roof-body'
 import { roofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { roofFaces, type RoofFace } from './roof-faces'
 import { roofLines, type RoofLine } from './roof-lines'
+import { acceptedRoof } from './roof-rules'
 
 /** The derived geometry of one roof: plan points and heights in millimeters, heights above the host floor. */
 export interface RoofGeometry {
@@ -20,13 +21,17 @@ export interface RoofGeometry {
 
 /**
  * Derives the roof's geometry; the plate height falls back to the floor's default ceiling height.
- * Expects a roof that `checkedRoof` accepts (counterclockwise, convex); an unchecked roof gives an
- * empty geometry, not an error.
+ * The roof goes through `checkedRoof` first, so a clockwise roof gets the geometry of its
+ * counterclockwise form and a roof that the rules reject gives an empty geometry, never an error.
  */
 export function deriveRoofGeometry(
-  roof: Roof,
+  candidate: Roof,
   floor: Pick<Floor, 'defaultCeilingHeight'>,
 ): RoofGeometry {
+  const roof = acceptedRoof(candidate)
+  if (roof === undefined) {
+    return emptyRoofGeometry(candidate.id, roofBody(candidate, floor).plateHeight)
+  }
   const body = roofBody(roof, floor)
   const faces = roofFaces(body)
   const { soffits, fascias } = roofEaves(body, faces)
@@ -39,5 +44,18 @@ export function deriveRoofGeometry(
     gableEndWalls: gableEndWalls(body),
     soffits,
     fascias,
+  }
+}
+
+function emptyRoofGeometry(roofId: string, plateHeight: number): RoofGeometry {
+  return {
+    roofId,
+    plateHeight,
+    footprint: [],
+    faces: [],
+    lines: [],
+    gableEndWalls: [],
+    soffits: [],
+    fascias: [],
   }
 }

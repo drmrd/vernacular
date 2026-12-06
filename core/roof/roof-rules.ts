@@ -1,9 +1,11 @@
 import { distance } from '../geometry/point'
-import { FULL_TURN_TOLERANCE_RAD, onOneLine } from '../geometry/tolerance'
+import { FULL_TURN_TOLERANCE_RAD, onOneLine, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { polygonArea } from '../geometry/polygon'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Roof, RoofEdge } from '../model/roof'
+import { centeredSquare, roofFootprint } from './roof-body'
 
 export const MINIMUM_ROOF_EDGES = 3
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = 1
@@ -13,7 +15,7 @@ export const MAXIMUM_ROOF_OVERHANG_MM = 2000
 /** The turning angles of a loop that goes around once add up to one full turn. */
 const FULL_TURN_RAD = 2 * Math.PI
 
-function requireRule(holds: boolean, message: string): void {
+export function requireRule(holds: boolean, message: string): void {
   if (!holds) throw new Error(message)
 }
 
@@ -33,6 +35,16 @@ function reversedOutline(outline: readonly RoofEdge[]): RoofEdge[] {
   return outline
     .map((edge, index) => ({ ...edge, start: nextOf(outline, index, edge).start }))
     .reverse()
+}
+
+/** Roof paint keys join kind, roof id and edge id with a colon, so no id may contain one. */
+function checkIdsHaveNoColon(roof: Roof): void {
+  requireRule(
+    ![roof.id, ...roof.outline.map((edge) => edge.id)].some((id) =>
+      id.includes(SURFACE_KEY_SEPARATOR),
+    ),
+    'Roof and edge ids must not contain a colon (:)',
+  )
 }
 
 function checkOutlineShape(outline: readonly RoofEdge[]): void {
@@ -114,13 +126,45 @@ function checkParameters(roof: Roof): void {
   }
 }
 
+/** A square twice the supported one, so the footprint is clipped to it only when it is far out. */
+const WIDER_SQUARE = centeredSquare(2 * SUPPORTED_EXTENT_MM)
+
+function withinSupportedExtent(point: Point): boolean {
+  return Math.abs(point.x) <= SUPPORTED_EXTENT_MM && Math.abs(point.y) <= SUPPORTED_EXTENT_MM
+}
+
+/**
+ * The footprint is convex and holds the outline, so its corners decide whether the square cuts it.
+ * The outline corners are checked too: a roof wholly beyond the wider square clips to an empty
+ * footprint, and `every` on an empty list passes.
+ */
+function checkSupportedExtent(roof: Roof): void {
+  requireRule(
+    cornersOf(roof.outline).every(withinSupportedExtent) &&
+      roofFootprint(roof, WIDER_SQUARE).every(withinSupportedExtent),
+    `Roof ${roof.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
+  )
+}
+
 /** The roof with its outline wound counterclockwise. Throws an Error that names the broken rule. */
 export function checkedRoof(roof: Roof): Roof {
+  checkIdsHaveNoColon(roof)
   checkOutlineShape(roof.outline)
   const clockwise = polygonArea(cornersOf(roof.outline)) < 0
   const outline = clockwise ? reversedOutline(roof.outline) : roof.outline
   checkConvex(outline)
   checkHasEave(outline)
   checkParameters(roof)
-  return clockwise ? { ...roof, outline } : roof
+  const wound = clockwise ? { ...roof, outline } : roof
+  checkSupportedExtent(wound)
+  return wound
+}
+
+/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+export function acceptedRoof(roof: Roof): Roof | undefined {
+  try {
+    return checkedRoof(roof)
+  } catch {
+    return undefined
+  }
 }

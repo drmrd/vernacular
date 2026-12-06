@@ -13,8 +13,10 @@ import type { OpeningLight, Project } from '../../core'
 import { unzipFolder, zipFolder } from '../../storage/zip/zip-codec'
 import {
   definitionsOf,
+  failureKindOf,
   schemaAt,
   valueOf,
+  withoutTheAddress,
   withSortedRequired,
   writtenDocument,
 } from './schema-revision-test-support'
@@ -42,23 +44,12 @@ function projectWith(openingLight?: OpeningLight): Project {
   return openingLight === undefined ? project : { ...project, openingLight }
 }
 
-function failureKindOf(document: Json): string | undefined {
-  const result = decodeDocument(bytesOf(document))
-  return result.ok ? undefined : result.failure.kind
-}
-
 function withoutTheOpeningLight(schema: Json): unknown {
   const copy = structuredClone(schema)
   delete copy.$id
   const definitions = definitionsOf(copy)
   delete (copy.properties as Json).openingLight
   delete definitions.OpeningLight
-  return withSortedRequired(copy)
-}
-
-function withoutTheAddress(schema: Json): unknown {
-  const copy = structuredClone(schema)
-  delete copy.$id
   return withSortedRequired(copy)
 }
 

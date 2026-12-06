@@ -21,7 +21,7 @@ export interface Roof {
   overhang: number
   /** Horizontal overhang past each gable edge, in millimeters. */
   rakeOverhang: number
-  /** Plate height above the host floor's finished floor. Absent means the floor's wall height. */
+  /** Plate height above the host floor's finished floor. Absent means the floor's `defaultCeilingHeight`. */
   plateHeight?: number
   extensions?: Extensions
 }

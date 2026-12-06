@@ -17,6 +17,8 @@ import {
   createWall,
 } from '../../model/factories'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
+import { boxRoof } from './box-roof'
+import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
 import type {
   Dimension,
@@ -48,6 +50,8 @@ export const FIXTURE_IDS = {
   mainDimension: 'dimension-main',
   spareDimension: 'dimension-spare',
   furniture: 'furniture-main',
+  mainRoof: 'roof-main',
+  spareRoof: 'roof-spare',
   mainStair: 'stair-main',
   spareStair: 'stair-spare',
   mainScene: 'scene-main',
@@ -90,6 +94,9 @@ const SITE_LONGITUDE = -71.06
 const OBSTRUCTION_EDGE_MM = 5000
 const OBSTRUCTION_HEIGHT_MM = 8000
 const FIXTURE_SCENE_TIME = '2026-06-21T12:00'
+const ROOF_PITCH = 0.5
+const ROOF_OVERHANG_MM = 400
+const ROOF_SPARE_OFFSET_MM = 6000
 const FIXTURE_OPENING_LIGHT_TIME = '2026-01-05T09:15'
 
 /** Adds an `extensions` value and the unknown probe key, both naming the carrier. */
@@ -127,6 +134,17 @@ function dimension(id: string, offset: number): Dimension {
   return probed(createDimension({ start: { x: 0, y: 0 }, end, offset, id }), id)
 }
 
+function roof(id: string, westXMm: number): Roof {
+  const options = {
+    westMm: westXMm,
+    widthMm: MAIN_WALL_LENGTH_MM,
+    depthMm: SIDE_WALL_LENGTH_MM,
+    pitch: ROOF_PITCH,
+    overhang: ROOF_OVERHANG_MM,
+  }
+  return probed(boxRoof(id, options), id)
+}
+
 function groundFloor(): Floor {
   const ids = FIXTURE_IDS
   const floor = createFloor('Ground', { id: ids.groundFloor, walls: walls() })
@@ -144,6 +162,7 @@ function groundFloor(): Floor {
         dimension(ids.mainDimension, 0),
         dimension(ids.spareDimension, DIMENSION_OFFSET_MM),
       ],
+      roofs: [roof(ids.mainRoof, 0), roof(ids.spareRoof, ROOF_SPARE_OFFSET_MM)],
       furniture: [
         createFurnitureInstance({
           assetRef: { scope: 'user', contentHash: 'hash-furniture' },

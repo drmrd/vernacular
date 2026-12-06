@@ -1,8 +1,9 @@
 // Helpers shared by the tests that pin one revision of the published document schema.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { bytesOf } from '../fixtures/projects/versions/fixture-documents'
 import type { Json } from '../fixtures/projects/versions/fixture-documents'
-import { encodeDocument } from '../../core'
+import { decodeDocument, encodeDocument } from '../../core'
 import type { DecodedDocument, DecodeResult, Project } from '../../core'
 import { schemaPath } from '../../scripts/schema/build-schema.mjs'
 
@@ -43,4 +44,17 @@ export function withSortedRequired(value: unknown): unknown {
     return [key, withSortedRequired(sorted)]
   })
   return Object.fromEntries(entries)
+}
+
+/** The schema without its `$id`, so two revisions compare by content alone. */
+export function withoutTheAddress(schema: Json): Json {
+  const copy = structuredClone(schema)
+  delete copy.$id
+  return withSortedRequired(copy) as Json
+}
+
+/** The kind of failure the decoder reports for a document, or undefined when it loads. */
+export function failureKindOf(document: Json): string | undefined {
+  const result = decodeDocument(bytesOf(document))
+  return result.ok ? undefined : result.failure.kind
 }
