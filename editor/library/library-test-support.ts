@@ -6,6 +6,7 @@ import { screen } from '@testing-library/react'
 import type { LibraryItem } from '../../core'
 import type { TextureItem } from '../../session'
 import { AssetRegistry, type AssetSource } from '../../session/testing'
+import { GRASS } from '../paint/texture-picker-test-support'
 
 /** A shipped-pack scope, so fixture items read as pack-sourced rather than imported. */
 export const PACK_SCOPE = 'pack:vernacular-starter@1.0.0'
@@ -14,14 +15,8 @@ export const VICTORIAN_TABLE_NAME = 'Victorian oak table'
 
 /** A texture of the same pack as the furniture fixtures, so one pack lists both. */
 export const PACK_TEXTURE: TextureItem = {
-  reference: { scope: PACK_SCOPE, contentHash: 't1' },
-  name: 'Mown grass',
-  categories: ['ground'],
-  tileSize: { width: 1000, height: 1000 },
-  eras: ['mid-century'],
-  license: 'CC0-1.0',
-  attribution: 'Vernacular project',
-  mediaType: 'image/png',
+  ...GRASS,
+  reference: { scope: PACK_SCOPE, contentHash: 'pack-grass-hash' },
 }
 
 const FOOTPRINT_MM = { width: 600, depth: 600 }
