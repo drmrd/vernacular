@@ -1,4 +1,4 @@
-import type { Roof } from '../../model/roof'
+import type { Roof, RoofEdge } from '../../model/roof'
 import type { Command } from '../command'
 
 export const ADD_ROOFS = 'floor/add-roofs'
@@ -28,5 +28,34 @@ export function removeRoof(floorId: string, roofId: string): Command<RemoveRoofP
     type: REMOVE_ROOF,
     params: { floorId, roofId },
     description: 'Remove roof',
+  }
+}
+
+export const SET_ROOF_OUTLINE = 'floor/set-roof-outline'
+
+export interface SetRoofOutlineParams {
+  floorId: string
+  roofId: string
+  outline: RoofEdge[]
+}
+
+export function setRoofOutline(
+  floorId: string,
+  roofId: string,
+  outline: RoofEdge[],
+): Command<SetRoofOutlineParams> {
+  return {
+    type: SET_ROOF_OUTLINE,
+    params: { floorId, roofId, outline },
+    description: 'Set roof outline',
+    // One drag of a roof corner is one undo step: merge only with an immediately preceding
+    // outline edit of the same roof.
+    coalesceWith(previous) {
+      const before = previous.params as SetRoofOutlineParams
+      const sameRoof = before.floorId === floorId && before.roofId === roofId
+      return previous.type === SET_ROOF_OUTLINE && sameRoof
+        ? setRoofOutline(floorId, roofId, outline)
+        : null
+    },
   }
 }
