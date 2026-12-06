@@ -5,7 +5,14 @@ import { checkedRoof, requireRule } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
-import { ADD_ROOFS, REMOVE_ROOF, type AddRoofsParams, type RemoveRoofParams } from './roof-commands'
+import {
+  ADD_ROOFS,
+  REMOVE_ROOF,
+  SET_ROOF_OUTLINE,
+  type AddRoofsParams,
+  type RemoveRoofParams,
+  type SetRoofOutlineParams,
+} from './roof-commands'
 
 function firstDuplicate(ids: readonly string[]): string | undefined {
   return ids.find((id, index) => ids.indexOf(id) !== index)
@@ -82,6 +89,28 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   },
 }
 
+function withOutline(floor: Floor, roofId: string, outline: Roof['outline']): Floor {
+  return {
+    ...floor,
+    roofs: (floor.roofs ?? []).map((roof) =>
+      roof.id === roofId ? checkedRoof({ ...roof, outline }) : roof,
+    ),
+  }
+}
+
+// Paint keys of an edge that left the outline stay, so an edit never changes `state.paint`.
+const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
+  apply(state, params) {
+    requireRoofOnFloor(state, params.floorId, params.roofId)
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withOutline(floor, params.roofId, params.outline),
+    )
+  },
+}
+
 export function registerRoofCommands(registry: CommandRegistry<Project>): CommandRegistry<Project> {
-  return registry.register(ADD_ROOFS, addRoofsHandler).register(REMOVE_ROOF, removeRoofHandler)
+  return registry
+    .register(ADD_ROOFS, addRoofsHandler)
+    .register(REMOVE_ROOF, removeRoofHandler)
+    .register(SET_ROOF_OUTLINE, setRoofOutlineHandler)
 }

@@ -222,8 +222,19 @@ export {
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
-export type { AddRoofsParams, RemoveRoofParams } from './commands/handlers/roof-commands'
-export { ADD_ROOFS, REMOVE_ROOF, addRoofs, removeRoof } from './commands/handlers/roof-commands'
+export type {
+  AddRoofsParams,
+  RemoveRoofParams,
+  SetRoofOutlineParams,
+} from './commands/handlers/roof-commands'
+export {
+  ADD_ROOFS,
+  REMOVE_ROOF,
+  SET_ROOF_OUTLINE,
+  addRoofs,
+  removeRoof,
+  setRoofOutline,
+} from './commands/handlers/roof-commands'
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
 export type {
   AddStairParams,
