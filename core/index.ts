@@ -1026,3 +1026,5 @@ export {
   roofBodyHeightAt,
   roofFootprint,
 } from './roof/roof-body'
+export type { RoofFace } from './roof/roof-faces'
+export { roofFaces } from './roof/roof-faces'
