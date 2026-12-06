@@ -1,4 +1,5 @@
 import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
+import { distance } from '../geometry/point'
 import { pointOnSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { dot, leftPerp, subtract } from '../geometry/vector'
@@ -164,28 +165,69 @@ function cornerMerge(regions: Point[][]): CornerMerge | undefined {
   return undefined
 }
 
+const SHARED_CORNER_REACH_IN_TOLERANCES = 20
+
+/**
+ * How far apart two corners may be and still become one. Clip lines that meet at a shallow angle
+ * can leave copies of one roof corner several length tolerances apart, where neither copy lies on
+ * both edges at the other, and near-parallel eave planes can meet in a crease that short.
+ */
+const SHARED_CORNER_REACH_MM = SHARED_CORNER_REACH_IN_TOLERANCES * LENGTH_TOLERANCE_MM
+
+/** How many footprint edges the corner lies on: two at a footprint corner, none inside. */
+function footprintEdgeCount(footprint: Point[], corner: Point): number {
+  return footprint.filter((start, index) =>
+    pointOnSegment(corner, start, cornerAt(footprint, index + 1), LENGTH_TOLERANCE_MM),
+  ).length
+}
+
+/**
+ * Two corners within the shared corner reach, to merge into the one on more footprint edges, so
+ * the footprint outline stays where it is.
+ */
+function nearbyCornerMerge(regions: Point[][], footprint: Point[]): CornerMerge | undefined {
+  const corners = sharedCorners(regions)
+  for (const [index, first] of corners.entries()) {
+    const second = corners
+      .slice(index + 1)
+      .find((other) => distance(first, other) <= SHARED_CORNER_REACH_MM)
+    if (!second) continue
+    return footprintEdgeCount(footprint, second) > footprintEdgeCount(footprint, first)
+      ? { from: first, to: second }
+      : { from: second, to: first }
+  }
+  return undefined
+}
+
+function regionsWithMerge(regions: Point[][], merge: CornerMerge): Point[][] {
+  return regions.map((region) =>
+    region.map((corner) => (corner === merge.from ? merge.to : corner)),
+  )
+}
+
 /**
  * The regions with corners shared among neighbors: corners within the length tolerance merge, a
  * corner of one region on an edge of another becomes a corner of both, and a region left with
- * fewer than three corners is empty. Sharing relies on object identity (`===`, `Set<Point>`), so
+ * fewer than three corners is empty. Once that settles, corners within the shared corner reach
+ * merge too, one pair a pass. Sharing relies on object identity (`===`, `Set<Point>`), so
  * every step reuses existing corner objects. The recursion ends because each pass either returns or
  * removes at least one distinct corner object.
  */
-function regionsOnSharedCorners(regions: Point[][]): Point[][] {
+function regionsOnSharedCorners(regions: Point[][], footprint: Point[]): Point[][] {
   const shared = sharedCornerByCorner(regions)
   const cleaned = regions.map((region) => cleanedPolygon(region, shared))
   const merge = cornerMerge(cleaned)
-  if (merge) {
-    const merged = cleaned.map((region) =>
-      region.map((corner) => (corner === merge.from ? merge.to : corner)),
-    )
-    return regionsOnSharedCorners(merged)
-  }
+  if (merge) return regionsOnSharedCorners(regionsWithMerge(cleaned, merge), footprint)
   const corners = sharedCorners(cleaned)
   const joined = cleaned.map((region) => withCornersOnEdges(region, corners))
   const kept = standingCorners(joined)
-  if (kept.size === corners.length) return joined
-  return regionsOnSharedCorners(joined.map((region) => region.filter((corner) => kept.has(corner))))
+  if (kept.size < corners.length) {
+    const standing = joined.map((region) => region.filter((corner) => kept.has(corner)))
+    return regionsOnSharedCorners(standing, footprint)
+  }
+  const nearby = nearbyCornerMerge(joined, footprint)
+  if (!nearby) return joined
+  return regionsOnSharedCorners(regionsWithMerge(joined, nearby), footprint)
 }
 
 /** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
@@ -194,13 +236,16 @@ export function roofFaces(body: RoofBody): RoofFace[] {
   const footprint = roofFootprint(body.roof)
   const regions = regionsOnSharedCorners(
     planes.map((plane) => lowestRegion(planes, plane, footprint)),
+    footprint,
   )
+  // The lowest plane, not the face's own: a merged corner can sit a hair off the crease, and every
+  // face that shares it must give it one height.
   return planes.flatMap((plane, index) => {
     const region = regions[index] ?? []
     if (region.length === 0) return []
     const corners = region.map((point) => ({
       ...point,
-      height: eavePlaneHeightAt(body, plane, point),
+      height: Math.min(...planes.map((other) => eavePlaneHeightAt(body, other, point))),
     }))
     return [{ roofId: body.roof.id, edgeId: plane.edgeId, corners }]
   })
