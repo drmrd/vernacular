@@ -30,6 +30,8 @@ class FakeIntersectionObserver {
   }
   observe(element: Element): void {
     this.state.observed.add(element)
+    // A real observer reports once right after observe(), even for an element that is off screen.
+    this.state.callback([entryFor(element, false)], this as never)
   }
   unobserve(element: Element): void {
     this.state.observed.delete(element)
@@ -55,7 +57,8 @@ function report(element: Element, isIntersecting: boolean): void {
 }
 
 /**
- * Replaces the global `IntersectionObserver` with one that reports nothing until told to.
+ * Replaces the global `IntersectionObserver` with one that reports every observed element as out
+ * of view, as a real one does at first, until told otherwise.
  * jsdom has none, so a test that does not call this sees the observer as absent. Pair it with
  * `vi.unstubAllGlobals()` in `afterEach`.
  */

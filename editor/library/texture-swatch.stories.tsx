@@ -4,6 +4,7 @@ import { preferencesForUnits } from '../../core'
 import { TextureSwatch } from './texture-swatch'
 import { textureItem } from './texture-test-support'
 import './library-panel.css'
+import './texture-shelf.css'
 
 const PIXEL_IMAGE =
   'data:image/svg+xml;utf8,' +
@@ -80,7 +81,7 @@ export const LongText: Story = {
   decorators: [
     (story) => (
       <ul className="library-panel__grid">
-        <li>{story()}</li>
+        <li className="texture-shelf__cell">{story()}</li>
       </ul>
     ),
   ],

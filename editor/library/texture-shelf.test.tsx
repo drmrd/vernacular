@@ -79,6 +79,23 @@ describe('TextureShelf', () => {
     expect(consoleError).not.toHaveBeenCalled()
   })
 
+  it('lists textures of the same name in the order of their packs', () => {
+    const beta = textureItem({
+      reference: { scope: 'pack:beta@1.0.0', contentHash: 'beta-hash' },
+      attribution: 'Beta pack',
+    })
+    const alpha = textureItem({
+      reference: { scope: 'pack:alpha@1.0.0', contentHash: 'alpha-hash' },
+      attribution: 'Alpha pack',
+    })
+    renderShelf({ listing: { status: 'ready', items: [beta, alpha] } })
+
+    const [first, second] = swatches() as [HTMLElement, HTMLElement]
+
+    expect(first).toHaveAccessibleDescription(expect.stringContaining('Alpha pack'))
+    expect(second).toHaveAccessibleDescription(expect.stringContaining('Beta pack'))
+  })
+
   it('marks the swatch of the active texture as pressed, matching scope and hash', () => {
     const active = packTexture('brick-hash', 'Red brick', SQUARE)
     const otherScope = textureItem({
@@ -139,39 +156,39 @@ describe('TextureShelf', () => {
       expect(swatch).toHaveFocus()
     }
   })
+})
 
-  describe('reading swatch images', () => {
-    it('a swatch that is not in view reads no bytes, and reads them once it is', async () => {
-      const viewport = installIntersectionObserver()
-      const [grass, brick] = sampleTextures() as [TextureItem, TextureItem]
-      const { registry, read } = packOf([grass, brick])
-      renderShelf({ listing: { status: 'ready', items: [grass, brick] } }, registry)
-      const [grassSwatch, brickSwatch] = swatches() as [HTMLElement, HTMLElement]
+describe('TextureShelf swatch images', () => {
+  it('a swatch that is not in view reads no bytes, and reads them once it is', async () => {
+    const viewport = installIntersectionObserver()
+    const [grass, brick] = sampleTextures() as [TextureItem, TextureItem]
+    const { registry, read } = packOf([grass, brick])
+    renderShelf({ listing: { status: 'ready', items: [grass, brick] } }, registry)
+    const [grassSwatch, brickSwatch] = swatches() as [HTMLElement, HTMLElement]
 
-      await Promise.resolve()
-      expect(read).not.toHaveBeenCalled()
+    await Promise.resolve()
+    expect(read).not.toHaveBeenCalled()
 
-      viewport.reveal(grassSwatch)
-      await waitFor(() => {
-        expect(read).toHaveBeenCalledWith(grass.reference.contentHash)
-      })
-      expect(read).not.toHaveBeenCalledWith(brick.reference.contentHash)
-
-      viewport.reveal(brickSwatch)
-      await waitFor(() => {
-        expect(read).toHaveBeenCalledWith(brick.reference.contentHash)
-      })
+    viewport.reveal(grassSwatch)
+    await waitFor(() => {
+      expect(read).toHaveBeenCalledWith(grass.reference.contentHash)
     })
+    expect(read).not.toHaveBeenCalledWith(brick.reference.contentHash)
 
-    it('without IntersectionObserver every swatch is in view', async () => {
-      const [grass, brick] = sampleTextures() as [TextureItem, TextureItem]
-      const { registry, read } = packOf([grass, brick])
-      renderShelf({ listing: { status: 'ready', items: [grass, brick] } }, registry)
+    viewport.reveal(brickSwatch)
+    await waitFor(() => {
+      expect(read).toHaveBeenCalledWith(brick.reference.contentHash)
+    })
+  })
 
-      await waitFor(() => {
-        expect(read).toHaveBeenCalledWith(grass.reference.contentHash)
-        expect(read).toHaveBeenCalledWith(brick.reference.contentHash)
-      })
+  it('without IntersectionObserver every swatch is in view', async () => {
+    const [grass, brick] = sampleTextures() as [TextureItem, TextureItem]
+    const { registry, read } = packOf([grass, brick])
+    renderShelf({ listing: { status: 'ready', items: [grass, brick] } }, registry)
+
+    await waitFor(() => {
+      expect(read).toHaveBeenCalledWith(grass.reference.contentHash)
+      expect(read).toHaveBeenCalledWith(brick.reference.contentHash)
     })
   })
 })
