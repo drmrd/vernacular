@@ -1,6 +1,14 @@
+import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { gableEndWalls, type GableEndWall } from './gable-end-walls'
-import { roofBody } from './roof-body'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-end-walls'
+import { eavePlanes, lowestEavePlaneHeightAt, roofBody, type RoofBody } from './roof-body'
+import {
+  multiBentEaveRoofArbitrary,
+  nearStraightEaveRoofArbitrary,
+  roofArbitrary,
+  SLOW_PROPERTY_TIMEOUT_MS,
+} from './roof-arbitraries-test-support'
 import {
   GABLE_KINDS,
   SAMPLE_PLATE_HEIGHT_MM,
@@ -11,6 +19,15 @@ import {
 import type { Roof } from '../model/roof'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
+const RUNS = 200
+const NEAR_STRAIGHT_RUNS = 3000
+const MULTI_BEND_RUNS = 1500
+const CONVEX_SEED = 20261206
+const BENT_EAVE_SEED = 20261205
+const MAX_PITCH = 5
+/** A break skipped within the length tolerance leaves a height gap of up to twice the pitch times it, plus a tie within it. */
+const HEIGHT_TOLERANCE_MM = LENGTH_TOLERANCE_MM * (2 * MAX_PITCH + 1)
+const SAMPLE_FRACTIONS = [0, 0.25, 0.5, 0.75, 1]
 
 type PieceSpec = [fromMm: number, toMm: number, topAtFrom: number, topAtTo: number]
 
@@ -34,6 +51,56 @@ function expectPieces(wall: GableEndWall, bottom: number, expected: readonly Pie
     expect(piece?.topAtTo).toBeCloseTo(topAtTo)
     expect(piece?.bottomAtFrom).toBeCloseTo(bottom)
     expect(piece?.bottomAtTo).toBeCloseTo(bottom)
+  }
+}
+
+/** The linear top of a piece at a distance along the wall, which must lie within the piece. */
+function topAt(piece: GableWallPiece, distanceMm: number): number {
+  const fraction = (distanceMm - piece.fromMm) / (piece.toMm - piece.fromMm)
+  return piece.topAtFrom + (piece.topAtTo - piece.topAtFrom) * fraction
+}
+
+function lowestEaveHeightAlong(body: RoofBody, wall: GableEndWall, distanceMm: number): number {
+  const length = Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y)
+  const point = {
+    x: wall.from.x + ((wall.to.x - wall.from.x) * distanceMm) / length,
+    y: wall.from.y + ((wall.to.y - wall.from.y) * distanceMm) / length,
+  }
+  return lowestEavePlaneHeightAt(body, eavePlanes(body.roof), point)
+}
+
+function expectTopsFollowLowestEavePlane(body: RoofBody, wall: GableEndWall): void {
+  for (const piece of wall.pieces) {
+    for (const fraction of SAMPLE_FRACTIONS) {
+      const distanceMm = piece.fromMm + (piece.toMm - piece.fromMm) * fraction
+      expect(
+        Math.abs(topAt(piece, distanceMm) - lowestEaveHeightAlong(body, wall, distanceMm)),
+      ).toBeLessThanOrEqual(HEIGHT_TOLERANCE_MM)
+    }
+  }
+}
+
+function expectPiecesTileTheEdge(wall: GableEndWall): void {
+  const length = Math.hypot(wall.to.x - wall.from.x, wall.to.y - wall.from.y)
+  const [first] = wall.pieces
+  const last = wall.pieces[wall.pieces.length - 1]
+  expect(first?.fromMm).toBe(0)
+  expect(last?.toMm).toBeCloseTo(length, 6)
+  for (const [index, piece] of wall.pieces.entries()) {
+    if (index > 0) expect(piece.fromMm).toBe(wall.pieces[index - 1]?.toMm)
+    expect(piece.toMm - piece.fromMm).toBeGreaterThanOrEqual(LENGTH_TOLERANCE_MM)
+  }
+}
+
+function expectGableEndWallsWellFormed(roof: Roof): void {
+  const body = roofBody(roof, FLOOR)
+  for (const wall of gableEndWalls(body)) {
+    expectPiecesTileTheEdge(wall)
+    expectTopsFollowLowestEavePlane(body, wall)
+    for (const piece of wall.pieces) {
+      expect(piece.topAtFrom).toBeGreaterThanOrEqual(piece.bottomAtFrom - LENGTH_TOLERANCE_MM)
+      expect(piece.topAtTo).toBeGreaterThanOrEqual(piece.bottomAtTo - LENGTH_TOLERANCE_MM)
+    }
   }
 }
 
@@ -78,6 +145,7 @@ describe('gableEndWalls', () => {
   it('starts the walls of a roof with no stored plate height at the floor ceiling height', () => {
     const walls = wallsOf(sampleRoofWithoutPlateHeight(GABLE_KINDS))
 
+    expect(walls).toHaveLength(2)
     for (const wall of walls) {
       for (const piece of wall.pieces) {
         expect(piece.bottomAtFrom).toBeCloseTo(2438)
@@ -85,4 +153,49 @@ describe('gableEndWalls', () => {
       }
     }
   })
+
+  it('keeps the top on the lowest eave plane when the roof is a hair narrower than a whole millimeter', () => {
+    const height = 5000 - 0.0004
+    const roof = sampleRoof(
+      {},
+      {
+        pitch: 1.5,
+        outline: [
+          { id: 'south', start: { x: 0, y: 0 }, kind: 'gable' },
+          { id: 'east', start: { x: 10000, y: 0 }, kind: 'eave' },
+          { id: 'north', start: { x: 10000, y: height }, kind: 'eave' },
+          { id: 'west', start: { x: 0, y: height }, kind: 'eave' },
+        ],
+      },
+    )
+    const body = roofBody(roof, FLOOR)
+    const south = wallOn(gableEndWalls(body), 'south')
+
+    expectTopsFollowLowestEavePlane(body, south)
+    expect(south.pieces.at(-1)?.topAtTo).toBeCloseTo(SAMPLE_PLATE_HEIGHT_MM)
+  })
+})
+
+describe.each([
+  { label: 'convex roofs', arbitrary: roofArbitrary, runs: RUNS, seed: CONVEX_SEED },
+  {
+    label: 'roofs with a near-straight corner between two eaves',
+    arbitrary: nearStraightEaveRoofArbitrary,
+    runs: NEAR_STRAIGHT_RUNS,
+    seed: BENT_EAVE_SEED,
+  },
+  {
+    label: 'roofs with several near-straight corners along the eaves',
+    arbitrary: multiBentEaveRoofArbitrary,
+    runs: MULTI_BEND_RUNS,
+    seed: BENT_EAVE_SEED,
+  },
+])('gableEndWalls over $label', ({ arbitrary, runs, seed }) => {
+  it(
+    'covers each gable edge in pieces that follow the lowest eave plane',
+    () => {
+      fc.assert(fc.property(arbitrary, expectGableEndWallsWellFormed), { numRuns: runs, seed })
+    },
+    SLOW_PROPERTY_TIMEOUT_MS,
+  )
 })
