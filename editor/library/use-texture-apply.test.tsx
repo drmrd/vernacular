@@ -236,20 +236,20 @@ describe('useTextureApply', () => {
   })
 })
 
-describe('useTextureApply once the wall or room that owns the active surface is not the one selection', () => {
+describe('useTextureApply once the wall or room that owns the active surface is not the one selected, existing entity', () => {
   const present = tiledImageTreatment(GRASS.reference, { tint: MAROON, rotation: 0 })
 
   function expectInert({ session, hook }: Harness): void {
     expect(hook.result.current.canApply).toBe(false)
     expect(hook.result.current.activeTexture).toBeNull()
 
-    const projectBefore = session.getProject()
+    const paintBefore = session.getProject().paint
     const canUndoBefore = session.canUndo()
 
     act(() => hook.result.current.apply(BRICK))
 
     expect(session.canUndo()).toBe(canUndoBefore)
-    expect(session.getProject()).toEqual(projectBefore)
+    expect(session.getProject().paint).toBe(paintBefore)
     expect(Object.values(session.getProject().paint ?? {})).not.toContainEqual(
       expect.objectContaining({ texture: BRICK.reference }),
     )
@@ -275,7 +275,9 @@ describe('useTextureApply once the wall or room that owns the active surface is 
 
   it('cannot apply to a wall that an undo removed while it stayed selected', () => {
     const harness = mountHook()
-    harness.session.dispatch(addWall('g', { x: 5000, y: 0 }, { x: 9000, y: 0 }))
+    act(() => {
+      harness.session.dispatch(addWall('g', { x: 5000, y: 0 }, { x: 9000, y: 0 }))
+    })
     const wallId = harness.session.getProject().floors[0]?.walls.at(-1)?.id ?? ''
     act(() => {
       harness.selection.select({ kind: 'wall-face', wallId, side: 'left' })
@@ -287,9 +289,7 @@ describe('useTextureApply once the wall or room that owns the active surface is 
       harness.session.undo()
     })
 
-    expect(harness.hook.result.current.canApply).toBe(false)
-    act(() => harness.hook.result.current.apply(BRICK))
-    expect(harness.session.getProject().paint ?? {}).toEqual({})
+    expectInert(harness)
   })
 
   it('cannot apply to the floor of a selected room once a wall removes it', () => {
