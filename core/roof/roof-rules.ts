@@ -13,7 +13,7 @@ export const MAXIMUM_ROOF_OVERHANG_MM = 2000
 /** The turning angles of a loop that goes around once add up to one full turn. */
 const FULL_TURN_RAD = 2 * Math.PI
 
-function requireRule(holds: boolean, message: string): void {
+export function requireRule(holds: boolean, message: string): void {
   if (!holds) throw new Error(message)
 }
 
