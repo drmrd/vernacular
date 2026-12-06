@@ -149,7 +149,10 @@ surface of the format.
   application keeps the roof in the Document as it is and writes it back unchanged, but derives
   no geometry and no roof surface height from it. A command that would leave the roof outside
   the rules is refused; the roof can still be removed, or changed by a command whose result
-  meets every rule. The application reads a clockwise outline as the same loop wound
+  meets every rule. The roof id rule is the exception, because only the command that adds a
+  roof checks it: two roofs that share an id are both used and share their paint keys, a
+  command that names the id changes or removes every roof with that id on its floor, and
+  removing one removes the paint keys of all. The application reads a clockwise outline as the same loop wound
   counterclockwise, each edge keeping its `id` and `kind`, and a command that changes the roof
   stores that counterclockwise form.
 - **Wall**: `id`, `start`, `end`, `thickness`. A wall centerline is a straight segment in

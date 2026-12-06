@@ -24,10 +24,10 @@ Only the owner can rule on these. Each has a recommendation, and the plan follow
 ruling says otherwise.
 
 1. **Which schema revision does this lane take?** The design gives slice 1 revision 1 of
-   version 18 and says the owner assigns revisions as the lanes are dispatched. `main` is at
-   revision 0 today. Recommendation: this lane takes revision 1. The ruling is needed before
-   cycle 10 starts. If another lane lands a revision first, cycle 10 takes the next free number,
-   and only the folder name and one constant in its test change. Resolved on 2026-12-06: the
+   version 18 and says the owner assigns revisions as the lanes are dispatched. Recommendation:
+   this lane takes revision 1. If another lane lands a
+   revision first, cycle 10 takes the next free number, and only the folder name and one
+   constant in its test change. No ruling was needed. On 2026-12-06 that fallback applied: the
    `fit` field and the `tiled-image` finish took revisions 1 and 2 on `main`, so this lane takes
    revision 3. The cycle 10 text below names revision 3.
 2. **Does the schema revision ship before any view can show a roof?** A published revision is
@@ -156,8 +156,8 @@ Inputs the design implies and its worked examples do not pin. Each has a test in
 - A square outline gives a pyramid: four faces, four hips, no ridge of zero length (cycles 5, 6).
 - An overhang of 0 gives a footprint equal to the outline, no soffit, and no fascia (cycles 4, 8).
 - Removing roof `r1` keeps the paint keys of roof `r10` (cycle 12).
-- Clearing the plate height writes no `plateHeight` key, and the roof follows the wall height
-  again (cycle 15).
+- Clearing the plate height writes no `plateHeight` key, and the roof follows the default ceiling
+  height again (cycle 15).
 - `NaN` or `Infinity` in a pitch, overhang, or corner is refused (cycle 3).
 
 ## The sample roof
@@ -588,7 +588,6 @@ the arbitraries of cycle 5:
 `core/model/known-keys.json`, `core/format/generated/*`. **Files (RED):**
 `tests/format/floor-roofs-field.test.ts` (new), `tests/format/schema-revision-test-support.ts`,
 `tests/format/schema-drift.test.ts:60`,
-`core/migrations/schema/exact-junctions-migration.test.ts:38-42`,
 `tests/format/known-keys.test.ts:122`, `core/commands/testing/extensions-fixture.ts`.
 
 **RED**, modeled on `tests/format/opening-light-schema.test.ts`:
@@ -791,7 +790,7 @@ export function setRoofParameters(
 
 **RED** asserts: the four values are replaced and the outline, name, and extensions stay;
 parameters with no `plateHeight` leave a roof with no `plateHeight` key, and `roofBody` then
-gives the floor's wall height; a scrub of five commands for one roof is one undo step; pitch
+gives the default ceiling height; a scrub of five commands for one roof is one undo step; pitch
 5.01 and overhang 2001 throw and change nothing; an overhang that carries the footprint out of
 the supported extent throws and changes nothing (the rule of cycle 11, through `checkedRoof`); an
 unknown floor or roof throws.
@@ -1026,8 +1025,9 @@ until the tool lands, so the only document with a roof is one written by a later
 - Every outline corner and every footprint corner lies within the supported extent, 1,000,000 mm
   from the origin on each axis (ADR-0256).
 - A document with a roof that breaks one of these rules still opens. The roof is kept as it is
-  and gives no geometry and no roof surface height. A clockwise outline is read as its
-  counterclockwise form.
+  and gives no geometry and no roof surface height. The roof id rule is not checked on read
+  (format specification, section 4.1). A clockwise outline is read as its counterclockwise
+  form.
 - The schema checks the shape of a roof. The ranges for pitch, overhang, and plate height are
   handler rules (ADR-0179).
 - `floor/set-roof-parameters` carries all four values. A command with no plate height clears the

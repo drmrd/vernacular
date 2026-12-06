@@ -253,7 +253,8 @@ The command handlers hold the rules (ADR-0179). A handler throws on a command th
 
 The Roof entry of the format specification (section 4.1) states the same roof rules for file
 authors. A document with a roof that breaks one still opens, and the roof is kept as it is but
-gives no geometry and no roof surface height.
+gives no geometry and no roof surface height. The roof id rule is not checked on read (format
+specification, section 4.1).
 
 ## 5. Schema change
 
