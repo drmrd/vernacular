@@ -9,44 +9,25 @@ export interface RoofPreset extends RegistryEntry {
 
 export const ROOF_PRESET_REGISTRY_VERSION = 1
 
-const FALLBACK_PERIOD_ID = 'unknown'
+const UNKNOWN_PERIOD_PRESET: RoofPreset = { id: 'unknown', pitch: 0.5, overhang: 300 }
 
-const OVERHANG_NARROW = 150
-const OVERHANG_MODERATE = 300
-const OVERHANG_DEEP = 400
-const OVERHANG_POSTWAR = 500
-const OVERHANG_INTERWAR = 600
-
-const PITCH_STEEP = 0.75
-const PITCH_MEDIUM = 0.5
-const PITCH_INTERWAR = 0.4
-const PITCH_LOW = 0.33
-
-const roofPreset = (id: string, pitch: number, overhang: number): RoofPreset => ({
-  id,
-  pitch,
-  overhang,
-})
-
+// First guesses from spec section 13 for the owner to check against period sources.
 export const builtinRoofPresets: Registry<RoofPreset> = createRegistry(
   ROOF_PRESET_REGISTRY_VERSION,
   [
-    roofPreset('colonial', PITCH_STEEP, OVERHANG_NARROW),
-    roofPreset('early-republic', PITCH_STEEP, OVERHANG_NARROW),
-    roofPreset('antebellum', PITCH_MEDIUM, OVERHANG_MODERATE),
-    roofPreset('victorian', PITCH_STEEP, OVERHANG_DEEP),
-    roofPreset('edwardian', PITCH_STEEP, OVERHANG_DEEP),
-    roofPreset('interwar', PITCH_INTERWAR, OVERHANG_INTERWAR),
-    roofPreset('postwar', PITCH_LOW, OVERHANG_POSTWAR),
-    roofPreset('contemporary', PITCH_MEDIUM, OVERHANG_MODERATE),
-    roofPreset(FALLBACK_PERIOD_ID, PITCH_MEDIUM, OVERHANG_MODERATE),
+    { id: 'colonial', pitch: 0.75, overhang: 150 },
+    { id: 'early-republic', pitch: 0.75, overhang: 150 },
+    { id: 'antebellum', pitch: 0.5, overhang: 300 },
+    { id: 'victorian', pitch: 0.75, overhang: 400 },
+    { id: 'edwardian', pitch: 0.75, overhang: 400 },
+    { id: 'interwar', pitch: 0.4, overhang: 600 },
+    { id: 'postwar', pitch: 0.33, overhang: 500 },
+    { id: 'contemporary', pitch: 0.5, overhang: 300 },
+    UNKNOWN_PERIOD_PRESET,
   ],
 )
 
 /** The starting pitch and eave overhang for a period; an unknown id takes the `unknown` entry. */
 export function roofPresetFor(period: PeriodId): RoofPreset {
-  return (
-    getEntry(builtinRoofPresets, period) ??
-    (getEntry(builtinRoofPresets, FALLBACK_PERIOD_ID) as RoofPreset)
-  )
+  return getEntry(builtinRoofPresets, period) ?? UNKNOWN_PERIOD_PRESET
 }
