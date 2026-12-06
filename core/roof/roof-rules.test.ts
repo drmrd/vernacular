@@ -182,6 +182,22 @@ describe('checkedRoof refusals', () => {
       ),
       /edge id/,
     ],
+    ['a roof id with a colon', sampleRoof({}, { id: 'roof:1' }), /:/],
+    [
+      'an edge id with a colon',
+      sampleRoof(
+        {},
+        {
+          outline: [
+            { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+            { id: 'east:side', start: { x: 10000, y: 0 }, kind: 'eave' },
+            { id: 'north', start: { x: 10000, y: 6000 }, kind: 'eave' },
+            { id: 'west', start: { x: 0, y: 6000 }, kind: 'eave' },
+          ],
+        },
+      ),
+      /:/,
+    ],
   ])('refuses %s', (_name, roof, rule) => {
     expect(() => checkedRoof(roof)).toThrow(rule)
   })
