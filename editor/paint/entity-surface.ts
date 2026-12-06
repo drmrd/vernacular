@@ -58,6 +58,32 @@ function roomPaintTarget(
     : { kind: 'select', surface: { kind: 'floor', floorId: room.floorId } }
 }
 
+function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
+  return (
+    (surface.kind === 'floor' || surface.kind === 'ceiling') && surface.floorId === room.floorId
+  )
+}
+
+/**
+ * Whether a surface belongs to the one selected wall or room. An empty or multiple
+ * selection, and any other entity, own no surface.
+ */
+export function isSurfaceOfSelection(
+  surface: SurfaceRef,
+  selectedIds: ReadonlySet<string>,
+  rooms: readonly RoomSceneNode[],
+): boolean {
+  const [entityId] = selectedIds
+  if (selectedIds.size !== 1 || entityId === undefined) {
+    return false
+  }
+  if (entityId.startsWith(ROOM_ID_PREFIX)) {
+    const room = rooms.find((candidate) => candidate.id === entityId)
+    return room !== undefined && isSurfaceOfRoom(surface, room)
+  }
+  return isSurfaceOfEntity(surface, entityId)
+}
+
 /**
  * The first paintable face of the one selected wall, or null when the selection is
  * not a single wall. Selecting one wall on the plan defaults the active paint
