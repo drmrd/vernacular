@@ -44,3 +44,13 @@ export function chimneyDispatcher(
   registerMore(registry)
   return new Dispatcher<Project>(project, registry)
 }
+
+/** Runs a command that must fail and returns the error it threw. */
+export function captureFailure(run: () => void): Error {
+  try {
+    run()
+  } catch (error) {
+    return error as Error
+  }
+  throw new Error('expected the command to fail')
+}
