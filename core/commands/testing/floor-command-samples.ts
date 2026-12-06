@@ -185,6 +185,8 @@ const ROOF_SAMPLES: CommandSamples = {
   [roofs.REMOVE_ROOF]: () => roofs.removeRoof(floor, ids.spareRoof).params,
   [roofs.SET_ROOF_OUTLINE]: () =>
     roofs.setRoofOutline(floor, ids.mainRoof, shiftedMainRoofOutline()).params,
+  [roofs.SET_ROOF_EDGE_KIND]: () =>
+    roofs.setRoofEdgeKinds(floor, ids.mainRoof, { [`${ids.mainRoof}-east`]: 'gable' }).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
