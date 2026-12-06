@@ -1,4 +1,3 @@
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { KeyedCorner, Labels } from './keyed-region-clip'
@@ -14,37 +13,39 @@ function lineMeetsCorner(line: Labels, corner: Labels): boolean {
   )
 }
 
-/** Whether `point` lies strictly between the edge's ends, within the length tolerance of it. */
+/**
+ * Whether `point` lies strictly between the edge's ends. The caller has already matched the
+ * corner's key to the edge's line, and corners whose keys are concurrent lines lie on that line
+ * within rounding, so only the position along the edge is left to test.
+ */
 function liesWithinEdge(point: Point, start: Point, end: Point): boolean {
   const edge = subtract(end, start)
-  const offset = subtract(point, start)
   const length = Math.hypot(edge.x, edge.y)
-  const along = dot(offset, edge) / length
-  const across = Math.abs(offset.x * edge.y - offset.y * edge.x) / length
-  return along > 0 && along < length && across <= LENGTH_TOLERANCE_MM
+  const along = dot(subtract(point, start), edge) / length
+  return along > 0 && along < length
 }
 
 /** The region with `corner` on the edge it lies within, or the region as it is if there is none. */
 function withCornerOnItsEdge(region: KeyedCorner[], corner: KeyedCorner): KeyedCorner[] {
   const index = region.findIndex(
-    (start, startIndex) =>
-      lineMeetsCorner(start.outgoing, corner) &&
+    (edgeStart, edgeStartIndex) =>
+      lineMeetsCorner(edgeStart.outgoing, corner) &&
       liesWithinEdge(
         corner.point,
-        start.point,
-        (region[(startIndex + 1) % region.length] ?? start).point,
+        edgeStart.point,
+        (region[(edgeStartIndex + 1) % region.length] ?? edgeStart).point,
       ),
   )
   const start = region[index]
   if (!start) return region
-  const split = { ...corner, outgoing: start.outgoing }
-  return [...region.slice(0, index + 1), split, ...region.slice(index + 1)]
+  const inserted = { ...corner, outgoing: start.outgoing }
+  return [...region.slice(0, index + 1), inserted, ...region.slice(index + 1)]
 }
 
 /**
- * Each region with every corner whose key names its plane. The regions are clipped one by one, so
- * a corner that two regions keep can fall just off the third plane's region that its key names;
- * that region gets the same corner on the edge it lies within.
+ * Each region with every corner whose key names its plane. The regions are indexed by plane and
+ * clipped one by one, so a corner that two regions keep can fall just off the third plane's region
+ * that its key names; that region gets the same corner on the edge it lies within.
  */
 export function conformedRegions(regions: readonly KeyedCorner[][]): KeyedCorner[][] {
   const cornerByPoint = new Map<Point, KeyedCorner>()
