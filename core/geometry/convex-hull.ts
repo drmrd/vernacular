@@ -1,27 +1,22 @@
 import type { Point } from '../model/types'
-import { distance } from './point'
-import { LENGTH_TOLERANCE_MM, pointsCoincide } from './tolerance'
-import { subtract } from './vector'
+import { pointOnSegment } from './segment'
+import { LENGTH_TOLERANCE_MM } from './tolerance'
+import { crossProduct, subtract } from './vector'
 
 const MINIMUM_CORNERS = 3
 const LAST_TWO_OF_CHAIN = -2
 
-function crossProduct(a: Point, b: Point): number {
-  return a.x * b.y - a.y * b.x
-}
-
-/** Whether `middle` sticks out to the right of the line `before -> next` by more than the tolerance. */
-function isCorner(before: Point, middle: Point, next: Point): boolean {
-  const offset = crossProduct(subtract(next, before), subtract(middle, before))
-  return offset < -LENGTH_TOLERANCE_MM * distance(before, next)
+/** Whether the path `before -> middle -> next` turns strictly left at `middle`, with no tolerance. */
+function turnsLeft(before: Point, middle: Point, next: Point): boolean {
+  return crossProduct(subtract(middle, before), subtract(next, before)) > 0
 }
 
 function lastIsNotCorner(chain: readonly Point[], next: Point): boolean {
   const [before, last] = chain.slice(LAST_TWO_OF_CHAIN)
-  return before !== undefined && last !== undefined && !isCorner(before, last, next)
+  return before !== undefined && last !== undefined && !turnsLeft(before, last, next)
 }
 
-/** One side of the hull, walked in the given order: the corners that turn left all the way. */
+/** One side of the exact hull, walked in the given order: the corners that turn left all the way. */
 function hullChain(points: readonly Point[]): Point[] {
   const chain: Point[] = []
   for (const point of points) {
@@ -31,19 +26,40 @@ function hullChain(points: readonly Point[]): Point[] {
   return chain
 }
 
-function sortedWithoutCoincident(points: readonly Point[]): Point[] {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
-  return sorted.filter((point, index) => {
-    const previous = sorted[index - 1]
-    return previous === undefined || !pointsCoincide(previous, point)
-  })
+function liesOnSideBetweenNeighbors(corners: readonly Point[], index: number): boolean {
+  const before = corners.at(index - 1)
+  const corner = corners[index]
+  const after = corners.at((index + 1) % corners.length)
+  return (
+    before !== undefined &&
+    corner !== undefined &&
+    after !== undefined &&
+    pointOnSegment(corner, before, after, LENGTH_TOLERANCE_MM)
+  )
+}
+
+/**
+ * Drops corners within the length tolerance of the side between their neighbors, one at a time
+ * around the closed ring, until no such corner is left. A corner close to a neighbor is on that side too.
+ */
+function withoutCornersOnSides(corners: readonly Point[]): Point[] {
+  const remaining = [...corners]
+  let removed = true
+  while (removed && remaining.length >= MINIMUM_CORNERS) {
+    const index = remaining.findIndex((_, cornerIndex) =>
+      liesOnSideBetweenNeighbors(remaining, cornerIndex),
+    )
+    removed = index >= 0
+    if (removed) remaining.splice(index, 1)
+  }
+  return remaining
 }
 
 /** The corners of the convex hull, counterclockwise, with no corner on a line between its neighbors. */
 export function convexHull(points: readonly Point[]): Point[] {
-  const sorted = sortedWithoutCoincident(points)
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
   const lower = hullChain(sorted)
   const upper = hullChain(sorted.reverse())
-  const corners = [...lower.slice(0, -1), ...upper.slice(0, -1)]
+  const corners = withoutCornersOnSides([...lower.slice(0, -1), ...upper.slice(0, -1)])
   return corners.length < MINIMUM_CORNERS ? [] : corners
 }

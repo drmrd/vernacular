@@ -10,6 +10,11 @@ export function dot(a: Point, b: Point): number {
   return a.x * b.x + a.y * b.y
 }
 
+/** The cross product of `a` and `b`: positive when `b` turns left from `a`. */
+export function crossProduct(a: Point, b: Point): number {
+  return a.x * b.y - a.y * b.x
+}
+
 /** `vector` scaled to unit length. */
 export function unit(vector: Point): Point {
   const length = Math.hypot(vector.x, vector.y)
