@@ -16,8 +16,10 @@ import type { Project, Roof } from '../../core'
 import { GABLE_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import {
   definitionsOf,
+  failureKindOf,
   publishedSchema,
   valueOf,
+  withoutTheAddress,
   withSortedRequired,
   writtenDocument,
 } from './schema-revision-test-support'
@@ -26,10 +28,10 @@ const VERSION_WITH_THE_ROOFS = 18
 const REVISION_WITH_THE_ROOFS = 3
 const REVISION_BEFORE_THE_ROOFS = 2
 const EXTENSION_NAMESPACE = 'com.example'
-const SHED_PITCH = 0.25
-const SHED_OVERHANG_MM = 300
-const SHED_LENGTH_MM = 4000
-const SHED_DEPTH_MM = 3000
+const BARE_ROOF_PITCH = 0.25
+const BARE_ROOF_OVERHANG_MM = 300
+const BARE_ROOF_LENGTH_MM = 4000
+const BARE_ROOF_DEPTH_MM = 3000
 
 const NAMED_GABLE_ROOF: Roof = sampleRoof(GABLE_KINDS, {
   id: 'roof-gable',
@@ -41,12 +43,12 @@ const BARE_ROOF: Roof = createRoof({
   id: 'roof-bare',
   edges: [
     { id: 'a', start: { x: 0, y: 0 } },
-    { id: 'b', start: { x: SHED_LENGTH_MM, y: 0 } },
-    { id: 'c', start: { x: SHED_LENGTH_MM, y: SHED_DEPTH_MM } },
-    { id: 'd', start: { x: 0, y: SHED_DEPTH_MM } },
+    { id: 'b', start: { x: BARE_ROOF_LENGTH_MM, y: 0 } },
+    { id: 'c', start: { x: BARE_ROOF_LENGTH_MM, y: BARE_ROOF_DEPTH_MM } },
+    { id: 'd', start: { x: 0, y: BARE_ROOF_DEPTH_MM } },
   ],
-  pitch: SHED_PITCH,
-  overhang: SHED_OVERHANG_MM,
+  pitch: BARE_ROOF_PITCH,
+  overhang: BARE_ROOF_OVERHANG_MM,
 })
 
 function projectWith(roofs?: Roof[]): Project {
@@ -69,11 +71,6 @@ function firstRoofOf(document: Json): Json {
   return roof
 }
 
-function failureKindOf(document: Json): string | undefined {
-  const result = decodeDocument(bytesOf(document))
-  return result.ok ? undefined : result.failure.kind
-}
-
 function withoutTheRoofs(schema: Json): Json {
   const copy = structuredClone(schema)
   const definitions = definitionsOf(copy)
@@ -81,12 +78,6 @@ function withoutTheRoofs(schema: Json): Json {
   delete definitions.RoofEdge
   delete definitions.RoofEdgeKind
   delete (definitions.Floor!.properties as Json).roofs
-  delete copy.$id
-  return withSortedRequired(copy) as Json
-}
-
-function withoutTheAddress(schema: Json): Json {
-  const copy = structuredClone(schema)
   delete copy.$id
   return withSortedRequired(copy) as Json
 }
@@ -136,9 +127,18 @@ describe('the roofs of a floor', () => {
       name: 'an edge with no id',
       damage: (roof: Json) => delete (roof.outline as Json[])[0]!.id,
     },
+    { name: 'a roof with an unknown key', damage: (roof: Json) => (roof.stray = 1) },
   ])('refuse $name', ({ damage }) => {
     const document = writtenDocument(projectWith([NAMED_GABLE_ROOF]))
     damage(firstRoofOf(document))
+
+    expect(failureKindOf(document)).toBe('format-rules')
+  })
+
+  it('refuse a roofs value that is not an array', () => {
+    const document = writtenDocument(projectWith([NAMED_GABLE_ROOF]))
+    const floors = document.floors as Json[]
+    floors[0]!.roofs = { not: 'an array' }
 
     expect(failureKindOf(document)).toBe('format-rules')
   })

@@ -19,6 +19,7 @@ import {
   definitionsOf,
   publishedSchema,
   valueOf,
+  withoutTheAddress,
   withSortedRequired,
   writtenDocument,
 } from './schema-revision-test-support'
@@ -64,12 +65,6 @@ function withoutTheFitField(schema: Json): Json {
   const definitions = definitionsOf(copy)
   delete definitions.FurnitureFit
   delete (definitions.FurnitureInstance!.properties as Json).fit
-  delete copy.$id
-  return withSortedRequired(copy) as Json
-}
-
-function withoutTheAddress(schema: Json): Json {
-  const copy = structuredClone(schema)
   delete copy.$id
   return withSortedRequired(copy) as Json
 }
