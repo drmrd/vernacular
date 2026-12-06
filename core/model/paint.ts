@@ -16,6 +16,7 @@ export type SurfaceRef =
   | { kind: 'roof-plane'; roofId: string; edgeId?: string }
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
+  | { kind: 'chimney'; chimneyId: string }
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
@@ -93,5 +94,7 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-trim':
       return [ref.kind, ref.roofId]
+    case 'chimney':
+      return [ref.kind, ref.chimneyId]
   }
 }
