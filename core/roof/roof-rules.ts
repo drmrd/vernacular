@@ -3,6 +3,7 @@ import { FULL_TURN_TOLERANCE_RAD, onOneLine, SUPPORTED_EXTENT_MM } from '../geom
 import { polygonArea } from '../geometry/polygon'
 import { dot, leftPerp, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Roof, RoofEdge } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
 
@@ -39,7 +40,9 @@ function reversedOutline(outline: readonly RoofEdge[]): RoofEdge[] {
 /** Roof paint keys join kind, roof id and edge id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(roof: Roof): void {
   requireRule(
-    !roof.id.includes(':') && roof.outline.every((edge) => !edge.id.includes(':')),
+    ![roof.id, ...roof.outline.map((edge) => edge.id)].some((id) =>
+      id.includes(SURFACE_KEY_SEPARATOR),
+    ),
     'Roof and edge ids must not contain a colon (:)',
   )
 }
