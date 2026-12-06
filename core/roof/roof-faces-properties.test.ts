@@ -7,12 +7,12 @@ import {
   multiBentEaveRoofArbitrary,
   nearStraightEaveRoofArbitrary,
   roofArbitrary,
+  SLOW_PROPERTY_TIMEOUT_MS,
 } from './roof-arbitraries-test-support'
 import { expectWellShapedFace, planArea } from './roof-samples-test-support'
 
 const RUNS = 200
 const CONVEX_SEED = 20261206
-const SLOW_PROPERTY_TIMEOUT_MS = 20_000
 const NEAR_STRAIGHT_RUNS = 3000
 const MULTI_BEND_RUNS = 1500
 const BENT_EAVE_SEED = 20261205
