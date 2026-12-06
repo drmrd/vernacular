@@ -69,6 +69,18 @@ describe('setRoofEdgeKinds', () => {
     expect(kindsOf(groundRoof(project))).toEqual(['abutting', 'gable', 'eave', 'eave'])
   })
 
+  it('names one edge on a roof that has another edge with the id `constructor`', () => {
+    const roof = hipRoof()
+    roof.outline = roof.outline.map((edge) =>
+      edge.id === SOUTH ? { ...edge, id: 'constructor' } : edge,
+    )
+    const project = projectWithRoofs([roof])
+
+    roofDispatcher(project).dispatch(setRoofEdgeKinds(GROUND_FLOOR_ID, 'r1', { [EAST]: 'gable' }))
+
+    expect(kindsOf(groundRoof(project))).toEqual(['eave', 'gable', 'eave', 'eave'])
+  })
+
   it('takes the gable ends back to a hip with one undo and restores them with one redo', () => {
     const hip = hipRoof()
     const project = projectWithRoofs([hip])

@@ -259,6 +259,15 @@ describe('setRoofParameters as one undo step for a scrub', () => {
     expect(edit.coalesceWith?.(removeRoof(GROUND_FLOOR_ID, 'r1'))).toBeNull()
     expect(edit.coalesceWith?.(setRoofOutline(GROUND_FLOOR_ID, 'r1', []))).toBeNull()
   })
+
+  it.each([undefined, null])(
+    'does not merge with a command of another type whose params are %s',
+    (params) => {
+      const edit = setRoofParameters(GROUND_FLOOR_ID, 'r1', PARAMETERS)
+
+      expect(edit.coalesceWith?.({ type: 'other/thing', params, description: 'Other' })).toBeNull()
+    },
+  )
 })
 
 describe('setRoofParameters when the parameters do not fit', () => {
