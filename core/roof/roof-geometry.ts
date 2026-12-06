@@ -30,16 +30,7 @@ export function deriveRoofGeometry(
 ): RoofGeometry {
   const roof = acceptedRoof(candidate)
   if (roof === undefined) {
-    return {
-      roofId: candidate.id,
-      plateHeight: roofBody(candidate, floor).plateHeight,
-      footprint: [],
-      faces: [],
-      lines: [],
-      gableEndWalls: [],
-      soffits: [],
-      fascias: [],
-    }
+    return emptyRoofGeometry(candidate.id, roofBody(candidate, floor).plateHeight)
   }
   const body = roofBody(roof, floor)
   const faces = roofFaces(body)
@@ -53,5 +44,18 @@ export function deriveRoofGeometry(
     gableEndWalls: gableEndWalls(body),
     soffits,
     fascias,
+  }
+}
+
+function emptyRoofGeometry(roofId: string, plateHeight: number): RoofGeometry {
+  return {
+    roofId,
+    plateHeight,
+    footprint: [],
+    faces: [],
+    lines: [],
+    gableEndWalls: [],
+    soffits: [],
+    fascias: [],
   }
 }
