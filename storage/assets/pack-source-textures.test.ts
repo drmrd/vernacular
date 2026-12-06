@@ -31,12 +31,17 @@ describe('PackSource textures', () => {
 
     const textures = await source.textures()
 
-    expect(textures).toMatchObject([
+    expect(textures).toEqual([
       {
         reference: { scope: PACK_SCOPE, contentHash: GRASS_HASH },
         name: 'Mown grass',
         categories: ['ground'],
         tileSize: { width: 1200, height: 1200 },
+        eras: ['mid-century'],
+        styles: [],
+        license: 'CC0-1.0',
+        attribution: 'Vernacular project',
+        mediaType: 'image/png',
       },
     ])
   })

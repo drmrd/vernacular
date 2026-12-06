@@ -57,7 +57,7 @@ describe('PackSource texture swatch fields', () => {
     )
 
     expect(styled?.styles).toEqual(['arts-and-crafts', 'rustic'])
-    expect(plain?.styles ?? []).toEqual([])
+    expect(plain?.styles).toEqual([])
   })
 
   it('a texture whose manifest entry declares a thumbnail carries a thumbnail reference', async () => {
