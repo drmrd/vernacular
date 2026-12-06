@@ -13,6 +13,7 @@ import {
   SET_ROOF_PARAMETERS,
   type AddRoofsParams,
   type RemoveRoofParams,
+  type RoofParameters,
   type SetRoofEdgeKindParams,
   type SetRoofOutlineParams,
   type SetRoofParametersParams,
@@ -135,8 +136,12 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
 }
 
 // Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
-function withoutPlateHeight(roof: Roof): Roof {
-  return Object.fromEntries(Object.entries(roof).filter(([key]) => key !== 'plateHeight')) as Roof
+function withParameters(roof: Roof, parameters: RoofParameters): Roof {
+  const { pitch, overhang, rakeOverhang, plateHeight } = parameters
+  const next: Roof = { ...roof, pitch, overhang, rakeOverhang }
+  if (plateHeight === undefined) delete next.plateHeight
+  else next.plateHeight = plateHeight
+  return next
 }
 
 const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams> = {
@@ -144,7 +149,7 @@ const setRoofParametersHandler: CommandHandler<Project, SetRoofParametersParams>
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) =>
       withRoofChanged(floor, params.roofId, (roof) =>
-        checkedRoof({ ...withoutPlateHeight(roof), ...params.parameters }),
+        checkedRoof(withParameters(roof, params.parameters)),
       ),
     )
   },
