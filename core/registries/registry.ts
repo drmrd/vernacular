@@ -22,7 +22,7 @@ export function getEntry<T extends RegistryEntry>(
   registry: Registry<T>,
   id: string,
 ): T | undefined {
-  return registry.entries[id]
+  return Object.hasOwn(registry.entries, id) ? registry.entries[id] : undefined
 }
 
 /** Overlay entries win on id collision; the merged version is the higher of the two. */
