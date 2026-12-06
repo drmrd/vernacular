@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 
 import { useActiveSurface, useEditorSession, useProjectPaint } from '../../bridge'
-import { surfaceKey, type AssetReference } from '../../core'
+import { resolveSurfacePaint, surfaceKey, type AssetReference } from '../../core'
 import type { TextureItem } from '../../session'
 import { chooseTextureCommand } from '../paint/texture-choice'
 
@@ -22,10 +22,14 @@ export function useTextureApply(): TextureApply {
   const apply = useCallback(
     (item: TextureItem) => {
       if (surface === null) return
-      const command = chooseTextureCommand(surface, current, item.reference)
+      const command = chooseTextureCommand(
+        surface,
+        resolveSurfacePaint(session.getProject(), surface),
+        item.reference,
+      )
       if (command !== undefined) session.dispatch(command)
     },
-    [surface, current, session],
+    [surface, session],
   )
 
   return { canApply: surface !== null, activeTexture, apply }
