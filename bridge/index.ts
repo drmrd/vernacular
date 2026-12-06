@@ -56,7 +56,6 @@ export {
 } from './react/perceived-color-context'
 export type { PerceivedColorProviderProps } from './react/perceived-color-provider'
 export { PerceivedColorProvider } from './react/perceived-color-provider'
-export { useProjectPaint } from './react/use-project-paint'
 export {
   SurfaceSelectionContext,
   useSurfaceSelection,
@@ -76,6 +75,7 @@ export type { EnvironmentSessionProviderProps } from './react/environment-sessio
 export { EnvironmentSessionProvider } from './react/environment-session-provider'
 export { useProjectEnvironmentScenes } from './react/use-project-environment-scenes'
 export { useProjectOpeningLight } from './react/use-project-opening-light'
+export { useProjectPaint } from './react/use-project-paint'
 export type { SceneSessionState, SceneSessionStore } from './scene-session/scene-session-store'
 export {
   DEFAULT_SCENE_SESSION_STATE,

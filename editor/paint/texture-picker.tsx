@@ -116,7 +116,7 @@ export function TexturePicker({
 }: TexturePickerProps): ReactElement {
   const image = chosenImage(treatment)
   const tint = surfaceTint(treatment)
-  const assign = (texture: AssetReference, rotation: number): void =>
+  const assignRotation = (texture: AssetReference, rotation: number): void =>
     dispatch(assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint, rotation })))
   return (
     <fieldset>
@@ -140,7 +140,7 @@ export function TexturePicker({
       {image !== undefined ? (
         <RotationSelect
           rotation={image.rotation}
-          onChange={(next) => assign(image.texture, next)}
+          onChange={(next) => assignRotation(image.texture, next)}
         />
       ) : null}
     </fieldset>
