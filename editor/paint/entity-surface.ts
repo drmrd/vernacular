@@ -1,4 +1,10 @@
-import { ROOM_ID_PREFIX, WALL_NODE_PREFIX, type RoomSceneNode, type SurfaceRef } from '../../core'
+import {
+  ROOM_ID_PREFIX,
+  WALL_NODE_PREFIX,
+  type RoomSceneNode,
+  type SceneGraph,
+  type SurfaceRef,
+} from '../../core'
 
 /** What a selection change does to the active paint surface. */
 export type PaintTargetChange =
@@ -66,12 +72,13 @@ function isSurfaceOfRoom(surface: SurfaceRef, room: RoomSceneNode): boolean {
 
 /**
  * Whether a surface belongs to the one selected wall or room. An empty or multiple
- * selection, and any other entity, own no surface.
+ * selection, any other entity, and a wall or room that the scene graph no longer
+ * holds own no surface.
  */
 export function isSurfaceOfSelection(
   surface: SurfaceRef,
   selectedIds: ReadonlySet<string>,
-  rooms: readonly RoomSceneNode[],
+  { walls, rooms }: Pick<SceneGraph, 'walls' | 'rooms'>,
 ): boolean {
   const [entityId] = selectedIds
   if (selectedIds.size !== 1 || entityId === undefined) {
@@ -81,7 +88,7 @@ export function isSurfaceOfSelection(
     const room = rooms.find((candidate) => candidate.id === entityId)
     return room !== undefined && isSurfaceOfRoom(surface, room)
   }
-  return isSurfaceOfEntity(surface, entityId)
+  return walls.some((wall) => wall.id === entityId) && isSurfaceOfEntity(surface, entityId)
 }
 
 /**
@@ -108,7 +115,7 @@ function wallIdOf(entityId: string): string | null {
  * Whether a paint surface is one of the surfaces of an entity, so a surface that a
  * 3D click already picked on the entity survives the selection change that follows
  * it. This check covers walls only, which own both of their faces; a room's surfaces are
- * matched in `roomPaintTarget`.
+ * matched in `isSurfaceOfRoom`.
  */
 export function isSurfaceOfEntity(surface: SurfaceRef, entityId: string): boolean {
   return surface.kind === 'wall-face' && surface.wallId === wallIdOf(entityId)
