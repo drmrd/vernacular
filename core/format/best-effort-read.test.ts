@@ -268,6 +268,14 @@ describe('reading the textures of the finishes of a stored project', () => {
     expect(factsOf(document).assetHashes).toEqual(['hash-texture'])
   })
 
+  it('lists the texture of a finish whatever the finish kind says', () => {
+    const document = withPaint({
+      [FLOOR_KEY]: tiledImage('hash-newer-kind', { kind: 'tiled-image-v2' }),
+    })
+
+    expect(factsOf(document).assetHashes).toEqual(['hash-kept', 'hash-newer-kind'])
+  })
+
   it.each([
     { name: 'a paint that is null', paint: null },
     { name: 'a paint that is a string', paint: 'not a store' },
