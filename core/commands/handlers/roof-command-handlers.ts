@@ -1,4 +1,3 @@
-import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
 import type { Roof } from '../../model/roof'
 import type { Project } from '../../model/types'
 import { checkedRoof, requireRule } from '../../roof/roof-rules'
@@ -6,18 +5,6 @@ import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 import { ADD_ROOFS, type AddRoofsParams } from './roof-commands'
-
-function requireWithinSupportedExtent(roof: Roof): void {
-  const reach = Math.max(roof.overhang, roof.rakeOverhang)
-  requireRule(
-    roof.outline.every(
-      ({ start }) =>
-        Math.abs(start.x) + reach <= SUPPORTED_EXTENT_MM &&
-        Math.abs(start.y) + reach <= SUPPORTED_EXTENT_MM,
-    ),
-    `Roof ${roof.id} leaves the supported extent of ${SUPPORTED_EXTENT_MM} mm`,
-  )
-}
 
 function firstDuplicate(ids: readonly string[]): string | undefined {
   return ids.find((id, index) => ids.indexOf(id) !== index)
@@ -43,7 +30,6 @@ function checkedNewRoofs(state: Project, params: AddRoofsParams): Roof[] {
   requireFloor(state, params.floorId)
   requireRule(params.roofs.length > 0, 'An add-roofs command needs at least one roof')
   const roofs = params.roofs.map(checkedRoof)
-  roofs.forEach(requireWithinSupportedExtent)
   requireNoRoofIdTaken(state, roofs)
   return roofs
 }
