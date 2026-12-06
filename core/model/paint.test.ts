@@ -60,6 +60,23 @@ describe('surfaceKey', () => {
     expect(surfaceKey(wainscot)).not.toBe(surfaceKey(leftFace))
     expect(surfaceKey(field)).not.toBe(surfaceKey(leftFace))
   })
+
+  it.each<readonly [string, SurfaceRef, string]>([
+    ['a whole roof', { kind: 'roof-plane', roofId: 'r1' }, 'roof-plane:r1'],
+    [
+      'one edge of a roof',
+      { kind: 'roof-plane', roofId: 'r1', edgeId: 'south' },
+      'roof-plane:r1:south',
+    ],
+    [
+      'the outside of a gable wall',
+      { kind: 'gable-wall', roofId: 'r1', edgeId: 'east', side: 'outside' },
+      'gable-wall:r1:east:outside',
+    ],
+    ['the trim of a roof', { kind: 'roof-trim', roofId: 'r1' }, 'roof-trim:r1'],
+  ])('keys %s as its stable string', (_label, ref, key) => {
+    expect(surfaceKey(ref)).toBe(key)
+  })
 })
 
 describe('solidTreatment', () => {

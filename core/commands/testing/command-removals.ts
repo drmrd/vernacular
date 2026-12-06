@@ -9,6 +9,7 @@ import * as scenes from '../handlers/environment-scene-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as openings from '../handlers/opening-commands'
 import * as palettes from '../handlers/palette-commands'
+import * as roofs from '../handlers/roof-commands'
 import * as projects from '../handlers/project-commands'
 import * as stairs from '../handlers/stair-commands'
 import * as transforms from '../handlers/transform-commands'
@@ -20,6 +21,7 @@ const ids = FIXTURE_IDS
 /** Identities of the probed objects removed by each command type, keyed by command type. */
 export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   [projects.REMOVE_FLOOR]: [`Floor#${ids.upperFloor}`],
+  [roofs.REMOVE_ROOF]: [`Roof#${ids.spareRoof}`],
   [stairs.REMOVE_STAIR]: [`Stair#${ids.spareStair}`],
   [palettes.REMOVE_PROJECT_PALETTE]: [`ProjectPalette#${ids.sparePalette}`],
   [scenes.REMOVE_ENVIRONMENT_SCENE]: [

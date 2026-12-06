@@ -173,6 +173,7 @@ function addedRoof() {
 
 const ROOF_SAMPLES: CommandSamples = {
   [roofs.ADD_ROOFS]: () => roofs.addRoofs(floor, [addedRoof()]).params,
+  [roofs.REMOVE_ROOF]: () => roofs.removeRoof(floor, ids.spareRoof).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
