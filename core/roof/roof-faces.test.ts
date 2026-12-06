@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { roofBody } from './roof-body'
 import { roofFaces } from './roof-faces'
+import { checkedRoof } from './roof-rules'
 import {
+  expectWellShapedFace,
   GABLE_KINDS,
   isSamePointSet,
   planArea,
@@ -118,5 +120,30 @@ describe('roofFaces', () => {
 
     expect(faces.map(({ edgeId }) => edgeId)).toEqual(['south', 'east', 'west'])
     expect(faces.every(({ corners }) => corners.length > 0)).toBe(true)
+  })
+
+  it('shares the apex corner among the faces of a near-straight eave corner', () => {
+    const bent = checkedRoof(
+      sampleRoof(undefined, {
+        pitch: 5,
+        overhang: 400,
+        outline: [
+          { id: 'a', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'b', start: { x: 10000, y: -0.01 }, kind: 'eave' },
+          { id: 'c', start: { x: 20000, y: 0 }, kind: 'eave' },
+          { id: 'd', start: { x: 10000, y: 8000 }, kind: 'eave' },
+        ],
+      }),
+    )
+
+    const faces = facesOf(bent)
+
+    const nearApex = faces.map(({ corners }) =>
+      corners.filter((corner) => Math.hypot(corner.x - 10000, corner.y - 3507.8) < 1),
+    )
+    expect(nearApex.map((corners) => corners.length)).toEqual([1, 1, 1, 1])
+    const [first, ...rest] = nearApex.flat()
+    expect(rest.every((corner) => isSamePointSet([corner], [first ?? corner]))).toBe(true)
+    for (const { corners } of faces) expectWellShapedFace(corners)
   })
 })
