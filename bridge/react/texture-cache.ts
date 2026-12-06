@@ -29,6 +29,8 @@ export interface TextureCacheOptions {
 export interface TextureCache {
   request(reference: AssetReference): Promise<void>
   get(reference: AssetReference): TextureState
+  /** Forgets the reference and frees its texture unless another reference still draws it. */
+  release(reference: AssetReference): void
   /**
    * Frees every texture the cache holds, one time each. A decode that settles after
    * `dispose()` is freed when it settles.
@@ -48,6 +50,7 @@ function createTextureStore(
 ) {
   const decodes = new Map<string, Promise<Texture>>()
   const textures = new Set<Texture>()
+  const keyOfTexture = new Map<Texture, string>()
   let disposed = false
 
   const decodeOnce: DecodeOnce = (key, bytes, options) => {
@@ -56,7 +59,10 @@ function createTextureStore(
     const started = decode(bytes, options).then((texture) => {
       markCacheHeld(texture)
       if (disposed) disposeTexture(texture)
-      else textures.add(texture)
+      else {
+        textures.add(texture)
+        keyOfTexture.set(texture, key)
+      }
       return texture
     })
     decodes.set(key, started)
@@ -66,9 +72,17 @@ function createTextureStore(
   function dispose(): void {
     disposed = true
     for (const texture of textures) disposeTexture(texture)
+    textures.clear()
   }
 
-  return { decodeOnce, dispose }
+  function free(texture: Texture): void {
+    if (!textures.delete(texture)) return
+    decodes.delete(keyOfTexture.get(texture) ?? '')
+    keyOfTexture.delete(texture)
+    disposeTexture(texture)
+  }
+
+  return { decodeOnce, dispose, free }
 }
 
 interface CacheEntry {
@@ -120,7 +134,7 @@ async function loadTexture(
 }
 
 export function createTextureCache({ source, decode, dispose }: TextureCacheOptions): TextureCache {
-  const { decodeOnce, dispose: disposeTextures } = createTextureStore(decode, dispose)
+  const { decodeOnce, dispose: disposeTextures, free } = createTextureStore(decode, dispose)
   const entries = new Map<string, CacheEntry>()
 
   return {
@@ -139,6 +153,15 @@ export function createTextureCache({ source, decode, dispose }: TextureCacheOpti
     },
     get(reference) {
       return entries.get(formatAssetReference(reference))?.state ?? LOADING
+    },
+    release(reference) {
+      const key = formatAssetReference(reference)
+      const texture = entries.get(key)?.state.appearance?.texture
+      entries.delete(key)
+      const stillDrawn = [...entries.values()].some(
+        ({ state }) => state.appearance?.texture === texture,
+      )
+      if (texture && !stillDrawn) free(texture)
     },
     dispose: disposeTextures,
   }

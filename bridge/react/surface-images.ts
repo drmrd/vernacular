@@ -1,4 +1,9 @@
-import { formatAssetReference, parseAssetReference, type AssetReference } from '../../core'
+import {
+  formatAssetReference,
+  parseAssetReference,
+  type AssetReference,
+  type SurfaceTreatment,
+} from '../../core'
 import type { SurfaceImage, SurfaceImages } from '../../engine'
 import type { TextureState } from './texture-cache'
 
@@ -12,6 +17,17 @@ export type SurfaceImageAssignments = Readonly<Record<string, SurfaceImageAssign
 export type SurfaceTextureStatus = 'none' | 'loading' | 'ready' | 'failed'
 
 type StateOf = (reference: AssetReference) => TextureState
+
+/** One assignment per tiled-image treatment in the document's paint. */
+export function paintAssignments(paint: Record<string, SurfaceTreatment>): SurfaceImageAssignments {
+  const assignments: Record<string, SurfaceImageAssignment> = {}
+  for (const [surfaceKey, treatment] of Object.entries(paint)) {
+    if (treatment.kind === 'tiled-image') {
+      assignments[surfaceKey] = { texture: treatment.texture, rotationDeg: treatment.rotation }
+    }
+  }
+  return assignments
+}
 
 /** A stable string naming the distinct textures the assignments use, independent of order. */
 export function distinctTextureKey(assignments: SurfaceImageAssignments): string {
