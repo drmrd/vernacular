@@ -134,12 +134,12 @@ function dimension(id: string, offset: number): Dimension {
   return probed(createDimension({ start: { x: 0, y: 0 }, end, offset, id }), id)
 }
 
-function roof(id: string, offset: number): Roof {
+function roof(id: string, westXMm: number): Roof {
   const edges = [
-    { id: `${id}-south`, start: { x: offset, y: 0 } },
-    { id: `${id}-east`, start: { x: offset + MAIN_WALL_LENGTH_MM, y: 0 } },
-    { id: `${id}-north`, start: { x: offset + MAIN_WALL_LENGTH_MM, y: SIDE_WALL_LENGTH_MM } },
-    { id: `${id}-west`, start: { x: offset, y: SIDE_WALL_LENGTH_MM } },
+    { id: `${id}-south`, start: { x: westXMm, y: 0 } },
+    { id: `${id}-east`, start: { x: westXMm + MAIN_WALL_LENGTH_MM, y: 0 } },
+    { id: `${id}-north`, start: { x: westXMm + MAIN_WALL_LENGTH_MM, y: SIDE_WALL_LENGTH_MM } },
+    { id: `${id}-west`, start: { x: westXMm, y: SIDE_WALL_LENGTH_MM } },
   ]
   return probed(createRoof({ id, edges, pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM }), id)
 }
