@@ -29,6 +29,11 @@ export const DERIVED_COORDINATE_GRID_MM = LENGTH_TOLERANCE_MM / GRID_STEPS_PER_L
  */
 export const SNAP_UNITS_PER_MM = 1 / DERIVED_COORDINATE_GRID_MM
 
+/** Rounds a coordinate to the derived-coordinate grid; see `SNAP_UNITS_PER_MM`. */
+export function snapToDerivedGrid(value: number): number {
+  return Math.round(value * SNAP_UNITS_PER_MM) / SNAP_UNITS_PER_MM
+}
+
 /**
  * Largest coordinate magnitude the plan supports: there, 10,000 roundings stay
  * a hundred times below the length tolerance.
