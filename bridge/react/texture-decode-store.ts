@@ -66,8 +66,8 @@ export class TextureDecodeStore {
 
   #settle(slot: DecodeSlot, texture: Texture): Texture {
     markCacheHeld(texture)
-    slot.texture = texture
     if (this.#disposed) this.#decoder.dispose(texture)
+    else slot.texture = texture
     return texture
   }
 }
