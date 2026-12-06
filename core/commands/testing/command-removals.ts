@@ -4,6 +4,7 @@
 // that is not listed here removes nothing. A probed object that goes missing
 // and is not declared here fails the test and is named in its message.
 
+import * as chimneys from '../handlers/chimney-commands'
 import * as dimensions from '../handlers/dimension-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as lights from '../handlers/opening-light-commands'
@@ -23,6 +24,7 @@ export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   [projects.REMOVE_FLOOR]: [`Floor#${ids.upperFloor}`],
   [roofs.REMOVE_ROOF]: [`Roof#${ids.spareRoof}`],
   [stairs.REMOVE_STAIR]: [`Stair#${ids.spareStair}`],
+  [chimneys.REMOVE_CHIMNEY]: [`Chimney#${ids.spareChimney}`],
   [palettes.REMOVE_PROJECT_PALETTE]: [`ProjectPalette#${ids.sparePalette}`],
   [scenes.REMOVE_ENVIRONMENT_SCENE]: [
     `EnvironmentScene#${ids.spareScene}`,
