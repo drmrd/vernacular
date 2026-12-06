@@ -1,4 +1,4 @@
-import { clipConvexPolygon, halfPlaneLeftOf, type HalfPlane } from '../geometry/convex-clip'
+import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
 import { pointInPolygon } from '../geometry/polygon'
 import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
@@ -47,18 +47,22 @@ const SUPPORTED_SQUARE: readonly Point[] = [
   { x: -SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
 ]
 
-function outsetHalfPlane(roof: Roof, index: number): HalfPlane {
-  const edge = roof.outline[index] as RoofEdge
-  const next = roof.outline[(index + 1) % roof.outline.length] ?? edge
-  const halfPlane = halfPlaneLeftOf(edge.start, next.start)
-  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
-  return { ...halfPlane, offset: halfPlane.offset - overhangAt(roof, edge) * normalLength }
+function nextEdge(roof: Roof, index: number, edge: RoofEdge): RoofEdge {
+  return roof.outline[(index + 1) % roof.outline.length] ?? edge
 }
 
-/** The convex polygon shared by every outline edge's half-plane, moved out by that edge's overhang. */
+function outsetHalfPlane(roof: Roof, edge: RoofEdge, index: number): HalfPlane {
+  const normal = leftNormal(edge.start, nextEdge(roof, index, edge).start)
+  return { normal, offset: dot(edge.start, normal) - overhangAt(roof, edge) }
+}
+
+/**
+ * The convex counterclockwise polygon where every outline edge's half-plane, moved out by that
+ * edge's overhang, overlaps. Its corners do not match the outline's corners by index.
+ */
 export function roofFootprint(roof: Roof): Point[] {
   return roof.outline.reduce<Point[]>(
-    (footprint, _edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, index)),
+    (footprint, edge, index) => clipConvexPolygon(footprint, outsetHalfPlane(roof, edge, index)),
     [...SUPPORTED_SQUARE],
   )
 }
@@ -67,12 +71,11 @@ export function roofFootprint(roof: Roof): Point[] {
 export function eavePlanes(roof: Roof): EavePlane[] {
   return roof.outline.flatMap((edge, index) => {
     if (edge.kind !== 'eave') return []
-    const next = roof.outline[(index + 1) % roof.outline.length] ?? edge
     return [
       {
         edgeId: edge.id,
         origin: edge.start,
-        inward: leftNormal(edge.start, next.start),
+        inward: leftNormal(edge.start, nextEdge(roof, index, edge).start),
       },
     ]
   })
