@@ -12,6 +12,7 @@ import {
 } from '../../core'
 import { useTextureChoices } from '../../bridge'
 import type { TextureItem } from '../../session'
+import { chooseTextureCommand } from './texture-choice'
 
 export interface TexturePickerProps {
   surface: SurfaceRef
@@ -115,7 +116,7 @@ export function TexturePicker({
 }: TexturePickerProps): ReactElement {
   const image = chosenImage(treatment)
   const tint = surfaceTint(treatment)
-  const assign = (texture: AssetReference, rotation: number): void =>
+  const assignRotation = (texture: AssetReference, rotation: number): void =>
     dispatch(assignSurfaceTreatment(surface, tiledImageTreatment(texture, { tint, rotation })))
   return (
     <fieldset>
@@ -129,12 +130,17 @@ export function TexturePicker({
       <TextureChoices
         textures={textures}
         chosen={image?.texture}
-        onChoose={(texture) => assign(texture, image?.rotation ?? 0)}
+        onChoose={(texture) => {
+          const command = chooseTextureCommand(surface, treatment, texture)
+          if (command !== undefined) {
+            dispatch(command)
+          }
+        }}
       />
       {image !== undefined ? (
         <RotationSelect
           rotation={image.rotation}
-          onChange={(next) => assign(image.texture, next)}
+          onChange={(next) => assignRotation(image.texture, next)}
         />
       ) : null}
     </fieldset>

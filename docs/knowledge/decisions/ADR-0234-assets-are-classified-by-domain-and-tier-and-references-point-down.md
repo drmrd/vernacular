@@ -24,7 +24,7 @@ sourceFiles:
     editor/library/library-filter.ts,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-06
 ---
 
 # ADR-0234: Assets are classified by domain and tier, and references point only to lower ranks
@@ -196,6 +196,12 @@ None of these was taken.
   host relation of the architecture refactor
   (`docs/specs/2026-11-14-architecture-refactor-round.md`, section 5.5). Only an opening has a host
   today.
+
+## Update, 2026-12-06: a textures shelf
+
+The Context above says the library shows furniture only. The library now has a second shelf that
+lists textures as swatches (ADR-0252). The two shelves share the filter
+controls, and choosing the active era or style again clears it on both.
 
 ## References
 

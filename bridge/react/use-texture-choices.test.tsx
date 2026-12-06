@@ -1,81 +1,22 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, render, renderHook, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
-import { AssetRegistry } from '../../session/testing'
-import { AssetRegistryProvider } from './asset-registry-context'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import {
+  deferredRegistry,
+  MEADOW,
+  pendingRegistry,
+  providerFor,
+  registryListing,
+  rejectingRegistry,
+  renderProbe,
+} from './texture-listing-test-support'
+import type { AssetService } from '../../session'
 import { useTextureChoices } from './use-texture-choices'
 
 afterEach(cleanup)
 
-const MEADOW = {
-  reference: { scope: 'pack:meadow-textures@1.0.0' as const, contentHash: 'meadow-hash' },
-  name: 'Mown grass',
-  categories: ['ground'],
-  tileSize: { width: 1000, height: 1000 },
-}
-
-function registryListing(textures: (typeof MEADOW)[]): AssetRegistry {
-  return new AssetRegistry([
-    {
-      kind: 'pack',
-      source: {
-        id: MEADOW.reference.scope,
-        read: async () => undefined,
-        textures: async () => textures,
-      },
-    },
-  ])
-}
-
-function pendingRegistry(): AssetRegistry {
-  return new AssetRegistry([
-    {
-      kind: 'pack',
-      source: {
-        id: MEADOW.reference.scope,
-        read: async () => undefined,
-        textures: () => new Promise<(typeof MEADOW)[]>(() => undefined),
-      },
-    },
-  ])
-}
-
-function providerFor(registry: AssetRegistry) {
-  return ({ children }: { children: ReactNode }) => (
-    <AssetRegistryProvider registry={registry}>{children}</AssetRegistryProvider>
-  )
-}
-
-function deferredRegistry() {
-  let resolve: (textures: (typeof MEADOW)[]) => void = () => undefined
-  const listing = new Promise<(typeof MEADOW)[]>((done) => {
-    resolve = done
-  })
-  const registry = new AssetRegistry([
-    {
-      kind: 'pack',
-      source: { id: MEADOW.reference.scope, read: async () => undefined, textures: () => listing },
-    },
-  ])
-  return { registry, resolve }
-}
-
-function renderChoices(initial: AssetRegistry) {
-  let latest: ReturnType<typeof useTextureChoices>
-  function Probe() {
-    latest = useTextureChoices()
-    return null
-  }
-  const ui = (registry: AssetRegistry) => (
-    <AssetRegistryProvider registry={registry}>
-      <Probe />
-    </AssetRegistryProvider>
-  )
-  const view = render(ui(initial))
-  return {
-    choices: () => latest,
-    switchTo: (registry: AssetRegistry) => view.rerender(ui(registry)),
-  }
+function renderChoices(initial: AssetService) {
+  const probe = renderProbe(useTextureChoices, initial)
+  return { ...probe, choices: probe.latest }
 }
 
 describe('useTextureChoices', () => {
@@ -131,5 +72,36 @@ describe('useTextureChoices', () => {
     await waitFor(() => expect(view.choices()).toBeUndefined())
     again.resolve([MEADOW])
     await waitFor(() => expect(view.choices()).toEqual([MEADOW]))
+  })
+
+  it('the hook gives no choices at any render after a new registry is given', async () => {
+    const view = renderChoices(registryListing([MEADOW]))
+    await waitFor(() => expect(view.choices()).toEqual([MEADOW]))
+    const before = view.rendered().length
+
+    view.switchTo(pendingRegistry())
+
+    const afterSwitch = view.rendered().slice(before)
+    expect(afterSwitch.length).toBeGreaterThan(0)
+    expect(afterSwitch.every((choices) => choices === undefined)).toBe(true)
+  })
+
+  it('the hook gives no choices and no unhandled rejection when the listing rejects', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const { result } = renderHook(() => useTextureChoices(), {
+        wrapper: providerFor(rejectingRegistry()),
+      })
+
+      await act(async () => {
+        await new Promise((done) => setTimeout(done, 0))
+      })
+
+      expect(result.current).toBeUndefined()
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
   })
 })

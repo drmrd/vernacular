@@ -1,0 +1,52 @@
+.texture-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  text-align: start;
+}
+
+.texture-swatch[aria-disabled='true']:hover {
+  background: transparent;
+  color: inherit;
+}
+
+[data-design-language='arris'] .texture-swatch[aria-disabled='true']:hover::before {
+  border-color: transparent;
+}
+
+/* The chosen finish reads without color alone: an indicator ring around the tile and
+   a heavier name. */
+.texture-swatch[aria-pressed='true'] .texture-swatch__image {
+  border-color: var(--color-indicator);
+  box-shadow: 0 0 0 2px var(--color-indicator);
+}
+
+.texture-swatch[aria-pressed='true'] .texture-swatch__name {
+  font-weight: 600;
+}
+
+.texture-swatch__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.texture-swatch__image--neutral {
+  background: var(--color-surface-active);
+}
+
+.texture-swatch__name,
+.texture-swatch__size,
+.texture-swatch__license {
+  overflow-wrap: anywhere;
+}
+
+.texture-swatch__size,
+.texture-swatch__license {
+  color: var(--color-text-muted);
+}

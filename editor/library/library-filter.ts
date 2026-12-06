@@ -1,4 +1,12 @@
-import type { LibraryItem } from '../../core'
+import type { AssetReference, LibraryItem } from '../../core'
+
+/** What the filters read: the part of a library item or a texture they have in common. */
+export interface FilterableItem {
+  reference: AssetReference
+  name: string
+  eras: string[]
+  styles?: string[]
+}
 
 export type SourceFilter = 'all' | 'sample' | 'yours'
 
@@ -61,7 +69,7 @@ export function activeFiltersDescription(filters: LibraryFilters): string {
 
 // The distinct eras across the loaded items, de-duplicated and sorted, so the
 // era chips read in a stable order.
-export function distinctEras(items: LibraryItem[]): string[] {
+export function distinctEras(items: FilterableItem[]): string[] {
   const eras = new Set<string>()
   for (const item of items) {
     for (const era of item.eras) {
@@ -73,7 +81,7 @@ export function distinctEras(items: LibraryItem[]): string[] {
 
 // The distinct styles across the loaded items, de-duplicated and sorted, so the
 // style chips read in a stable order.
-export function distinctStyles(items: LibraryItem[]): string[] {
+export function distinctStyles(items: FilterableItem[]): string[] {
   const styles = new Set<string>()
   for (const item of items) {
     for (const style of item.styles ?? []) {
@@ -83,11 +91,11 @@ export function distinctStyles(items: LibraryItem[]): string[] {
   return [...styles].sort()
 }
 
-function matchesQuery(item: LibraryItem, query: string): boolean {
+function matchesQuery(item: FilterableItem, query: string): boolean {
   return item.name.toLowerCase().includes(query.toLowerCase())
 }
 
-function matchesSource(item: LibraryItem, source: SourceFilter): boolean {
+function matchesSource(item: FilterableItem, source: SourceFilter): boolean {
   if (source === ANY_SOURCE) {
     return true
   }
@@ -97,14 +105,14 @@ function matchesSource(item: LibraryItem, source: SourceFilter): boolean {
   return item.reference.scope === 'user'
 }
 
-function matchesEra(item: LibraryItem, era: string | null): boolean {
+function matchesEra(item: FilterableItem, era: string | null): boolean {
   if (era === NO_ERA) {
     return true
   }
   return item.eras.includes(era)
 }
 
-function matchesStyle(item: LibraryItem, style: string | null): boolean {
+function matchesStyle(item: FilterableItem, style: string | null): boolean {
   if (style === NO_STYLE) {
     return true
   }
@@ -119,16 +127,21 @@ export function furnitureItems(items: LibraryItem[]): LibraryItem[] {
   return items.filter((item) => item.kind === FURNITURE_KIND)
 }
 
-// Keep only furniture satisfying every active filter (search AND source AND era
-// AND style).
-export function visibleLibraryItems(items: LibraryItem[], filters: LibraryFilters): LibraryItem[] {
-  return furnitureItems(items).filter(
+/** Every active filter applied, with no rule about the kind of item. */
+export function matchingItems<T extends FilterableItem>(items: T[], filters: LibraryFilters): T[] {
+  return items.filter(
     (item) =>
       matchesQuery(item, filters.query) &&
       matchesSource(item, filters.source) &&
       matchesEra(item, filters.era) &&
       matchesStyle(item, filters.style),
   )
+}
+
+// Keep only furniture satisfying every active filter (search AND source AND era
+// AND style).
+export function visibleLibraryItems(items: LibraryItem[], filters: LibraryFilters): LibraryItem[] {
+  return matchingItems(furnitureItems(items), filters)
 }
 
 // The era a chip click should produce: toggling the active chip clears it,

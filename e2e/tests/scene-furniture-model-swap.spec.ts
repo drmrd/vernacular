@@ -21,8 +21,7 @@ const SWAP_TIMEOUT_MS = 15_000
 // Opens the furniture library and imports the cube GLB. The panel re-lists the
 // library after a successful import, so the stored "cube" item appears in place.
 async function importCubeFurniture(page: Page) {
-  const furniture = page.getByRole('button', { name: 'Furniture' })
-  await furniture.click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
 
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import a 3D model' }).click()

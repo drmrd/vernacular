@@ -1,4 +1,4 @@
-import type { AssetDescription, AssetReference, LibraryItem } from '../../core'
+import type { AssetDescription, AssetReference, LibraryItem, TextureMediaType } from '../../core'
 
 export type { LibraryItem } from '../../core'
 
@@ -8,6 +8,13 @@ export interface TextureItem {
   name: string
   categories: string[]
   tileSize: { width: number; height: number }
+  eras: string[]
+  styles?: string[]
+  license: string
+  attribution: string
+  mediaType: TextureMediaType
+  /** Present only when the manifest entry declares a thumbnail. Same scope, the asset's hash. */
+  thumbnail?: AssetReference
 }
 
 /**
