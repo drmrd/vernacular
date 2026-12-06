@@ -7,6 +7,7 @@ import {
   patternTreatment,
   solidTreatment,
   surfaceKey,
+  tiledImageTreatment,
 } from '../../core'
 import { PhysicalMaterialProvider } from './physical-material-provider'
 
@@ -69,6 +70,24 @@ describe('PhysicalMaterialProvider', () => {
     expect(physical.roughness).toBe(matte?.roughness)
     expect(physical.sheen).toBe(matte?.sheen)
     expect(physical.specularIntensity).toBe(matte?.specular)
+  })
+
+  it('a tiled-image treatment draws its tint with the matte finish', () => {
+    const matte = getEntry(builtinFinishes, 'matte')
+    const texture = { scope: 'project', contentHash: 'abc123' } as const
+    const paint = {
+      [surfaceKey(WALL_REF)]: tiledImageTreatment(texture, { tint: colorFromHex(PAINT_HEX) }),
+    }
+    const provider = new PhysicalMaterialProvider({ paint })
+
+    const material = provider.material('interiorFace', WALL_REF)
+
+    expect(material).toBeInstanceOf(THREE.MeshPhysicalMaterial)
+    const physical = material as THREE.MeshPhysicalMaterial
+    expect(physical.roughness).toBe(matte?.roughness)
+    expect(physical.sheen).toBe(matte?.sheen)
+    expect(physical.specularIntensity).toBe(matte?.specular)
+    expect(physical.color.equals(new THREE.Color(PAINT_HEX))).toBe(true)
   })
 
   it('keeps a pattern treatment on the standard material rather than the physical one', () => {
