@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { AssetReference } from '../../core'
+import {
+  colorFromHex,
+  solidTreatment,
+  surfaceKey,
+  tiledImageTreatment,
+  type AssetReference,
+} from '../../core'
 import type { SurfaceImages } from '../../engine'
 import { Texture } from '../../engine/testing'
 import type { TextureState } from './texture-cache'
 import {
+  paintAssignments,
   readySurfaceImages,
   sameSurfaceImages,
   surfaceTextureStatus,
@@ -117,5 +124,25 @@ describe('sameSurfaceImages', () => {
 
     expect(sameSurfaceImages(brickImages, renamed)).toBe(false)
     expect(sameSurfaceImages(brickImages, {})).toBe(false)
+  })
+})
+
+describe('paintAssignments', () => {
+  const tint = colorFromHex('#aa6644')
+  const wall = surfaceKey({ kind: 'wall-face', wallId: 'w1', side: 'left' })
+  const floor = surfaceKey({ kind: 'floor', floorId: 'g' })
+  const ceiling = surfaceKey({ kind: 'ceiling', floorId: 'g' })
+
+  it('assigns each tiled-image finish its texture and rotation, and nothing for other finishes', () => {
+    const paint = {
+      [wall]: tiledImageTreatment(brick, { tint, rotation: 90 }),
+      [floor]: tiledImageTreatment(plaster, { tint }),
+      [ceiling]: solidTreatment(tint, 'matte'),
+    }
+
+    expect(paintAssignments(paint)).toEqual({
+      [wall]: { texture: brick, rotationDeg: 90 },
+      [floor]: { texture: plaster, rotationDeg: 0 },
+    })
   })
 })
