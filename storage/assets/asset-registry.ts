@@ -40,9 +40,9 @@ export interface ScopedAssetSource {
  * rejects when any source fails, so a caller can tell a partial catalog from a
  * full one. A caller that must keep every asset the library holds, such as a
  * project delete, reads `catalog`: `list` would hide a failed read and an
- * unlisted source. `textures` concatenates the textures of the listed sources in scope
- * precedence order, with no de-duplication, and skips a failing source with a
- * warning like `list`. `thumbnail` asks the source named by the reference scope
+ * unlisted source. `textures` concatenates the textures of the listed sources
+ * in scope precedence order, with no de-duplication, and skips a failing source
+ * with a warning like `list`. `thumbnail` asks the source named by the reference scope
  * first, then the others by precedence, treats a failing read as no thumbnail
  * from that source, and never rejects.
  */
@@ -65,7 +65,7 @@ export class AssetRegistry {
 
   async list(): Promise<LibraryItem[]> {
     return this.collectFromSources(isListed, (source) =>
-      listingOrNothing(source, () => source.list?.()),
+      listingOrNothing(source, () => itemsOf(source)),
     )
   }
 
@@ -149,7 +149,7 @@ export class AssetRegistry {
   }
 }
 
-/** The items one source lists; a source that cannot list holds none. */
+/** The items one source lists, or undefined (not an empty list) when it has no listing. */
 function itemsOf(source: AssetSource): Promise<LibraryItem[]> | undefined {
   return source.list?.()
 }
