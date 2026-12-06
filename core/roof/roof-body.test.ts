@@ -150,16 +150,19 @@ describe('a roof body with a diagonal eave', () => {
 })
 
 describe('a roof body whose overhang passes a neighboring corner', () => {
-  const wedge = sampleRoof(HIP_KINDS, {
-    overhang: 1500,
-    rakeOverhang: 0,
-    outline: [
-      { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
-      { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
-      { id: 'north', start: { x: 6000, y: 4000 }, kind: 'eave' },
-      { id: 'west', start: { x: 4000, y: 4000 }, kind: 'gable' },
-    ],
-  })
+  const wedge = sampleRoof(
+    {},
+    {
+      overhang: 1500,
+      rakeOverhang: 0,
+      outline: [
+        { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+        { id: 'east', start: { x: 10000, y: 0 }, kind: 'gable' },
+        { id: 'north', start: { x: 6000, y: 4000 }, kind: 'eave' },
+        { id: 'west', start: { x: 4000, y: 4000 }, kind: 'gable' },
+      ],
+    },
+  )
 
   it('stays convex and leaves the point beyond the north apex outside the roof', () => {
     const expected = [
