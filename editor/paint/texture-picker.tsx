@@ -81,6 +81,7 @@ function TextureChoices({ textures, chosen, onChoose }: TextureChoicesProps): Re
   const isListed = textures.some((item) => formatAssetReference(item.reference) === chosenReference)
   return (
     <>
+      {/* Already applied, so there is nothing to choose: no onChoose. */}
       {chosen !== undefined && !isListed ? (
         <ChoiceRadio label="Unavailable image" value={formatAssetReference(chosen)} checked />
       ) : null}
