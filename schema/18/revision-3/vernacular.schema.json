@@ -656,7 +656,7 @@
         },
         "plateHeight": {
           "type": "number",
-          "description": "Plate height above the host floor's finished floor. Absent means the floor's wall height."
+          "description": "Plate height above the host floor's finished floor. Absent means the floor's `defaultCeilingHeight`."
         },
         "extensions": {
           "$ref": "#/definitions/Extensions"
