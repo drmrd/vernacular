@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import { dot } from '../geometry/vector'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
-import { roofFaces } from './roof-faces'
+import { type RoofFace, roofFaces } from './roof-faces'
 
 export type RoofLineKind = 'eave' | 'rake' | 'abutment' | 'ridge' | 'hip' | 'valley'
 
@@ -57,11 +57,15 @@ function isSameLine(first: RoofLine, second: RoofLine): boolean {
  * The eave, rake, abutment, ridge, and hip lines of the body, each crease listed once.
  * No valley appears: one body is the lowest of its eave planes, so every crease is convex, a hip
  * or a ridge. `valley` stays in the type for a later slice.
+ * Pass the faces of the body when they are already derived; they default to `roofFaces(body)`.
  */
-export function roofLines(body: RoofBody): RoofLine[] {
+export function roofLines(
+  body: RoofBody,
+  faces: readonly RoofFace[] = roofFaces(body),
+): RoofLine[] {
   const lineKindOf = lineKindOfFor(body)
   const lines: RoofLine[] = []
-  for (const face of roofFaces(body)) {
+  for (const face of faces) {
     face.corners.forEach((from, index) => {
       // `from` only satisfies the type checker: the index is always within the corners.
       const to = face.corners[(index + 1) % face.corners.length] ?? from
