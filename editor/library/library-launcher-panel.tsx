@@ -96,9 +96,9 @@ function renderConnectedTextureShelf(filterState: LibraryFilterState): ReactElem
   return <ConnectedTextureShelf filterState={filterState} />
 }
 
-// The connected host for the furniture library launcher, mounted in the tool
-// rail. Picking an item arms it and switches to the place-furniture tool so the
-// next canvas click drops it; the import button reads a chosen model into the
+// The connected host for the library launcher, mounted in the tool rail. Picking
+// an item on the furniture shelf arms it and switches to the place-furniture tool
+// so the next canvas click drops it; the import button reads a chosen model into the
 // user's asset source. The list and the user source are provided at app boot;
 // without the user source the import action stays disabled.
 export function LibraryLauncherPanel(): ReactElement {
