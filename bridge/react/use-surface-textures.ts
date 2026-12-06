@@ -29,7 +29,7 @@ const NO_IMAGES: SurfaceImages = {}
 /**
  * One texture cache lives per `source`, so a changed assignment set decodes only the references
  * that are new and never drops a texture that is already drawn. A texture that no assignment
- * names any more stays cached until unmount (ADR-0250). Cleanup frees through the `retire` of the
+ * names any more stays cached until unmount (issue #1272). Cleanup frees through the `retire` of the
  * last committed render, so a source change frees the old cache through the `retire` that drew
  * it (the ref is written in a passive effect, after the cleanups; do not move it earlier). A new
  * `retire` alone never rebuilds the cache.
