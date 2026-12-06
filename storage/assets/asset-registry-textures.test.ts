@@ -52,12 +52,20 @@ describe('AssetRegistry textures', () => {
       name: 'Mown grass',
       categories: ['ground'],
       tileSize: { width: 1000, height: 1000 },
+      eras: ['mid-century'],
+      license: 'CC0-1.0',
+      attribution: 'Vernacular project',
+      mediaType: 'image/png',
     }
     const userTexture: TextureItem = {
       reference: { scope: 'user', contentHash: '2'.repeat(64) },
       name: 'Painted boards',
       categories: ['floor'],
       tileSize: { width: 600, height: 600 },
+      eras: ['mid-century'],
+      license: 'CC0-1.0',
+      attribution: 'Vernacular project',
+      mediaType: 'image/png',
     }
     const registry = new AssetRegistry([
       { kind: 'pack', source: sourceOfTextures('meadow-textures', [packTexture]) },

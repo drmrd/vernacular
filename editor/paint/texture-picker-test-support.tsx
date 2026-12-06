@@ -10,6 +10,10 @@ export const GRASS: TextureItem = {
   name: 'Mown grass',
   categories: ['ground'],
   tileSize: { width: 1000, height: 1000 },
+  eras: ['mid-century'],
+  license: 'CC0-1.0',
+  attribution: 'Vernacular project',
+  mediaType: 'image/png',
 }
 
 export const BRICK: TextureItem = {
@@ -17,6 +21,10 @@ export const BRICK: TextureItem = {
   name: 'Red brick',
   categories: ['wall'],
   tileSize: { width: 600, height: 300 },
+  eras: ['mid-century'],
+  license: 'CC0-1.0',
+  attribution: 'Vernacular project',
+  mediaType: 'image/png',
 }
 
 /** Wraps `ui` so the installed textures it lists are `textures`. */
