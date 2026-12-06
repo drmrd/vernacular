@@ -108,6 +108,20 @@ describe('adding a chimney stack', () => {
     expect(project.chimneys).toBeUndefined()
   })
 
+  it('accepts a base floor that is any floor of a multi-floor project and rejects one in none', () => {
+    const project = newProject()
+    project.floors = [...project.floors, createFloor('Upper', { id: 'floor-upper' })]
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(addChimney(chimneyAt('c1', { baseFloorId: 'floor-upper' })))
+
+    expect(project.chimneys?.map((chimney) => chimney.id)).toEqual(['c1'])
+    expect(() =>
+      dispatcher.dispatch(addChimney(chimneyAt('c2', { baseFloorId: 'floor-missing' }))),
+    ).toThrow()
+    expect(project.chimneys).toHaveLength(1)
+  })
+
   it.each([
     ['a width of 0', { width: 0 }],
     ['a negative width', { width: -1 }],
@@ -157,6 +171,7 @@ describe('removing a chimney stack', () => {
     dispatcherFor(project).dispatch(removeChimney('c1'))
 
     expect(project.chimneys).toBeUndefined()
+    expect('chimneys' in project).toBe(false)
   })
 
   it('leaves a project deep-equal to the one before an add when the stack is removed again', () => {
@@ -215,10 +230,13 @@ describe('removing a chimney stack', () => {
     const project = newProject([chimneyAt('c1')])
     paintStack(dispatcherFor(project), 'c1')
     const before = structuredClone(project)
+    const { chimneys, paint } = project
 
     dispatcherFor(project).dispatch(removeChimney('c-missing'))
 
     expect(project).toEqual(before)
+    expect(project.chimneys).toBe(chimneys)
+    expect(project.paint).toBe(paint)
   })
 })
 
