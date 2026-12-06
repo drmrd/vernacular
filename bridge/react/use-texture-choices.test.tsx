@@ -27,6 +27,19 @@ function registryListing(textures: (typeof MEADOW)[]): AssetRegistry {
   ])
 }
 
+function pendingRegistry(): AssetRegistry {
+  return new AssetRegistry([
+    {
+      kind: 'pack',
+      source: {
+        id: MEADOW.reference.scope,
+        read: async () => undefined,
+        textures: () => new Promise<(typeof MEADOW)[]>(() => undefined),
+      },
+    },
+  ])
+}
+
 function providerFor(registry: AssetRegistry) {
   return ({ children }: { children: ReactNode }) => (
     <AssetRegistryProvider registry={registry}>{children}</AssetRegistryProvider>
@@ -49,5 +62,18 @@ describe('useTextureChoices', () => {
     })
 
     await waitFor(() => expect(result.current).toEqual([]))
+  })
+
+  it('the hook gives no choices again while a newly given registry is still listing', async () => {
+    let registry = registryListing([MEADOW])
+    const { result, rerender } = renderHook(() => useTextureChoices(), {
+      wrapper: ({ children }: { children: ReactNode }) => providerFor(registry)({ children }),
+    })
+    await waitFor(() => expect(result.current).toEqual([MEADOW]))
+
+    registry = pendingRegistry()
+    rerender()
+
+    await waitFor(() => expect(result.current).toBeUndefined())
   })
 })

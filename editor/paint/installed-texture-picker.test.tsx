@@ -52,6 +52,24 @@ function renderWhileListing(current: AssetReference): PendingListing {
   }
 }
 
+function registryOf(textures: () => Promise<TextureItem[]>): AssetRegistry {
+  return new AssetRegistry([
+    { kind: 'pack', source: { id: BRICK.reference.scope, read: async () => undefined, textures } },
+  ])
+}
+
+function pickerOn(registry: AssetRegistry) {
+  return (
+    <AssetRegistryProvider registry={registry}>
+      <InstalledTexturePicker
+        surface={REF}
+        treatment={tiledImageTreatment(REMOVED, { tint: TINT })}
+        dispatch={vi.fn()}
+      />
+    </AssetRegistryProvider>
+  )
+}
+
 describe('InstalledTexturePicker', () => {
   it('does not call the current texture unavailable while the listing is still loading', async () => {
     renderWhileListing(BRICK.reference)
@@ -76,5 +94,17 @@ describe('InstalledTexturePicker', () => {
     await listing.finish([GRASS, BRICK])
 
     expect(screen.getByRole('radio', { name: 'Unavailable image' })).toBeChecked()
+  })
+
+  it('shows no Unavailable image choice while a newly given registry is still listing', async () => {
+    const { rerender } = render(pickerOn(registryOf(async () => [GRASS, BRICK])))
+    await act(async () => undefined)
+    expect(screen.getByRole('radio', { name: 'Unavailable image' })).toBeChecked()
+
+    rerender(pickerOn(registryOf(() => new Promise<TextureItem[]>(() => undefined))))
+    await act(async () => undefined)
+
+    expect(screen.queryByRole('radio', { name: 'Unavailable image' })).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('radio', { checked: true })).toHaveLength(0)
   })
 })
