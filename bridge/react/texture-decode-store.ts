@@ -15,8 +15,8 @@ export interface TextureDecoder {
 }
 
 /**
- * Shares one decode among every holder of the same decode key. A texture is freed once no
- * holder is left and its decode has settled; a failed decode frees nothing.
+ * Shares one decode among every holder of the same decode key. A texture is freed when the last
+ * holder lets go after the decode has settled; a failed decode frees nothing.
  */
 export class TextureDecodeStore {
   readonly #slots = new Map<string, DecodeSlot>()
@@ -33,6 +33,11 @@ export class TextureDecodeStore {
     return slot
   }
 
+  /**
+   * Drops one hold. Call it only after the slot's decode has settled: a `letGo` that leaves no
+   * holder before the settle frees nothing, and the texture stays until the next `hold` or
+   * `dispose()`.
+   */
   letGo(slot: DecodeSlot): void {
     slot.holders -= 1
     if (slot.holders > 0 || !slot.texture || this.#slots.get(slot.key) !== slot) return
