@@ -21,14 +21,30 @@ afterEach(cleanup)
 
 describe('ColorPicker', () => {
   it('shows every palette color with its accessible name', () => {
-    render(<ColorPicker surface={REF} finishId="matte" recent={RECENT} dispatch={vi.fn()} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={RECENT}
+        dispatch={vi.fn()}
+      />,
+    )
     expect(screen.getByText(FIRST_COLOR.name)).toBeInTheDocument()
   })
 
   it('dispatches an assignment for the chosen color carrying the current finish', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<ColorPicker surface={REF} finishId="matte" recent={RECENT} dispatch={dispatch} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={RECENT}
+        dispatch={dispatch}
+      />,
+    )
 
     await user.click(screen.getByRole('button', { name: FIRST_COLOR.name }))
 
@@ -41,7 +57,15 @@ describe('ColorPicker', () => {
 
   it('filters the palette chips by the name search', async () => {
     const user = userEvent.setup()
-    render(<ColorPicker surface={REF} finishId="matte" recent={RECENT} dispatch={vi.fn()} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={RECENT}
+        dispatch={vi.fn()}
+      />,
+    )
 
     await user.type(screen.getByLabelText(/search/i), FIRST_COLOR.name)
 
@@ -49,7 +73,15 @@ describe('ColorPicker', () => {
   })
 
   it('paints each swatch label in the readable-text color for its own fill', () => {
-    render(<ColorPicker surface={REF} finishId="matte" recent={RECENT} dispatch={vi.fn()} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={RECENT}
+        dispatch={vi.fn()}
+      />,
+    )
 
     expect(screen.getByRole('button', { name: FIRST_COLOR.name })).toHaveStyle({
       color: readableTextColor(FIRST_COLOR.color.srgbHex, CANDIDATES),
@@ -57,12 +89,28 @@ describe('ColorPicker', () => {
   })
 
   it('labels the recent colors section only when at least one recent color exists', () => {
-    render(<ColorPicker surface={REF} finishId="matte" recent={RECENT} dispatch={vi.fn()} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={RECENT}
+        dispatch={vi.fn()}
+      />,
+    )
     expect(screen.getByText('Recent colors')).toBeInTheDocument()
 
     cleanup()
 
-    render(<ColorPicker surface={REF} finishId="matte" recent={[]} dispatch={vi.fn()} />)
+    render(
+      <ColorPicker
+        surface={REF}
+        finishId="matte"
+        treatment={undefined}
+        recent={[]}
+        dispatch={vi.fn()}
+      />,
+    )
     expect(screen.queryByText('Recent colors')).toBeNull()
   })
 })
