@@ -8,7 +8,7 @@ import {
   geometryFromSections,
   reverseTriangleWinding,
   type Triangle,
-  type WallSection,
+  type GeometrySection,
 } from './geometry-utils'
 
 const FURNITURE_ROLE: SurfaceRole = 'furniture'
@@ -69,15 +69,15 @@ interface BoxSectionOptions {
 // planToWorld is orientation-preserving, so the natural triangulation already faces +Y: the top cap
 // keeps that order while the base reverses its winding to face -Y; the sides span base to top. Mirrors
 // junction-fill so the box reads solid from outside under front-side culling.
-function boxSections({ corners, base, top, role }: BoxSectionOptions): WallSection[] {
+function boxSections({ corners, base, top, role }: BoxSectionOptions): GeometrySection[] {
   const triangles = capTriangles(corners)
-  const baseCap: WallSection = {
+  const baseCap: GeometrySection = {
     role,
     positions: capPositions(corners, reverseTriangleWinding(triangles), base),
   }
   // Top cap and sides bracket the base cap, which is spliced in at its canonical index so the
   // depth-biased material picked out by boxMaterials lines up with exactly this face.
-  const sections: WallSection[] = [
+  const sections: GeometrySection[] = [
     { role, positions: capPositions(corners, triangles, top) },
     { role, positions: sidePositions(corners, base, top) },
   ]

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { SurfaceRef } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { geometryFromSections, type WallSection } from './geometry-utils'
+import { geometryFromSections, type GeometrySection } from './geometry-utils'
 
 /**
  * The `userData` key under which a wall mesh carries its surface table: the paint
@@ -20,7 +20,7 @@ export type SurfaceTable = (SurfaceRef | null)[]
  * material groups ({@link geometryFromSections} gives section `i` material index `i`),
  * so a picked group resolves to the ref whose paint the renderer shows on it.
  */
-function surfaceTableFromSections(sections: WallSection[]): SurfaceTable {
+function surfaceTableFromSections(sections: GeometrySection[]): SurfaceTable {
   return sections.map((section) => section.ref ?? null)
 }
 
@@ -30,7 +30,7 @@ function surfaceTableFromSections(sections: WallSection[]): SurfaceTable {
  * picked group resolves to the ref whose paint the renderer shows on it.
  */
 export function buildSectionMesh(
-  sections: WallSection[],
+  sections: GeometrySection[],
   materials: MaterialProvider,
   entityId: string,
 ): THREE.Mesh {

@@ -56,6 +56,22 @@ Vitest unit tests sit next to the source they exercise and run with
 visual-regression baselines are committed to the repository. The
 end-to-end and visual tiers have their own sections below.
 
+### Loading an extra pack during development
+
+To see a format 2 pack in the library before it is published, put its folder under
+`public/packs` and name it when you start the app. Either open
+`http://localhost:5173/?packs=<folder>` or set `VITE_EXTRA_PACKS=<folder>` in your environment.
+Both take a comma-separated list. When the address carries a `packs` parameter, it replaces
+`VITE_EXTRA_PACKS` for that page, so `?packs=` with no value turns the list off.
+
+The extra packs appear after the starter packs. If a pack cannot load, because its manifest is
+missing, is not valid JSON, or fails validation, the browser console shows one warning for each
+broken pack, naming the folder and the first problem. Under the development server, a folder name that does not
+exist shows "manifest.json was not found (the server returned an HTML page; check the folder
+name under public/packs)". A production build ignores both settings.
+
+Do not commit the pack folder. Only the starter packs belong in the repository.
+
 ## How to file an issue
 
 - Search [open issues](https://github.com/drmrd/vernacular/issues) first

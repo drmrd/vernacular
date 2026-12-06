@@ -7,6 +7,8 @@ import {
   type AssetCache,
   type ScopedAssetSource,
 } from '../storage'
+import { extraPackUrl, requestedExtraPackNames } from './extra-dev-packs'
+import { warnOnceAboutUnloadableExtraPacks } from './extra-pack-check'
 
 // The bundled starter pack versions, served as static files from the public directory.
 const CURRENT_STARTER_PACK_URL = '/packs/vernacular-starter-1.1.1'
@@ -33,6 +35,40 @@ export function createStarterPackSources(fetchFn: typeof fetch): ScopedAssetSour
   return [{ kind: 'pack', source: current }, ...previous]
 }
 
+function folderName(packUrl: string): string {
+  return packUrl.slice(packUrl.lastIndexOf('/') + 1)
+}
+
+/**
+ * One listed pack source per name, read from `/packs/<name>` through the given fetch.
+ * A name that is a bundled starter pack folder adds no source, since the starter pack
+ * sources already cover it.
+ */
+export function createExtraPackSources(
+  names: readonly string[],
+  fetchFn: typeof fetch,
+): ScopedAssetSource[] {
+  const starterFolders = new Set(
+    [CURRENT_STARTER_PACK_URL, ...PREVIOUS_STARTER_PACK_URLS].map(folderName),
+  )
+  return names
+    .filter((name) => !starterFolders.has(name))
+    .map(
+      (name): ScopedAssetSource => ({
+        kind: 'pack',
+        source: new PackSource(createFetchPackReader(extraPackUrl(name), fetchFn)),
+      }),
+    )
+}
+
+/** The starter pack sources followed by the extra pack sources. */
+export function createPackSources(
+  fetchFn: typeof fetch,
+  extraPackNames: readonly string[],
+): ScopedAssetSource[] {
+  return [...createStarterPackSources(fetchFn), ...createExtraPackSources(extraPackNames, fetchFn)]
+}
+
 /** The registry of the render harness: the starter packs only, with no user source. */
 export function createHarnessAssetRegistry(fetchFn: typeof fetch): AssetRegistry {
   return new AssetRegistry(createStarterPackSources(fetchFn))
@@ -49,15 +85,20 @@ export interface AssetLibrary {
  * over fetch. The library lists only the newest starter pack version; the older versions
  * stay in the catalog, unlisted, so references that name them still resolve. The user
  * source takes precedence over the packs, so a user's own import of an asset shadows a
- * pack asset with the same hash. The user source is returned alongside the registry so
- * the import action can store new GLBs into it.
+ * pack asset with the same hash. A development build also lists the extra packs it names
+ * after the starter packs, so they rank last: user source, starter packs, extra packs.
+ * The user source is returned alongside the registry so the import action can store new
+ * GLBs into it.
  * Boot wiring over IndexedDB and fetch; exercised end-to-end, not in unit tests.
  */
 export function createAssetLibrary(assets: AssetCache): AssetLibrary {
   const userSource = new UserSource(assets, new IndexedDbUserLibraryIndex())
+  const fetchFn = globalThis.fetch.bind(globalThis)
+  const extraPackNames = requestedExtraPackNames()
+  void warnOnceAboutUnloadableExtraPacks(extraPackNames, fetchFn)
   const registry = new AssetRegistry([
     { kind: 'user', source: userSource },
-    ...createStarterPackSources(globalThis.fetch.bind(globalThis)),
+    ...createPackSources(fetchFn, extraPackNames),
   ])
   return { registry, userSource }
 }

@@ -294,6 +294,12 @@ export const UNCOVERED_COMPONENTS: {
       'surface-selection context provider bound to the scene tree; an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'SurfaceTextureOverridesProvider',
+    file: 'bridge/react/surface-texture-overrides.tsx',
+    reason:
+      'context provider with no markup of its own; it only has meaning wrapping the live scene view, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'WalkCameraControls',
     file: 'bridge/react/walk-camera-controls.tsx',
     reason:
