@@ -40,7 +40,7 @@ function overhangAt(roof: Roof, edge: RoofEdge): number {
   }
 }
 
-const SUPPORTED_SQUARE: readonly Point[] = [
+export const SUPPORTED_SQUARE: readonly Point[] = [
   { x: -SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
   { x: SUPPORTED_EXTENT_MM, y: -SUPPORTED_EXTENT_MM },
   { x: SUPPORTED_EXTENT_MM, y: SUPPORTED_EXTENT_MM },
@@ -84,6 +84,15 @@ export function eavePlanes(roof: Roof): EavePlane[] {
 
 export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number {
   return body.plateHeight + body.roof.pitch * dot(subtract(point, plane.origin), plane.inward)
+}
+
+/** The height of the lowest of the eave planes over the point. */
+export function lowestEavePlaneHeightAt(
+  body: RoofBody,
+  planes: readonly EavePlane[],
+  point: Point,
+): number {
+  return Math.min(...planes.map((plane) => eavePlaneHeightAt(body, plane, point)))
 }
 
 /** The lowest eave plane over the point, or undefined outside the footprint. */
