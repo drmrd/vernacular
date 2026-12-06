@@ -79,3 +79,33 @@ export function setRoofEdgeKinds(
     description: 'Set roof edge kind',
   }
 }
+
+export const SET_ROOF_PARAMETERS = 'floor/set-roof-parameters'
+
+export type RoofParameters = Pick<Roof, 'pitch' | 'overhang' | 'rakeOverhang' | 'plateHeight'>
+
+export interface SetRoofParametersParams {
+  floorId: string
+  roofId: string
+  parameters: RoofParameters
+}
+
+export function setRoofParameters(
+  floorId: string,
+  roofId: string,
+  parameters: RoofParameters,
+): Command<SetRoofParametersParams> {
+  return {
+    type: SET_ROOF_PARAMETERS,
+    params: { floorId, roofId, parameters },
+    description: 'Set roof parameters',
+    // One scrub of a roof slider is one undo step: merge only with an immediately preceding
+    // parameter edit of the same roof.
+    coalesceWith(previous) {
+      if (previous.type !== SET_ROOF_PARAMETERS) return null
+      const before = previous.params as SetRoofParametersParams
+      const sameRoof = before.floorId === floorId && before.roofId === roofId
+      return sameRoof ? setRoofParameters(floorId, roofId, parameters) : null
+    },
+  }
+}
