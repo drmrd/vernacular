@@ -33,7 +33,7 @@ function heightAt(line: HeightAlongEdge, fraction: number): number {
 
 /**
  * The line lowest one tolerance along the edge past the fraction, ties going to the smaller rise.
- * Judging there, not at the fraction, keeps the choice in step with the break filter below.
+ * Judging there, not at the fraction, gives a tie at the start to the line that stays lowest.
  */
 function lowestLineAfter(
   lines: readonly HeightAlongEdge[],
@@ -48,17 +48,18 @@ function lowestLineAfter(
 }
 
 /**
- * The first fraction more than a tolerance past this one where a line falling faster drops below
- * the lowest, skipping crossings within a tolerance of the end so no sliver piece remains there.
+ * The first fraction where a line falling faster drops below the lowest. A break never comes
+ * sooner than one tolerance past this fraction, and one within a tolerance of the end moves to
+ * the end, so no sliver piece remains.
  */
 function nextBreak(lines: readonly HeightAlongEdge[], fraction: number, length: number): number {
   const lowest = lowestLineAfter(lines, fraction, length)
   const crossings = lines
     .filter((line) => line.rise < lowest.rise)
     .map((line) => (line.start - lowest.start) / (lowest.rise - line.rise))
-    .filter((crossing) => (crossing - fraction) * length > LENGTH_TOLERANCE_MM)
-    .filter((crossing) => (1 - crossing) * length > LENGTH_TOLERANCE_MM)
-  return Math.min(1, ...crossings)
+  const probe = fraction + LENGTH_TOLERANCE_MM / length
+  const end = Math.max(probe, Math.min(1, ...crossings))
+  return (1 - end) * length > LENGTH_TOLERANCE_MM ? end : 1
 }
 
 function wallPieces(body: RoofBody, from: Point, to: Point): GableWallPiece[] {
