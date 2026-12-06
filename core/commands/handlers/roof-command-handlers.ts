@@ -91,12 +91,10 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   },
 }
 
-function withOutline(floor: Floor, roofId: string, outline: Roof['outline']): Floor {
+function withRoofChanged(floor: Floor, roofId: string, change: (roof: Roof) => Roof): Floor {
   return {
     ...floor,
-    roofs: (floor.roofs ?? []).map((roof) =>
-      roof.id === roofId ? checkedRoof({ ...roof, outline }) : roof,
-    ),
+    roofs: (floor.roofs ?? []).map((roof) => (roof.id === roofId ? change(roof) : roof)),
   }
 }
 
@@ -105,7 +103,9 @@ const setRoofOutlineHandler: CommandHandler<Project, SetRoofOutlineParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) =>
-      withOutline(floor, params.roofId, params.outline),
+      withRoofChanged(floor, params.roofId, (roof) =>
+        checkedRoof({ ...roof, outline: params.outline }),
+      ),
     )
   },
 }
@@ -126,12 +126,9 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     requireRule(Object.keys(params.kinds).length > 0, 'A set-roof-edge-kind command needs an edge')
-    mapTargetFloor(state, params.floorId, (floor) => ({
-      ...floor,
-      roofs: (floor.roofs ?? []).map((roof) =>
-        roof.id === params.roofId ? withEdgeKinds(roof, params.kinds) : roof,
-      ),
-    }))
+    mapTargetFloor(state, params.floorId, (floor) =>
+      withRoofChanged(floor, params.roofId, (roof) => withEdgeKinds(roof, params.kinds)),
+    )
   },
 }
 
