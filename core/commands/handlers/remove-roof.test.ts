@@ -41,7 +41,12 @@ describe('removeRoof', () => {
     const command = removeRoof(GROUND_FLOOR_ID, 'r1')
 
     expect(command.type).toBe(REMOVE_ROOF)
+    expect(command.type).toBe('floor/remove-roof')
     expect(command.params).toEqual({ floorId: GROUND_FLOOR_ID, roofId: 'r1' })
+  })
+
+  it('describes itself as removing a roof', () => {
+    expect(removeRoof(GROUND_FLOOR_ID, 'r1').description).toBe('Remove roof')
   })
 
   it('takes the roof off the floor and leaves the other roofs', () => {
@@ -68,7 +73,20 @@ describe('removeRoof', () => {
 
     dispatcher.undo()
 
-    expect(project).toEqual(before)
+    expect(project).toStrictEqual(before)
+  })
+
+  it('leaves no paint map when the roof held the only paint, and one undo restores the map', () => {
+    const project = projectWithRoofs([boxRoof('r1')])
+    project.paint = paintFor(PAINT_OF_R1)
+    const before = structuredClone(project)
+    const dispatcher = roofDispatcher(project)
+
+    dispatcher.dispatch(removeRoof(GROUND_FLOOR_ID, 'r1'))
+    expect(project.paint).toBeUndefined()
+
+    dispatcher.undo()
+    expect(project).toStrictEqual(before)
   })
 
   it('removes the roofs key of a floor whose last roof is removed', () => {
@@ -115,6 +133,6 @@ describe('removeRoof', () => {
     const thrown = refusalCause(roofDispatcher(project), removeRoof(floorId, roofId))
 
     expect(thrown.message).toMatch(cause)
-    expect(project).toEqual(before)
+    expect(project).toStrictEqual(before)
   })
 })
