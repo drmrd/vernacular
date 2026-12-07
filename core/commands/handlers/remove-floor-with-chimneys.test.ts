@@ -20,6 +20,9 @@ const MIDDLE_ID = 'floor-at-3000'
 const TOP_ID = 'floor-at-6000'
 const MIDDLE_ELEVATION_MM = 3000
 const TOP_ELEVATION_MM = 6000
+const REFUSAL_MESSAGE =
+  'Cannot remove this floor: a chimney stack stands on it. ' +
+  'Move the stack to another floor or remove the stack first.'
 
 function threeFloorProject(): Project {
   const project = chimneyProject()
@@ -60,6 +63,14 @@ describe('removing a floor while a chimney stack stands on it', () => {
     expect((failure.cause as Error).message).toMatch(/chimney/i)
     expect(project).toEqual(before)
     expect(strictFaultsOf(project)).toEqual([])
+  })
+
+  it('tells the user to move the stack to another floor or remove the stack first', () => {
+    const project = standingOn(GROUND_ID)
+
+    const failure = captureFailure(() => dispatcherFor(project).dispatch(removeFloor(GROUND_ID)))
+
+    expect((failure.cause as Error).message).toBe(REFUSAL_MESSAGE)
   })
 
   it('leaves no undo step behind, so the next undo reverts the placing of the stack', () => {
