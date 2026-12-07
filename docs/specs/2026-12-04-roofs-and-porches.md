@@ -431,8 +431,9 @@ as the default wall otherwise. It has an outside face and an inside face.
 ### 6.5 The height query
 
 `roofSurfaceHeightAt(point)` returns the world height of the highest body surface over a plan
-point, or nothing when no body covers it. The chimney uses it now. Attic wall profiles, sloped
-ceilings, and skylights will use it later, so it is the one place those features attach.
+point, or nothing when no body covers it. The chimney will use it once the scene assembly passes
+it in. Until then the assembly passes a query that finds no roof (ADR-0254). Attic wall profiles,
+sloped ceilings, and skylights will use it later, so it is the one place those features attach.
 
 ### 6.6 Scene graph
 
@@ -446,8 +447,8 @@ roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
-The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
-content of the roof node (ADR-0255).
+The roof's scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds
+the content of the roof node (ADR-0255).
 
 A chimney stack crosses several floors, so it has one node for each floor it crosses, and each
 node's heights are relative to that floor (ADR-0254). The segments follow floor elevation order,
@@ -525,7 +526,9 @@ first floor still reaches the ground and a stack on a basement floor starts in t
 (ADR-0254). The top is `heightAboveRoof` above the highest value of `roofSurfaceHeightAt` over the
 four corners and the center, and the height runs to the top of the cap. With no roof over any of
 those five points, the top is `heightAboveRoof` above the highest wall top in the building, which
-is the largest `elevation + defaultCeilingHeight` of any floor (ADR-0254).
+is the largest `elevation + defaultCeilingHeight` of any floor (ADR-0254). Until the scene
+assembly passes `roofSurfaceHeightAt` to the chimney derivation, every stack takes this no-roof
+rule, even one that stands under a stored roof.
 
 The cap is the top 75 mm of the stack. It overhangs the shaft by 40 mm on each side. A last
 segment shorter than 75 mm is all cap, so the cap is the smaller of 75 mm and the segment height,
@@ -754,8 +757,8 @@ because the porch roof needs both.
 
 About three pull requests: the model and the core derivation; the 3D and plan drawing; the tool.
 
-The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
-content of the roof node (ADR-0255).
+The roof's scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds
+the content of the roof node (ADR-0255).
 
 Contents: `Floor.roofs` and the revision; the roof commands; the single-body derivation with
 faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, roles,

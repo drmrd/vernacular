@@ -36,14 +36,16 @@ Accepted. The plan is `docs/plans/2026-12-05-chimney-stacks-across-floors.md`, a
 on its six open decisions before pull request 1 was dispatched. This record lands with that pull
 request, which holds the model, the commands, the scene derivation, and the plan export. The plan
 view, the tool, and the 3D view come later and wait for #688 and #689, as ADR-0246 says, so this
-record does not amend ADR-0246.
+record does not amend ADR-0246. It does close one of the open points that ADR-0246 lists, chimneys
+and room area (decision 8), so five of those six questions remain open.
 
 ## Context
 
 ADR-0245 stores a stack as a rectangle at the root of the project, with a base floor and a height
 above the roof. The plan filters scene nodes by floor, the 3D view builds one group for each floor
 at its elevation, and the level cut of ADR-0222 hides whole floor groups. A stack belongs to
-several floors at once. The roof height query does not exist yet.
+several floors at once. The roof height query exists in `core/roof/`, and the scene assembly does
+not pass it to the chimney derivation yet.
 
 The design left several points open: where a basement stack starts, what the measured height
 includes, what "no roof" means in numbers, what a floor removal does to a stack based on that
@@ -71,15 +73,19 @@ stack is.
    would fall at or below the bottom, the top equals the bottom, so the stack stays in the plan and
    the 3D view builds no mesh for it.
 4. **The roof height is a query the caller passes in.** The scene assembly supplies it, so
-   `core/chimney/` does not import the roof derivation. Until the roofs core is wired in, the
-   assembly passes a query that finds no roof.
+   `core/chimney/` does not import the roof derivation. Until the assembly passes the real query,
+   it passes one that finds no roof, so every stack takes the no-roof rule of decision 3.
 5. **A floor removal is refused while a stack stands on the floor.** `project/remove-floor` fails
    with "Cannot remove this floor: a chimney stack stands on it. Move the stack to another floor
-   or remove the stack first." and changes nothing. A user can still replace parts of a floor, but
-   cannot delete the floor under a stack.
+   or remove the stack first." and changes nothing, and the undo and redo stacks stay as they were. A
+   user can still replace parts of a floor, but cannot delete the floor under a stack. The
+   dispatcher wraps the failure in its own generic message and keeps this sentence as the cause,
+   and tests pin the sentence in full.
 6. **`Project.chimneys` is optional and takes revision 4 of schema version 18**, with no migration
    step (ADR-0178). Revision 3 is the roofs field. An empty list is written as an absent key, so
-   adding and then removing a stack leaves the document as it was.
+   adding and then removing a stack leaves the document as it was. The remove command deletes the
+   key when the last stack goes, and the encoder drops an empty list that a document arrives with,
+   so a writer never stores `"chimneys": []`.
 7. **Selection and picking address the stack,** as `chimney:<chimneyId>`, not a segment. The paint
    key of a stack is the same string.
 8. **A stack takes no room area for now.** The plan draws it over the rooms, and it cuts none.
@@ -117,8 +123,8 @@ stack is.
   message says so.
 - A stack under no roof is valid, and gets a notice once roofs are wired into the views. The roof
   input joins the memo key at that point.
-- The reader of a document written by an older build at revision 3 or below keeps the `chimneys`
-  array when it reads a revision 4 file.
+- An older build, at revision 3 or below, reads a revision 4 file tolerantly, keeps the `chimneys`
+  array, and writes it back.
 
 ## References
 
