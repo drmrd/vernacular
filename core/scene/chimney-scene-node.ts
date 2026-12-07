@@ -26,7 +26,7 @@ export interface ChimneySceneNode {
   /** Millimeters from this floor's finished floor; negative below it. */
   bottom: number
   top: number
-  /** On the last segment only. */
+  /** On the last segment only, never taller than that segment, and absent when it has no height. */
   cap?: ChimneyCap
   surface: SurfaceRef
   roofOver: boolean
@@ -73,7 +73,10 @@ function segmentNode(
   }
 }
 
-/** One node for each floor each stack crosses, stack by stack. */
+/**
+ * One node for each floor each stack crosses, stack by stack. A stack whose base floor is not in
+ * the project is skipped. Floors sharing an elevation get one node, for the first in project order.
+ */
 export function deriveChimneyNodes(
   project: Project,
   roofHeightAt: RoofHeightQuery,

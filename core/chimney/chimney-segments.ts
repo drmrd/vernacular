@@ -21,7 +21,10 @@ function baseFloorOf(chimney: Chimney, floors: readonly Floor[]): Floor {
   return baseFloor
 }
 
-/** The base floor first, then each floor above its elevation and below the top, in elevation order. */
+/**
+ * The base floor first, then each floor above its elevation and below the top, in elevation order.
+ * Floors sharing an elevation yield one entry: the first of them in project order.
+ */
 function crossedFloors(chimney: Chimney, floors: readonly Floor[], extent: ChimneyExtent): Floor[] {
   const baseFloor = baseFloorOf(chimney, floors)
   const above = floors
@@ -31,7 +34,7 @@ function crossedFloors(chimney: Chimney, floors: readonly Floor[], extent: Chimn
         floor.elevation > baseFloor.elevation &&
         floor.elevation < extent.topWorld,
     )
-    .sort((lower, higher) => lower.elevation - higher.elevation)
+    .sort((left, right) => left.elevation - right.elevation)
   const distinctAbove = above.filter(
     (floor, index) => index === 0 || floor.elevation !== above[index - 1]?.elevation,
   )
