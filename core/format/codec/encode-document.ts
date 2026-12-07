@@ -49,7 +49,12 @@ export function encodeDocument(
 ): EncodedDocument {
   const { document, graftDropped } = readPrevious(previous, options)
   const schemaRevision = revisionToWrite(project, document)
-  const stamped: Project = { ...project, meta: { ...project.meta, schemaRevision } }
+  const { chimneys, ...rest } = project
+  const stamped: Project = {
+    ...rest,
+    ...(chimneys !== undefined && chimneys.length > 0 ? { chimneys } : {}),
+    meta: { ...project.meta, schemaRevision },
+  }
   const written = document === undefined ? stamped : preserveUnknown(document, stamped)
   const faults = checkCurrentSchema(written, checkModeFor(schemaRevision))
   const bytes = serializeDocumentJson(written)
