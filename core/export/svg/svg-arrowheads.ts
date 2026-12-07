@@ -4,7 +4,7 @@ import { svgLine } from './svg-document'
 import type { SvgView } from './svg-view'
 
 /** Dimension line, extension, and arrowhead ink, mirroring the on-screen dimension. */
-const DIMENSION_INK = '#222222'
+export const DIMENSION_INK = '#222222'
 /** Arrowhead barb length in world millimeters (SVG user units are millimeters). */
 const ARROWHEAD_LENGTH_MM = 120
 /** Divisor of pi giving the arrowhead barb half-angle (a 22.5 degree barb). */

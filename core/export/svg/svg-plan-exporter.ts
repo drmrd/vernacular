@@ -20,7 +20,7 @@ import type {
 } from '../../scene/scene-graph'
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
-import { dimensionArrowheads } from './svg-arrowheads'
+import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { renderChimneys } from './svg-chimneys'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { createSvgView, planContentBounds } from './svg-view'
@@ -34,12 +34,11 @@ const ROOM_FILL = '#eef2f6'
 const LABEL_INK = '#37414d'
 /** Opening jamb cap stroke, mirroring the wall ink. */
 const OPENING_INK = '#222222'
-/** Dimension line, extension, and arrowhead ink, mirroring the on-screen dimension. */
-const DIMENSION_INK = '#222222'
 /** Room label font size in world millimeters. */
 const LABEL_FONT_SIZE = 280
 /** Vertical advance between the name and area label lines, in world millimeters. */
 const LABEL_LINE_HEIGHT = 320
+
 export interface SvgPlanExportOptions {
   /** Margin around the content in world millimeters. Default 100. */
   marginMm?: number
