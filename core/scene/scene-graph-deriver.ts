@@ -235,6 +235,9 @@ function furnitureNodeFor(
  * id, `defaultCeilingHeight`, and the `roomOverrides` reference; the opening
  * entry, the floor's id, the host wall reference, the owning wall's thickness, and the room side; the
  * furniture entry, the floor's id.
+ * The chimney entry is a single slot, since the stacks depend on the floors and the
+ * site as well as on `project.chimneys`: it compares the `project.chimneys` reference,
+ * each floor's id, elevation, and `defaultCeilingHeight` in order, and the grade elevation.
  * The WeakMaps are keyed by the source object so dropped entities do not leak.
  */
 export function createSceneGraphDeriver(): (project: Project) => SceneGraph {

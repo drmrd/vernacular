@@ -2,7 +2,7 @@ import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
 import { lineIntersection } from './segment'
-import { DEGENERATE_SQUARED_LENGTH_MM2, pointsCoincide, snapToDerivedGrid } from './tolerance'
+import { DEGENERATE_SQUARED_LENGTH_MM2, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
 import { dot, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
@@ -165,7 +165,7 @@ function cornersAtVertex(vertex: Point, previous: ShiftedLine, current: ShiftedL
 
 /** Snap every vertex so abutting geometry meets on exact coordinates. */
 function snapPolygon(polygon: readonly Point[]): Point[] {
-  return polygon.map((point) => ({ x: snapToDerivedGrid(point.x), y: snapToDerivedGrid(point.y) }))
+  return polygon.map(snapPointToDerivedGrid)
 }
 
 /**

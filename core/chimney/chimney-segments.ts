@@ -14,17 +14,23 @@ export interface ChimneySegments {
   segments: ChimneySegment[]
 }
 
+/** The base floor, which `chimneyExtent` has already required to exist. */
+function baseFloorOf(chimney: Chimney, floors: readonly Floor[]): Floor {
+  const baseFloor = floors.find((floor) => floor.id === chimney.baseFloorId)
+  if (!baseFloor) throw new Error(`Chimney ${chimney.id}: its base floor is not in the project`)
+  return baseFloor
+}
+
 /** The base floor first, then each floor above its elevation and below the top, in floor order. */
 function crossedFloors(chimney: Chimney, floors: readonly Floor[], extent: ChimneyExtent): Floor[] {
-  const base = floors.filter((floor) => floor.id === chimney.baseFloorId)
-  const baseElevation = base[0]?.elevation ?? extent.bottomWorld
+  const baseFloor = baseFloorOf(chimney, floors)
   const above = floors.filter(
     (floor) =>
-      floor.id !== chimney.baseFloorId &&
-      floor.elevation > baseElevation &&
+      floor.id !== baseFloor.id &&
+      floor.elevation > baseFloor.elevation &&
       floor.elevation < extent.topWorld,
   )
-  return [...base, ...above]
+  return [baseFloor, ...above]
 }
 
 /** Splits a stack at the elevation of each floor it crosses. */
