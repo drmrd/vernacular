@@ -1169,3 +1169,5 @@ export {
   chimneySelectionId,
   deriveChimneyNodes,
 } from './scene/chimney-scene-node'
+export type { ElementRef } from './elements/element-ref'
+export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
