@@ -52,7 +52,7 @@ authoring), ADR-0222 (stairs and the level cut). This plan reserves ADR-0254.
 each floor it crosses. Each segment is a scene node with a `floorId` and heights relative to that
 floor, so the existing per-floor filters, the plan pass, the floor groups of the 3D view, and the
 level cut all handle a stack with no special case. The roof height reaches the derivation as an
-injected query, so only the last pull request waits for the roofs core.
+injected query, so only the last pull request reads the roofs core.
 
 **Tech stack:** TypeScript, the command dispatcher of `core/commands/`, the generated JSON schema
 and validators, the canvas plan renderer in `editor/plan/`, and the scene builders in `engine/scene/`.
@@ -122,12 +122,12 @@ segment height)` high, and overhangs the shaft by 40 mm on each side. A last seg
 - **A stack with no base floor does not break the scene.** A document can arrive with a stack whose
   base floor is missing. The scene derivation skips that stack and derives everything else.
 - **The roof height is injected.** The derivation takes `RoofHeightQuery = (point: Point) => number | undefined`,
-  in world millimeters. Until the roofs core lands, the scene assembly passes a query that returns
-  nothing. Cycle 21 swaps in `roofSurfaceHeightAt` from `core/roof/`.
+  in world millimeters. Until cycle 21, the scene assembly passes a query that returns nothing.
+  Cycle 21 swaps in `roofSurfaceHeightAt` from `core/roof/`, which has landed.
 - **`SceneGraph.chimneys` is optional**, like `gradeElevation`. A project with no stack gives a
   graph with no `chimneys` key, so no hand-built graph and no existing expectation changes. If the
   roofs core makes `roofs` a required field, cycle 7 follows it and retrofits the fixtures.
-- **Empty lists are absent.** Removing the last stack sets `chimneys` to `undefined`, as the paint
+- **Empty lists are absent.** Removing the last stack removes the `chimneys` key, as the paint
   map does, so add followed by remove leaves the document as it was.
 - **Selection is by stack, not by segment.** The selection id is `chimney:<chimneyId>`. A stack
   selected on one floor stays selected on the next, and a pick on any segment in 3D selects the
@@ -145,18 +145,18 @@ segment height)` high, and overhangs the shaft by 40 mm on each side. A last seg
 | None                                               | Pull request 1: cycles 1 to 8 and the records                    |
 | #688 and #689 (decision 1)                         | Pull requests 2 and 3: cycles 9 to 18, the journey, the baseline |
 | #1272, image textures (ADR-0246)                   | Pull request 4: cycles 19 and 20                                 |
-| The roofs core of #1034 (`roofSurfaceHeightAt`)    | Pull request 5: cycles 21 and 22                                 |
+| The roofs core of #1034 (`roofSurfaceHeightAt`)    | Landed. Pull request 5 (cycles 21 and 22) no longer waits for it |
 | The roof builder in the 3D view (#1034, view work) | The scene baseline of a stack through a roof                     |
 
-**Cycles that wait for the roofs core:** 21 (the real height query, the top that follows a pitch
+**Cycles that read the roofs core:** 21 (the real height query, the top that follows a pitch
 change, and the roof inputs in the memo key) and 22 (the notice "A chimney with no roof over it").
 Before then every stack takes the no-roof rule, so a notice would show on every stack. Cycles 1 to
 20 do not read the roof.
 
-The roofs core is planned in `docs/plans/2026-12-05-derived-roofs-core.md`. That file did not exist
-when this plan was written, so the names here follow the design: `roofSurfaceHeightAt` in
-`core/roof/`. Before cycle 21 is dispatched, read that plan and match the signature. The adapter in
-cycle 21 is the only code that depends on it.
+The roofs core is planned in `docs/plans/2026-12-05-derived-roofs-core.md` and is on `main`.
+`roofSurfaceHeightAt(project, point)` is in `core/roof/roof-surface-height.ts` and takes the
+project as well as the point. The adapter in cycle 21 binds the project and is the only code that
+depends on it.
 
 Both plans raise `CURRENT_SCHEMA_REVISION`, and both edit the reminder case in
 `tests/format/schema-drift.test.ts:58-63`. The roofs field landed first and took revision 3, so
@@ -186,7 +186,7 @@ committing it.
 | 2            | `feat/chimney-stack-plan-tool`            | 9 to 15, the journey   | after #688 and #689       |
 | 3            | `feat/chimney-stack-in-3d`                | 16 to 18, the baseline | after #688 and #689       |
 | 4            | `feat/chimney-stack-finish`               | 19, 20                 | after #1272 and request 3 |
-| 5            | `feat/chimney-stack-follows-roof`         | 21, 22                 | after the roofs core      |
+| 5            | `feat/chimney-stack-follows-roof`         | 21, 22                 | after requests 1 and 2    |
 
 Pull requests 2 and 3 touch disjoint files and can run as parallel lanes. Pull request 5 needs only
 pull request 1 for cycle 21 and pull request 2 for cycle 22.
@@ -322,7 +322,7 @@ export function registerChimneyCommands(
   negative `heightAboveRoof`, a number that is not finite, and an id already in the list.
 - Remove drops the stack and the paint entry under `chimney:<id>`, and keeps every other paint
   entry. Removing the last painted surface leaves `paint` undefined. Removing the last stack
-  leaves `chimneys` undefined.
+  removes the `chimneys` key.
 - One undo after a removal restores the stack and its paint entry. Redo removes both again.
 - Removing an id that is not in the list changes nothing, as `project/remove-stair` does.
 - A paint entry assigned to the stack with `paint/assign` survives an encode and a decode.
@@ -532,7 +532,7 @@ the stack with no change of their own.
 
 **Commits:** `test: specify chimney stacks in the exported plan`, `feat: draw chimney stacks in the exported plan`, `refactor: ...`.
 
-### Records for pull request 1 (one `docs:` commit)
+### Records for pull request 1 (the `docs:` commits)
 
 - `docs/knowledge/decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses.md`
   holds the decisions of this plan (the front matter follows ADR-0245).
@@ -795,7 +795,7 @@ inspector. Refresh the story baseline of the new story.
 
 ---
 
-## Pull request 5: the stack follows the roof (after the roofs core)
+## Pull request 5: the stack follows the roof
 
 ### Cycle 21: the top reads the real roof height
 
