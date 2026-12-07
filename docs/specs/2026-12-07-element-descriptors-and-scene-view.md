@@ -1,12 +1,12 @@
 # Element kind descriptors and one scene view
 
 Date: 2026-12-07
-Status: proposed; it waits for the owner's rulings on the decisions in section 15
+Status: accepted; the owner ruled on the decisions in section 15 on 2026-12-07
 Issues: #688 (element kind descriptors, one element reference, run-time registries), #689 (one
 scene view object for the live 3D view and the harness), tracked by #682. It unblocks the views
 of #86 and #1034 (roofs), #1275 (chimney stacks), and #79 (porches).
 Decision records: ADR-0257 (element kinds and the element reference) and ADR-0258 (the scene
-view object), both proposed
+view object), both accepted
 
 ## 1. Purpose
 
@@ -24,7 +24,8 @@ be drawn.
 The slices in section 14 are ordered so that a roof and a chimney stack draw in the live 3D view
 as early as the design allows. The rest of both epics follows.
 
-This document does not contain the implementation plan. A plan follows the rulings.
+The owner ruled on the open decisions on 2026-12-07, and section 15 records the rulings. The
+implementation plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
 
 ## 2. What the code does today
 
@@ -396,7 +397,7 @@ export interface PlanStyle {
 
 The existing kinds keep their hand-written passes for now. The plan drawing model (#690) defines
 the full primitive set, with text, arcs, and sheets, and moves them. The two shapes here are the
-start of that set. Decision 4 in section 15 is about this.
+start of that set. The owner chose this over waiting for #690 (decision 4 in section 15).
 
 ### 5.6 Engine: `ElementBuilder`
 
@@ -468,8 +469,9 @@ export interface ElementEditor {
 
 The inspector looks up the editor entry for the kind of the selection. The branches in
 `SelectionInspector` become entries. `tool` holds what the tools panel, the tool labels, the
-cursor, and the pointer handler composition need to offer a tool. Its exact shape depends on
-decision 5.
+cursor, and the pointer handler composition need to offer a tool. The owner ruled that this
+small entry is built now, ahead of the tool contract (decision 5). The plan for slice 9 gives
+its shape.
 
 ## 6. How a kind flows through the layers
 
@@ -581,7 +583,11 @@ Stage two finishes #689. The view takes a canvas and owns:
   ADR-0170 is superseded in that part when this lands.
 
 `bridge/` then mounts the view on a canvas element and forwards size, input, and state.
-Whether the React binding for Three.js stays as the host is decision 3.
+
+Stage two also removes the React binding for Three.js from the live view and the harness
+(decision 3). The view creates the renderer and runs the frame loop itself, so the binding's own
+tone-mapping write and the renderer workaround of ADR-0197 go away. ADR-0197 is superseded in
+that part when this lands.
 
 The first 3D builder for stairs (#169) is the paired feature of this epic. It can be written as
 soon as stage one is in, because it only registers a builder for a kind that exists.
@@ -647,8 +653,7 @@ The roof specification says that `SceneGraph` gains `roofs`, `porches`, and `chi
 builders are added to `floor-subgroups.ts` and wired in two places (its sections 6.6 and 11).
 The chimney plan's cycles 9 to 22 follow the same pattern. Under this design those become
 entries under `elements` and registered builders. The model, the derived geometry, the surfaces,
-and the acceptance criteria of those documents stand. Section 14 lists the text to update once
-the owner has ruled.
+and the acceptance criteria of those documents stand. Section 14.4 lists the text to update.
 
 ## 10. The rest of the descriptor epic
 
@@ -715,7 +720,8 @@ needs less than that:
   command.
 - Change sets are optional for the scene view (section 7.3).
 
-Nothing here has to be redone when #686 lands. Decision 6 asks the owner to confirm the order.
+Nothing here has to be redone when #686 lands. The owner ruled that this work goes ahead of
+#686 (decision 6).
 
 ### 12.2 The kernel (#687)
 
@@ -756,13 +762,19 @@ Descriptors read the plan geometry, which is on `main`. Two parts are still open
    engine. The test in section 5.6 catches it.
 10. The roof specification and the chimney plan describe hand wiring and go stale. They are
     updated in the first slice that contradicts them, with ADR-0257 and ADR-0258 as the reason.
-11. Removing the React binding is a large change. Fifteen files import it. It is in stage two,
-    after the target house of the roof specification draws, and gets its own plan.
+11. Removing the React binding is a large change, and the owner ruled that it is made
+    (decision 3). Fifteen files import it. It is in stage two, after the target house of the
+    roof specification draws, and gets its own plan.
 
 ## 14. Slices
 
 Each slice is one pull request with red, green, and blue cycles. The implementation plan gives
 the cycles.
+
+The owner's ruling on decision 7 sets the order. Slice 1 comes first, then slices 2 and 3 side
+by side, then slice 4. Slices 5 to 9 follow, then the porch (slice 11), then slices 10 and 12
+to 17. The slice numbers are names and are kept as first written, so slice 11 runs before
+slice 10.
 
 ### 14.1 To the first roof in the 3D view
 
@@ -782,8 +794,8 @@ the selection takes the key. Painting a roof plane works through the surface ref
 inspector shows nothing for it until slice 8.
 
 Until a roof tool exists, a roof enters a project through the commands, from a fixture or an
-imported file. The Roof tool belongs to the roof specification and can be built in parallel with
-slice 4 if decision 5 allows a tool entry.
+imported file. The Roof tool belongs to the roof specification. It registers through the tool
+entry of slice 9 (decision 5). Slice 9 needs only slice 2, so it can be built beside slice 4.
 
 ### 14.2 The plan view and editing
 
@@ -798,64 +810,77 @@ slice 4 if decision 5 allows a tool entry.
 Slices 5, 6, and 9 do not depend on one another. The owner can put slice 9 first if drawing a
 roof matters more than seeing it in the plan.
 
-### 14.3 The rest of both epics
+### 14.3 The porch, then the rest of both epics
 
-| Slice | Content                                                                                                                   | Needs   |
-| ----- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 10    | The derivation of each existing kind moves into its `createNodeDeriver`. The named arrays leave `SceneGraph`. Walls last. | 7       |
-| 11    | The porch kind (#79), against the descriptors only.                                                                       | 5, 8, 9 |
-| 12    | The stair 3D builder (#169).                                                                                              | 3       |
-| 13    | `copy`, `paste`, and `mirror`; duplicate and paste (#428) and mirror (#429) for every kind.                               | 7       |
-| 14    | The host relation, with the first trim or wall feature kind (#364).                                                       | 10      |
-| 15    | `extensions` on furniture, with the schema revision.                                                                      | none    |
-| 16    | Registries at run time: the registry context in `session/`, packs merged in, the direct imports removed.                  | none    |
-| 17    | The scene view, stage two: renderer, frame order, tone mapping, lighting, camera state in `session/`.                     | 3       |
+Slice 11 comes first in this group (decision 7).
+
+| Slice | Content                                                                                                                                                                             | Needs   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 10    | The derivation of each existing kind moves into its `createNodeDeriver`. The named arrays leave `SceneGraph`. Walls last.                                                           | 7       |
+| 11    | The porch kind (#79), against the descriptors only.                                                                                                                                 | 5, 8, 9 |
+| 12    | The stair 3D builder (#169).                                                                                                                                                        | 3       |
+| 13    | `copy`, `paste`, and `mirror`; duplicate and paste (#428) and mirror (#429) for every kind.                                                                                         | 7       |
+| 14    | The host relation, with the first trim or wall feature kind (#364).                                                                                                                 | 10      |
+| 15    | `extensions` on furniture, with the schema revision.                                                                                                                                | none    |
+| 16    | Registries at run time: the registry context in `session/`, packs merged in, the direct imports removed.                                                                            | none    |
+| 17    | The scene view, stage two: renderer, frame order, tone mapping, lighting, camera state in `session/`. The React binding for Three.js is removed from the live view and the harness. | 3       |
 
 Slices 15 and 16 can run at any time. Slice 17 is several pull requests and gets its own plan.
 
-### 14.4 Documents to update after the rulings
+### 14.4 Documents to update
 
 - The roof specification, sections 6.6, 11, and 14.1: the scene graph fields and the builder
   wiring.
 - The chimney plan, cycles 9 to 22: planned again against slices 4 to 9.
-- The refactor round, section 6: the order of stages 3 and 5, if decision 6 is taken as
-  recommended.
+- The refactor round, section 6: stage 5 (descriptors) and the first part of stage 6 (the scene
+  view) now come before stage 3 (commands), by decision 6. The text is updated in slice 1.
 - `ARCHITECTURE.md`: the scene view in the engine and the element folders, when slice 3 lands.
 - ADR-0170: superseded in part when camera state moves, in slice 17.
+- ADR-0197: superseded in part when the React binding for Three.js is removed, in slice 17.
 
-## 15. Open decisions for the owner
+## 15. Owner rulings
 
-The first option of each decision is the recommendation.
+The owner ruled on all seven decisions on 2026-12-07 and took the first option of each. The
+options are kept as they were offered, so that the trade-offs stay on record. Each decision
+states the ruling first.
 
 ### Decision 1: what the first roof in 3D waits for
 
-1. **One scene assembly first (slice 3), then the roof builder.** The roof is written once,
-   against the code users see, and the baselines cover that code. It costs one pull request
-   that changes no pixels before the roof appears, and that pull request moves the live view's
-   assembly, which is the riskiest move in this document.
+Ruling: option 1. The scene assembly is unified in slice 3 before the roof builder is written.
+
+1. **One scene assembly first (slice 3), then the roof builder.** Chosen. The roof is written
+   once, against the code users see, and the baselines cover that code. It costs one pull
+   request that changes no pixels before the roof appears, and that pull request moves the live
+   view's assembly, which is the riskiest move in this document.
 2. **Register builders now and loop over them in both existing assemblies.** The roof appears
    one pull request sooner. Both assemblies are edited, the rule to keep them in step by hand
    stays, and the live reuse rules for roofs are written against code that slice 3 then
    replaces.
 
-Hand wiring in both paths, as the chimney plan described, is ruled out by the ruling on
+Hand wiring in both paths, as the chimney plan described, was already ruled out by the ruling on
 question 10.
 
 ### Decision 2: the scene view in one stage or two
 
-1. **Two stages: scene content first, then the renderer and the frame.** The roof needs only the
-   first. The first stage is a move of plain modules and can be shown to change nothing. #689
-   stays open across the stages, and the frame order stays undocumented until the second.
+Ruling: option 1. The scene view is built in two stages.
+
+1. **Two stages: scene content first, then the renderer and the frame.** Chosen. The roof needs
+   only the first. The first stage is a move of plain modules and can be shown to change
+   nothing. #689 stays open across the stages, and the frame order stays undocumented until the
+   second.
 2. **One stage.** The epic closes in one piece and the view never exists half-owned. The roof
    then waits for the camera, lighting, and post-processing moves, which are several pull
    requests with their own risk.
 
 ### Decision 3: whether the React binding for Three.js stays under the 3D view
 
-1. **Remove it from the live view and the harness in stage two.** The scene view then owns the
-   renderer and the loop directly, the binding's own tone-mapping write and the renderer
-   workaround of ADR-0197 go away, and the frame order is one function with nothing else
-   scheduling work. The fifteen files that import the binding are rewritten, and it is the
+Ruling: option 1. Stage two removes the binding from the live view and the harness. The owner
+decided this now and did not leave it to the planning of stage two.
+
+1. **Remove it from the live view and the harness in stage two.** Chosen. The scene view then
+   owns the renderer and the loop directly, the binding's own tone-mapping write and the
+   renderer workaround of ADR-0197 go away, and the frame order is one function with nothing
+   else scheduling work. The fifteen files that import the binding are rewritten, and it is the
    largest change in either epic.
 2. **Keep it as the host.** The binding creates the canvas and runs the loop, and the scene view
    is called from one hook. Much less is rewritten. The order of work in a frame still depends
@@ -864,9 +889,11 @@ question 10.
 
 ### Decision 4: how a new kind draws in the plan before the plan drawing model exists
 
-1. **Plan primitives in core now, two shapes, as the start of #690 (section 5.5).** Roofs and
-   chimneys reach the canvas and the SVG through one description. #690 inherits a primitive
-   type that was designed for three kinds and may have to change it.
+Ruling: option 1. Plan primitives go into core now.
+
+1. **Plan primitives in core now, two shapes, as the start of #690 (section 5.5).** Chosen.
+   Roofs and chimneys reach the canvas and the SVG through one description. #690 inherits a
+   primitive type that was designed for three kinds and may have to change it.
 2. **Wait for #690.** The primitive set is designed once, with text and sheets in view. Roofs
    and chimneys have no plan drawing until that epic is planned and its first slices land.
 3. **A canvas draw function for each kind in the editor entry.** It is the least new design. The
@@ -874,8 +901,10 @@ question 10.
 
 ### Decision 5: how a new kind gets a placement tool before the tool contract exists
 
-1. **A small tool entry in the editor registry now (slice 9).** The Roof and Chimney tools
-   register in one place, and the tools panel, the labels, the cursor, and the pointer
+Ruling: option 1. A small tool entry goes into the editor registry in slice 9.
+
+1. **A small tool entry in the editor registry now (slice 9).** Chosen. The Roof and Chimney
+   tools register in one place, and the tools panel, the labels, the cursor, and the pointer
    composition read the registry. The tool itself is written in today's hook style and is
    ported when #691 lands.
 2. **Wait for #691.** Tools are written once, as state machines. No roof can be drawn in the
@@ -885,19 +914,23 @@ question 10.
 
 ### Decision 6: going ahead of the command layer
 
-1. **Go ahead of #686.** Section 12 shows that nothing here is redone when it lands. The round's
-   written order (stage 3 before stage 5) changes, and the generic commands are untyped until
-   then, like every other command.
+Ruling: option 1. This work goes ahead of #686.
+
+1. **Go ahead of #686.** Chosen. Section 12 shows that nothing here is redone when it lands. The
+   round's written order (stage 3 before stage 5) changes, and the generic commands are untyped
+   until then, like every other command.
 2. **Build the typed command map and transactions first.** The round's order holds, and the
    shared operations are written once against transactions. The roof views wait for an epic
    that has no plan yet.
 
 ### Decision 7: what follows the first roof
 
-1. **The house first: slices 5 to 9, then the porch (11), then the rest.** The target
-   house gets its views, inspector, and tools as early as possible. The paired features of
-   the round (#428, #429, #169) and the run-time registries come after, and #688 stays open
-   longer.
+Ruling: option 1. The house comes first: slices 5 to 9, then the porch (slice 11), then the
+rest.
+
+1. **The house first: slices 5 to 9, then the porch (11), then the rest.** Chosen. The target
+   house gets its views, inspector, and tools as early as possible. The paired features of the
+   round (#428, #429, #169) and the run-time registries come after, and #688 stays open longer.
 2. **The epics first: slices 6, 7, 10, 13, and 16 before the plan view and tools for roofs.**
    Both epics close sooner and the hand lists go away earlier. The target house waits.
 3. **Two lanes.** The house slices and the epic slices run side by side where they share no

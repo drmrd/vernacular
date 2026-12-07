@@ -37,7 +37,7 @@ sourceFiles:
     editor/shell/inspector.tsx,
     editor/commands/editor-commands.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-07
 ---
 
@@ -45,8 +45,17 @@ updated: 2026-12-07
 
 ## Status
 
-Proposed. It takes effect when the owner has ruled on the decisions in section 15 of
-`docs/specs/2026-12-07-element-descriptors-and-scene-view.md`. Nothing is built yet.
+Accepted. Proposed on 7 December 2026 with the design in
+`docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, and accepted by the owner the same
+day. Section 15 of that document records the rulings. Four of them bear on this decision:
+
+- Plan primitives go into `core/` now, ahead of the plan drawing model (decision 4).
+- A small tool entry goes into the editor registry now, ahead of the tool contract (decision 5).
+- This work goes ahead of the command layer (decision 6).
+- After the first roof draws in 3D, the plan view, the inspector, and the tools for roofs and
+  chimneys come first, then the porch, then the rest of the epic (decision 7).
+
+Nothing is built yet. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
 
 ## Context
 
@@ -131,7 +140,7 @@ one undo step.
 `planPrimitives` returns polygons and polylines with a layer and a named ink. The canvas drawer
 and the SVG writer each draw a primitive without knowing its kind. Roofs and chimneys are the
 first users. The existing kinds keep their hand-written passes until the plan drawing model
-(#690) moves them.
+(#690) moves them. The owner chose this over waiting for #690 (decision 4).
 
 ### Roofs and chimneys are the first two kinds
 
@@ -144,7 +153,8 @@ graph become entries under `elements`.
 
 A mixed delete or move in one undo step needs one command that handles every kind. It does not
 need a transaction. The two generic commands get typed entries when the typed command map lands.
-Nothing in this decision is redone then.
+Nothing in this decision is redone then. The owner confirmed the order (decision 6), which
+changes the stage order written in the refactor round.
 
 ## Alternatives considered
 
@@ -162,6 +172,10 @@ Nothing in this decision is redone then.
   one user has no second case to shape it.
 - The work could wait for the command layer. The roof views would then wait for an epic that
   has no plan, for a dependency this design does not have.
+- Roofs and chimneys could wait for the plan drawing model (#690) and the tool contract (#691)
+  before they draw in the plan or get a tool. Each would be designed once. The target house of
+  the roof specification would have no plan drawing and no drawing tool until both epics were
+  planned and under way.
 
 ## Consequences
 
@@ -183,7 +197,8 @@ Nothing in this decision is redone then.
   part of #688 and have their own slice.
 - Furniture gains `extensions` in a schema revision of its own.
 - The room kind's id follows ADR-0203 when room records land.
-- The placement tool entry is a stopgap until the tool contract (#691) exists.
+- The placement tool entry is a stopgap until the tool contract (#691) exists. The tools that
+  register through it are ported then.
 
 ## References
 

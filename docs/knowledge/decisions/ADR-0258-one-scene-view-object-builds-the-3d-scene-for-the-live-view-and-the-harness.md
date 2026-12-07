@@ -37,7 +37,7 @@ sourceFiles:
     bridge/react/scene-lighting.tsx,
     bridge/scene-session/scene-session-store.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-07
 ---
 
@@ -45,8 +45,16 @@ updated: 2026-12-07
 
 ## Status
 
-Proposed. It takes effect when the owner has ruled on the decisions in section 15 of
-`docs/specs/2026-12-07-element-descriptors-and-scene-view.md`. Nothing is built yet.
+Accepted. Proposed on 7 December 2026 with the design in
+`docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, and accepted by the owner the same
+day. Section 15 of that document records the rulings. Three of them bear on this decision:
+
+- The two scene assemblies become one before the roof builder is written (decision 1).
+- The scene view is built in two stages (decision 2).
+- Stage two removes the React binding for Three.js from the live view and the harness
+  (decision 3).
+
+Nothing is built yet. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
 
 ## Context
 
@@ -103,6 +111,14 @@ Stage two gives the view a canvas. It then owns the renderer and its release, th
 post-processing, the tone-mapping write, the camera objects, and one function that lists the
 steps of a frame in order. Camera state moves to `session/`.
 
+### Stage two removes the React binding for Three.js
+
+The live view and the harness stop using the React binding for Three.js. The view creates the
+renderer and runs the frame loop, and `bridge/` mounts it on a canvas element and forwards size,
+input, and state. The binding's own tone-mapping write and the renderer workaround of ADR-0197
+go away with it. Fifteen production files import the binding today, and all of them are
+rewritten or removed.
+
 ### Resource ownership keeps the rules of ADR-0226
 
 The deferred release moves inside the view unchanged: the same long-lived owners, one material
@@ -126,8 +142,7 @@ the first scene graph, the resource counts equal their first values.
 
 - Builders could be registered and looped over in both existing paths. A roof would draw one
   pull request sooner. Both paths are edited, they can still diverge, and the roof's reuse rules
-  are written against code that is then replaced. The specification offers this to the owner as
-  decision 1.
+  are written against code that is then replaced. The owner ruled against it (decision 1).
 - The whole object could be built in one stage. The view is then never half-owned. The roof
   waits for the camera, lighting, and post-processing moves, which it does not need.
 - The full rebuild could stay as the reference, with a test of the reconciler against it. Two
@@ -136,6 +151,9 @@ the first scene graph, the resource counts equal their first values.
   layer that owns Three.js objects, and the round asks that the bridge only mount the view.
 - `update` could require a change set now. The command layer that produces change sets is not
   built.
+- The React binding could stay as the host in stage two, with the view called from one hook.
+  Much less is rewritten. The order of work in a frame then still depends on hook priorities,
+  and the workarounds stay.
 
 ## Consequences
 
@@ -145,9 +163,10 @@ the first scene graph, the resource counts equal their first values.
   still exist.
 - Between the stages the scene content has one owner, and the renderer and the frame are still
   spread over hooks. #689 stays open until stage two.
-- ADR-0170 is superseded in the part about camera state when stage two lands. ADR-0197 changes
-  if the React binding for Three.js is removed, which the specification leaves to the owner as
-  decision 3.
+- ADR-0170 is superseded in the part about camera state when stage two lands. ADR-0197 is
+  superseded in the part about the binding's renderer when the binding is removed.
+- Removing the binding is the largest change in either epic. It comes after the target house of
+  the roof specification draws.
 - The first 3D builder for stairs (#169) can be written after stage one.
 
 ## Known limits and follow-ups
