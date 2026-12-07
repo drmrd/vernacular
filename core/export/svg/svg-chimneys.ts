@@ -1,15 +1,30 @@
 import type { SceneGraph } from '../../scene/scene-graph'
-import { svgPolygon } from './svg-document'
+import { svgGroup, svgPolygon, WALL_INK } from './svg-document'
 import type { SvgView } from './svg-view'
 
-/** Chimney stack fill, a solid masonry mass darker than the room fill. */
-const CHIMNEY_FILL = '#8a6f5e'
+/** Chimney stack fill, mirroring the on-screen plan wall poche (redeclared in core). */
+const CHIMNEY_FILL = '#d9cdb4'
+/** Chimney stack outline width in plan millimeters. */
+const CHIMNEY_OUTLINE_WIDTH_MM = 20
 
-/** One filled closed shape per chimney stack node of the drawn floors; none when there is no stack. */
+/**
+ * The chimneys layer: one outlined closed shape per chimney stack node of the drawn
+ * floors, in one group. Empty when there is no stack, so the plan text is unchanged.
+ */
 export function renderChimneys(graph: SceneGraph, view: SvgView): string[] {
+  const nodes = graph.chimneys ?? []
+  if (nodes.length === 0) {
+    return []
+  }
   /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  return (graph.chimneys ?? []).map((node) =>
-    svgPolygon(node.corners.map(view.project), { fill: CHIMNEY_FILL, 'data-node-id': node.id }),
+  const polygons = nodes.map((node) =>
+    svgPolygon(node.corners.map(view.project), {
+      fill: CHIMNEY_FILL,
+      stroke: WALL_INK,
+      'stroke-width': CHIMNEY_OUTLINE_WIDTH_MM,
+      'data-node-id': node.id,
+    }),
   )
+  return [svgGroup(polygons, { 'data-layer': 'chimneys' })]
   /* eslint-enable @typescript-eslint/naming-convention */
 }
