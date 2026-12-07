@@ -138,7 +138,7 @@ describe('removing a chimney stack', () => {
     expect(project.chimneys?.map((chimney) => chimney.id)).toEqual(['c2'])
   })
 
-  it('leaves the chimneys key undefined when the last stack goes', () => {
+  it('removes the chimneys key when the last stack goes', () => {
     const project = chimneyProject([originChimney('c1')])
 
     dispatcherFor(project).dispatch(removeChimney('c1'))
