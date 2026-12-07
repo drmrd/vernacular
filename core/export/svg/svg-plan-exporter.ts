@@ -21,6 +21,7 @@ import type {
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { dimensionArrowheads } from './svg-arrowheads'
+import { renderChimneys } from './svg-chimneys'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
@@ -78,6 +79,7 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
       [
         renderRooms(graph, context),
         renderWalls(graph, context),
+        ...renderChimneys(graph, context.view),
         // Openings paint no fill of their own; see `renderOpening`.
         renderOpenings(graph, context),
         ...annotationLayers,
@@ -101,6 +103,7 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
     walls: graph.walls.filter(onListedFloor),
     rooms: graph.rooms.filter(onListedFloor),
     openings: graph.openings.filter(onListedFloor),
+    chimneys: (graph.chimneys ?? []).filter(onListedFloor),
     dimensions: options?.annotations === false ? [] : graph.dimensions.filter(onListedFloor),
   }
 }
@@ -113,10 +116,9 @@ interface PathedWall {
 
 /** Render every wall as one `<line>` per standing stretch, wrapped in a walls layer group. */
 function renderWalls(graph: SceneGraph, { view }: SvgPlanContext): string {
-  /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   const lines = graph.walls.flatMap((wall) => wallStrokeLines(wall, graph.openings, view))
+  /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(lines, { 'data-layer': 'walls' })
-  /* eslint-enable @typescript-eslint/naming-convention */
 }
 
 /**
@@ -292,9 +294,8 @@ function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
 /** Render every room's name and area labels, wrapped in a labels layer group painted last. */
 function renderRoomLabels(graph: SceneGraph, context: SvgPlanContext): string {
   const labels = graph.rooms.flatMap((room) => renderRoomLabel(room, context))
-  /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
+  /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(labels, { 'data-layer': 'room-labels' })
-  /* eslint-enable @typescript-eslint/naming-convention */
 }
 
 /** Render one room's label: its name above its area, or just the area when unnamed. */
