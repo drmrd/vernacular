@@ -99,6 +99,13 @@ describe('SVG export of chimney stacks', () => {
     expect(groundPlan(houseWithWalls())).not.toContain('chimney')
   })
 
+  it('adds no layer and no stray text to a plan with no stack', () => {
+    const svg = groundPlan(houseWithWalls())
+
+    expect(svg).not.toContain('data-layer="chimneys"')
+    expect(svg.replace(/<[^>]*>/g, '').trim()).toBe('')
+  })
+
   it('fills the stack with the wall poche and outlines it in the wall ink', () => {
     const svg = groundPlan(houseWithWalls([stack]))
     const shape = chimneyShapes(svg)[0] ?? ''
