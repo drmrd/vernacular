@@ -302,6 +302,27 @@ export interface FurnitureInstance {
   customizations?: Record<string, unknown>
 }
 
+/**
+ * A chimney stack: one masonry shaft that rises from its base floor through every floor above it
+ * and ends above the roof. Stored on the project because it crosses floors, like stairs.
+ */
+export interface Chimney {
+  id: string
+  /** Plan center in world millimeters. */
+  position: Point
+  /** Millimeters along the local x axis. */
+  width: number
+  /** Millimeters along the local y axis. */
+  depth: number
+  /** Radians about `position`. */
+  rotation: number
+  baseFloorId: string
+  /** Millimeters from the roof to the top of the cap. */
+  heightAboveRoof: number
+  /** Third-party extension data; see {@link Extensions}. */
+  extensions?: Extensions
+}
+
 export interface Project {
   meta: ProjectMeta
   floors: Floor[]
@@ -310,6 +331,8 @@ export interface Project {
    * floors; see the design specification, sections 3.1 and 3.2.
    */
   stairs: Stair[]
+  /** Chimney stacks that cross floors. Absent means none; removing the last one clears the key. */
+  chimneys?: Chimney[]
   /**
    * Saved environment scenes (named observation conditions). Optional and empty by
    * default: `createEmptyProject` initializes it and the version-15 migration backfills

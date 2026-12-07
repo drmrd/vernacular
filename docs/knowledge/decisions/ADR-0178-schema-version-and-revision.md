@@ -118,3 +118,7 @@ ADR-0250 raises `CURRENT_SCHEMA_REVISION` from 1 to 2 for the `tiled-image` fini
 ## Update, 2026-12-06: revision 3 adds the roofs of a floor
 
 ADR-0245 raises `CURRENT_SCHEMA_REVISION` from 2 to 3 for the optional `Floor.roofs` field and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-3/vernacular.schema.json`. A build at revision 2 or below reads a revision 3 file tolerantly and keeps the roofs it does not know, as section 6.4 of the format specification requires.
+
+## Update, 2026-12-06: revision 4 adds the chimney stacks
+
+ADR-0254 raises `CURRENT_SCHEMA_REVISION` from 3 to 4 for the optional top-level `chimneys` array (chimney stacks) and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-4/vernacular.schema.json`. A build at revision 3 or below reads a revision 4 file tolerantly and keeps the chimney stacks it does not know, as section 6.4 of the format specification requires.

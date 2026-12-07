@@ -1,4 +1,5 @@
 import {
+  createChimney,
   createDimension,
   createEmptyProject,
   createFloor,
@@ -23,6 +24,7 @@ const DIMENSION_OFFSET_MM = 300
 const UPPER_FLOOR_ELEVATION_MM = 2800
 const TRACING_IMAGE = { scope: 'project', contentHash: 'tracec0de' } as const
 const TRACING_SIZE_PX = 800
+const CHIMNEY_POSITION = { x: 3500, y: 1500 }
 
 /** An underlay with a fixed id, so two derivations of the same project agree on it. */
 export function createTracingUnderlay(id: string): Underlay {
@@ -96,8 +98,9 @@ export function parlorRoomKey(project: Project): string {
 }
 
 /**
- * Two floors joined by a stair, with the furnished ground floor and an override that names the
- * ground room `PARLOR_NAME` and gives it `PARLOR_CEILING_HEIGHT_MM`.
+ * Two floors joined by a stair, with the furnished ground floor, a chimney stack (`c1`) that
+ * rises from the ground floor, and an override that names the ground room `PARLOR_NAME` and
+ * gives it `PARLOR_CEILING_HEIGHT_MM`.
  */
 export function twoStoreyProject(): Project {
   const project = createEmptyProject({
@@ -111,6 +114,7 @@ export function twoStoreyProject(): Project {
     createFloor('Upper', { id: 'u', elevation: UPPER_FLOOR_ELEVATION_MM }),
   ]
   project.stairs = [createStair({ id: 's1', connection: { fromFloorId: 'g', toFloorId: 'u' } })]
+  project.chimneys = [createChimney({ id: 'c1', position: CHIMNEY_POSITION, baseFloorId: 'g' })]
   const [room] = deriveSceneGraph(project).rooms
   const roomKey = room!.id.slice(ROOM_ID_PREFIX.length)
   project.roomOverrides = {

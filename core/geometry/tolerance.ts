@@ -34,6 +34,11 @@ export function snapToDerivedGrid(value: number): number {
   return Math.round(value * SNAP_UNITS_PER_MM) / SNAP_UNITS_PER_MM
 }
 
+/** Rounds both coordinates of a point to the derived-coordinate grid. */
+export function snapPointToDerivedGrid(point: Point): Point {
+  return { x: snapToDerivedGrid(point.x), y: snapToDerivedGrid(point.y) }
+}
+
 /**
  * Largest coordinate magnitude the plan supports: there, 10,000 roundings stay
  * a hundred times below the length tolerance.

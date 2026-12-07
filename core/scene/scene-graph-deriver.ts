@@ -1,3 +1,4 @@
+import { createChimneyNodeCache } from './chimney-node-cache'
 import { openingsWithHosts } from './opening-hosts'
 import { openingRoomSide } from './opening-room-side'
 import {
@@ -234,6 +235,9 @@ function furnitureNodeFor(
  * id, `defaultCeilingHeight`, and the `roomOverrides` reference; the opening
  * entry, the floor's id, the host wall reference, the owning wall's thickness, and the room side; the
  * furniture entry, the floor's id.
+ * The chimney entry is a single slot, since the stacks depend on the floors and the
+ * site as well as on `project.chimneys`: it compares the `project.chimneys` reference,
+ * each floor's id, elevation, and `defaultCeilingHeight` in order, and the grade elevation.
  * The WeakMaps are keyed by the source object so dropped entities do not leak.
  */
 export function createSceneGraphDeriver(): (project: Project) => SceneGraph {
@@ -243,6 +247,7 @@ export function createSceneGraphDeriver(): (project: Project) => SceneGraph {
   const stairCache = new WeakMap<readonly Stair[], StairSceneNode[]>()
   const openingCache = new WeakMap<Opening, CachedOpeningNode>()
   const furnitureCache = new WeakMap<FurnitureInstance, CachedFurnitureNode>()
+  const chimneyNodesOf = createChimneyNodeCache()
   const planGeometryOfFloor = createPlanGeometryDeriver()
 
   const derivations: SceneNodeDerivations = {
@@ -257,6 +262,7 @@ export function createSceneGraphDeriver(): (project: Project) => SceneGraph {
     stairNodes: (project) =>
       getOrCreate(stairCache, project.stairs, () => deriveStairNodes(project)),
     furnitureNode: (floor, item) => furnitureNodeFor(furnitureCache, floor, item),
+    chimneyNodes: chimneyNodesOf,
   }
 
   return (project) => assembleSceneGraph(project, derivations)

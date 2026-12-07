@@ -4,6 +4,7 @@
  * it), and the per-file line cap is not a meaningful constraint on a file that is
  * nothing but re-export statements. */
 export type {
+  Chimney,
   Dimension,
   Extensions,
   Floor,
@@ -33,6 +34,7 @@ export type {
 } from './model/types'
 export { DEFAULT_FURNITURE_FIT, isFurnitureFit } from './model/furniture-fit'
 export type {
+  NewChimneyOptions,
   NewDimensionOptions,
   NewFloorOptions,
   NewFurnitureOptions,
@@ -46,6 +48,9 @@ export {
   CURRENT_SCHEMA_REVISION,
   CURRENT_SCHEMA_VERSION,
   DEFAULT_CEILING_HEIGHT_MM,
+  DEFAULT_CHIMNEY_DEPTH_MM,
+  DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
+  DEFAULT_CHIMNEY_WIDTH_MM,
   DEFAULT_FURNITURE_FOOTPRINT_MM,
   DEFAULT_FURNITURE_HEIGHT_MM,
   DEFAULT_OPENING_HEIGHT_MM,
@@ -54,6 +59,7 @@ export {
   DEFAULT_STAIR_WIDTH_MM,
   DEFAULT_UNDERLAY_MM_PER_PIXEL,
   DEFAULT_WALL_THICKNESS_MM,
+  createChimney,
   createDimension,
   createEmptyProject,
   createFloor,
@@ -228,6 +234,21 @@ export {
   setProjectStyle,
   setUnits,
 } from './commands/handlers/project-commands'
+export type {
+  AddChimneyParams,
+  ChimneyChanges,
+  RemoveChimneyParams,
+  SetChimneyParams,
+} from './commands/handlers/chimney-commands'
+export {
+  ADD_CHIMNEY,
+  REMOVE_CHIMNEY,
+  SET_CHIMNEY,
+  addChimney,
+  registerChimneyCommands,
+  removeChimney,
+  setChimney,
+} from './commands/handlers/chimney-commands'
 export type {
   AddRoofsParams,
   RemoveRoofParams,
@@ -1083,3 +1104,14 @@ export {
   roofFormOf,
   roofFormsFor,
 } from './roof/roof-form'
+export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
+export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
+export { chimneyFootprintCorners } from './chimney/chimney-footprint'
+export type { ChimneyCap, ChimneySceneNode } from './scene/chimney-scene-node'
+export {
+  CHIMNEY_CAP_HEIGHT_MM,
+  CHIMNEY_CAP_OVERHANG_MM,
+  CHIMNEY_NODE_PREFIX,
+  chimneySelectionId,
+  deriveChimneyNodes,
+} from './scene/chimney-scene-node'

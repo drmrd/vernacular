@@ -1,6 +1,7 @@
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { ChimneySceneNode } from './chimney-scene-node'
 import type {
   DimensionSceneNode,
   FurnitureSceneNode,
@@ -35,6 +36,7 @@ export interface SceneNodeDerivations {
   readonly dimensionNodes: (floor: Floor) => DimensionSceneNode[]
   readonly stairNodes: (project: Project) => StairSceneNode[]
   readonly furnitureNode: (floor: Floor, item: FurnitureInstance) => FurnitureSceneNode
+  readonly chimneyNodes: (project: Project) => ChimneySceneNode[]
 }
 
 /**
@@ -44,6 +46,7 @@ export interface SceneNodeDerivations {
  * array index of `map` never reaches a derivation as a second argument.
  */
 export function assembleSceneGraph(project: Project, derive: SceneNodeDerivations): SceneGraph {
+  const chimneys = derive.chimneyNodes(project)
   const floorsWithGeometry = project.floors.map((floor) => ({
     floor,
     geometry: derive.planGeometry(floor),
@@ -66,6 +69,7 @@ export function assembleSceneGraph(project: Project, derive: SceneNodeDerivation
     furniture: project.floors.flatMap((floor) =>
       floor.furniture.map((item) => derive.furnitureNode(floor, item)),
     ),
+    ...(chimneys.length > 0 ? { chimneys } : {}),
     gradeElevation: resolveGradeElevation(project.site),
     planGeometry: floorsWithGeometry.map(({ geometry }) => geometry),
   }

@@ -236,6 +236,11 @@ const addFloorHandler: CommandHandler<Project, AddFloorParams> = {
 
 const removeFloorHandler: CommandHandler<Project, RemoveFloorParams> = {
   apply(state, params) {
+    if (state.chimneys?.some((chimney) => chimney.baseFloorId === params.floorId)) {
+      throw new Error(
+        'Cannot remove this floor: a chimney stack stands on it. Move the stack to another floor or remove the stack first.',
+      )
+    }
     state.floors = state.floors.filter((floor) => floor.id !== params.floorId)
   },
 }

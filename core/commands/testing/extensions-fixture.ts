@@ -7,6 +7,7 @@
 import { colorFromHex } from '../../color/color'
 import type { EnvironmentScene } from '../../model/environment-scene'
 import {
+  createChimney,
   createDimension,
   createEmptyProject,
   createFloor,
@@ -21,6 +22,7 @@ import { boxRoof } from './box-roof'
 import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
 import type {
+  Chimney,
   Dimension,
   Floor,
   Opening,
@@ -59,6 +61,8 @@ export const FIXTURE_IDS = {
   mainPalette: 'palette-main',
   sparePalette: 'palette-spare',
   obstruction: 'obstruction-main',
+  mainChimney: 'chimney-main',
+  spareChimney: 'chimney-spare',
   roomKey: 'room:wall-main|wall-side',
 } as const
 
@@ -93,6 +97,7 @@ const SITE_LATITUDE = 42.36
 const SITE_LONGITUDE = -71.06
 const OBSTRUCTION_EDGE_MM = 5000
 const OBSTRUCTION_HEIGHT_MM = 8000
+const CHIMNEY_SPARE_X_MM = 6000
 const FIXTURE_SCENE_TIME = '2026-06-21T12:00'
 const ROOF_PITCH = 0.5
 const ROOF_OVERHANG_MM = 400
@@ -187,6 +192,12 @@ function stair(id: string, x: number): Stair {
   return probed(createStair({ connection, position: { x, y: 0 }, id }), id)
 }
 
+function chimney(id: string, x: number): Chimney {
+  const position = { x, y: 0 }
+  const created = createChimney({ position, baseFloorId: FIXTURE_IDS.groundFloor, id })
+  return probed(created, id)
+}
+
 function scene(id: string): EnvironmentScene {
   const weather = probed({ summary: 'clear', cloudCover: 0 }, `${id}/weather`)
   return probed({ id, name: `Scene ${id}`, observedAt: FIXTURE_SCENE_TIME, weather }, id)
@@ -240,6 +251,7 @@ export function createExtensionsFixture(): Project {
       meta: probed(empty.meta, 'meta'),
       floors: [groundFloor(), upperFloor()],
       stairs: [stair(ids.mainStair, 0), stair(ids.spareStair, STAIR_SPARE_X_MM)],
+      chimneys: [chimney(ids.mainChimney, 0), chimney(ids.spareChimney, CHIMNEY_SPARE_X_MM)],
       environmentScenes: [scene(ids.mainScene), scene(ids.spareScene)],
       roomOverrides: { [ids.roomKey]: roomOverride() },
       palettes: [palette(ids.mainPalette), palette(ids.sparePalette)],

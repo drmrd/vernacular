@@ -2,6 +2,7 @@ import { builtinElementTypes } from '../registries/element-types'
 import { getEntry } from '../registries/registry'
 import type { AssetReference } from './asset-reference'
 import type {
+  Chimney,
   Dimension,
   Floor,
   FurnitureFit,
@@ -49,11 +50,11 @@ export const CURRENT_SCHEMA_VERSION = 18
  * The additive revision of the current schema version that this build publishes. See ADR-0178,
  * and section 4.1 of the format specification for the fields of each revision. Revisions 1 to 3
  * of version 17 added the optional `meta.schemaRevision`, Opening.entrance, and
- * Project.openingLight fields. Revisions 1 to 3 of version 18 added the optional
- * FurnitureInstance.fit field, the `tiled-image` surface treatment, and the optional Floor.roofs
- * field.
+ * Project.openingLight fields. Revisions 1 to 4 of version 18 added the optional
+ * FurnitureInstance.fit field, the `tiled-image` surface treatment, the optional Floor.roofs
+ * field, and the optional Project.chimneys field.
  */
-export const CURRENT_SCHEMA_REVISION = 3
+export const CURRENT_SCHEMA_REVISION = 4
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438
@@ -167,6 +168,35 @@ export function createOpening(options: NewOpeningOptions): Opening {
     height: options.height ?? defaults.height,
     sillHeight: options.sillHeight ?? defaults.sillHeight,
     orientation: options.orientation ?? { hinge: 'start', facing: 'positive' },
+  }
+}
+
+// A nominal single-flue masonry stack: 24 in square (610 mm), rising 3 ft
+// (914 mm) above the roof, the usual minimum clearance; rounded to whole
+// millimeters.
+export const DEFAULT_CHIMNEY_WIDTH_MM = 610
+export const DEFAULT_CHIMNEY_DEPTH_MM = 610
+export const DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM = 914
+
+export interface NewChimneyOptions {
+  position: Point
+  baseFloorId: string
+  id?: string
+  width?: number
+  depth?: number
+  rotation?: number
+  heightAboveRoof?: number
+}
+
+export function createChimney(options: NewChimneyOptions): Chimney {
+  return {
+    id: options.id ?? globalThis.crypto.randomUUID(),
+    position: options.position,
+    width: options.width ?? DEFAULT_CHIMNEY_WIDTH_MM,
+    depth: options.depth ?? DEFAULT_CHIMNEY_DEPTH_MM,
+    rotation: options.rotation ?? 0,
+    baseFloorId: options.baseFloorId,
+    heightAboveRoof: options.heightAboveRoof ?? DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
   }
 }
 

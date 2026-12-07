@@ -19,6 +19,13 @@
           "type": "Stair"
         }
       },
+      "chimneys": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "Chimney"
+        }
+      },
       "environmentScenes": {
         "kind": "array",
         "item": {
@@ -74,6 +81,7 @@
       }
     },
     "optional": [
+      "chimneys",
       "environmentScenes",
       "roomOverrides",
       "palettes",
@@ -583,6 +591,38 @@
       }
     },
     "optional": []
+  },
+  "Chimney": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "position": {
+        "kind": "object",
+        "type": "Point"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "depth": {
+        "kind": "leaf"
+      },
+      "rotation": {
+        "kind": "leaf"
+      },
+      "baseFloorId": {
+        "kind": "leaf"
+      },
+      "heightAboveRoof": {
+        "kind": "leaf"
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "extensions"
+    ]
   },
   "EnvironmentScene": {
     "keys": {

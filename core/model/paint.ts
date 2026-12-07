@@ -16,6 +16,7 @@ export type SurfaceRef =
   | { kind: 'roof-plane'; roofId: string; edgeId?: string }
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
+  | { kind: 'chimney'; chimneyId: string }
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
@@ -70,6 +71,23 @@ export function surfaceTintHex(treatment: SurfaceTreatment): string {
   return surfaceTint(treatment).srgbHex
 }
 
+/**
+ * The paint map without one entry. An absent entry returns the same map, so callers
+ * can tell nothing changed; an emptied map collapses to `undefined`, because the paint
+ * field treats an absent map as "none".
+ */
+export function withoutPaintEntry(
+  paint: Record<string, SurfaceTreatment> | undefined,
+  key: string,
+): Record<string, SurfaceTreatment> | undefined {
+  if (paint === undefined || !Object.hasOwn(paint, key)) {
+    return paint
+  }
+  const next = { ...paint }
+  delete next[key]
+  return Object.keys(next).length > 0 ? next : undefined
+}
+
 /** Joins the parts of a surface key; no id inside a key may contain it. */
 export const SURFACE_KEY_SEPARATOR = ':'
 
@@ -93,5 +111,7 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-trim':
       return [ref.kind, ref.roofId]
+    case 'chimney':
+      return [ref.kind, ref.chimneyId]
   }
 }
