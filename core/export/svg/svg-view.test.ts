@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createFloor, createWall } from '../../model/factories'
+import { chimneyProject, originChimney } from '../../commands/testing/chimney-fixture'
 import type { Project } from '../../model/types'
+import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { PlanBounds } from './svg-view'
@@ -31,6 +33,18 @@ describe('planContentBounds', () => {
     expect(planContentBounds(graph)).toEqual({
       min: { x: 0, y: 0 },
       max: { x: 4000, y: 3000 },
+    })
+  })
+
+  it('bounds a plan that holds only a chimney stack by the stack corners', () => {
+    const project = chimneyProject([originChimney('stack', { position: { x: 2000, y: 1500 } })])
+    const corners = deriveChimneyNodes(project, () => undefined).flatMap((node) => node.corners)
+    const xs = corners.map((corner) => corner.x)
+    const ys = corners.map((corner) => corner.y)
+
+    expect(planContentBounds(deriveSceneGraph(project))).toEqual({
+      min: { x: Math.min(...xs), y: Math.min(...ys) },
+      max: { x: Math.max(...xs), y: Math.max(...ys) },
     })
   })
 
