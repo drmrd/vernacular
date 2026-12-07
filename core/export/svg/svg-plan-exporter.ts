@@ -20,6 +20,7 @@ import type {
 } from '../../scene/scene-graph'
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
+import { dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
@@ -38,13 +39,6 @@ const DIMENSION_INK = '#222222'
 const LABEL_FONT_SIZE = 280
 /** Vertical advance between the name and area label lines, in world millimeters. */
 const LABEL_LINE_HEIGHT = 320
-/** Arrowhead barb length in world millimeters (SVG user units are millimeters). */
-const ARROWHEAD_LENGTH_MM = 120
-/** Divisor of pi giving the arrowhead barb half-angle (a 22.5 degree barb). */
-const ARROWHEAD_HALF_ANGLE_DIVISOR = 8
-/** Half-angle each arrowhead barb is rotated from the dimension line direction. */
-const ARROWHEAD_HALF_ANGLE = Math.PI / ARROWHEAD_HALF_ANGLE_DIVISOR
-
 export interface SvgPlanExportOptions {
   /** Margin around the content in world millimeters. Default 100. */
   marginMm?: number
@@ -368,44 +362,12 @@ function renderDimension(dimension: DimensionSceneNode, context: SvgPlanContext)
       to: geom.extensionEnd[1],
       attributes: ink,
     }),
-    ...dimensionArrowheads(geom, context),
+    ...dimensionArrowheads(geom, context.view),
     dimensionLabel(dimension, geom, context),
   ]
   // dimension.id already carries the `dimension:` scene-node prefix (see scene-graph).
   /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
   return svgGroup(fragments, { 'data-node-id': dimension.id })
-}
-
-/** Emit two arrowhead barb `<line>`s at each end of the projected dimension line. */
-function dimensionArrowheads(geom: DimensionGeometry, context: SvgPlanContext): string[] {
-  const start = context.view.project(geom.lineStart)
-  const end = context.view.project(geom.lineEnd)
-  return [...arrowheadBarbs(end, start), ...arrowheadBarbs(start, end)]
-}
-
-/** Two short `<line>` barbs at `tip`, opening back toward the line's `other` end. */
-function arrowheadBarbs(tip: Point, other: Point): string[] {
-  const dx = other.x - tip.x
-  const dy = other.y - tip.y
-  const length = Math.hypot(dx, dy)
-  if (length === 0) {
-    return []
-  }
-  const angle = Math.atan2(dy, dx)
-  return [angle - ARROWHEAD_HALF_ANGLE, angle + ARROWHEAD_HALF_ANGLE].map((barbAngle) =>
-    arrowheadBarb(tip, barbAngle),
-  )
-}
-
-/** One arrowhead barb `<line>` from `tip` along `barbAngle` for the barb length. */
-function arrowheadBarb(tip: Point, barbAngle: number): string {
-  return svgLine({
-    x1: tip.x,
-    y1: tip.y,
-    x2: tip.x + Math.cos(barbAngle) * ARROWHEAD_LENGTH_MM,
-    y2: tip.y + Math.sin(barbAngle) * ARROWHEAD_LENGTH_MM,
-    attributes: { stroke: DIMENSION_INK },
-  })
 }
 
 /** Emit the formatted length `<text>` centered at the projected dimension-line midpoint. */
