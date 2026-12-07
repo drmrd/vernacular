@@ -1,7 +1,7 @@
 import { chimneyFootprintCorners } from '../chimney/chimney-footprint'
 import { chimneySegments, type ChimneySegment } from '../chimney/chimney-segments'
 import type { RoofHeightQuery } from '../chimney/chimney-extent'
-import { snapToDerivedGrid } from '../geometry/tolerance'
+import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { resolveGradeElevation } from '../model/site'
 import type { Chimney, Point, Project } from '../model/types'
 import type { SurfaceRef } from '../model/paint'
@@ -37,22 +37,22 @@ export function chimneySelectionId(chimneyId: string): string {
   return `${CHIMNEY_NODE_PREFIX}${chimneyId}`
 }
 
-function snapPoint(point: Point): Point {
-  return { x: snapToDerivedGrid(point.x), y: snapToDerivedGrid(point.y) }
+interface SegmentNodeOptions {
+  corners: ChimneySceneNode['corners']
+  roofOver: boolean
 }
 
 function segmentNode(
   chimney: Chimney,
   segment: ChimneySegment,
-  roofOver: boolean,
+  { corners, roofOver }: SegmentNodeOptions,
 ): ChimneySceneNode {
-  const [first, second, third, fourth] = chimneyFootprintCorners(chimney)
   return {
     id: `${chimneySelectionId(chimney.id)}:${segment.floorId}`,
     kind: 'chimney',
     chimneyId: chimney.id,
     floorId: segment.floorId,
-    corners: [snapPoint(first), snapPoint(second), snapPoint(third), snapPoint(fourth)],
+    corners,
     bottom: snapToDerivedGrid(segment.bottom),
     top: snapToDerivedGrid(segment.top),
     ...(segment.isLast
@@ -75,6 +75,14 @@ export function deriveChimneyNodes(
   }
   return (project.chimneys ?? []).flatMap((chimney) => {
     const { extent, segments } = chimneySegments(chimney, context)
-    return segments.map((segment) => segmentNode(chimney, segment, extent.roofOver))
+    const [first, second, third, fourth] = chimneyFootprintCorners(chimney)
+    const corners: ChimneySceneNode['corners'] = [
+      snapPointToDerivedGrid(first),
+      snapPointToDerivedGrid(second),
+      snapPointToDerivedGrid(third),
+      snapPointToDerivedGrid(fourth),
+    ]
+    const options = { corners, roofOver: extent.roofOver }
+    return segments.map((segment) => segmentNode(chimney, segment, options))
   })
 }
