@@ -30,6 +30,7 @@ const TYPES_WITH_EXTENSIONS = [
   'Floor',
   'Opening',
   'OpeningLight',
+  'Porch',
   'Project',
   'ProjectMeta',
   'ProjectPalette',

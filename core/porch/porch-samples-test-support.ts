@@ -1,0 +1,68 @@
+import { createPorch } from './create-porch'
+import type { Porch } from '../model/porch'
+
+const SAMPLE_PORCH_LENGTH_MM = 6000
+const SAMPLE_PORCH_DEPTH_MM = 2400
+const SAMPLE_DECK_DROP_MM = 450
+const SAMPLE_COLUMN_WIDTH_MM = 150
+const SAMPLE_MAXIMUM_SPACING_MM = 2400
+const SAMPLE_PIER_WIDTH_MM = 300
+const SAMPLE_RAILING_HEIGHT_MM = 900
+const SAMPLE_STEPS_POSITION_MM = 3000
+const SAMPLE_STEPS_WIDTH_MM = 1200
+const SAMPLE_TREAD_DEPTH_MM = 280
+const SAMPLE_PITCH = 0.25
+const SAMPLE_OVERHANG_MM = 300
+const SAMPLE_PLATE_HEIGHT_MM = 2700
+const SAMPLE_CEILING_HEIGHT_MM = 2438
+const SAMPLE_GRADE_ELEVATION_MM = -1200
+
+/** The floor and the grade a porch is derived against, as `PorchContext` will name them. */
+export const SAMPLE_PORCH_CONTEXT = {
+  floor: { elevation: 0, defaultCeilingHeight: SAMPLE_CEILING_HEIGHT_MM },
+  gradeElevation: SAMPLE_GRADE_ELEVATION_MM,
+}
+
+/**
+ * A 6 m by 2.4 m porch with the house to the north: three open sides, one attached side, a flight
+ * of steps on the south side, and a roof. The outline runs counterclockwise.
+ */
+export function samplePorch(overrides: Partial<Porch> = {}): Porch {
+  const porch = createPorch({
+    id: 'porch-sample',
+    edges: [
+      { id: 'south', start: { x: 0, y: 0 } },
+      { id: 'east', start: { x: SAMPLE_PORCH_LENGTH_MM, y: 0 } },
+      {
+        id: 'north',
+        start: { x: SAMPLE_PORCH_LENGTH_MM, y: SAMPLE_PORCH_DEPTH_MM },
+        kind: 'attached',
+      },
+      { id: 'west', start: { x: 0, y: SAMPLE_PORCH_DEPTH_MM } },
+    ],
+    deckDrop: SAMPLE_DECK_DROP_MM,
+    supports: {
+      shape: 'square',
+      columnWidth: SAMPLE_COLUMN_WIDTH_MM,
+      maximumSpacing: SAMPLE_MAXIMUM_SPACING_MM,
+      pierHeight: 0,
+      pierWidth: SAMPLE_PIER_WIDTH_MM,
+    },
+    railing: { height: SAMPLE_RAILING_HEIGHT_MM },
+    steps: [
+      {
+        id: 'front-steps',
+        edgeId: 'south',
+        position: SAMPLE_STEPS_POSITION_MM,
+        width: SAMPLE_STEPS_WIDTH_MM,
+        treadDepth: SAMPLE_TREAD_DEPTH_MM,
+      },
+    ],
+    roof: {
+      pitch: SAMPLE_PITCH,
+      overhang: SAMPLE_OVERHANG_MM,
+      plateHeight: SAMPLE_PLATE_HEIGHT_MM,
+    },
+  })
+  return { ...porch, ...overrides }
+}
