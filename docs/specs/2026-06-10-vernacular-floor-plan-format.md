@@ -114,8 +114,8 @@ surface of the format.
 
 ### 4.1 Entities
 
-- **Project**: `meta`, `floors[]`, optional `roomOverrides` (a map keyed by room key), and optional
-  `openingLight` (`observedAt`, optional `weather`, optional `extensions`), the light the project
+- **Project**: `meta`, `floors[]`, optional `roomOverrides` (a map keyed by room key), optional
+  `chimneys[]` (see Chimney below), and optional `openingLight` (`observedAt`, optional `weather`, optional `extensions`), the light the project
   opens in. `observedAt` is a civil datetime `YYYY-MM-DDThh:mm`. The record is written only when
   the user stores it, and a cleared light removes the key (schema version 17, revision 3;
   ADR-0205).
@@ -170,6 +170,22 @@ surface of the format.
   means `contain`: the model keeps its proportions and fits inside the footprint and the height.
   `stretch` scales the model's width, depth, and height separately to fill them. A writer stores
   the key only for `stretch` (schema version 18, revision 1; ADR-0251).
+- **Chimney**: a masonry stack that crosses floors, so it sits in `Project.chimneys` at the root
+  of the Project and not on a floor. It has `id`, `position` (the plan center in millimeters),
+  `width` (millimeters along the stack's local x axis), `depth` (millimeters along its local y
+  axis), `rotation` (radians about `position`), `baseFloorId` (the `id` of the floor the stack
+  starts on), and `heightAboveRoof` (millimeters from the roof to the top of the cap), with an
+  optional `extensions`. A writer leaves `chimneys` out when there are no stacks, and removing
+  the last stack removes the key. The format stores no top height and no list of crossed floors.
+  A reader derives both: the stack stands from the base floor's finished floor, or from grade
+  when grade is lower and the base floor is the lowest floor, rises through each floor above,
+  and ends `heightAboveRoof` above the roof over it. The schema checks the types and keys of a
+  stack and no more. The commands hold these rules. `baseFloorId` names a floor of the Document,
+  `width` and `depth` are above 0, `heightAboveRoof` is not negative, and every number is
+  finite. A floor that a stack stands on cannot be removed while the stack exists. A surface
+  finish for a stack is a `paint` entry under the key `chimney:<id>`. Schema version 18,
+  revision 4. A reader at revision 3 or below reads a revision 4 file tolerantly and keeps the
+  array (ADR-0245, ADR-0254).
 - **RoomOverride**: optional `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`,
   `periodOverride`, `styleOverride`. Held in `Project.roomOverrides`, keyed by room key.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
