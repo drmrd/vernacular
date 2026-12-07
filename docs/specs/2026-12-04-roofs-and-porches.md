@@ -227,7 +227,10 @@ export interface Chimney {
   depth: number
   /** Rotation in radians about `position`, as on a stair. */
   rotation: number
-  /** The stack starts at this floor. On the lowest floor it starts at grade. */
+  /**
+   * The stack starts at this floor's finished floor. On the lowest floor it starts at the lower of
+   * that floor and grade (section 8.2, ADR-0254).
+   */
   baseFloorId: string
   /** Height of the top above the highest roof surface the stack passes through. */
   heightAboveRoof: number
@@ -253,7 +256,11 @@ The command handlers hold the rules (ADR-0179). A handler throws on a command th
 - Every outline corner and every footprint corner lies within 1,000,000 mm of the origin on each
   axis (ADR-0256).
 - Porch steps name an `open` edge of the same porch and fit inside it.
-- A chimney's base floor exists, and its width and depth are above 0.
+- A chimney's base floor exists, its width and depth are above 0, and its height above the roof is
+  not negative (ADR-0254).
+- A floor cannot be removed while a chimney stack stands on it. The command fails with "Cannot
+  remove this floor: a chimney stack stands on it. Move the stack to another floor or remove the
+  stack first." (ADR-0254).
 
 The Roof entry of the format specification (section 4.1) states the same roof rules for file
 authors. A document with a roof that breaks one still opens, and the roof is kept as it is but
@@ -274,10 +281,11 @@ Each slice bumps the revision when it adds its field:
 | ----- | ------------------ | ---------------------- |
 | 1     | `Floor.roofs`      | 2 to 3                 |
 | 2     | `Floor.porches`    | the next free revision |
-| 3     | `Project.chimneys` | the next free revision |
+| 3     | `Project.chimneys` | 3 to 4 (ADR-0254)      |
 
 Revisions 1 and 2 went to other lanes first, so slice 1 took revision 3. The owner assigns the
-later numbers when the lanes are dispatched, as with ADR numbers.
+later numbers when the lanes are dispatched, as with ADR numbers. `Project.chimneys` takes
+revision 4 (ADR-0254).
 
 A build at an older revision opens a newer document tolerantly and keeps the fields it does not
 know (format specification, section 6.4), so a roof survives a round trip through an older build.
@@ -423,8 +431,9 @@ as the default wall otherwise. It has an outside face and an inside face.
 ### 6.5 The height query
 
 `roofSurfaceHeightAt(point)` returns the world height of the highest body surface over a plan
-point, or nothing when no body covers it. The chimney uses it now. Attic wall profiles, sloped
-ceilings, and skylights will use it later, so it is the one place those features attach.
+point, or nothing when no body covers it. The chimney will use it once the scene assembly passes
+it in. Until then the assembly passes a query that finds no roof (ADR-0254). Attic wall profiles,
+sloped ceilings, and skylights will use it later, so it is the one place those features attach.
 
 ### 6.6 Scene graph
 
@@ -438,8 +447,14 @@ roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
-The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
-content of the roof node (ADR-0255).
+The roof's scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds
+the content of the roof node (ADR-0255).
+
+A chimney stack crosses several floors, so it has one node for each floor it crosses, and each
+node's heights are relative to that floor (ADR-0254). The segments follow floor elevation order,
+not the order of the floor list. Of the floors above the base floor that share one elevation,
+only the first in the project's floor list gets a segment. A stack whose base floor is missing
+gets no nodes, and the rest of the scene is derived as usual.
 
 ## 7. Roofs and walls
 
@@ -505,14 +520,32 @@ The porch has a name and a derived area, shown in its inspector.
 
 ### 8.2 Chimney
 
-The stack is a rectangular prism. The bottom is the base floor's finished floor, or grade when the
-base floor is the lowest. The top is `heightAboveRoof` above the highest value of
-`roofSurfaceHeightAt` over the four corners and the center. With no roof over it, the top is
-measured from the top of the highest wall. The top has a small derived cap.
+The stack is a rectangular prism. The bottom is the base floor's finished floor. When the base
+floor is the lowest floor, the bottom is the lower of that floor and grade, so a stack on a raised
+first floor still reaches the ground and a stack on a basement floor starts in the basement
+(ADR-0254). The top is `heightAboveRoof` above the highest value of `roofSurfaceHeightAt` over the
+four corners and the center, and the height runs to the top of the cap. With no roof over any of
+those five points, the top is `heightAboveRoof` above the highest wall top in the building, which
+is the largest `elevation + defaultCeilingHeight` of any floor (ADR-0254). Until the scene
+assembly passes `roofSurfaceHeightAt` to the chimney derivation, every stack takes this no-roof
+rule, even one that stands under a stored roof.
+
+The cap is the top 75 mm of the stack. It overhangs the shaft by 40 mm on each side. A last
+segment shorter than 75 mm is all cap, so the cap is the smaller of 75 mm and the segment height,
+and a segment of zero height has no cap (ADR-0254). If the top would fall at or below the bottom,
+the top equals the bottom: the plan still draws the stack and the 3D view builds no mesh.
+
+A new stack is 610 mm wide, 610 mm deep, and 914 mm above the roof, the same for every period
+until the period presets are checked against sources (ADR-0254).
 
 The stack does not cut the roof. It passes through, and the roof plane behind it is hidden by
 depth. It does not change room derivation either: on each floor it crosses, the plan draws it
-over the room.
+over the room, and it takes no room area for now. Issue #1311 tracks a chimney breast that cuts
+the room (ADR-0254).
+
+The exported plan draws each stack with the plan's wall poche fill and wall-ink outline, in its own
+layer, and the stack's corners count toward the drawing bounds. The PNG and PDF exports draw from
+the same SVG (ADR-0254).
 
 ## 9. Finishes
 
@@ -724,8 +757,8 @@ because the porch roof needs both.
 
 About three pull requests: the model and the core derivation; the 3D and plan drawing; the tool.
 
-The scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds the
-content of the roof node (ADR-0255).
+The roof's scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds
+the content of the roof node (ADR-0255).
 
 Contents: `Floor.roofs` and the revision; the roof commands; the single-body derivation with
 faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, roles,
@@ -852,8 +885,8 @@ Acceptance:
 
 ## 17. Owner rulings and open questions
 
-The owner ruled on five of the questions on 2026-12-04. ADR-0246 records the scope change that
-follows from them.
+The owner ruled on five of the questions on 2026-12-04 and on question 6 when the chimney work
+began. ADR-0246 records the scope change that follows from the first five.
 
 ### 17.1 Rulings
 
@@ -868,6 +901,8 @@ follows from them.
 - **Question 10: Wait for the descriptors?** The core model and derivation start now. The wiring in the 3D
   view and the editor waits for the element kind descriptors (#688) and the scene view object
   (#689).
+- **Question 6: Chimneys and rooms.** The stack is drawn over the rooms and takes no area for now.
+  Issue #1311 (public beta) tracks a chimney breast that cuts the room (ADR-0254).
 
 ### 17.2 Still open
 
@@ -878,9 +913,6 @@ Each question below is open. Until the owner rules, the build follows the defaul
 - **Question 4: How pitch is shown.** A rise in 12 for imperial and degrees for metric, or a choice in the
   settings? Default: a rise in 12 for imperial projects and degrees for metric ones
   (section 13).
-- **Question 6: Chimneys and rooms.** Is a stack drawn over the rooms, taking no area from them, enough for
-  the beta, or should a chimney breast cut the room? Default: the stack is drawn over the rooms
-  and takes no area.
 - **Question 7: Eave shading in the daylight field.** Should the plan-space field learn about roofs in the
   beta, or is the rendered shadow enough? Default: the rendered shadow is enough for the beta,
   and the field learns about eaves later (section 15).

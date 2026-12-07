@@ -5,40 +5,36 @@
 > implementation source and the implementer never reads test source. Every cycle ends with a
 > `refactor:` commit, empty when the review finds nothing.
 
-## Open decisions
+## Decisions the owner has made
 
-The owner rules on these before the pull request that needs them is dispatched. Each has a
-recommendation, and the plan below is written for the recommended answer.
+The owner ruled on all six of these before pull request 1 was dispatched. The plan below is written
+for these rulings. Where a recommendation was changed, the ruling says so.
 
 1. **Does the plan view, tool, and 3D wiring wait for the element kind descriptors (#688) and the
-   scene view object (#689)?** ADR-0246 says it does. Recommendation: keep ADR-0246. Pull
-   request 1 (the model, the commands, and the derivation in `core/`) starts now. Pull requests 2
-   and 3 start when #688 and #689 have landed, and their cycles then register the chimney through
-   the descriptor instead of the files named below. The other choice is to wire by hand now. This
-   plan names today's files, so that is possible, but the wiring is done twice, `editor/shell/inspector.tsx`
-   is already on the lint exception list for #688, and ADR-0254 would have to amend ADR-0246.
-2. **What happens to a stack when its base floor is removed?** Today `removeFloorHandler`
-   (`core/commands/handlers/project-commands.ts:237`) only filters the floor list, which would
-   leave a stack with no base floor. Recommendation: the stack moves its base to the nearest
-   remaining floor above, or to the nearest below when none is above, in the same command, so one
-   undo restores both. The other choices are to remove the stack with the floor, or to refuse the
-   removal while a stack stands on the floor.
-3. **Where is the bottom of a stack that starts in a basement?** The design (section 8.2) says the
-   bottom is "grade when the base floor is the lowest". Read literally, a stack based on a
-   basement floor would start at grade and be missing from the basement. Recommendation: when the
-   base floor is the lowest floor, the bottom is the lower of the base floor's finished floor and
-   grade. A stack on a raised first floor still reaches the ground, and a basement stack starts at
-   the basement floor. ADR-0254 records the change to section 8.2.
-4. **Which schema revision does `Project.chimneys` take?** The design (section 5) leaves the
-   number to the owner. Recommendation: the next free revision of version 18 on the day pull
-   request 1 is dispatched. That is 1 if the roofs core has not published `Floor.roofs` yet, and 2
-   if it has. This plan writes it as "revision N".
-5. **Do stacks take area from rooms?** This is question 6 of the design (section 17.2), still open.
-   Recommendation: keep the default for the beta. The stack is drawn over the rooms, takes no
-   area, and cuts no room. A chimney breast that cuts the room comes with fireplaces.
-6. **Default size of a new stack.** Recommendation: 610 mm wide, 610 mm deep, and 914 mm above the
-   roof (2 ft, 2 ft, and 3 ft), the same for every period until the period presets are checked
-   against sources (design section 17.2).
+   scene view object (#689)?** Yes. ADR-0246 stands. Pull request 1 (the model, the commands, and
+   the derivation in `core/`) starts now. Pull requests 2 and 3 start when #688 and #689 have
+   landed, and their cycles then register the chimney through the descriptor instead of the files
+   named below. Because they wait, ADR-0254 does not amend ADR-0246.
+2. **What happens to a stack when its base floor is removed?** The removal is refused while a
+   stack is based on that floor. The command fails with "Cannot remove this floor: a chimney stack
+   stands on it. Move the stack to another floor or remove the stack first." This replaces the
+   recommendation, which moved the stack to the nearest floor. That version was built and then
+   dropped, because a silent move changes the bottom of the stack without the user noticing. A
+   user can still replace parts of a floor, but cannot delete one under a stack. Removing the
+   stack with its floor was also set aside.
+3. **Where is the bottom of a stack that starts in a basement?** The bottom is the base floor's
+   elevation. When the base floor is the lowest floor, the bottom is the lower of that floor's
+   elevation and grade. A stack on a raised first floor still reaches the ground, and a basement
+   stack starts at the basement floor. This amends section 8.2 of the design, which read "starts at
+   grade", and ADR-0254 records the change.
+4. **Which schema revision does `Project.chimneys` take?** Revision 4 of version 18. Revision 3 is
+   the roofs field, already on `main`.
+5. **Do stacks take area from rooms?** Not for now. The stack is drawn over the rooms, takes no
+   area, and cuts no room. A chimney breast that cuts the room is tracked as public-beta issue
+   #1311.
+6. **Default size of a new stack.** 610 mm wide, 610 mm deep, and 914 mm above the roof (2 ft, 2
+   ft, and 3 ft), the same for every period until the period presets are checked against sources
+   (design section 17.2).
 
 ---
 
@@ -56,7 +52,7 @@ authoring), ADR-0222 (stairs and the level cut). This plan reserves ADR-0254.
 each floor it crosses. Each segment is a scene node with a `floorId` and heights relative to that
 floor, so the existing per-floor filters, the plan pass, the floor groups of the 3D view, and the
 level cut all handle a stack with no special case. The roof height reaches the derivation as an
-injected query, so only the last pull request waits for the roofs core.
+injected query, so only the last pull request reads the roofs core.
 
 **Tech stack:** TypeScript, the command dispatcher of `core/commands/`, the generated JSON schema
 and validators, the canvas plan renderer in `editor/plan/`, and the scene builders in `engine/scene/`.
@@ -82,7 +78,7 @@ Line numbers below are as of `main` at `171e23c73`.
   keys of the root (design section 12.3).
 - `core/` imports nothing outside `core/`. `engine/` is the only importer of the 3D library. The
   layer table in `ARCHITECTURE.md` holds.
-- The schema change is additive: `schemaVersion` stays at 18 and `schemaRevision` rises to N. There
+- The schema change is additive: `schemaVersion` stays at 18 and `schemaRevision` rises to 4. There
   is no migration step and no version fixture (ADR-0178). The format change is the revision, the
   published schema, and ADR-0254.
 - Lint limits: 40 lines for a function, 300 counted lines for a file, 3 parameters, no magic number
@@ -101,12 +97,17 @@ Line numbers below are as of `main` at `171e23c73`.
   plan corners, and `bottom` and `top` in millimeters relative to that floor's finished floor.
   Design section 6.6 says node heights are relative to the host floor. A stack has several host
   floors, so it has several nodes.
+- **Bottom rule.** The bottom is the base floor's elevation. When the base floor is the lowest
+  floor, it is the lower of that floor's elevation and grade (decision 3).
 - **Crossing rule.** A stack always crosses its base floor. It also crosses every floor whose
-  elevation is above the base floor's elevation and below the stack's top. A segment ends at the
-  elevation of the next crossed floor, and the last segment ends at the stack's top.
+  elevation is above the base floor's elevation and below the stack's top. The segments follow
+  floor elevation order, not list order. Of the floors above the base that share one elevation,
+  only the first in the project's floor list gets a segment. A segment ends at the elevation of
+  the next crossed floor, and the last segment ends at the stack's top.
 - **The measured height runs to the top of the cap.** `heightAboveRoof` is the distance from the
-  roof to the highest point of the stack. The cap is the top 75 mm of the last segment and
-  overhangs the shaft by 40 mm on each side. A last segment shorter than 75 mm is all cap.
+  roof to the highest point of the stack. The cap is the top of the last segment, `min(75 mm,
+segment height)` high, and overhangs the shaft by 40 mm on each side. A last segment shorter
+  than 75 mm is all cap, and a segment of zero height has no cap.
 - **No roof over the stack.** The top is `heightAboveRoof` above the highest wall top in the
   building: the largest `elevation + defaultCeilingHeight` over all floors.
 - **Part of the stack under a roof.** The query is sampled at the four corners and the center. The
@@ -114,44 +115,52 @@ Line numbers below are as of `main` at `171e23c73`.
   as having no roof.
 - **A stack never disappears.** When the top would fall at or below the bottom, the top equals the
   bottom. The base floor still has a node, the plan still draws it, and the 3D view builds no mesh.
+- **A floor under a stack cannot be removed.** `project/remove-floor` fails while any stack is
+  based on the floor, with "Cannot remove this floor: a chimney stack stands on it. Move the stack
+  to another floor or remove the stack first." The refusal changes nothing, so there is nothing to
+  undo (decision 2).
+- **A stack with no base floor does not break the scene.** A document can arrive with a stack whose
+  base floor is missing. The scene derivation skips that stack and derives everything else.
 - **The roof height is injected.** The derivation takes `RoofHeightQuery = (point: Point) => number | undefined`,
-  in world millimeters. Until the roofs core lands, the scene assembly passes a query that returns
-  nothing. Cycle 21 swaps in `roofSurfaceHeightAt` from `core/roof/`.
+  in world millimeters. Until cycle 21, the scene assembly passes a query that returns nothing.
+  Cycle 21 swaps in `roofSurfaceHeightAt` from `core/roof/`, which has landed.
 - **`SceneGraph.chimneys` is optional**, like `gradeElevation`. A project with no stack gives a
   graph with no `chimneys` key, so no hand-built graph and no existing expectation changes. If the
   roofs core makes `roofs` a required field, cycle 7 follows it and retrofits the fixtures.
-- **Empty lists are absent.** Removing the last stack sets `chimneys` to `undefined`, as the paint
+- **Empty lists are absent.** Removing the last stack removes the `chimneys` key, as the paint
   map does, so add followed by remove leaves the document as it was.
 - **Selection is by stack, not by segment.** The selection id is `chimney:<chimneyId>`. A stack
   selected on one floor stays selected on the next, and a pick on any segment in 3D selects the
   stack.
 - **A new stack's base floor is the active floor.**
 - **The plan export shows the stack too** (cycle 8), because the exported plan of a floor should
-  match its canvas.
+  match its canvas. Each stack is drawn with the plan's wall poche fill and wall-ink outline, in its
+  own layer, and its corners count toward the drawing bounds. The PNG and PDF exports draw from the
+  same SVG.
 
 ## Dependencies and gates outside this plan
 
 | Dependency                                         | What waits for it                                                |
 | -------------------------------------------------- | ---------------------------------------------------------------- |
 | None                                               | Pull request 1: cycles 1 to 8 and the records                    |
-| #688 and #689 (open decision 1)                    | Pull requests 2 and 3: cycles 9 to 18, the journey, the baseline |
+| #688 and #689 (decision 1)                         | Pull requests 2 and 3: cycles 9 to 18, the journey, the baseline |
 | #1272, image textures (ADR-0246)                   | Pull request 4: cycles 19 and 20                                 |
-| The roofs core of #1034 (`roofSurfaceHeightAt`)    | Pull request 5: cycles 21 and 22                                 |
+| The roofs core of #1034 (`roofSurfaceHeightAt`)    | Landed. Pull request 5 (cycles 21 and 22) no longer waits for it |
 | The roof builder in the 3D view (#1034, view work) | The scene baseline of a stack through a roof                     |
 
-**Cycles that wait for the roofs core:** 21 (the real height query, the top that follows a pitch
+**Cycles that read the roofs core:** 21 (the real height query, the top that follows a pitch
 change, and the roof inputs in the memo key) and 22 (the notice "A chimney with no roof over it").
 Before then every stack takes the no-roof rule, so a notice would show on every stack. Cycles 1 to
 20 do not read the roof.
 
-The roofs core is planned in `docs/plans/2026-12-05-derived-roofs-core.md`. That file did not exist
-when this plan was written, so the names here follow the design: `roofSurfaceHeightAt` in
-`core/roof/`. Before cycle 21 is dispatched, read that plan and match the signature. The adapter in
-cycle 21 is the only code that depends on it.
+The roofs core is planned in `docs/plans/2026-12-05-derived-roofs-core.md` and is on `main`.
+`roofSurfaceHeightAt(project, point)` is in `core/roof/roof-surface-height.ts` and takes the
+project as well as the point. The adapter in cycle 21 binds the project and is the only code that
+depends on it.
 
 Both plans raise `CURRENT_SCHEMA_REVISION`, and both edit the reminder case in
-`tests/format/schema-drift.test.ts:58-63`. Whichever pull request lands second rebases and takes
-the next number.
+`tests/format/schema-drift.test.ts:58-63`. The roofs field landed first and took revision 3, so
+this plan takes revision 4. A branch cut before that landing renumbers when it rebases.
 
 ## Baselines
 
@@ -177,7 +186,7 @@ committing it.
 | 2            | `feat/chimney-stack-plan-tool`            | 9 to 15, the journey   | after #688 and #689       |
 | 3            | `feat/chimney-stack-in-3d`                | 16 to 18, the baseline | after #688 and #689       |
 | 4            | `feat/chimney-stack-finish`               | 19, 20                 | after #1272 and request 3 |
-| 5            | `feat/chimney-stack-follows-roof`         | 21, 22                 | after the roofs core      |
+| 5            | `feat/chimney-stack-follows-roof`         | 21, 22                 | after requests 1 and 2    |
 
 Pull requests 2 and 3 touch disjoint files and can run as parallel lanes. Pull request 5 needs only
 pull request 1 for cycle 21 and pull request 2 for cycle 22.
@@ -193,7 +202,7 @@ adds `pnpm exec playwright test --project=chromium`. Pull requests 3 to 5 add
 
 ### Cycle 1: the stored field and its schema revision
 
-**Behavior:** a project can hold chimney stacks, a document written by this build names revision N,
+**Behavior:** a project can hold chimney stacks, a document written by this build names revision 4,
 and a document without stacks reads and writes as before.
 
 **Files:**
@@ -205,7 +214,7 @@ and a document without stacks reads and writes as before.
   the schema knows `Chimney`).
 - Source: `core/model/types.ts`, `core/model/factories.ts`, `core/index.ts`,
   `scripts/schema/build-schema.mjs` (the revision it publishes), and the generated files
-  `schema/18/revision-N/vernacular.schema.json`, `core/model/known-keys.json`, `core/format/generated/*`.
+  `schema/18/revision-4/vernacular.schema.json`, `core/model/known-keys.json`, `core/format/generated/*`.
 
 **Interfaces produced:**
 
@@ -239,20 +248,20 @@ export function createChimney(options: {
 **RED:**
 
 - A project with one stack survives `encodeDocument` then `decodeDocument`, and the written bytes
-  name revision N.
+  name revision 4.
 - A document with no `chimneys` key decodes to a project with no `chimneys` key and encodes again
   with none.
-- The published schema of revision N, with `properties.chimneys` and `definitions.Chimney` removed
+- The published schema of revision 4, with `properties.chimneys` and `definitions.Chimney` removed
   and `$id` ignored, equals the schema of the revision before it.
-- A document of revision N that holds a stack is read by the validators of the revision before it
+- A document of revision 4 that holds a stack is read by the validators of the revision before it
   in tolerant mode, with the stack kept.
 - `extensions` on a stack and an unknown key on a stack survive the round trip.
 - The strict check names a stack that lacks `baseFloorId`.
 - `createChimney({ position, baseFloorId })` gives 610, 610, rotation 0, 914, and a new id.
-- The reminder case expects revision N while the version is 18.
+- The reminder case expects revision 4 while the version is 18.
 
 **GREEN:** add the type, the field, and the factory; raise `CURRENT_SCHEMA_REVISION`
-(`core/model/factories.ts:52`) and the revision in `scripts/schema/build-schema.mjs` to N, and add
+(`core/model/factories.ts:52`) and the revision in `scripts/schema/build-schema.mjs` to 4, and add
 the field to the comment above the constant; run `pnpm schema:generate` and commit its output.
 
 **Gate:** `pnpm schema:check` passes. No file under `schema/18/` other than the new revision
@@ -313,7 +322,7 @@ export function registerChimneyCommands(
   negative `heightAboveRoof`, a number that is not finite, and an id already in the list.
 - Remove drops the stack and the paint entry under `chimney:<id>`, and keeps every other paint
   entry. Removing the last painted surface leaves `paint` undefined. Removing the last stack
-  leaves `chimneys` undefined.
+  removes the `chimneys` key.
 - One undo after a removal restores the stack and its paint entry. Redo removes both again.
 - Removing an id that is not in the list changes nothing, as `project/remove-stair` does.
 - A paint entry assigned to the stack with `paint/assign` survives an encode and a decode.
@@ -357,35 +366,34 @@ export function setChimney(
 
 **Commits:** `test: specify changing a chimney stack and coalescing a drag`, `feat: change a chimney stack through one command`, `refactor: ...`.
 
-### Cycle 5: removing a floor keeps every stack on a floor
+### Cycle 5: a floor under a stack cannot be removed
 
-**Behavior (open decision 2, recommended answer):** when a floor is removed, each stack based on it
-moves its base to the nearest remaining floor above by elevation, or the nearest below when none is
-above. When no floor remains, the stacks and their paint entries go with it.
+**Behavior (decision 2):** `project/remove-floor` is refused while any stack is based on the floor.
+The command fails with "Cannot remove this floor: a chimney stack stands on it. Move the stack to
+another floor or remove the stack first." The project is left as it was. A floor that no stack
+stands on is removed as before.
 
 **Files:** test `core/commands/handlers/remove-floor-with-chimneys.test.ts` (new); source
-`core/chimney/chimneys-after-floor-removal.ts` (new), `core/commands/handlers/project-commands.ts`.
-
-**Interface produced:**
-`chimneysAfterFloorRemoval(chimneys: readonly Chimney[], remainingFloors: readonly Floor[], removedFloor: Floor): Chimney[]`.
+`core/commands/handlers/project-commands.ts` (`removeFloorHandler`).
 
 **RED:**
 
-- With floors at 0, 3000, and 6000 and a stack based on the floor at 0, removing that floor bases
-  the stack on the floor at 3000. One undo restores the floor and the old base.
-- A stack based on the top floor moves to the floor below when the top floor is removed.
-- Removing a floor that is no stack's base leaves `project.chimneys` reference-equal.
-- Removing the only floor removes the stacks and their paint entries, and one undo restores the
-  floor, the stacks, and the entries.
-- After each case the strict check of the current schema passes and every stack's base floor
-  exists.
+- With a stack based on the floor at 0, removing that floor throws the message above, and the
+  project is unchanged.
+- A stack based on the top floor refuses the removal of the top floor in the same way.
+- Removing a floor that is no stack's base succeeds, and `project.chimneys` stays reference-equal.
+- A stack on the floor at 3000 does not stop the removal of the floor at 0 or 6000.
+- After the user moves the stack to another floor with `project/set-chimney`, the first floor can
+  be removed, and one undo restores it.
+- Removing the stack first, with `project/remove-chimney`, also allows the floor removal.
 
-**Commits:** `test: specify what a floor removal does to chimney stacks`, `feat: keep each chimney stack on a floor when its base floor is removed`, `refactor: ...`.
+**Commits:** `test: specify refusing a floor removal while a chimney stack stands on it`, `feat: refuse a floor removal while a chimney stack stands on it`, `refactor: ...`.
 
 ### Cycle 6: the extent of a stack
 
 **Behavior:** a stack has a bottom and a top in world millimeters, from the floors, grade, and the
-roof height over it.
+roof height over it. The bottom is the base floor's elevation, or the lower of that floor and grade
+when the base floor is the lowest floor (decision 3).
 
 **Files:** test `core/chimney/chimney-extent.test.ts` (new); source
 `core/chimney/chimney-footprint.ts`, `core/chimney/chimney-extent.ts` (both new), `core/index.ts`.
@@ -481,6 +489,12 @@ export function deriveChimneyNodes(
   none.
 - A stack based on the second floor has no node on the first.
 - Two floors at the same elevation as the base floor: only the base floor has a node.
+- Floors listed out of elevation order (6000, 0, 3000): the segments still run 0, 3000, 6000.
+- Two floors above the base that share one elevation: only the first in the project's floor list
+  has a node.
+- A last segment 60 high has a 60 cap, and a last segment of zero height has no cap.
+- A stack whose base floor is not in the project gives no nodes, and the other stacks and the rest
+  of the scene derive as usual.
 - A stack whose top equals its bottom has one node on its base floor with `top` equal to `bottom`.
 - `sceneGraphForFloor(graph, secondFloorId).chimneys` holds only the second floor's node.
 - A project with no stack gives a graph with no `chimneys` key, from the pure projection and from
@@ -499,85 +513,38 @@ list is not empty. Coordinates snap to `DERIVED_COORDINATE_GRID_MM`.
 ### Cycle 8: the exported plan shows the stack
 
 **Behavior:** the SVG plan of a floor draws each stack that crosses the floor as a filled closed
-shape over the walls.
+shape over the walls, with the plan's wall poche fill and wall-ink outline, in its own layer. The
+stack's corners count toward the drawing bounds.
 
 **Files:** test `core/export/svg/svg-plan-exporter-chimneys.test.ts` (new); source
 `core/export/svg/svg-plan-exporter.ts`, and `core/export/svg/svg-document.ts` if it needs a new
 element helper.
 
 **RED:** a floor with one chimney node exports one closed filled shape with the node's four
-corners, after the wall shapes in document order. A floor the stack does not cross exports none. A
-project with no stack exports the same text as before.
+corners, after the wall shapes in document order, filled with the wall poche color and outlined in
+the wall ink. A floor the stack does not cross exports none. A stack outside the walls widens the
+drawing bounds to hold its corners. A project with no stack, or with an empty chimneys layer,
+exports the same text as before.
 
 **Gate:** `e2e/tests/export-plan-svg.spec.ts`, `export-plan-png.spec.ts`, and
-`export-plan-pdf.spec.ts` stay green. If the PNG or PDF export does not draw from this exporter or
-from the canvas pass of cycle 9, file an issue for it; do not widen this cycle.
+`export-plan-pdf.spec.ts` stay green. The PNG and PDF exports draw from the same SVG, so they show
+the stack with no change of their own.
 
 **Commits:** `test: specify chimney stacks in the exported plan`, `feat: draw chimney stacks in the exported plan`, `refactor: ...`.
 
-### Records for pull request 1 (one `docs:` commit)
+### Records for pull request 1 (the `docs:` commits)
 
-- Write `docs/knowledge/decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses.md`
-  from the draft below. Confirm that 0254 is still free before the commit.
-- `docs/specs/2026-12-04-roofs-and-porches.md`: section 8.2 takes the bottom rule of open decision 3,
-  the cap and height rule, and the no-roof rule in numbers; section 6.6 says a stack has one node
-  for each floor it crosses; section 5 names revision N. Each changed line cites ADR-0254.
-- `docs/specs/2026-06-10-vernacular-floor-plan-format.md`: define the optional top-level `chimneys`
-  array as a CORE field of version 18, revision N, with the meaning of each member of `Chimney`,
-  and cite ADR-0245 and ADR-0254.
-- Pass the ADR and the changed spec prose through the humanizer step (`.claude/rules.md`, rule 17).
-- Run `pnpm knowledge:index` and fix any front matter error it reports.
-
-**ADR-0254 draft** (front matter as in ADR-0245: `type: decision`, tags `chimneys`, `model`,
-`schema`, `derived-geometry`, `public-beta`; related ADR-0178, ADR-0179, ADR-0222, ADR-0245,
-ADR-0246):
-
-> **Title.** ADR-0254: A chimney stack is derived as one segment for each floor it crosses.
->
-> **Status.** Proposed with the plan `docs/plans/2026-12-05-chimney-stacks-across-floors.md`.
->
-> **Context.** ADR-0245 stores a stack as a rectangle at the root of the project with a base floor
-> and a height above the roof. The plan filters scene nodes by floor, the 3D view builds one group
-> for each floor at its elevation, and the level cut of ADR-0222 hides whole floor groups. A stack
-> belongs to several floors. The roof height query does not exist yet, and the design left four
-> points open: where a basement stack starts, what the measured height includes, what "no roof"
-> means in numbers, and what a floor removal does to a stack based on that floor.
->
-> **Decision.**
->
-> 1. The derivation gives one scene node for each floor the stack crosses, with heights relative to
->    that floor. A stack crosses its base floor and every floor above it whose elevation is below
->    the stack's top.
-> 2. The bottom is the base floor's finished floor. When the base floor is the lowest floor, the
->    bottom is the lower of that floor and grade.
-> 3. `heightAboveRoof` runs to the top of the cap. The top uses the highest roof height over the
->    four corners and the center. With no roof over any of them, it is measured from the highest
->    wall top in the building.
-> 4. The derivation takes the roof height as a query argument. The scene assembly supplies it, so
->    `core/chimney/` does not import the roof derivation.
-> 5. Removing a floor moves each stack based on it to the nearest remaining floor above, or below
->    when none is above, in the same command.
-> 6. `Project.chimneys` is optional and takes revision N of schema version 18, with no migration
->    step. An empty list is written as an absent key.
-> 7. Selection and picking address the stack, `chimney:<chimneyId>`, not a segment.
->
-> **Alternatives considered.** One node for the whole stack with world heights: every per-floor
-> filter and the level cut would need a special case, and the plan would have to ask each node
-> which floors it crosses. A stored top height: it would go stale when the roof pitch changes,
-> which is the reason ADR-0245 derives it. Removing the stack with its base floor: a user who
-> deletes a basement would lose the chimney. Refusing the floor removal: it blocks an edit for the
-> sake of a detail the user may not be looking at. Starting a basement stack at grade, as design
-> section 8.2 read: the stack would be missing from the basement plan.
->
-> **Consequences.** A stack on three floors is three nodes and three meshes, and each mesh hides
-> with its floor. The 3D view of one floor shows that floor's part of the stack. The joint between
-> two segments lies in a floor plane and is visible only as an edge line. A stack under no roof is
-> valid and gets a notice once roofs exist. The roof input joins the memo key when the roofs core
-> lands. If the owner chooses to wire the views before #688 and #689 (open decision 1), this record
-> also amends ADR-0246, and the section that says so is added then.
->
-> **References.** Design sections 4.3, 5, 6.5, 6.6, 8.2, and 12; issues #1275, #1034, #688, #689,
-> #1272.
+- `docs/knowledge/decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses.md`
+  holds the decisions of this plan (the front matter follows ADR-0245).
+- `docs/specs/2026-12-04-roofs-and-porches.md`: section 8.2 takes the bottom rule of decision 3, the
+  cap and height rule, the no-roof rule in numbers, and the default size; section 6.6 says a stack
+  has one node for each floor it crosses and states the ordering rules; section 5 names revision 4;
+  section 4.4 holds the floor removal rule. Each changed line cites ADR-0254.
+- `docs/specs/2026-06-10-vernacular-floor-plan-format.md`: defines the optional top-level
+  `chimneys` array as a CORE field of version 18, revision 4, with the meaning of each member of
+  `Chimney`, and cites ADR-0245 and ADR-0254.
+- The ADR and the changed spec prose pass through the humanizer step (`.claude/rules.md`, rule 17).
+- `pnpm knowledge:index` reports no front matter error.
 
 ---
 
@@ -828,7 +795,7 @@ inspector. Refresh the story baseline of the new story.
 
 ---
 
-## Pull request 5: the stack follows the roof (after the roofs core)
+## Pull request 5: the stack follows the roof
 
 ### Cycle 21: the top reads the real roof height
 
@@ -877,8 +844,9 @@ Inputs the design does not spell out, each with the cycle whose tests pin it:
    selected (cycles 6, 7, 16).
 2. A stack partly outside the roof outline: the covered samples decide the top (cycles 6, 21).
 3. Floors that share an elevation, or an elevation edit that reorders floors: the crossing rule
-   reads elevations, not list order (cycle 7).
-4. The base floor is removed, or the last floor is removed (cycle 5).
+   reads elevations, not list order, and the first floor of a shared elevation in the list gets
+   the segment (cycle 7).
+4. A floor removal while a stack stands on it: the command is refused (cycle 5).
 5. A document from a newer build with an unknown key on a stack: the key survives a read and a
    write (cycle 1).
 6. A long, thin, rotated stack: the hit test uses the rectangle, not its bounding box (cycle 10).
@@ -888,7 +856,7 @@ Inputs the design does not spell out, each with the cycle whose tests pin it:
 ## Risks
 
 - **The wiring gate.** Pull requests 2 and 3 wait for #688 and #689. If those slip, the beta shows
-  no chimney even though the core is done. Open decision 1 is the lever.
+  no chimney even though the core is done. The owner chose to wait (decision 1).
 - **File size limits.** `editor/plan/use-plan-authoring.ts`, `editor/plan/authoring-tool-handlers.ts`,
   `editor/plan/plan-overlay.tsx`, and `editor/shell/inspector.tsx` are at or near their limits.
   Each cycle above puts new code in a new file. A cycle that still pushes one over stops and

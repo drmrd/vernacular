@@ -170,9 +170,12 @@ name `roof` in the format specification is promoted to `floors[].roofs` by the f
 
 The owner ruled on questions 1, 2, 5, 9, and 10 of section 17 of the design on 4 December 2026.
 Attic floors and the mansard and gambrel profiles come after the beta (ADR-0246). Still open,
-each with a default in the design: the default for "Show roof", how pitch is shown, chimneys and
-room area, eave shading in the daylight field, porches and area totals, and who checks the preset
-values.
+each with a default in the design: the default for "Show roof", how pitch is shown, eave shading
+in the daylight field, porches and area totals, and who checks the preset values.
+
+Two items left this list. ADR-0254 settles how a chimney stack is derived across floors: its
+bottom, its height rule, the no-roof rule, and what happens when a floor is removed. The room area
+a stack takes is tracked as public-beta issue #1311.
 
 Dormers, skylights, attic rooms, mansard and gambrel profiles, a pitch for each edge, layered
 roof assemblies, and porch detail beyond round and square columns are not decided here. Section
@@ -203,3 +206,7 @@ clockwise outline is read as its counterclockwise form. Section 4.2 now says tha
 unique in the whole Document, not only within its floor. `Floor.roofs` is revision 3 of schema
 version 18 (ADR-0178), and sections 2 and 5 of the roofs design now name that revision. Section
 4.4 of the roofs design now lists the same roof rules and points to the format specification.
+
+## Update, 2026-12-06: the chimney items leave the open list
+
+The decision is unchanged. ADR-0254 settles the chimney stack derivation across floors, and issue #1311 tracks the room area a stack takes. "What stays open" now points to both.

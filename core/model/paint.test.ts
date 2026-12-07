@@ -77,6 +77,21 @@ describe('surfaceKey', () => {
   ])('keys %s as its stable string', (_label, ref, key) => {
     expect(surfaceKey(ref)).toBe(key)
   })
+
+  it('keys a chimney stack by its id', () => {
+    expect(surfaceKey({ kind: 'chimney', chimneyId: 'c1' })).toBe('chimney:c1')
+  })
+
+  it('never keys a chimney stack like a wall face, floor, or ceiling with the same id', () => {
+    const stack: SurfaceRef = { kind: 'chimney', chimneyId: 'wall-1' }
+    const sameIdFloor: SurfaceRef = { kind: 'floor', floorId: 'wall-1' }
+    const sameIdCeiling: SurfaceRef = { kind: 'ceiling', floorId: 'wall-1' }
+    const sameIdFace: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
+    const stackKey = surfaceKey(stack)
+    expect(stackKey).not.toBe(surfaceKey(sameIdFloor))
+    expect(stackKey).not.toBe(surfaceKey(sameIdCeiling))
+    expect(stackKey).not.toBe(surfaceKey(sameIdFace))
+  })
 })
 
 describe('solidTreatment', () => {

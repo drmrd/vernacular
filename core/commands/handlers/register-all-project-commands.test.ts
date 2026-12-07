@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
 import type { Project } from '../../model/types'
 import { registerAllProjectCommands } from './register-all-project-commands'
+import { ADD_CHIMNEY } from './chimney-commands'
 import { ADD_DIMENSION } from './dimension-commands'
 import { ADD_ENVIRONMENT_SCENE } from './environment-scene-commands'
 import { MARK_MAIN_ENTRANCE } from './entrance-commands'
@@ -20,9 +21,10 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 79
+const REGISTERED_COMMAND_COUNT = 82
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
+  ['chimney-commands', ADD_CHIMNEY],
   ['dimension-commands', ADD_DIMENSION],
   ['environment-scene-commands', ADD_ENVIRONMENT_SCENE],
   ['entrance-commands', MARK_MAIN_ENTRANCE],

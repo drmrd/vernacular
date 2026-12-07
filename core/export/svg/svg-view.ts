@@ -55,12 +55,15 @@ function pointsFromGraph(graph: SceneGraph): Point[] {
     const geometry = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
     points.push(geometry.lineStart, geometry.lineEnd, dimension.start, dimension.end)
   }
+  for (const chimney of graph.chimneys ?? []) {
+    points.push(...chimney.corners)
+  }
   return points
 }
 
 /**
  * The content bounds of everything the plan SVG draws: wall endpoints, room
- * polygons, opening footprints, and dimension geometry. null for an empty plan.
+ * polygons, opening footprints, chimney corners, and dimension geometry. null for an empty plan.
  */
 export function planContentBounds(graph: SceneGraph): PlanBounds | null {
   const points = pointsFromGraph(graph)
