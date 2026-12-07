@@ -129,6 +129,18 @@ describe('the chimney stacks of a project', () => {
     expect('chimneys' in writtenDocument(decoded.project)).toBe(false)
   })
 
+  it('write an empty list as an absent key, and an absent key loads as no stacks', () => {
+    expect('chimneys' in writtenDocument(projectWith([]))).toBe(false)
+
+    const stored = writtenDocument(projectWith([STORED_STACK]))
+    stored.chimneys = []
+    const decoded = valueOf(decodeDocument(bytesOf(stored)))
+
+    expect('chimneys' in writtenDocument(decoded.project)).toBe(false)
+    const reloaded = valueOf(decodeDocument(encodeDocument(decoded.project, undefined).bytes))
+    expect(reloaded.project.chimneys ?? []).toEqual([])
+  })
+
   it('are read by the validators of the previous revision in tolerant mode, and kept', () => {
     const document = writtenDocument(projectWith([STORED_STACK]))
     const previous = publishedSchema(
