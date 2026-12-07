@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { chimneyFootprintCorners } from '../chimney/chimney-footprint'
+import { snapPointToDerivedGrid } from '../geometry/tolerance'
 import { createChimney, createEmptyProject, createFloor, createWall } from '../model/factories'
-import type { Chimney, Project } from '../model/types'
+import type { Chimney, Floor, Project } from '../model/types'
 import {
   CHIMNEY_CAP_HEIGHT_MM,
   CHIMNEY_CAP_OVERHANG_MM,
@@ -26,6 +27,10 @@ const GRADE = -450
 const HEIGHT_ABOVE_ROOF = 914
 const ROOF_HEIGHT = 4200
 const NO_ROOF = () => undefined
+const ROTATED_DEGREES = 30
+const BASEMENT_ELEVATION = -3000
+const SUB_BASEMENT_ELEVATION = -6000
+const SHORT_LAST_SEGMENT = 50
 
 function stackOn(baseFloorId: string, overrides: Partial<Chimney> = {}): Chimney {
   return {
@@ -120,6 +125,16 @@ describe('deriveChimneyNodes', () => {
     expect(underRoof?.roofOver).toBe(true)
   })
 
+  it('snaps the corners of a rotated stack to the derived coordinate grid', () => {
+    const stack = stackOn(FIRST, { rotation: ROTATED_DEGREES })
+    const raw = chimneyFootprintCorners(stack)
+
+    const [node] = deriveChimneyNodes(threeFloorProject([stack]), NO_ROOF)
+
+    expect(node?.corners).toEqual(raw.map(snapPointToDerivedGrid))
+    expect(node?.corners).not.toEqual(raw)
+  })
+
   it('follows a roof over the stack and leaves out the floors above its top', () => {
     const nodes = deriveChimneyNodes(threeFloorProject(), () => ROOF_HEIGHT)
 
@@ -151,12 +166,103 @@ describe('deriveChimneyNodes', () => {
     expect(nodes.map((node) => node.floorId)).toEqual([FIRST, SECOND, THIRD])
   })
 
-  it('keeps one node on the base floor when the top falls to the bottom', () => {
+  it('keeps one node, without a cap, on the base floor when the top falls to the bottom', () => {
     const project = threeFloorProject([stackOn(SECOND, { heightAboveRoof: 0 })])
 
     const nodes = deriveChimneyNodes(project, () => 100)
 
     expect(nodes.map(span)).toEqual([[SECOND, 0, 0]])
+    expect(nodes[0]).not.toHaveProperty('cap')
+  })
+
+  it('shortens the cap to fit a last segment shorter than the cap', () => {
+    const project = threeFloorProject([stackOn(FIRST, { heightAboveRoof: 0 })])
+
+    const nodes = deriveChimneyNodes(project, () => THIRD_ELEVATION + SHORT_LAST_SEGMENT)
+
+    expect(nodes.map(span).at(-1)).toEqual([THIRD, 0, SHORT_LAST_SEGMENT])
+    expect(nodes.at(-1)?.cap).toEqual({
+      height: SHORT_LAST_SEGMENT,
+      overhang: CHIMNEY_CAP_OVERHANG_MM,
+    })
+  })
+})
+
+describe('deriveChimneyNodes over unusual floor lists', () => {
+  it('orders the segments by floor elevation whatever the order of the floor list', () => {
+    const project = threeFloorProject()
+    const [first, second, third] = project.floors
+    project.floors = [third!, first!, second!]
+
+    const nodes = deriveChimneyNodes(project, NO_ROOF)
+
+    expect(nodes.map(span)).toEqual([
+      [FIRST, GRADE, SECOND_ELEVATION],
+      [SECOND, 0, SECOND_ELEVATION],
+      [THIRD, 0, CEILING + HEIGHT_ABOVE_ROOF],
+    ])
+  })
+
+  it('climbs from a sub-basement through floors appended after the upper floors', () => {
+    const project = threeFloorProject([stackOn('floor-sub-basement')])
+    project.floors = [
+      ...project.floors.slice(0, 2),
+      createFloor('Basement', {
+        id: 'floor-basement',
+        elevation: BASEMENT_ELEVATION,
+        defaultCeilingHeight: CEILING,
+      }),
+      createFloor('Sub-basement', {
+        id: 'floor-sub-basement',
+        elevation: SUB_BASEMENT_ELEVATION,
+        defaultCeilingHeight: CEILING,
+      }),
+    ]
+
+    const nodes = deriveChimneyNodes(project, NO_ROOF)
+
+    expect(nodes.map((node) => node.floorId)).toEqual([
+      'floor-sub-basement',
+      'floor-basement',
+      FIRST,
+      SECOND,
+    ])
+    expect(nodes.slice(1).map(span)).toEqual([
+      ['floor-basement', 0, -BASEMENT_ELEVATION],
+      [FIRST, 0, SECOND_ELEVATION],
+      [SECOND, 0, CEILING + HEIGHT_ABOVE_ROOF],
+    ])
+    expect(nodes.every((node) => node.top > node.bottom)).toBe(true)
+  })
+
+  it('gives only the first of several floors at one elevation above the base a node', () => {
+    const project = threeFloorProject()
+    project.floors.splice(
+      1,
+      0,
+      createFloor('Annex', { id: 'floor-annex', elevation: SECOND_ELEVATION }),
+    )
+
+    const nodes = deriveChimneyNodes(project, NO_ROOF)
+
+    expect(nodes.map(span)).toEqual([
+      [FIRST, GRADE, SECOND_ELEVATION],
+      ['floor-annex', 0, SECOND_ELEVATION],
+      [THIRD, 0, CEILING + HEIGHT_ABOVE_ROOF],
+    ])
+  })
+
+  it('skips a stack whose base floor does not exist and still derives the others', () => {
+    const lost = stackOn('floor-missing', { id: 'lost' })
+    const project = threeFloorProject([lost, stackOn(FIRST)])
+
+    const chimneyIds = (nodes: readonly ChimneySceneNode[] | undefined) => [
+      ...new Set(nodes?.map((node) => node.chimneyId)),
+    ]
+
+    expect(chimneyIds(deriveChimneyNodes(project, NO_ROOF))).toEqual(['stack'])
+    expect(chimneyIds(deriveSceneGraph(project).chimneys)).toEqual(['stack'])
+    expect(chimneyIds(createSceneGraphDeriver()(project).chimneys)).toEqual(['stack'])
   })
 })
 
@@ -183,7 +289,7 @@ describe('the chimneys of a scene graph', () => {
     expect('chimneys' in createSceneGraphDeriver()(project)).toBe(false)
   })
 
-  it('has no chimneys key once the last stack is removed', () => {
+  it('has no chimneys key for an empty stack list', () => {
     const project = threeFloorProject([])
 
     expect('chimneys' in deriveSceneGraph(project)).toBe(false)
@@ -191,8 +297,9 @@ describe('the chimneys of a scene graph', () => {
 
   it('counts a graph holding only a chimney node as having geometry', () => {
     const [node] = deriveChimneyNodes(threeFloorProject(), NO_ROOF)
+    expect(node).toBeDefined()
 
-    expect(sceneGraphHasGeometry({ ...emptySceneGraph(), chimneys: node ? [node] : [] })).toBe(true)
+    expect(sceneGraphHasGeometry({ ...emptySceneGraph(), chimneys: [node!] })).toBe(true)
   })
 })
 
@@ -233,17 +340,16 @@ describe('createSceneGraphDeriver chimneys', () => {
     const project = threeFloorProject()
     const first = derive(project)
 
-    const second = derive(edit(project))
+    const edited = edit(project)
+
+    const second = derive(edited)
 
     expect(second.chimneys).not.toBe(first.chimneys)
+    expect(second.chimneys).toEqual(deriveSceneGraph(edited).chimneys)
   })
 })
 
-function withFloor(
-  project: Project,
-  floorId: string,
-  changes: Partial<Project['floors'][number]>,
-): Project {
+function withFloor(project: Project, floorId: string, changes: Partial<Floor>): Project {
   return {
     ...project,
     floors: project.floors.map((floor) =>
