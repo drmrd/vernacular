@@ -1,6 +1,9 @@
 import type { Point } from '../../model/types'
 
 /** Decimal places coordinates and numeric attribute values are rounded to. */
+/** Wall stroke color, mirroring the on-screen plan ink (redeclared in core). */
+export const WALL_INK = '#222222'
+
 const COORDINATE_PRECISION = 3
 
 /** Round a coordinate to a fixed precision, stripping trailing zeros. */

@@ -22,12 +22,10 @@ import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { renderChimneys } from './svg-chimneys'
-import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
+import { svgDocument, svgGroup, svgLine, svgPolygon, svgText, WALL_INK } from './svg-document'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
-/** Wall stroke color, mirroring the on-screen plan ink (redeclared in core). */
-const WALL_INK = '#222222'
 /** Room fill color, mirroring the on-screen room fill (redeclared in core). */
 const ROOM_FILL = '#eef2f6'
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
