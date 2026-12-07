@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { HIGHER_REVISION, bytesOf, metaOf } from '../fixtures/projects/versions/fixture-documents'
 import type { Json } from '../fixtures/projects/versions/fixture-documents'
 import {
+  CURRENT_SCHEMA_REVISION,
   DEFAULT_CHIMNEY_DEPTH_MM,
   DEFAULT_CHIMNEY_HEIGHT_ABOVE_ROOF_MM,
   DEFAULT_CHIMNEY_WIDTH_MM,
@@ -80,13 +81,13 @@ function withoutTheAddress(schema: Json): unknown {
 }
 
 describe('the chimney stacks of a project', () => {
-  it('survive an encode and a decode, and the written bytes name the revision that adds them', () => {
+  it('survive an encode and a decode, and the written bytes name the current revision', () => {
     const project = projectWith([STORED_STACK])
 
     const decoded = valueOf(decodeDocument(encodeDocument(project, undefined).bytes))
 
     expect(decoded.project.chimneys).toEqual([STORED_STACK])
-    expect(metaOf(writtenDocument(project)).schemaRevision).toBe(REVISION_WITH_THE_CHIMNEY_STACKS)
+    expect(metaOf(writtenDocument(project)).schemaRevision).toBe(CURRENT_SCHEMA_REVISION)
   })
 
   it('keep the extensions of a stack through an encode and a decode', () => {
