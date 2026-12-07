@@ -42,22 +42,32 @@ interface SegmentNodeOptions {
   roofOver: boolean
 }
 
+function capFor(isLast: boolean, bottom: number, top: number): { cap?: ChimneyCap } {
+  if (!isLast || top === bottom) return {}
+  return {
+    cap: {
+      height: Math.min(CHIMNEY_CAP_HEIGHT_MM, top - bottom),
+      overhang: CHIMNEY_CAP_OVERHANG_MM,
+    },
+  }
+}
+
 function segmentNode(
   chimney: Chimney,
   segment: ChimneySegment,
   { corners, roofOver }: SegmentNodeOptions,
 ): ChimneySceneNode {
+  const bottom = snapToDerivedGrid(segment.bottom)
+  const top = snapToDerivedGrid(segment.top)
   return {
     id: `${chimneySelectionId(chimney.id)}:${segment.floorId}`,
     kind: 'chimney',
     chimneyId: chimney.id,
     floorId: segment.floorId,
     corners,
-    bottom: snapToDerivedGrid(segment.bottom),
-    top: snapToDerivedGrid(segment.top),
-    ...(segment.isLast
-      ? { cap: { height: CHIMNEY_CAP_HEIGHT_MM, overhang: CHIMNEY_CAP_OVERHANG_MM } }
-      : {}),
+    bottom,
+    top,
+    ...capFor(segment.isLast, bottom, top),
     surface: { kind: 'chimney', chimneyId: chimney.id },
     roofOver,
   }
@@ -73,7 +83,10 @@ export function deriveChimneyNodes(
     gradeElevation: resolveGradeElevation(project.site),
     roofHeightAt,
   }
-  return (project.chimneys ?? []).flatMap((chimney) => {
+  const stacks = (project.chimneys ?? []).filter((chimney) =>
+    project.floors.some((floor) => floor.id === chimney.baseFloorId),
+  )
+  return stacks.flatMap((chimney) => {
     const { extent, segments } = chimneySegments(chimney, context)
     const [first, second, third, fourth] = chimneyFootprintCorners(chimney)
     const corners: ChimneySceneNode['corners'] = [

@@ -21,16 +21,21 @@ function baseFloorOf(chimney: Chimney, floors: readonly Floor[]): Floor {
   return baseFloor
 }
 
-/** The base floor first, then each floor above its elevation and below the top, in floor order. */
+/** The base floor first, then each floor above its elevation and below the top, in elevation order. */
 function crossedFloors(chimney: Chimney, floors: readonly Floor[], extent: ChimneyExtent): Floor[] {
   const baseFloor = baseFloorOf(chimney, floors)
-  const above = floors.filter(
-    (floor) =>
-      floor.id !== baseFloor.id &&
-      floor.elevation > baseFloor.elevation &&
-      floor.elevation < extent.topWorld,
+  const above = floors
+    .filter(
+      (floor) =>
+        floor.id !== baseFloor.id &&
+        floor.elevation > baseFloor.elevation &&
+        floor.elevation < extent.topWorld,
+    )
+    .sort((lower, higher) => lower.elevation - higher.elevation)
+  const distinctAbove = above.filter(
+    (floor, index) => index === 0 || floor.elevation !== above[index - 1]?.elevation,
   )
-  return [baseFloor, ...above]
+  return [baseFloor, ...distinctAbove]
 }
 
 /** Splits a stack at the elevation of each floor it crosses. */
