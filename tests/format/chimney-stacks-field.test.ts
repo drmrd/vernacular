@@ -129,16 +129,34 @@ describe('the chimney stacks of a project', () => {
     expect('chimneys' in writtenDocument(decoded.project)).toBe(false)
   })
 
-  it('write an empty list as an absent key, and an absent key loads as no stacks', () => {
+  it('write a built empty list as an absent key', () => {
     expect('chimneys' in writtenDocument(projectWith([]))).toBe(false)
+  })
 
-    const stored = writtenDocument(projectWith([STORED_STACK]))
+  it('write a decoded empty list as an absent key', () => {
+    const stored = writtenDocument(projectWith())
     stored.chimneys = []
     const decoded = valueOf(decodeDocument(bytesOf(stored)))
+    expect(decoded.project.chimneys).toEqual([])
 
     expect('chimneys' in writtenDocument(decoded.project)).toBe(false)
-    const reloaded = valueOf(decodeDocument(encodeDocument(decoded.project, undefined).bytes))
-    expect(reloaded.project.chimneys ?? []).toEqual([])
+  })
+
+  it('load a document written from an empty list with no chimneys key', () => {
+    const written = encodeDocument(projectWith([]), undefined).bytes
+
+    const reloaded = valueOf(decodeDocument(written))
+
+    expect('chimneys' in reloaded.project).toBe(false)
+  })
+
+  it('write no chimneys key when a save removes the last stack of the previous file', () => {
+    const previous = encodeDocument(projectWith([STORED_STACK]), undefined).bytes
+
+    const saved = encodeDocument(projectWith([]), previous).bytes
+    const document = JSON.parse(new TextDecoder().decode(saved)) as Json
+
+    expect('chimneys' in document).toBe(false)
   })
 
   it('are read by the validators of the previous revision in tolerant mode, and kept', () => {
