@@ -24,6 +24,7 @@ import {
   MAIN_WALL_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
 } from './extensions-fixture'
+import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from './box-roof'
 import type { CommandSamples } from './project-command-samples'
 
@@ -200,6 +201,12 @@ const ROOF_SAMPLES: CommandSamples = {
     }).params,
 }
 
+const ADD_PORCH_TYPE = 'floor/add-porch'
+
+const PORCH_SAMPLES: CommandSamples = {
+  [ADD_PORCH_TYPE]: () => ({ floorId: floor, porch: samplePorch({ id: 'porch-added' }) }),
+}
+
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples = {
@@ -223,5 +230,6 @@ export const FLOOR_COMMAND_SAMPLES: CommandSamples = {
   ...FURNITURE_SAMPLES,
   ...DIMENSION_SAMPLES,
   ...ROOF_SAMPLES,
+  ...PORCH_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }
