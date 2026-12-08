@@ -1,8 +1,20 @@
 import { describe, it, expect } from 'vitest'
 
-import { linePath, FLOOR_NODE_PREFIX, type SceneGraph, type WallSceneNode } from '../../core'
+import {
+  linePath,
+  FLOOR_NODE_PREFIX,
+  chimneyKind,
+  createChimney,
+  createEmptyProject,
+  createFloor,
+  deriveSceneGraph,
+  nodesOf,
+  type SceneGraph,
+  type WallSceneNode,
+} from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
 
+import { scopeSceneGraph } from '../../core/scene/scene-scope'
 import { sceneGraphForBuilding, viewSceneGraph } from './view-scene-graph'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -95,6 +107,60 @@ describe('sceneGraphForBuilding', () => {
     const graph: SceneGraph = { ...emptySceneGraph(), gradeElevation: -600 }
 
     expect(sceneGraphForBuilding(graph, { includeUnderground: false }).gradeElevation).toBe(-600)
+  })
+})
+
+describe('sceneGraphForBuilding with a chimney stack', () => {
+  // A stack rises from the basement, which the underground toggle hides, through the floors above.
+  function houseWithStack(): SceneGraph {
+    const project = createEmptyProject({
+      name: 'House',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: '0.1.0',
+    })
+    project.floors = [
+      createFloor('Basement', { id: 'basement', elevation: -STOREY_RISE_MM }),
+      createFloor('Ground', { id: 'ground', elevation: 0 }),
+      createFloor('Upper', { id: 'upper', elevation: STOREY_RISE_MM }),
+    ]
+    project.chimneys = [
+      createChimney({ id: 'stack', position: { x: 1000, y: 1000 }, baseFloorId: 'basement' }),
+    ]
+    return deriveSceneGraph(project)
+  }
+
+  it('keeps the chimney nodes of the floors it shows', () => {
+    const building = sceneGraphForBuilding(houseWithStack(), { includeUnderground: false })
+
+    const floors = nodesOf(building, chimneyKind).map((node) => node.floorId)
+    expect(floors).toContain('ground')
+    expect(floors).toContain('upper')
+  })
+
+  it('drops the chimney node and the plan geometry of a floor the underground toggle hides', () => {
+    const building = sceneGraphForBuilding(houseWithStack(), { includeUnderground: false })
+
+    expect(nodesOf(building, chimneyKind).map((node) => node.floorId)).not.toContain('basement')
+    expect(building.planGeometry?.map((geometry) => geometry.floorId)).toEqual(['ground', 'upper'])
+  })
+
+  it('keeps the chimney nodes and the plan geometry of every floor when underground levels show', () => {
+    const graph = houseWithStack()
+
+    const building = sceneGraphForBuilding(graph, { includeUnderground: true })
+
+    expect(nodesOf(building, chimneyKind)).toEqual(nodesOf(graph, chimneyKind))
+    expect(building.planGeometry).toEqual(graph.planGeometry)
+  })
+
+  it('is the scene graph scoped to the floors at or above the grade datum', () => {
+    const graph = houseWithStack()
+    const shown = new Set(['ground', 'upper'])
+
+    expect(sceneGraphForBuilding(graph, { includeUnderground: false })).toEqual(
+      scopeSceneGraph(graph, (floorId) => shown.has(floorId)),
+    )
   })
 })
 

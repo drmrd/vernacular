@@ -99,3 +99,20 @@ describe('SvgPlanExporter with a list of floor ids', () => {
     expect(viewBoxOf(document)).toBe(viewBoxOf(exportOf(project)))
   })
 })
+
+describe('SvgPlanExporter narrowed to one floor', () => {
+  it('draws the walls, rooms, and dimensions of that floor and none of the other', () => {
+    const project = createTwoFloorProject()
+    const graph = deriveSceneGraph(project)
+    const idsOnFirstFloor = [...graph.walls, ...graph.rooms, ...graph.dimensions]
+      .filter((node) => node.floorId === FIRST_FLOOR_ID)
+      .map((node) => node.id)
+
+    const document = exportOf(project, { floorIds: [FIRST_FLOOR_ID] })
+
+    const drawn = [...new Set(nodeIdsOf(document, ''))]
+    const drawnShapes = drawn.filter((id) => /^(wall|room|dimension):/.test(id))
+    expect(idsOnFirstFloor.length).toBeGreaterThan(0)
+    expect(drawnShapes.sort()).toEqual(idsOnFirstFloor.sort())
+  })
+})
