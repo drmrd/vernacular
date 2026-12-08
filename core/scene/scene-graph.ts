@@ -193,7 +193,11 @@ export interface SceneGraph {
    * scene graph entry points always set it, and the room nodes read their rooms from it.
    */
   planGeometry?: FloorPlanGeometry[]
-  /** Every non-empty array of element nodes under its kind id. */
+  /**
+   * Every non-empty array of element nodes under its kind id. The entries are the same array
+   * objects as the named fields. Build a graph with `sceneGraphOf`, never by spreading a graph
+   * and replacing a field, so this map stays in step with the fields.
+   */
   elements: Readonly<Record<string, readonly ElementSceneNode[]>>
 }
 

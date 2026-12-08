@@ -11,7 +11,7 @@ export type SceneGraphParts = Omit<SceneGraph, 'elements'> & {
  * the named fields, so a reader by kind and a reader by field see one array.
  */
 export function sceneGraphOf(parts: SceneGraphParts): SceneGraph {
-  const namedArrays: Record<string, readonly ElementSceneNode[]> = {
+  const byKind: Record<string, readonly ElementSceneNode[]> = {
     ...parts.elements,
     wall: parts.walls,
     room: parts.rooms,
@@ -23,7 +23,7 @@ export function sceneGraphOf(parts: SceneGraphParts): SceneGraph {
     ...(parts.chimneys === undefined ? {} : { chimney: parts.chimneys }),
   }
   const elements = Object.fromEntries(
-    Object.entries(namedArrays).filter(([, nodes]) => nodes.length > 0),
+    Object.entries(byKind).filter(([, nodes]) => nodes.length > 0),
   )
   return { ...parts, elements }
 }
