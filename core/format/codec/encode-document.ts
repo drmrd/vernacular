@@ -58,8 +58,8 @@ function stampedForWrite(project: Project, schemaRevision: number): Project {
  * `meta.schemaRevision`, check the document that is written against the current schema, and
  * serialize (ADR-0178). A document written at a higher revision than the build's is checked
  * tolerantly. An empty chimney list, and an empty porch list or roof list of a floor, are dropped
- * from the written document (ADR-0254). A failed check never blocks a save: the faults are reported and the bytes
- * still hold the document. Pure: no I/O.
+ * from the written document (ADR-0254). A failed check never blocks a save: the faults are
+ * reported and the bytes still hold the document. Pure: no I/O.
  */
 export function encodeDocument(
   project: Project,
