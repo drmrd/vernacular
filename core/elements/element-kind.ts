@@ -4,6 +4,10 @@ import type { ElementSceneNode } from './element-scene-node'
 import { isValidKindId } from './element-ref'
 
 export interface DerivationContext {
+  /**
+   * A new array on every call, even when every entry came from a cache, so a
+   * kind must not memoize on it by reference. Key on the per-floor entries.
+   */
   readonly planGeometry: readonly FloorPlanGeometry[]
 }
 
