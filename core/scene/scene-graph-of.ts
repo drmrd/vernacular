@@ -9,6 +9,9 @@ export type SceneGraphParts = Omit<SceneGraph, 'elements'> & {
  * Builds a scene graph from its named arrays and fills `elements` with each
  * non-empty array under its kind id. The entries are the same array objects as
  * the named fields, so a reader by kind and a reader by field see one array.
+ * A named array wins over an `elements` entry of the same id: a registered
+ * kind whose id is a named field (`wall`, `room`, `underlay`, `opening`,
+ * `dimension`, `stair`, `furniture`) has its derived nodes silently replaced.
  */
 export function sceneGraphOf(parts: SceneGraphParts): SceneGraph {
   const byKind: Record<string, readonly ElementSceneNode[]> = {
