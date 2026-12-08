@@ -1109,6 +1109,7 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export { porchRoof } from './porch/porch-roof'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
