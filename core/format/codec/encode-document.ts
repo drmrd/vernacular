@@ -36,10 +36,8 @@ function revisionToWrite(project: Project, previous: unknown): number {
 }
 
 function withoutEmptyPorches(floor: Floor): Floor {
-  if (floor.porches?.length !== 0) return floor
-  const copy: Floor = { ...floor }
-  delete copy.porches
-  return copy
+  const { porches, ...withoutPorches } = floor
+  return porches?.length === 0 ? withoutPorches : floor
 }
 
 /**

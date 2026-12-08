@@ -1070,17 +1070,6 @@ export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
 export type { RoofStartingValues } from './roof/cover-story'
 export { coverStoryRoofs } from './roof/cover-story'
-export type {
-  Porch,
-  PorchEdge,
-  PorchEdgeKind,
-  PorchRailing,
-  PorchRoof,
-  PorchSteps,
-  PorchSupports,
-} from './model/porch'
-export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
-export { createPorch } from './porch/create-porch'
 export {
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
@@ -1109,6 +1098,17 @@ export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'
 export type { RoofForm } from './roof/roof-form'
+export type {
+  Porch,
+  PorchEdge,
+  PorchEdgeKind,
+  PorchRailing,
+  PorchRoof,
+  PorchSteps,
+  PorchSupports,
+} from './model/porch'
+export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
+export { createPorch } from './porch/create-porch'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
