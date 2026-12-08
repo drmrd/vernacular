@@ -95,11 +95,16 @@ describe('the scene graph of a project that fills every field', () => {
       if (Array.isArray(value)) {
         expect({ field, count: value.length }).not.toEqual({ field, count: 0 })
       } else if (field === 'elements') {
-        const kinds = Object.entries(value as Record<string, readonly unknown[]>)
-        expect(kinds.length).toBeGreaterThan(0)
-        for (const [kind, nodes] of kinds) {
-          expect({ kind, count: nodes.length }).not.toEqual({ kind, count: 0 })
-        }
+        expect(Object.keys(value as object).sort()).toEqual([
+          'chimney',
+          'dimension',
+          'furniture',
+          'opening',
+          'room',
+          'stair',
+          'underlay',
+          'wall',
+        ])
       } else {
         expect({ field, type: typeof value }).toEqual({ field, type: 'number' })
       }

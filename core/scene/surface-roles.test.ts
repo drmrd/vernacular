@@ -12,7 +12,7 @@ import {
 import { emptySceneGraph } from './scene-graph-test-fixtures'
 import { exteriorFaceSide, surfaceRefsByRole } from './surface-roles'
 import { centeredPartitionFloor, longNorthWallFloor } from './wall-runs-test-fixtures'
-import { sceneNode } from './scene-node-test-support'
+import { sceneGraph, sceneNode } from './scene-node-test-support'
 
 const SIDE_MM = 4000
 
@@ -165,7 +165,7 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     const rooms = runs.map(([from, to, side], index) =>
       roomOver(`room:${index}`, [from, to], side === 'above' ? [0, ROOM_DEPTH] : [-ROOM_DEPTH, 0]),
     )
-    return { ...emptySceneGraph(), walls: [wall], rooms }
+    return sceneGraph({ walls: [wall], rooms })
   }
 
   const ABOVE_THEN_BELOW: readonly Run[] = [
@@ -285,7 +285,7 @@ describe('surfaceRefsByRole for a diagonal wall with equal exterior lengths on b
       roomBesideWall('room:first-half', [START, MIDPOINT], 'left'),
       roomBesideWall('room:second-half', [MIDPOINT, END], 'right'),
     ]
-    return { ...emptySceneGraph(), walls: [wall], rooms }
+    return sceneGraph({ walls: [wall], rooms })
   }
 
   it('makes both faces exterior whichever way the wall was drawn', () => {

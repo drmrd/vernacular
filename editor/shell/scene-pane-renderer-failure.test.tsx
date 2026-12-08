@@ -21,7 +21,7 @@ const emptyGraph: SceneGraph = sceneGraph({
   furniture: [],
 })
 
-const graphWithGeometry: SceneGraph = {
+const graphWithGeometry: SceneGraph = sceneGraph({
   ...emptyGraph,
   walls: [
     sceneNode<WallSceneNode>({
@@ -32,7 +32,7 @@ const graphWithGeometry: SceneGraph = {
       thickness: 100,
     }),
   ],
-}
+})
 
 // Each case states the active floor and whether the canvas wrapper shows a failure view.
 let mockSceneGraph: SceneGraph = graphWithGeometry

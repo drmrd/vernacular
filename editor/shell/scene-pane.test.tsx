@@ -23,7 +23,7 @@ const emptyGraph: SceneGraph = sceneGraph({
 // A graph with one wall on floor "g": real core helpers report 3D geometry, so
 // ScenePane delegates to the live canvas. This is the default so the existing
 // WebGPU-available test keeps rendering the live stub unchanged.
-const graphWithGeometry: SceneGraph = {
+const graphWithGeometry: SceneGraph = sceneGraph({
   ...emptyGraph,
   walls: [
     sceneNode<WallSceneNode>({
@@ -34,7 +34,7 @@ const graphWithGeometry: SceneGraph = {
       thickness: 100,
     }),
   ],
-}
+})
 
 // Mockable scene-graph state so each test can drive the empty/non-empty branch.
 let mockSceneGraph: SceneGraph = graphWithGeometry

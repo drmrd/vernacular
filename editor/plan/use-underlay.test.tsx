@@ -86,7 +86,7 @@ const UNPARSEABLE_DISTANCE = 'abc'
 // The armed underlay has been deleted (or never landed in the graph) by the
 // time the second calibration click arrives.
 function graphMissingTheArmedUnderlay(): SceneGraph {
-  return { ...calibrationGraph(), underlays: [] }
+  return sceneGraph({ ...calibrationGraph(), underlays: [] })
 }
 
 // Commits one calibration and hands back the two effects a user can observe:

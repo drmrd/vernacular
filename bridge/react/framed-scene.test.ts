@@ -118,7 +118,7 @@ describe('buildFramedScene', () => {
   })
 
   it('prepares the exterior walls of a room for near-wall transparency', () => {
-    const roomGraph: SceneGraph = { ...squareRoomWithSouthWindow(height), openings: [] }
+    const roomGraph: SceneGraph = sceneGraph({ ...squareRoomWithSouthWindow(height), openings: [] })
 
     // All four walls of the single room are exterior, so the build prepares one
     // near-wall-transparency target per wall.

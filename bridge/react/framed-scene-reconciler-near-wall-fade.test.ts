@@ -31,7 +31,7 @@ import {
   SQUARE_ROOM_SPAN_MM,
   squareRoomWithSouthWindow,
 } from './near-wall-fade-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
 
@@ -92,21 +92,23 @@ function roomAddedOutsideSouthWall(graph: SceneGraph): SceneGraph {
     { x: SQUARE_ROOM_SPAN_MM, y: 0 },
     { x: 0, y: 0 },
   ]
-  return renamedFloor({
-    ...graph,
-    rooms: [
-      ...graph.rooms,
-      sceneNode<RoomSceneNode>({
-        id: 'room:outside',
-        kind: 'room',
-        floorId: 'g',
-        polygon: corners,
-        clearPolygon: corners,
-        area: SQUARE_ROOM_SPAN_MM * SQUARE_ROOM_SPAN_MM,
-        ceilingHeight: SQUARE_ROOM_CEILING_MM,
-      }),
-    ],
-  })
+  return renamedFloor(
+    sceneGraph({
+      ...graph,
+      rooms: [
+        ...graph.rooms,
+        sceneNode<RoomSceneNode>({
+          id: 'room:outside',
+          kind: 'room',
+          floorId: 'g',
+          polygon: corners,
+          clearPolygon: corners,
+          area: SQUARE_ROOM_SPAN_MM * SQUARE_ROOM_SPAN_MM,
+          ceilingHeight: SQUARE_ROOM_CEILING_MM,
+        }),
+      ],
+    }),
+  )
 }
 
 const STUB_FLOOR_ID = 'g'
