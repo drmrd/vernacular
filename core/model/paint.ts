@@ -102,6 +102,12 @@ export function surfaceKey(ref: SurfaceRef): string {
   return surfaceKeyParts(ref).join(SURFACE_KEY_SEPARATOR)
 }
 
+/** Whether a paint key names one of these kinds and this owner id, in the `surfaceKey` format. */
+export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId: string): boolean {
+  const [kind, keyOwnerId] = key.split(SURFACE_KEY_SEPARATOR)
+  return kinds.has(kind ?? '') && keyOwnerId === ownerId
+}
+
 function surfaceKeyParts(ref: SurfaceRef): string[] {
   if (isPorchSurface(ref)) {
     return porchSurfaceKeyParts(ref)
@@ -123,8 +129,9 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
   }
 }
 
-type PorchSurfaceRef = Extract<SurfaceRef, { porchId: string }>
+export type PorchSurfaceRef = Extract<SurfaceRef, { porchId: string }>
 
+/** The porch family is every ref that carries a `porchId`, so a new porch kind needs no edit here. */
 function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
   return 'porchId' in ref
 }

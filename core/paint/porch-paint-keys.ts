@@ -1,16 +1,16 @@
-import { SURFACE_KEY_SEPARATOR, type SurfaceRef } from '../model/paint'
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are surface kinds, which are data. */
+import { paintKeyOwnedBy, type PorchSurfaceRef } from '../model/paint'
 
-type PorchSurfaceKind = Extract<SurfaceRef, { porchId: string }>['kind']
-
-const PORCH_KEY_KINDS: readonly string[] = [
-  'porch-floor',
-  'porch-ceiling',
-  'porch-roof',
-  'porch-part',
-] satisfies PorchSurfaceKind[]
+const PORCH_KEY_KINDS: ReadonlySet<string> = new Set(
+  Object.keys({
+    'porch-floor': true,
+    'porch-ceiling': true,
+    'porch-roof': true,
+    'porch-part': true,
+  } satisfies Record<PorchSurfaceRef['kind'], true>),
+)
 
 /** Whether a paint key belongs to a surface of this porch. `surfaceKey` encodes the format. */
 export function isPorchPaintKey(key: string, porchId: string): boolean {
-  const [kind, keyPorchId] = key.split(SURFACE_KEY_SEPARATOR)
-  return PORCH_KEY_KINDS.includes(kind ?? '') && keyPorchId === porchId
+  return paintKeyOwnedBy(key, PORCH_KEY_KINDS, porchId)
 }

@@ -21,7 +21,7 @@ export interface WoundLoop<E extends LoopEdge> {
   reversed: boolean
 }
 
-export function nextOf<T>(items: readonly T[], index: number, current: T): T {
+export function nextOf<T extends object>(items: readonly T[], index: number, current: T): T {
   // The wrap-around index is in bounds for any item that has an index; the ??
   // only satisfies noUncheckedIndexedAccess and never runs.
   return items[(index + 1) % items.length] ?? current
