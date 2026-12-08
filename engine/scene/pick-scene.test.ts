@@ -16,7 +16,7 @@ import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, updateNearWallTransparency } from './near-wall-transparency'
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // One pick gives both the entity to select and the surface to paint, from the same hit:
 // the nearest object that is not faded decides both (ADR-0056, ADR-0224).
@@ -93,32 +93,33 @@ const door: OpeningSceneNode = sceneNode<OpeningSceneNode>({
 })
 
 /** A closed square room with a ceiling, its near wall along plan y = 0, plus extra parts. */
-const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wallBetween('wall:near', { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
-    wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
-    wallBetween('wall:far', { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
-    wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
-  ],
-  rooms: [
-    sceneNode<RoomSceneNode>({
-      id: 'room:r1',
-      kind: 'room',
-      floorId: FLOOR_ID,
-      polygon: square,
-      clearPolygon: square,
-      area: ROOM_SIDE * ROOM_SIDE,
-      ceilingHeight: WALL_HEIGHT,
-    }),
-  ],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-  ...parts,
-})
+const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wallBetween('wall:near', { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
+      wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
+      wallBetween('wall:far', { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
+      wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
+    ],
+    rooms: [
+      sceneNode<RoomSceneNode>({
+        id: 'room:r1',
+        kind: 'room',
+        floorId: FLOOR_ID,
+        polygon: square,
+        clearPolygon: square,
+        area: ROOM_SIDE * ROOM_SIDE,
+        ceilingHeight: WALL_HEIGHT,
+      }),
+    ],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 
 const sceneOf = (graph: SceneGraph): THREE.Group => {
   const root = buildScene(graph)

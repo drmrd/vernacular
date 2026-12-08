@@ -19,7 +19,7 @@ import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { NotificationProvider } from '../design-system'
 import { CALIBRATE_UNDERLAY, type SceneGraph, type UnderlaySceneNode } from '../../core'
 import type { Viewport } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -62,7 +62,7 @@ function calibrationGraph(): SceneGraph {
     opacity: 1,
     visible: true,
   })
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [],
     rooms: [],
@@ -71,7 +71,7 @@ function calibrationGraph(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // Two world points one calibration segment apart; the exact geometry is

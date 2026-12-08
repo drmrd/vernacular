@@ -20,7 +20,7 @@ import {
 } from './near-wall-transparency'
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -82,31 +82,32 @@ const windowInNearWall: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   orientation: { hinge: 'start', facing: 'positive' },
 })
 
-const closedRoom = (openings: OpeningSceneNode[]): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
-    wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
-    wallBetween(FAR_WALL, { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
-    wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
-  ],
-  rooms: [
-    sceneNode<RoomSceneNode>({
-      id: ROOM_ID,
-      kind: 'room',
-      floorId: FLOOR_ID,
-      polygon: square,
-      clearPolygon: square,
-      area: ROOM_SIDE * ROOM_SIDE,
-      ceilingHeight: WALL_HEIGHT,
-    }),
-  ],
-  underlays: [],
-  openings,
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+const closedRoom = (openings: OpeningSceneNode[]): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
+      wallBetween('wall:right', { x: ROOM_SIDE, y: 0 }, { x: ROOM_SIDE, y: ROOM_SIDE }),
+      wallBetween(FAR_WALL, { x: ROOM_SIDE, y: ROOM_SIDE }, { x: 0, y: ROOM_SIDE }),
+      wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
+    ],
+    rooms: [
+      sceneNode<RoomSceneNode>({
+        id: ROOM_ID,
+        kind: 'room',
+        floorId: FLOOR_ID,
+        polygon: square,
+        clearPolygon: square,
+        area: ROOM_SIDE * ROOM_SIDE,
+        ceilingHeight: WALL_HEIGHT,
+      }),
+    ],
+    underlays: [],
+    openings,
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 interface Room {
   readonly root: THREE.Group

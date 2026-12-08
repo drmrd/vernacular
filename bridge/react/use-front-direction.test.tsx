@@ -13,7 +13,7 @@ import {
 import { EditorSessionProvider } from './editor-session-provider'
 import type { EditorSession } from '../../session'
 import { useFrontDirection } from './use-front-direction'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -65,7 +65,7 @@ const EAST_DOOR: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   hostWallId: 'east',
 })
 
-const GRAPH_WITH_EAST_DOOR = {
+const GRAPH_WITH_EAST_DOOR = sceneGraph({
   nodes: [],
   walls: [EAST_WALL],
   rooms: [ROOM],
@@ -74,7 +74,7 @@ const GRAPH_WITH_EAST_DOOR = {
   dimensions: [],
   stairs: [],
   furniture: [],
-} satisfies SceneGraph
+})
 
 // The hook reads only the session's scene graph and its subscription, so a session that
 // holds one fixed graph is enough to put a project in front of it.

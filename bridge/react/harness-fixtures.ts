@@ -16,6 +16,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -128,7 +129,7 @@ const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
 // The room lies on the -x side of the east wall, so the window's room side is 'negative'.
 const SHELL_WINDOW: OpeningSceneNode = withShellRoomSide(EAST_WINDOW_WITHOUT_ROOM_SIDE)
 
-const SHELL_FIXTURE: SceneGraph = {
+const SHELL_FIXTURE: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     shellWall('south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
@@ -142,7 +143,7 @@ const SHELL_FIXTURE: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // The shell with one more double-hung window centered at plan x 800 in the south wall,
 // clear of the door (plan x 1550 to 2450), so a south-facing opening can admit daylight.
@@ -168,7 +169,7 @@ const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = {
 // as one solid with opaque tops and no spikes, which the four-corner shell does not
 // cover. Walls only (no rooms or openings), so the frame is the junction geometry.
 const JUNCTION_APEX: Point = { x: 2000, y: 2000 }
-const JUNCTION_FIXTURE: SceneGraph = {
+const JUNCTION_FIXTURE: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     // Through-wall; the partition's foot at (2000, 0) splits it into a T-junction.
@@ -184,7 +185,7 @@ const JUNCTION_FIXTURE: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // A third fixture that places one furniture massing box in the middle of the wall
 // shell, so the baseline confirms a placed piece renders as a solid neutral prism

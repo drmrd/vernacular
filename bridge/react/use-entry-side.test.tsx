@@ -22,7 +22,7 @@ import {
 import { EditorSessionProvider } from './editor-session-provider'
 import { EnvironmentSessionProvider } from './environment-session-provider'
 import { useEntrySide } from './use-entry-side'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -93,7 +93,7 @@ const SOUTH_DOOR: OpeningSceneNode = {
   hostWallId: 'south',
 }
 
-const GRAPH_WITH_NORTH_DOOR = {
+const GRAPH_WITH_NORTH_DOOR = sceneGraph({
   nodes: [],
   walls: [NORTH_WALL],
   rooms: [ROOM],
@@ -102,13 +102,13 @@ const GRAPH_WITH_NORTH_DOOR = {
   dimensions: [],
   stairs: [],
   furniture: [],
-} satisfies SceneGraph
+})
 
-const GRAPH_WITH_SOUTH_DOOR = {
+const GRAPH_WITH_SOUTH_DOOR = sceneGraph({
   ...GRAPH_WITH_NORTH_DOOR,
   walls: [SOUTH_WALL],
   openings: [SOUTH_DOOR],
-} satisfies SceneGraph
+})
 
 function marchLight(minutesSinceMidnight: number): EnvironmentState {
   return {

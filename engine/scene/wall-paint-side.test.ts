@@ -7,7 +7,7 @@ import { PhysicalMaterialProvider } from '../materials/physical-material-provide
 
 import { buildScene } from './build-scene'
 import { worldAt } from './wall-winding-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Each long face of a wall shows the paint of its own side. The side names follow
 // the model and the 2D plan: 'left' is the face on the +normal side, where the
@@ -83,7 +83,7 @@ const centeredWindow: OpeningSceneNode = sceneNode<OpeningSceneNode>({
 
 // The wall alone on one floor, painted through the scene's paint-aware provider.
 const paintedScene = (path: BuildPath): THREE.Group => {
-  const graph: SceneGraph = {
+  const graph: SceneGraph = sceneGraph({
     nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [wall],
     rooms: [],
@@ -92,7 +92,7 @@ const paintedScene = (path: BuildPath): THREE.Group => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
   const root = buildScene(graph, new PhysicalMaterialProvider({ paint: PAINT }))
   root.updateMatrixWorld(true)
   return root

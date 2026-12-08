@@ -18,7 +18,7 @@ import {
 } from './plan-scene'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, type ViewportSize } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A scene with no entities, used to check the option assembly in isolation.
 function emptyScene(): PlanScene {
@@ -170,7 +170,7 @@ describe('scopeSceneToShownAnnotations', () => {
   // The plan's DOM overlay reads its measurement chips and their focusable proxies
   // off the scene graph rather than the draw options, so hiding the dimensions has
   // to reach the graph the overlay sees or the numbers stay on screen alone.
-  const graph: SceneGraph = {
+  const graph: SceneGraph = sceneGraph({
     nodes: [],
     walls: [],
     rooms: [],
@@ -179,12 +179,20 @@ describe('scopeSceneToShownAnnotations', () => {
     dimensions: [dimensionNode()],
     stairs: [],
     furniture: [],
-  }
+  })
 
   it('empties the dimensions the Dimensions toggle hides', () => {
     const scoped = scopeSceneToShownAnnotations(graph, { showGrid: true, showDimensions: false })
 
     expect(scoped.dimensions).toEqual([])
+  })
+
+  it('holds no dimension kind in the map of element kinds once the dimensions are hidden', () => {
+    expect(graph.elements.dimension).toHaveLength(1)
+
+    const scoped = scopeSceneToShownAnnotations(graph, { showGrid: true, showDimensions: false })
+
+    expect('dimension' in scoped.elements).toBe(false)
   })
 
   it('hands back the graph untouched while the dimensions show', () => {

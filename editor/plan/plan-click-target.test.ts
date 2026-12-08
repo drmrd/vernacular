@@ -11,7 +11,7 @@ import {
 } from '../../core'
 
 import { planClickTarget } from './plan-click-target'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 
@@ -70,7 +70,7 @@ const underlayNode: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
 })
 
 function graphWith(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -79,7 +79,7 @@ function graphWith(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const NO_FURNITURE: readonly FurnitureInstance[] = []
@@ -104,7 +104,7 @@ describe('planClickTarget', () => {
   })
 
   it('resolves to the room beneath a dimension when the dimensions overlay is hidden', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
       rooms: [
@@ -120,7 +120,7 @@ describe('planClickTarget', () => {
       dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
       stairs: [],
       furniture: [],
-    }
+    })
 
     expect(
       planClickTarget(graph, NO_FURNITURE, { x: 2000, y: 2000 }, { dimensionsVisible: false }),

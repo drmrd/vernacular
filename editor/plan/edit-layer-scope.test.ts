@@ -13,7 +13,7 @@ import {
   type UnderlaySceneNode,
   type WallSceneNode,
 } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -128,7 +128,7 @@ function stairNode(): StairSceneNode {
 }
 
 function fullScene(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [floorNode()],
     walls: [wallNode()],
     rooms: [roomNode()],
@@ -137,7 +137,7 @@ function fullScene(): SceneGraph {
     dimensions: [dimensionNode()],
     stairs: [stairNode()],
     furniture: [furnitureSceneNode()],
-  }
+  })
 }
 
 describe('scopeSceneToLayer', () => {

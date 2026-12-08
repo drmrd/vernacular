@@ -8,7 +8,6 @@ import {
   type PlanDirection,
   type Point,
   type RoomSceneNode,
-  type SceneGraph,
   type Side,
   type Site,
   type WallSceneNode,
@@ -21,7 +20,7 @@ import { EnvironmentSessionProvider } from './environment-session-provider'
 import type { FramedScene } from './framed-scene'
 import { SceneCameraRig } from './scene-camera-rig'
 import type { SceneNavigationState } from './use-scene-navigation'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const received = vi.hoisted(() => ({
   frame: [] as Array<{ front?: unknown; side?: unknown }>,
@@ -106,7 +105,7 @@ const NORTH_DOOR: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   hostWallId: 'north',
 })
 
-const GRAPH_WITH_NORTH_DOOR = {
+const GRAPH_WITH_NORTH_DOOR = sceneGraph({
   nodes: [],
   walls: [NORTH_WALL],
   rooms: [ROOM],
@@ -115,7 +114,7 @@ const GRAPH_WITH_NORTH_DOOR = {
   dimensions: [],
   stairs: [],
   furniture: [],
-} satisfies SceneGraph
+})
 
 const OPENING_LIGHT: EnvironmentState = {
   style: 'drafting',

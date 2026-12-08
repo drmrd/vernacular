@@ -18,7 +18,7 @@ import {
   tickOpenings,
 } from './walk-interaction'
 import { openPartsWith } from '../open-parts-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const DOOR_ID = 'opening:front-door'
 const DOOR_REF = { openingId: DOOR_ID, part: 'primary' } as const
@@ -57,7 +57,7 @@ function frontDoor(): OpeningSceneNode {
 }
 
 function graphWith(door: OpeningSceneNode): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
     walls: [],
     rooms: [],
@@ -66,7 +66,7 @@ function graphWith(door: OpeningSceneNode): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // Standing 1000mm in front of the door, eye at standing height, looking down -Z

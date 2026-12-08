@@ -24,7 +24,7 @@ import { useOpeningResizing } from './use-opening-resizing'
 import { useWallEditing } from './use-wall-editing'
 import { worldToScreen, type Viewport } from './viewport'
 import { pickWallEndpoint } from './wall-editing'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -49,7 +49,7 @@ const REVERSED = node('wall:a', pathEnd(SLOPED.path), pathStart(SLOPED.path))
 const POINT_WALL = node('wall:a', { x: 100, y: 200 }, { x: 100, y: 200 })
 
 function scene(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -58,7 +58,7 @@ function scene(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('dragging an opening along a sloped or zero-length host wall', () => {

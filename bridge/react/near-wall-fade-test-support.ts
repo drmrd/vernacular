@@ -5,7 +5,7 @@ import {
   type OpeningSceneNode,
   type WallSceneNode,
 } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const SQUARE_ROOM_SPAN_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -57,7 +57,7 @@ const southWindow = (): SceneGraph['openings'][number] =>
 // wall. The wall scene-node ids carry the `wall:` prefix while the window's hostWallId is
 // the raw id, the convention a derived graph produces.
 export function squareRoomWithSouthWindow(ceiling: number = SQUARE_ROOM_CEILING_MM): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
     walls: perimeterWalls(ceiling),
     rooms: [
@@ -76,7 +76,7 @@ export function squareRoomWithSouthWindow(ceiling: number = SQUARE_ROOM_CEILING_
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // Reads the opacity of the 'glass' material under a built opening group, structurally so

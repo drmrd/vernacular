@@ -4,7 +4,7 @@ import { linePath, FLOOR_NODE_PREFIX, type SceneGraph, type WallSceneNode } from
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
 
 import { sceneGraphForBuilding, viewSceneGraph } from './view-scene-graph'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Storey rise in millimetres for the stacked test fixtures: a ground floor at the
 // datum, an upper floor one storey above, and a basement one storey below grade.
@@ -13,7 +13,7 @@ const STOREY_RISE_MM = 3000
 // Builds a one-wall floor at the given elevation so a fixture graph can stack several
 // floors. The wall id is suffixed with the floor id to keep node ids unique.
 function floorWithWall(floorId: string, elevation: number): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: `${FLOOR_NODE_PREFIX}${floorId}`, kind: 'floor', name: floorId, elevation }],
     walls: [
       sceneNode<WallSceneNode>({
@@ -30,12 +30,12 @@ function floorWithWall(floorId: string, elevation: number): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // Concatenates several single-floor fixtures into one multi-floor scene graph.
 function stack(...floors: SceneGraph[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: floors.flatMap((floor) => floor.nodes),
     walls: floors.flatMap((floor) => floor.walls),
     rooms: floors.flatMap((floor) => floor.rooms),
@@ -44,7 +44,7 @@ function stack(...floors: SceneGraph[]): SceneGraph {
     dimensions: floors.flatMap((floor) => floor.dimensions),
     stairs: floors.flatMap((floor) => floor.stairs),
     furniture: floors.flatMap((floor) => floor.furniture),
-  }
+  })
 }
 
 describe('sceneGraphForBuilding', () => {

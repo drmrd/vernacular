@@ -1,4 +1,6 @@
 import { parseElementKey, type ElementRef } from '../elements/element-ref'
+import type { SceneGraph } from './scene-graph'
+import { sceneGraphOf, type SceneGraphParts } from './scene-graph-of'
 
 /**
  * A scene node built from literal fields, with `element` filled in. The element defaults to the
@@ -12,4 +14,23 @@ export function sceneNode<Node extends { id: string; kind: string }>(
   const { id, kind } = fields as unknown as { id: string; kind: string }
   const named = element ?? parseElementKey(id) ?? { kind, id }
   return { ...fields, element: named } as unknown as Node
+}
+
+/**
+ * A scene graph built from literal parts: every collection the parts leave out is empty, and
+ * the map of element kinds comes from `sceneGraphOf`, so a hand-built graph agrees with a
+ * derived one.
+ */
+export function sceneGraph(parts: Partial<SceneGraphParts> = {}): SceneGraph {
+  return sceneGraphOf({
+    nodes: [],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 }

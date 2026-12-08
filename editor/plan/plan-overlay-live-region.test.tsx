@@ -11,7 +11,7 @@ import { createSelectionStore } from '../../bridge'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import { PlanOverlay } from './plan-overlay'
 import type { Viewport } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_ID = 'wall:w1'
 const WALL_THICKNESS_MM = 114
@@ -29,7 +29,7 @@ const WALL: WallSceneNode = sceneNode<WallSceneNode>({
   thickness: WALL_THICKNESS_MM,
 })
 
-const GRAPH: SceneGraph = {
+const GRAPH: SceneGraph = sceneGraph({
   nodes: [],
   walls: [WALL],
   rooms: [],
@@ -38,7 +38,7 @@ const GRAPH: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 let attemptsSoFar = -1
 

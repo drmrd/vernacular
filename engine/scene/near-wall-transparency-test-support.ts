@@ -18,7 +18,7 @@ import {
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { WALL_SPAN_KEY, type WallSpan } from './wall-span'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 /** The opacity a material sits at once the near-wall fade has faded it. */
 export const FADED_OPACITY = 0.1
@@ -130,31 +130,32 @@ const doorInBottomWall: SceneGraph['openings'][number] = sceneNode<OpeningSceneN
 })
 
 /** A square room ringed by four exterior walls, with a single swing door in the bottom wall. */
-export const roomWithDoorGraph = (): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wallBetween('bottom', SOUTH_WEST, SOUTH_EAST),
-    wallBetween('right', SOUTH_EAST, NORTH_EAST),
-    wallBetween('top', NORTH_EAST, NORTH_WEST),
-    wallBetween('left', NORTH_WEST, SOUTH_WEST),
-  ],
-  rooms: [
-    sceneNode<RoomSceneNode>({
-      id: 'room:r1',
-      kind: 'room',
-      floorId: 'g',
-      polygon: roomCorners,
-      clearPolygon: roomCorners,
-      area: ROOM_SIDE_MM * ROOM_SIDE_MM,
-      ceilingHeight: WALL_HEIGHT_MM,
-    }),
-  ],
-  underlays: [],
-  openings: [doorInBottomWall],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+export const roomWithDoorGraph = (): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wallBetween('bottom', SOUTH_WEST, SOUTH_EAST),
+      wallBetween('right', SOUTH_EAST, NORTH_EAST),
+      wallBetween('top', NORTH_EAST, NORTH_WEST),
+      wallBetween('left', NORTH_WEST, SOUTH_WEST),
+    ],
+    rooms: [
+      sceneNode<RoomSceneNode>({
+        id: 'room:r1',
+        kind: 'room',
+        floorId: 'g',
+        polygon: roomCorners,
+        clearPolygon: roomCorners,
+        area: ROOM_SIDE_MM * ROOM_SIDE_MM,
+        ceilingHeight: WALL_HEIGHT_MM,
+      }),
+    ],
+    underlays: [],
+    openings: [doorInBottomWall],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 /** The door room with a double-hung window in its bottom wall instead of the door. */
 export const roomWithWindowGraph = (): SceneGraph => ({

@@ -8,7 +8,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { SelectionProvider } from './selection-provider'
 import { useSceneProxies } from './use-scene-proxies'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -34,7 +34,7 @@ function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNo
   })
 }
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -43,7 +43,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [furnitureFromCatalog(FURNITURE_ID, 'hash-armchair')],
-}
+})
 
 // A minimal library item for a stubbed asset source, the same shape the catalog names
 // hook tests use, keyed by the content hash the hook resolves against.

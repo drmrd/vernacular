@@ -8,9 +8,9 @@ import {
   START_ANNOUNCEMENT,
   TITLE_FOR_KIND,
 } from './scene-failure-text-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
-const emptyGraph: SceneGraph = {
+const emptyGraph: SceneGraph = sceneGraph({
   nodes: [],
   walls: [],
   rooms: [],
@@ -19,7 +19,7 @@ const emptyGraph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 const graphWithGeometry: SceneGraph = {
   ...emptyGraph,

@@ -4,12 +4,12 @@ import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import type { RenderBackend } from '../../bridge'
 import { ThemeProvider } from '../design-system/theme-provider'
 import { ScenePane } from './scene-pane'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // An empty scene graph: no walls/rooms/openings/stairs/furniture, so the real
 // core sceneGraphForFloor + sceneGraphHasGeometry treat it as having no 3D
 // geometry on any floor. The bridge hooks below feed this to ScenePane.
-const emptyGraph: SceneGraph = {
+const emptyGraph: SceneGraph = sceneGraph({
   nodes: [],
   walls: [],
   rooms: [],
@@ -18,7 +18,7 @@ const emptyGraph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // A graph with one wall on floor "g": real core helpers report 3D geometry, so
 // ScenePane delegates to the live canvas. This is the default so the existing

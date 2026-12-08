@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import type { SceneGraph } from '../../core'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { nodesOf, offCenterPartitionFloor } from '../../core/scene/wall-runs-test-fixtures'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildScene } from './build-scene'
@@ -8,14 +9,14 @@ import { wallSpanOf, WALL_SPAN_KEY, type WallSpan } from './wall-span'
 
 /** The block of two rooms, with the partition at x = 3000, as a scene graph of one floor. */
 function partitionedBlockGraph(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     ...nodesOf(offCenterPartitionFloor()),
     underlays: [],
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 /** Every mesh under `root` that carries `entityId`, in traversal order. */

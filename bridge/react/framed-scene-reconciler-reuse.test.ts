@@ -36,7 +36,7 @@ import { parseFurnitureModel } from '../../engine'
 import { Mesh, findByEntityId } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 
@@ -609,7 +609,7 @@ function buildingWall(floorId: string, id: string, length: number): SceneGraph['
 // reference and can hold one floor fixed while editing another (the projection
 // sceneGraphForBuilding hands the reconciler in building scope).
 function multiFloorGraph(nodes: SceneNode[], walls: SceneGraph['walls']): SceneGraph {
-  return {
+  return sceneGraph({
     nodes,
     walls,
     rooms: [],
@@ -618,7 +618,7 @@ function multiFloorGraph(nodes: SceneNode[], walls: SceneGraph['walls']): SceneG
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('createFramedSceneReconciler whole-building reuse', () => {
