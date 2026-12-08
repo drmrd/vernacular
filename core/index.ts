@@ -1106,6 +1106,7 @@ export type {
   PorchRoof,
   PorchSteps,
   PorchSupports,
+  PorchWallTie,
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'

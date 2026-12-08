@@ -574,6 +574,12 @@
       "deckDrop": {
         "kind": "leaf"
       },
+      "plateHeight": {
+        "kind": "leaf"
+      },
+      "wallTie": {
+        "kind": "leaf"
+      },
       "supports": {
         "kind": "object",
         "type": "PorchSupports"
@@ -599,6 +605,8 @@
     },
     "optional": [
       "name",
+      "plateHeight",
+      "wallTie",
       "supports",
       "railing",
       "roof",
@@ -680,14 +688,9 @@
       },
       "overhang": {
         "kind": "leaf"
-      },
-      "plateHeight": {
-        "kind": "leaf"
       }
     },
-    "optional": [
-      "plateHeight"
-    ]
+    "optional": []
   },
   "Stair": {
     "keys": {
