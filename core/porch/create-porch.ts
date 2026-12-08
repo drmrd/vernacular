@@ -1,0 +1,61 @@
+import type { Point } from '../model/types'
+import type { RoofEdgeKind } from '../model/roof'
+import type {
+  Porch,
+  PorchEdge,
+  PorchEdgeKind,
+  PorchRailing,
+  PorchRoof,
+  PorchSteps,
+  PorchSupports,
+} from '../model/porch'
+
+export interface NewPorchEdge {
+  start: Point
+  kind?: PorchEdgeKind
+  roofEdge?: RoofEdgeKind
+  id?: string
+}
+
+export interface NewPorchSteps extends Omit<PorchSteps, 'id'> {
+  id?: string
+}
+
+export interface NewPorchOptions {
+  edges: NewPorchEdge[]
+  deckDrop: number
+  supports?: PorchSupports
+  railing?: PorchRailing
+  steps?: NewPorchSteps[]
+  roof?: PorchRoof
+  name?: string
+  id?: string
+}
+
+function createPorchEdge(edge: NewPorchEdge): PorchEdge {
+  const created: PorchEdge = {
+    id: edge.id ?? globalThis.crypto.randomUUID(),
+    start: edge.start,
+    kind: edge.kind ?? 'open',
+  }
+  if (edge.roofEdge !== undefined) created.roofEdge = edge.roofEdge
+  return created
+}
+
+function createPorchSteps(steps: NewPorchSteps): PorchSteps {
+  return { ...steps, id: steps.id ?? globalThis.crypto.randomUUID() }
+}
+
+export function createPorch(options: NewPorchOptions): Porch {
+  const porch: Porch = {
+    id: options.id ?? globalThis.crypto.randomUUID(),
+    outline: options.edges.map(createPorchEdge),
+    deckDrop: options.deckDrop,
+    steps: (options.steps ?? []).map(createPorchSteps),
+  }
+  if (options.name !== undefined) porch.name = options.name
+  if (options.supports !== undefined) porch.supports = options.supports
+  if (options.railing !== undefined) porch.railing = options.railing
+  if (options.roof !== undefined) porch.roof = options.roof
+  return porch
+}

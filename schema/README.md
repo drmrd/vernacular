@@ -36,11 +36,13 @@ matching `$id`. The paths that exist without a revision directory count as revis
 change. The drift check fails when the generated schema differs from the committed one and neither
 the version nor the revision has risen. See ADR-0178.
 
-Version 18 has four revisions. Revision 1 adds the optional `fit` field of a placed model.
+Version 18 has five revisions. Revision 1 adds the optional `fit` field of a placed model.
 Revision 2 adds the `tiled-image` surface treatment, which names a texture by content-addressed
 reference and carries a rotation in degrees and a tint color. Revision 3 adds the optional
 `roofs` of a floor, each an outline of edges with a pitch, overhangs, and an optional plate
 height. Revision 4 adds the optional `chimneys` list of the project, whose stacks cross floors.
+Revision 5 adds the optional `porches` of a floor, each an outline of attached and open edges
+with a deck drop, optional supports, railing, and roof, and its flights of steps.
 
 ## `$id`
 

@@ -2,6 +2,7 @@ import type { NamedColor } from '../color/color'
 import type { AssetReference } from './asset-reference'
 import type { EnvironmentScene, OpeningLight } from './environment-scene'
 import type { SurfaceTreatment } from './paint'
+import type { Porch } from './porch'
 import type { Roof } from './roof'
 import type { Site } from './site'
 
@@ -191,6 +192,8 @@ export interface Floor {
   furniture: FurnitureInstance[]
   /** Roofs hosted by this floor; their heights are measured from its finished floor. Absent when the floor has no roof. */
   roofs?: Roof[]
+  /** Porches hosted by this floor; their heights are measured from its finished floor. Absent when the floor has no porch. */
+  porches?: Porch[]
   /** Third-party extension data; see {@link Extensions}. */
   extensions?: Extensions
 }
