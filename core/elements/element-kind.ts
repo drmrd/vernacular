@@ -1,6 +1,7 @@
 import type { Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementSceneNode } from './element-scene-node'
+import { isValidKindId } from './element-ref'
 
 export interface DerivationContext {
   readonly planGeometry: readonly FloorPlanGeometry[]
@@ -22,7 +23,7 @@ export interface ElementKindRegistry {
 }
 
 function assertValidKindId(id: string): void {
-  if (id === '' || id.includes(':')) {
+  if (!isValidKindId(id)) {
     throw new Error(`Element kind id "${id}" is not valid`)
   }
 }

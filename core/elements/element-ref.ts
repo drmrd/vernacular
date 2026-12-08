@@ -5,6 +5,10 @@ export interface ElementRef {
 
 const KEY_SEPARATOR = ':'
 
+export function isValidKindId(id: string): boolean {
+  return id !== '' && !id.includes(KEY_SEPARATOR)
+}
+
 export function elementKey(ref: ElementRef): string {
   return `${ref.kind}${KEY_SEPARATOR}${ref.id}`
 }
