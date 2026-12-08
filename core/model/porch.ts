@@ -55,7 +55,7 @@ export interface Porch {
   deckDrop: number
   /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
   plateHeight?: number
-  /** Where an open edge meets an attached edge. Absent means `column`. */
+  /** Ties an open edge to the house by a column at the wall or a ledger board on it. Absent means `column`. */
   wallTie?: PorchWallTie
   supports?: PorchSupports
   /** Absent means no railing. */
