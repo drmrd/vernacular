@@ -97,8 +97,8 @@ describe('sceneGraphOf', () => {
   })
 
   it('holds the chimney nodes at the chimney kind as the same array', () => {
-    const { chimneys } = deriveSceneGraph(twoStoreyProject())
-    expect(chimneys?.length).toBeGreaterThan(0)
+    const { chimneys = [] } = deriveSceneGraph(twoStoreyProject())
+    expect(chimneys.length).toBeGreaterThan(0)
 
     const graph = sceneGraphOf({ ...emptyParts(), chimneys })
 

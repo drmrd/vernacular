@@ -30,14 +30,11 @@ export interface Piece {
 }
 
 /** The scene graph of a one-floor fixture `floor`, with no underlays, dimensions, stairs or furniture. */
-export const sceneGraphOf = (floor: Floor): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  ...nodesOf(floor),
-  underlays: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+export const sceneGraphOf = (floor: Floor): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    ...nodesOf(floor),
+  })
 
 /** The scene of `floor` with the near-wall fade applied for a camera at `camera`. */
 export function fadedScene(floor: Floor, camera: { x: number; z: number }): THREE.Group {
