@@ -4,6 +4,7 @@ import { chimneyProject, originChimney } from '../../commands/testing/chimney-fi
 import type { Project } from '../../model/types'
 import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { sceneGraph } from '../../scene/scene-node-test-support'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { PlanBounds } from './svg-view'
 
@@ -43,6 +44,19 @@ describe('planContentBounds', () => {
     const ys = corners.map((corner) => corner.y)
 
     expect(planContentBounds(deriveSceneGraph(project))).toEqual({
+      min: { x: Math.min(...xs), y: Math.min(...ys) },
+      max: { x: Math.max(...xs), y: Math.max(...ys) },
+    })
+  })
+
+  it('bounds a hand-built graph by the chimney nodes held at the chimney kind', () => {
+    const project = chimneyProject([originChimney('stack', { position: { x: 2000, y: 1500 } })])
+    const nodes = deriveChimneyNodes(project, () => undefined)
+    const corners = nodes.flatMap((node) => node.corners)
+    const xs = corners.map((corner) => corner.x)
+    const ys = corners.map((corner) => corner.y)
+
+    expect(planContentBounds(sceneGraph({ elements: { chimney: nodes } }))).toEqual({
       min: { x: Math.min(...xs), y: Math.min(...ys) },
       max: { x: Math.max(...xs), y: Math.max(...ys) },
     })
