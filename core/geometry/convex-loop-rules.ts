@@ -1,0 +1,106 @@
+import type { Point } from '../model/types'
+import { distance } from './point'
+import { polygonArea } from './polygon'
+import { FULL_TURN_TOLERANCE_RAD, onOneLine } from './tolerance'
+import { dot, leftPerp, subtract } from './vector'
+
+export const MINIMUM_LOOP_EDGES = 3
+export const MINIMUM_LOOP_EDGE_LENGTH_MM = 1
+
+/** The turning angles of a loop that goes around once add up to one full turn. */
+const FULL_TURN_RAD = 2 * Math.PI
+
+export interface LoopEdge {
+  id: string
+  start: Point
+}
+
+export interface WoundLoop<E extends LoopEdge> {
+  edges: E[]
+  reversed: boolean
+}
+
+export function requireRule(holds: boolean, message: string): void {
+  if (!holds) throw new Error(message)
+}
+
+export function nextOf<T>(items: readonly T[], index: number, current: T): T {
+  // The wrap-around index is in bounds for any item that has an index; the ??
+  // only satisfies noUncheckedIndexedAccess and never runs.
+  return items[(index + 1) % items.length] ?? current
+}
+
+/** The loop's corners in loop order. */
+export function cornersOf(edges: readonly LoopEdge[]): Point[] {
+  return edges.map((edge) => edge.start)
+}
+
+/** Reversing the loop keeps each edge's id and kind and gives it the start of the edge after it. */
+function reversedLoop<E extends LoopEdge>(edges: readonly E[]): E[] {
+  return edges
+    .map((edge, index) => ({ ...edge, start: nextOf(edges, index, edge).start }))
+    .reverse()
+}
+
+function capitalized(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1)
+}
+
+function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
+  requireRule(edges.length >= MINIMUM_LOOP_EDGES, `A ${owner} needs at least three edges`)
+  requireRule(
+    edges.every((edge) => Number.isFinite(edge.start.x) && Number.isFinite(edge.start.y)),
+    `Every ${owner} corner must be a finite point`,
+  )
+  requireRule(
+    new Set(edges.map((edge) => edge.id)).size === edges.length,
+    `${capitalized(owner)} edge ids must be unique within a ${owner}`,
+  )
+  const corners = cornersOf(edges)
+  requireRule(
+    corners.every(
+      (corner, index) =>
+        distance(corner, nextOf(corners, index, corner)) >= MINIMUM_LOOP_EDGE_LENGTH_MM,
+    ),
+    `Every ${owner} edge must be at least ${MINIMUM_LOOP_EDGE_LENGTH_MM} mm long`,
+  )
+}
+
+function cornerOnNeighborLine(before: Point, corner: Point, after: Point): boolean {
+  // A zero-length segment at the corner asks whether the corner is within tolerance of the line
+  // through its neighbors.
+  return onOneLine(corner, corner, before, after)
+}
+
+function checkConvex(edges: readonly LoopEdge[], owner: string): void {
+  const corners = cornersOf(edges)
+  const turns = corners.map((corner, index) => {
+    const next = nextOf(corners, index, corner)
+    const after = nextOf(corners, index + 1, next)
+    const vector = subtract(next, corner)
+    const following = subtract(after, next)
+    return {
+      cross: dot(leftPerp(vector), following),
+      along: dot(vector, following),
+      onLine: cornerOnNeighborLine(corner, next, after),
+    }
+  })
+  const turning = turns.reduce((sum, turn) => sum + Math.atan2(turn.cross, turn.along), 0)
+  requireRule(
+    turns.every((turn) => turn.cross > 0 && !turn.onLine) &&
+      Math.abs(turning - FULL_TURN_RAD) <= FULL_TURN_TOLERANCE_RAD,
+    `A ${owner} outline must be strictly convex and go around once`,
+  )
+}
+
+/** The loop wound counterclockwise. Throws an Error that names the broken rule and the owner. */
+export function woundConvexLoop<E extends LoopEdge>(
+  edges: readonly E[],
+  owner: string,
+): WoundLoop<E> {
+  checkLoopShape(edges, owner)
+  const reversed = polygonArea(cornersOf(edges)) < 0
+  const wound = reversed ? reversedLoop(edges) : [...edges]
+  checkConvex(wound, owner)
+  return { edges: wound, reversed }
+}

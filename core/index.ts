@@ -665,6 +665,8 @@ export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
 export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
 export { convexHull } from './geometry/convex-hull'
+export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
+export { woundConvexLoop } from './geometry/convex-loop-rules'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
@@ -1111,6 +1113,7 @@ export type {
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
 export { porchRoof } from './porch/porch-roof'
+export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
