@@ -1,10 +1,15 @@
-import { cornersOf, nextOf, requireRule, woundConvexLoop } from '../geometry/convex-loop-rules'
+import { cornersOf, nextOf, woundConvexLoop } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { lineIntersection } from '../geometry/segment'
-import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import {
+  LENGTH_TOLERANCE_MM,
+  SUPPORTED_EXTENT_MM,
+  withinSupportedExtent,
+} from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchSteps, PorchSupports } from '../model/porch'
+import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { porchRoof } from './porch-roof'
@@ -20,10 +25,6 @@ function checkIdsHaveNoColon(porch: Porch): void {
     !ids.some((id) => id.includes(SURFACE_KEY_SEPARATOR)),
     'Porch, edge, and steps ids must not contain a colon (:)',
   )
-}
-
-function checkNumber(value: number, within: (value: number) => boolean, message: string): void {
-  requireRule(Number.isFinite(value) && within(value), message)
 }
 
 function aboveZero(value: number): boolean {
@@ -134,10 +135,6 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
     return dot(subtract(end, start), direction) >= supports.pierWidth
   })
   requireRule(holds, 'The column line must keep every porch edge at least one pier width long')
-}
-
-function withinSupportedExtent(point: Point): boolean {
-  return Math.abs(point.x) <= SUPPORTED_EXTENT_MM && Math.abs(point.y) <= SUPPORTED_EXTENT_MM
 }
 
 function checkSupportedExtent(porch: Porch): void {

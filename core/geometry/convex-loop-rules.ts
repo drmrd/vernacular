@@ -1,3 +1,4 @@
+import { requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { distance } from './point'
 import { polygonArea } from './polygon'
@@ -18,10 +19,6 @@ export interface LoopEdge {
 export interface WoundLoop<E extends LoopEdge> {
   edges: E[]
   reversed: boolean
-}
-
-export function requireRule(holds: boolean, message: string): void {
-  if (!holds) throw new Error(message)
 }
 
 export function nextOf<T>(items: readonly T[], index: number, current: T): T {

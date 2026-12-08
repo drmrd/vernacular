@@ -45,6 +45,10 @@ export function snapPointToDerivedGrid(point: Point): Point {
  */
 export const SUPPORTED_EXTENT_MM = 1_000_000
 
+export function withinSupportedExtent(point: Point): boolean {
+  return Math.abs(point.x) <= SUPPORTED_EXTENT_MM && Math.abs(point.y) <= SUPPORTED_EXTENT_MM
+}
+
 const FINEST_INCH_DENOMINATOR = 256
 
 /** Smallest step an imperial length display shows: a 256th of an inch. */

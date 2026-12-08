@@ -2,16 +2,13 @@ import {
   cornersOf,
   MINIMUM_LOOP_EDGE_LENGTH_MM,
   MINIMUM_LOOP_EDGES,
-  requireRule,
   woundConvexLoop,
 } from '../geometry/convex-loop-rules'
-import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
-import type { Point } from '../model/types'
+import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
+import { checkNumber, requireRule } from '../model/require-rule'
 import type { Roof, RoofEdge } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
-
-export { requireRule }
 
 export const MINIMUM_ROOF_EDGES = MINIMUM_LOOP_EDGES
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = MINIMUM_LOOP_EDGE_LENGTH_MM
@@ -28,12 +25,8 @@ function checkIdsHaveNoColon(roof: Roof): void {
   )
 }
 
-function checkParameter(value: number, within: (value: number) => boolean, message: string): void {
-  requireRule(Number.isFinite(value) && within(value), message)
-}
-
 function checkOverhang(value: number, name: string): void {
-  checkParameter(
+  checkNumber(
     value,
     (overhang) => overhang >= 0 && overhang <= MAXIMUM_ROOF_OVERHANG_MM,
     `The ${name} must be between 0 and ${MAXIMUM_ROOF_OVERHANG_MM} mm`,
@@ -48,7 +41,7 @@ function checkHasEave(outline: readonly RoofEdge[]): void {
 }
 
 function checkParameters(roof: Roof): void {
-  checkParameter(
+  checkNumber(
     roof.pitch,
     (pitch) => pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH,
     `The pitch must be above 0 and at most ${MAXIMUM_ROOF_PITCH}`,
@@ -56,16 +49,12 @@ function checkParameters(roof: Roof): void {
   checkOverhang(roof.overhang, 'overhang')
   checkOverhang(roof.rakeOverhang, 'rake overhang')
   if (roof.plateHeight !== undefined) {
-    checkParameter(roof.plateHeight, (height) => height > 0, 'The plate height must be above 0')
+    checkNumber(roof.plateHeight, (height) => height > 0, 'The plate height must be above 0')
   }
 }
 
 /** A square twice the supported one, so the footprint is clipped to it only when it is far out. */
 const WIDER_SQUARE = centeredSquare(2 * SUPPORTED_EXTENT_MM)
-
-function withinSupportedExtent(point: Point): boolean {
-  return Math.abs(point.x) <= SUPPORTED_EXTENT_MM && Math.abs(point.y) <= SUPPORTED_EXTENT_MM
-}
 
 /**
  * The footprint is convex and holds the outline, so its corners decide whether the square cuts it.
