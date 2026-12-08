@@ -30,7 +30,7 @@ export interface Piece {
 }
 
 /** The scene graph of a one-floor fixture `floor`, with no underlays, dimensions, stairs or furniture. */
-export const sceneGraphOf = (floor: Floor): SceneGraph =>
+export const floorSceneGraph = (floor: Floor): SceneGraph =>
   sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     ...nodesOf(floor),
@@ -38,7 +38,7 @@ export const sceneGraphOf = (floor: Floor): SceneGraph =>
 
 /** The scene of `floor` with the near-wall fade applied for a camera at `camera`. */
 export function fadedScene(floor: Floor, camera: { x: number; z: number }): THREE.Group {
-  const graph = sceneGraphOf(floor)
+  const graph = floorSceneGraph(floor)
   const root = buildScene(graph, new NeutralMaterialProvider())
   updateNearWallTransparency(enrollNearWallTargets(root, graph), camera)
   return root
@@ -155,18 +155,19 @@ export const roomWithDoorGraph = (): SceneGraph =>
   })
 
 /** The door room with a double-hung window in its bottom wall instead of the door. */
-export const roomWithWindowGraph = (): SceneGraph => ({
-  ...roomWithDoorGraph(),
-  openings: [
-    {
-      ...doorInBottomWall,
-      id: 'opening:window',
-      type: 'double-hung-window',
-      height: WINDOW_HEIGHT_MM,
-      sillHeight: WINDOW_SILL_MM,
-    },
-  ],
-})
+export const roomWithWindowGraph = (): SceneGraph =>
+  sceneGraph({
+    ...roomWithDoorGraph(),
+    openings: [
+      {
+        ...doorInBottomWall,
+        id: 'opening:window',
+        type: 'double-hung-window',
+        height: WINDOW_HEIGHT_MM,
+        sillHeight: WINDOW_SILL_MM,
+      },
+    ],
+  })
 
 /** The enrolled fade targets of `graph`, every material at its solid baseline. */
 export function enrolledTargetsOf(graph: SceneGraph): NearWallTarget[] {

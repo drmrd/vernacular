@@ -15,7 +15,7 @@ import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { sceneGraphForFloor } from './scene-graph-for-floor'
-import { emptySceneGraph } from './scene-graph-test-fixtures'
+import { sceneGraph } from './scene-node-test-support'
 
 const FIRST = 'floor-first'
 const SECOND = 'floor-second'
@@ -299,7 +299,7 @@ describe('the chimneys of a scene graph', () => {
     const [node] = deriveChimneyNodes(threeFloorProject(), NO_ROOF)
     expect(node).toBeDefined()
 
-    expect(sceneGraphHasGeometry({ ...emptySceneGraph(), chimneys: [node!] })).toBe(true)
+    expect(sceneGraphHasGeometry(sceneGraph({ chimneys: [node!] }))).toBe(true)
   })
 })
 

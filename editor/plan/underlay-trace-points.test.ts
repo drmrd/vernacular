@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { SceneGraph, UnderlaySceneNode } from '../../core'
+import type { UnderlaySceneNode } from '../../core'
 
 import { floorUnderlayTracePoints, underlayTracePoints } from './underlay-trace-points'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
   id: 'underlay:u1',
@@ -41,18 +41,14 @@ const hiddenUnderlayNode: UnderlaySceneNode = {
 
 describe('floorUnderlayTracePoints', () => {
   it('returns the footprint corners of every visible underlay when enabled', () => {
-    const graph = {
-      underlays: [visibleUnderlayNode, hiddenUnderlayNode],
-    } as SceneGraph
+    const graph = sceneGraph({ underlays: [visibleUnderlayNode, hiddenUnderlayNode] })
 
     // Only the visible underlay contributes its four footprint corners.
     expect(floorUnderlayTracePoints(graph, true)).toHaveLength(4)
   })
 
   it('returns undefined when the trace snap is disabled', () => {
-    const graph = {
-      underlays: [visibleUnderlayNode, hiddenUnderlayNode],
-    } as SceneGraph
+    const graph = sceneGraph({ underlays: [visibleUnderlayNode, hiddenUnderlayNode] })
 
     expect(floorUnderlayTracePoints(graph, false)).toBeUndefined()
   })

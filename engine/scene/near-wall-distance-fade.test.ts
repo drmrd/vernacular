@@ -11,7 +11,7 @@ import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import {
   FADED_OPACITY,
   roomWithDoorGraph,
-  sceneGraphOf,
+  floorSceneGraph,
 } from './near-wall-transparency-test-support'
 
 const UPPER_FLOOR_ELEVATION = 3000
@@ -86,7 +86,7 @@ const boundsOf = (meshes: THREE.Mesh[]): THREE.Box3 =>
 
 describe('the near-wall fade target of an exterior run', () => {
   it("records each run target's world line and the height range of its meshes", () => {
-    const flat = sceneGraphOf(centeredEllFloor())
+    const flat = floorSceneGraph(centeredEllFloor())
     const graph: SceneGraph = {
       ...flat,
       nodes: flat.nodes.map((node) => ({ ...node, elevation: UPPER_FLOOR_ELEVATION })),

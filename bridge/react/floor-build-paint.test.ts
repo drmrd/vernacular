@@ -4,7 +4,7 @@ import { buildFramedScene } from './framed-scene'
 import { groundFloorGraph, groundFloorNode } from './one-wall-graph-test-support'
 import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { RoomSceneNode, SceneGraph } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const PAINT_HEX = '#aa5500'
@@ -29,7 +29,7 @@ const room: RoomSceneNode = sceneNode<RoomSceneNode>({
   ceilingHeight: 2400,
 })
 
-const paintedGraph: SceneGraph = { ...groundFloorGraph(), rooms: [room] }
+const paintedGraph: SceneGraph = sceneGraph({ ...groundFloorGraph(), rooms: [room] })
 const paint = {
   [surfaceKey({ kind: 'floor', floorId: FLOOR_ID })]: solidTreatment(
     colorFromHex(PAINT_HEX),

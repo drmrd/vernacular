@@ -84,7 +84,9 @@ describe('what rides with an exterior run in the near-wall distance fade', () =>
       height: 1800,
       assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
     })
-    const { root, targets } = enrolled({ ...roomWithDoorGraph(), furniture: [wardrobe] })
+    const { root, targets } = enrolled(
+      sceneGraph({ ...roomWithDoorGraph(), furniture: [wardrobe] }),
+    )
 
     updateNearWallTransparency(targets, HALFWAY, SCALE)
 

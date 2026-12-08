@@ -3,7 +3,7 @@ import type { DimensionSceneNode, UnderlaySceneNode, WallSceneNode } from './sce
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { emptySceneGraph } from './scene-graph-test-fixtures'
 import { linePath } from '../geometry/wall-path'
-import { sceneNode } from './scene-node-test-support'
+import { sceneGraph, sceneNode } from './scene-node-test-support'
 
 const FLOOR_ID = 'g'
 
@@ -41,14 +41,10 @@ describe('sceneGraphHasGeometry', () => {
   it('counts renderable geometry but not underlays or dimensions as having geometry', () => {
     expect(sceneGraphHasGeometry(emptySceneGraph())).toBe(false)
 
-    expect(sceneGraphHasGeometry({ ...emptySceneGraph(), walls: [wallNode] })).toBe(true)
+    expect(sceneGraphHasGeometry(sceneGraph({ walls: [wallNode] }))).toBe(true)
 
     expect(
-      sceneGraphHasGeometry({
-        ...emptySceneGraph(),
-        underlays: [underlayNode],
-        dimensions: [dimensionNode],
-      }),
+      sceneGraphHasGeometry(sceneGraph({ underlays: [underlayNode], dimensions: [dimensionNode] })),
     ).toBe(false)
   })
 })
