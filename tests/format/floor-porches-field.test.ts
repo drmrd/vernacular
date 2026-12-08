@@ -38,12 +38,14 @@ const PORCH_DEFINITIONS = [
   'PorchSteps',
   'PorchRoof',
   'PorchRailing',
+  'PorchWallTie',
 ]
 
 const SAMPLE = samplePorch()
 const STORED_PORCH: Porch = {
   ...SAMPLE,
   name: 'Front porch',
+  wallTie: 'ledger',
   outline: SAMPLE.outline.map((edge) =>
     edge.id === 'east' ? { ...edge, roofEdge: 'gable' as const } : edge,
   ),
@@ -176,6 +178,14 @@ describe('the porches of a floor', () => {
       name: 'a supports shape octagonal',
       damage: (porch: Json) => ((porch.supports as Json).shape = 'octagonal'),
     },
+    {
+      name: 'a wall tie bolted',
+      damage: (porch: Json) => (porch.wallTie = 'bolted'),
+    },
+    {
+      name: 'a plate height written inside the roof',
+      damage: (porch: Json) => ((porch.roof as Json).plateHeight = 2700),
+    },
   ])('refuse $name', ({ damage }) => {
     const document = writtenDocument(projectWith([STORED_PORCH]))
     damage(firstPorchOf(document))
@@ -194,5 +204,27 @@ describe('the schema revision that adds the porches of a floor', () => {
     expect(floor.required as string[]).not.toContain('porches')
     for (const name of PORCH_DEFINITIONS) expect(definitionsOf(after)[name], name).toBeDefined()
     expect(withoutThePorches(after)).toEqual(withoutTheAddress(before))
+  })
+})
+
+describe('the porch definitions of the schema', () => {
+  const porch = () =>
+    definitionsOf(publishedSchema(VERSION_WITH_THE_PORCHES, REVISION_WITH_THE_PORCHES))
+
+  it('list the plate height and the wall tie on the porch and require neither', () => {
+    const definition = porch().Porch!
+
+    expect(Object.keys(definition.properties as Json)).toEqual(
+      expect.arrayContaining(['plateHeight', 'wallTie']),
+    )
+    expect(definition.required as string[]).not.toContain('plateHeight')
+    expect(definition.required as string[]).not.toContain('wallTie')
+  })
+
+  it('give the porch roof exactly a pitch and an overhang, both required', () => {
+    const definition = porch().PorchRoof!
+
+    expect(Object.keys(definition.properties as Json).sort()).toEqual(['overhang', 'pitch'])
+    expect([...(definition.required as string[])].sort()).toEqual(['overhang', 'pitch'])
   })
 })

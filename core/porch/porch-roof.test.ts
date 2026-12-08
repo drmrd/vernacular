@@ -40,7 +40,7 @@ describe('porchRoof', () => {
     )
   })
 
-  it('carries the pitch, the overhang, and the plate height of the porch roof', () => {
+  it('carries the pitch and overhang of the porch roof and the plate height of the porch', () => {
     expect(porchRoof(samplePorch())).toMatchObject({
       pitch: 0.25,
       overhang: 300,
@@ -63,11 +63,19 @@ describe('porchRoof', () => {
     })
   })
 
-  it('leaves the plate height out when the porch roof has none', () => {
+  it('leaves the plate height out when the porch has none', () => {
     const porch = samplePorch()
-    const roofWithoutPlate = { pitch: 0.25, overhang: 300 }
+    delete porch.plateHeight
 
-    expect(porchRoof({ ...porch, roof: roofWithoutPlate })).not.toHaveProperty('plateHeight')
+    expect(porchRoof(porch)).not.toHaveProperty('plateHeight')
+  })
+
+  it('gives no roof for a porch with a plate height and no roof', () => {
+    const porch = samplePorch()
+    delete porch.roof
+
+    expect(porch.plateHeight).toBe(2700)
+    expect(porchRoof(porch)).toBeUndefined()
   })
 
   it('gives no roof for a porch with no roof', () => {
