@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ElementSceneNode } from '../elements/element-scene-node'
 import {
   createEmptyProject,
   createFloor,
@@ -10,6 +11,8 @@ import type { SceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphForFloor } from './scene-graph-for-floor'
 import { emptySceneGraph } from './scene-graph-test-fixtures'
+import { scopeSceneGraph } from './scene-scope'
+import { sceneGraph } from './scene-node-test-support'
 
 function twoFloorProject(): Project {
   const project = createEmptyProject({
@@ -144,5 +147,31 @@ describe('sceneGraphForFloor', () => {
     expect(narrowed.dimensions).toHaveLength(0)
     expect(narrowed.underlays).toHaveLength(0)
     expect(narrowed.stairs).toHaveLength(0)
+  })
+
+  it('keeps the nodes of an element kind it does not know that lie on the active floor', () => {
+    const marker = (floorId: string): ElementSceneNode => ({
+      id: `marker:${floorId}`,
+      kind: 'marker',
+      element: { kind: 'marker', id: floorId },
+      floorId,
+    })
+    const graph = sceneGraph({ elements: { marker: [marker('a'), marker('b')] } })
+
+    const narrowed = sceneGraphForFloor(graph, 'a')
+
+    expect(narrowed.elements.marker).toEqual([marker('a')])
+  })
+
+  it('is the scene graph scoped to the floors that have the active id', () => {
+    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+
+    expect(sceneGraphForFloor(graph, 'a')).toEqual(scopeSceneGraph(graph, (id) => id === 'a'))
+  })
+
+  it('is the scene graph scoped to no floor when no floor is active', () => {
+    const graph = createSceneGraphDeriver()(twoFloorProjectWithFurniture())
+
+    expect(sceneGraphForFloor(graph, null)).toEqual(scopeSceneGraph(graph, () => false))
   })
 })
