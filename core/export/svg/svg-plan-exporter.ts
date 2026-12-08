@@ -11,6 +11,7 @@ import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
 import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { sceneGraphOf } from '../../scene/scene-graph-of'
 import type {
   DimensionSceneNode,
   OpeningSceneNode,
@@ -95,14 +96,14 @@ function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefine
   const floorIds = options?.floorIds
   const onListedFloor = (node: { floorId: string }): boolean =>
     floorIds === undefined || floorIds.includes(node.floorId)
-  return {
+  return sceneGraphOf({
     ...graph,
     walls: graph.walls.filter(onListedFloor),
     rooms: graph.rooms.filter(onListedFloor),
     openings: graph.openings.filter(onListedFloor),
     chimneys: (graph.chimneys ?? []).filter(onListedFloor),
     dimensions: options?.annotations === false ? [] : graph.dimensions.filter(onListedFloor),
-  }
+  })
 }
 
 /** A wall node together with the centerline path built from it. */

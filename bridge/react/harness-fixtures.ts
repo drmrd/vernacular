@@ -11,12 +11,12 @@ import {
   type Point,
   type RoomSceneNode,
   type SceneGraph,
+  sceneGraphOf,
   type Wall,
   withRoomSide,
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
-import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -129,7 +129,7 @@ const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
 // The room lies on the -x side of the east wall, so the window's room side is 'negative'.
 const SHELL_WINDOW: OpeningSceneNode = withShellRoomSide(EAST_WINDOW_WITHOUT_ROOM_SIDE)
 
-const SHELL_FIXTURE: SceneGraph = sceneGraph({
+const SHELL_FIXTURE: SceneGraph = sceneGraphOf({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     shellWall('south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
@@ -157,10 +157,10 @@ const SHELL_SOUTH_WINDOW: OpeningSceneNode = withShellRoomSide({
   along: { x: 1, y: 0 },
   normal: { x: 0, y: 1 },
 })
-const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = {
+const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   openings: [...SHELL_FIXTURE.openings, SHELL_SOUTH_WINDOW],
-}
+})
 
 // A second fixture that exercises the generalized junction geometry (ADR-0080): a
 // through-wall with a partition teeing into its middle (a T-junction, which
@@ -169,7 +169,7 @@ const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = {
 // as one solid with opaque tops and no spikes, which the four-corner shell does not
 // cover. Walls only (no rooms or openings), so the frame is the junction geometry.
 const JUNCTION_APEX: Point = { x: 2000, y: 2000 }
-const JUNCTION_FIXTURE: SceneGraph = sceneGraph({
+const JUNCTION_FIXTURE: SceneGraph = sceneGraphOf({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     // Through-wall; the partition's foot at (2000, 0) splits it into a T-junction.
@@ -210,10 +210,10 @@ const SHELL_FURNITURE: FurnitureSceneNode = {
   height: FURNITURE_BOX_HEIGHT,
   assetRef: { scope: 'project', contentHash: 'harness-only' },
 }
-const FURNITURE_FIXTURE: SceneGraph = {
+const FURNITURE_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   furniture: [SHELL_FURNITURE],
-}
+})
 
 // A fixture that raises one furniture box 2700 mm off the ground over the open lawn
 // 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, about 25 degrees
@@ -237,10 +237,10 @@ const RAISED_FURNITURE: FurnitureSceneNode = {
   elevationZ: RAISED_FURNITURE_ELEVATION,
   height: RAISED_FURNITURE_HEIGHT,
 }
-const RAISED_FURNITURE_FIXTURE: SceneGraph = {
+const RAISED_FURNITURE_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   furniture: [RAISED_FURNITURE],
-}
+})
 
 // One 6000 by 4000 mm room, built through the real derive pipeline, with the shell's wall
 // and floor ids so the harness paint reaches it. A floor-high 2100 mm door sits in the south

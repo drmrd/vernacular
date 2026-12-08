@@ -1,4 +1,4 @@
-import type { FurnitureInstance, SceneGraph } from '../../core'
+import { sceneGraphOf, type FurnitureInstance, type SceneGraph } from '../../core'
 import type { EditLayer } from '../tools/edit-layer-context'
 
 /**
@@ -19,13 +19,13 @@ export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGra
     case 'walls':
       // Rooms are wall-derived regions, so keep them selectable here: naming a
       // room or setting its style is structural work alongside the walls.
-      return { ...scene, openings: [], dimensions: [], furniture: [] }
+      return sceneGraphOf({ ...scene, openings: [], dimensions: [], furniture: [] })
     case 'openings':
-      return { ...scene, walls: [], rooms: [], dimensions: [], furniture: [] }
+      return sceneGraphOf({ ...scene, walls: [], rooms: [], dimensions: [], furniture: [] })
     case 'furniture':
-      return { ...scene, walls: [], rooms: [], openings: [], dimensions: [] }
+      return sceneGraphOf({ ...scene, walls: [], rooms: [], openings: [], dimensions: [] })
     case 'annotations':
-      return { ...scene, walls: [], rooms: [], openings: [], furniture: [] }
+      return sceneGraphOf({ ...scene, walls: [], rooms: [], openings: [], furniture: [] })
   }
 }
 
