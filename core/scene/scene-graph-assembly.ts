@@ -13,6 +13,7 @@ import type {
   UnderlaySceneNode,
   WallSceneNode,
 } from './scene-graph'
+import { sceneGraphOf } from './scene-graph-of'
 
 /**
  * How the scene graph derives each kind of node. The pure projection supplies one
@@ -54,7 +55,7 @@ export function assembleSceneGraph(project: Project, derive: SceneNodeDerivation
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
     derive.roomNodes(floor, geometry, project.roomOverrides),
   )
-  return {
+  return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
     walls: project.floors.flatMap((floor) =>
       floor.walls.map((wall) => derive.wallNode(floor, wall)),
@@ -72,5 +73,5 @@ export function assembleSceneGraph(project: Project, derive: SceneNodeDerivation
     ...(chimneys.length > 0 ? { chimneys } : {}),
     gradeElevation: resolveGradeElevation(project.site),
     planGeometry: floorsWithGeometry.map(({ geometry }) => geometry),
-  }
+  })
 }
