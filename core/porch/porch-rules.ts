@@ -129,7 +129,7 @@ function checkColumnLine(outline: readonly PorchEdge[], supports: PorchSupports)
   const columnCorners = columnLineCorners(corners, supports.pierWidth / 2)
   const holds = corners.every((corner, index) => {
     const start = columnCorners[index] ?? null
-    const end = nextOf(columnCorners, index, start)
+    const end = columnCorners[(index + 1) % columnCorners.length] ?? null
     if (start === null || end === null) return false
     const direction = unit(subtract(nextOf(corners, index, corner), corner))
     return dot(subtract(end, start), direction) >= supports.pierWidth
