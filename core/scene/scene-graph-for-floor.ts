@@ -1,15 +1,17 @@
 import { FLOOR_NODE_PREFIX, type SceneGraph } from './scene-graph'
+import { sceneGraphOf } from './scene-graph-of'
 
-const emptyGraph = (): SceneGraph => ({
-  nodes: [],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+const emptyGraph = (): SceneGraph =>
+  sceneGraphOf({
+    nodes: [],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 const onFloor =
   <Node extends { floorId: string }>(floorId: string) =>
@@ -21,7 +23,7 @@ export function sceneGraphForFloor(graph: SceneGraph, floorId: string | null): S
   if (floorId === null) {
     return emptyGraph()
   }
-  return {
+  return sceneGraphOf({
     nodes: graph.nodes.filter(
       (node) =>
         node.id === `${FLOOR_NODE_PREFIX}${floorId}` ||
@@ -39,5 +41,5 @@ export function sceneGraphForFloor(graph: SceneGraph, floorId: string | null): S
     ...(graph.planGeometry === undefined
       ? {}
       : { planGeometry: graph.planGeometry.filter(onFloor(floorId)) }),
-  }
+  })
 }

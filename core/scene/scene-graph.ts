@@ -193,6 +193,8 @@ export interface SceneGraph {
    * scene graph entry points always set it, and the room nodes read their rooms from it.
    */
   planGeometry?: FloorPlanGeometry[]
+  /** Every non-empty array of element nodes under its kind id. */
+  elements: Readonly<Record<string, readonly ElementSceneNode[]>>
 }
 
 export function deriveFloorNode(floor: Floor): SceneNode {

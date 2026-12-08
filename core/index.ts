@@ -1179,3 +1179,6 @@ export type {
   NodeDeriver,
 } from './elements/element-kind'
 export { createElementKindRegistry } from './elements/element-kind'
+export type { SceneGraphParts } from './scene/scene-graph-of'
+export { sceneGraphOf } from './scene/scene-graph-of'
+export { nodesOf } from './scene/nodes-of'

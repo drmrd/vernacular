@@ -2,6 +2,7 @@ import {
   DEFAULT_GRADE_ELEVATION_MM,
   FLOOR_NODE_PREFIX,
   sceneGraphForFloor,
+  sceneGraphOf,
   type SceneGraph,
   type SceneNode,
 } from '../../core'
@@ -47,7 +48,7 @@ function hiddenFloorIds(graph: SceneGraph, options: BuildingViewOptions): Set<st
 export function sceneGraphForBuilding(graph: SceneGraph, options: BuildingViewOptions): SceneGraph {
   const hidden = hiddenFloorIds(graph, options)
   const onVisibleFloor = (entity: { floorId: string }): boolean => !hidden.has(entity.floorId)
-  return {
+  return sceneGraphOf({
     nodes: graph.nodes.filter((node) => !hidden.has(floorModelId(node))),
     walls: graph.walls.filter(onVisibleFloor),
     rooms: graph.rooms.filter(onVisibleFloor),
@@ -57,7 +58,7 @@ export function sceneGraphForBuilding(graph: SceneGraph, options: BuildingViewOp
     stairs: graph.stairs.filter(onVisibleFloor),
     furniture: graph.furniture.filter(onVisibleFloor),
     ...(graph.gradeElevation === undefined ? {} : { gradeElevation: graph.gradeElevation }),
-  }
+  })
 }
 
 /**
