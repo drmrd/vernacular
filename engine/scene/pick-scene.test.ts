@@ -7,12 +7,16 @@ import {
   type OpeningSceneNode,
   type Point,
   type SceneGraph,
+  type RoomSceneNode,
+  type FurnitureSceneNode,
+  type WallSceneNode,
 } from '../../core'
 
 import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, updateNearWallTransparency } from './near-wall-transparency'
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // One pick gives both the entity to select and the surface to paint, from the same hit:
 // the nearest object that is not faded decides both (ADR-0056, ADR-0224).
@@ -47,16 +51,17 @@ const square: Point[] = [
   { x: 0, y: ROOM_SIDE },
 ]
 
-const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
-const chair: SceneGraph['furniture'][number] = {
+const chair: SceneGraph['furniture'][number] = sceneNode<FurnitureSceneNode>({
   id: 'furniture:chair',
   kind: 'furniture',
   floorId: FLOOR_ID,
@@ -69,9 +74,9 @@ const chair: SceneGraph['furniture'][number] = {
   elevationZ: 0,
   height: 900,
   assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-}
+})
 
-const door: OpeningSceneNode = {
+const door: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:door1',
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -85,7 +90,7 @@ const door: OpeningSceneNode = {
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'near',
-}
+})
 
 /** A closed square room with a ceiling, its near wall along plan y = 0, plus extra parts. */
 const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph => ({
@@ -97,7 +102,7 @@ const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph => ({
     wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
   ],
   rooms: [
-    {
+    sceneNode<RoomSceneNode>({
       id: 'room:r1',
       kind: 'room',
       floorId: FLOOR_ID,
@@ -105,7 +110,7 @@ const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph => ({
       clearPolygon: square,
       area: ROOM_SIDE * ROOM_SIDE,
       ceilingHeight: WALL_HEIGHT,
-    },
+    }),
   ],
   underlays: [],
   openings: [],

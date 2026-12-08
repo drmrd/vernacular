@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { linePath, type SceneGraph } from '../../core'
+import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import { SceneFailureHost } from '../../bridge/react/scene-failure-host'
 import { ScenePane } from './scene-pane'
 import {
@@ -8,6 +8,7 @@ import {
   START_ANNOUNCEMENT,
   TITLE_FOR_KIND,
 } from './scene-failure-text-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const emptyGraph: SceneGraph = {
   nodes: [],
@@ -23,13 +24,13 @@ const emptyGraph: SceneGraph = {
 const graphWithGeometry: SceneGraph = {
   ...emptyGraph,
   walls: [
-    {
+    sceneNode<WallSceneNode>({
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: 100,
-    },
+    }),
   ],
 }
 

@@ -35,6 +35,7 @@ import {
   splitEdgeGraph,
   wallGroup,
 } from './wall-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 describe('buildWalls', () => {
   it('builds a single box for an unsplit wall with no openings', () => {
@@ -107,15 +108,14 @@ describe('buildWalls', () => {
     // interior (+normal) face pulls in to the inner corner and its exterior
     // (-normal) face reaches out to the outer corner.
     const wallA = horizontalWall({ id: 'wall:a' })
-    const sidePath = linePath({ x: WALL_LENGTH, y: 0 }, { x: WALL_LENGTH, y: WALL_LENGTH })
-    const wallB: WallSceneNode = {
+    const wallB: WallSceneNode = sceneNode<WallSceneNode>({
       id: 'wall:b',
       kind: 'wall',
       floorId: 'demo',
-      path: sidePath,
+      path: linePath({ x: WALL_LENGTH, y: 0 }, { x: WALL_LENGTH, y: WALL_LENGTH }),
       thickness: THICKNESS,
       height: HEIGHT,
-    }
+    })
     const graph: PlanarGraph = {
       vertices: [
         { x: 0, y: 0 },

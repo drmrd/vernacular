@@ -23,8 +23,10 @@ import {
   getEntry,
   solidTreatment,
   surfaceKey,
+  type FurnitureSceneNode,
 } from '../../core'
 import type { RoomSceneNode, SceneGraph } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Reads the roughness of the 'top' material on the painted floor slab. The slab mesh is
 // found by its floor surface ref, so an unrelated 'top'-named material (a wall cap, a
@@ -145,7 +147,7 @@ describe('buildFramedScene', () => {
     // A wardrobe flush against the south wall's interior face (plan y = 100), plus a
     // free-standing table mid-room that must not join any wall's fade target.
     graph.furniture = [
-      {
+      sceneNode<FurnitureSceneNode>({
         id: 'furniture:wardrobe',
         kind: 'furniture',
         floorId: 'g',
@@ -158,8 +160,8 @@ describe('buildFramedScene', () => {
         elevationZ: 0,
         height: 1800,
         assetRef: { scope: 'user', contentHash: 'hash-of-a-wardrobe' },
-      },
-      {
+      }),
+      sceneNode<FurnitureSceneNode>({
         id: 'furniture:table',
         kind: 'furniture',
         floorId: 'g',
@@ -172,7 +174,7 @@ describe('buildFramedScene', () => {
         elevationZ: 0,
         height: 750,
         assetRef: { scope: 'user', contentHash: 'hash-of-a-table' },
-      },
+      }),
     ]
     const { root, nearWallTargets } = buildFramedScene(graph)
 
@@ -202,7 +204,7 @@ describe('buildFramedScene', () => {
 
   it('paints a room floor from the supplied paint store', () => {
     const floorId = 'g'
-    const room: RoomSceneNode = {
+    const room: RoomSceneNode = sceneNode<RoomSceneNode>({
       id: 'room:r1',
       kind: 'room',
       floorId,
@@ -220,7 +222,7 @@ describe('buildFramedScene', () => {
       ],
       area: 1880 * 1880,
       ceilingHeight: 2400,
-    }
+    })
     const paintedGraph: SceneGraph = {
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
       walls: [],
@@ -254,7 +256,7 @@ describe('buildFramedScene', () => {
 
   it('paints a room floor with the roughness of its gloss finish', () => {
     const floorId = 'g'
-    const room: RoomSceneNode = {
+    const room: RoomSceneNode = sceneNode<RoomSceneNode>({
       id: 'room:r1',
       kind: 'room',
       floorId,
@@ -272,7 +274,7 @@ describe('buildFramedScene', () => {
       ],
       area: 1880 * 1880,
       ceilingHeight: 2400,
-    }
+    })
     const paintedGraph: SceneGraph = {
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
       walls: [],

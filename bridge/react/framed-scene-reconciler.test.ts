@@ -11,12 +11,17 @@ import {
   getEntry,
   solidTreatment,
   surfaceKey,
+  type FurnitureSceneNode,
+  type OpeningSceneNode,
+  type RoomSceneNode,
+  type WallSceneNode,
 } from '../../core'
 import type { Point, SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_LENGTH_MM = 2000
 const WALL_THICKNESS_MM = 120
@@ -113,14 +118,14 @@ const upperFloorNode = (): SceneNode => ({
 })
 
 function floorWall(floorId: string, length: number): SceneGraph['walls'][number] {
-  return {
+  return sceneNode<WallSceneNode>({
     id: `wall:${floorId}1`,
     kind: 'wall',
     floorId,
     path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
     thickness: WALL_THICKNESS_MM,
     height: WALL_HEIGHT_MM,
-  }
+  })
 }
 
 // A two-floor whole-building graph (the projection sceneGraphForBuilding feeds the
@@ -155,7 +160,7 @@ function stackedTopRoom(floorId: string): SceneGraph['rooms'][number] {
     { x: span, y: span },
     { x: 0, y: span },
   ]
-  return {
+  return sceneNode<RoomSceneNode>({
     id: `room:${floorId}`,
     kind: 'room',
     floorId,
@@ -163,7 +168,7 @@ function stackedTopRoom(floorId: string): SceneGraph['rooms'][number] {
     clearPolygon: corners,
     area: span * span,
     ceilingHeight: STACKED_TOP_CEILING_MM,
-  }
+  })
 }
 
 // A two-floor whole-building graph with a room on each floor, so the building top can
@@ -256,14 +261,14 @@ const CHAIR_MAX_MM = 1500
 const CHAIR_HEIGHT_MM = 900
 
 function furnishedWall(id: string, start: Point, end: Point): SceneGraph['walls'][number] {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
     height: ROOM_CEILING_MM,
-  }
+  })
 }
 
 // A furnished one-room graph: four walls enclosing a room, a window hosted on the
@@ -286,7 +291,7 @@ function furnishedRoomGraph(): SceneGraph {
       furnishedWall('wall:w', { x: 0, y: span }, { x: 0, y: 0 }),
     ],
     rooms: [
-      {
+      sceneNode<RoomSceneNode>({
         id: 'room:r',
         kind: 'room',
         floorId: 'g',
@@ -294,11 +299,11 @@ function furnishedRoomGraph(): SceneGraph {
         clearPolygon: corners,
         area: span * span,
         ceilingHeight: ROOM_CEILING_MM,
-      },
+      }),
     ],
     underlays: [],
     openings: [
-      {
+      sceneNode<OpeningSceneNode>({
         id: 'opening:window',
         kind: 'opening',
         floorId: 'g',
@@ -312,12 +317,12 @@ function furnishedRoomGraph(): SceneGraph {
         hostThickness: WALL_THICKNESS_MM,
         orientation: { hinge: 'start', facing: 'positive' },
         hostWallId: 's',
-      },
+      }),
     ],
     dimensions: [],
     stairs: [],
     furniture: [
-      {
+      sceneNode<FurnitureSceneNode>({
         id: 'furniture:chair',
         kind: 'furniture',
         floorId: 'g',
@@ -330,7 +335,7 @@ function furnishedRoomGraph(): SceneGraph {
         elevationZ: 0,
         height: CHAIR_HEIGHT_MM,
         assetRef: { scope: 'user', contentHash: 'c' },
-      },
+      }),
     ],
   }
 }

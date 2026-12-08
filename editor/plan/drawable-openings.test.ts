@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { OpeningSceneNode } from '../../core'
 import { toDrawableOpenings } from './drawable-openings'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 function openingNode(type: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:a',
     kind: 'opening',
     floorId: 'f',
@@ -16,7 +17,7 @@ function openingNode(type: string): OpeningSceneNode {
     sillHeight: 800,
     hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 describe('toDrawableOpenings', () => {

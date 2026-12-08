@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 
-import { linePath, FLOOR_NODE_PREFIX, type SceneGraph } from '../../core'
+import { linePath, FLOOR_NODE_PREFIX, type SceneGraph, type WallSceneNode } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
 
 import { sceneGraphForBuilding, viewSceneGraph } from './view-scene-graph'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Storey rise in millimetres for the stacked test fixtures: a ground floor at the
 // datum, an upper floor one storey above, and a basement one storey below grade.
@@ -15,13 +16,13 @@ function floorWithWall(floorId: string, elevation: number): SceneGraph {
   return {
     nodes: [{ id: `${FLOOR_NODE_PREFIX}${floorId}`, kind: 'floor', name: floorId, elevation }],
     walls: [
-      {
+      sceneNode<WallSceneNode>({
         id: `wall:${floorId}`,
         kind: 'wall',
         floorId,
         path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
         thickness: 100,
-      },
+      }),
     ],
     rooms: [],
     underlays: [],

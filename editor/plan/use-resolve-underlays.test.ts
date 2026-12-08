@@ -4,6 +4,7 @@ import { useResolveUnderlaysOnOpen } from './use-resolve-underlays'
 import type { NotifyUser } from './notify-user'
 import type { AssetCache } from '../../bridge'
 import type { SceneGraph, UnderlaySceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(() => {
   cleanup()
@@ -19,7 +20,7 @@ const NO_BYTES = undefined
 // come back out of the asset cache under the node's content hash. Each call
 // hands back a fresh graph object so a re-render looks like a graph change.
 function graphWithSavedUnderlay(): SceneGraph {
-  const node: UnderlaySceneNode = {
+  const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
     id: 'underlay:a',
     kind: 'underlay',
     floorId: 'f',
@@ -29,7 +30,7 @@ function graphWithSavedUnderlay(): SceneGraph {
     placement: { offset: { x: 0, y: 0 }, millimetersPerPixel: 10, rotation: 0 },
     opacity: 1,
     visible: true,
-  }
+  })
   return {
     nodes: [],
     walls: [],

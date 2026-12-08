@@ -5,6 +5,7 @@ import type { PreviewSegment } from './draw-plan'
 import { underlayTracePoints } from './underlay-trace-points'
 import { worldToScreen, type Viewport } from './viewport'
 import type { UnderlaySceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // The renderer now honors placement.rotation: a non-zero rotation paints the
 // raster under a saved/restored canvas transform so its footprint matches the
@@ -19,7 +20,7 @@ const UNDERLAY_OPACITY = 0.6
 const VIEWPORT: Viewport = { scale: 0.05, offset: { x: 31, y: 47 } }
 
 function underlayNode(overrides: Partial<UnderlaySceneNode> = {}): UnderlaySceneNode {
-  return {
+  return sceneNode<UnderlaySceneNode>({
     id: 'underlay:a',
     kind: 'underlay',
     floorId: 'f',
@@ -34,7 +35,7 @@ function underlayNode(overrides: Partial<UnderlaySceneNode> = {}): UnderlayScene
     opacity: UNDERLAY_OPACITY,
     visible: true,
     ...overrides,
-  }
+  })
 }
 
 const fakeImage: UnderlayImage = { width: SOURCE_WIDTH_PX, height: SOURCE_HEIGHT_PX }

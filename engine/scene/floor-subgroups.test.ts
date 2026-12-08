@@ -12,6 +12,7 @@ import {
   buildRoomSubgroup,
   buildWallSubgroup,
 } from './floor-subgroups'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_WIDTH = 4000
 const ROOM_DEPTH = 3000
@@ -30,31 +31,33 @@ const RECTANGLE = [
 ]
 
 /** A simple rectangular room node, mirroring the room-builder fixture style. */
-const rectangularRoom = (): RoomSceneNode => ({
-  id: 'room:r1',
-  kind: 'room',
-  floorId: 'g',
-  polygon: RECTANGLE,
-  clearPolygon: RECTANGLE,
-  area: ROOM_WIDTH * ROOM_DEPTH,
-})
+const rectangularRoom = (): RoomSceneNode =>
+  sceneNode<RoomSceneNode>({
+    id: 'room:r1',
+    kind: 'room',
+    floorId: 'g',
+    polygon: RECTANGLE,
+    clearPolygon: RECTANGLE,
+    area: ROOM_WIDTH * ROOM_DEPTH,
+  })
 
 /** A door-leaf opening node, mirroring the near-wall-transparency door fixture. */
-const doorOpening = (): OpeningSceneNode => ({
-  id: 'opening:door',
-  kind: 'opening',
-  floorId: 'g',
-  type: 'single-swing-door',
-  center: { x: 2000, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: 900,
-  height: 2032,
-  sillHeight: 0,
-  hostThickness: WALL_THICKNESS,
-  orientation: { hinge: 'start', facing: 'positive' },
-  hostWallId: 'bottom',
-})
+const doorOpening = (): OpeningSceneNode =>
+  sceneNode<OpeningSceneNode>({
+    id: 'opening:door',
+    kind: 'opening',
+    floorId: 'g',
+    type: 'single-swing-door',
+    center: { x: 2000, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: 900,
+    height: 2032,
+    sillHeight: 0,
+    hostThickness: WALL_THICKNESS,
+    orientation: { hinge: 'start', facing: 'positive' },
+    hostWallId: 'bottom',
+  })
 
 const ROOM_SIDE = 4000
 
@@ -62,14 +65,15 @@ const closedRoomWall = (
   id: string,
   start: { x: number; y: number },
   end: { x: number; y: number },
-): WallSceneNode => ({
-  id,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
 /** Four exterior walls ringing one square room, mirroring the near-wall fixture. */
 const closedRoomWalls = (): WallSceneNode[] => [

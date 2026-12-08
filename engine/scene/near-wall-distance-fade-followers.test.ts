@@ -1,6 +1,13 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { linePath, type Point, type SceneGraph } from '../../core'
+import {
+  linePath,
+  type Point,
+  type SceneGraph,
+  type RoomSceneNode,
+  type WallSceneNode,
+  type FurnitureSceneNode,
+} from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { FURNITURE_OPACITY } from '../materials/role-appearance'
 import { buildScene } from './build-scene'
@@ -11,6 +18,7 @@ import {
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { FADED_OPACITY, roomWithDoorGraph } from './near-wall-transparency-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SCALE = { diagonal: 10000 }
 const EYE_HEIGHT = 1200
@@ -62,7 +70,7 @@ describe('what rides with an exterior run in the near-wall distance fade', () =>
   })
 
   it("gives furniture attached to a run the run's opacity on the ramp", () => {
-    const wardrobe: SceneGraph['furniture'][number] = {
+    const wardrobe: SceneGraph['furniture'][number] = sceneNode<FurnitureSceneNode>({
       id: 'furniture:wardrobe',
       kind: 'furniture',
       floorId: 'g',
@@ -75,7 +83,7 @@ describe('what rides with an exterior run in the near-wall distance fade', () =>
       elevationZ: 0,
       height: 1800,
       assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-    }
+    })
     const { root, targets } = enrolled({ ...roomWithDoorGraph(), furniture: [wardrobe] })
 
     updateNearWallTransparency(targets, HALFWAY, SCALE)
@@ -111,23 +119,27 @@ const roomAlongNorthWall: Point[] = [
 function junctionGraph(eastRoom: Point[], order: WallName[]): SceneGraph {
   return {
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-    walls: order.map((name) => ({
-      id: `wall:${name}`,
-      kind: 'wall',
-      floorId: 'g',
-      path: linePath(...wallEnds[name]),
-      thickness: 200,
-      height: 2400,
-    })),
-    rooms: [westRoom, eastRoom].map((polygon, index) => ({
-      id: `room:${index}`,
-      kind: 'room',
-      floorId: 'g',
-      polygon,
-      clearPolygon: polygon,
-      area: 1,
-      ceilingHeight: 2400,
-    })),
+    walls: order.map((name) =>
+      sceneNode<WallSceneNode>({
+        id: `wall:${name}`,
+        kind: 'wall',
+        floorId: 'g',
+        path: linePath(...wallEnds[name]),
+        thickness: 200,
+        height: 2400,
+      }),
+    ),
+    rooms: [westRoom, eastRoom].map((polygon, index) =>
+      sceneNode<RoomSceneNode>({
+        id: `room:${index}`,
+        kind: 'room',
+        floorId: 'g',
+        polygon,
+        clearPolygon: polygon,
+        area: 1,
+        ceilingHeight: 2400,
+      }),
+    ),
     underlays: [],
     openings: [],
     dimensions: [],

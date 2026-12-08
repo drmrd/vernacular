@@ -12,6 +12,7 @@ import {
   GRADE_ELEVATION_MM,
   GROUND_PLANE_NAME,
 } from './ground-plane'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FOOTPRINT_WIDTH_MM = 4000
 const FOOTPRINT_DEPTH_MM = 3000
@@ -157,22 +158,22 @@ describe('buildScene ground plane', () => {
         { id: 'floor:basement', kind: 'floor', name: 'Basement', elevation: BASEMENT_ELEVATION_MM },
       ],
       walls: [
-        {
+        sceneNode({
           id: 'wall:above',
           kind: 'wall',
           floorId: 'ground',
           path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 200,
           height: FOUNDATION_WALL_HEIGHT_MM,
-        },
-        {
+        }),
+        sceneNode({
           id: 'wall:foundation',
           kind: 'wall',
           floorId: 'basement',
           path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 300,
           height: FOUNDATION_WALL_HEIGHT_MM,
-        },
+        }),
       ],
       rooms: [],
       underlays: [],
@@ -212,14 +213,14 @@ const roomOnGroundGraph = (): SceneGraph => {
     { x: FOOTPRINT_WIDTH_MM, y: FOOTPRINT_DEPTH_MM },
     { x: 0, y: FOOTPRINT_DEPTH_MM },
   ]
-  const room: RoomSceneNode = {
+  const room: RoomSceneNode = sceneNode({
     id: 'room:r1',
     kind: 'room',
     floorId: 'ground',
     polygon: rectangle,
     clearPolygon: rectangle,
     area: FOOTPRINT_WIDTH_MM * FOOTPRINT_DEPTH_MM,
-  }
+  })
   return {
     nodes: [{ id: 'floor:ground', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [],

@@ -7,6 +7,7 @@ import {
   type Point,
 } from '../../core'
 import { dimensionChips, MIN_CHIP_LENGTH_PX, type DimensionChip } from './dimension-chip'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const PREFS = DEFAULT_METRIC_PREFERENCES
 const UNIT_SCALE_VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
@@ -22,7 +23,7 @@ const LABELLED_LENGTH_LABEL = '1.00 m'
 function horizontalDimension(id: string, length: number): DimensionSceneNode {
   const start: Point = { x: 0, y: 0 }
   const end: Point = { x: length, y: 0 }
-  return {
+  return sceneNode<DimensionSceneNode>({
     id,
     kind: 'dimension',
     floorId: 'floor:f1',
@@ -30,7 +31,7 @@ function horizontalDimension(id: string, length: number): DimensionSceneNode {
     end,
     offset: DIMENSION_OFFSET,
     length,
-  }
+  })
 }
 
 function expectedScreen(dimension: DimensionSceneNode, viewport: Viewport) {

@@ -18,6 +18,7 @@ import { wallSegmentsForWalk, type WallSegment } from './walk-collision'
 import { withAttachedFurniture } from './wall-attached-furniture'
 import { wallGraphOfNodes } from './wall-node-test-support'
 import { distanceAlongWall, wallStretches } from './wall-room-sides'
+import { sceneNode } from './scene-node-test-support'
 
 const THICKNESS = 200
 
@@ -203,7 +204,7 @@ describe('walk segments on a sloped plan', () => {
 function pieceBeside(id: string, alongMm: number, gapMm: number): FurnitureSceneNode {
   const corner = (along: number, out: number): Point =>
     point(1000 + along * 0.6 + out * 0.8, 2000 + along * 0.8 - out * 0.6)
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: `furniture:${id}`,
     kind: 'furniture',
     floorId: 'ground',
@@ -216,7 +217,7 @@ function pieceBeside(id: string, alongMm: number, gapMm: number): FurnitureScene
     elevationZ: 0,
     height: 750,
     assetRef: { scope: 'project', contentHash: 'abc123' },
-  }
+  })
 }
 
 describe('furniture attached to runs of a sloped wall', () => {

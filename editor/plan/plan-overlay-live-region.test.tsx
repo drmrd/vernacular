@@ -11,6 +11,7 @@ import { createSelectionStore } from '../../bridge'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import { PlanOverlay } from './plan-overlay'
 import type { Viewport } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_ID = 'wall:w1'
 const WALL_THICKNESS_MM = 114
@@ -20,13 +21,13 @@ const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
 const NOTHING_SELECTED: ReadonlySet<string> = new Set()
 const WALL_SELECTED: ReadonlySet<string> = new Set([WALL_ID])
 
-const WALL: WallSceneNode = {
+const WALL: WallSceneNode = sceneNode<WallSceneNode>({
   id: WALL_ID,
   kind: 'wall',
   floorId: 'g',
   path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
   thickness: WALL_THICKNESS_MM,
-}
+})
 
 const GRAPH: SceneGraph = {
   nodes: [],

@@ -9,6 +9,7 @@ import {
 import { SASH_FRAME_WIDTH_MM } from './opening-fill'
 import { openingMotion } from './opening-motion'
 import type { OpeningSceneNode } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
 
 const PRECISION = 6
 const KNOWN_KINDS = new Set(['hinge', 'slide', 'none'])
@@ -18,7 +19,7 @@ const DEFAULT_HEIGHT_RISE_MM = 970
 
 /** A wall-along-+X opening centered at the origin, hinged at its start jamb. */
 function openingNode(type: string, overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: `opening:${type}`,
     kind: 'opening',
     floorId: 'floor-1',
@@ -33,7 +34,7 @@ function openingNode(type: string, overrides: Partial<OpeningSceneNode> = {}): O
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'wall-1',
     ...overrides,
-  }
+  })
 }
 
 function nodeForType(entry: ElementType): OpeningSceneNode {

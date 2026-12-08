@@ -1,4 +1,11 @@
-import { linePath, type SceneGraph } from '../../core'
+import {
+  linePath,
+  type SceneGraph,
+  type RoomSceneNode,
+  type OpeningSceneNode,
+  type WallSceneNode,
+} from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const SQUARE_ROOM_SPAN_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -17,31 +24,34 @@ const corners = (): Point[] => [
 // where the next begins.
 function perimeterWalls(ceiling: number): SceneGraph['walls'] {
   const around = corners()
-  return ['wall:s', 'wall:e', 'wall:n', 'wall:w'].map((id, index) => ({
-    id,
-    kind: 'wall',
-    floorId: 'g',
-    path: linePath({ ...around[index]! }, { ...around[(index + 1) % around.length]! }),
-    thickness: WALL_THICKNESS_MM,
-    height: ceiling,
-  }))
+  return ['wall:s', 'wall:e', 'wall:n', 'wall:w'].map((id, index) =>
+    sceneNode<WallSceneNode>({
+      id,
+      kind: 'wall',
+      floorId: 'g',
+      path: linePath({ ...around[index]! }, { ...around[(index + 1) % around.length]! }),
+      thickness: WALL_THICKNESS_MM,
+      height: ceiling,
+    }),
+  )
 }
 
-const southWindow = (): SceneGraph['openings'][number] => ({
-  id: 'opening:window',
-  kind: 'opening',
-  floorId: 'g',
-  type: 'double-hung-window',
-  center: { x: 2000, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: 900,
-  height: 1200,
-  sillHeight: 900,
-  hostThickness: WALL_THICKNESS_MM,
-  orientation: { hinge: 'start', facing: 'positive' },
-  hostWallId: 's',
-})
+const southWindow = (): SceneGraph['openings'][number] =>
+  sceneNode<OpeningSceneNode>({
+    id: 'opening:window',
+    kind: 'opening',
+    floorId: 'g',
+    type: 'double-hung-window',
+    center: { x: 2000, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: 900,
+    height: 1200,
+    sillHeight: 900,
+    hostThickness: WALL_THICKNESS_MM,
+    orientation: { hinge: 'start', facing: 'positive' },
+    hostWallId: 's',
+  })
 
 // A square room whose four walls are all exterior, with a double-hung window in the south
 // wall. The wall scene-node ids carry the `wall:` prefix while the window's hostWallId is
@@ -51,7 +61,7 @@ export function squareRoomWithSouthWindow(ceiling: number = SQUARE_ROOM_CEILING_
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
     walls: perimeterWalls(ceiling),
     rooms: [
-      {
+      sceneNode<RoomSceneNode>({
         id: 'room:r',
         kind: 'room',
         floorId: 'g',
@@ -59,7 +69,7 @@ export function squareRoomWithSouthWindow(ceiling: number = SQUARE_ROOM_CEILING_
         clearPolygon: corners(),
         area: SQUARE_ROOM_SPAN_MM * SQUARE_ROOM_SPAN_MM,
         ceilingHeight: ceiling,
-      },
+      }),
     ],
     underlays: [],
     openings: [southWindow()],

@@ -5,16 +5,17 @@
 import { describe, it, expect } from 'vitest'
 import { linePath, type WallSceneNode } from '../../core'
 import { snapPoint, type SnapContext } from './snap'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:a',
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 1000, y: 1000 }, { x: 5000, y: 1000 }),
     thickness: 114,
     ...overrides,
-  }
+  })
 }
 
 /**

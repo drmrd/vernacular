@@ -1,9 +1,10 @@
 import type { OpeningSceneNode } from '../index'
 import type { OpeningMotion, SlideMotion } from './opening-motion'
+import { sceneNode } from './scene-node-test-support'
 
 /** An opening node of the given type and height, with a 900 mm sill on a wall facing south. */
 export function openingNode(type: string, height: number): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: `opening:${type}`,
     kind: 'opening',
     floorId: 'g',
@@ -17,7 +18,7 @@ export function openingNode(type: string, height: number): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 /** The slide motion of a part, failing the test when the part does not slide. */

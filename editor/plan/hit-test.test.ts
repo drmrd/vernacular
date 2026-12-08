@@ -20,6 +20,7 @@ import {
   type StairSceneNode,
   type WallSceneNode,
 } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -28,12 +29,11 @@ const HOST_HALF_THICKNESS_MM = WALL_THICKNESS_MM / 2
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
   const path = linePath(start, end)
-  const thickness = WALL_THICKNESS_MM
-  return { id, kind: 'wall', floorId: 'g', path, thickness }
+  return sceneNode({ id, kind: 'wall', floorId: 'g', path, thickness: WALL_THICKNESS_MM })
 }
 
 function opening(id: string, center: { x: number; y: number }): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'g',
@@ -46,7 +46,7 @@ function opening(id: string, center: { x: number; y: number }): OpeningSceneNode
     sillHeight: 0,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 describe('hitTestWalls', () => {
@@ -93,7 +93,7 @@ describe('wallBounds', () => {
 })
 
 function room(id: string, polygon: { x: number; y: number }[]): RoomSceneNode {
-  return { id, kind: 'room', floorId: 'g', polygon, area: 0, clearPolygon: polygon }
+  return sceneNode({ id, kind: 'room', floorId: 'g', polygon, area: 0, clearPolygon: polygon })
 }
 
 function dimension(
@@ -101,7 +101,7 @@ function dimension(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): DimensionSceneNode {
-  return { id, kind: 'dimension', floorId: 'g', start, end, offset: 0, length: 0 }
+  return sceneNode({ id, kind: 'dimension', floorId: 'g', start, end, offset: 0, length: 0 })
 }
 
 describe('roomBounds', () => {
@@ -314,7 +314,7 @@ describe('hitTest dimension priority', () => {
 // A run 1000 mm across by 3000 mm long whose base sits on the wall along y = 0,
 // so the footprint spans x 1000..2000 and y 0..3000 inside the room.
 function stairNode(id: string): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id,
     kind: 'stair',
     floorId: 'g',
@@ -324,7 +324,7 @@ function stairNode(id: string): StairSceneNode {
     width: 1000,
     length: 3000,
     rotation: 0,
-  }
+  })
 }
 
 describe('hitTest stair priority', () => {

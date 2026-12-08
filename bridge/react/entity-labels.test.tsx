@@ -10,6 +10,7 @@ import type {
 import * as entityLabelsModule from './entity-labels'
 import { entityLabels } from './entity-labels'
 import { SceneProxyOverlay } from './scene-proxy-overlay'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -17,7 +18,7 @@ afterEach(cleanup)
 // second opening of that same door type. Minimal geometry fields are filled
 // with fixed placeholder values, since only `id` and `type` drive labeling.
 function opening(id: string, type: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'demo',
@@ -30,7 +31,7 @@ function opening(id: string, type: string): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 const DOOR_TYPE = 'single-swing-door'
@@ -75,7 +76,7 @@ describe('opening labels in the 3D view', () => {
 // A single furniture piece, with minimal geometry filled with fixed placeholder
 // values, since only `id` and `name` drive labeling.
 function furniture(id: string, name?: string): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id,
     kind: 'furniture',
     floorId: 'demo',
@@ -89,7 +90,7 @@ function furniture(id: string, name?: string): FurnitureSceneNode {
     height: 800,
     assetRef: { scope: 'project', contentHash: 'placeholder' },
     ...(name === undefined ? {} : { name }),
-  }
+  })
 }
 
 const furnitureGraph: SceneGraph = {
@@ -183,7 +184,7 @@ describe('furniture labels sourced from a catalog-names map', () => {
 // A single stair run, with minimal geometry filled with fixed placeholder
 // values, since only `id` and `runType` drive labeling.
 function stair(id: string, runType: StairRunType): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id,
     kind: 'stair',
     floorId: 'demo',
@@ -193,7 +194,7 @@ function stair(id: string, runType: StairRunType): StairSceneNode {
     length: 3000,
     rotation: 0,
     wellFloorId: 'demo',
-  }
+  })
 }
 
 const stairGraph: SceneGraph = {

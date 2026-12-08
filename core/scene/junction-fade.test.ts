@@ -6,22 +6,30 @@ import { buildWallGraph } from '../topology/wall-graph'
 import { junctionFadeGroups, type JunctionFadeGroup } from './junction-fade'
 import type { RoomSceneNode, WallSceneNode } from './scene-graph'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 100
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath(start, end),
     thickness: WALL_THICKNESS,
-  }
+  })
 }
 
 function room(id: string, ring: Point[]): RoomSceneNode {
-  return { id, kind: 'room', floorId: FLOOR_ID, polygon: ring, clearPolygon: ring, area: 1 }
+  return sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: FLOOR_ID,
+    polygon: ring,
+    clearPolygon: ring,
+    area: 1,
+  })
 }
 
 function point(x: number, y: number): Point {

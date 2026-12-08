@@ -7,6 +7,8 @@ import {
   type OpeningSceneNode,
   type Point,
   type SceneGraph,
+  type RoomSceneNode,
+  type WallSceneNode,
 } from '../../core'
 
 import { buildScene } from './build-scene'
@@ -18,6 +20,7 @@ import {
 } from './near-wall-transparency'
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -51,18 +54,19 @@ const square: Point[] = [
   { x: 0, y: ROOM_SIDE },
 ]
 
-const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
 // The near wall runs along plan y = 0 and the far wall along plan y = ROOM_SIDE, so the
 // room lies between them and the camera stands on the near wall's outer side.
-const windowInNearWall: OpeningSceneNode = {
+const windowInNearWall: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: WINDOW_ID,
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -76,7 +80,7 @@ const windowInNearWall: OpeningSceneNode = {
   sillHeight: WINDOW.sill,
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 const closedRoom = (openings: OpeningSceneNode[]): SceneGraph => ({
   nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
@@ -87,7 +91,7 @@ const closedRoom = (openings: OpeningSceneNode[]): SceneGraph => ({
     wallBetween('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
   ],
   rooms: [
-    {
+    sceneNode<RoomSceneNode>({
       id: ROOM_ID,
       kind: 'room',
       floorId: FLOOR_ID,
@@ -95,7 +99,7 @@ const closedRoom = (openings: OpeningSceneNode[]): SceneGraph => ({
       clearPolygon: square,
       area: ROOM_SIDE * ROOM_SIDE,
       ceilingHeight: WALL_HEIGHT,
-    },
+    }),
   ],
   underlays: [],
   openings,

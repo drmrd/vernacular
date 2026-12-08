@@ -19,6 +19,7 @@ import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { NotificationProvider } from '../design-system'
 import { CALIBRATE_UNDERLAY, type SceneGraph, type UnderlaySceneNode } from '../../core'
 import type { Viewport } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -50,7 +51,7 @@ describe('useUnderlay context value', () => {
 const ARMED_ID = 'a'
 
 function calibrationGraph(): SceneGraph {
-  const node: UnderlaySceneNode = {
+  const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
     id: `underlay:${ARMED_ID}`,
     kind: 'underlay',
     floorId: 'f',
@@ -60,7 +61,7 @@ function calibrationGraph(): SceneGraph {
     placement: { offset: { x: 1000, y: 500 }, millimetersPerPixel: 10, rotation: 0 },
     opacity: 1,
     visible: true,
-  }
+  })
   return {
     nodes: [],
     walls: [],

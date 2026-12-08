@@ -13,8 +13,10 @@ import {
   type SceneGraph,
   type Wall,
   withRoomSide,
+  type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -28,21 +30,21 @@ const SHELL_DEPTH_Z = 3000
 const SHELL_CLEAR_INSET = 60
 
 function shellWall(id: string, start: Point, end: Point) {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall' as const,
     floorId: 'demo',
     path: linePath(start, end),
     thickness: SHELL_THICKNESS,
     height: SHELL_HEIGHT,
-  }
+  })
 }
 
 // The single room the four walls enclose: its floor slab and ceiling render
 // alongside the walls so the harness baseline covers the room shell. The slab
 // reaches the walls' outer faces (`outerPolygon`, ADR-0076) while the ceiling
 // stays over the clear interior (`clearPolygon`).
-const SHELL_ROOM: RoomSceneNode = {
+const SHELL_ROOM: RoomSceneNode = sceneNode<RoomSceneNode>({
   id: 'room:demo',
   kind: 'room',
   floorId: 'demo',
@@ -68,7 +70,7 @@ const SHELL_ROOM: RoomSceneNode = {
   ],
   area: (SHELL_WIDTH_X - SHELL_THICKNESS) * (SHELL_DEPTH_Z - SHELL_THICKNESS),
   ceilingHeight: SHELL_HEIGHT,
-}
+})
 
 // The room side of a hand-built opening, from the same rule the derived scene graph uses.
 // The literal shell walls are 120 mm with no construction profile, so their raw and effective
@@ -83,21 +85,23 @@ function withShellRoomSide(node: OpeningSceneNode): OpeningSceneNode {
 const DOOR_WIDTH = 900
 const DOOR_HEIGHT = 2032
 // The room lies on the +y side of the south wall, so the door's room side is 'positive'.
-const SHELL_DOOR: OpeningSceneNode = withShellRoomSide({
-  id: 'opening:south-door',
-  kind: 'opening',
-  floorId: 'demo',
-  type: 'single-swing-door',
-  hostWallId: 'south',
-  center: { x: SHELL_WIDTH_X / 2, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: DOOR_WIDTH,
-  height: DOOR_HEIGHT,
-  sillHeight: 0,
-  hostThickness: SHELL_THICKNESS,
-  orientation: { hinge: 'start', facing: 'positive' },
-})
+const SHELL_DOOR: OpeningSceneNode = withShellRoomSide(
+  sceneNode<OpeningSceneNode>({
+    id: 'opening:south-door',
+    kind: 'opening',
+    floorId: 'demo',
+    type: 'single-swing-door',
+    hostWallId: 'south',
+    center: { x: SHELL_WIDTH_X / 2, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: DOOR_WIDTH,
+    height: DOOR_HEIGHT,
+    sillHeight: 0,
+    hostThickness: SHELL_THICKNESS,
+    orientation: { hinge: 'start', facing: 'positive' },
+  }),
+)
 
 // A double-hung window centered in the east wall, so the harness baseline shows a
 // sash frame and a semi-transparent glass pane (the room reading through it). The
@@ -105,7 +109,7 @@ const SHELL_DOOR: OpeningSceneNode = withShellRoomSide({
 const WINDOW_WIDTH = 1000
 const WINDOW_HEIGHT = 1200
 const WINDOW_SILL = 900
-const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
+const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:east-window',
   kind: 'opening',
   floorId: 'demo',
@@ -119,7 +123,7 @@ const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
   sillHeight: WINDOW_SILL,
   hostThickness: SHELL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 // The room lies on the -x side of the east wall, so the window's room side is 'negative'.
 const SHELL_WINDOW: OpeningSceneNode = withShellRoomSide(EAST_WINDOW_WITHOUT_ROOM_SIDE)
 
@@ -191,7 +195,7 @@ const FURNITURE_WIDTH = 1200
 const FURNITURE_DEPTH = 600
 const FURNITURE_BOX_HEIGHT = 1500
 const FURNITURE_CENTER: Point = { x: SHELL_WIDTH_X / 2, y: SHELL_DEPTH_Z / 2 }
-const SHELL_FURNITURE: FurnitureSceneNode = {
+const SHELL_FURNITURE: FurnitureSceneNode = sceneNode<FurnitureSceneNode>({
   id: 'furniture:demo-piece',
   kind: 'furniture',
   floorId: 'demo',
@@ -202,7 +206,7 @@ const SHELL_FURNITURE: FurnitureSceneNode = {
   elevationZ: 0,
   height: FURNITURE_BOX_HEIGHT,
   assetRef: { scope: 'project', contentHash: 'harness-only' },
-}
+})
 const FURNITURE_FIXTURE: SceneGraph = {
   ...SHELL_FIXTURE,
   furniture: [SHELL_FURNITURE],

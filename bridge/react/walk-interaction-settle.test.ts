@@ -9,6 +9,7 @@ import {
 } from '../../core'
 
 import { settleUnshownOpenings } from './walk-interaction'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SHOWN_DOOR_ID = 'opening:door-a'
 const UNSHOWN_DOOR_ID = 'opening:door-b'
@@ -18,7 +19,7 @@ const PART_WAY = 0.4
 const FULLY_OPEN = 1
 
 function doorWithId(id: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'g',
@@ -32,7 +33,7 @@ function doorWithId(id: string): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 function poseAt(primary: number): OpeningPose {

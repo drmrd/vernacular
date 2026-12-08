@@ -7,6 +7,7 @@ import { PhysicalMaterialProvider } from '../materials/physical-material-provide
 
 import { buildScene } from './build-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Each long face of a wall shows the paint of its own side. The side names follow
 // the model and the 2D plan: 'left' is the face on the +normal side, where the
@@ -55,16 +56,16 @@ const along = (distance: number): Point => ({
   y: WALL_START.y + ALONG.y * distance,
 })
 
-const wall: WallSceneNode = {
+const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: WALL_ENTITY_ID,
   kind: 'wall',
   floorId: FLOOR_ID,
   path: linePath(WALL_START, WALL_END),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
-}
+})
 
-const centeredWindow: OpeningSceneNode = {
+const centeredWindow: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:window',
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -78,7 +79,7 @@ const centeredWindow: OpeningSceneNode = {
   sillHeight: WINDOW.sill,
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 // The wall alone on one floor, painted through the scene's paint-aware provider.
 const paintedScene = (path: BuildPath): THREE.Group => {

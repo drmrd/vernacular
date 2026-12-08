@@ -8,6 +8,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import type { Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click on a wall in the 3D view. The wall runs along the plan x axis from start to
 // end, so the left face (the side of the left-hand normal (-dy, dx)) is the one at
@@ -25,14 +26,14 @@ const CAMERA_HEIGHT_ABOVE_CAP = 3000
 const CANVAS_SIZE = 200
 const CANVAS_CENTER = CANVAS_SIZE / 2
 
-const wall: WallSceneNode = {
+const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: `wall:${WALL_ID}`,
   kind: 'wall',
   floorId: 'g',
   path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
-}
+})
 
 const graph: SceneGraph = {
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],

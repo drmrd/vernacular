@@ -8,6 +8,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { SelectionProvider } from './selection-provider'
 import { useSceneProxies } from './use-scene-proxies'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -17,7 +18,7 @@ const FURNITURE_ID = 'furniture:unnamed-armchair'
 // minimal shape the entity-labels fixtures use since only `id` and `assetRef` drive
 // this test.
 function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id,
     kind: 'furniture',
     floorId: 'demo',
@@ -30,7 +31,7 @@ function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNo
     elevationZ: 0,
     height: 800,
     assetRef: { scope: 'project', contentHash },
-  }
+  })
 }
 
 const graph: SceneGraph = {
