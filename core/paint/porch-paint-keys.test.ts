@@ -1,21 +1,31 @@
 import { describe, expect, it } from 'vitest'
+import { surfaceKey, type PorchPart, type SurfaceRef } from '../model/paint'
 import { isPorchPaintKey } from './porch-paint-keys'
 
-describe('isPorchPaintKey', () => {
-  it.each([
-    'porch-floor:p1',
-    'porch-ceiling:p1',
-    'porch-roof:p1',
-    'porch-roof:p1:south',
-    'porch-part:p1:railing',
-  ])('recognizes %s as a paint key of porch p1', (key) => {
-    expect(isPorchPaintKey(key, 'p1')).toBe(true)
-  })
+const PORCH_PARTS: readonly PorchPart[] = ['columns', 'piers', 'steps', 'railing', 'trim']
 
-  it.each(['porch-roof:p10', 'porch-part:p10:trim', 'roof-plane:p1', 'chimney:p1'])(
-    'does not recognize %s as a paint key of porch p1',
+const porchSurfaces = (porchId: string): SurfaceRef[] => [
+  { kind: 'porch-floor', porchId },
+  { kind: 'porch-ceiling', porchId },
+  { kind: 'porch-roof', porchId },
+  { kind: 'porch-roof', porchId, edgeId: 'south' },
+  ...PORCH_PARTS.map((part): SurfaceRef => ({ kind: 'porch-part', porchId, part })),
+]
+
+describe('isPorchPaintKey', () => {
+  it.each(porchSurfaces('p1').map((ref) => [surfaceKey(ref)]))(
+    'recognizes %s as a paint key of porch p1',
     (key) => {
-      expect(isPorchPaintKey(key, 'p1')).toBe(false)
+      expect(isPorchPaintKey(key, 'p1')).toBe(true)
     },
   )
+
+  it.each([
+    ...porchSurfaces('p10').map(surfaceKey),
+    'porch-roof:p2:p1',
+    'roof-plane:p1',
+    'chimney:p1',
+  ])('does not recognize %s as a paint key of porch p1', (key) => {
+    expect(isPorchPaintKey(key, 'p1')).toBe(false)
+  })
 })
