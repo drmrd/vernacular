@@ -1,4 +1,5 @@
 import {
+  BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   Dispatcher,
   createSceneGraphDeriver,
@@ -109,7 +110,7 @@ interface MemoizedSceneGraph {
  * useSyncExternalStore). `invalidate` is called on each change event.
  */
 function createMemoizedSceneGraph(project: Project): MemoizedSceneGraph {
-  const derive = createSceneGraphDeriver()
+  const derive = createSceneGraphDeriver(BUILTIN_ELEMENT_KINDS)
   let version = 0
   let snapshot = derive(project)
   let snapshotVersion = version
