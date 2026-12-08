@@ -19,6 +19,6 @@ export function porchRoof(porch: Porch): Roof | undefined {
     overhang: porch.roof.overhang,
     rakeOverhang: porch.roof.overhang,
   }
-  if (porch.roof.plateHeight !== undefined) roof.plateHeight = porch.roof.plateHeight
+  if (porch.plateHeight !== undefined) roof.plateHeight = porch.plateHeight
   return roof
 }

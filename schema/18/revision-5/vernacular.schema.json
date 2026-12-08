@@ -735,6 +735,14 @@
           "type": "number",
           "description": "How far the deck surface sits below the host floor's finished floor."
         },
+        "plateHeight": {
+          "type": "number",
+          "description": "Beam top and roof plate above the host floor's finished floor. Absent: its wall height."
+        },
+        "wallTie": {
+          "$ref": "#/definitions/PorchWallTie",
+          "description": "Where an open edge meets an attached edge. Absent means `column`."
+        },
         "supports": {
           "$ref": "#/definitions/PorchSupports"
         },
@@ -796,6 +804,14 @@
         "open"
       ],
       "description": "`attached` runs along the house. `open` faces the yard."
+    },
+    "PorchWallTie": {
+      "type": "string",
+      "enum": [
+        "column",
+        "ledger"
+      ],
+      "description": "How an open edge meets the house: on a column set in from the wall, or on a ledger at it."
     },
     "PorchSupports": {
       "type": "object",
@@ -882,10 +898,6 @@
         },
         "overhang": {
           "type": "number"
-        },
-        "plateHeight": {
-          "type": "number",
-          "description": "Plate height above the host floor's finished floor. Absent means the floor's wall height."
         }
       },
       "required": [

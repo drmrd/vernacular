@@ -8,6 +8,7 @@ import type {
   PorchRoof,
   PorchSteps,
   PorchSupports,
+  PorchWallTie,
 } from '../model/porch'
 
 export interface NewPorchEdge {
@@ -24,6 +25,8 @@ export interface NewPorchSteps extends Omit<PorchSteps, 'id'> {
 export interface NewPorchOptions {
   edges: NewPorchEdge[]
   deckDrop: number
+  plateHeight?: number
+  wallTie?: PorchWallTie
   supports?: PorchSupports
   railing?: PorchRailing
   steps?: NewPorchSteps[]
@@ -54,6 +57,8 @@ export function createPorch(options: NewPorchOptions): Porch {
     steps: (options.steps ?? []).map(createPorchSteps),
   }
   if (options.name !== undefined) porch.name = options.name
+  if (options.plateHeight !== undefined) porch.plateHeight = options.plateHeight
+  if (options.wallTie !== undefined) porch.wallTie = options.wallTie
   if (options.supports !== undefined) porch.supports = options.supports
   if (options.railing !== undefined) porch.railing = options.railing
   if (options.roof !== undefined) porch.roof = options.roof

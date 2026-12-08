@@ -4,6 +4,9 @@ import type { Extensions, Point } from './types'
 /** `attached` runs along the house. `open` faces the yard. */
 export type PorchEdgeKind = 'attached' | 'open'
 
+/** How an open edge meets the house: on a column set in from the wall, or on a ledger at it. */
+export type PorchWallTie = 'column' | 'ledger'
+
 export interface PorchEdge {
   id: string
   /** Start corner in plan millimeters. The edge runs to the next edge's start. */
@@ -41,8 +44,6 @@ export interface PorchRailing {
 export interface PorchRoof {
   pitch: number
   overhang: number
-  /** Plate height above the host floor's finished floor. Absent means the floor's wall height. */
-  plateHeight?: number
 }
 
 export interface Porch {
@@ -52,6 +53,10 @@ export interface Porch {
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
+  /** Beam top and roof plate above the host floor's finished floor. Absent: its wall height. */
+  plateHeight?: number
+  /** Where an open edge meets an attached edge. Absent means `column`. */
+  wallTie?: PorchWallTie
   supports?: PorchSupports
   /** Absent means no railing. */
   railing?: PorchRailing
