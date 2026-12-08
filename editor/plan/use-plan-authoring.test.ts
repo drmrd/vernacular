@@ -13,7 +13,7 @@ import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { PlanAuthoringDeps } from './use-plan-authoring'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -36,7 +36,7 @@ function fakeSession(dispatch: ReturnType<typeof vi.fn>): EditorSession {
 // A scene graph carrying only the supplied walls; placeOpeningTarget reads
 // nothing else, so the other node lists stay empty.
 function graphWithWalls(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -45,7 +45,7 @@ function graphWithWalls(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {

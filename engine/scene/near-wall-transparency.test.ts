@@ -14,7 +14,7 @@ import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_SIDE_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -48,31 +48,27 @@ const wall = (
   })
 
 /** A single rectangular room ringed by four exterior walls, all on one floor. */
-const rectangularRoomGraph = (): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wall('wall:bottom', { x: 0, y: 0 }, { x: ROOM_SIDE_MM, y: 0 }),
-    wall('wall:right', { x: ROOM_SIDE_MM, y: 0 }, { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }),
-    wall('wall:top', { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }, { x: 0, y: ROOM_SIDE_MM }),
-    wall('wall:left', { x: 0, y: ROOM_SIDE_MM }, { x: 0, y: 0 }),
-  ],
-  rooms: [
-    sceneNode({
-      id: 'room:r1',
-      kind: 'room',
-      floorId: 'g',
-      polygon: roomSquare,
-      clearPolygon: roomSquare,
-      area: ROOM_SIDE_MM * ROOM_SIDE_MM,
-      ceilingHeight: WALL_HEIGHT_MM,
-    }),
-  ],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+const rectangularRoomGraph = (): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wall('wall:bottom', { x: 0, y: 0 }, { x: ROOM_SIDE_MM, y: 0 }),
+      wall('wall:right', { x: ROOM_SIDE_MM, y: 0 }, { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }),
+      wall('wall:top', { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }, { x: 0, y: ROOM_SIDE_MM }),
+      wall('wall:left', { x: 0, y: ROOM_SIDE_MM }, { x: 0, y: 0 }),
+    ],
+    rooms: [
+      sceneNode({
+        id: 'room:r1',
+        kind: 'room',
+        floorId: 'g',
+        polygon: roomSquare,
+        clearPolygon: roomSquare,
+        area: ROOM_SIDE_MM * ROOM_SIDE_MM,
+        ceilingHeight: WALL_HEIGHT_MM,
+      }),
+    ],
+  })
 
 /** The material array of the wall mesh carrying `entityId` under `root`. */
 const wallMaterials = (root: THREE.Group, entityId: string): THREE.Material[] => {
@@ -177,7 +173,7 @@ const tJunctionGraph = (): SceneGraph => {
     { x: BAR_LENGTH_MM, y: LEG_LENGTH_MM },
     { x: BAR_MIDPOINT_MM, y: LEG_LENGTH_MM },
   ]
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: tJunctionWalls(),
     rooms: [
@@ -205,7 +201,7 @@ const tJunctionGraph = (): SceneGraph => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 /** The single tagged junction-fill mesh under `root` (the one carrying a `junctionKey`). */

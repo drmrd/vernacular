@@ -27,7 +27,7 @@ import {
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click goes through a wall that is faded and through whatever fades with it: furniture
 // that stands against the wall and a junction fill that fades with its walls. A junction
@@ -81,17 +81,18 @@ const roomNode = (id: string, polygon: Point[]): SceneGraph['rooms'][number] =>
     ceilingHeight: WALL_HEIGHT,
   })
 
-const graphOf = (parts: Partial<SceneGraph>): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-  ...parts,
-})
+const graphOf = (parts: Partial<SceneGraph>): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 
 const squareWalls = [
   wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),

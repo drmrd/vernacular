@@ -12,7 +12,7 @@ import { hitTest, hitTestWalls, wallBounds } from './hit-test'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { entitiesCrossingRect, entitiesInRect } from './marquee'
 import { snapPoint, type SnapContext, type SnapKind } from './snap'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const TOLERANCE_MM = 50
 const WITHIN_TOLERANCE_OFFSET_MM = 40
@@ -43,7 +43,7 @@ function context(walls: WallSceneNode[], extras: Partial<SnapContext> = {}): Sna
 }
 
 function scene(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -52,7 +52,7 @@ function scene(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('snapping to a slanted wall', () => {

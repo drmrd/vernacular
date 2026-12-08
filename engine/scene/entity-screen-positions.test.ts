@@ -3,11 +3,11 @@ import * as THREE from 'three'
 import { buildScene } from './build-scene'
 import { entityScreenPositions } from './entity-screen-positions'
 import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SIZE = 320
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
   walls: [
     sceneNode<WallSceneNode>({
@@ -25,7 +25,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 function aimedCamera(target: THREE.Vector3): THREE.PerspectiveCamera {
   const camera = new THREE.PerspectiveCamera(50, 1, 1, 100000)

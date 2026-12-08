@@ -18,7 +18,7 @@ import {
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { FADED_OPACITY, roomWithDoorGraph } from './near-wall-transparency-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SCALE = { diagonal: 10000 }
 const EYE_HEIGHT = 1200
@@ -117,7 +117,7 @@ const roomAlongNorthWall: Point[] = [
 
 /** Three walls meeting at one corner, with a room west of the north wall and one east of it. */
 function junctionGraph(eastRoom: Point[], order: WallName[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: order.map((name) =>
       sceneNode<WallSceneNode>({
@@ -145,7 +145,7 @@ function junctionGraph(eastRoom: Point[], order: WallName[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 function junction(eastRoom: Point[], order: WallName[] = ['west', 'east', 'north']) {

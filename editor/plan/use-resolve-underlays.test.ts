@@ -4,7 +4,7 @@ import { useResolveUnderlaysOnOpen } from './use-resolve-underlays'
 import type { NotifyUser } from './notify-user'
 import type { AssetCache } from '../../bridge'
 import type { SceneGraph, UnderlaySceneNode } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(() => {
   cleanup()
@@ -31,7 +31,7 @@ function graphWithSavedUnderlay(): SceneGraph {
     opacity: 1,
     visible: true,
   })
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [],
     rooms: [],
@@ -40,7 +40,7 @@ function graphWithSavedUnderlay(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // Stands in for the browser's raster decoder, which jsdom does not provide.

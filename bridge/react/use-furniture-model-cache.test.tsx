@@ -7,7 +7,7 @@ import type { SceneGraph, FurnitureSceneNode } from '../../core'
 import { Mesh } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { useFurnitureModelCache } from './use-furniture-model-cache'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 const MODEL_HASH = 'cube-model'
@@ -29,7 +29,7 @@ beforeAll(() => {
   registryBytes.cube = new Uint8Array(readFileSync(CUBE_GLB))
 })
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -53,7 +53,7 @@ const graph: SceneGraph = {
       assetRef: { scope: 'user', contentHash: MODEL_HASH },
     }),
   ],
-}
+})
 
 function firstMesh(model: Object3D): Mesh {
   const mesh = model.getObjectByProperty('isMesh', true)

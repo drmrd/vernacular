@@ -15,7 +15,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // One pick decides both what a click selects and what it paints (ADR-0056, ADR-0224): the
 // nearest object that is not faded takes the click, and an object with no paintable face
@@ -73,17 +73,18 @@ const roomNode = (id: string, polygon: Point[], ceilingHeight?: number) =>
     ...(ceilingHeight === undefined ? {} : { ceilingHeight }),
   })
 
-const graphOf = (parts: Partial<SceneGraph>): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-  ...parts,
-})
+const graphOf = (parts: Partial<SceneGraph>): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 
 const chair: SceneGraph['furniture'][number] = sceneNode<FurnitureSceneNode>({
   id: 'furniture:chair',

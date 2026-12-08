@@ -8,7 +8,7 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -64,7 +64,7 @@ function scene(
   rooms: RoomSceneNode[] = [],
   extras: SceneExtras = {},
 ): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms,
@@ -73,7 +73,7 @@ function scene(
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const NO_SELECTION: ReadonlySet<string> = new Set<string>()

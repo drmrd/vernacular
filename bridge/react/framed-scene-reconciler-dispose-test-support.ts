@@ -2,7 +2,7 @@ import { linePath, FLOOR_NODE_PREFIX, createEmptyProject, type WallSceneNode } f
 import type { Floor, Project, RoomSceneNode, SceneGraph, SceneNode } from '../../core'
 import { isGroundPlane } from '../../engine'
 import type { FramedScene } from './framed-scene'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // The scene-graph and project fixtures the reconciler dispose suites share: ground and upper
 // floor nodes, a graph with one wall per named floor, and lookups into a built scene. The
@@ -45,7 +45,7 @@ function floorWall(floorId: string): SceneGraph['walls'][number] {
 
 /** A scene graph of the given floor nodes with one wall on each floor named in `floorIds`. */
 export function graphOf(nodes: SceneNode[], floorIds: string[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes,
     walls: floorIds.map(floorWall),
     rooms: [],
@@ -54,7 +54,7 @@ export function graphOf(nodes: SceneNode[], floorIds: string[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 export function projectWith(...floors: Floor[]): Project {

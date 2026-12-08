@@ -12,7 +12,7 @@ import {
   selectionGhostSegments,
   transformableEntityIds,
 } from './selection-entities'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 
@@ -64,7 +64,7 @@ interface SceneExtras {
 }
 
 function scene(walls: WallSceneNode[], extras: SceneExtras = {}): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: extras.rooms ?? [],
@@ -73,7 +73,7 @@ function scene(walls: WallSceneNode[], extras: SceneExtras = {}): SceneGraph {
     dimensions: extras.dimensions ?? [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('selectedEntityIds', () => {

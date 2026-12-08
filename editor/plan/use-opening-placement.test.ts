@@ -16,7 +16,7 @@ import type { ToolId } from '../tools/active-tool-context'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import { useOpeningPlacement } from './use-opening-placement'
 import type { Viewport } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -41,7 +41,7 @@ function horizontalWall(): WallSceneNode {
 }
 
 function graphWithOneWall(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [horizontalWall()],
     rooms: [],
@@ -50,7 +50,7 @@ function graphWithOneWall(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 function sessionWithOpenings(

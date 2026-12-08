@@ -17,7 +17,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FADED_OPACITY = 0.1
 const OPAQUE = 1
@@ -105,7 +105,7 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
     { x: 2000, y: -1000 },
     { x: 1000, y: -1000 },
   ]
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [
       wall('wall:west', { x: 0, y: 0 }, { x: 1000, y: 0 }),
@@ -137,7 +137,7 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('updateNearWallTransparency conditional junction fill (ADR-0140)', () => {

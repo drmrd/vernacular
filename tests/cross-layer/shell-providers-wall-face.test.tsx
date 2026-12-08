@@ -29,7 +29,7 @@ import { NotificationProvider } from '../../editor/design-system/notifications/u
 import { ActiveToolProvider } from '../../editor/tools/active-tool-provider'
 import { EditLayerProvider } from '../../editor/tools/edit-layer-provider'
 import { ShellProviders } from '../../editor/shell/shell-providers'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -58,7 +58,7 @@ const wall: WallSceneNode = sceneNode<WallSceneNode>({
   height: WALL_HEIGHT,
 })
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'G', elevation: 0 }],
   walls: [wall],
   rooms: [],
@@ -67,7 +67,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 const faceRef = (side: 'left' | 'right'): SurfaceRef => ({
   kind: 'wall-face',

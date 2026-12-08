@@ -16,7 +16,7 @@ import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import type { PlacementRefusal } from './overlay-announce'
 import { PlanOverlay, type PlanOverlayProps } from './plan-overlay'
 import type { Viewport } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS_MM = 114
@@ -85,7 +85,7 @@ function dimension(): DimensionSceneNode {
 }
 
 function graphWithOneOfEach(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [wall()],
     rooms: [room()],
@@ -94,7 +94,7 @@ function graphWithOneOfEach(): SceneGraph {
     dimensions: [dimension()],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 function renderOverlay(layer: PlanOverlayProps['layer']) {

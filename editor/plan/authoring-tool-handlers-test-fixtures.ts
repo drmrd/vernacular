@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 import type { EditorSession } from '../../bridge'
 import { linePath, type Opening, type SceneGraph, type WallSceneNode } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const FLOOR_ID = 'g'
 // The wall runs along y = 0, so a candidate at y = 0 lands on it and one 500 mm
@@ -34,7 +34,7 @@ function horizontalWall(): WallSceneNode {
 }
 
 export function graphWithOneWall(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [horizontalWall()],
     rooms: [],
@@ -43,5 +43,5 @@ export function graphWithOneWall(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }

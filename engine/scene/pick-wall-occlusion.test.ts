@@ -13,7 +13,7 @@ import {
 import { buildScene } from './build-scene'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A wall is opaque: a ray that strikes a wall triangle that is no paintable long face
 // (a cap, an end, a reveal) selects the wall and picks no surface, and does not go on to a
@@ -113,7 +113,7 @@ const ON_WALL_ONLY = { entityId: WALL_ENTITY_ID, surface: null }
 
 /** A floor slab under two walls, the first with or without a window in it. */
 const sceneOf = (path: BuildPath): THREE.Group => {
-  const graph: SceneGraph = {
+  const graph: SceneGraph = sceneGraph({
     nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [firstWall, secondWall],
     rooms: [room],
@@ -122,7 +122,7 @@ const sceneOf = (path: BuildPath): THREE.Group => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
   return buildScene(graph)
 }
 

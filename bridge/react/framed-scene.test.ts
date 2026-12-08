@@ -26,7 +26,7 @@ import {
   type FurnitureSceneNode,
 } from '../../core'
 import type { RoomSceneNode, SceneGraph } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Reads the roughness of the 'top' material on the painted floor slab. The slab mesh is
 // found by its floor surface ref, so an unrelated 'top'-named material (a wall cap, a
@@ -223,7 +223,7 @@ describe('buildFramedScene', () => {
       area: 1880 * 1880,
       ceilingHeight: 2400,
     })
-    const paintedGraph: SceneGraph = {
+    const paintedGraph: SceneGraph = sceneGraph({
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
       walls: [],
       rooms: [room],
@@ -232,7 +232,7 @@ describe('buildFramedScene', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
     const hex = '#aa5500'
     const ref = { kind: 'floor', floorId } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'matte') }
@@ -275,7 +275,7 @@ describe('buildFramedScene', () => {
       area: 1880 * 1880,
       ceilingHeight: 2400,
     })
-    const paintedGraph: SceneGraph = {
+    const paintedGraph: SceneGraph = sceneGraph({
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
       walls: [],
       rooms: [room],
@@ -284,7 +284,7 @@ describe('buildFramedScene', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
     const hex = '#aa5500'
     const ref = { kind: 'floor', floorId } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'gloss') }

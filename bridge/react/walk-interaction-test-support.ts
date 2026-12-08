@@ -7,7 +7,7 @@ import type {
 import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
 
 import { openPartsWith } from '../open-parts-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 export type HungWindowType = 'double-hung-window' | 'single-hung-window'
 
@@ -35,7 +35,7 @@ export function hungWindowNode(type: HungWindowType): OpeningSceneNode {
 }
 
 export function graphWithOpening(node: OpeningSceneNode): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
     walls: [],
     rooms: [],
@@ -44,7 +44,7 @@ export function graphWithOpening(node: OpeningSceneNode): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 export function sceneWithOpening(node: OpeningSceneNode): SceneRoot {

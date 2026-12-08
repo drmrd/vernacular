@@ -21,7 +21,7 @@ import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_LENGTH_MM = 2000
 const WALL_THICKNESS_MM = 120
@@ -87,7 +87,7 @@ describe('createFramedSceneReconciler', () => {
 
   it('builds an empty graph without throwing and returns a finite pose', () => {
     const reconciler = createFramedSceneReconciler()
-    const empty: SceneGraph = {
+    const empty: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
       rooms: [],
@@ -96,7 +96,7 @@ describe('createFramedSceneReconciler', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const framed = reconciler.reconcile(empty, emptyPaint())
 
@@ -132,7 +132,7 @@ function floorWall(floorId: string, length: number): SceneGraph['walls'][number]
 // reconciler in building scope): one node per floor, each seated at its own elevation,
 // with a wall on each floor so both floors' geometry is observable.
 function twoFloorBuildingGraph(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [groundFloorNode(), upperFloorNode()],
     walls: [floorWall('g', WALL_LENGTH_MM), floorWall('u', UPPER_WALL_LENGTH_MM)],
     rooms: [],
@@ -141,7 +141,7 @@ function twoFloorBuildingGraph(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const STACKED_TOP_LOWER_ELEVATION_MM = 0
@@ -175,7 +175,7 @@ function stackedTopRoom(floorId: string): SceneGraph['rooms'][number] {
 // be pinned to a floor's own elevation plus its own ceiling height, not just the
 // taller of the two floor elevations alone.
 function twoFloorGraphWithCeilings(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [
       {
         id: 'floor:g',
@@ -197,7 +197,7 @@ function twoFloorGraphWithCeilings(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('createFramedSceneReconciler whole building', () => {
@@ -282,7 +282,7 @@ function furnishedRoomGraph(): SceneGraph {
     { x: span, y: span },
     { x: 0, y: span },
   ]
-  return {
+  return sceneGraph({
     nodes: [groundFloorNode()],
     walls: [
       furnishedWall('wall:s', { x: 0, y: 0 }, { x: span, y: 0 }),
@@ -337,7 +337,7 @@ function furnishedRoomGraph(): SceneGraph {
         assetRef: { scope: 'user', contentHash: 'c' },
       }),
     ],
-  }
+  })
 }
 
 // Whether any edge-overlay line sits under the group, structurally so the bridge test

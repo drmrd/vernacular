@@ -14,7 +14,7 @@ import {
 
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import type { Viewport } from './viewport'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -64,7 +64,7 @@ function wall(
 // A room spanning x in [0, 4000] and y in [0, 4000], with a dimension line
 // crossing straight through its middle at y = 2000, sharing the point (2000, 2000).
 function graphWithDimensionOverRoom(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [],
     rooms: [
@@ -80,12 +80,12 @@ function graphWithDimensionOverRoom(): SceneGraph {
     dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // A wall and a dimension both fully inside the rectangle the marquee drag below sweeps out.
 function graphWithWallAndDimension(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [wall('wall:a', { x: 100, y: 100 }, { x: 900, y: 900 })],
     rooms: [],
@@ -94,7 +94,7 @@ function graphWithWallAndDimension(): SceneGraph {
     dimensions: [dimension('dimension:d1', { x: 100, y: 500 }, { x: 900, y: 500 })],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const NO_FURNITURE: readonly FurnitureInstance[] = []

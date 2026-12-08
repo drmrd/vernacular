@@ -17,7 +17,7 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // The built root carries one group per floor plus the ground plane; these cases
 // assert over the floor groups, so the ground plane is filtered out first.
@@ -60,7 +60,7 @@ const wallMaterialNames = (root: THREE.Group, entityId: string): (string | undef
 
 describe('buildScene', () => {
   it('creates one group per scene node carrying its id and elevation', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [
         { id: 'floor:a', kind: 'floor', name: 'Ground', elevation: 0 },
         { id: 'floor:b', kind: 'floor', name: 'Upper', elevation: 2700 },
@@ -72,7 +72,7 @@ describe('buildScene', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const root = buildScene(graph)
 
@@ -87,7 +87,7 @@ describe('buildScene', () => {
   })
 
   it('parents each wall mesh under its floor group carrying the wall entity id', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
       walls: [
         sceneNode<WallSceneNode>({
@@ -113,7 +113,7 @@ describe('buildScene', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const root = buildScene(graph)
 
@@ -145,7 +145,7 @@ describe('buildScene', () => {
       area: ROOM_WIDTH_MM * ROOM_DEPTH_MM,
       ceilingHeight: ROOM_CEILING_HEIGHT_MM,
     })
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
       walls: [],
       rooms: [room],
@@ -154,7 +154,7 @@ describe('buildScene', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const root = buildScene(graph)
 
@@ -243,25 +243,26 @@ describe('buildScene furniture', () => {
   })
 })
 
-const singleWallGraph = (): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    sceneNode<WallSceneNode>({
-      id: 'wall:w1',
-      kind: 'wall',
-      floorId: 'g',
-      path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
-      thickness: 100,
-      height: 2400,
-    }),
-  ],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+const singleWallGraph = (): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      sceneNode<WallSceneNode>({
+        id: 'wall:w1',
+        kind: 'wall',
+        floorId: 'g',
+        path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
+        thickness: 100,
+        height: 2400,
+      }),
+    ],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 const edgeLineChildren = (mesh: THREE.Mesh): THREE.LineSegments[] =>
   mesh.children.filter((child): child is THREE.LineSegments => child instanceof THREE.LineSegments)

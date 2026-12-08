@@ -12,7 +12,7 @@ import {
   GRADE_ELEVATION_MM,
   GROUND_PLANE_NAME,
 } from './ground-plane'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FOOTPRINT_WIDTH_MM = 4000
 const FOOTPRINT_DEPTH_MM = 3000
@@ -152,7 +152,7 @@ describe('groundExtent', () => {
 
 describe('buildScene ground plane', () => {
   it('seats the unified model on a ground plane with the basement foundation rising above grade', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [
         { id: 'floor:ground', kind: 'floor', name: 'Ground', elevation: 0 },
         { id: 'floor:basement', kind: 'floor', name: 'Basement', elevation: BASEMENT_ELEVATION_MM },
@@ -181,7 +181,7 @@ describe('buildScene ground plane', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const root = buildScene(graph)
 
@@ -221,7 +221,7 @@ const roomOnGroundGraph = (): SceneGraph => {
     clearPolygon: rectangle,
     area: FOOTPRINT_WIDTH_MM * FOOTPRINT_DEPTH_MM,
   })
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:ground', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [],
     rooms: [room],
@@ -230,7 +230,7 @@ const roomOnGroundGraph = (): SceneGraph => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // The floor slab is the only surface carrying an upward `top` cap; that cap's

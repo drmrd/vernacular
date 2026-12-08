@@ -8,7 +8,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import type { Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click on a wall in the 3D view. The wall runs along the plan x axis from start to
 // end, so the left face (the side of the left-hand normal (-dy, dx)) is the one at
@@ -35,7 +35,7 @@ const wall: WallSceneNode = sceneNode<WallSceneNode>({
   height: WALL_HEIGHT,
 })
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
   walls: [wall],
   rooms: [],
@@ -44,7 +44,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 const faceRef = (side: 'left' | 'right'): SurfaceRef => ({
   kind: 'wall-face',
