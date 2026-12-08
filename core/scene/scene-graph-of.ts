@@ -20,7 +20,6 @@ export function sceneGraphOf(parts: SceneGraphParts): SceneGraph {
     dimension: parts.dimensions,
     stair: parts.stairs,
     furniture: parts.furniture,
-    ...(parts.chimneys === undefined ? {} : { chimney: parts.chimneys }),
   }
   const elements = Object.fromEntries(
     Object.entries(byKind).filter(([, nodes]) => nodes.length > 0),

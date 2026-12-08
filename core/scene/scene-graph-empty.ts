@@ -1,3 +1,5 @@
+import { chimneyKind } from './chimney-kind'
+import { nodesOf } from './nodes-of'
 import type { SceneGraph } from './scene-graph'
 
 /**
@@ -12,6 +14,6 @@ export function sceneGraphHasGeometry(graph: SceneGraph): boolean {
     graph.openings.length > 0 ||
     graph.stairs.length > 0 ||
     graph.furniture.length > 0 ||
-    (graph.chimneys?.length ?? 0) > 0
+    nodesOf(graph, chimneyKind).length > 0
   )
 }

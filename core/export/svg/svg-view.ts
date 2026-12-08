@@ -2,6 +2,8 @@ import { dimensionGeometry } from '../../geometry/dimension'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
+import { chimneyKind } from '../../scene/chimney-kind'
+import { nodesOf } from '../../scene/nodes-of'
 import type { SceneGraph } from '../../scene/scene-graph'
 
 /** Default margin around the plan content, in world millimeters. */
@@ -55,7 +57,7 @@ function pointsFromGraph(graph: SceneGraph): Point[] {
     const geometry = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
     points.push(geometry.lineStart, geometry.lineEnd, dimension.start, dimension.end)
   }
-  for (const chimney of graph.chimneys ?? []) {
+  for (const chimney of nodesOf(graph, chimneyKind)) {
     points.push(...chimney.corners)
   }
   return points
