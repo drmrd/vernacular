@@ -71,7 +71,10 @@ describe('porchRoof', () => {
   })
 
   it('gives no roof for a porch with no roof', () => {
-    expect(porchRoof({ ...samplePorch(), roof: undefined })).toBeUndefined()
+    const porchWithoutRoof = samplePorch()
+    delete porchWithoutRoof.roof
+
+    expect(porchRoof(porchWithoutRoof)).toBeUndefined()
   })
 
   it('gives a roof that the roof rules accept unchanged', () => {
