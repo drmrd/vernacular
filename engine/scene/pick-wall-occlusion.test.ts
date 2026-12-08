@@ -13,6 +13,7 @@ import {
 import { buildScene } from './build-scene'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A wall is opaque: a ray that strikes a wall triangle that is no paintable long face
 // (a cap, an end, a reveal) selects the wall and picks no surface, and does not go on to a
@@ -57,14 +58,15 @@ const planAt = (distance: number, offset: number): Point => ({
   y: WALL_START.y + ALONG.y * distance + LEFT_NORMAL.y * offset,
 })
 
-const wallBetween = (id: string, start: Point, end: Point): WallSceneNode => ({
-  id: `wall:${id}`,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+const wallBetween = (id: string, start: Point, end: Point): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id: `wall:${id}`,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
 const firstWall = wallBetween(WALL_ID, WALL_START, WALL_END)
 // Crosses the line of the first wall, beyond its far end.
@@ -74,7 +76,7 @@ const secondWall = wallBetween(
   planAt(SECOND_WALL_ALONG, SECOND_WALL_HALF_SPAN),
 )
 
-const centeredOpening: OpeningSceneNode = {
+const centeredOpening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:window',
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -88,7 +90,7 @@ const centeredOpening: OpeningSceneNode = {
   sillHeight: WINDOW.sill,
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 const SLAB: Point[] = [
   { x: -SLAB_REACH, y: -SLAB_REACH },
@@ -97,14 +99,14 @@ const SLAB: Point[] = [
   { x: -SLAB_REACH, y: SLAB_REACH },
 ]
 
-const room: RoomSceneNode = {
+const room: RoomSceneNode = sceneNode<RoomSceneNode>({
   id: 'room:r1',
   kind: 'room',
   floorId: FLOOR_ID,
   polygon: SLAB,
   clearPolygon: SLAB,
   area: 4 * SLAB_REACH * SLAB_REACH,
-}
+})
 
 /** A hit on a triangle of the first wall that is no long face: the wall is selected, nothing is painted. */
 const ON_WALL_ONLY = { entityId: WALL_ENTITY_ID, surface: null }

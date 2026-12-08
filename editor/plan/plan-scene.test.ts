@@ -18,6 +18,7 @@ import {
 } from './plan-scene'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, type ViewportSize } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A scene with no entities, used to check the option assembly in isolation.
 function emptyScene(): PlanScene {
@@ -142,7 +143,7 @@ const DIMENSION_LENGTH_MM = 1000
 const DIMENSION_OFFSET_MM = 200
 
 function dimensionNode(): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: 'dimension:d1',
     kind: 'dimension',
     floorId: 'g',
@@ -150,7 +151,7 @@ function dimensionNode(): DimensionSceneNode {
     end: { x: DIMENSION_LENGTH_MM, y: 0 },
     offset: DIMENSION_OFFSET_MM,
     length: DIMENSION_LENGTH_MM,
-  }
+  })
 }
 
 function sceneWithDimension(): PlanScene {

@@ -8,6 +8,7 @@ import { junctionFadeGroups, type JunctionFadeGroup } from './junction-fade'
 import type { OpeningSceneNode, RoomSceneNode, WallSceneNode } from './scene-graph'
 import { flushEllFloor, longNorthWallFloor, nodesOf } from './wall-runs-test-fixtures'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 100
@@ -22,22 +23,24 @@ interface Plan {
 
 const point = (x: number, y: number): Point => ({ x, y })
 
-const wallNode = (id: string, start: Point, end: Point): WallSceneNode => ({
-  id,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-})
+const wallNode = (id: string, start: Point, end: Point): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+  })
 
-const roomNode = (id: string, ring: Point[]): RoomSceneNode => ({
-  id,
-  kind: 'room',
-  floorId: FLOOR_ID,
-  polygon: ring,
-  clearPolygon: ring,
-  area: 1,
-})
+const roomNode = (id: string, ring: Point[]): RoomSceneNode =>
+  sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: FLOOR_ID,
+    polygon: ring,
+    clearPolygon: ring,
+    area: 1,
+  })
 
 function planOf(floor: Floor): Plan {
   return { graph: buildWallGraph(floor.walls), ...nodesOf(floor) }

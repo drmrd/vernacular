@@ -1,10 +1,11 @@
 import type { OpeningSceneNode } from './scene-graph'
 import type { Vector3 } from './vector3'
+import { sceneNode } from './scene-node-test-support'
 
 // A door whose wall runs along world X at world Z = -2000 (plan y maps to world -z).
 // The leaf rectangle spans 900mm along the wall and 2032mm tall from the floor.
 export function doorAtZ2000(id: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'floor-1',
@@ -18,7 +19,7 @@ export function doorAtZ2000(id: string): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 // A pocket door on the same wall as `doorAtZ2000`. A slide ignores the
@@ -57,7 +58,7 @@ export function casedOpeningAtZ2000(id: string): OpeningSceneNode {
 // along the wall and 2000mm tall, centered at the plan origin (world {x:0, y:1000,
 // z:0}).
 export function angledOpening(id: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'floor-1',
@@ -71,7 +72,7 @@ export function angledOpening(id: string): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'angled',
-  }
+  })
 }
 
 export const REACH_MM = 1500

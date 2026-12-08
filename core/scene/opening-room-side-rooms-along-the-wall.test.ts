@@ -12,6 +12,7 @@ import {
 } from './opening-room-side-test-fixtures'
 import { deriveRoomNodesForFloor, type OpeningSceneNode, type RoomSceneNode } from './scene-graph'
 import { courtyardFloor, longNorthWallFloor, nodesOf } from './wall-runs-test-fixtures'
+import { sceneNode } from './scene-node-test-support'
 
 const TINY_THICKNESS = 1
 const THICK_WALL_THICKNESS = 400
@@ -75,7 +76,7 @@ describe('openingRoomSide along the rooms beside its wall', () => {
     const floor = floorWithWindow(counterClockwiseWalls(), 'south', WINDOW_POSITION)
     const node: OpeningSceneNode = { ...windowNode(floor), normal: pt(0, 1) }
     const corners = [pt(0, 0), pt(0, ROOM_DEPTH), pt(ROOM_WIDTH, ROOM_DEPTH), pt(ROOM_WIDTH, 0)]
-    const clockwiseRoom: RoomSceneNode = {
+    const clockwiseRoom: RoomSceneNode = sceneNode<RoomSceneNode>({
       id: 'room:hand',
       kind: 'room',
       floorId: node.floorId,
@@ -83,7 +84,7 @@ describe('openingRoomSide along the rooms beside its wall', () => {
       clearPolygon: corners,
       area: 1,
       holes: [],
-    }
+    })
 
     expect(openingRoomSide(node, [clockwiseRoom], WALL_THICKNESS)).toBe('positive')
   })

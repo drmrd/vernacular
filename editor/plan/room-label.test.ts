@@ -3,6 +3,7 @@ import type { Point, RoomSceneNode } from '../../core'
 import { DEFAULT_METRIC_PREFERENCES } from '../../core'
 import { roomLabelContent, roomLabelPlacement } from './room-label'
 import type { Viewport } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A 4 m by 3 m rectangle. Its vertices average to (2000, 1500), the centroid
 // the label is anchored to.
@@ -20,7 +21,7 @@ const TWENTY_SQUARE_METERS_IN_MM2 = 20_000_000
 const EXPECTED_METRIC_AREA = '20 m²'
 
 function rectangularRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room-1',
     kind: 'room',
     floorId: 'floor-1',
@@ -28,7 +29,7 @@ function rectangularRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode 
     clearPolygon: RECTANGLE_POLYGON,
     area: TWENTY_SQUARE_METERS_IN_MM2,
     ...overrides,
-  }
+  })
 }
 
 describe('roomLabelContent', () => {
@@ -73,7 +74,7 @@ const TINY_POLYGON: Point[] = [
 const ONE_QUARTER_SQUARE_METER_IN_MM2 = 250_000
 
 function tinyRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'closet-1',
     kind: 'room',
     floorId: 'floor-1',
@@ -81,7 +82,7 @@ function tinyRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode {
     clearPolygon: TINY_POLYGON,
     area: ONE_QUARTER_SQUARE_METER_IN_MM2,
     ...overrides,
-  }
+  })
 }
 
 // A scale (pixels per millimeter) where the 4 m by 3 m room projects to a

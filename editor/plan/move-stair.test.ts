@@ -7,13 +7,14 @@ import {
   type StairSceneNode,
 } from '../../core'
 import { stairMoveCommand } from './move-stair'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const STAIR_ORIGIN = { x: 1000, y: 2000 }
 const GRAB_POINT = { x: 500, y: 500 }
 const DROP_POINT = { x: 800, y: 900 }
 
 function stairNode(): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id: `${STAIR_NODE_PREFIX}s1`,
     kind: 'stair',
     floorId: 'ground',
@@ -23,7 +24,7 @@ function stairNode(): StairSceneNode {
     width: 1000,
     length: 3000,
     rotation: 0,
-  }
+  })
 }
 
 // Fail here on a null command rather than handing back an undefined dressed as

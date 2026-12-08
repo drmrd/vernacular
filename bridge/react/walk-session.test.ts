@@ -24,6 +24,7 @@ import {
   type WalkCamera,
   type WalkFrameContext,
 } from './walk-session'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // The default floor-to-floor height puts the second floor 3000mm above the ground-floor datum.
 const UPPER_FLOOR_ELEVATION_MM = 3000
@@ -189,14 +190,14 @@ const ONE_SECOND = 1
 
 // A wall along world X at world Z = -2000 (plan y maps to world -z) with a door in its middle.
 const wallWithDoor: { wall: WallSceneNode; door: OpeningSceneNode } = {
-  wall: {
+  wall: sceneNode<WallSceneNode>({
     id: `${WALL_NODE_PREFIX}south`,
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 0, y: WALL_PLAN_Y_MM }, { x: 3000, y: WALL_PLAN_Y_MM }),
     thickness: WALL_THICKNESS_MM,
-  },
-  door: {
+  }),
+  door: sceneNode<OpeningSceneNode>({
     id: DOOR_ID,
     kind: 'opening',
     floorId: 'g',
@@ -210,7 +211,7 @@ const wallWithDoor: { wall: WallSceneNode; door: OpeningSceneNode } = {
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  },
+  }),
 }
 
 // Walks one second straight ahead, from in front of the door toward it, and returns the

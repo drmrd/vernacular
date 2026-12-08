@@ -7,6 +7,7 @@ import {
   type RoomSceneNode,
 } from '../../core'
 import { ceilingHeight } from './ceiling-height'
+import { sceneNode } from './scene-node-test-support'
 
 const CEILING_HEIGHT_MM = 2600
 const FLOOR_CEILING_HEIGHT_MM = 2900
@@ -14,7 +15,7 @@ const ROOM_WIDTH = 4000
 const ROOM_HEIGHT = 3000
 
 function roomNode(overrides?: Partial<RoomSceneNode>): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: 'g',
@@ -32,7 +33,7 @@ function roomNode(overrides?: Partial<RoomSceneNode>): RoomSceneNode {
     ],
     area: 1000 * 1000,
     ...overrides,
-  }
+  })
 }
 
 describe('ceilingHeight', () => {

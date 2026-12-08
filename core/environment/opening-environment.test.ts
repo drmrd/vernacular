@@ -6,6 +6,7 @@ import type { Point } from '../model/types'
 import type { FrontDirectionInput } from '../scene/front-direction'
 import { WALL_NODE_PREFIX, type RoomSceneNode, type WallSceneNode } from '../scene/scene-graph'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from '../scene/scene-node-test-support'
 
 const GROUND_FLOOR = 'ground'
 const WALL_THICKNESS = 200
@@ -26,25 +27,25 @@ const NORTH_WEST: Point = { x: 0, y: ROOM_SIZE }
 const ROOM_RING: readonly Point[] = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
 
 function wallBetween(name: string, start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: `${WALL_NODE_PREFIX}${name}`,
     kind: 'wall',
     floorId: GROUND_FLOOR,
     path: linePath(start, end),
     thickness: WALL_THICKNESS,
-  }
+  })
 }
 
 /** A closed square room with no door: the code base finds its front as plan-down, the south side. */
 function closedSquareRoom(): FrontDirectionInput {
-  const room: RoomSceneNode = {
+  const room: RoomSceneNode = sceneNode<RoomSceneNode>({
     id: 'room:closed',
     kind: 'room',
     floorId: GROUND_FLOOR,
     polygon: [...ROOM_RING],
     clearPolygon: [...ROOM_RING],
     area: 1,
-  }
+  })
   const walls = [
     wallBetween('south', SOUTH_WEST, SOUTH_EAST),
     wallBetween('east', SOUTH_EAST, NORTH_EAST),

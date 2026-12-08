@@ -24,6 +24,7 @@ import { useOpeningResizing } from './use-opening-resizing'
 import { useWallEditing } from './use-wall-editing'
 import { worldToScreen, type Viewport } from './viewport'
 import { pickWallEndpoint } from './wall-editing'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -33,7 +34,13 @@ const TOLERANCE_MM = 50
 const VIEWPORT: Viewport = { scale: 0.125 }
 
 function node(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, path: linePath(start, end), thickness: 100 }
+  return sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: 100,
+  })
 }
 
 // A 3-4-5 slope: 5000 mm long, direction (0.6, 0.8).

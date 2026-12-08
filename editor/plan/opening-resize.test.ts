@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { pickOpeningResizeHandle, computeOpeningResize, snapJambToWallEnd } from './opening-resize'
 import type { OpeningSceneNode, Point } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const GRAB_TOLERANCE_MM = 200
 
@@ -14,7 +15,7 @@ const WIDE_OPENING_START_JAMB: Point = { x: 550, y: 0 }
 const WIDE_OPENING_END_JAMB: Point = { x: 1450, y: 0 }
 
 function opening(center: Point, along: Point, width: number): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:a',
     kind: 'opening',
     floorId: 'g',
@@ -27,7 +28,7 @@ function opening(center: Point, along: Point, width: number): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: 100,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 // A wide opening whose jambs are 900 mm apart, used for the on-top and null cases.

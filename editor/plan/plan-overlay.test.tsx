@@ -16,6 +16,7 @@ import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import type { PlacementRefusal } from './overlay-announce'
 import { PlanOverlay, type PlanOverlayProps } from './plan-overlay'
 import type { Viewport } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS_MM = 114
@@ -34,28 +35,28 @@ const ROOM_POLYGON: Point[] = [
 ]
 
 function wall(): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:w1',
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function room(): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: FLOOR_ID,
     polygon: ROOM_POLYGON,
     clearPolygon: ROOM_POLYGON,
     area: ROOM_AREA_MM2,
-  }
+  })
 }
 
 function opening(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: FLOOR_ID,
@@ -68,11 +69,11 @@ function opening(): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimension(): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: 'dimension:d1',
     kind: 'dimension',
     floorId: FLOOR_ID,
@@ -80,7 +81,7 @@ function dimension(): DimensionSceneNode {
     end: { x: 100, y: 0 },
     offset: 10,
     length: 100,
-  }
+  })
 }
 
 function graphWithOneOfEach(): SceneGraph {

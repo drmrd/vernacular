@@ -13,6 +13,7 @@ import {
 import { EditorSessionProvider } from './editor-session-provider'
 import type { EditorSession } from '../../session'
 import { useFrontDirection } from './use-front-direction'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -29,26 +30,26 @@ const NORTH_EAST: Point = { x: ROOM_SIZE, y: ROOM_SIZE }
 const NORTH_WEST: Point = { x: 0, y: ROOM_SIZE }
 const ROOM_RING = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
 
-const ROOM: RoomSceneNode = {
+const ROOM: RoomSceneNode = sceneNode<RoomSceneNode>({
   id: 'room:parlor',
   kind: 'room',
   floorId: GROUND_FLOOR,
   polygon: ROOM_RING,
   clearPolygon: ROOM_RING,
   area: 1,
-}
+})
 
-const EAST_WALL: WallSceneNode = {
+const EAST_WALL: WallSceneNode = sceneNode<WallSceneNode>({
   id: 'wall:east',
   kind: 'wall',
   floorId: GROUND_FLOOR,
   path: linePath(SOUTH_EAST, NORTH_EAST),
   thickness: WALL_THICKNESS,
-}
+})
 
 // A door centred on the east wall. Its own normal points into the room (west), as the
 // scene graph derives it for a counter-clockwise room.
-const EAST_DOOR: OpeningSceneNode = {
+const EAST_DOOR: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:door',
   kind: 'opening',
   floorId: GROUND_FLOOR,
@@ -62,7 +63,7 @@ const EAST_DOOR: OpeningSceneNode = {
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'east',
-}
+})
 
 const GRAPH_WITH_EAST_DOOR = {
   nodes: [],

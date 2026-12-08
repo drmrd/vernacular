@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 import type { RoomSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Derived room nodes have no source object: the deriver produces fresh arrays
 // every derivation, so equality must compare the shell geometry by value, not by
@@ -37,7 +38,7 @@ function squareHole(): RoomSceneNode['polygon'] {
 // yields equal numbers in distinct instances so callers can mutate one copy and
 // compare it against an untouched twin.
 function roomNode(): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r',
     kind: 'room',
     floorId: 'g',
@@ -48,7 +49,7 @@ function roomNode(): RoomSceneNode {
     area: AREA,
     name: 'Parlor',
     ceilingHeight: CEILING,
-  }
+  })
 }
 
 describe('roomSceneNodeEqual', () => {

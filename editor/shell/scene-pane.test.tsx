@@ -1,9 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
-import { linePath, type SceneGraph } from '../../core'
+import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import type { RenderBackend } from '../../bridge'
 import { ThemeProvider } from '../design-system/theme-provider'
 import { ScenePane } from './scene-pane'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // An empty scene graph: no walls/rooms/openings/stairs/furniture, so the real
 // core sceneGraphForFloor + sceneGraphHasGeometry treat it as having no 3D
@@ -25,13 +26,13 @@ const emptyGraph: SceneGraph = {
 const graphWithGeometry: SceneGraph = {
   ...emptyGraph,
   walls: [
-    {
+    sceneNode<WallSceneNode>({
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: 100,
-    },
+    }),
   ],
 }
 

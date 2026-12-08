@@ -1,9 +1,16 @@
 import { expect, it } from 'vitest'
-import { linePath, colorFromHex, solidTreatment, type WallSceneNode } from '../../core'
+import {
+  linePath,
+  colorFromHex,
+  solidTreatment,
+  type WallSceneNode,
+  type OpeningSceneNode,
+} from '../../core'
 import type { DrawableOpening } from './draw-opening'
 import { drawPlan } from './draw-plan'
 import { recordingContext, sampleWall } from './draw-plan-test-fixtures'
 import { worldToScreen } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SAGE = '#9aa583'
 const PLUM = '#765576'
@@ -25,7 +32,7 @@ function paintedWall(id: string, [from, to]: Interval, thickness: number): WallS
 }
 
 const doorway: DrawableOpening = {
-  node: {
+  node: sceneNode<OpeningSceneNode>({
     id: 'opening:door',
     kind: 'opening',
     floorId: 'g',
@@ -39,7 +46,7 @@ const doorway: DrawableOpening = {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'first',
-  },
+  }),
   symbol: 'cased-opening',
   double: false,
   selected: false,

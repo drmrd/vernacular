@@ -10,6 +10,7 @@ import {
   type WallSceneNode,
 } from './scene-graph'
 import { linePath, pathEnd, pathStart } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 export const GROUND_FLOOR = 'ground'
 export const UPPER_FLOOR = 'upper'
@@ -59,13 +60,13 @@ export function point(x: number, y: number): Point {
 
 export function wall(id: string, floorId: string, edge: readonly [Point, Point]): WallSceneNode {
   const [start, end] = edge
-  return {
+  return sceneNode<WallSceneNode>({
     id: `${WALL_NODE_PREFIX}${id}`,
     kind: 'wall',
     floorId,
     path: linePath(start, end),
     thickness: WALL_THICKNESS,
-  }
+  })
 }
 
 /** A counter-clockwise rectangular room with its four walls, y-up: south is the lowest-y wall. */
@@ -78,14 +79,14 @@ export function box({ name, floorId, min, max }: BoxSpec): Box {
   ]
   const ring = [southWest, southEast, northEast, northWest]
   return {
-    room: {
+    room: sceneNode<RoomSceneNode>({
       id: `room:${name}`,
       kind: 'room',
       floorId,
       polygon: ring,
       clearPolygon: ring,
       area: 1,
-    },
+    }),
     south: wall(`${name}-south`, floorId, [southWest, southEast]),
     east: wall(`${name}-east`, floorId, [southEast, northEast]),
     north: wall(`${name}-north`, floorId, [northEast, northWest]),
@@ -122,7 +123,7 @@ export function openingOn(host: WallSceneNode, spec: DoorSpec): OpeningSceneNode
   const along = point((end.x - start.x) / length, (end.y - start.y) / length)
   const inward = point(-along.y, along.x)
   const sign = spec.normal === 'outward' ? -1 : 1
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: `opening:${spec.id}`,
     kind: 'opening',
     floorId: host.floorId,
@@ -136,7 +137,7 @@ export function openingOn(host: WallSceneNode, spec: DoorSpec): OpeningSceneNode
     hostThickness: WALL_THICKNESS,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: host.id.slice(WALL_NODE_PREFIX.length),
-  }
+  })
 }
 
 export function sceneOf(boxes: Box[], openings: OpeningSceneNode[]): FrontDirectionInput {

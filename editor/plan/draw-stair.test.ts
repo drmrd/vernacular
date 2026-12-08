@@ -5,6 +5,7 @@ import { PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import type { Viewport } from './viewport'
 import type { StairSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A non-trivial scale and pan so the projection is observable rather than an
 // identity map, mirroring the underlay and opening draw tests.
@@ -13,7 +14,7 @@ const RENDER = { viewport: VIEWPORT, palette: DEFAULT_PLAN_PALETTE }
 
 // A straight stair: a 1000 by 3000 mm footprint anchored at the world origin,
 // connecting floor f1 to the well opening on floor f2, with no rotation.
-const node: StairSceneNode = {
+const node: StairSceneNode = sceneNode<StairSceneNode>({
   id: 'stair:s1',
   kind: 'stair',
   floorId: 'f1',
@@ -23,7 +24,7 @@ const node: StairSceneNode = {
   width: 1000,
   length: 3000,
   rotation: 0,
-}
+})
 
 function countOp(ops: readonly string[], name: string): number {
   return ops.filter((op) => op === name).length

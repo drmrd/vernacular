@@ -18,6 +18,7 @@ import {
   tickOpenings,
 } from './walk-interaction'
 import { openPartsWith } from '../open-parts-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const DOOR_ID = 'opening:front-door'
 const DOOR_REF = { openingId: DOOR_ID, part: 'primary' } as const
@@ -38,7 +39,7 @@ function someDescendantRisen(group: {
 
 // A door whose wall runs along world X at world Z = -2000 (plan y maps to world -z).
 function frontDoor(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: DOOR_ID,
     kind: 'opening',
     floorId: 'g',
@@ -52,7 +53,7 @@ function frontDoor(): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 function graphWith(door: OpeningSceneNode): SceneGraph {

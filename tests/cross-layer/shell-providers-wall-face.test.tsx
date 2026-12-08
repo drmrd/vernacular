@@ -29,6 +29,7 @@ import { NotificationProvider } from '../../editor/design-system/notifications/u
 import { ActiveToolProvider } from '../../editor/tools/active-tool-provider'
 import { EditLayerProvider } from '../../editor/tools/edit-layer-provider'
 import { ShellProviders } from '../../editor/shell/shell-providers'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -48,14 +49,14 @@ const STANDOFF = 2000
 const CANVAS_SIZE = 200
 const CANVAS_CENTER = CANVAS_SIZE / 2
 
-const wall: WallSceneNode = {
+const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: WALL_NODE_ID,
   kind: 'wall',
   floorId: FLOOR_ID,
   path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
   thickness: 120,
   height: WALL_HEIGHT,
-}
+})
 
 const graph: SceneGraph = {
   nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'G', elevation: 0 }],

@@ -6,6 +6,7 @@ import { PhysicalMaterialProvider } from '../materials/physical-material-provide
 import { materialGroups, readIndex, readNormals, readPositions } from '../testing'
 import { colorFromHex, floorSlabThickness, solidTreatment, surfaceKey } from '../../core'
 import type { RoomSceneNode, Vector3 } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_WIDTH = 4000
 const ROOM_DEPTH = 3000
@@ -61,7 +62,7 @@ function pointInTriangle2D(p: Point2D, triangle: Triangle2D): boolean {
 }
 
 function rectangularRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: 'g',
@@ -69,7 +70,7 @@ function rectangularRoom(overrides: Partial<RoomSceneNode> = {}): RoomSceneNode 
     clearPolygon: RECTANGLE,
     area: ROOM_WIDTH * ROOM_DEPTH,
     ...overrides,
-  }
+  })
 }
 
 function meshesOf(group: THREE.Object3D): THREE.Mesh[] {

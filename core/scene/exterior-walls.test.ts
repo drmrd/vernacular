@@ -4,22 +4,30 @@ import { exteriorWalls, type ExteriorWall } from './exterior-walls'
 import type { OpeningSceneNode, RoomSceneNode, WallSceneNode } from './scene-graph'
 import { linePath, pathEnd, pathStart } from '../geometry/wall-path'
 import { centeredEllFloor, nodesOf } from './wall-runs-test-fixtures'
+import { sceneNode } from './scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 200
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath(start, end),
     thickness: WALL_THICKNESS,
-  }
+  })
 }
 
 function room(id: string, ring: Point[]): RoomSceneNode {
-  return { id, kind: 'room', floorId: FLOOR_ID, polygon: ring, clearPolygon: ring, area: 1 }
+  return sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: FLOOR_ID,
+    polygon: ring,
+    clearPolygon: ring,
+    area: 1,
+  })
 }
 
 function point(x: number, y: number): Point {
@@ -86,7 +94,7 @@ describe('exteriorWalls', () => {
   })
 
   function opening(id: string, hostWallId?: string): OpeningSceneNode {
-    return {
+    return sceneNode<OpeningSceneNode>({
       id,
       kind: 'opening',
       floorId: FLOOR_ID,
@@ -100,7 +108,7 @@ describe('exteriorWalls', () => {
       hostThickness: WALL_THICKNESS,
       orientation: { hinge: 'start', facing: 'positive' },
       ...(hostWallId === undefined ? {} : { hostWallId }),
-    }
+    })
   }
 
   it('groups each exterior wall with the ids of the openings hosted on it', () => {

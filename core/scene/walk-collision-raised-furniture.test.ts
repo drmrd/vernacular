@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import type { FurnitureSceneNode } from './scene-graph'
 import { furnitureSegmentsForWalk } from './walk-collision'
+import { sceneNode } from './scene-node-test-support'
 
 function furnitureAt(elevationZ: number, originX = 0): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: `furniture:${originX}:${elevationZ}`,
     kind: 'furniture',
     floorId: 'f1',
@@ -16,7 +17,7 @@ function furnitureAt(elevationZ: number, originX = 0): FurnitureSceneNode {
     elevationZ,
     height: 300,
     assetRef: { scope: 'project', contentHash: 'abc123' },
-  }
+  })
 }
 
 describe('furnitureSegmentsForWalk with raised furniture', () => {

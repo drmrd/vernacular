@@ -4,6 +4,7 @@ import { recordingContext } from './draw-plan-test-fixtures'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import type { Viewport } from './viewport'
 import { DEFAULT_METRIC_PREFERENCES, type DimensionSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A non-trivial scale and pan so the projection is observable rather than an
 // identity map, mirroring the underlay and opening draw tests.
@@ -19,7 +20,7 @@ const DIMENSION_LENGTH_MM = 1000
 const DIMENSION_OFFSET_MM = 200
 
 function dimensionNode(overrides: Partial<DimensionSceneNode> = {}): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: 'dimension:d1',
     kind: 'dimension',
     floorId: 'g',
@@ -28,7 +29,7 @@ function dimensionNode(overrides: Partial<DimensionSceneNode> = {}): DimensionSc
     offset: DIMENSION_OFFSET_MM,
     length: DIMENSION_LENGTH_MM,
     ...overrides,
-  }
+  })
 }
 
 function drawable(

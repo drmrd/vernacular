@@ -13,6 +13,7 @@ import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import type { PlanAuthoringDeps } from './use-plan-authoring'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -48,7 +49,13 @@ function graphWithWalls(walls: WallSceneNode[]): SceneGraph {
 }
 
 function wall(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: 'g', path: linePath(start, end), thickness: 100 }
+  return sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: 100,
+  })
 }
 
 // A library item armed for placement: the place-furniture branch reads

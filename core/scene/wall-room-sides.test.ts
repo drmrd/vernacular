@@ -15,6 +15,7 @@ import {
   nodesOf,
 } from './wall-runs-test-fixtures'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 const EXACT_MM = 1e-6
 const FLOOR_ID = 'g'
@@ -40,11 +41,17 @@ function stretchesOfWall(floor: Floor, rawWallId: string): WallStretch[] {
 }
 
 function wallNode(id: string, start: Point, end: Point): WallSceneNode {
-  return { id, kind: 'wall', floorId: FLOOR_ID, path: linePath(start, end), thickness: 114 }
+  return sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: 114,
+  })
 }
 
 function roomNode(polygon: Point[], holes: Point[][] = []): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:hand',
     kind: 'room',
     floorId: FLOOR_ID,
@@ -52,7 +59,7 @@ function roomNode(polygon: Point[], holes: Point[][] = []): RoomSceneNode {
     clearPolygon: polygon,
     area: 1,
     holes,
-  }
+  })
 }
 
 describe('wallStretches', () => {

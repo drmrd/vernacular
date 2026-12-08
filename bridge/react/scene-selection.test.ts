@@ -7,6 +7,7 @@ import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import type { RoomSceneNode, SceneGraph } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const SQUARE = [
   { x: 0, y: 0 },
@@ -15,14 +16,14 @@ const SQUARE = [
   { x: 0, y: 2000 },
 ]
 
-const room: RoomSceneNode = {
+const room: RoomSceneNode = sceneNode<RoomSceneNode>({
   id: 'room:r1',
   kind: 'room',
   floorId: 'g',
   polygon: SQUARE,
   clearPolygon: SQUARE,
   area: 2000 * 2000,
-}
+})
 
 const graph: SceneGraph = {
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],

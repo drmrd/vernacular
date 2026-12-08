@@ -1,6 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
 
-import type { Floor, SceneGraph, SurfaceTreatment } from '../../core'
+import type {
+  Floor,
+  SceneGraph,
+  SurfaceTreatment,
+  RoomSceneNode,
+  FurnitureSceneNode,
+} from '../../core'
 import {
   cameraPresetPose,
   createEmptyProject,
@@ -25,6 +31,7 @@ import {
   SQUARE_ROOM_SPAN_MM,
   squareRoomWithSouthWindow,
 } from './near-wall-fade-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
 
@@ -50,7 +57,7 @@ function furnitureNode(
   min: { x: number; y: number },
   max: { x: number; y: number },
 ): SceneGraph['furniture'][number] {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: `furniture:${id}`,
     kind: 'furniture',
     floorId: 'g',
@@ -63,7 +70,7 @@ function furnitureNode(
     elevationZ: 0,
     height: 1800,
     assetRef: { scope: 'user', contentHash: `hash-of-a-${id}` },
-  }
+  })
 }
 
 const emptyPaint = (): Record<string, SurfaceTreatment> => ({})
@@ -89,7 +96,7 @@ function roomAddedOutsideSouthWall(graph: SceneGraph): SceneGraph {
     ...graph,
     rooms: [
       ...graph.rooms,
-      {
+      sceneNode<RoomSceneNode>({
         id: 'room:outside',
         kind: 'room',
         floorId: 'g',
@@ -97,7 +104,7 @@ function roomAddedOutsideSouthWall(graph: SceneGraph): SceneGraph {
         clearPolygon: corners,
         area: SQUARE_ROOM_SPAN_MM * SQUARE_ROOM_SPAN_MM,
         ceilingHeight: SQUARE_ROOM_CEILING_MM,
-      },
+      }),
     ],
   })
 }

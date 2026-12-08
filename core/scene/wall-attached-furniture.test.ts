@@ -8,6 +8,7 @@ import {
   type WallPlanSegment,
 } from './wall-attached-furniture'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 const WALL_THICKNESS = 200
 
@@ -91,14 +92,15 @@ const roomSquare: Point[] = [
   { x: 0, y: ROOM_SIDE },
 ]
 
-const wallNode = (id: string, start: Point, end: Point): WallSceneNode => ({
-  id,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: 2400,
-})
+const wallNode = (id: string, start: Point, end: Point): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: 2400,
+  })
 
 /** Four exterior walls ringing one square room, mirroring the near-wall fixtures. */
 const squareRoomWalls = (): WallSceneNode[] => [
@@ -108,24 +110,26 @@ const squareRoomWalls = (): WallSceneNode[] => [
   wallNode('wall:left', { x: 0, y: ROOM_SIDE }, { x: 0, y: 0 }),
 ]
 
-const squareRoom = (): RoomSceneNode => ({
-  id: 'room:r1',
-  kind: 'room',
-  floorId: 'g',
-  polygon: roomSquare,
-  clearPolygon: roomSquare,
-  area: ROOM_SIDE * ROOM_SIDE,
-})
+const squareRoom = (): RoomSceneNode =>
+  sceneNode<RoomSceneNode>({
+    id: 'room:r1',
+    kind: 'room',
+    floorId: 'g',
+    polygon: roomSquare,
+    clearPolygon: roomSquare,
+    area: ROOM_SIDE * ROOM_SIDE,
+  })
 
-const furnitureNode = (id: string, corners: Point[]): FurnitureSceneNode => ({
-  id,
-  kind: 'furniture',
-  floorId: 'g',
-  footprintCorners: corners as [Point, Point, Point, Point],
-  elevationZ: 0,
-  height: 1800,
-  assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-})
+const furnitureNode = (id: string, corners: Point[]): FurnitureSceneNode =>
+  sceneNode<FurnitureSceneNode>({
+    id,
+    kind: 'furniture',
+    floorId: 'g',
+    footprintCorners: corners as [Point, Point, Point, Point],
+    elevationZ: 0,
+    height: 1800,
+    assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
+  })
 
 describe('withAttachedFurniture', () => {
   it('pairs each exterior wall with the furniture standing against it', () => {

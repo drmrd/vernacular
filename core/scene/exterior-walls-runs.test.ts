@@ -12,6 +12,7 @@ import {
   nodesOf,
 } from './wall-runs-test-fixtures'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 const EXACT_MM = 1e-6
 const UNIT_NORMAL_TOLERANCE = 1e-9
@@ -126,7 +127,7 @@ describe('exteriorWalls with the rooms built by hand', () => {
   const corner = (x: number, y: number): Point => ({ x, y })
   const outerRing = [corner(0, 0), corner(10000, 0), corner(10000, 10000), corner(0, 10000)]
   const holeRing = [corner(3000, 3000), corner(7000, 3000), corner(7000, 7000), corner(3000, 7000)]
-  const ringRoom: RoomSceneNode = {
+  const ringRoom: RoomSceneNode = sceneNode<RoomSceneNode>({
     id: 'room:ring',
     kind: 'room',
     floorId: FLOOR_ID,
@@ -134,14 +135,14 @@ describe('exteriorWalls with the rooms built by hand', () => {
     clearPolygon: outerRing,
     area: 1,
     holes: [holeRing],
-  }
-  const holeSouthWall: WallSceneNode = {
+  })
+  const holeSouthWall: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'wall:hole-south',
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath(corner(3000, 3000), corner(7000, 3000)),
     thickness: 114,
-  }
+  })
 
   it('lists the wall along a hole of the room with the outward normal pointing into the hole', () => {
     expectRuns(exteriorWalls([holeSouthWall], [ringRoom]), [
@@ -211,28 +212,28 @@ describe('exteriorWalls with an opening centered on the boundary of two runs', (
   type Span = readonly [from: number, to: number]
   const roomOver = (id: string, [fromX, toX]: Span, [fromY, toY]: Span) => {
     const ring = [corner(fromX, fromY), corner(toX, fromY), corner(toX, toY), corner(fromX, toY)]
-    const room: RoomSceneNode = {
+    const room: RoomSceneNode = sceneNode<RoomSceneNode>({
       id,
       kind: 'room',
       floorId: FLOOR_ID,
       polygon: ring,
       clearPolygon: ring,
       area: 1,
-    }
+    })
     return room
   }
-  const wall: WallSceneNode = {
+  const wall: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'wall:split',
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath(corner(0, 0), corner(WALL_LENGTH, 0)),
     thickness: 114,
-  }
+  })
   const rooms = [
     roomOver('room:above', [0, BOUNDARY], [0, ROOM_DEPTH]),
     roomOver('room:below', [BOUNDARY, WALL_LENGTH], [-ROOM_DEPTH, 0]),
   ]
-  const opening: OpeningSceneNode = {
+  const opening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:on-the-boundary',
     kind: 'opening',
     floorId: FLOOR_ID,
@@ -246,7 +247,7 @@ describe('exteriorWalls with an opening centered on the boundary of two runs', (
     hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'split',
-  }
+  })
 
   it('gives the opening to the first of the two runs', () => {
     const runs = exteriorWalls([wall], rooms, [opening])

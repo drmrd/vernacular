@@ -16,6 +16,7 @@ import type {
 } from '../../core'
 import type { SelectableSceneNode } from './overlay-anchor'
 import { ariaLabel } from './overlay-label'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const WALL_START: Point = { x: 0, y: 0 }
@@ -27,18 +28,18 @@ const SILL_HEIGHT_MM = 0
 const DIMENSION_LENGTH_MM = 2500
 
 function wall(start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:w1',
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function room(area: number, name?: string, holes?: Point[][]): RoomSceneNode {
   const polygon: Point[] = [{ x: 0, y: 0 }]
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: 'g',
@@ -47,7 +48,7 @@ function room(area: number, name?: string, holes?: Point[][]): RoomSceneNode {
     area,
     ...(name !== undefined && { name }),
     ...(holes !== undefined && { holes }),
-  }
+  })
 }
 
 const ONE_HOLE: Point[][] = [
@@ -71,7 +72,7 @@ const TWO_HOLES: Point[][] = [
 ]
 
 function opening(type: string, width: number): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: 'g',
@@ -84,11 +85,11 @@ function opening(type: string, width: number): OpeningSceneNode {
     sillHeight: SILL_HEIGHT_MM,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimension(length: number): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: 'dimension:d1',
     kind: 'dimension',
     floorId: 'g',
@@ -96,7 +97,7 @@ function dimension(length: number): DimensionSceneNode {
     end: { x: length, y: 0 },
     offset: 0,
     length,
-  }
+  })
 }
 
 describe('ariaLabel', () => {

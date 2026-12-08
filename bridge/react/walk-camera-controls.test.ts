@@ -12,6 +12,7 @@ import {
 
 import { openPartsWith } from '../open-parts-test-support'
 import { walkKeyHandlers } from './walk-session'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const DOOR_ID = 'opening:front-door'
 const DOOR_OPEN = openPartsWith({ [DOOR_ID]: ['primary'] })
@@ -31,7 +32,7 @@ function sessionWith(interaction: OpeningInteractionState) {
 
 // A door whose wall runs along world X at world Z = -2000 (plan y maps to world -z).
 function frontDoor(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: DOOR_ID,
     kind: 'opening',
     floorId: 'g',
@@ -45,7 +46,7 @@ function frontDoor(): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 // Standing 1000mm in front of that door, eye at standing height, looking down -Z

@@ -2,19 +2,20 @@ import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
 import { buildScene } from './build-scene'
 import { createSelectionOutlineGroup, reconcileSelectionOutline } from './selection-outline'
-import { linePath, type SceneGraph } from '../../core'
+import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const graph: SceneGraph = {
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
   walls: [
-    {
+    sceneNode<WallSceneNode>({
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 0, y: 0 }, { x: 2000, y: 0 }),
       thickness: 120,
       height: 2400,
-    },
+    }),
   ],
   rooms: [],
   underlays: [],

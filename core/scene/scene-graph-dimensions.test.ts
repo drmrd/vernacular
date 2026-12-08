@@ -6,7 +6,9 @@ import {
   DIMENSION_NODE_PREFIX,
   deriveDimensionNodesForFloor,
   deriveSceneGraph,
+  type DimensionSceneNode,
 } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
 
 const DIMENSION_START = { x: 0, y: 0 }
 const DIMENSION_END = { x: 300, y: 400 }
@@ -30,15 +32,17 @@ describe('deriveDimensionNodesForFloor', () => {
     const nodes = deriveDimensionNodesForFloor(floor)
 
     expect(nodes).toHaveLength(1)
-    expect(nodes[0]).toEqual({
-      id: `${DIMENSION_NODE_PREFIX}d1`,
-      kind: 'dimension',
-      floorId: 'g',
-      start: DIMENSION_START,
-      end: DIMENSION_END,
-      offset: DIMENSION_OFFSET,
-      length: DIMENSION_LENGTH,
-    })
+    expect(nodes[0]).toEqual(
+      sceneNode<DimensionSceneNode>({
+        id: `${DIMENSION_NODE_PREFIX}d1`,
+        kind: 'dimension',
+        floorId: 'g',
+        start: DIMENSION_START,
+        end: DIMENSION_END,
+        offset: DIMENSION_OFFSET,
+        length: DIMENSION_LENGTH,
+      }),
+    )
   })
 
   it('measures length from the start and end with dimensionLength', () => {

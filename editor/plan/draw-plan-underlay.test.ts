@@ -5,6 +5,7 @@ import type { DrawableUnderlay, UnderlayImage } from './draw-underlay'
 import { DEFAULT_PLAN_SCALE } from './viewport'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import type { UnderlaySceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 /** A minimal valid `drawPlan` options object that tests override per case. */
 function planOptions(overrides: Partial<Parameters<typeof drawPlan>[1]> = {}) {
@@ -43,7 +44,7 @@ describe('drawPlan underlays and calibration', () => {
   }
 
   function drawable(overrides: Partial<UnderlaySceneNode> = {}): DrawableUnderlay {
-    const node: UnderlaySceneNode = {
+    const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
       id: 'underlay:a',
       kind: 'underlay',
       floorId: 'f',
@@ -54,7 +55,7 @@ describe('drawPlan underlays and calibration', () => {
       opacity: 0.6,
       visible: true,
       ...overrides,
-    }
+    })
     const image: UnderlayImage = { width: node.width, height: node.height }
     return { node, image }
   }

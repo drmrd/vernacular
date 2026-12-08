@@ -12,6 +12,7 @@ import {
 import { emptySceneGraph } from './scene-graph-test-fixtures'
 import { exteriorFaceSide, surfaceRefsByRole } from './surface-roles'
 import { centeredPartitionFloor, longNorthWallFloor } from './wall-runs-test-fixtures'
+import { sceneNode } from './scene-node-test-support'
 
 const SIDE_MM = 4000
 
@@ -112,13 +113,13 @@ describe('surfaceRefsByRole', () => {
 })
 
 describe('exteriorFaceSide', () => {
-  const eastward: WallSceneNode = {
+  const eastward: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'wall:east',
     kind: 'wall',
     floorId: 'g',
     path: linePath(point(0, 0), point(SIDE_MM, 0)),
     thickness: 200,
-  }
+  })
 
   it('is the right side when the outward normal points to the right of the drawn direction', () => {
     expect(exteriorFaceSide(eastward, point(0, -1))).toBe('right')
@@ -136,14 +137,14 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
 
   function roomOver(id: string, [fromX, toX]: Span, [fromY, toY]: Span) {
     const ring = [point(fromX, fromY), point(toX, fromY), point(toX, toY), point(fromX, toY)]
-    const room: RoomSceneNode = {
+    const room: RoomSceneNode = sceneNode<RoomSceneNode>({
       id,
       kind: 'room',
       floorId: 'g',
       polygon: ring,
       clearPolygon: ring,
       area: 1,
-    }
+    })
     return room
   }
 
@@ -154,13 +155,13 @@ describe('surfaceRefsByRole for a wall with exterior runs on both sides', () => 
     const west = point(0, 0)
     const east = point(WALL_LENGTH, 0)
     const [start, end] = drawnEastward ? [west, east] : [east, west]
-    const wall: WallSceneNode = {
+    const wall: WallSceneNode = sceneNode<WallSceneNode>({
       id: 'wall:split',
       kind: 'wall',
       floorId: 'g',
       path: linePath(start, end),
       thickness: 114,
-    }
+    })
     const rooms = runs.map(([from, to, side], index) =>
       roomOver(`room:${index}`, [from, to], side === 'above' ? [0, ROOM_DEPTH] : [-ROOM_DEPTH, 0]),
     )
@@ -261,18 +262,25 @@ describe('surfaceRefsByRole for a diagonal wall with equal exterior lengths on b
     const ring = [from, to, offset(to), offset(from)]
     const counterClockwise = side === 'left'
     const polygon = counterClockwise ? ring : ring.reverse()
-    return { id, kind: 'room', floorId: 'g', polygon, clearPolygon: polygon, area: 1 }
+    return sceneNode<RoomSceneNode>({
+      id,
+      kind: 'room',
+      floorId: 'g',
+      polygon,
+      clearPolygon: polygon,
+      area: 1,
+    })
   }
 
   function diagonalWallGraph(drawnFromStart: boolean): SceneGraph {
     const [start, end] = drawnFromStart ? [START, END] : [END, START]
-    const wall: WallSceneNode = {
+    const wall: WallSceneNode = sceneNode<WallSceneNode>({
       id: 'wall:diagonal',
       kind: 'wall',
       floorId: 'g',
       path: linePath(start, end),
       thickness: 114,
-    }
+    })
     const rooms = [
       roomBesideWall('room:first-half', [START, MIDPOINT], 'left'),
       roomBesideWall('room:second-half', [MIDPOINT, END], 'right'),

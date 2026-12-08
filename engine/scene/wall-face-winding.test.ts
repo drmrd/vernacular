@@ -14,6 +14,7 @@ import {
   type Measure,
   type Tally,
 } from './wall-winding-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Face culling and the shadow pass both read a triangle's winding, so every face
 // of a wall solid must be wound to point out of the solid: the long faces and end
@@ -81,32 +82,33 @@ const frameOf = (wall: WallCase): WallFrame => {
 }
 
 // A raised-sill window centered on the wall, so its void has jambs, a head, and a sill.
-const centeredWindow = (frame: WallFrame): OpeningSceneNode => ({
-  id: `opening:${frame.wall.name}`,
-  kind: 'opening',
-  floorId: 'demo',
-  type: 'double-hung-window',
-  hostWallId: frame.wall.name,
-  center: frame.midPlan,
-  along: frame.alongPlan,
-  normal: { x: -frame.alongPlan.y, y: frame.alongPlan.x },
-  width: WINDOW_WIDTH,
-  height: WINDOW_HEIGHT,
-  sillHeight: WINDOW_SILL_HEIGHT,
-  hostThickness: WALL_THICKNESS,
-  orientation: { hinge: 'start', facing: 'positive' },
-})
+const centeredWindow = (frame: WallFrame): OpeningSceneNode =>
+  sceneNode<OpeningSceneNode>({
+    id: `opening:${frame.wall.name}`,
+    kind: 'opening',
+    floorId: 'demo',
+    type: 'double-hung-window',
+    hostWallId: frame.wall.name,
+    center: frame.midPlan,
+    along: frame.alongPlan,
+    normal: { x: -frame.alongPlan.y, y: frame.alongPlan.x },
+    width: WINDOW_WIDTH,
+    height: WINDOW_HEIGHT,
+    sillHeight: WINDOW_SILL_HEIGHT,
+    hostThickness: WALL_THICKNESS,
+    orientation: { hinge: 'start', facing: 'positive' },
+  })
 
 const buildWallMeshes = (frame: WallFrame, path: BuildPath): THREE.Mesh[] => {
   const { wall } = frame
-  const node: WallSceneNode = {
+  const node: WallSceneNode = sceneNode<WallSceneNode>({
     id: `wall:${wall.name}`,
     kind: 'wall',
     floorId: 'demo',
     path: linePath(ORIGIN, wall.end),
     thickness: WALL_THICKNESS,
     height: WALL_HEIGHT,
-  }
+  })
   const group = buildWalls({
     graph: { vertices: [ORIGIN, wall.end], edges: [{ a: 0, b: 1, wallId: wall.name }] },
     walls: [node],

@@ -6,6 +6,7 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readIndex, readNormals, readPositions } from '../testing'
 
 import { buildWalls } from './wall-builder'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Shared helpers for the face winding tests: read a built mesh back as world-space
 // triangles, judge each triangle against the direction out of the wall material,
@@ -236,7 +237,7 @@ const frameOf = (wall: WallSpec): WallFrame => {
 
 const openingNode = (wall: WallSpec, opening: OpeningSpec): OpeningSceneNode => {
   const along = unitAlong(wall)
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: `opening:${wall.id}:${opening.name}`,
     kind: 'opening',
     floorId: 'demo',
@@ -250,17 +251,18 @@ const openingNode = (wall: WallSpec, opening: OpeningSpec): OpeningSceneNode => 
     sillHeight: opening.sill,
     hostThickness: LAYOUT_WALL_THICKNESS,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
-const wallNode = (wall: WallSpec): WallSceneNode => ({
-  id: `wall:${wall.id}`,
-  kind: 'wall',
-  floorId: 'demo',
-  path: linePath(wall.start, wall.end),
-  thickness: LAYOUT_WALL_THICKNESS,
-  height: LAYOUT_WALL_HEIGHT,
-})
+const wallNode = (wall: WallSpec): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id: `wall:${wall.id}`,
+    kind: 'wall',
+    floorId: 'demo',
+    path: linePath(wall.start, wall.end),
+    thickness: LAYOUT_WALL_THICKNESS,
+    height: LAYOUT_WALL_HEIGHT,
+  })
 
 /**
  * Builds the walls on one shared planar graph, one wall node per spec, so walls

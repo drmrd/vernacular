@@ -3,10 +3,11 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import type { SceneGraph } from '../../core'
+import type { SceneGraph, FurnitureSceneNode } from '../../core'
 import { Mesh } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { useFurnitureModelCache } from './use-furniture-model-cache'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 const MODEL_HASH = 'cube-model'
@@ -37,7 +38,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [
-    {
+    sceneNode<FurnitureSceneNode>({
       id: 'furniture:chair',
       kind: 'furniture',
       floorId: 'g',
@@ -50,7 +51,7 @@ const graph: SceneGraph = {
       elevationZ: 0,
       height: CHAIR_HEIGHT_MM,
       assetRef: { scope: 'user', contentHash: MODEL_HASH },
-    },
+    }),
   ],
 }
 

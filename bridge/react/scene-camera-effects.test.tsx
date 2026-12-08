@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { Bounds3, CameraPose, OpeningSceneNode } from '../../core'
 import type { FramingBoxes } from './framed-scene'
 import { FrameCamera, PresetCamera, type DoorwayStand } from './scene-camera-effects'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 type Vec3Recorder = Mock<(x: number, y: number, z: number) => void>
 
@@ -121,7 +122,7 @@ function renderPreset(
   return { onApplied }
 }
 
-const UPPER_DOOR: OpeningSceneNode = {
+const UPPER_DOOR: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'door-north',
   kind: 'opening',
   floorId: 'floor-2',
@@ -134,7 +135,7 @@ const UPPER_DOOR: OpeningSceneNode = {
   sillHeight: 0,
   hostThickness: 150,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 describe('PresetCamera', () => {
   it('frames the north preset on the framing box', () => {

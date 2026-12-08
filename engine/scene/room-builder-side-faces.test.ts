@@ -5,6 +5,7 @@ import { buildRoomShell } from './room-builder'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readNormals, readPositions } from '../testing'
 import type { RoomSceneNode, Vector3 } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_WIDTH = 4000
 const ROOM_DEPTH = 3000
@@ -24,14 +25,14 @@ interface Point2D {
 }
 
 function rectangularRoom(): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: 'g',
     polygon: RECTANGLE,
     clearPolygon: RECTANGLE,
     area: ROOM_WIDTH * ROOM_DEPTH,
-  }
+  })
 }
 
 // The floor slab is the only surface in the room group carrying an upward `top` cap.
@@ -57,7 +58,7 @@ const CONSTANT_X_FACE_SPREAD_MM = 1
 // the far side. Its left edge sits on `sharedX`, where room A's right edge also
 // lands, so before any inset the two rooms' side faces there are coincident.
 function adjacentRoom(sharedX: number, width: number, depth: number): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: 'room:r2',
     kind: 'room',
     floorId: 'g',
@@ -74,7 +75,7 @@ function adjacentRoom(sharedX: number, width: number, depth: number): RoomSceneN
       { x: sharedX, y: depth },
     ],
     area: width * depth,
-  }
+  })
 }
 
 // The world positions of the slab's `exteriorFace` side faces, in draw order.

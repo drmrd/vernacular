@@ -14,6 +14,7 @@ import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_SIDE_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -36,14 +37,15 @@ const wall = (
   id: string,
   start: { x: number; y: number },
   end: { x: number; y: number },
-): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS_MM,
-  height: WALL_HEIGHT_MM,
-})
+): SceneGraph['walls'][number] =>
+  sceneNode({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+    height: WALL_HEIGHT_MM,
+  })
 
 /** A single rectangular room ringed by four exterior walls, all on one floor. */
 const rectangularRoomGraph = (): SceneGraph => ({
@@ -55,7 +57,7 @@ const rectangularRoomGraph = (): SceneGraph => ({
     wall('wall:left', { x: 0, y: ROOM_SIDE_MM }, { x: 0, y: 0 }),
   ],
   rooms: [
-    {
+    sceneNode({
       id: 'room:r1',
       kind: 'room',
       floorId: 'g',
@@ -63,7 +65,7 @@ const rectangularRoomGraph = (): SceneGraph => ({
       clearPolygon: roomSquare,
       area: ROOM_SIDE_MM * ROOM_SIDE_MM,
       ceilingHeight: WALL_HEIGHT_MM,
-    },
+    }),
   ],
   underlays: [],
   openings: [],
@@ -94,37 +96,35 @@ const allMeshesByEntityId = (root: THREE.Group, entityId: string): THREE.Mesh[] 
   return meshes
 }
 
-const door = (): SceneGraph['openings'][number] => ({
-  id: 'opening:door',
-  kind: 'opening',
-  floorId: 'g',
-  type: 'single-swing-door',
-  center: { x: 2000, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: 900,
-  height: 2032,
-  sillHeight: 0,
-  hostThickness: WALL_THICKNESS_MM,
-  orientation: { hinge: 'start', facing: 'positive' },
-  hostWallId: 'bottom',
-})
+const door = (): SceneGraph['openings'][number] =>
+  sceneNode({
+    id: 'opening:door',
+    kind: 'opening',
+    floorId: 'g',
+    type: 'single-swing-door',
+    center: { x: 2000, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: 900,
+    height: 2032,
+    sillHeight: 0,
+    hostThickness: WALL_THICKNESS_MM,
+    orientation: { hinge: 'start', facing: 'positive' },
+    hostWallId: 'bottom',
+  })
 
-const windowOpening = (): SceneGraph['openings'][number] => ({
-  id: 'opening:window',
-  kind: 'opening',
-  floorId: 'g',
-  type: 'double-hung-window',
-  center: { x: 2000, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: 900,
-  height: 1200,
-  sillHeight: 900,
-  hostThickness: WALL_THICKNESS_MM,
-  orientation: { hinge: 'start', facing: 'positive' },
-  hostWallId: 'bottom',
-})
+const windowOpening = (): SceneGraph['openings'][number] =>
+  sceneNode({
+    ...door(),
+    id: 'opening:window',
+    kind: 'opening',
+    floorId: 'g',
+    type: 'double-hung-window',
+    width: 900,
+    height: 1200,
+    sillHeight: 900,
+    hostWallId: 'bottom',
+  })
 
 /** The single-material mesh under the opening group whose material has `name`. */
 const openingMesh = (root: THREE.Group, entityId: string, name: string): THREE.Mesh => {
@@ -181,7 +181,7 @@ const tJunctionGraph = (): SceneGraph => {
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: tJunctionWalls(),
     rooms: [
-      {
+      sceneNode({
         id: 'room:a',
         kind: 'room',
         floorId: 'g',
@@ -189,8 +189,8 @@ const tJunctionGraph = (): SceneGraph => {
         clearPolygon: roomA,
         area: BAR_MIDPOINT_MM * LEG_LENGTH_MM,
         ceilingHeight: WALL_HEIGHT_MM,
-      },
-      {
+      }),
+      sceneNode({
         id: 'room:b',
         kind: 'room',
         floorId: 'g',
@@ -198,7 +198,7 @@ const tJunctionGraph = (): SceneGraph => {
         clearPolygon: roomB,
         area: BAR_MIDPOINT_MM * LEG_LENGTH_MM,
         ceilingHeight: WALL_HEIGHT_MM,
-      },
+      }),
     ],
     underlays: [],
     openings: [],

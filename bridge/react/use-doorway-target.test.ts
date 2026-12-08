@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { OpeningSceneNode, SceneGraph, SceneNode } from '../../core'
 import { chooseDoorwayTarget } from './use-doorway-target'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // Plausible constants shared by every fixture opening. The geometry itself is
 // irrelevant to the target-selection rules under test; only `id`, `type`, and
@@ -15,7 +16,7 @@ const HOST_THICKNESS = 140
 const ORIENTATION = { hinge: 'start', facing: 'positive' } as const
 
 function opening(id: string, type: string, floorId = 'floor:ground'): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId,
@@ -28,7 +29,7 @@ function opening(id: string, type: string, floorId = 'floor:ground'): OpeningSce
     sillHeight: SILL_HEIGHT,
     hostThickness: HOST_THICKNESS,
     orientation: ORIENTATION,
-  }
+  })
 }
 
 const UPPER_FLOOR_ELEVATION_MM = 3000

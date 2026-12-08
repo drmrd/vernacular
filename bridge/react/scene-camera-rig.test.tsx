@@ -21,6 +21,7 @@ import { EnvironmentSessionProvider } from './environment-session-provider'
 import type { FramedScene } from './framed-scene'
 import { SceneCameraRig } from './scene-camera-rig'
 import type { SceneNavigationState } from './use-scene-navigation'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const received = vi.hoisted(() => ({
   frame: [] as Array<{ front?: unknown; side?: unknown }>,
@@ -72,24 +73,24 @@ const ROOM_RING = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
 const NORTH_UP: Site = { northBearing: 0 }
 const FRONT_NORTH: PlanDirection = { x: 0, y: 1 }
 
-const ROOM: RoomSceneNode = {
+const ROOM: RoomSceneNode = sceneNode<RoomSceneNode>({
   id: 'room:parlor',
   kind: 'room',
   floorId: GROUND_FLOOR,
   polygon: ROOM_RING,
   clearPolygon: ROOM_RING,
   area: 1,
-}
+})
 
-const NORTH_WALL: WallSceneNode = {
+const NORTH_WALL: WallSceneNode = sceneNode<WallSceneNode>({
   id: 'wall:north',
   kind: 'wall',
   floorId: GROUND_FLOOR,
   path: linePath(NORTH_WEST, NORTH_EAST),
   thickness: WALL_THICKNESS,
-}
+})
 
-const NORTH_DOOR: OpeningSceneNode = {
+const NORTH_DOOR: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:door',
   kind: 'opening',
   floorId: GROUND_FLOOR,
@@ -103,7 +104,7 @@ const NORTH_DOOR: OpeningSceneNode = {
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'north',
-}
+})
 
 const GRAPH_WITH_NORTH_DOOR = {
   nodes: [],
