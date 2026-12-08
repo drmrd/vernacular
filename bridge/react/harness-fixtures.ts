@@ -16,7 +16,6 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -29,24 +28,26 @@ const SHELL_DEPTH_Z = 3000
 // centerline rectangle by this much, meeting the inner faces of the walls.
 const SHELL_CLEAR_INSET = 60
 
-function shellWall(id: string, start: Point, end: Point) {
-  return sceneNode<WallSceneNode>({
-    id,
-    kind: 'wall' as const,
+function shellWall(name: string, start: Point, end: Point): WallSceneNode {
+  return {
+    id: `wall:${name}`,
+    kind: 'wall',
+    element: { kind: 'wall', id: name },
     floorId: 'demo',
     path: linePath(start, end),
     thickness: SHELL_THICKNESS,
     height: SHELL_HEIGHT,
-  })
+  }
 }
 
 // The single room the four walls enclose: its floor slab and ceiling render
 // alongside the walls so the harness baseline covers the room shell. The slab
 // reaches the walls' outer faces (`outerPolygon`, ADR-0076) while the ceiling
 // stays over the clear interior (`clearPolygon`).
-const SHELL_ROOM: RoomSceneNode = sceneNode<RoomSceneNode>({
+const SHELL_ROOM: RoomSceneNode = {
   id: 'room:demo',
   kind: 'room',
+  element: { kind: 'room', id: 'demo' },
   floorId: 'demo',
   polygon: [
     { x: 0, y: 0 },
@@ -70,7 +71,7 @@ const SHELL_ROOM: RoomSceneNode = sceneNode<RoomSceneNode>({
   ],
   area: (SHELL_WIDTH_X - SHELL_THICKNESS) * (SHELL_DEPTH_Z - SHELL_THICKNESS),
   ceilingHeight: SHELL_HEIGHT,
-})
+}
 
 // The room side of a hand-built opening, from the same rule the derived scene graph uses.
 // The literal shell walls are 120 mm with no construction profile, so their raw and effective
@@ -85,23 +86,22 @@ function withShellRoomSide(node: OpeningSceneNode): OpeningSceneNode {
 const DOOR_WIDTH = 900
 const DOOR_HEIGHT = 2032
 // The room lies on the +y side of the south wall, so the door's room side is 'positive'.
-const SHELL_DOOR: OpeningSceneNode = withShellRoomSide(
-  sceneNode<OpeningSceneNode>({
-    id: 'opening:south-door',
-    kind: 'opening',
-    floorId: 'demo',
-    type: 'single-swing-door',
-    hostWallId: 'south',
-    center: { x: SHELL_WIDTH_X / 2, y: 0 },
-    along: { x: 1, y: 0 },
-    normal: { x: 0, y: 1 },
-    width: DOOR_WIDTH,
-    height: DOOR_HEIGHT,
-    sillHeight: 0,
-    hostThickness: SHELL_THICKNESS,
-    orientation: { hinge: 'start', facing: 'positive' },
-  }),
-)
+const SHELL_DOOR: OpeningSceneNode = withShellRoomSide({
+  id: 'opening:south-door',
+  kind: 'opening',
+  element: { kind: 'opening', id: 'south-door' },
+  floorId: 'demo',
+  type: 'single-swing-door',
+  hostWallId: 'south',
+  center: { x: SHELL_WIDTH_X / 2, y: 0 },
+  along: { x: 1, y: 0 },
+  normal: { x: 0, y: 1 },
+  width: DOOR_WIDTH,
+  height: DOOR_HEIGHT,
+  sillHeight: 0,
+  hostThickness: SHELL_THICKNESS,
+  orientation: { hinge: 'start', facing: 'positive' },
+})
 
 // A double-hung window centered in the east wall, so the harness baseline shows a
 // sash frame and a semi-transparent glass pane (the room reading through it). The
@@ -109,9 +109,10 @@ const SHELL_DOOR: OpeningSceneNode = withShellRoomSide(
 const WINDOW_WIDTH = 1000
 const WINDOW_HEIGHT = 1200
 const WINDOW_SILL = 900
-const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = sceneNode<OpeningSceneNode>({
+const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
   id: 'opening:east-window',
   kind: 'opening',
+  element: { kind: 'opening', id: 'east-window' },
   floorId: 'demo',
   type: 'double-hung-window',
   hostWallId: 'east',
@@ -123,17 +124,17 @@ const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = sceneNode<OpeningSceneNo
   sillHeight: WINDOW_SILL,
   hostThickness: SHELL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-})
+}
 // The room lies on the -x side of the east wall, so the window's room side is 'negative'.
 const SHELL_WINDOW: OpeningSceneNode = withShellRoomSide(EAST_WINDOW_WITHOUT_ROOM_SIDE)
 
 const SHELL_FIXTURE: SceneGraph = {
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
-    shellWall('wall:south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
-    shellWall('wall:east', { x: SHELL_WIDTH_X, y: 0 }, { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }),
-    shellWall('wall:north', { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }, { x: 0, y: SHELL_DEPTH_Z }),
-    shellWall('wall:west', { x: 0, y: SHELL_DEPTH_Z }, { x: 0, y: 0 }),
+    shellWall('south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
+    shellWall('east', { x: SHELL_WIDTH_X, y: 0 }, { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }),
+    shellWall('north', { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }, { x: 0, y: SHELL_DEPTH_Z }),
+    shellWall('west', { x: 0, y: SHELL_DEPTH_Z }, { x: 0, y: 0 }),
   ],
   rooms: [SHELL_ROOM],
   underlays: [],
@@ -171,11 +172,11 @@ const JUNCTION_FIXTURE: SceneGraph = {
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     // Through-wall; the partition's foot at (2000, 0) splits it into a T-junction.
-    shellWall('wall:through', { x: 0, y: 0 }, { x: 4000, y: 0 }),
-    shellWall('wall:partition', { x: 2000, y: 0 }, JUNCTION_APEX),
+    shellWall('through', { x: 0, y: 0 }, { x: 4000, y: 0 }),
+    shellWall('partition', { x: 2000, y: 0 }, JUNCTION_APEX),
     // Two bay walls fan from the apex at an acute included angle: a three-way junction.
-    shellWall('wall:bay-left', JUNCTION_APEX, { x: 1500, y: 4000 }),
-    shellWall('wall:bay-right', JUNCTION_APEX, { x: 2500, y: 4000 }),
+    shellWall('bay-left', JUNCTION_APEX, { x: 1500, y: 4000 }),
+    shellWall('bay-right', JUNCTION_APEX, { x: 2500, y: 4000 }),
   ],
   rooms: [],
   underlays: [],
@@ -195,9 +196,10 @@ const FURNITURE_WIDTH = 1200
 const FURNITURE_DEPTH = 600
 const FURNITURE_BOX_HEIGHT = 1500
 const FURNITURE_CENTER: Point = { x: SHELL_WIDTH_X / 2, y: SHELL_DEPTH_Z / 2 }
-const SHELL_FURNITURE: FurnitureSceneNode = sceneNode<FurnitureSceneNode>({
+const SHELL_FURNITURE: FurnitureSceneNode = {
   id: 'furniture:demo-piece',
   kind: 'furniture',
+  element: { kind: 'furniture', id: 'demo-piece' },
   floorId: 'demo',
   footprintCorners: furnitureFootprintCorners(FURNITURE_CENTER, 0, {
     width: FURNITURE_WIDTH,
@@ -206,7 +208,7 @@ const SHELL_FURNITURE: FurnitureSceneNode = sceneNode<FurnitureSceneNode>({
   elevationZ: 0,
   height: FURNITURE_BOX_HEIGHT,
   assetRef: { scope: 'project', contentHash: 'harness-only' },
-})
+}
 const FURNITURE_FIXTURE: SceneGraph = {
   ...SHELL_FIXTURE,
   furniture: [SHELL_FURNITURE],
