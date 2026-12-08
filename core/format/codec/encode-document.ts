@@ -35,19 +35,21 @@ function revisionToWrite(project: Project, previous: unknown): number {
   return Math.max(readRevision(project), previousRevision, CURRENT_SCHEMA_REVISION)
 }
 
-function withoutEmptyPorches(floor: Floor): Floor {
-  const { porches, ...withoutPorches } = floor
-  return porches?.length === 0 ? withoutPorches : floor
+function withoutEmptyFloorLists(floor: Floor): Floor {
+  const copy: Floor = { ...floor }
+  if (copy.porches?.length === 0) delete copy.porches
+  if (copy.roofs?.length === 0) delete copy.roofs
+  return copy
 }
 
 /**
  * A copy of the project with the revision stamped, and an empty `chimneys` list and each floor's
- * empty `porches` list left out (ADR-0254).
+ * empty `porches` and `roofs` lists left out (ADR-0254).
  */
 function stampedForWrite(project: Project, schemaRevision: number): Project {
   const copy: Project = { ...project, meta: { ...project.meta, schemaRevision } }
   if (copy.chimneys?.length === 0) delete copy.chimneys
-  copy.floors = copy.floors.map(withoutEmptyPorches)
+  copy.floors = copy.floors.map(withoutEmptyFloorLists)
   return copy
 }
 
@@ -55,8 +57,8 @@ function stampedForWrite(project: Project, schemaRevision: number): Project {
  * Encode a document: graft the unknown data of the previous stored document, write
  * `meta.schemaRevision`, check the document that is written against the current schema, and
  * serialize (ADR-0178). A document written at a higher revision than the build's is checked
- * tolerantly. An empty chimney list and an empty porch list of a floor are dropped from the written
- * document (ADR-0254). A failed check never blocks a save: the faults are reported and the bytes
+ * tolerantly. An empty chimney list, and an empty porch list or roof list of a floor, are dropped
+ * from the written document (ADR-0254). A failed check never blocks a save: the faults are reported and the bytes
  * still hold the document. Pure: no I/O.
  */
 export function encodeDocument(
