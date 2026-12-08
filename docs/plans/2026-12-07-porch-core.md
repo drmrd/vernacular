@@ -553,6 +553,12 @@ export function registerPorchCommands(registry: CommandRegistry<Project>): Comma
   a rule; a porch id that is already a porch on any floor; a porch id that is a roof id on any
   floor. `addRoofs` with a roof whose id is a porch's id throws too.
 - The sample for `ADD_PORCH` in `floor-command-samples.ts` adds a porch with a new id.
+- Ruling 8: a porch whose pier top is at or above the bottom of the beam throws and leaves the
+  document unchanged. The sample with `pierHeight` 3000 on a floor whose wall height is 2438
+  throws `Porch pier top is at or above the bottom of the porch beam`; so does the sample with
+  `plateHeight` 600 and `pierHeight` 900. The check uses the porch's `plateHeight`, or the floor
+  wall height when it is absent. **GREEN:** the handler reads the floor and compares the pier top
+  with the beam bottom; `checkedPorch` cannot, because it never sees the floor.
 
 **Commits:** `test: pin the command that adds a porch to a floor` /
 `feat: add a porch to a floor in one command` / `refactor: ...`.
@@ -636,7 +642,10 @@ stay; parameters with no `plateHeight`, `wallTie`, `supports`, `railing`, or `ro
 porch with no such key; a scrub
 of five commands for one porch is one undo step; pitch 5.01, a plate height of 0, a negative
 deck drop, and a pier width that the porch is too small for throw and change nothing; an unknown floor or porch
-throws. The description is `Set porch parameters`.
+throws. Ruling 8: parameters that put a pier top at or above the beam bottom (`pierHeight` 3000
+on a floor wall height of 2438, or `plateHeight` lowered to 600 with `pierHeight` 900) throw
+`Porch pier top is at or above the bottom of the porch beam` and change nothing; the same check
+as cycle 5, with the same plate height rule. The description is `Set porch parameters`.
 
 **Commits:** `test: pin the parameter edit of a porch and its coalescing` /
 `feat: set the parameters of a porch, one undo step for a scrub` / `refactor: ...`.
@@ -831,7 +840,11 @@ piers run from -1200 to 450 and the columns from 450 to 2500. With no `roof` the
 columns and six piers stand (an open frame). With no `plateHeight` the columns top out at 2238
 (the floor's 2438 less the 200 mm beam). With `wallTie: 'ledger'` there are four columns and
 four piers, none on the wall line. With no `supports` there are neither, with a roof or without
-one.
+one. Ruling 8, the clip: with the floor wall height lowered to 800 and no `plateHeight` (beam
+bottom 600) and `pierHeight` 900, each pier is clipped to run up to 600 and no column is
+derived at any support; the same sample at the wall height 2438 is unchanged. **GREEN:** clip
+the pier top to the beam bottom, and leave out a column whose bottom is at or above its top.
+This is the derivation only; the commands refuse the same state (cycles 5 and 8).
 
 **Commits:** `test: pin the columns and piers of a porch` /
 `feat: derive the columns and piers of a porch` / `refactor: ...`.
@@ -863,7 +876,8 @@ export function porchCeiling(porch: Porch, levels: PorchLevels): PorchCeiling | 
 outline at 2700. No `roof` gives the same three beams and no ceiling (an open frame); a roof and
 no `supports` gives a ceiling and no beam; neither gives neither. With `wallTie: 'ledger'` the
 `east` beam runs from (5850, 150) to the wall end (5850, 2400) and the `west` beam from
-(150, 2400) to (150, 150).
+(150, 2400) to (150, 150). Ruling 8: with the floor wall height lowered so that every pier is
+clipped, the beams stay at the plate height, so the beam still derives where no column does.
 
 **Commits:** `test: pin the beam and ceiling of a porch` /
 `feat: derive the beam and ceiling of a porch` / `refactor: ...`.
@@ -1047,7 +1061,7 @@ lane that runs beside it. None of it is wired here.
   gives a column of no height. `checkedPorch` cannot refuse it when the plate height is absent,
   because the floor's wall height is not part of the porch. Before cycle 12, ask the owner
   whether the derivation leaves such a column out or a handler that sees the floor refuses the
-  porch.
+  porch. Settled by ruling 8: the commands refuse it, and the derivation clips.
 
 ## Rulings
 
@@ -1081,3 +1095,8 @@ The owner ruled on the open decisions of this plan, and on question 8 of the spe
 7. **Spec question 8, porches and area:** the porch entity settles #79 for the beta, and
    `room.coveredOutdoor` stays reserved. The records of pull request 1 move the question to the
    rulings of the spec (section 17.1).
+8. **A pier top at or above the beam bottom** (2026-12-07). (a) Porch commands refuse the edit.
+   The plate height is the porch's `plateHeight`, or the floor wall height when `plateHeight` is
+   absent; the beam bottom is that height less the beam depth. (b) When a later floor edit causes
+   it, such as lowering the floor wall height, the derivation clips: the pier runs up to the beam
+   bottom and no column is derived at that support. Cycles 5, 8, 12, and 13.
