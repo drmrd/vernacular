@@ -884,7 +884,7 @@ export {
 export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
-export type { SurfaceRef, SurfaceTreatment } from './model/paint'
+export type { PorchPart, SurfaceRef, SurfaceTreatment } from './model/paint'
 export {
   patternTreatment,
   solidTreatment,
@@ -897,6 +897,7 @@ export { resolveSurfacePaint } from './paint/resolve-surface-paint'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
+export { isPorchPaintKey } from './paint/porch-paint-keys'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export type {
