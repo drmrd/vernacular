@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { linePath } from '../geometry/wall-path'
 import type { RoomSceneNode, WallSceneNode } from './scene-graph'
+import { CHIMNEY_KIND_ID } from './chimney-kind'
 import { deriveSceneGraph } from './scene-graph'
 import { twoStoreyProject } from './scene-graph-parity-fixtures'
 import { sceneGraphOf, type SceneGraphParts } from './scene-graph-of'
@@ -53,7 +54,6 @@ const NAMED_ARRAYS = [
   ['dimension', 'dimensions'],
   ['stair', 'stairs'],
   ['furniture', 'furniture'],
-  ['chimney', 'chimneys'],
 ] as const
 
 describe('sceneGraphOf', () => {
@@ -95,15 +95,6 @@ describe('sceneGraphOf', () => {
       }
     }
   })
-
-  it('holds the chimney nodes at the chimney kind as the same array', () => {
-    const { chimneys = [] } = deriveSceneGraph(twoStoreyProject())
-    expect(chimneys.length).toBeGreaterThan(0)
-
-    const graph = sceneGraphOf({ ...emptyParts(), chimneys })
-
-    expect(graph.elements.chimney).toBe(chimneys)
-  })
 })
 
 describe('deriveSceneGraph', () => {
@@ -121,7 +112,7 @@ describe('deriveSceneGraph', () => {
       }
     }
     expect(held.length).toBeGreaterThan(0)
-    expect(Object.keys(graph.elements).sort()).toEqual([...held].sort())
+    expect(Object.keys(graph.elements).sort()).toEqual([...held, CHIMNEY_KIND_ID].sort())
   })
 })
 
