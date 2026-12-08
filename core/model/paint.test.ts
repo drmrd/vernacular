@@ -78,6 +78,44 @@ describe('surfaceKey', () => {
     expect(surfaceKey(ref)).toBe(key)
   })
 
+  it.each<readonly [string, SurfaceRef, string]>([
+    ['the floor of a porch', { kind: 'porch-floor', porchId: 'p1' }, 'porch-floor:p1'],
+    ['the ceiling of a porch', { kind: 'porch-ceiling', porchId: 'p1' }, 'porch-ceiling:p1'],
+    ['the whole roof of a porch', { kind: 'porch-roof', porchId: 'p1' }, 'porch-roof:p1'],
+    [
+      'one edge of a porch roof',
+      { kind: 'porch-roof', porchId: 'p1', edgeId: 'south' },
+      'porch-roof:p1:south',
+    ],
+    [
+      'the columns of a porch',
+      { kind: 'porch-part', porchId: 'p1', part: 'columns' },
+      'porch-part:p1:columns',
+    ],
+    [
+      'the piers of a porch',
+      { kind: 'porch-part', porchId: 'p1', part: 'piers' },
+      'porch-part:p1:piers',
+    ],
+    [
+      'the steps of a porch',
+      { kind: 'porch-part', porchId: 'p1', part: 'steps' },
+      'porch-part:p1:steps',
+    ],
+    [
+      'the railing of a porch',
+      { kind: 'porch-part', porchId: 'p1', part: 'railing' },
+      'porch-part:p1:railing',
+    ],
+    [
+      'the trim of a porch',
+      { kind: 'porch-part', porchId: 'p1', part: 'trim' },
+      'porch-part:p1:trim',
+    ],
+  ])('keys %s as its stable string', (_label, ref, key) => {
+    expect(surfaceKey(ref)).toBe(key)
+  })
+
   it('keys a chimney stack by its id', () => {
     expect(surfaceKey({ kind: 'chimney', chimneyId: 'c1' })).toBe('chimney:c1')
   })
