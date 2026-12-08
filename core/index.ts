@@ -1171,3 +1171,11 @@ export {
 } from './scene/chimney-scene-node'
 export type { ElementRef } from './elements/element-ref'
 export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
+export type { ElementSceneNode } from './elements/element-scene-node'
+export type {
+  DerivationContext,
+  ElementKind,
+  ElementKindRegistry,
+  NodeDeriver,
+} from './elements/element-kind'
+export { createElementKindRegistry } from './elements/element-kind'
