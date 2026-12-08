@@ -174,7 +174,7 @@ describe('checkedPorch outline refusals', () => {
         outline: samplePorch().outline.map((edge) => ({ ...edge, kind: 'attached' as const })),
         steps: [],
       }),
-      /open edge/,
+      /at least one open edge/,
     ],
     ['a corner beyond the extent on a porch with no roof', beyondExtentWithoutRoof(), /extent/i],
   ])('refuses %s', (_name, porch, rule) => {
@@ -189,7 +189,7 @@ describe('checkedPorch parameter refusals', () => {
     ['a column width of 0', withSupports({ columnWidth: 0 }), /column width/i],
     ['a maximum spacing of 0', withSupports({ maximumSpacing: 0 }), /maximum spacing/i],
     ['a pier height of -1', withSupports({ pierHeight: -1 }), /pier height/i],
-    ['a pier width of 0', withSupports({ pierWidth: 0 }), /pier width/i],
+    ['a pier width of 0', withSupports({ pierWidth: 0 }), /pier width must be above 0/i],
     ['a railing height of 0', samplePorch({ railing: { height: 0 } }), /railing height/i],
     ['a plate height of 0 with a roof', samplePorch({ plateHeight: 0 }), /plate height/i],
     ['a plate height of NaN with a roof', samplePorch({ plateHeight: NaN }), /plate height/i],
@@ -227,11 +227,15 @@ describe('checkedPorch steps and id refusals', () => {
     [
       'a flight on an edge that is not in the outline',
       withSteps({ edgeId: 'nowhere' }),
-      /steps.*edge/i,
+      /not in the outline/,
     ],
-    ['a flight of width 0', withSteps({ width: 0 }), /width/i],
+    ['a flight of width 0', withSteps({ width: 0 }), /width of steps/i],
     ['a flight with a tread depth of 0', withSteps({ treadDepth: 0 }), /tread depth/i],
-    ['a flight that starts before its edge', withSteps({ position: 500, width: 1200 }), /within/i],
+    [
+      'a flight that starts before its edge',
+      withSteps({ position: 500, width: 1200 }),
+      /lie within edge/i,
+    ],
     [
       'two flights that overlap on one edge',
       withSteps({ position: 3000, width: 1200 }, { position: 3500, width: 1200 }),
@@ -245,15 +249,19 @@ describe('checkedPorch steps and id refusals', () => {
           { ...sampleFlight(), position: 5000 },
         ],
       }),
-      /steps id/i,
+      /Steps ids must be unique within a porch/,
     ],
-    ['a porch id with a colon', samplePorch({ id: 'porch:1' }), /colon/i],
+    [
+      'a porch id with a colon',
+      withoutRoof(samplePorch({ id: 'porch:1' })),
+      /Porch, edge, and steps ids/,
+    ],
     [
       'an edge id with a colon',
-      withFirstEdgeId(samplePorch({ steps: [] }), 'south:side'),
-      /colon/i,
+      withoutRoof(withFirstEdgeId(samplePorch({ steps: [] }), 'south:side')),
+      /Porch, edge, and steps ids/,
     ],
-    ['a steps id with a colon', withSteps({ id: 'steps:1' }), /colon/i],
+    ['a steps id with a colon', withSteps({ id: 'steps:1' }), /Porch, edge, and steps ids/],
   ])('refuses %s', (_name, porch, rule) => {
     expect(() => checkedPorch(porch)).toThrow(rule)
   })
