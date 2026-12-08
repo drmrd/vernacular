@@ -41,6 +41,7 @@ export function samplePorch(overrides: Partial<Porch> = {}): Porch {
       { id: 'west', start: { x: 0, y: SAMPLE_PORCH_DEPTH_MM } },
     ],
     deckDrop: SAMPLE_DECK_DROP_MM,
+    plateHeight: SAMPLE_PLATE_HEIGHT_MM,
     supports: {
       shape: 'square',
       columnWidth: SAMPLE_COLUMN_WIDTH_MM,
@@ -58,11 +59,7 @@ export function samplePorch(overrides: Partial<Porch> = {}): Porch {
         treadDepth: SAMPLE_TREAD_DEPTH_MM,
       },
     ],
-    roof: {
-      pitch: SAMPLE_PITCH,
-      overhang: SAMPLE_OVERHANG_MM,
-      plateHeight: SAMPLE_PLATE_HEIGHT_MM,
-    },
+    roof: { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM },
   })
   return { ...porch, ...overrides }
 }

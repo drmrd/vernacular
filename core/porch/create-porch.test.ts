@@ -75,14 +75,26 @@ describe('createPorch', () => {
     expect(porch.steps).toEqual([])
   })
 
-  it('writes no key for a name, supports, railing, or roof that is not given', () => {
+  it('keeps the plate height and the wall tie that it is given', () => {
+    const porch = createPorch({
+      edges: CORNERS.map((start) => ({ start })),
+      deckDrop: DECK_DROP_MM,
+      plateHeight: 2700,
+      wallTie: 'ledger',
+    })
+
+    expect(porch.plateHeight).toBe(2700)
+    expect(porch.wallTie).toBe('ledger')
+  })
+
+  it('writes no key for a name, plate height, wall tie, supports, railing, or roof not given', () => {
     const porch = createPorch({
       edges: CORNERS.map((start) => ({ start })),
       deckDrop: DECK_DROP_MM,
     })
 
     expect(porch.deckDrop).toBe(DECK_DROP_MM)
-    for (const key of ['name', 'supports', 'railing', 'roof']) {
+    for (const key of ['name', 'plateHeight', 'wallTie', 'supports', 'railing', 'roof']) {
       expect(key in porch, key).toBe(false)
     }
   })
