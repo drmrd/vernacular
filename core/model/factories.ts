@@ -50,11 +50,11 @@ export const CURRENT_SCHEMA_VERSION = 18
  * The additive revision of the current schema version that this build publishes. See ADR-0178,
  * and section 4.1 of the format specification for the fields of each revision. Revisions 1 to 3
  * of version 17 added the optional `meta.schemaRevision`, Opening.entrance, and
- * Project.openingLight fields. Revisions 1 to 4 of version 18 added the optional
+ * Project.openingLight fields. Revisions 1 to 5 of version 18 added the optional
  * FurnitureInstance.fit field, the `tiled-image` surface treatment, the optional Floor.roofs
- * field, and the optional Project.chimneys field.
+ * field, the optional Project.chimneys field, and the optional Floor.porches field.
  */
-export const CURRENT_SCHEMA_REVISION = 4
+export const CURRENT_SCHEMA_REVISION = 5
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

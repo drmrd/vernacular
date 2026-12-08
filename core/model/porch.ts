@@ -1,0 +1,62 @@
+import type { RoofEdgeKind } from './roof'
+import type { Extensions, Point } from './types'
+
+/** `attached` runs along the house. `open` faces the yard. */
+export type PorchEdgeKind = 'attached' | 'open'
+
+export interface PorchEdge {
+  id: string
+  /** Start corner in plan millimeters. The edge runs to the next edge's start. */
+  start: Point
+  kind: PorchEdgeKind
+  /** Overrides the roof edge kind. Absent: `attached` gives `abutting`, `open` gives `eave`. */
+  roofEdge?: RoofEdgeKind
+}
+
+export interface PorchSupports {
+  shape: 'round' | 'square'
+  /** Column diameter or side, in millimeters. */
+  columnWidth: number
+  /** Largest center-to-center spacing along an open edge. */
+  maximumSpacing: number
+  /** Height of the pier top above the deck. 0 means the column stands on the deck. */
+  pierHeight: number
+  pierWidth: number
+}
+
+export interface PorchSteps {
+  id: string
+  edgeId: string
+  /** Millimeters from the edge start to the center of the flight. */
+  position: number
+  width: number
+  treadDepth: number
+}
+
+export interface PorchRailing {
+  /** Millimeters from the deck to the top of the rail. */
+  height: number
+}
+
+export interface PorchRoof {
+  pitch: number
+  overhang: number
+  /** Plate height above the host floor's finished floor. Absent means the floor's wall height. */
+  plateHeight?: number
+}
+
+export interface Porch {
+  id: string
+  name?: string
+  /** Closed convex loop, counterclockwise. */
+  outline: PorchEdge[]
+  /** How far the deck surface sits below the host floor's finished floor. */
+  deckDrop: number
+  supports?: PorchSupports
+  /** Absent means no railing. */
+  railing?: PorchRailing
+  steps: PorchSteps[]
+  /** Absent means an open deck with no roof. */
+  roof?: PorchRoof
+  extensions?: Extensions
+}

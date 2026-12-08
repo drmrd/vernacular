@@ -207,6 +207,13 @@
           "type": "Roof"
         }
       },
+      "porches": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "Porch"
+        }
+      },
       "extensions": {
         "kind": "opaque"
       }
@@ -215,6 +222,7 @@
       "periodOverride",
       "styleOverride",
       "roofs",
+      "porches",
       "extensions"
     ]
   },
@@ -547,6 +555,139 @@
       }
     },
     "optional": []
+  },
+  "Porch": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "name": {
+        "kind": "leaf"
+      },
+      "outline": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "PorchEdge"
+        }
+      },
+      "deckDrop": {
+        "kind": "leaf"
+      },
+      "supports": {
+        "kind": "object",
+        "type": "PorchSupports"
+      },
+      "railing": {
+        "kind": "object",
+        "type": "PorchRailing"
+      },
+      "steps": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "PorchSteps"
+        }
+      },
+      "roof": {
+        "kind": "object",
+        "type": "PorchRoof"
+      },
+      "extensions": {
+        "kind": "opaque"
+      }
+    },
+    "optional": [
+      "name",
+      "supports",
+      "railing",
+      "roof",
+      "extensions"
+    ]
+  },
+  "PorchEdge": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "start": {
+        "kind": "object",
+        "type": "Point"
+      },
+      "kind": {
+        "kind": "leaf"
+      },
+      "roofEdge": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "roofEdge"
+    ]
+  },
+  "PorchSupports": {
+    "keys": {
+      "shape": {
+        "kind": "leaf"
+      },
+      "columnWidth": {
+        "kind": "leaf"
+      },
+      "maximumSpacing": {
+        "kind": "leaf"
+      },
+      "pierHeight": {
+        "kind": "leaf"
+      },
+      "pierWidth": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "PorchRailing": {
+    "keys": {
+      "height": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "PorchSteps": {
+    "keys": {
+      "id": {
+        "kind": "leaf"
+      },
+      "edgeId": {
+        "kind": "leaf"
+      },
+      "position": {
+        "kind": "leaf"
+      },
+      "width": {
+        "kind": "leaf"
+      },
+      "treadDepth": {
+        "kind": "leaf"
+      }
+    },
+    "optional": []
+  },
+  "PorchRoof": {
+    "keys": {
+      "pitch": {
+        "kind": "leaf"
+      },
+      "overhang": {
+        "kind": "leaf"
+      },
+      "plateHeight": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "plateHeight"
+    ]
   },
   "Stair": {
     "keys": {
