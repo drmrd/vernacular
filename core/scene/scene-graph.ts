@@ -1,3 +1,4 @@
+import type { ElementSceneNode } from '../elements/element-scene-node'
 import { dimensionLength } from '../geometry/dimension'
 import { wallPath, type WallPath } from '../geometry/wall-path'
 import type { AssetReference } from '../model/asset-reference'
@@ -28,6 +29,7 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
+import { roomKey } from '../topology/room-key'
 import { applyRoomOverrides } from '../topology/rooms'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
@@ -46,10 +48,8 @@ export interface SceneNode {
   elevation: number
 }
 
-export interface WallSceneNode {
-  id: string
+export interface WallSceneNode extends ElementSceneNode {
   kind: 'wall'
-  floorId: string
   path: WallPath
   thickness: number
   /**
@@ -67,10 +67,8 @@ export interface WallSceneNode {
   constructionProfile?: string
 }
 
-export interface RoomSceneNode {
-  id: string
+export interface RoomSceneNode extends ElementSceneNode {
   kind: 'room'
-  floorId: string
   polygon: Point[]
   /** The thickness-aware clear-area polygon from the derived room. */
   clearPolygon: Point[]
@@ -96,10 +94,8 @@ export interface RoomSceneNode {
   ceilingHeight?: number
 }
 
-export interface UnderlaySceneNode {
-  id: string
+export interface UnderlaySceneNode extends ElementSceneNode {
   kind: 'underlay'
-  floorId: string
   source: UnderlaySource
   width: number
   height: number
@@ -108,10 +104,8 @@ export interface UnderlaySceneNode {
   visible: boolean
 }
 
-export interface OpeningSceneNode {
-  id: string
+export interface OpeningSceneNode extends ElementSceneNode {
   kind: 'opening'
-  floorId: string
   /** ElementType id, category 'opening'. */
   type: string
   center: Point
@@ -142,20 +136,16 @@ export interface OpeningSceneNode {
   entrance?: true
 }
 
-export interface DimensionSceneNode {
-  id: string
+export interface DimensionSceneNode extends ElementSceneNode {
   kind: 'dimension'
-  floorId: string
   start: Point
   end: Point
   offset: number
   length: number
 }
 
-export interface StairSceneNode {
-  id: string
+export interface StairSceneNode extends ElementSceneNode {
   kind: 'stair'
-  floorId: string
   runType: StairRunType
   position: Point
   width: number
@@ -164,10 +154,8 @@ export interface StairSceneNode {
   wellFloorId: string
 }
 
-export interface FurnitureSceneNode {
-  id: string
+export interface FurnitureSceneNode extends ElementSceneNode {
   kind: 'furniture'
-  floorId: string
   /** Plan-space mm corners from furnitureFootprintCorners(position, rotation, footprint). */
   footprintCorners: [Point, Point, Point, Point]
   /** Box base, mm above the floor. */
@@ -220,6 +208,7 @@ export function deriveWallNode(floor: Floor, wall: Wall): WallSceneNode {
   return {
     id: `${WALL_NODE_PREFIX}${wall.id}`,
     kind: 'wall',
+    element: { kind: 'wall', id: wall.id },
     floorId: floor.id,
     path: wallPath(wall),
     thickness: wall.thickness,
@@ -234,6 +223,7 @@ export function deriveUnderlayNode(floor: Floor, underlay: Underlay): UnderlaySc
   return {
     id: `${UNDERLAY_NODE_PREFIX}${underlay.id}`,
     kind: 'underlay',
+    element: { kind: 'underlay', id: underlay.id },
     floorId: floor.id,
     source: underlay.source,
     width: underlay.width,
@@ -257,6 +247,7 @@ export function deriveOpeningNode(
   return {
     id: `${OPENING_NODE_PREFIX}${opening.id}`,
     kind: 'opening',
+    element: { kind: 'opening', id: opening.id },
     floorId: floor.id,
     hostWallId: hostWall.id,
     type: opening.type,
@@ -296,6 +287,7 @@ export function deriveDimensionNode(floor: Floor, dimension: Dimension): Dimensi
   return {
     id: `${DIMENSION_NODE_PREFIX}${dimension.id}`,
     kind: 'dimension',
+    element: { kind: 'dimension', id: dimension.id },
     floorId: floor.id,
     start: dimension.start,
     end: dimension.end,
@@ -312,6 +304,7 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
   return {
     id: `${FURNITURE_NODE_PREFIX}${item.id}`,
     kind: 'furniture',
+    element: { kind: 'furniture', id: item.id },
     floorId: floor.id,
     footprintCorners: furnitureFootprintCorners(item.position, item.rotation, item.footprint),
     elevationZ: item.elevationZ,
@@ -342,6 +335,7 @@ export function roomNodesFromPlanGeometry(
     // than re-prefixed, unlike the locally namespaced floor and wall node ids.
     id: room.id,
     kind: 'room',
+    element: { kind: 'room', id: roomKey(room) },
     floorId: floor.id,
     polygon: room.polygon,
     clearPolygon: room.clearPolygon,
@@ -361,6 +355,7 @@ export function deriveStairNodes(project: Project): StairSceneNode[] {
   return project.stairs.map((stair) => ({
     id: `${STAIR_NODE_PREFIX}${stair.id}`,
     kind: 'stair',
+    element: { kind: 'stair', id: stair.id },
     floorId: stair.connection.fromFloorId,
     runType: stair.runType,
     position: stair.position,
