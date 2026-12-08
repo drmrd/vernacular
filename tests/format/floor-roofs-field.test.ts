@@ -158,3 +158,46 @@ describe('the schema revision that adds the roofs of a floor', () => {
     expect(withoutTheRoofs(after)).toEqual(withoutTheAddress(before))
   })
 })
+
+describe('an empty roof list of a floor', () => {
+  function firstFloorOf(document: Json): Json {
+    return (document.floors as Json[])[0]!
+  }
+
+  it('is written as an absent key when the project was built with it', () => {
+    expect('roofs' in firstFloorOf(writtenDocument(projectWith([])))).toBe(false)
+  })
+
+  it('is written as an absent key when a decoded document held it', () => {
+    const stored = writtenDocument(projectWith())
+    firstFloorOf(stored).roofs = []
+    const decoded = valueOf(decodeDocument(bytesOf(stored)))
+    expect(decoded.project.floors[0]?.roofs).toEqual([])
+
+    expect('roofs' in firstFloorOf(writtenDocument(decoded.project))).toBe(false)
+  })
+
+  it('is written as an absent key when a save removes the last roof of the previous file', () => {
+    const previous = encodeDocument(projectWith([NAMED_GABLE_ROOF]), undefined).bytes
+
+    const saved = encodeDocument(projectWith([]), previous).bytes
+    const document = JSON.parse(new TextDecoder().decode(saved)) as Json
+
+    expect('roofs' in firstFloorOf(document)).toBe(false)
+  })
+
+  it('leaves no key beside an empty porch list', () => {
+    const project = projectWith([])
+    project.floors[0]!.porches = []
+    const floor = firstFloorOf(writtenDocument(project))
+
+    expect('roofs' in floor).toBe(false)
+    expect('porches' in floor).toBe(false)
+  })
+
+  it('is not confused with the list of a floor that holds a roof, which is kept', () => {
+    const floor = firstFloorOf(writtenDocument(projectWith([BARE_ROOF])))
+
+    expect(floor.roofs).toHaveLength(1)
+  })
+})
