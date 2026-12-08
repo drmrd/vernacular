@@ -741,7 +741,7 @@
         },
         "wallTie": {
           "$ref": "#/definitions/PorchWallTie",
-          "description": "Where an open edge meets an attached edge. Absent means `column`."
+          "description": "Ties an open edge to the house by a column at the wall or a ledger board on it. Absent means `column`."
         },
         "supports": {
           "$ref": "#/definitions/PorchSupports"
