@@ -149,17 +149,7 @@ function edgeWallNode(
   const a = vertices[edge.a]
   const b = vertices[edge.b]
   if (wall === undefined || a === undefined || b === undefined) return null
-  return {
-    id: wall.id,
-    kind: 'wall',
-    floorId: wall.floorId,
-    path: linePath(a, b),
-    thickness: wall.thickness,
-    ...(wall.height !== undefined ? { height: wall.height } : {}),
-    ...(wall.constructionProfile !== undefined
-      ? { constructionProfile: wall.constructionProfile }
-      : {}),
-  }
+  return { ...wall, path: linePath(a, b) }
 }
 
 /** Half the centerline thickness lands the face on either wall surface. */

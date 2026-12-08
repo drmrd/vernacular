@@ -5,6 +5,7 @@ import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance
 import { resolveGradeElevation } from '../model/site'
 import type { Chimney, Point, Project } from '../model/types'
 import type { SurfaceRef } from '../model/paint'
+import type { ElementSceneNode } from '../elements/element-scene-node'
 
 export const CHIMNEY_NODE_PREFIX = 'chimney:'
 export const CHIMNEY_CAP_HEIGHT_MM = 75
@@ -15,7 +16,7 @@ export interface ChimneyCap {
   overhang: number
 }
 
-export interface ChimneySceneNode {
+export interface ChimneySceneNode extends ElementSceneNode {
   /** `chimney:<chimneyId>:<floorId>`, one for each segment. */
   id: string
   kind: 'chimney'
@@ -62,6 +63,7 @@ function segmentNode(
   return {
     id: `${chimneySelectionId(chimney.id)}:${segment.floorId}`,
     kind: 'chimney',
+    element: { kind: 'chimney', id: chimney.id },
     chimneyId: chimney.id,
     floorId: segment.floorId,
     corners,
