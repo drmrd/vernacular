@@ -37,6 +37,11 @@ function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
   for (const floor of state.floors) {
     const taken = roofs.find((roof) => floor.roofs?.some((existing) => existing.id === roof.id))
     requireRule(taken === undefined, `Roof id ${taken?.id} is already on floor ${floor.id}`)
+    const porchClash = roofs.find((roof) => floor.porches?.some((porch) => porch.id === roof.id))
+    requireRule(
+      porchClash === undefined,
+      `Roof id ${porchClash?.id} is already a porch on floor ${floor.id}`,
+    )
   }
 }
 
