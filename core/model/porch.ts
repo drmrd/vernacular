@@ -65,3 +65,9 @@ export interface Porch {
   roof?: PorchRoof
   extensions?: Extensions
 }
+
+/** The parameters of a porch that a parameters edit replaces. The rest of the porch stays. */
+export type PorchParameters = Pick<
+  Porch,
+  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof'
+>

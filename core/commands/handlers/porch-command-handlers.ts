@@ -81,32 +81,35 @@ const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
   },
 }
 
+function replacePorchOnFloor(
+  state: Project,
+  { floorId, porchId }: { floorId: string; porchId: string },
+  rebuild: (porch: Porch, floor: Floor) => Porch,
+): void {
+  requirePorchOnFloor(state, floorId, porchId)
+  mapTargetFloor(state, floorId, (floor) => ({
+    ...floor,
+    porches: (floor.porches ?? []).map((porch) =>
+      porch.id === porchId ? rebuild(porch, floor) : porch,
+    ),
+  }))
+}
+
 // Paint keys of edges that leave the outline stay, as roof edits do, so an undo or a later edge
 // with the same id gets its paint back. Only removing the porch cleans them.
 const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
   apply(state, params) {
-    requirePorchOnFloor(state, params.floorId, params.porchId)
-    mapTargetFloor(state, params.floorId, (floor) => ({
-      ...floor,
-      porches: (floor.porches ?? []).map((porch) =>
-        porch.id === params.porchId ? porchWithOutline(porch, params.outline) : porch,
-      ),
-    }))
+    replacePorchOnFloor(state, params, (porch) => porchWithOutline(porch, params.outline))
   },
 }
 
 const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParams> = {
   apply(state, params) {
-    requirePorchOnFloor(state, params.floorId, params.porchId)
-    mapTargetFloor(state, params.floorId, (floor) => ({
-      ...floor,
-      porches: (floor.porches ?? []).map((porch) => {
-        if (porch.id !== params.porchId) return porch
-        const updated = porchWithParameters(porch, params.parameters)
-        requirePierBelowBeam(floor, updated)
-        return updated
-      }),
-    }))
+    replacePorchOnFloor(state, params, (porch, floor) => {
+      const updated = porchWithParameters(porch, params.parameters)
+      requirePierBelowBeam(floor, updated)
+      return updated
+    })
   },
 }
 

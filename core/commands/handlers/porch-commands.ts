@@ -1,4 +1,4 @@
-import type { Porch, PorchEdge } from '../../model/porch'
+import type { Porch, PorchEdge, PorchParameters } from '../../model/porch'
 import type { Command } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
@@ -57,10 +57,7 @@ export function setPorchOutline(
 
 export const SET_PORCH_PARAMETERS = 'floor/set-porch-parameters'
 
-export type PorchParameters = Pick<
-  Porch,
-  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof'
->
+export type { PorchParameters }
 
 export interface SetPorchParametersParams {
   floorId: string
