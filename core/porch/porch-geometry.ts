@@ -25,10 +25,10 @@ export interface PorchGeometry {
   columns: PorchColumn[]
   piers: PorchPier[]
   beams: PorchBeam[]
-  ceiling?: PorchCeiling | undefined
+  ceiling?: PorchCeiling
   railings: PorchRailingRun[]
   flights: PorchFlight[]
-  roof?: RoofGeometry | undefined
+  roof?: RoofGeometry
 }
 
 function emptyPorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
@@ -45,7 +45,11 @@ function emptyPorchGeometry(candidate: Porch, context: PorchContext): PorchGeome
   }
 }
 
-/** Checks the porch first; a porch that breaks a rule gives an empty geometry, never an error. */
+/**
+ * Checks the porch first; a porch that breaks a rule gives an empty geometry, never an error.
+ * The empty geometry holds the candidate's id, an area of 0, the candidate's levels (derived
+ * without the check, so not to be trusted), empty lists, and no deck, ceiling, or roof key.
+ */
 export function derivePorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
   const porch = acceptedPorch(candidate)
   if (porch === undefined) return emptyPorchGeometry(candidate, context)
@@ -59,10 +63,9 @@ export function derivePorchGeometry(candidate: Porch, context: PorchContext): Po
     piers: porchPiers(porch, levels),
     beams: porchBeams(porch, levels),
     railings: porchRailing(porch, levels),
+    deck: porchDeck(porch, levels),
     flights: porchFlights(porch, levels),
   }
-  const deck = porchDeck(porch, levels)
-  if (deck !== undefined) geometry.deck = deck
   const ceiling = porchCeiling(porch, levels)
   if (ceiling !== undefined) geometry.ceiling = ceiling
   const roof = porchRoof(porch)
