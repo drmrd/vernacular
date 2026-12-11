@@ -23,6 +23,7 @@ const LOW_WALL_HEIGHT_MM = 800
 const LOW_BEAM_BOTTOM_MM = 600
 const CLIPPED_PIER_HEIGHT_MM = 1200
 const UNCLIPPED_PIER_TOP_MM = 750
+const BOUNDARY_PIER_HEIGHT_MM = 1050
 
 function contextWithWallHeight(defaultCeilingHeight: number): PorchContext {
   return {
@@ -188,16 +189,31 @@ describe('porchPiers', () => {
     const porch = withoutPlateHeight(samplePorch())
     porch.supports = { ...samplePorchSupports(porch), pierHeight: CLIPPED_PIER_HEIGHT_MM }
     const levels = levelsOf(porch)
+    const piers = porchPiers(porch, levels)
+    const columns = porchColumns(porch, levels)
 
-    porchPiers(porch, levels).forEach((pier) =>
+    expect(piers).toHaveLength(SUPPORT_COUNT)
+    expect(columns).toHaveLength(SUPPORT_COUNT)
+    piers.forEach((pier) =>
       expect([pier.bottom, pier.top]).toEqual([GRADE_MM, UNCLIPPED_PIER_TOP_MM]),
     )
-    porchColumns(porch, levels).forEach((column) =>
+    columns.forEach((column) =>
       expect([column.bottom, column.top]).toEqual([
         UNCLIPPED_PIER_TOP_MM,
         BEAM_BOTTOM_DEFAULT_PLATE_MM,
       ]),
     )
+  })
+
+  it('runs to the beam bottom and leaves no column when the pier top lands exactly on it', () => {
+    const porch = withoutPlateHeight(samplePorch())
+    porch.supports = { ...samplePorchSupports(porch), pierHeight: BOUNDARY_PIER_HEIGHT_MM }
+    const levels = levelsOf(porch, contextWithWallHeight(LOW_WALL_HEIGHT_MM))
+    const piers = porchPiers(porch, levels)
+
+    expect(porchColumns(porch, levels)).toEqual([])
+    expect(piers).toHaveLength(SUPPORT_COUNT)
+    piers.forEach((pier) => expect([pier.bottom, pier.top]).toEqual([GRADE_MM, LOW_BEAM_BOTTOM_MM]))
   })
 })
 
