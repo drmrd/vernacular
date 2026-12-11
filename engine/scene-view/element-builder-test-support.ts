@@ -16,16 +16,27 @@ export function fakeMaterials(): MaterialProvider {
   return {} as MaterialProvider
 }
 
-export function floorContext(materials: MaterialProvider = fakeMaterials()): FloorBuildContext {
+export function nodesOfKinds(
+  nodesByKind: Readonly<Record<string, readonly ElementSceneNode[]>>,
+): FloorBuildContext['nodesOf'] {
+  return <Node extends ElementSceneNode>(kindId: string) =>
+    (nodesByKind[kindId] ?? []) as readonly Node[]
+}
+
+export function floorContext(
+  materials: MaterialProvider = fakeMaterials(),
+  nodesByKind: Readonly<Record<string, readonly ElementSceneNode[]>> = {},
+  edgeOverlay = false,
+): FloorBuildContext {
   return {
     floor: { id: 'floor-1', kind: 'floor' } as unknown as SceneNode,
     materials,
     paint: {} as FloorBuildContext['paint'],
     images: undefined,
     models: undefined,
-    edgeOverlay: false,
+    edgeOverlay,
     planGeometry: undefined,
-    nodesOf: () => [],
+    nodesOf: nodesOfKinds(nodesByKind),
   }
 }
 
