@@ -73,4 +73,10 @@ describe('sceneGraphHasGeometry with a registry of custom element kinds', () => 
 
     expect(sceneGraphHasGeometry(deriveSceneGraph(project, registry))).toBe(true)
   })
+
+  it('reads a kind with no nodes as no geometry', () => {
+    const graph = { ...emptySceneGraph(), elements: { marker: [], wall: [] } }
+
+    expect(sceneGraphHasGeometry(graph)).toBe(false)
+  })
 })
