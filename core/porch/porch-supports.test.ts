@@ -24,6 +24,7 @@ const LOW_BEAM_BOTTOM_MM = 600
 const CLIPPED_PIER_HEIGHT_MM = 1200
 const UNCLIPPED_PIER_TOP_MM = 750
 const BOUNDARY_PIER_HEIGHT_MM = 1050
+const HIGH_GRADE_MM = -100
 
 function contextWithWallHeight(defaultCeilingHeight: number): PorchContext {
   return {
@@ -173,6 +174,13 @@ describe('porchPiers', () => {
 
     expect(porchPiers(withRoof, levelsOf(withRoof))).toEqual([])
     expect(porchPiers(withoutRoof, levelsOf(withoutRoof))).toEqual([])
+  })
+
+  it('stands none when the deck bottom sits below grade, like the apron', () => {
+    const porch = { ...samplePorch(), deckDrop: 0 }
+    const highGrade: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: HIGH_GRADE_MM }
+
+    expect(porchPiers(porch, levelsOf(porch, highGrade))).toEqual([])
   })
 
   it('is clipped to the beam bottom when a lowered wall puts the pier top above it', () => {
