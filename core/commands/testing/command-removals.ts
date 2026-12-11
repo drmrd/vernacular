@@ -10,6 +10,7 @@ import * as scenes from '../handlers/environment-scene-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as openings from '../handlers/opening-commands'
 import * as palettes from '../handlers/palette-commands'
+import * as porches from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
 import * as projects from '../handlers/project-commands'
 import * as stairs from '../handlers/stair-commands'
@@ -23,6 +24,7 @@ const ids = FIXTURE_IDS
 export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   [projects.REMOVE_FLOOR]: [`Floor#${ids.upperFloor}`],
   [roofs.REMOVE_ROOF]: [`Roof#${ids.spareRoof}`],
+  [porches.REMOVE_PORCH]: [`Porch#${ids.sparePorch}`],
   [stairs.REMOVE_STAIR]: [`Stair#${ids.spareStair}`],
   [chimneys.REMOVE_CHIMNEY]: [`Chimney#${ids.spareChimney}`],
   [palettes.REMOVE_PROJECT_PALETTE]: [`ProjectPalette#${ids.sparePalette}`],

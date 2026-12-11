@@ -12,6 +12,7 @@ import { PLACE_OPENING } from './opening-commands'
 import { SET_OPENING_LIGHT } from './opening-light-commands'
 import { ASSIGN_SURFACE_TREATMENT } from './paint-commands'
 import { CREATE_PROJECT_PALETTE } from './palette-commands'
+import { ADD_PORCH } from './porch-commands'
 import { RENAME_PROJECT } from './project-commands'
 import { ADD_ROOFS } from './roof-commands'
 import { SET_ROOM_NAME } from './room-commands'
@@ -21,7 +22,7 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 82
+const REGISTERED_COMMAND_COUNT = 87
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],
@@ -34,6 +35,7 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['opening-light-commands', SET_OPENING_LIGHT],
   ['paint-commands', ASSIGN_SURFACE_TREATMENT],
   ['palette-commands', CREATE_PROJECT_PALETTE],
+  ['porch-commands', ADD_PORCH],
   ['project-commands', RENAME_PROJECT],
   ['roof-commands', ADD_ROOFS],
   ['room-commands', SET_ROOM_NAME],

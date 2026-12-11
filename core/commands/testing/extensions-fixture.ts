@@ -18,7 +18,9 @@ import {
   createWall,
 } from '../../model/factories'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
+import { createPorch } from '../../porch/create-porch'
 import { boxRoof } from './box-roof'
+import type { Porch } from '../../model/porch'
 import type { Roof } from '../../model/roof'
 import type { Site } from '../../model/site'
 import type {
@@ -63,6 +65,8 @@ export const FIXTURE_IDS = {
   obstruction: 'obstruction-main',
   mainChimney: 'chimney-main',
   spareChimney: 'chimney-spare',
+  mainPorch: 'porch-main',
+  sparePorch: 'porch-spare',
   roomKey: 'room:wall-main|wall-side',
 } as const
 
@@ -98,6 +102,11 @@ const SITE_LONGITUDE = -71.06
 const OBSTRUCTION_EDGE_MM = 5000
 const OBSTRUCTION_HEIGHT_MM = 8000
 const CHIMNEY_SPARE_X_MM = 6000
+/** The extent of the fixture's porches. */
+export const PORCH_LENGTH_MM = 3000
+export const PORCH_DEPTH_MM = 1500
+export const PORCH_DECK_DROP_MM = 300
+const PORCH_SPARE_OFFSET_MM = 6000
 const FIXTURE_SCENE_TIME = '2026-06-21T12:00'
 const ROOF_PITCH = 0.5
 const ROOF_OVERHANG_MM = 400
@@ -150,6 +159,17 @@ function roof(id: string, westXMm: number): Roof {
   return probed(boxRoof(id, options), id)
 }
 
+function porch(id: string, westXMm: number): Porch {
+  const east = westXMm + PORCH_LENGTH_MM
+  const edges = [
+    { start: { x: westXMm, y: 0 } },
+    { start: { x: east, y: 0 } },
+    { start: { x: east, y: PORCH_DEPTH_MM }, kind: 'attached' as const },
+    { start: { x: westXMm, y: PORCH_DEPTH_MM } },
+  ]
+  return probed(createPorch({ id, edges, deckDrop: PORCH_DECK_DROP_MM }), id)
+}
+
 function groundFloor(): Floor {
   const ids = FIXTURE_IDS
   const floor = createFloor('Ground', { id: ids.groundFloor, walls: walls() })
@@ -168,6 +188,7 @@ function groundFloor(): Floor {
         dimension(ids.spareDimension, DIMENSION_OFFSET_MM),
       ],
       roofs: [roof(ids.mainRoof, 0), roof(ids.spareRoof, ROOF_SPARE_OFFSET_MM)],
+      porches: [porch(ids.mainPorch, 0), porch(ids.sparePorch, PORCH_SPARE_OFFSET_MM)],
       furniture: [
         createFurnitureInstance({
           assetRef: { scope: 'user', contentHash: 'hash-furniture' },

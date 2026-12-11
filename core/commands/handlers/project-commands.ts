@@ -3,6 +3,7 @@ import type { Floor, PeriodId, Project, ProjectMeta, StyleTag, UnitSystem } from
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
+import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const RENAME_PROJECT = 'project/rename'
 export const SET_UNITS = 'project/set-units'
@@ -16,19 +17,6 @@ export const SET_FLOOR_PERIOD = 'project/set-floor-period'
 export const SET_FLOOR_STYLE = 'project/set-floor-style'
 export const SET_PROJECT_PERIOD = 'project/set-period'
 export const SET_PROJECT_STYLE = 'project/set-style'
-
-// Coalesces a floor-scoped command with the immediately preceding one when both
-// share a `type` and target `floorId`, collapsing a continuous edit (such as
-// dragging a value slider) into a single undoable step. `rebuild` is invoked only
-// while coalescing (never at factory-construction time, which would recurse); its
-// result is the merged command and supplies the `type` the previous one must match.
-function coalesceByFloorId(floorId: string, rebuild: () => Command) {
-  return (previous: Command) => {
-    const next = rebuild()
-    const matchesFloor = () => (previous.params as { floorId: string }).floorId === floorId
-    return previous.type === next.type && matchesFloor() ? next : null
-  }
-}
 
 export interface RenameProjectParams {
   name: string
@@ -91,7 +79,7 @@ export function renameFloor(floorId: string, name: string): Command<RenameFloorP
     type: RENAME_FLOOR,
     params: { floorId, name },
     description: `Rename floor to "${name}"`,
-    coalesceWith: coalesceByFloorId(floorId, () => renameFloor(floorId, name)),
+    coalesceWith: coalesceMatchingParams({ floorId }, () => renameFloor(floorId, name)),
   }
 }
 
@@ -121,7 +109,7 @@ export function setFloorCeilingHeight(
     type: SET_FLOOR_CEILING_HEIGHT,
     params: { floorId, height },
     description: 'Adjust ceiling height',
-    coalesceWith: coalesceByFloorId(floorId, () => setFloorCeilingHeight(floorId, height)),
+    coalesceWith: coalesceMatchingParams({ floorId }, () => setFloorCeilingHeight(floorId, height)),
   }
 }
 
@@ -138,7 +126,7 @@ export function setFloorElevation(
     type: SET_FLOOR_ELEVATION,
     params: { floorId, elevation },
     description: 'Set floor elevation',
-    coalesceWith: coalesceByFloorId(floorId, () => setFloorElevation(floorId, elevation)),
+    coalesceWith: coalesceMatchingParams({ floorId }, () => setFloorElevation(floorId, elevation)),
   }
 }
 

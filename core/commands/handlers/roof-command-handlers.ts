@@ -1,10 +1,13 @@
 import type { Roof } from '../../model/roof'
 import type { Floor, Project } from '../../model/types'
 import { isRoofPaintKey } from '../../paint/roof-paint-keys'
-import { checkedRoof, requireRule } from '../../roof/roof-rules'
+import { requireRule } from '../../model/require-rule'
+import { checkedRoof } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
+import { removePaintKeys } from './remove-paint-keys'
+import { requireFloor } from './require-floor'
 import {
   ADD_ROOFS,
   REMOVE_ROOF,
@@ -23,19 +26,18 @@ function firstDuplicate(ids: readonly string[]): string | undefined {
   return ids.find((id, index) => ids.indexOf(id) !== index)
 }
 
-function requireFloor(state: Project, floorId: string): void {
-  requireRule(
-    state.floors.some((floor) => floor.id === floorId),
-    `Floor ${floorId} does not exist`,
-  )
-}
-
+// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
 function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
   const duplicate = firstDuplicate(roofs.map((roof) => roof.id))
   requireRule(duplicate === undefined, `Roof id ${duplicate} appears twice in one command`)
   for (const floor of state.floors) {
     const taken = roofs.find((roof) => floor.roofs?.some((existing) => existing.id === roof.id))
     requireRule(taken === undefined, `Roof id ${taken?.id} is already on floor ${floor.id}`)
+    const porchClash = roofs.find((roof) => floor.porches?.some((porch) => porch.id === roof.id))
+    requireRule(
+      porchClash === undefined,
+      `Roof id ${porchClash?.id} is already a porch on floor ${floor.id}`,
+    )
   }
 }
 
@@ -58,23 +60,10 @@ const addRoofsHandler: CommandHandler<Project, AddRoofsParams> = {
   },
 }
 
-function removeRoofPaint(state: Project, roofId: string): void {
-  if (state.paint === undefined) {
-    return
-  }
-  const kept = Object.entries(state.paint).filter(([key]) => !isRoofPaintKey(key, roofId))
-  if (kept.length === Object.keys(state.paint).length) {
-    return
-  }
-  // The paint field treats an absent map as "none", so an emptied map collapses to undefined.
-  state.paint = kept.length > 0 ? Object.fromEntries(kept) : undefined
-}
-
 function requireRoofOnFloor(state: Project, floorId: string, roofId: string): void {
-  requireFloor(state, floorId)
-  const floor = state.floors.find((candidate) => candidate.id === floorId)
+  const floor = requireFloor(state, floorId)
   requireRule(
-    floor?.roofs?.some((roof) => roof.id === roofId) === true,
+    floor.roofs?.some((roof) => roof.id === roofId) === true,
     `Roof ${roofId} is not on floor ${floorId}`,
   )
 }
@@ -90,7 +79,7 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) => withoutRoof(floor, params.roofId))
-    removeRoofPaint(state, params.roofId)
+    removePaintKeys(state, (key) => isRoofPaintKey(key, params.roofId))
   },
 }
 

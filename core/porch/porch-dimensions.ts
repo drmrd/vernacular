@@ -1,0 +1,20 @@
+import type { Porch } from '../model/porch'
+import type { Floor } from '../model/types'
+
+/** Placeholder depth of the beam that carries the porch roof. */
+export const PORCH_BEAM_DEPTH_MM = 200
+
+/** The height of the porch roof's plate above the finished floor of its floor. */
+export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
+  return porch.plateHeight ?? floor.defaultCeilingHeight
+}
+
+/** The bottom of the beam that carries the porch roof, above the finished floor. */
+export function porchBeamBottom(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
+  return porchPlateHeight(porch, floor) - PORCH_BEAM_DEPTH_MM
+}
+
+/** The top of a pier above the finished floor: the deck sits `deckDrop` below it. */
+export function porchPierTop(pierHeight: number, porch: Pick<Porch, 'deckDrop'>): number {
+  return pierHeight - porch.deckDrop
+}
