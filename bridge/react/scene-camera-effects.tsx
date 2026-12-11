@@ -11,7 +11,7 @@ import {
   type Side,
 } from '../../core'
 import { applyCameraPose, cameraViewport, type FittableCamera } from './fit-camera'
-import type { FramingBoxes } from './framed-scene'
+import type { FramingBoxes } from '../../engine'
 import type { PresetChoice } from './scene-nav-toolbar'
 import type { DoorwayTarget } from './use-doorway-target'
 

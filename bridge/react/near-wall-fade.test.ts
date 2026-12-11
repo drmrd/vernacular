@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { Bounds3, Point, Vector3 } from '../../core'
 import { findByEntityId } from '../../engine/testing'
-import { buildFramedScene, type FramedScene } from './framed-scene'
+import { buildFramedScene, type FramedScene } from '../../engine'
 import { fadeCameraOutside, nearWallFadeMode } from './near-wall-fade'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'

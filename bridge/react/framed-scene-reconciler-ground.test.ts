@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { ONE_WALL_LENGTH_MM, groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 import { Mesh, Texture, findByEntityId } from '../../engine/testing'

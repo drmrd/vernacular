@@ -4,15 +4,13 @@ import {
   type ScopedSceneGraph,
   type SurfaceTreatment,
 } from '../../core'
-import {
-  disposeObject,
-  isGroundPlane,
-  type EdgeOverlayOptions,
-  type PhysicalMaterialProvider,
-  type SceneRoot,
-  type SurfaceImages,
-  type TextureAppearance,
-} from '../../engine'
+import { disposeObject } from '../scene/dispose-object'
+import { isGroundPlane } from '../scene/ground-plane'
+import type { EdgeOverlayOptions } from '../scene/edge-overlay'
+import type { PhysicalMaterialProvider } from '../materials/physical-material-provider'
+import type { SceneRoot } from '../scene/build-scene'
+import type { SurfaceImages } from '../materials/surface-image'
+import type { TextureAppearance } from '../loaders/image-texture-loader'
 import {
   buildFloorBuild,
   collectSubgroupGroups,

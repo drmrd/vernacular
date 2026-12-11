@@ -1,6 +1,6 @@
 import { useLayoutEffect } from 'react'
 
-import type { FramedScene } from './framed-scene'
+import type { FramedScene } from '../../engine'
 
 /** The framed scene to draw and the report that it is now drawn (FramedSceneState.onSceneAttached). */
 export interface LiveSceneRootProps {

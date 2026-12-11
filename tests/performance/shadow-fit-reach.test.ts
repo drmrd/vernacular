@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEditorSession } from '../../session/testing'
-import { createFramedSceneReconciler } from '../../bridge/react/framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import {
   MAX_SHADOW_TEXEL_MM,
   boundsRadius,

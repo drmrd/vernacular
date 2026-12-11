@@ -13,7 +13,7 @@ import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { useAssetRegistry } from './asset-registry-context'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
 import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
-import { buildFramedScene } from './framed-scene'
+import { buildFramedScene } from '../../engine'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
 import {

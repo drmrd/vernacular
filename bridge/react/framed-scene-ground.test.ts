@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
-import { buildFramedScene, refreshGroundPlane } from './framed-scene'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { buildFramedScene, refreshGroundPlane } from '../../engine'
+import { createFramedSceneReconciler } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { groundFloorGraph } from './one-wall-graph-test-support'
 import { Texture } from '../../engine/testing'

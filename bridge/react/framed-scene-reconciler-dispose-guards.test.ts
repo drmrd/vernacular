@@ -22,7 +22,7 @@ import {
   partitionedWalls,
   widenedWalls,
 } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -34,8 +34,8 @@ import {
   projectWith,
   rightmostRoom,
   upperNode,
-} from './framed-scene-reconciler-dispose-test-support'
-import type { FramedScene } from './framed-scene'
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
+import type { FramedScene } from '../../engine'
 
 // Guards on the other side of the retirement rules: which resources releaseRetired() must leave
 // alone, and which dropped scenes it must free exactly once. Like the sibling suite, these count

@@ -9,8 +9,8 @@ import {
   expectNoneDisposed,
   trackResources,
 } from './dispose-tracking-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
-import { graphOf } from './framed-scene-reconciler-dispose-test-support'
+import { createFramedSceneReconciler } from '../../engine'
+import { graphOf } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 import { heldGrassAppearance } from './ground-plane-test-support'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 

@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { Bounds3, CameraPose, OpeningSceneNode } from '../../core'
-import type { FramingBoxes } from './framed-scene'
+import type { FramingBoxes } from '../../engine'
 import { FrameCamera, PresetCamera, type DoorwayStand } from './scene-camera-effects'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { entryPose, withDepthRangeOf, type Bounds3, type CameraPose } from '../../core'
 import { cameraViewport } from './fit-camera'
-import type { FramingBoxes } from './framed-scene'
+import type { FramingBoxes } from '../../engine'
 import { PresetCamera } from './scene-camera-effects'
 import { SceneNavToolbar } from './scene-nav-toolbar'
 

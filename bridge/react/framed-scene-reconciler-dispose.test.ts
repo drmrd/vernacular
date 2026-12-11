@@ -12,7 +12,7 @@ import {
   type ResourceTracker,
 } from './dispose-tracking-test-support'
 import { RIGHT_MM, partitionedWalls, widenedWalls } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -23,8 +23,8 @@ import {
   projectWith,
   rightmostRoom,
   upperNode,
-} from './framed-scene-reconciler-dispose-test-support'
-import type { FramedScene } from './framed-scene'
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
+import type { FramedScene } from '../../engine'
 
 // These tests count real 'dispose' events on the geometries and materials of real built scenes.
 // The reconciler must queue every tree, ground plane, and provider it drops, and free them only

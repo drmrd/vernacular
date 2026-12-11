@@ -10,7 +10,7 @@ import {
   type Side,
 } from '../../core'
 import { fitCameraToBounds } from './fit-camera'
-import type { FramingBoxes } from './framed-scene'
+import type { FramingBoxes } from '../../engine'
 import { FrameCamera } from './scene-camera-effects'
 import { useSceneNavigation, type SceneNavigationState } from './use-scene-navigation'
 

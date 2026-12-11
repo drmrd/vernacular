@@ -1,5 +1,5 @@
-import type { FramedScene } from '../../../bridge/react/framed-scene'
-import { createFramedSceneReconciler } from '../../../bridge/react/framed-scene-reconciler'
+import type { FramedScene } from '../../../engine'
+import { createFramedSceneReconciler } from '../../../engine'
 import { viewSceneGraph } from '../../../bridge/react/view-scene-graph'
 import type { Command } from '../../../core'
 import { createReferenceSession } from './reference-session'

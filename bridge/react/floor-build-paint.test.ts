@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { buildFloorBuild, floorEntities } from './floor-build'
-import { buildFramedScene } from './framed-scene'
+import { buildFloorBuild, floorEntities } from '../../engine'
+import { buildFramedScene } from '../../engine'
 import { groundFloorGraph, groundFloorNode } from './one-wall-graph-test-support'
 import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { RoomSceneNode, SceneGraph } from '../../core'
