@@ -36,17 +36,19 @@ export function parseKeybinding(binding: string): Keystroke {
   return keystroke
 }
 
+/** The keyboard event fields the bindings read; every modifier state is required. */
+export type KeyEventLike = Pick<
+  KeyboardEvent,
+  'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'
+>
+
 /** Read a keyboard event into a normalized keystroke, treating Mod as Cmd on mac and Ctrl elsewhere. */
-export function eventToKeystroke(
-  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey'> &
-    Partial<Pick<KeyboardEvent, 'altKey'>>,
-  isMac: boolean,
-): Keystroke {
+export function eventToKeystroke(event: KeyEventLike, isMac: boolean): Keystroke {
   return {
     key: event.key.toLowerCase(),
     mod: isMac ? event.metaKey : event.ctrlKey,
     shift: event.shiftKey,
-    alt: event.altKey === true,
+    alt: event.altKey,
     nonModControl: isMac ? event.ctrlKey : event.metaKey,
   }
 }
