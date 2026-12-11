@@ -27,6 +27,7 @@ const THIN_MM = 114
 const THICK_MM = 230
 const STEEPER_PITCH = 0.75
 const STEEPER_TOP_MM = 4950
+const TALLER_CEILING_STEP_MM = 300
 
 function projectOf(floors: Floor[]): Project {
   const project = createEmptyProject({
@@ -48,6 +49,10 @@ function eastWall(thickness: number): Wall {
     { x: EAST_X_MM, y: NORTH_MM },
     { id: 'wall-east', thickness },
   )
+}
+
+function southWall(thickness: number): Wall {
+  return createWall({ x: 0, y: 0 }, { x: EAST_X_MM, y: 0 }, { id: 'wall-south', thickness })
 }
 
 function interiorWall(): Wall {
@@ -195,6 +200,8 @@ describe('createSceneGraphDeriver with roofs', () => {
 
     const second = derive(withFloor(base, FIRST, { walls }))
 
+    expect(nodesOf(first, roofKind)).toHaveLength(1)
+    expect(eastGableThickness(nodesOf(first, roofKind)[0])).toBe(THIN_MM)
     expect(nodesOf(second, roofKind)).toBe(nodesOf(first, roofKind))
     expect(nodesOf(second, roofKind)[0]).toBe(nodesOf(first, roofKind)[0])
   })
@@ -228,5 +235,54 @@ describe('createSceneGraphDeriver with roofs', () => {
     expect(nodesOf(second, roofKind)[0]).not.toBe(nodesOf(first, roofKind)[0])
     expect(eastGableThickness(nodesOf(first, roofKind)[0])).toBe(THIN_MM)
     expect(eastGableThickness(nodesOf(second, roofKind)[0])).toBe(THICK_MM)
+  })
+})
+
+describe('roof node reuse by the roof deriver', () => {
+  const eaveWalled = projectOf([
+    floorOf(FIRST, [sampleRoof(GABLE_KINDS)], { walls: [eastWall(THIN_MM), southWall(THIN_MM)] }),
+  ])
+
+  it('keeps the node after the wall under an eaves edge changes', () => {
+    const derive = createSceneGraphDeriver()
+    const first = derive(eaveWalled)
+
+    const second = derive(
+      withFloor(eaveWalled, FIRST, { walls: [eastWall(THIN_MM), southWall(THICK_MM)] }),
+    )
+
+    expect(nodesOf(first, roofKind)).toHaveLength(1)
+    expect(nodesOf(second, roofKind)[0]).toBe(nodesOf(first, roofKind)[0])
+  })
+
+  it('gives a new array that keeps the first node and renews the second when only the second roof changes', () => {
+    const roofs = [
+      sampleRoof(GABLE_KINDS, { id: 'roof-a' }),
+      sampleRoof(GABLE_KINDS, { id: 'roof-b' }),
+    ]
+    const project = projectOf([floorOf(FIRST, roofs)])
+    const derive = createSceneGraphDeriver()
+    const first = nodesOf(derive(project), roofKind)
+    const steeper = { ...roofs[1], pitch: STEEPER_PITCH } as Roof
+
+    const second = nodesOf(
+      derive(withFloor(project, FIRST, { roofs: [roofs[0], steeper] as Roof[] })),
+      roofKind,
+    )
+
+    expect(second).not.toBe(first)
+    expect(second[0]).toBe(first[0])
+    expect(second[1]).not.toBe(first[1])
+    expect(second[1]?.top).toBe(STEEPER_TOP_MM)
+  })
+
+  it('gives a new node after the default ceiling height of the host floor changes', () => {
+    const derive = createSceneGraphDeriver()
+    const first = derive(eaveWalled)
+    const ceiling = (eaveWalled.floors[0]?.defaultCeilingHeight ?? 0) + TALLER_CEILING_STEP_MM
+
+    const second = derive(withFloor(eaveWalled, FIRST, { defaultCeilingHeight: ceiling }))
+
+    expect(nodesOf(second, roofKind)[0]).not.toBe(nodesOf(first, roofKind)[0])
   })
 })
