@@ -1134,6 +1134,10 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export type { PorchApron, PorchDeck } from './porch/porch-deck'
+export { porchAprons, porchArea, porchDeck } from './porch/porch-deck'
+export type { PorchContext, PorchLevels } from './porch/porch-levels'
+export { porchLevels } from './porch/porch-levels'
 export { porchRoof } from './porch/porch-roof'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export {
