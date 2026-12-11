@@ -8,7 +8,12 @@ export interface SurfacePoint {
   height: number
 }
 
-/** `uAxis` and `vAxis` are unit vectors. */
+/**
+ * `uAxis` and `vAxis` are unit directions, in the same x, y, and height components as a point.
+ * For a viewer facing the textured side, `uAxis` points right and `vAxis` points up the surface.
+ * The texture coordinate v DECREASES along `vAxis` (up the surface is -v, the rule of `tiledUv`),
+ * so do not flip `vAxis` to make v grow.
+ */
 export interface SurfaceFrame {
   origin: SurfacePoint
   uAxis: SurfacePoint
@@ -23,6 +28,7 @@ function projectOffset(point: SurfacePoint, origin: SurfacePoint, axis: SurfaceP
   )
 }
 
+/** The tiled texture coordinate of a point on a surface; see `SurfaceFrame` for the axis contract. */
 export function frameSurfaceUv(
   point: SurfacePoint,
   frame: SurfaceFrame,
