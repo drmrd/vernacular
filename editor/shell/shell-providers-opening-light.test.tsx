@@ -1,15 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { ShellProviders } from './shell-providers'
-import {
-  ActiveFloorProvider,
-  EditorSessionProvider,
-  SelectionProvider,
-  createActiveFloorStore,
-  createSelectionStore,
-  useEnvironmentSession,
-} from '../../bridge'
+import { useEnvironmentSession } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
   DEFAULT_CLOUD_COVER,
@@ -23,16 +15,12 @@ import {
   type ViewingConditions,
   type Site,
 } from '../../core'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
-import { EditLayerProvider } from '../tools/edit-layer-provider'
-import { ThemeProvider } from '../design-system'
-import { NotificationProvider } from '../design-system/notifications/use-notifications'
+import { FLOOR_ID, shellProvidersAround } from './shell-settings-test-support'
 
 afterEach(cleanup)
 
 type Session = ReturnType<typeof createEditorSession>
 
-const FLOOR_ID = 'ground'
 const ROOM_SIDE_MM = 3000
 const NORTH_UP: Site = { northBearing: 0 }
 const QUARTER_TURN = Math.PI / 2
@@ -80,25 +68,7 @@ function EnvironmentProbe({ onValue }: { onValue: (value: EnvironmentState) => v
 }
 
 function shellAround(session: Session, onValue: (value: EnvironmentState) => void): ReactElement {
-  return (
-    <NotificationProvider>
-      <ThemeProvider>
-        <EditorSessionProvider session={session}>
-          <SelectionProvider store={createSelectionStore()}>
-            <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
-              <ActiveToolProvider>
-                <EditLayerProvider>
-                  <ShellProviders>
-                    <EnvironmentProbe onValue={onValue} />
-                  </ShellProviders>
-                </EditLayerProvider>
-              </ActiveToolProvider>
-            </ActiveFloorProvider>
-          </SelectionProvider>
-        </EditorSessionProvider>
-      </ThemeProvider>
-    </NotificationProvider>
-  )
+  return shellProvidersAround(session, <EnvironmentProbe onValue={onValue} />)
 }
 
 function expectSchematicAt(environment: EnvironmentState | undefined, observedAt: object) {

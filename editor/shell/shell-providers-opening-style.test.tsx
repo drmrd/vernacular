@@ -1,17 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, act } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { ShellProviders } from './shell-providers'
-import {
-  ActiveFloorProvider,
-  EditorSessionProvider,
-  SelectionProvider,
-  SettingsProvider,
-  createActiveFloorStore,
-  createSelectionStore,
-  useEnvironmentSession,
-} from '../../bridge'
-import { createSettingsService } from '../../session'
+import { useEnvironmentSession } from '../../bridge'
+import { createSettingsService, type SettingsService } from '../../session'
 import { createEditorSession, InMemorySettingsPort } from '../../session/testing'
 import {
   DEFAULT_ENVIRONMENT_STATE,
@@ -19,17 +10,12 @@ import {
   createFloor,
   type ViewStyle,
 } from '../../core'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
-import { EditLayerProvider } from '../tools/edit-layer-provider'
-import { ThemeProvider } from '../design-system'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
-import { NotificationProvider } from '../design-system/notifications/use-notifications'
+import { FLOOR_ID, shellProvidersAround } from './shell-settings-test-support'
 
 afterEach(cleanup)
 
 type Session = ReturnType<typeof createEditorSession>
-
-const FLOOR_ID = 'ground'
 
 function sessionWithOneFloor(): Session {
   const project = createEmptyProject({
@@ -42,13 +28,13 @@ function sessionWithOneFloor(): Session {
   return createEditorSession(project)
 }
 
-/** A settings port that holds the open in drafting setting as `stored`, or nothing for `undefined`. */
-function portHolding(stored: boolean | undefined): InMemorySettingsPort {
+/** A settings service whose port holds the open in drafting setting as `stored`, or nothing for `undefined`. */
+function serviceHolding(stored: boolean | undefined): SettingsService {
   const port = new InMemorySettingsPort()
   if (stored !== undefined) {
     port.write(OPEN_IN_DRAFTING_SETTING.name, stored)
   }
-  return port
+  return createSettingsService(port)
 }
 
 /** Reports the style the shell's environment session holds to the caller instead of rendering it. */
@@ -57,39 +43,26 @@ function StyleProbe({ onStyle }: { onStyle: (style: ViewStyle) => void }) {
   return null
 }
 
+/** Hands the environment session's setter to the caller. */
+function StyleSwitch({ onSwitch }: { onSwitch: (to: (style: ViewStyle) => void) => void }) {
+  const { environment, setEnvironment } = useEnvironmentSession()
+  onSwitch((style) => setEnvironment({ ...environment, style }))
+  return null
+}
+
 function shellOpenedWith(
   session: Session,
-  port: InMemorySettingsPort,
+  service: SettingsService,
   onStyle: (style: ViewStyle) => void,
 ): ReactElement {
-  return (
-    <SettingsProvider service={createSettingsService(port)}>
-      <NotificationProvider>
-        <ThemeProvider>
-          <EditorSessionProvider session={session}>
-            <SelectionProvider store={createSelectionStore()}>
-              <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
-                <ActiveToolProvider>
-                  <EditLayerProvider>
-                    <ShellProviders>
-                      <StyleProbe onStyle={onStyle} />
-                    </ShellProviders>
-                  </EditLayerProvider>
-                </ActiveToolProvider>
-              </ActiveFloorProvider>
-            </SelectionProvider>
-          </EditorSessionProvider>
-        </ThemeProvider>
-      </NotificationProvider>
-    </SettingsProvider>
-  )
+  return shellProvidersAround(session, <StyleProbe onStyle={onStyle} />, service)
 }
 
 describe('ShellProviders opening style', () => {
   it('opens the environment in drafting when the device setting asks for it', () => {
     let style: ViewStyle | undefined
 
-    render(shellOpenedWith(sessionWithOneFloor(), portHolding(true), (value) => (style = value)))
+    render(shellOpenedWith(sessionWithOneFloor(), serviceHolding(true), (value) => (style = value)))
 
     expect(style).toBe('drafting')
   })
@@ -98,7 +71,7 @@ describe('ShellProviders opening style', () => {
     let style: ViewStyle | undefined
 
     render(
-      shellOpenedWith(sessionWithOneFloor(), portHolding(undefined), (value) => (style = value)),
+      shellOpenedWith(sessionWithOneFloor(), serviceHolding(undefined), (value) => (style = value)),
     )
 
     expect(style).toBe(DEFAULT_ENVIRONMENT_STATE.style)
@@ -108,8 +81,26 @@ describe('ShellProviders opening style', () => {
     const session = sessionWithOneFloor()
     const before = structuredClone(session.getProject())
 
-    render(shellOpenedWith(session, portHolding(true), () => undefined))
+    render(shellOpenedWith(session, serviceHolding(true), () => undefined))
 
     expect(session.getProject()).toEqual(before)
+  })
+
+  it('keeps the style the open view is in when the device setting changes later', () => {
+    let style: ViewStyle | undefined
+    let switchTo: (style: ViewStyle) => void = () => undefined
+    const service = serviceHolding(true)
+    const probes = (
+      <>
+        <StyleProbe onStyle={(value) => (style = value)} />
+        <StyleSwitch onSwitch={(to) => (switchTo = to)} />
+      </>
+    )
+    render(shellProvidersAround(sessionWithOneFloor(), probes, service))
+    act(() => switchTo('daylight'))
+
+    act(() => service.set(OPEN_IN_DRAFTING_SETTING, true))
+
+    expect(style).toBe('daylight')
   })
 })
