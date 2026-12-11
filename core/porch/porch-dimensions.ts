@@ -7,6 +7,9 @@ export const PORCH_BEAM_DEPTH_MM = 200
 /** Placeholder thickness of the porch deck. */
 export const PORCH_DECK_THICKNESS_MM = 150
 
+/** How far inside the deck edge the railing line stands on a porch with no supports. */
+export const PORCH_RAILING_INSET_MM = 50
+
 /** The height of the porch roof's plate above the finished floor of its floor. */
 export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
   return porch.plateHeight ?? floor.defaultCeilingHeight
