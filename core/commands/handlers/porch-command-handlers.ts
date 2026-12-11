@@ -1,10 +1,9 @@
-import { woundConvexLoop } from '../../geometry/convex-loop-rules'
 import type { Porch } from '../../model/porch'
 import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
 import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
-import { checkedPorch } from '../../porch/porch-rules'
+import { checkedPorch, porchWithOutline } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -80,15 +79,15 @@ const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
   },
 }
 
+// Paint keys of edges that leave the outline stay, as roof edits do, so an undo or a later edge
+// with the same id gets its paint back. Only removing the porch cleans them.
 const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
   apply(state, params) {
     requirePorchOnFloor(state, params.floorId, params.porchId)
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       porches: (floor.porches ?? []).map((porch) =>
-        porch.id === params.porchId
-          ? checkedPorch({ ...porch, outline: woundConvexLoop(params.outline, 'porch').edges })
-          : porch,
+        porch.id === params.porchId ? porchWithOutline(porch, params.outline) : porch,
       ),
     }))
   },
