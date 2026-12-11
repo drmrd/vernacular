@@ -5,6 +5,7 @@ import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { BALUSTER_WIDTH_MM, MAXIMUM_BALUSTER_GAP_MM } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
+import { raisedPierStands } from './porch-supports'
 import { porchEdgeStations, type PorchEdgeStations } from './porch-stations'
 
 /** One stretch of railing between two stations. */
@@ -19,10 +20,11 @@ export interface PorchRailingRun {
 }
 
 /** How far a station's support reaches along the edge: the pier or column half width. */
-function supportReach(porch: Porch): number {
+function supportReach(porch: Porch, levels: PorchLevels): number {
   const { supports } = porch
   if (supports === undefined) return 0
-  return (supports.pierHeight > 0 ? supports.pierWidth : supports.columnWidth) / 2
+  const onPier = supports.pierHeight > 0 && raisedPierStands(porch, levels)
+  return (onPier ? supports.pierWidth : supports.columnWidth) / 2
 }
 
 function balusterCount(clearLength: number): number {
@@ -66,6 +68,6 @@ export function porchRailing(porch: Porch, levels: PorchLevels): PorchRailingRun
   const { railing } = porch
   if (railing === undefined) return []
   const heights = { deckTop: levels.deckTop, top: levels.deckTop + railing.height }
-  const reach = supportReach(porch)
+  const reach = supportReach(porch, levels)
   return porchEdgeStations(porch).flatMap((edge) => edgeRuns(edge, reach, heights))
 }
