@@ -105,7 +105,7 @@ const CHIMNEY_SPARE_X_MM = 6000
 /** The extent of the fixture's porches. */
 export const PORCH_LENGTH_MM = 3000
 export const PORCH_DEPTH_MM = 1500
-const PORCH_DECK_DROP_MM = 300
+export const PORCH_DECK_DROP_MM = 300
 const PORCH_SPARE_OFFSET_MM = 6000
 const FIXTURE_SCENE_TIME = '2026-06-21T12:00'
 const ROOF_PITCH = 0.5
