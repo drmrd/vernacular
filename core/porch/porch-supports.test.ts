@@ -25,6 +25,10 @@ const CLIPPED_PIER_HEIGHT_MM = 1200
 const UNCLIPPED_PIER_TOP_MM = 750
 const BOUNDARY_PIER_HEIGHT_MM = 1050
 const HIGH_GRADE_MM = -100
+const SUNK_DECK_DROP_MM = 600
+const SUNK_DECK_TOP_MM = -600
+const SUNK_PIER_HEIGHT_MM = 400
+const SUNK_PIER_TOP_MM = -200
 
 function contextWithWallHeight(defaultCeilingHeight: number): PorchContext {
   return {
@@ -101,6 +105,28 @@ describe('porchColumns', () => {
     expect(columns.map((column) => [column.bottom, column.top])).toEqual(
       Array<number[]>(SUPPORT_COUNT).fill([TALL_PIER_TOP_MM, BEAM_BOTTOM_MM]),
     )
+  })
+
+  it('stands on the deck top when the deck is sunk below grade and its raised piers are left out', () => {
+    const porch = samplePorch({ deckDrop: SUNK_DECK_DROP_MM })
+    porch.supports = { ...samplePorchSupports(porch), pierHeight: SUNK_PIER_HEIGHT_MM }
+    const atGrade: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: 0 }
+    const levels = levelsOf(porch, atGrade)
+    const columns = porchColumns(porch, levels)
+
+    expect(porchPiers(porch, levels)).toEqual([])
+    expect(columns).toHaveLength(SUPPORT_COUNT)
+    columns.forEach((column) => expect(column.bottom).toBe(SUNK_DECK_TOP_MM))
+  })
+
+  it('stands on the deck top when the pier top meets the grade exactly and the pier is left out', () => {
+    const porch = samplePorch({ deckDrop: SUNK_DECK_DROP_MM })
+    porch.supports = { ...samplePorchSupports(porch), pierHeight: SUNK_PIER_HEIGHT_MM }
+    const atPierTop: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: SUNK_PIER_TOP_MM }
+    const levels = levelsOf(porch, atPierTop)
+
+    expect(porchPiers(porch, levels)).toEqual([])
+    porchColumns(porch, levels).forEach((column) => expect(column.bottom).toBe(SUNK_DECK_TOP_MM))
   })
 
   it('leaves the wall line bare when the beam bears on a ledger', () => {
