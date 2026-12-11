@@ -1,4 +1,5 @@
 import type { ViewStyle } from '../../core'
+import { setViewStyle } from '../environment/set-view-style'
 import { useEnvironmentSession, useEnvironmentSessionStore } from './environment-session-context'
 import { ToolbarButton } from './toolbar-button'
 
@@ -26,10 +27,7 @@ export function ViewStyleControl() {
           key={style}
           label={label}
           pressed={environment.style === style}
-          onActivate={() => {
-            const current = store.getEnvironment()
-            if (current.style !== style) store.setEnvironment({ ...current, style })
-          }}
+          onActivate={() => setViewStyle(store, style)}
         />
       ))}
     </div>
