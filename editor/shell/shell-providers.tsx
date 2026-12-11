@@ -11,6 +11,7 @@ import {
   SurfaceSelectionProvider,
   useActiveFloorId,
   useEditorSession,
+  useEnvironmentSessionStore,
   useSceneGraph,
   useSelection,
   useSettingsService,
@@ -50,9 +51,10 @@ function KeybindingLayer({ onSave }: { onSave?: (() => void) | undefined }) {
   const palette = useCommandPalette()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
+  const environment = useEnvironmentSessionStore()
   const commands = useMemo(
-    () => createCommandSet({ view, snapStore, onSave }),
-    [view, snapStore, onSave],
+    () => createCommandSet({ view, snapStore, environment, onSave }),
+    [view, snapStore, environment, onSave],
   )
   useKeybindings(commands, { session, selection, graph, activeFloorId, openPalette: palette.open })
   return null
@@ -98,13 +100,13 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
   const sceneSession = useMemo(() => createSceneSessionStore(), [])
   return (
     <>
-      <KeybindingLayer onSave={onSave} />
-      <CommandPalette />
       <ToastRegion />
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
+            <KeybindingLayer onSave={onSave} />
+            <CommandPalette />
             <SceneSessionProvider store={sceneSession}>{children}</SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>

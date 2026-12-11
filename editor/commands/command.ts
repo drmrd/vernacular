@@ -22,7 +22,8 @@ export interface EditorCommand {
 // eslint-disable-next-line max-params -- the command list, the event, the platform flag, and the context are the minimal inputs to resolve a keystroke
 export function resolveCommandForEvent(
   commands: EditorCommand[],
-  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey'>,
+  event: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey'> &
+    Partial<Pick<KeyboardEvent, 'altKey'>>,
   isMac: boolean,
   context: CommandContext,
 ): EditorCommand | null {

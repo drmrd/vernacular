@@ -1,6 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button, isComposingKey, useFocusTrap } from '../design-system'
-import { useEditorSession, useSelection, useActiveFloorId, useSceneGraph } from '../../bridge'
+import {
+  useEditorSession,
+  useSelection,
+  useActiveFloorId,
+  useSceneGraph,
+  useEnvironmentSessionStore,
+} from '../../bridge'
 import { useViewMode } from '../viewport/view-mode'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import type { CommandContext, EditorCommand } from './command'
@@ -176,7 +182,11 @@ function useUnboundCommandSet(): CommandRegistration {
   const graph = useSceneGraph()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
-  const commands = useMemo(() => createCommandSet({ view, snapStore }), [view, snapStore])
+  const environment = useEnvironmentSessionStore()
+  const commands = useMemo(
+    () => createCommandSet({ view, snapStore, environment }),
+    [view, snapStore, environment],
+  )
   return {
     commands,
     context: { session, selection, graph, activeFloorId, openPalette: () => {} },
