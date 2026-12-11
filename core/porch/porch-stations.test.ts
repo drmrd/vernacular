@@ -10,6 +10,10 @@ const POSITION_DIGITS = -Math.log10(LENGTH_TOLERANCE_MM)
 const TRIANGLE_SPACING_MM = 10_000
 const CLOSE_SPACING_MM = 2000
 const FLIGHT_NEAR_START_MM = 600
+const TRIANGLE_COLUMN_LINE_MM = 150
+const TRIANGLE_LEFT: Point = { x: TRIANGLE_COLUMN_LINE_MM * (1 + Math.SQRT2), y: 150 }
+const TRIANGLE_RIGHT: Point = { x: 6000 - TRIANGLE_LEFT.x, y: 150 }
+const TRIANGLE_TOP: Point = { x: 3000, y: 3000 - TRIANGLE_COLUMN_LINE_MM * Math.SQRT2 }
 
 function at(x: number, y: number): Point {
   return { x, y }
@@ -171,12 +175,11 @@ describe('porchEdgeStations bays', () => {
       },
     })
     const entries = porchEdgeStations(triangle)
-    const positions = porchColumnPositions(triangle)
 
-    expect(entries.map((entry) => entry.stations.length)).toEqual([2, 2, 2])
-    expect(positions).toHaveLength(3)
-    const distinct = new Set(positions.map((p) => `${Math.round(p.x)}:${Math.round(p.y)}`))
-    expect(distinct.size).toBe(3)
+    expectPointsInOrder(entries[0]?.stations ?? [], [TRIANGLE_LEFT, TRIANGLE_RIGHT])
+    expectPointsInOrder(entries[1]?.stations ?? [], [TRIANGLE_RIGHT, TRIANGLE_TOP])
+    expectPointsInOrder(entries[2]?.stations ?? [], [TRIANGLE_TOP, TRIANGLE_LEFT])
+    expectSamePoints(porchColumnPositions(triangle), [TRIANGLE_LEFT, TRIANGLE_RIGHT, TRIANGLE_TOP])
   })
 })
 
