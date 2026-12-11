@@ -1,3 +1,4 @@
+import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { polygonArea } from '../geometry/polygon'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
@@ -20,7 +21,7 @@ export interface PorchApron {
 
 export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
   return {
-    outline: porch.outline.map((edge) => edge.start),
+    outline: cornersOf(porch.outline),
     top: levels.deckTop,
     bottom: levels.deckBottom,
   }
@@ -30,8 +31,8 @@ export function porchDeck(porch: Porch, levels: PorchLevels): PorchDeck {
 export function porchAprons(porch: Porch, levels: PorchLevels): PorchApron[] {
   if (levels.deckBottom <= levels.grade) return []
   return porch.outline.flatMap((edge, index) => {
-    if (edge.kind === 'attached') return []
-    const next = porch.outline[(index + 1) % porch.outline.length] ?? edge
+    if (edge.kind !== 'open') return []
+    const next = nextOf(porch.outline, index, edge)
     return [
       {
         edgeId: edge.id,
@@ -46,5 +47,5 @@ export function porchAprons(porch: Porch, levels: PorchLevels): PorchApron[] {
 
 /** The plan area of the porch in square millimeters. */
 export function porchArea(porch: Porch): number {
-  return Math.abs(polygonArea(porch.outline.map((edge) => edge.start)))
+  return Math.abs(polygonArea(cornersOf(porch.outline)))
 }

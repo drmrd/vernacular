@@ -4,6 +4,9 @@ import type { Floor } from '../model/types'
 /** Placeholder depth of the beam that carries the porch roof. */
 export const PORCH_BEAM_DEPTH_MM = 200
 
+/** Placeholder thickness of the porch deck. */
+export const PORCH_DECK_THICKNESS_MM = 150
+
 /** The height of the porch roof's plate above the finished floor of its floor. */
 export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
   return porch.plateHeight ?? floor.defaultCeilingHeight
@@ -18,6 +21,3 @@ export function porchBeamBottom(porch: Porch, floor: Pick<Floor, 'defaultCeiling
 export function porchPierTop(pierHeight: number, porch: Pick<Porch, 'deckDrop'>): number {
   return pierHeight - porch.deckDrop
 }
-
-/** Placeholder thickness of the porch deck. */
-export const PORCH_DECK_THICKNESS_MM = 150
