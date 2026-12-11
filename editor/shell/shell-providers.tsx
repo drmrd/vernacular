@@ -91,7 +91,8 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
   const surfaceSelection = useMemo(() => createSurfaceSelectionStore(), [])
   const session = useEditorSession()
   const settings = useSettingsService()
-  // Created one time for each opened project: a later edit of the site must not move the light.
+  // Created one time for each opened project: a later edit of the site must not move the light,
+  // and the open in drafting setting is read once at mount, so a later change of it leaves the open view's style alone.
   const [environmentSession] = useState(() => {
     const { site, openingLight } = session.getProject()
     return createEnvironmentSessionStore({
