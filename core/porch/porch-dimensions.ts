@@ -17,7 +17,12 @@ export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilin
 
 /** The bottom of the beam that carries the porch roof, above the finished floor. */
 export function porchBeamBottom(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
-  return porchPlateHeight(porch, floor) - PORCH_BEAM_DEPTH_MM
+  return beamBottomUnder(porchPlateHeight(porch, floor))
+}
+
+/** The bottom of a beam under a plate at `plateHeight`, above the finished floor. */
+export function beamBottomUnder(plateHeight: number): number {
+  return plateHeight - PORCH_BEAM_DEPTH_MM
 }
 
 /** The top of a pier above the finished floor: the deck sits `deckDrop` below it. */
