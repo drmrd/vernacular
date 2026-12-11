@@ -27,21 +27,25 @@ function clippedPierTop(supports: PorchSupports, porch: Porch, levels: PorchLeve
   return Math.min(unclippedPierTop(supports, porch, levels), beamBottomUnder(levels.plateHeight))
 }
 
-function pierStands(top: number, grade: number): boolean {
+function reachesAboveGrade(top: number, grade: number): boolean {
   return top > grade
 }
 
-/** Whether the pier under the porch's columns reaches above grade once clipped to the beam. */
-export function raisedPierStands(porch: Porch, levels: PorchLevels): boolean {
+/** Whether the porch's columns stand on raised piers that reach above grade once clipped to the beam. */
+export function columnsStandOnPiers(porch: Porch, levels: PorchLevels): boolean {
   const { supports } = porch
-  return supports !== undefined && pierStands(clippedPierTop(supports, porch, levels), levels.grade)
+  return (
+    supports !== undefined &&
+    supports.pierHeight > 0 &&
+    reachesAboveGrade(clippedPierTop(supports, porch, levels), levels.grade)
+  )
 }
 
 /** The columns of a porch, each from the top of its raised pier or the deck up to the beam. */
 export function porchColumns(porch: Porch, levels: PorchLevels): PorchColumn[] {
   const { supports } = porch
   if (supports === undefined) return []
-  const bottom = raisedPierStands(porch, levels)
+  const bottom = columnsStandOnPiers(porch, levels)
     ? porchPierTop(supports.pierHeight, porch)
     : levels.deckTop
   const top = beamBottomUnder(levels.plateHeight)
@@ -60,7 +64,7 @@ export function porchPiers(porch: Porch, levels: PorchLevels): PorchPier[] {
   const { supports } = porch
   if (supports === undefined) return []
   const top = clippedPierTop(supports, porch, levels)
-  if (!pierStands(top, levels.grade)) return []
+  if (!reachesAboveGrade(top, levels.grade)) return []
   return porchColumnPositions(porch).map((position) => ({
     position,
     width: supports.pierWidth,
