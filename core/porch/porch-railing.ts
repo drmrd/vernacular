@@ -1,5 +1,5 @@
 import { distance } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, countToCover, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { dot, shift, subtract, unit } from '../geometry/vector'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
@@ -27,9 +27,12 @@ function supportReach(porch: Porch, levels: PorchLevels): number {
 }
 
 function balusterCount(clearLength: number): number {
-  return Math.ceil(
-    (clearLength - MAXIMUM_BALUSTER_GAP_MM - LENGTH_TOLERANCE_MM) /
-      (BALUSTER_WIDTH_MM + MAXIMUM_BALUSTER_GAP_MM),
+  return Math.max(
+    0,
+    countToCover(
+      clearLength - MAXIMUM_BALUSTER_GAP_MM,
+      BALUSTER_WIDTH_MM + MAXIMUM_BALUSTER_GAP_MM,
+    ),
   )
 }
 

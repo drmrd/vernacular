@@ -1,6 +1,6 @@
 import { nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, countToCover, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { dot, shift, subtract } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
@@ -140,7 +140,7 @@ function divideIntoBays(
     const count =
       flight || maximumSpacing === undefined
         ? 1
-        : Math.max(1, Math.ceil((anchor - from - LENGTH_TOLERANCE_MM) / maximumSpacing))
+        : Math.max(1, countToCover(anchor - from, maximumSpacing))
     for (let bay = 1; bay <= count; bay += 1) {
       bays.distances.push(from + ((anchor - from) * bay) / count)
       bays.flightGaps.push(flight)
