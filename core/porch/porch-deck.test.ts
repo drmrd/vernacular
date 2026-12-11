@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { Point } from '../model/types'
+import { porchAprons, porchArea, porchDeck } from './porch-deck'
+import { porchLevels, type PorchContext } from './porch-levels'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
+
+const DECK_TOP_MM = -450
+const DECK_BOTTOM_MM = -600
+const GRADE_MM = -1200
+const PLATE_HEIGHT_MM = 2700
+const DEFAULT_CEILING_HEIGHT_MM = 2438
+const UPPER_FLOOR_ELEVATION_MM = 3000
+const UPPER_FLOOR_GRADE_MM = -4200
+const HIGH_GRADE_ELEVATION_MM = -100
+const GRADE_AT_DECK_BOTTOM_MM = -150
+const SAMPLE_AREA_SQUARE_MM = 14_400_000
+const SAMPLE_CORNERS: Point[] = [
+  { x: 0, y: 0 },
+  { x: 6000, y: 0 },
+  { x: 6000, y: 2400 },
+  { x: 0, y: 2400 },
+]
+
+const context: PorchContext = SAMPLE_PORCH_CONTEXT
+
+function sortedPoints(points: Point[]): Point[] {
+  return [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+}
+
+function expectSamePoints(actual: Point[], expected: Point[]): void {
+  const actualSorted = sortedPoints(actual)
+  const expectedSorted = sortedPoints(expected)
+  expect(actualSorted).toHaveLength(expectedSorted.length)
+  expectedSorted.forEach((point, index) => {
+    const actualPoint = actualSorted.at(index)
+    expect(actualPoint?.x).toBeCloseTo(point.x, -Math.log10(LENGTH_TOLERANCE_MM))
+    expect(actualPoint?.y).toBeCloseTo(point.y, -Math.log10(LENGTH_TOLERANCE_MM))
+  })
+}
+
+describe('porchLevels', () => {
+  it('puts the deck, the grade, and the plate at their heights on the sample', () => {
+    expect(porchLevels(samplePorch(), context)).toEqual({
+      deckTop: DECK_TOP_MM,
+      deckBottom: DECK_BOTTOM_MM,
+      grade: GRADE_MM,
+      plateHeight: PLATE_HEIGHT_MM,
+    })
+  })
+
+  it('keeps the plate height of the porch when the porch has no roof', () => {
+    const porch = samplePorch()
+    delete porch.roof
+
+    expect(porchLevels(porch, context).plateHeight).toBe(PLATE_HEIGHT_MM)
+  })
+
+  it('uses the wall height of the floor as the plate when the porch sets none', () => {
+    const porch = samplePorch()
+    delete porch.plateHeight
+
+    expect(porchLevels(porch, context).plateHeight).toBe(DEFAULT_CEILING_HEIGHT_MM)
+  })
+
+  it('measures the grade from the floor it sits above', () => {
+    const upperFloor: PorchContext = {
+      ...context,
+      floor: { ...context.floor, elevation: UPPER_FLOOR_ELEVATION_MM },
+    }
+
+    expect(porchLevels(samplePorch(), upperFloor).grade).toBe(UPPER_FLOOR_GRADE_MM)
+  })
+})
+
+describe('porchDeck', () => {
+  it('follows the outline of the porch between its top and its bottom', () => {
+    const porch = samplePorch()
+    const deck = porchDeck(porch, porchLevels(porch, context))
+
+    expectSamePoints(deck.outline, SAMPLE_CORNERS)
+    expect([deck.top, deck.bottom]).toEqual([DECK_TOP_MM, DECK_BOTTOM_MM])
+  })
+})
+
+describe('porchAprons', () => {
+  it('stands on the open edges only, from the deck bottom down to grade', () => {
+    const porch = samplePorch()
+    const aprons = porchAprons(porch, porchLevels(porch, context))
+
+    expect(aprons.map((apron) => apron.edgeId).sort()).toEqual(['east', 'south', 'west'])
+    aprons.forEach((apron) => {
+      expect([apron.top, apron.bottom]).toEqual([DECK_BOTTOM_MM, GRADE_MM])
+    })
+  })
+
+  it('runs along its edge from the start of the edge to the start of the next', () => {
+    const porch = samplePorch()
+    const aprons = porchAprons(porch, porchLevels(porch, context))
+    const south = aprons.find((apron) => apron.edgeId === 'south')
+
+    expect(south?.from).toEqual({ x: 0, y: 0 })
+    expect(south?.to).toEqual({ x: 6000, y: 0 })
+  })
+
+  it('is absent when the deck bottom is already below grade', () => {
+    const porch = { ...samplePorch(), deckDrop: 0 }
+    const highGrade: PorchContext = { ...context, gradeElevation: HIGH_GRADE_ELEVATION_MM }
+
+    expect(porchAprons(porch, porchLevels(porch, highGrade))).toEqual([])
+  })
+
+  it('is absent when the deck bottom sits exactly at grade', () => {
+    const porch = { ...samplePorch(), deckDrop: 0 }
+    const gradeAtDeckBottom: PorchContext = { ...context, gradeElevation: GRADE_AT_DECK_BOTTOM_MM }
+    const levels = porchLevels(porch, gradeAtDeckBottom)
+
+    expect(levels.deckBottom).toBe(levels.grade)
+    expect(porchAprons(porch, levels)).toEqual([])
+  })
+})
+
+describe('porchArea', () => {
+  it('is the plan area of the outline in square millimeters', () => {
+    expect(porchArea(samplePorch())).toBeCloseTo(SAMPLE_AREA_SQUARE_MM, 0)
+  })
+})
