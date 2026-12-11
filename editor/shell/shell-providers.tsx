@@ -42,14 +42,14 @@ import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
 
-interface SettingsAndSaveProps {
+interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
   onOpenSettings?: (() => void) | undefined
 }
 
 // A render-nothing layer that assembles the command context from the editor
 // hooks and registers the global keybindings (undo/redo/delete/deselect/palette).
-function KeybindingLayer({ onSave, onOpenSettings }: SettingsAndSaveProps) {
+function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
   const session = useEditorSession()
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
@@ -79,7 +79,7 @@ function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   return useMemo(() => createSnapPreferencesStore(settings), [settings])
 }
 
-interface ProviderLayerProps extends SettingsAndSaveProps {
+interface ProviderLayerProps extends ShellCommandHandlers {
   children: ReactNode
 }
 
@@ -123,6 +123,28 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
   )
 }
 
+// The viewport frames the content that is already drawn, read once at mount from the
+// non-reactive getters: a later edit of the scene must not re-render the provider pyramid.
+function useInitialViewportContent(): ViewportInitialContent {
+  const session = useEditorSession()
+  const activeFloorStore = useContext(ActiveFloorContext)
+  if (activeFloorStore === null) {
+    throw new Error('ShellProviders must be used within an ActiveFloorProvider')
+  }
+  const [initialContent] = useState<ViewportInitialContent>(() => {
+    const activeFloorGraph = sceneGraphForFloor(
+      session.getSceneGraph(),
+      activeFloorStore.getActiveFloorId(),
+    )
+    return {
+      walls: activeFloorGraph.walls,
+      rooms: activeFloorGraph.rooms,
+      size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
+    }
+  })
+  return initialContent
+}
+
 /**
  * The editor's provider pyramid, wrapped around whatever frame it is given. The
  * command-palette provider sits outermost so the keybinding layer, the command bar,
@@ -140,24 +162,9 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
  * must not re-render this whole provider pyramid just to recompute a value the
  * viewport only ever consumes on its first render.
  */
-export function ShellProviders({ children, ...handlers }: ProviderLayerProps) {
+export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLayerProps) {
   const snapPreferences = useSnapPreferencesStoreOfSettings()
-  const session = useEditorSession()
-  const activeFloorStore = useContext(ActiveFloorContext)
-  if (activeFloorStore === null) {
-    throw new Error('ShellProviders must be used within an ActiveFloorProvider')
-  }
-  const [initialContent] = useState<ViewportInitialContent>(() => {
-    const activeFloorGraph = sceneGraphForFloor(
-      session.getSceneGraph(),
-      activeFloorStore.getActiveFloorId(),
-    )
-    return {
-      walls: activeFloorGraph.walls,
-      rooms: activeFloorGraph.rooms,
-      size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
-    }
-  })
+  const initialContent = useInitialViewportContent()
   return (
     <CommandPaletteProvider>
       <SnapPreferencesProvider store={snapPreferences}>
@@ -168,7 +175,9 @@ export function ShellProviders({ children, ...handlers }: ProviderLayerProps) {
                 <UnderlayProvider>
                   <OpeningToolProvider>
                     <FurniturePlacementProvider>
-                      <SessionStateProviders {...handlers}>{children}</SessionStateProviders>
+                      <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                        {children}
+                      </SessionStateProviders>
                     </FurniturePlacementProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>
