@@ -1,39 +1,29 @@
 import { DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
 import type { SurfaceRef } from '../model/paint'
-import type { Floor } from '../model/types'
+import type { Floor, Point } from '../model/types'
 import type { GableEndWall, GableWallPiece } from '../roof/gable-end-walls'
-import { dot, subtract, unit } from '../geometry/vector'
-import type { SurfaceFrame } from './surface-frame'
+import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
 import { wallUnderEdge } from './wall-under-edge'
 
 export interface GableWallNode {
   edgeId: string
-  from: GableEndWall['from']
-  to: GableEndWall['to']
+  from: Point
+  to: Point
   pieces: readonly GableWallPiece[]
   thickness: number
   /** Millimeters from the edge line to the wall's center line, positive toward the roof's inside. */
   centerOffset: number
-  /** The `gable-wall` reference of the outside face. */
   outside: SurfaceRef
-  /** The `gable-wall` reference of the inside face. */
   inside: SurfaceRef
   /** The exterior `wall-face` reference of the wall under the edge, when there is one. */
   outsideFallback?: SurfaceRef
   frame: SurfaceFrame
 }
 
-/** The second axis is world height, so the origin height is minus the floor elevation. */
+/** The second axis counts from world height zero, so courses line up across floors. */
 function gableFrame(wall: GableEndWall, floor: Floor): SurfaceFrame {
-  const along = unit(subtract(wall.to, wall.from))
-  const offset = dot(wall.from, along)
   return {
-    origin: {
-      x: wall.from.x - along.x * offset,
-      y: wall.from.y - along.y * offset,
-      height: -floor.elevation,
-    },
-    uAxis: { x: along.x, y: along.y, height: 0 },
+    ...edgeLineFrameBase(wall.from, wall.to, -floor.elevation),
     vAxis: { x: 0, y: 0, height: 1 },
   }
 }

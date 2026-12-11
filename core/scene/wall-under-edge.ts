@@ -1,5 +1,6 @@
 import { areParallel, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
 import { dot, leftNormal, leftPerp, subtract, unit } from '../geometry/vector'
+import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import type { Point, Wall } from '../model/types'
 import { effectiveWallThickness } from './construction-profile'
 
@@ -21,16 +22,19 @@ interface Candidate {
 
 function alongOverlap(wall: Wall, from: Point, to: Point): number {
   const along = unit(subtract(to, from))
-  const ends = [wall.start, wall.end].map((end) => dot(subtract(end, from), along))
+  const path = wallPath(wall)
+  const ends = [pathStart(path), pathEnd(path)].map((end) => dot(subtract(end, from), along))
   const length = Math.hypot(to.x - from.x, to.y - from.y)
   return Math.min(length, Math.max(...ends)) - Math.max(0, Math.min(...ends))
 }
 
 function candidateUnder(wall: Wall, from: Point, to: Point): Candidate | undefined {
-  if (!areParallel(from, to, wall.start, wall.end)) return undefined
+  const path = wallPath(wall)
+  const start = pathStart(path)
+  if (!areParallel(from, to, start, pathEnd(path))) return undefined
   const inward = leftPerp(unit(subtract(to, from)))
   const thickness = effectiveWallThickness(wall)
-  const centerOffset = snapToDerivedGrid(dot(subtract(wall.start, from), inward))
+  const centerOffset = snapToDerivedGrid(dot(subtract(start, from), inward))
   const overlap = alongOverlap(wall, from, to)
   const touches = Math.abs(centerOffset) <= thickness / 2 + LENGTH_TOLERANCE_MM
   return touches && overlap > LENGTH_TOLERANCE_MM
@@ -55,7 +59,8 @@ export function wallUnderEdge(
   )
   if (best === undefined) return undefined
   const outward = leftNormal(to, from)
-  const leftSide = dot(leftNormal(best.wall.start, best.wall.end), outward) > 0
+  const bestPath = wallPath(best.wall)
+  const leftSide = dot(leftNormal(pathStart(bestPath), pathEnd(bestPath)), outward) > 0
   return {
     wallId: best.wall.id,
     thickness: best.thickness,
