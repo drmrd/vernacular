@@ -136,8 +136,8 @@ The porch roof therefore needs no geometry of its own. ADR-0256 supplies its foo
   plus half the pier width, so the pier faces line up with the sides of the flight. A flank
   station closer than one pier width to another station of the same edge, a wall end included, is
   dropped.
-- Close flights follow a flank rule that is a main-thread ruling; owner review pending (decision
-  6 of the plan). A flank that lies strictly within another flight's span, widened by half a pier
+- Close flights follow the flank rule of decision 6 of the plan, which the owner kept on
+  2026-12-11. A flank that lies strictly within another flight's span, widened by half a pier
   width on each side, is dropped. When two flights stand closer than one pier width apart, both
   inner flanks go and the stretch between the outer flanks is one flight gap. At exactly one pier
   width apart the two inner flanks coincide and the flights share one pier.
@@ -189,7 +189,7 @@ the band from `(i - 1) * treadDepth` to `i * treadDepth` out from the edge, has 
   railing does not fill a gap that two close supports leave.
 - When a raised pier would end at or below grade, after it is clipped to the beam bottom, the
   code leaves the pier out and the column stands on the deck. No pier stands upside down when
-  the deck bottom is below grade.
+  the deck bottom is below grade. The owner kept this fallback on 2026-12-11.
 
 ### Placeholder sizes
 
@@ -223,6 +223,14 @@ As ADR-0255 did for roofs, `derivePorchGeometry` will hold the content of the po
 - The porch presets of spec section 13 come with the Porch tool plan. This lane has no preset.
 - Spec question 8: the porch entity settles #79 for the beta, and `room.coveredOutdoor` stays
   reserved. The question moves from section 17.2 to section 17.1 of the spec.
+
+### Rulings of 2026-12-11
+
+The owner kept the flank rule for close flights and the sunk-deck fallback. Both are defaults for
+a porch that the user describes by its fields. No fixed rule for stations, piers, and flanks fits
+every porch, so a later version has to let the user place and edit each pier, column, and flank
+station by hand. The owner also wants the porch rules to refuse a `maximumSpacing` below the
+column or pier width, because such a spacing can put two supports in one place.
 
 ## Spec changes
 
