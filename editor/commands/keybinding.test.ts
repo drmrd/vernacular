@@ -21,16 +21,16 @@ describe('formatKeybinding', () => {
 
 describe('keybinding', () => {
   it('parses a modifier chord into a normalized keystroke', () => {
-    expect(parseKeybinding('Mod+Shift+Z')).toEqual({ key: 'z', mod: true, shift: true })
-    expect(parseKeybinding('Delete')).toEqual({ key: 'delete', mod: false, shift: false })
+    expect(parseKeybinding('Mod+Shift+Z')).toMatchObject({ key: 'z', mod: true, shift: true })
+    expect(parseKeybinding('Delete')).toMatchObject({ key: 'delete', mod: false, shift: false })
   })
 
   it('reads Mod as Cmd on mac and Ctrl elsewhere', () => {
     const meta = { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false }
     const ctrl = { key: 'z', metaKey: false, ctrlKey: true, shiftKey: false }
-    expect(eventToKeystroke(meta, true)).toEqual({ key: 'z', mod: true, shift: false })
-    expect(eventToKeystroke(ctrl, true)).toEqual({ key: 'z', mod: false, shift: false })
-    expect(eventToKeystroke(ctrl, false)).toEqual({ key: 'z', mod: true, shift: false })
+    expect(eventToKeystroke(meta, true)).toMatchObject({ key: 'z', mod: true, shift: false })
+    expect(eventToKeystroke(ctrl, true)).toMatchObject({ key: 'z', mod: false, shift: false })
+    expect(eventToKeystroke(ctrl, false)).toMatchObject({ key: 'z', mod: true, shift: false })
   })
 
   it('matches a parsed binding against an event keystroke', () => {
@@ -40,5 +40,47 @@ describe('keybinding', () => {
       false,
     )
     expect(keystrokesMatch(binding, event)).toBe(true)
+  })
+})
+
+describe('a binding with no modifier', () => {
+  const bare = parseKeybinding('T')
+  const noModifiers = {
+    key: 't',
+    metaKey: false,
+    ctrlKey: false,
+    altKey: false,
+    shiftKey: false,
+  }
+
+  it('matches the bare key on either platform', () => {
+    expect(keystrokesMatch(bare, eventToKeystroke(noModifiers, true))).toBe(true)
+    expect(keystrokesMatch(bare, eventToKeystroke(noModifiers, false))).toBe(true)
+  })
+
+  it('does not match the key with Alt held', () => {
+    const withAlt = { ...noModifiers, altKey: true }
+
+    expect(keystrokesMatch(bare, eventToKeystroke(withAlt, true))).toBe(false)
+    expect(keystrokesMatch(bare, eventToKeystroke(withAlt, false))).toBe(false)
+  })
+
+  it('does not match the key with the platform control key held, Ctrl on a Mac', () => {
+    const withCtrl = { ...noModifiers, ctrlKey: true }
+
+    expect(keystrokesMatch(bare, eventToKeystroke(withCtrl, true))).toBe(false)
+  })
+
+  it('does not match the key with the platform control key held, Meta elsewhere', () => {
+    const withMeta = { ...noModifiers, metaKey: true }
+
+    expect(keystrokesMatch(bare, eventToKeystroke(withMeta, false))).toBe(false)
+  })
+
+  it('still lets a Mod binding match once Alt is not held', () => {
+    const undo = parseKeybinding('Mod+Z')
+    const ctrlZ = { ...noModifiers, key: 'z', ctrlKey: true }
+
+    expect(keystrokesMatch(undo, eventToKeystroke(ctrlZ, false))).toBe(true)
   })
 })

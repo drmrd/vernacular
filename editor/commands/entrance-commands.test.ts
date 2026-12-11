@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { createEntranceCommands } from './entrance-commands'
 import { createCommandSet } from './command-set'
 import type { CommandContext } from './command'
-import { createSelectionStore } from '../../bridge'
+import { createEnvironmentSessionStore, createSelectionStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
   OPENING_NODE_PREFIX,
@@ -160,6 +160,7 @@ describe('createCommandSet', () => {
     const ids = createCommandSet({
       view: { mode: 'plan', setMode: vi.fn() } as unknown as ViewControls,
       snapStore: createSnapPreferencesStore(),
+      environment: createEnvironmentSessionStore(),
     }).map((command) => command.id)
 
     expect(ids).toContain('mark-main-entrance')

@@ -4,8 +4,10 @@ import { within, expect, userEvent } from 'storybook/test'
 import {
   ActiveFloorProvider,
   EditorSessionProvider,
+  EnvironmentSessionProvider,
   SelectionProvider,
   createActiveFloorStore,
+  createEnvironmentSessionStore,
   createSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
@@ -32,7 +34,7 @@ const FLOOR_ID = 'ground'
 // CommandPalette renders nothing until the palette context reports it open, so a
 // bare render would leave the gate with an empty root. The harness mirrors the
 // contexts the palette reads (editor session, selection, active floor, view
-// mode, and snap preferences) and renders the bar beside it, whose Command
+// mode, snap preferences, and the environment session) and renders the bar beside it, whose Command
 // palette button is the real opener. Each story opens the palette in its play
 // step so the open, content-bearing dialog is what gets snapshotted.
 function CommandPaletteHarness() {
@@ -49,6 +51,7 @@ function CommandPaletteHarness() {
   const selection = useMemo(() => createSelectionStore(), [])
   const activeFloor = useMemo(() => createActiveFloorStore(FLOOR_ID), [])
   const snapStore = useMemo(() => createSnapPreferencesStore(), [])
+  const environment = useMemo(() => createEnvironmentSessionStore(), [])
 
   return (
     <EditorSessionProvider session={session}>
@@ -56,10 +59,12 @@ function CommandPaletteHarness() {
         <ActiveFloorProvider store={activeFloor}>
           <ViewModeProvider>
             <SnapPreferencesProvider store={snapStore}>
-              <CommandPaletteProvider>
-                <CommandBar />
-                <CommandPalette />
-              </CommandPaletteProvider>
+              <EnvironmentSessionProvider store={environment}>
+                <CommandPaletteProvider>
+                  <CommandBar />
+                  <CommandPalette />
+                </CommandPaletteProvider>
+              </EnvironmentSessionProvider>
             </SnapPreferencesProvider>
           </ViewModeProvider>
         </ActiveFloorProvider>
