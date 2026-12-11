@@ -1,7 +1,7 @@
 import { useId, type ReactElement } from 'react'
-import { Button, useFocusTrap } from '../design-system'
+import { answerOnEscape, Button, DIALOG_SHADE_CLASS, useFocusTrap } from '../design-system'
 import { timeText } from './card-text'
-import { answerOnEscape, DIALOG_SHADE_CLASS } from './dialog-shade'
+import './dialog-panel.css'
 import './two-files-dialog.css'
 
 export interface TwoFilesDialogProps {

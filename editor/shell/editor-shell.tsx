@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   ArrowClockwise,
   ArrowCounterClockwise,
@@ -267,7 +267,7 @@ function ShellBanner({ recovery }: { recovery: EditorShellProps['recovery'] }) {
 export function EditorShell({ saveStatus, recovery, ...projectControls }: EditorShellProps) {
   useSaveFailureToast(saveStatus, projectControls.onSave)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const openSettings = () => setSettingsOpen(true)
+  const openSettings = useCallback(() => setSettingsOpen(true), [])
   // Hoisted out of the frame below so it stays readable: inline, prettier wraps each
   // of these across four or five lines.
   const header = (
