@@ -29,16 +29,29 @@ const SLANTED_OUTLINE: Porch['outline'] = [
   { id: 'west', start: { x: 0, y: 3000 }, kind: 'open' },
 ]
 const FLIGHT_WIDTH_MM = 1200
+// Decimal levels whose rise is meant to be exact but comes out a float error above it.
+const DECIMAL_FLOOR_ELEVATION_MM = 1024.4
+const DECIMAL_GRADE_ONE_RISER_BELOW_DECK_MM = 384.4
+const DECIMAL_GRADE_LEVEL_WITH_DECK_MM = 574.4
 const GRID_MULTIPLE_TOLERANCE_MM = 1e-9
 const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
-function flightsFor(porch: Porch, gradeElevation = GRADE_MM): PorchFlight[] {
-  const context = { ...SAMPLE_PORCH_CONTEXT, gradeElevation }
+function flightsFor(
+  porch: Porch,
+  gradeElevation = GRADE_MM,
+  floorElevation = SAMPLE_PORCH_CONTEXT.floor.elevation,
+): PorchFlight[] {
+  const floor = { ...SAMPLE_PORCH_CONTEXT.floor, elevation: floorElevation }
+  const context = { floor, gradeElevation }
   return porchFlights(porch, porchLevels(porch, context))
 }
 
-function onlyFlight(porch: Porch, gradeElevation = GRADE_MM): PorchFlight {
-  const [flight, ...others] = flightsFor(porch, gradeElevation)
+function onlyFlight(
+  porch: Porch,
+  gradeElevation = GRADE_MM,
+  floorElevation = SAMPLE_PORCH_CONTEXT.floor.elevation,
+): PorchFlight {
+  const [flight, ...others] = flightsFor(porch, gradeElevation, floorElevation)
   if (!flight || others.length > 0) throw new Error('expected exactly one flight')
   return flight
 }
@@ -136,6 +149,31 @@ describe('porchFlights', () => {
     const flight = onlyFlight(samplePorch(), gradeElevation)
 
     expect(flight.riserCount).toBe(0)
+    expect(flight.riserHeight).toBe(0)
+    expect(flight.treads).toEqual([])
+  })
+
+  it('counts a rise of the largest riser as one riser although decimal levels add a float error', () => {
+    const flight = onlyFlight(
+      samplePorch(),
+      DECIMAL_GRADE_ONE_RISER_BELOW_DECK_MM,
+      DECIMAL_FLOOR_ELEVATION_MM,
+    )
+
+    expect(flight.riserCount).toBe(1)
+    expect(flight.riserHeight).toBeCloseTo(MAXIMUM_RISER_HEIGHT_MM, DECIMAL_PLACES)
+    expect(flight.treads).toEqual([])
+  })
+
+  it('has no riser when the deck is level with grade up to a float error', () => {
+    const flight = onlyFlight(
+      samplePorch(),
+      DECIMAL_GRADE_LEVEL_WITH_DECK_MM,
+      DECIMAL_FLOOR_ELEVATION_MM,
+    )
+
+    expect(flight.riserCount).toBe(0)
+    expect(flight.riserHeight).toBe(0)
     expect(flight.treads).toEqual([])
   })
 
