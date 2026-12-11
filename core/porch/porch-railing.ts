@@ -6,7 +6,7 @@ import { BALUSTER_WIDTH_MM, MAXIMUM_BALUSTER_GAP_MM } from './porch-dimensions'
 import type { PorchLevels } from './porch-levels'
 import { porchEdgeStations, type PorchEdgeStations } from './porch-stations'
 
-/** One stretch of railing between two supports, or between a support and a wall end. */
+/** One stretch of railing between two stations. */
 export interface PorchRailingRun {
   edgeId: string
   from: Point
@@ -47,17 +47,17 @@ function balusterCenters(from: Point, to: Point): Point[] {
 function edgeRuns(
   edge: PorchEdgeStations,
   reach: number,
-  deck: { deckTop: number; top: number },
+  heights: Pick<PorchRailingRun, 'deckTop' | 'top'>,
 ): PorchRailingRun[] {
   const { stations, atWall, flightGaps } = edge
   const direction = unit(subtract(stations[stations.length - 1]!, stations[0]!))
-  return flightGaps.flatMap((flight, index) => {
-    if (flight) return []
+  return flightGaps.flatMap((crossesFlight, index) => {
+    if (crossesFlight) return []
     const first = stations[index]!
     const second = stations[index + 1]!
     const from = shift(first, direction, atWall[index] ? 0 : reach)
     const to = shift(second, direction, atWall[index + 1] ? 0 : -reach)
-    return [{ edgeId: edge.edgeId, from, to, ...deck, balusters: balusterCenters(from, to) }]
+    return [{ edgeId: edge.edgeId, from, to, ...heights, balusters: balusterCenters(from, to) }]
   })
 }
 
@@ -65,6 +65,7 @@ function edgeRuns(
 export function porchRailing(porch: Porch, levels: PorchLevels): PorchRailingRun[] {
   const { railing } = porch
   if (railing === undefined) return []
-  const deck = { deckTop: levels.deckTop, top: levels.deckTop + railing.height }
-  return porchEdgeStations(porch).flatMap((edge) => edgeRuns(edge, supportReach(porch), deck))
+  const heights = { deckTop: levels.deckTop, top: levels.deckTop + railing.height }
+  const reach = supportReach(porch)
+  return porchEdgeStations(porch).flatMap((edge) => edgeRuns(edge, reach, heights))
 }
