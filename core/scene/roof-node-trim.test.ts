@@ -7,6 +7,7 @@ import { roofSceneNode } from './roof-scene-node'
 
 const CEILING_HEIGHT_MM = 2700
 const GABLE_TOP_MM = 4200
+const OFF_GRID_PITCH = 7 / 12
 
 const floor = createFloor('Ground', {
   id: 'f1',
@@ -16,6 +17,9 @@ const floor = createFloor('Ground', {
 const roof = sampleRoof(GABLE_KINDS)
 const geometry = deriveRoofGeometry(roof, floor)
 const node = roofSceneNode(roof, floor)
+const offGridRoof = sampleRoof(GABLE_KINDS, { pitch: OFF_GRID_PITCH })
+const offGridGeometry = deriveRoofGeometry(offGridRoof, floor)
+const offGridNode = roofSceneNode(offGridRoof, floor)
 
 function snappedPoint({ x, y }: { x: number; y: number }) {
   return { x: snapToDerivedGrid(x), y: snapToDerivedGrid(y) }
@@ -23,18 +27,19 @@ function snappedPoint({ x, y }: { x: number; y: number }) {
 
 describe('the trim of a roof node', () => {
   it('carries the soffits of the derived geometry, snapped to the derived grid', () => {
-    const expected = geometry.soffits.map((soffit) => ({
+    const expected = offGridGeometry.soffits.map((soffit) => ({
       ...soffit,
       height: snapToDerivedGrid(soffit.height),
       corners: soffit.corners.map(snappedPoint),
     }))
 
     expect(expected.length).toBeGreaterThan(0)
-    expect(node.soffits).toEqual(expected)
+    expect(expected).not.toEqual(offGridGeometry.soffits)
+    expect(offGridNode.soffits).toEqual(expected)
   })
 
   it('carries the fascias of the derived geometry, snapped to the derived grid', () => {
-    const expected = geometry.fascias.map((fascia) => ({
+    const expected = offGridGeometry.fascias.map((fascia) => ({
       ...fascia,
       from: snappedPoint(fascia.from),
       to: snappedPoint(fascia.to),
@@ -43,7 +48,8 @@ describe('the trim of a roof node', () => {
     }))
 
     expect(expected.length).toBeGreaterThan(0)
-    expect(node.fascias).toEqual(expected)
+    expect(expected).not.toEqual(offGridGeometry.fascias)
+    expect(offGridNode.fascias).toEqual(expected)
   })
 
   it('carries the lines of the derived geometry', () => {
