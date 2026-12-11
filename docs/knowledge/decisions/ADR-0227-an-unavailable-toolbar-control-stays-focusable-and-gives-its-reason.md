@@ -19,9 +19,11 @@ sourceFiles:
     editor/tools/tools-panel.tsx,
     editor/plan/opening-controls.tsx,
     core/registries/opening-kind.ts,
+    editor/environment/environment-panel.tsx,
+    editor/environment/drafting-notice.tsx,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-11
 ---
 
 # ADR-0227: An unavailable toolbar control stays focusable and gives its reason
@@ -44,6 +46,12 @@ sliding doors, and cased openings, a flip changes nothing visible. The rule live
 `openingTypeHasHingeSide` in `core/registries/opening-kind.ts`, and the shared button is in
 `editor/plan/opening-controls.tsx`. The flip command itself is unchanged, so a saved file or an
 undo step that flips a hinge still works.
+
+Update, 2026-12-11: the slider exception is retired (issues #1313 and #1315). The color-temperature
+slider is gone from the Environment panel. Its time-of-day and cloud-cover sliders now follow this
+pattern in the drafting style, where the even light ignores them. They carry `aria-disabled="true"`,
+stay focusable, and point `aria-describedby` at the drafting notice. A change is ignored and the
+value snaps back. The observation date and time input goes `readOnly` and gets the same reason.
 
 ## Context
 
@@ -75,10 +83,19 @@ because `bridge/` cannot import `editor/`, and `editor/` can import `bridge/`, s
 can adopt it later. Its props are `label` (the accessible name), `onActivate`, and optional `unavailableReason`,
 `pressed`, `title`, and `className`. The old toolbar toggle folds into it.
 
-### The slider exception
+### The slider exception (retired 2026-12-11)
 
-The color-temperature slider stays natively disabled. It has a visible note already, and an
-`aria-disabled` range still moves under the arrow keys and a drag.
+This section once kept the color-temperature slider natively disabled, because an `aria-disabled`
+range still moves under the arrow keys and a drag. That slider no longer exists, and the Environment
+panel's time-of-day and cloud-cover sliders now follow the focusable pattern.
+
+The arrow-key and drag concern is handled in the change handler. In the drafting style each slider is
+`aria-disabled` and keeps its place in the tab order. `SunControls` in
+`editor/environment/environment-panel.tsx` drops every observation and cloud-cover change while the
+style is not daylight. The sliders are controlled inputs, so an arrow key or a drag shows no lasting
+move and the value snaps back to the stored one. The reason is the visible `DraftingNotice`
+(`editor/environment/drafting-notice.tsx`), a status paragraph that the sliders reference by
+`aria-describedby`. It does not use `ReasonDescription`, since the text is already on screen.
 
 ## Consequences
 
