@@ -1,10 +1,10 @@
-import { nextOf } from '../geometry/convex-loop-rules'
+import { nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { lineIntersection } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
-import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
+import { dot, shift, subtract } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { Point } from '../model/types'
+import { lineCrossing, movedEdgeLine, type Line } from './porch-column-line'
 import { PORCH_RAILING_INSET_MM } from './porch-dimensions'
 
 /** The stations along one open edge, from its start, on the column line. */
@@ -17,17 +17,12 @@ export interface PorchEdgeStations {
   flightGaps: boolean[]
 }
 
-interface Line {
-  point: Point
-  direction: Point
-}
-
 interface EdgeLines {
   edge: PorchEdge
   /** The edge's own line: the wall line of an attached edge. */
   own: Line
-  /** The column line: the edge's line moved inward. */
-  inset: Line
+  /** The line the stations stand on: the column line, or the railing line with no supports. */
+  stationLine: Line
 }
 
 interface Span {
@@ -35,43 +30,40 @@ interface Span {
   to: number
 }
 
-function supportInset(porch: Porch): number {
+function stationLineInset(porch: Porch): number {
   return porch.supports === undefined ? PORCH_RAILING_INSET_MM : porch.supports.pierWidth / 2
 }
 
 function outlineLines(porch: Porch): EdgeLines[] {
-  const inset = supportInset(porch)
+  const inset = stationLineInset(porch)
   return porch.outline.map((edge, index) => {
     const end = nextOf(porch.outline, index, edge).start
-    const direction = unit(subtract(end, edge.start))
-    const inward = shift(edge.start, leftNormal(edge.start, end), inset)
     return {
       edge,
-      own: { point: edge.start, direction },
-      inset: { point: inward, direction },
+      own: movedEdgeLine(edge.start, end, 0),
+      stationLine: movedEdgeLine(edge.start, end, inset),
     }
   })
 }
 
 function crossing(first: Line, second: Line): Point {
   // Neighboring edges of a convex outline are never parallel; the fallback only satisfies the type.
-  return (
-    lineIntersection(first.point, first.direction, second.point, second.direction) ?? first.point
-  )
+  return lineCrossing(first, second) ?? first.point
 }
 
 /** Where an open edge ends at its neighbor: a column line corner, or a wall end under a ledger. */
-function meeting(
+function edgeEnd(
   porch: Porch,
   own: EdgeLines,
   neighbor: EdgeLines,
 ): { point: Point; atWall: boolean } {
   const atWall = porch.wallTie === 'ledger' && neighbor.edge.kind === 'attached'
-  return { point: crossing(own.inset, atWall ? neighbor.own : neighbor.inset), atWall }
+  return { point: crossing(own.stationLine, atWall ? neighbor.own : neighbor.stationLine), atWall }
 }
 
+/** Distances along an edge are measured from its start, the same reference as a flight position. */
 function along(lines: EdgeLines, point: Point): number {
-  return dot(subtract(point, lines.edge.start), lines.inset.direction)
+  return dot(subtract(point, lines.edge.start), lines.stationLine.direction)
 }
 
 function flightSpans(porch: Porch, edgeId: string): Span[] {
@@ -93,7 +85,7 @@ function anchorStations(ends: Span, spans: Span[], pierWidth: number): number[] 
   const farEnough = (gap: number): boolean =>
     gap > LENGTH_TOLERANCE_MM && gap >= pierWidth - LENGTH_TOLERANCE_MM
   for (const flank of flanks) {
-    const previous = kept[kept.length - 1] ?? first
+    const previous = kept.at(-1) ?? first
     if (farEnough(flank - previous) && farEnough(last - flank)) kept.push(flank)
   }
   return [...kept, last]
@@ -130,10 +122,18 @@ function divideIntoBays(
   return bays
 }
 
-function edgeStations(porch: Porch, neighbors: EdgeLines[], own: EdgeLines): PorchEdgeStations {
-  const [previous = own, following = own] = neighbors
-  const start = meeting(porch, own, previous)
-  const end = meeting(porch, own, following)
+interface Neighbors {
+  previous: EdgeLines
+  following: EdgeLines
+}
+
+function edgeStations(
+  porch: Porch,
+  own: EdgeLines,
+  { previous, following }: Neighbors,
+): PorchEdgeStations {
+  const start = edgeEnd(porch, own, previous)
+  const end = edgeEnd(porch, own, following)
   const spans = flightSpans(porch, own.edge.id)
   const anchors = anchorStations(
     { from: along(own, start.point), to: along(own, end.point) },
@@ -145,7 +145,7 @@ function edgeStations(porch: Porch, neighbors: EdgeLines[], own: EdgeLines): Por
   return {
     edgeId: own.edge.id,
     stations: distances.map((alongEdge) =>
-      snapPointToDerivedGrid(shift(own.inset.point, own.inset.direction, alongEdge)),
+      snapPointToDerivedGrid(shift(own.stationLine.point, own.stationLine.direction, alongEdge)),
     ),
     atWall: distances.map(
       (_, index) => (index === 0 && start.atWall) || (index === last && end.atWall),
@@ -160,11 +160,10 @@ export function porchEdgeStations(porch: Porch): PorchEdgeStations[] {
   return lines.flatMap((own, index) =>
     own.edge.kind === 'open'
       ? [
-          edgeStations(
-            porch,
-            [nextOf(lines, index + lines.length - 2, own), nextOf(lines, index, own)],
-            own,
-          ),
+          edgeStations(porch, own, {
+            previous: previousOf(lines, index, own),
+            following: nextOf(lines, index, own),
+          }),
         ]
       : [],
   )

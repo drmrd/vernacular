@@ -27,6 +27,12 @@ export function nextOf<T extends object>(items: readonly T[], index: number, cur
   return items[(index + 1) % items.length] ?? current
 }
 
+export function previousOf<T extends object>(items: readonly T[], index: number, current: T): T {
+  // The wrap-around index is in bounds for any item that has an index; the ?? only satisfies
+  // noUncheckedIndexedAccess and never runs.
+  return items[(index + items.length - 1) % items.length] ?? current
+}
+
 /** The loop's corners in loop order. */
 export function cornersOf(edges: readonly LoopEdge[]): Point[] {
   return edges.map((edge) => edge.start)
