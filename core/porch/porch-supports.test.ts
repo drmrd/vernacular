@@ -183,6 +183,13 @@ describe('porchPiers', () => {
     expect(porchPiers(porch, levelsOf(porch, highGrade))).toEqual([])
   })
 
+  it('stands none when the pier top meets the grade exactly', () => {
+    const porch = samplePorch()
+    const atDeckBottom: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: DECK_BOTTOM_MM }
+
+    expect(porchPiers(porch, levelsOf(porch, atDeckBottom))).toEqual([])
+  })
+
   it('is clipped to the beam bottom when a lowered wall puts the pier top above it', () => {
     const porch = withoutPlateHeight(samplePorch())
     porch.supports = { ...samplePorchSupports(porch), pierHeight: CLIPPED_PIER_HEIGHT_MM }
