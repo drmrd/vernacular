@@ -177,7 +177,7 @@ describe('EnvironmentPanel sun controls under drafting', () => {
   it('leaves the observation and cloud controls live under daylight, with no drafting notice', () => {
     renderPanel(SITE_WITH_TIMEZONE, DAYLIGHT_ENVIRONMENT)
 
-    expect(screen.getByLabelText(/observation date and time/i)).toBeEnabled()
+    expect(screen.getByLabelText(/observation date and time/i)).not.toHaveAttribute('aria-disabled')
     expect(screen.getByRole('slider', { name: /time of day/i })).not.toHaveAttribute(
       'aria-disabled',
     )

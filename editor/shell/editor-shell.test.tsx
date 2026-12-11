@@ -542,15 +542,11 @@ describe('EditorShell', () => {
 
     renderShell()
 
-    // The Environment section hosts the environment panel's Schematic/Realistic mode
+    // The Environment section hosts the environment panel's Daylight/Drafting view style
     // toggle, confirming the panel is mounted in the tool rail alongside Site.
     const environmentSection = screen.getByRole('region', { name: /environment/i })
-    expect(
-      within(environmentSection).getByRole('button', { name: 'Schematic' }),
-    ).toBeInTheDocument()
-    expect(
-      within(environmentSection).getByRole('button', { name: 'Realistic' }),
-    ).toBeInTheDocument()
+    expect(within(environmentSection).getByRole('button', { name: 'Drafting' })).toBeInTheDocument()
+    expect(within(environmentSection).getByRole('button', { name: 'Daylight' })).toBeInTheDocument()
   })
 
   it('renders the saved-scenes UI in the Environment rail section', () => {
