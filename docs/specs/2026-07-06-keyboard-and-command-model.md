@@ -191,7 +191,8 @@ deliverability audit (issue #498).
 ### The Interior pane: navigation, reveal, environment, and 3D selection
 
 Every binding here requires the Interior (3D) pane to hold focus, never mere visibility, which is
-why plan tool letters are free to be reused inside it.
+why plan tool letters are free to be reused inside it. The one exception is `T`, scoped as its row
+says until pane-focus scopes exist.
 
 | Command                                  | Default binding                                                              | Scope                                                                                                                          | Notes                                                                                                                                                                                                                 |
 | ---------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
