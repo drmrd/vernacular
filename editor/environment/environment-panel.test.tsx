@@ -332,7 +332,7 @@ describe('EnvironmentPanel color check', () => {
     render(
       <EnvironmentPanel
         site={SITE_WITH_TIMEZONE}
-        environment={{ ...DEFAULT_ENVIRONMENT_STATE, colorCheck: true }}
+        environment={{ ...DAYLIGHT_ENVIRONMENT, colorCheck: true }}
         onEnvironmentChange={vi.fn()}
       />,
     )
@@ -345,7 +345,7 @@ describe('EnvironmentPanel color check', () => {
 
   it('reports the flipped colorCheck with every other field preserved when the color-check toggle is clicked', async () => {
     const environment: EnvironmentState = {
-      ...DEFAULT_ENVIRONMENT_STATE,
+      ...DAYLIGHT_ENVIRONMENT,
       cloudCover: 0.4,
       observedAt: { date: '2026-03-20', minutesSinceMidnight: 600 },
       colorCheck: false,
