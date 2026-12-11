@@ -502,6 +502,7 @@ export {
   deriveUnderlayNode,
   deriveUnderlayNodesForFloor,
   deriveWallNode,
+  floorIdOf,
 } from './scene/scene-graph'
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
