@@ -187,6 +187,8 @@ Today every render repaints all 20 passes, the canvas was a fixed 800 by 600 bit
 
 The order is: stop data loss, then document identity and the command layer, then each remaining area together with a public-beta feature that proves it. The round has a tracking issue in the public-beta milestone, #682, that links the issues for every stage. The status of the round lives there.
 
+Stages 5 and 6 are now specified in detail by `docs/specs/2026-12-07-element-descriptors-and-scene-view.md` and ADR-0257. Where the table below and that specification differ on the descriptors, the element reference, or the scene view, the newer specification wins.
+
 | Stage | Work                                                                              | Paired feature                                      | Issues it settles                                        |
 | ----- | --------------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
 | 1     | Local fixes for data loss. Lint warnings fail CI. A performance baseline.         | none                                                | #669, #670, #671, #678                                   |
