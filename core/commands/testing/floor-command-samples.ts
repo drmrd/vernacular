@@ -9,11 +9,14 @@ import {
   createUnderlay,
   createWall,
 } from '../../model/factories'
-import type { FurnitureFootprint, Point } from '../../model/types'
+import type { PorchEdge, PorchSteps } from '../../model/porch'
+import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
+import * as porches from '../handlers/porch-commands'
+import type { PorchParameters } from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
@@ -22,14 +25,20 @@ import {
   FIXTURE_DOOR_TYPE,
   FIXTURE_IDS,
   MAIN_WALL_LENGTH_MM,
+  PORCH_DECK_DROP_MM,
+  PORCH_DEPTH_MM,
+  PORCH_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
 } from './extensions-fixture'
+import { samplePorch } from '../../porch/porch-samples-test-support'
 import { boxRoof } from './box-roof'
 import type { CommandSamples } from './project-command-samples'
 
 const ids = FIXTURE_IDS
 const floor = ids.groundFloor
 const STEP_MM = 250
+const PORCH_STEPS_WIDTH_MM = 1000
+const PORCH_TREAD_DEPTH_MM = 280
 const NEW_WALL_THICKNESS_MM = 150
 const ADDED_OPENING_POSITION_MM = 3000
 const MOVED_OPENING_POSITION_MM = 1200
@@ -200,6 +209,51 @@ const ROOF_SAMPLES: CommandSamples = {
     }).params,
 }
 
+/** The main porch's rectangle widened by one step, so the sample changes the document. */
+function widenedMainPorchOutline(): PorchEdge[] {
+  const east = PORCH_LENGTH_MM + STEP_MM
+  return [
+    { id: 'porch-edge-south', start: { x: 0, y: 0 }, kind: 'open' },
+    { id: 'porch-edge-east', start: { x: east, y: 0 }, kind: 'open' },
+    { id: 'porch-edge-north', start: { x: east, y: PORCH_DEPTH_MM }, kind: 'attached' },
+    { id: 'porch-edge-west', start: { x: 0, y: PORCH_DEPTH_MM }, kind: 'open' },
+  ]
+}
+
+/** The fixture porch's deck dropped one step further, so the sample changes the document. */
+function deeperDeckParameters(): PorchParameters {
+  return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
+}
+
+/** One flight on the first open edge of the main porch, which has none, so the sample adds it. */
+function flightOnMainPorch(project: Project): PorchSteps[] {
+  const porch = project.floors
+    .find((candidate) => candidate.id === floor)
+    ?.porches?.find((candidate) => candidate.id === ids.mainPorch)
+  const edge = porch?.outline.find((candidate) => candidate.kind === 'open')
+  if (!edge) throw new Error('The fixture main porch has an open edge')
+  return [
+    {
+      id: 'steps-added',
+      edgeId: edge.id,
+      position: PORCH_LENGTH_MM / 2,
+      width: PORCH_STEPS_WIDTH_MM,
+      treadDepth: PORCH_TREAD_DEPTH_MM,
+    },
+  ]
+}
+
+const PORCH_SAMPLES: CommandSamples = {
+  [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
+  [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
+  [porches.SET_PORCH_OUTLINE]: () =>
+    porches.setPorchOutline(floor, ids.mainPorch, widenedMainPorchOutline()).params,
+  [porches.SET_PORCH_PARAMETERS]: () =>
+    porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
+  [porches.SET_PORCH_STEPS]: (project) =>
+    porches.setPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
+}
+
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples = {
@@ -223,5 +277,6 @@ export const FLOOR_COMMAND_SAMPLES: CommandSamples = {
   ...FURNITURE_SAMPLES,
   ...DIMENSION_SAMPLES,
   ...ROOF_SAMPLES,
+  ...PORCH_SAMPLES,
   ...TRANSFORM_SAMPLES,
 }

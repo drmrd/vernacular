@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SUPPORTED_EXTENT_MM } from '../../geometry/tolerance'
 import { polygonArea } from '../../geometry/polygon'
 import { acuteRoofWhoseFootprintEndsShortOfExtent } from '../../roof/roof-extent-test-support'
+import { samplePorch } from '../../porch/porch-samples-test-support'
 import { checkedRoof } from '../../roof/roof-rules'
 import type { Roof } from '../../model/roof'
 import type { Project } from '../../model/types'
@@ -102,6 +103,13 @@ const REFUSED_COMMANDS: {
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r1', { southMm: 20_000 })],
     existing: [boxRoof('r1')],
+    cause: /Roof id r1 is already on floor floor-ground/,
+  },
+  {
+    label: 'a roof id that is one of two roofs already on the floor',
+    floorId: GROUND_FLOOR_ID,
+    roofs: [boxRoof('r1', { southMm: 20_000 })],
+    existing: [boxRoof('r0'), boxRoof('r1')],
     cause: /Roof id r1 is already on floor floor-ground/,
   },
   {
@@ -298,5 +306,45 @@ describe('addRoofs when the roofs do not fit the document', () => {
 
     expect(cause.message).toMatch(/Roof id r1 is already on floor floor-ground/)
     expect(project).toEqual(before)
+  })
+
+  it('refuses a roof id that is already a porch on any floor', () => {
+    const project = projectWithRoofs()
+    project.floors[1] = { ...project.floors[1]!, porches: [samplePorch()] }
+    const before = structuredClone(project)
+
+    const cause = refusalCause(
+      roofDispatcher(project),
+      addRoofs(GROUND_FLOOR_ID, [boxRoof('porch-sample')]),
+    )
+
+    expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-upper/)
+    expect(project).toEqual(before)
+  })
+
+  it('refuses a roof id that is one of two porches on the floor', () => {
+    const project = projectWithRoofs()
+    project.floors[0] = {
+      ...project.floors[0]!,
+      porches: [samplePorch({ id: 'porch-other' }), samplePorch()],
+    }
+    const before = structuredClone(project)
+
+    const cause = refusalCause(
+      roofDispatcher(project),
+      addRoofs(GROUND_FLOOR_ID, [boxRoof('porch-sample')]),
+    )
+
+    expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-ground/)
+    expect(project).toEqual(before)
+  })
+
+  it('adds a roof to a floor whose porches all have other ids', () => {
+    const project = projectWithRoofs()
+    project.floors[0] = { ...project.floors[0]!, porches: [samplePorch()] }
+
+    roofDispatcher(project).dispatch(addRoofs(GROUND_FLOOR_ID, [boxRoof('r1')]))
+
+    expect(groundRoofs(project)?.map((roof) => roof.id)).toEqual(['r1'])
   })
 })

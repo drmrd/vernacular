@@ -17,6 +17,12 @@ export type SurfaceRef =
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
   | { kind: 'chimney'; chimneyId: string }
+  | { kind: 'porch-floor'; porchId: string }
+  | { kind: 'porch-ceiling'; porchId: string }
+  | { kind: 'porch-roof'; porchId: string; edgeId?: string }
+  | { kind: 'porch-part'; porchId: string; part: PorchPart }
+
+export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
 
 /**
  * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
@@ -96,17 +102,24 @@ export function surfaceKey(ref: SurfaceRef): string {
   return surfaceKeyParts(ref).join(SURFACE_KEY_SEPARATOR)
 }
 
+/** Whether a paint key names one of these kinds and this owner id, in the `surfaceKey` format. */
+export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId: string): boolean {
+  const [kind, keyOwnerId] = key.split(SURFACE_KEY_SEPARATOR)
+  return kinds.has(kind ?? '') && keyOwnerId === ownerId
+}
+
 function surfaceKeyParts(ref: SurfaceRef): string[] {
+  if (isPorchSurface(ref)) {
+    return porchSurfaceKeyParts(ref)
+  }
   switch (ref.kind) {
     case 'wall-face':
-      return ref.region === undefined
-        ? [ref.kind, ref.wallId, ref.side]
-        : [ref.kind, ref.wallId, ref.side, ref.region]
+      return withOptionalPart([ref.kind, ref.wallId, ref.side], ref.region)
     case 'floor':
     case 'ceiling':
       return [ref.kind, ref.floorId]
     case 'roof-plane':
-      return ref.edgeId === undefined ? [ref.kind, ref.roofId] : [ref.kind, ref.roofId, ref.edgeId]
+      return withOptionalPart([ref.kind, ref.roofId], ref.edgeId)
     case 'gable-wall':
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-trim':
@@ -114,4 +127,27 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
     case 'chimney':
       return [ref.kind, ref.chimneyId]
   }
+}
+
+export type PorchSurfaceRef = Extract<SurfaceRef, { porchId: string }>
+
+/** The porch family is every ref that carries a `porchId`, so a new porch kind needs no edit here. */
+function isPorchSurface(ref: SurfaceRef): ref is PorchSurfaceRef {
+  return 'porchId' in ref
+}
+
+function porchSurfaceKeyParts(ref: PorchSurfaceRef): string[] {
+  switch (ref.kind) {
+    case 'porch-floor':
+    case 'porch-ceiling':
+      return [ref.kind, ref.porchId]
+    case 'porch-roof':
+      return withOptionalPart([ref.kind, ref.porchId], ref.edgeId)
+    case 'porch-part':
+      return [ref.kind, ref.porchId, ref.part]
+  }
+}
+
+function withOptionalPart(parts: string[], optionalPart: string | undefined): string[] {
+  return optionalPart === undefined ? parts : [...parts, optionalPart]
 }

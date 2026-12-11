@@ -271,6 +271,27 @@ export {
 } from './commands/handlers/roof-commands'
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
 export type {
+  AddPorchParams,
+  PorchParameters,
+  RemovePorchParams,
+  SetPorchOutlineParams,
+  SetPorchParametersParams,
+  SetPorchStepsParams,
+} from './commands/handlers/porch-commands'
+export {
+  ADD_PORCH,
+  REMOVE_PORCH,
+  SET_PORCH_OUTLINE,
+  SET_PORCH_PARAMETERS,
+  SET_PORCH_STEPS,
+  addPorch,
+  removePorch,
+  setPorchOutline,
+  setPorchParameters,
+  setPorchSteps,
+} from './commands/handlers/porch-commands'
+export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
+export type {
   AddStairParams,
   MoveStairParams,
   RemoveStairParams,
@@ -665,6 +686,8 @@ export { dimensionGeometry, dimensionLength } from './geometry/dimension'
 export type { HalfPlane } from './geometry/convex-clip'
 export { clipConvexPolygon, halfPlaneLeftOf } from './geometry/convex-clip'
 export { convexHull } from './geometry/convex-hull'
+export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
+export { woundConvexLoop } from './geometry/convex-loop-rules'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
@@ -882,7 +905,7 @@ export {
 export type { Palette } from './registries/palettes'
 export { PALETTE_REGISTRY_VERSION, builtinPalettes } from './registries/palettes'
 export type { ProjectPalette } from './model/types'
-export type { SurfaceRef, SurfaceTreatment } from './model/paint'
+export type { PorchPart, SurfaceRef, SurfaceTreatment } from './model/paint'
 export {
   patternTreatment,
   solidTreatment,
@@ -895,6 +918,7 @@ export { resolveSurfacePaint } from './paint/resolve-surface-paint'
 export type { PaintableSurface } from './paint/paintable-surfaces'
 export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
+export { isPorchPaintKey } from './paint/porch-paint-keys'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export type {
@@ -1098,6 +1122,20 @@ export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'
 export type { RoofForm } from './roof/roof-form'
+export type {
+  Porch,
+  PorchEdge,
+  PorchEdgeKind,
+  PorchRailing,
+  PorchRoof,
+  PorchSteps,
+  PorchSupports,
+  PorchWallTie,
+} from './model/porch'
+export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
+export { createPorch } from './porch/create-porch'
+export { porchRoof } from './porch/porch-roof'
+export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,

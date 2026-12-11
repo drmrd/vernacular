@@ -1,0 +1,138 @@
+import type { Porch } from '../../model/porch'
+import { requireRule } from '../../model/require-rule'
+import type { Floor, Project } from '../../model/types'
+import { isPorchPaintKey } from '../../paint/porch-paint-keys'
+import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
+import {
+  checkedPorch,
+  porchWithOutline,
+  porchWithParameters,
+  porchWithSteps,
+} from '../../porch/porch-rules'
+import type { CommandHandler } from '../command'
+import type { CommandRegistry } from '../command-registry'
+import { mapTargetFloor } from './map-target-floor'
+import {
+  ADD_PORCH,
+  REMOVE_PORCH,
+  SET_PORCH_OUTLINE,
+  SET_PORCH_PARAMETERS,
+  SET_PORCH_STEPS,
+  type AddPorchParams,
+  type RemovePorchParams,
+  type SetPorchOutlineParams,
+  type SetPorchParametersParams,
+  type SetPorchStepsParams,
+} from './porch-commands'
+import { removePaintKeys } from './remove-paint-keys'
+import { requireFloor } from './require-floor'
+
+// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
+function requireNoPorchIdTaken(state: Project, porchId: string): void {
+  for (const floor of state.floors) {
+    requireRule(
+      !floor.porches?.some((existing) => existing.id === porchId),
+      `Porch id ${porchId} is already on floor ${floor.id}`,
+    )
+    requireRule(
+      !floor.roofs?.some((roof) => roof.id === porchId),
+      `Porch id ${porchId} is already a roof on floor ${floor.id}`,
+    )
+  }
+}
+
+// Pier top and beam bottom both measure from the floor's finished floor, so the elevation cancels.
+function requirePierBelowBeam(floor: Floor, porch: Porch): void {
+  if (porch.supports === undefined) return
+  const pierTop = porchPierTop(porch.supports.pierHeight, porch)
+  requireRule(
+    pierTop < porchBeamBottom(porch, floor),
+    'Porch pier top is at or above the bottom of the porch beam',
+  )
+}
+
+// A floor that had no `porches` key loses it again on undo.
+const addPorchHandler: CommandHandler<Project, AddPorchParams> = {
+  apply(state, params) {
+    const floor = requireFloor(state, params.floorId)
+    const porch = checkedPorch(params.porch)
+    requireNoPorchIdTaken(state, porch.id)
+    requirePierBelowBeam(floor, porch)
+    mapTargetFloor(state, params.floorId, (target) => ({
+      ...target,
+      porches: [...(target.porches ?? []), porch],
+    }))
+  },
+}
+
+function requirePorchOnFloor(state: Project, floorId: string, porchId: string): void {
+  const floor = requireFloor(state, floorId)
+  requireRule(
+    floor.porches?.some((porch) => porch.id === porchId) === true,
+    `Porch ${porchId} is not on floor ${floorId}`,
+  )
+}
+
+function withoutPorch(floor: Floor, porchId: string): Floor {
+  const { porches = [], ...rest } = floor
+  const remaining = porches.filter((porch) => porch.id !== porchId)
+  return remaining.length > 0 ? { ...rest, porches: remaining } : rest
+}
+
+// The porch's paint keys go with it, so one undo restores both.
+const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
+  apply(state, params) {
+    requirePorchOnFloor(state, params.floorId, params.porchId)
+    mapTargetFloor(state, params.floorId, (floor) => withoutPorch(floor, params.porchId))
+    removePaintKeys(state, (key) => isPorchPaintKey(key, params.porchId))
+  },
+}
+
+function replacePorchOnFloor(
+  state: Project,
+  { floorId, porchId }: { floorId: string; porchId: string },
+  rebuild: (porch: Porch, floor: Floor) => Porch,
+): void {
+  requirePorchOnFloor(state, floorId, porchId)
+  mapTargetFloor(state, floorId, (floor) => ({
+    ...floor,
+    porches: (floor.porches ?? []).map((porch) =>
+      porch.id === porchId ? rebuild(porch, floor) : porch,
+    ),
+  }))
+}
+
+// Paint keys of edges that leave the outline stay, as roof edits do, so an undo or a later edge
+// with the same id gets its paint back. Only removing the porch cleans them.
+const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) => porchWithOutline(porch, params.outline))
+  },
+}
+
+const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch, floor) => {
+      const updated = porchWithParameters(porch, params.parameters)
+      requirePierBelowBeam(floor, updated)
+      return updated
+    })
+  },
+}
+
+const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) => porchWithSteps(porch, params.steps))
+  },
+}
+
+export function registerPorchCommands(
+  registry: CommandRegistry<Project>,
+): CommandRegistry<Project> {
+  return registry
+    .register(ADD_PORCH, addPorchHandler)
+    .register(REMOVE_PORCH, removePorchHandler)
+    .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
+    .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
+    .register(SET_PORCH_STEPS, setPorchStepsHandler)
+}

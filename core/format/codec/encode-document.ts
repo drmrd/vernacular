@@ -1,5 +1,5 @@
 import { CURRENT_SCHEMA_REVISION } from '../../model/factories'
-import type { Project } from '../../model/types'
+import type { Floor, Project } from '../../model/types'
 import { checkCurrentSchema } from '../current-schema'
 import type { CodecOptions, EncodedDocument, GraftDropped } from './codec-types'
 import { serializeDocumentJson } from './document-json'
@@ -35,10 +35,21 @@ function revisionToWrite(project: Project, previous: unknown): number {
   return Math.max(readRevision(project), previousRevision, CURRENT_SCHEMA_REVISION)
 }
 
-/** A copy of the project with the revision stamped and an empty `chimneys` list left out (ADR-0254). */
+function withoutEmptyFloorLists(floor: Floor): Floor {
+  const copy: Floor = { ...floor }
+  if (copy.porches?.length === 0) delete copy.porches
+  if (copy.roofs?.length === 0) delete copy.roofs
+  return copy
+}
+
+/**
+ * A copy of the project with the revision stamped, and an empty `chimneys` list and each floor's
+ * empty `porches` and `roofs` lists left out (ADR-0254).
+ */
 function stampedForWrite(project: Project, schemaRevision: number): Project {
   const copy: Project = { ...project, meta: { ...project.meta, schemaRevision } }
   if (copy.chimneys?.length === 0) delete copy.chimneys
+  copy.floors = copy.floors.map(withoutEmptyFloorLists)
   return copy
 }
 
@@ -46,9 +57,9 @@ function stampedForWrite(project: Project, schemaRevision: number): Project {
  * Encode a document: graft the unknown data of the previous stored document, write
  * `meta.schemaRevision`, check the document that is written against the current schema, and
  * serialize (ADR-0178). A document written at a higher revision than the build's is checked
- * tolerantly. An empty chimney list is dropped from the written document (ADR-0254). A failed
- * check never blocks a save: the faults are reported and the bytes still hold the document. Pure:
- * no I/O.
+ * tolerantly. An empty chimney list, and an empty porch list or roof list of a floor, are dropped
+ * from the written document (ADR-0254). A failed check never blocks a save: the faults are
+ * reported and the bytes still hold the document. Pure: no I/O.
  */
 export function encodeDocument(
   project: Project,
