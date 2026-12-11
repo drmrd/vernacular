@@ -10,6 +10,8 @@ import { PORCH_RAILING_INSET_MM } from './porch-dimensions'
 /** The stations along one open edge, from its start, on the column line. */
 export interface PorchEdgeStations {
   edgeId: string
+  /** The unit direction of the station line, which stays defined when stations coincide or cross. */
+  direction: Point
   stations: Point[]
   /** One entry for each station: whether it is a wall end of a `ledger` tie, with no column. */
   atWall: boolean[]
@@ -169,6 +171,7 @@ function edgeStations(
   const last = distances.length - 1
   return {
     edgeId: own.edge.id,
+    direction: own.stationLine.direction,
     stations: distances.map((alongEdge) =>
       snapPointToDerivedGrid(shift(own.stationLine.point, own.stationLine.direction, alongEdge)),
     ),
