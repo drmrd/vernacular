@@ -163,11 +163,11 @@ These follow from the spec, the issue, the code, or the owner's rulings listed u
    dependency, and `KeybindingLayer` and `CommandPalette` move inside
    `EnvironmentSessionProvider` in `editor/shell/shell-providers.tsx`.
 7. Setting keys: `OPEN_IN_DRAFTING_SETTING: SettingKey<boolean>` (name
-   `'open-3d-view-in-drafting'`, default `false`) in `editor/environment/`, read once where the
+   `'openInDrafting'`, default `false`) in `editor/environment/`, read once where the
    environment session store is made; `QUALITY_SETTING: SettingKey<QualityChoice>` (name
-   `'3d-quality'`, `QualityChoice = 'automatic' | 'full' | 'plain'`, default `'automatic'`) in
+   `'renderQuality'`, `QualityChoice = 'automatic' | 'full' | 'plain'`, default `'automatic'`) in
    `bridge/react/quality-setting.ts`, because the live view in `bridge/` reads it and the editor
-   writes it.
+   writes it. Stored setting names are camelCase, like 'theme' and 'snapPreferences'.
 8. The opening style is a core function, `openingStyleFor(opensInDrafting: boolean): ViewStyle`,
    applied in `shell-providers.tsx` over `openingEnvironmentFor(...)`. `openingEnvironmentFor`
    keeps its three parameters (the ESLint limit).
@@ -872,7 +872,7 @@ to the story-coverage allowlist only if the coverage check asks for it.
 
 **RED:**
 
-- `quality-setting.test.ts`: `QUALITY_SETTING` name `'3d-quality'`, default `'automatic'`, parse
+- `quality-setting.test.ts`: `QUALITY_SETTING` name `'renderQuality'`, default `'automatic'`, parse
   accepts the three choices only.
 - `use-quality-settings.test.ts`: with `detectRenderBackend` mocked to `'webgl2'` and the
   setting `'automatic'`, the hook returns `qualitySettingsFor('plain')`; with `'webgpu'` it
