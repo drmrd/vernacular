@@ -1,20 +1,16 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
-import { createEnvironmentSessionStore } from '../../bridge'
 import type { ViewMode } from '../viewport/view-mode'
 import type { CommandContext } from './command'
 import { CommandPaletteDialog } from './command-palette'
-import { createViewStyleCommand } from './view-style-commands'
+import { styleCommandOver } from './view-style-command-test-support'
 
 afterEach(cleanup)
 
 const ROW_NAME = 'Switch between Daylight and Drafting'
 
 function renderPaletteIn(mode: ViewMode) {
-  const command = createViewStyleCommand(
-    { mode, setMode: vi.fn() },
-    createEnvironmentSessionStore(),
-  )
+  const { command } = styleCommandOver(mode)
   render(
     <CommandPaletteDialog commands={[command]} context={{} as CommandContext} onClose={vi.fn()} />,
   )

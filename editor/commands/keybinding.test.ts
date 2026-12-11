@@ -21,22 +21,36 @@ describe('formatKeybinding', () => {
 
 describe('keybinding', () => {
   it('parses a modifier chord into a normalized keystroke', () => {
-    expect(parseKeybinding('Mod+Shift+Z')).toMatchObject({ key: 'z', mod: true, shift: true })
-    expect(parseKeybinding('Delete')).toMatchObject({ key: 'delete', mod: false, shift: false })
+    expect(parseKeybinding('Mod+Shift+Z')).toEqual({
+      key: 'z',
+      mod: true,
+      shift: true,
+      alt: false,
+      nonModControl: false,
+    })
+    expect(parseKeybinding('Delete')).toEqual({
+      key: 'delete',
+      mod: false,
+      shift: false,
+      alt: false,
+      nonModControl: false,
+    })
   })
 
   it('reads Mod as Cmd on mac and Ctrl elsewhere', () => {
-    const meta = { key: 'z', metaKey: true, ctrlKey: false, shiftKey: false }
-    const ctrl = { key: 'z', metaKey: false, ctrlKey: true, shiftKey: false }
-    expect(eventToKeystroke(meta, true)).toMatchObject({ key: 'z', mod: true, shift: false })
-    expect(eventToKeystroke(ctrl, true)).toMatchObject({ key: 'z', mod: false, shift: false })
-    expect(eventToKeystroke(ctrl, false)).toMatchObject({ key: 'z', mod: true, shift: false })
+    const meta = { key: 'z', metaKey: true, ctrlKey: false, altKey: false, shiftKey: false }
+    const ctrl = { key: 'z', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false }
+    const base = { key: 'z', shift: false, alt: false }
+    expect(eventToKeystroke(meta, true)).toEqual({ ...base, mod: true, nonModControl: false })
+    expect(eventToKeystroke(ctrl, true)).toEqual({ ...base, mod: false, nonModControl: true })
+    expect(eventToKeystroke(ctrl, false)).toEqual({ ...base, mod: true, nonModControl: false })
+    expect(eventToKeystroke(meta, false)).toEqual({ ...base, mod: false, nonModControl: true })
   })
 
   it('matches a parsed binding against an event keystroke', () => {
     const binding = parseKeybinding('Mod+Z')
     const event = eventToKeystroke(
-      { key: 'Z', metaKey: false, ctrlKey: true, shiftKey: false },
+      { key: 'Z', metaKey: false, ctrlKey: true, altKey: false, shiftKey: false },
       false,
     )
     expect(keystrokesMatch(binding, event)).toBe(true)
