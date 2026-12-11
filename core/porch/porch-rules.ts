@@ -188,8 +188,8 @@ export function checkedPorch(porch: Porch): Porch {
 
 /**
  * The stored porch wound counterclockwise by its signed area alone, flights on stored edges moved
- * along. It checks no rule and never throws, so an outline or steps edit can repair a porch whose
- * stored loop or flights break one.
+ * along. It checks no rule and never throws, so an outline edit can repair a stored loop that
+ * breaks a rule, and an outline or steps edit can repair stored flights.
  */
 function woundStoredPorch(porch: Porch): Porch {
   return porchOnWoundOutline(porch, woundByArea(porch.outline))
@@ -207,7 +207,10 @@ export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): P
   })
 }
 
-/** The porch with its flights of steps replaced, checked against the stored outline wound. */
+/**
+ * The porch with its flights of steps replaced, checked against the stored outline once it is wound
+ * counterclockwise.
+ */
 export function porchWithSteps(porch: Porch, steps: readonly PorchSteps[]): Porch {
   return checkedPorch({ ...woundStoredPorch(porch), steps: [...steps] })
 }
