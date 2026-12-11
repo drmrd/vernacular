@@ -1,4 +1,4 @@
-import type { EnvironmentSessionStore } from '../../bridge'
+import { setViewStyle, type EnvironmentSessionStore } from '../../bridge'
 import type { ViewControls } from '../viewport/view-mode'
 import type { EditorCommand } from './command'
 
@@ -13,11 +13,10 @@ export function createViewStyleCommand(
     keybindings: ['T'],
     isEnabled: () => view.mode !== 'plan',
     run: () => {
-      const state = environment.getEnvironment()
-      environment.setEnvironment({
-        ...state,
-        style: state.style === 'daylight' ? 'drafting' : 'daylight',
-      })
+      setViewStyle(
+        environment,
+        environment.getEnvironment().style === 'daylight' ? 'drafting' : 'daylight',
+      )
     },
   }
 }

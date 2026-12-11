@@ -66,6 +66,7 @@ export type { SurfaceSelectionProviderProps } from './react/surface-selection-pr
 export { SurfaceSelectionProvider } from './react/surface-selection-provider'
 export type { EnvironmentSessionStore } from './environment/environment-session-store'
 export { createEnvironmentSessionStore } from './environment/environment-session-store'
+export { setViewStyle } from './environment/set-view-style'
 export {
   EnvironmentSessionContext,
   useEnvironmentSessionStore,

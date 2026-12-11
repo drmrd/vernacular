@@ -3,7 +3,7 @@ const SHIFT_TOKEN = 'shift'
 
 /**
  * A normalized keyboard chord: a key plus the modifier, shift, alt, and control state.
- * `control` is the control key that is not Mod (Ctrl on a Mac, Meta elsewhere); no binding
+ * `nonModControl` is the control key that is not Mod (Ctrl on a Mac, Meta elsewhere); no binding
  * names it, so a binding matches only when it is not held.
  */
 export interface Keystroke {
@@ -11,7 +11,7 @@ export interface Keystroke {
   mod: boolean
   shift: boolean
   alt: boolean
-  control: boolean
+  nonModControl: boolean
 }
 
 /** Parse a binding such as "Mod+Shift+Z" into a normalized keystroke. */
@@ -22,7 +22,7 @@ export function parseKeybinding(binding: string): Keystroke {
     mod: false,
     shift: false,
     alt: false,
-    control: false,
+    nonModControl: false,
   }
   for (const token of tokens) {
     if (token === MODIFIER_TOKEN) {
@@ -47,7 +47,7 @@ export function eventToKeystroke(
     mod: isMac ? event.metaKey : event.ctrlKey,
     shift: event.shiftKey,
     alt: event.altKey === true,
-    control: isMac ? event.ctrlKey : event.metaKey,
+    nonModControl: isMac ? event.ctrlKey : event.metaKey,
   }
 }
 
@@ -58,7 +58,7 @@ export function keystrokesMatch(a: Keystroke, b: Keystroke): boolean {
     a.mod === b.mod &&
     a.shift === b.shift &&
     a.alt === b.alt &&
-    a.control === b.control
+    a.nonModControl === b.nonModControl
   )
 }
 
