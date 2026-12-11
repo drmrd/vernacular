@@ -142,6 +142,16 @@ describe('SettingsDialog focus, modality, and closing', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('calls onClose when Close is chosen', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    renderDialog(serviceHolding(undefined), onClose)
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
   it('answers Escape without running the Escape command bound behind it', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
