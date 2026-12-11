@@ -5,6 +5,7 @@ import type { Roof } from '../model/roof'
 import { nextEdge, type RoofPoint } from '../roof/roof-body'
 import type { RoofFace } from '../roof/roof-faces'
 import type { RoofGeometry } from '../roof/roof-geometry'
+import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofPlaneNode } from './roof-scene-node'
 import type { SurfaceFrame } from './surface-frame'
 
@@ -23,7 +24,7 @@ function isSliver(face: RoofFace): boolean {
 
 /**
  * The origin is the foot of the plan origin on the edge's plate line, at plate height; `uAxis`
- * runs along the edge as stored and `vAxis` up the slope.
+ * runs along the edge of the wound roof and `vAxis` up the slope.
  */
 function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFrame {
   const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === edgeId)
@@ -50,13 +51,15 @@ function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFra
 
 /** One plane for each edge that keeps a face, in the order of the faces; sliver faces are dropped. */
 export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[] {
+  const woundRoof = acceptedRoof(roof)
+  if (woundRoof === undefined) return []
   const faces = geometry.faces.filter((face) => !isSliver(face))
   const edgeIds = [...new Set(faces.map((face) => face.edgeId))]
   return edgeIds.map((edgeId) => ({
     edgeId,
     surface: { kind: 'roof-plane', roofId: roof.id, edgeId },
     fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
-    frame: planeFrame(roof, edgeId, geometry.plateHeight),
+    frame: planeFrame(woundRoof, edgeId, geometry.plateHeight),
     pieces: faces
       .filter((face) => face.edgeId === edgeId)
       .map((face) => face.corners.map(snappedRoofPoint)),
