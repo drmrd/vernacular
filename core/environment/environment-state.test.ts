@@ -3,6 +3,7 @@ import {
   captureEnvironmentScene,
   applyEnvironmentScene,
   DEFAULT_ENVIRONMENT_STATE,
+  openingStyleFor,
   type EnvironmentSceneIdentity,
   type EnvironmentState,
   type ViewStyle,
@@ -110,5 +111,15 @@ describe('capture-then-apply round trip', () => {
 
     expect(restored.observedAt).toEqual(state.observedAt)
     expect(restored.cloudCover).toBe(state.cloudCover)
+  })
+})
+
+describe('openingStyleFor', () => {
+  it('opens in drafting when the device asks for it', () => {
+    expect(openingStyleFor(true)).toBe('drafting')
+  })
+
+  it('opens in the default style when the device does not ask for drafting', () => {
+    expect(openingStyleFor(false)).toBe(DEFAULT_ENVIRONMENT_STATE.style)
   })
 })
