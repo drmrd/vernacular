@@ -42,7 +42,8 @@ reference and carries a rotation in degrees and a tint color. Revision 3 adds th
 `roofs` of a floor, each an outline of edges with a pitch, overhangs, and an optional plate
 height. Revision 4 adds the optional `chimneys` list of the project, whose stacks cross floors.
 Revision 5 adds the optional `porches` of a floor, each an outline of attached and open edges
-with a deck drop, optional supports, railing, and roof, and its flights of steps.
+with a deck drop, optional supports, railing, roof, plate height, and wall tie, and its flights
+of steps.
 
 ## `$id`
 

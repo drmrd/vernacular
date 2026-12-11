@@ -79,7 +79,8 @@ and start, the stored pitch and overhang, a rake overhang equal to the overhang,
 edge and `eave` for an open one. A porch with no `roof` gives no roof body.
 
 The result goes through `checkedRoof` and the existing roof derivation as it is, so the roof
-rules hold for a porch roof with the same limits and the porch roof answers `roofSurfaceHeightAt`.
+rules hold for a porch roof with the same limits. The porch roof will answer `roofSurfaceHeightAt` once the second pull
+request counts porch roofs.
 The porch roof therefore needs no geometry of its own. ADR-0256 supplies its footprint.
 
 ### Rules `checkedPorch` and the handlers hold (ADR-0179)
@@ -179,7 +180,7 @@ already. The other sizes arrive with the derived parts.
 
 ### The scene graph does not change yet
 
-As ADR-0255 did for roofs, `derivePorchGeometry` holds the content of the porch node. `SceneGraph`
+As ADR-0255 did for roofs, `derivePorchGeometry` will hold the content of the porch node. `SceneGraph`
 and `assembleSceneGraph` stay as they are until the view wiring.
 
 ### Other rulings of 2026-12-07
@@ -212,7 +213,7 @@ ruling). The format specification gains `porches[]` and a Porch entry.
 ## Consequences
 
 - A porch in a document is invisible until the view wiring lands. The only document with a porch
-  is one written by a later build.
+  is one written outside the editor or by a later build.
 - Porch and roof ids share one space, and only the commands that add a porch or a roof check it.
 - A flaw in the porch shape that the view work finds costs another schema revision.
 - The porch roof and the main roof can overlap until slice 3 hides one inside the other.

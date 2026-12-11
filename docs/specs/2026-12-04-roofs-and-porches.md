@@ -522,8 +522,9 @@ All heights come from the host floor and the site grade (`resolveGradeElevation`
 
 - **Deck.** The outline polygon at the floor's finished floor minus `deckDrop`, with a
   placeholder thickness. Below the deck a plain apron closes the sides down to grade.
-- **Columns.** One at each corner between two open edges, and one at the outer end of an open
-  edge that meets an attached edge, when `wallTie` is `column`. With `ledger`, no column stands at
+- **Columns.** One at each corner between two open edges, and one at the end of an open edge
+  that meets an attached edge, set in half a pier width from the wall line, when `wallTie` is
+  `column`. With `ledger`, no column stands at
   the wall end of an open edge that meets an attached edge. Each open edge is then divided into
   equal bays no wider than `maximumSpacing`. An edge with a flight of steps is split at the two
   sides of the flight first, so columns flank the steps. Columns are set in from the deck edge by
