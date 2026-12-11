@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { DERIVED_COORDINATE_GRID_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
+import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
 import { porchLevels } from './porch-levels'
 import { porchFlights, type PorchFlight, type PorchTread } from './porch-steps'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
 
 const DECK_TOP_MM = -450
 const GRADE_MM = -1200
-const MAXIMUM_RISER_MM = 190
 const SAMPLE_RISER_COUNT = 4
 const SAMPLE_RISER_HEIGHT_MM = 187.5
 const SAMPLE_TREAD_COUNT = 3
@@ -16,8 +16,8 @@ const TREAD_DEPTH_MM = 280
 const FLIGHT_FROM_X_MM = 2400
 const FLIGHT_TO_X_MM = 3600
 const TREAD_TOPS_MM = [-637.5, -825, -1012.5]
-const BARELY_TOO_HIGH_RISE_MM = 191
-const BARELY_TOO_HIGH_RISER_HEIGHT_MM = 95.5
+const BARELY_TOO_HIGH_RISE_MM = MAXIMUM_RISER_HEIGHT_MM + 1
+const BARELY_TOO_HIGH_RISER_HEIGHT_MM = BARELY_TOO_HIGH_RISE_MM / 2
 const DECK_ABOVE_GRADE_BELOW_MM = 300
 const WEST_FLIGHT_POSITION_MM = 1200
 const WEST_FLIGHT_FROM_Y_MM = 600
@@ -28,7 +28,7 @@ const SLANTED_OUTLINE: Porch['outline'] = [
   { id: 'north', start: { x: 3000, y: 3000 }, kind: 'attached' },
   { id: 'west', start: { x: 0, y: 3000 }, kind: 'open' },
 ]
-const SLANTED_FLIGHT_WIDTH_MM = 1200
+const FLIGHT_WIDTH_MM = 1200
 const GRID_MULTIPLE_TOLERANCE_MM = 1e-9
 const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
@@ -110,10 +110,10 @@ describe('porchFlights', () => {
   })
 
   it('has one riser and no tread when the rise is exactly the largest riser', () => {
-    const flight = onlyFlight(samplePorch(), DECK_TOP_MM - MAXIMUM_RISER_MM)
+    const flight = onlyFlight(samplePorch(), DECK_TOP_MM - MAXIMUM_RISER_HEIGHT_MM)
 
     expect(flight.riserCount).toBe(1)
-    expect(flight.riserHeight).toBe(MAXIMUM_RISER_MM)
+    expect(flight.riserHeight).toBe(MAXIMUM_RISER_HEIGHT_MM)
     expect(flight.treads).toEqual([])
   })
 
@@ -148,7 +148,7 @@ describe('porchFlights', () => {
       id: 'side-steps',
       edgeId: 'west',
       position: WEST_FLIGHT_POSITION_MM,
-      width: SLANTED_FLIGHT_WIDTH_MM,
+      width: FLIGHT_WIDTH_MM,
       treadDepth: TREAD_DEPTH_MM,
     }
     const flight = onlyFlight(samplePorch({ steps: [steps] }))
@@ -165,7 +165,7 @@ describe('porchFlights', () => {
       id: 'slanted-steps',
       edgeId: 'slanted',
       position: Math.hypot(1000, 3000) / 2,
-      width: SLANTED_FLIGHT_WIDTH_MM,
+      width: FLIGHT_WIDTH_MM,
       treadDepth: TREAD_DEPTH_MM,
     }
     const flight = onlyFlight(samplePorch({ outline: SLANTED_OUTLINE, steps: [steps] }))
@@ -178,7 +178,7 @@ describe('porchFlights', () => {
       x: center.x + along.x * a + outward.x * o,
       y: center.y + along.y * a + outward.y * o,
     })
-    const half = SLANTED_FLIGHT_WIDTH_MM / 2
+    const half = FLIGHT_WIDTH_MM / 2
 
     expect(corners).toHaveLength(4)
     expectCorners(treadAt(flight, 0), [
