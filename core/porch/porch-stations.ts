@@ -83,16 +83,16 @@ function insideWidened(position: number, span: Span, margin: number): boolean {
   )
 }
 
-/** The flanks of every flight, left out where another flight's widened span holds them. */
-function clearFlanks(spans: Span[], pierWidth: number): number[] {
+/**
+ * The flanks of every flight, left out where any flight's widened span holds them. A flight's own
+ * flanks sit on the edge of its widened span, which is outside it, so no self check is needed.
+ */
+function unobstructedFlanks(spans: Span[], pierWidth: number): number[] {
   const halfPier = pierWidth / 2
   return spans
-    .flatMap((span, index) =>
+    .flatMap((span) =>
       [span.from - halfPier, span.to + halfPier].filter(
-        (flank) =>
-          !spans.some(
-            (other, otherIndex) => otherIndex !== index && insideWidened(flank, other, halfPier),
-          ),
+        (flank) => !spans.some((other) => insideWidened(flank, other, halfPier)),
       ),
     )
     .sort((a, b) => a - b)
@@ -105,7 +105,7 @@ function anchorStations(ends: Span, spans: Span[], pierWidth: number): number[] 
   let previous = first
   const farEnough = (gap: number): boolean =>
     gap > LENGTH_TOLERANCE_MM && gap >= pierWidth - LENGTH_TOLERANCE_MM
-  for (const flank of clearFlanks(spans, pierWidth)) {
+  for (const flank of unobstructedFlanks(spans, pierWidth)) {
     if (farEnough(flank - previous) && farEnough(last - flank)) {
       kept.push(flank)
       previous = flank
