@@ -20,6 +20,8 @@ import {
 const PIER_ABOVE_WALL_HEIGHT_MM = 3000
 const LOW_PLATE_HEIGHT_MM = 600
 const PIER_ABOVE_LOW_PLATE_MM = 900
+const DROPPED_DECK_MM = 300
+const DROPPED_DECK_PLATE_HEIGHT_MM = 600
 const PIER_ERROR = /Porch pier top is at or above the bottom of the porch beam/
 
 function withoutOpenEdge(porch: Porch): Porch {
@@ -138,6 +140,24 @@ const REFUSED_COMMANDS: {
     cause: /Porch id porch-sample is already on floor floor-upper/,
   },
   {
+    label: 'a porch id that is one of two porches on the floor',
+    floorId: GROUND_FLOOR_ID,
+    porch: samplePorch(),
+    ground: [samplePorch({ id: 'porch-other' }), samplePorch()],
+    upper: [],
+    groundRoofIds: [],
+    cause: /Porch id porch-sample is already on floor floor-ground/,
+  },
+  {
+    label: 'a porch id that is one of two roof ids on the floor',
+    floorId: GROUND_FLOOR_ID,
+    porch: samplePorch(),
+    ground: [],
+    upper: [],
+    groundRoofIds: ['roof-other', 'porch-sample'],
+    cause: /Porch id porch-sample is already a roof on floor floor-ground/,
+  },
+  {
     label: 'a porch id that is a roof id on the floor',
     floorId: GROUND_FLOOR_ID,
     porch: samplePorch(),
@@ -184,6 +204,19 @@ const REFUSED_COMMANDS: {
     groundRoofIds: [],
     cause: PIER_ERROR,
   },
+  {
+    label: 'a pier top that is level with the beam bottom over a dropped deck',
+    floorId: GROUND_FLOOR_ID,
+    porch: porchWithPier(
+      DROPPED_DECK_PLATE_HEIGHT_MM,
+      beamBottom(DROPPED_DECK_PLATE_HEIGHT_MM) + DROPPED_DECK_MM,
+      DROPPED_DECK_MM,
+    ),
+    ground: [],
+    upper: [],
+    groundRoofIds: [],
+    cause: PIER_ERROR,
+  },
 ]
 
 describe('addPorch when the porch does not fit the document', () => {
@@ -210,5 +243,27 @@ describe('addPorch when the porch does not fit the document', () => {
     )
 
     expect(groundPorches(project)).toHaveLength(1)
+  })
+
+  it('accepts a pier top just below the bottom of the beam over a dropped deck', () => {
+    const project = projectWithPorches()
+    const pierHeight = beamBottom(DROPPED_DECK_PLATE_HEIGHT_MM) + DROPPED_DECK_MM - 1
+
+    porchDispatcher(project).dispatch(
+      addPorch(
+        GROUND_FLOOR_ID,
+        porchWithPier(DROPPED_DECK_PLATE_HEIGHT_MM, pierHeight, DROPPED_DECK_MM),
+      ),
+    )
+
+    expect(groundPorches(project)).toHaveLength(1)
+  })
+
+  it('adds a porch to a floor whose roofs all have other ids', () => {
+    const project = projectWithPorches({ groundRoofs: [boxRoof('roof-one'), boxRoof('roof-two')] })
+
+    porchDispatcher(project).dispatch(addPorch(GROUND_FLOOR_ID, samplePorch()))
+
+    expect(groundPorches(project)?.map((porch) => porch.id)).toEqual(['porch-sample'])
   })
 })
