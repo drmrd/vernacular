@@ -1,3 +1,6 @@
+import { acceptedPorch } from '../porch/porch-rules'
+import { porchRoof } from '../porch/porch-roof'
+import type { Roof } from '../model/roof'
 import type { Point, Project } from '../model/types'
 import { roofBody, roofBodyHeightAt } from './roof-body'
 import { acceptedRoof } from './roof-rules'
@@ -13,7 +16,7 @@ export function roofSurfaceHeightAt(
   point: Point,
 ): number | undefined {
   const heights = project.floors.flatMap((floor) =>
-    (floor.roofs ?? []).flatMap((candidate) => {
+    [...(floor.roofs ?? []), ...porchRoofsOf(floor)].flatMap((candidate) => {
       const roof = acceptedRoof(candidate)
       if (roof === undefined) return []
       const height = roofBodyHeightAt(roofBody(roof, floor), point)
@@ -21,4 +24,12 @@ export function roofSurfaceHeightAt(
     }),
   )
   return heights.length === 0 ? undefined : Math.max(...heights)
+}
+
+function porchRoofsOf(floor: Project['floors'][number]): Roof[] {
+  return (floor.porches ?? []).flatMap((porch) => {
+    const accepted = acceptedPorch(porch)
+    const roof = accepted === undefined ? undefined : porchRoof(accepted)
+    return roof === undefined ? [] : [roof]
+  })
 }
