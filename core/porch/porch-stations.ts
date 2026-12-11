@@ -113,7 +113,9 @@ function divideIntoBays(
     const from = anchors[gapIndex] ?? anchor
     const flight = runsThrough(spans, from, anchor)
     const count =
-      flight || maximumSpacing === undefined ? 1 : Math.ceil((anchor - from) / maximumSpacing)
+      flight || maximumSpacing === undefined
+        ? 1
+        : Math.max(1, Math.ceil((anchor - from - LENGTH_TOLERANCE_MM) / maximumSpacing))
     for (let bay = 1; bay <= count; bay += 1) {
       bays.distances.push(from + ((anchor - from) * bay) / count)
       bays.flightGaps.push(flight)
