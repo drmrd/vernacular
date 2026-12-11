@@ -3,7 +3,12 @@ import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
 import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
-import { checkedPorch, porchWithOutline, porchWithParameters } from '../../porch/porch-rules'
+import {
+  checkedPorch,
+  porchWithOutline,
+  porchWithParameters,
+  porchWithSteps,
+} from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -12,10 +17,12 @@ import {
   REMOVE_PORCH,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
+  SET_PORCH_STEPS,
   type AddPorchParams,
   type RemovePorchParams,
   type SetPorchOutlineParams,
   type SetPorchParametersParams,
+  type SetPorchStepsParams,
 } from './porch-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -113,6 +120,12 @@ const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParam
   },
 }
 
+const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) => porchWithSteps(porch, params.steps))
+  },
+}
+
 export function registerPorchCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
@@ -121,4 +134,5 @@ export function registerPorchCommands(
     .register(REMOVE_PORCH, removePorchHandler)
     .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
     .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
+    .register(SET_PORCH_STEPS, setPorchStepsHandler)
 }

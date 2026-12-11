@@ -184,6 +184,11 @@ export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): P
   return checkedPorch({ ...porch, outline: woundConvexLoop(outline, 'porch').edges })
 }
 
+/** The porch with its flights of steps replaced, checked against the stored outline. */
+export function porchWithSteps(porch: Porch, steps: readonly PorchSteps[]): Porch {
+  return checkedPorch({ ...porch, steps: [...steps] })
+}
+
 /** Every parameter key, so the compiler rejects a key added to `PorchParameters` but not listed. */
 const PARAMETER_KEY_FLAGS = {
   deckDrop: true,
