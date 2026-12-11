@@ -197,6 +197,18 @@ describe('setPorchOutline as one undo step for a drag', () => {
     expect(porchOnGround(project, 'porch-other')).toEqual(samplePorch({ id: 'porch-other' }))
   })
 
+  it('starts a new step for a porch with the same id on another floor', () => {
+    const project = projectWithPorches({ ground: [samplePorch()], upper: [samplePorch()] })
+    const dispatcher = porchDispatcher(project)
+    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
+    dispatcher.dispatch(setPorchOutline(UPPER_FLOOR_ID, 'porch-sample', outlineOf(LONGER_MM)))
+
+    dispatcher.undo()
+
+    expect(porchOnGround(project)?.outline).toEqual(outlineOf(LONGER_MM))
+    expect(project.floors[1]?.porches).toEqual([samplePorch()])
+  })
+
   it('starts a new step after a command of another type in between', () => {
     const project = projectWithPorches({
       ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
