@@ -1140,6 +1140,8 @@ export type { PorchContext, PorchLevels } from './porch/porch-levels'
 export { porchLevels } from './porch/porch-levels'
 export { porchRoof } from './porch/porch-roof'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
+export type { PorchEdgeStations } from './porch/porch-stations'
+export { porchColumnPositions, porchEdgeStations } from './porch/porch-stations'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
