@@ -10,8 +10,9 @@ import {
   parseObservationInstant,
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
+import { DRAFTING_NOTICE_ID, DraftingNotice } from './drafting-notice'
 
-const VIEW_STYLES: readonly ViewStyle[] = ['drafting', 'daylight']
+const VIEW_STYLES: readonly ViewStyle[] = ['daylight', 'drafting']
 
 // The last addressable minute of a civil day (`MINUTES_PER_DAY` is the exclusive bound).
 const LAST_MINUTE_OF_DAY = MINUTES_PER_DAY - 1
@@ -23,8 +24,8 @@ const CLOUD_COVER_STEP = 0.05
 const PERCENT = 100
 
 const VIEW_STYLE_LABELS: Record<ViewStyle, string> = {
-  drafting: 'Schematic',
-  daylight: 'Realistic',
+  daylight: 'Daylight',
+  drafting: 'Drafting',
 }
 
 const VIEW_STYLE_OPTIONS: SegmentedOption[] = VIEW_STYLES.map((value) => ({
@@ -48,12 +49,6 @@ const SAMPLE_DAYLIGHT_NOTICE =
 const MISSING_TIMEZONE_NOTICE =
   'The site has no timezone, so solar time is estimated from its longitude. Set the timezone in the Site panel for exact sun angles.'
 
-// Shown in the drafting style, whose fixed drafting light ignores the sun: the observation
-// instant and the cloud cover reach `SceneLighting`, but drafting is lit only from the
-// building's front, so scrubbing them would change nothing. They go inert rather than lie.
-const SCHEMATIC_LIGHTING_NOTICE =
-  'Schematic lighting uses a fixed rig, so the observation time and cloud cover change nothing. Switch to realistic lighting to scrub the sun.'
-
 export interface EnvironmentPanelProps {
   site: Site | undefined
   environment: EnvironmentState
@@ -63,7 +58,7 @@ export interface EnvironmentPanelProps {
 interface ObservationControlProps {
   observedAt: ObservationInstant
   onObservationChange: (instant: ObservationInstant) => void
-  /** True in the drafting style, where the fixed rig ignores the observation instant. */
+  /** True in the drafting style, where the even light ignores the observation instant. */
   disabled: boolean
 }
 
@@ -89,11 +84,7 @@ function EnvironmentNotices({
   site: Site | undefined
 }): ReactElement | null {
   if (style !== 'daylight') {
-    return (
-      <p role="status" aria-live="polite">
-        {SCHEMATIC_LIGHTING_NOTICE}
-      </p>
-    )
+    return <DraftingNotice />
   }
   if (daylightSampleOf(site) !== 'none') {
     return (
@@ -129,6 +120,7 @@ function ObservationDateTimeControl({
   disabled,
 }: ObservationControlProps): ReactElement {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return
     const value = event.target.value
     if (!isObservationInstantIso(value)) return
     onObservationChange(parseObservationInstant(value))
@@ -139,7 +131,8 @@ function ObservationDateTimeControl({
         id={OBSERVATION_DATE_TIME_INPUT_ID}
         type="datetime-local"
         value={observationInstantToIso(observedAt)}
-        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
         onChange={handleChange}
       />
       <output>{formatObservationDateTime(observedAt)}</output>
@@ -154,6 +147,7 @@ function TimeOfDaySlider({
   disabled,
 }: ObservationControlProps): ReactElement {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return
     onObservationChange({ date: observedAt.date, minutesSinceMidnight: Number(event.target.value) })
   }
   return (
@@ -165,7 +159,8 @@ function TimeOfDaySlider({
         max={LAST_MINUTE_OF_DAY}
         value={observedAt.minutesSinceMidnight}
         aria-valuetext={formatObservationTime(observedAt)}
-        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
         onChange={handleChange}
       />
     </Field>
@@ -175,7 +170,7 @@ function TimeOfDaySlider({
 interface CloudCoverDialProps {
   cloudCover: number
   onCloudCoverChange: (cloudCover: number) => void
-  /** True in the drafting style, where the fixed rig ignores the sky. */
+  /** True in the drafting style, where the even light ignores the sky. */
   disabled: boolean
 }
 
@@ -187,6 +182,7 @@ function CloudCoverDial({
 }: CloudCoverDialProps): ReactElement {
   const percent = Math.round(cloudCover * PERCENT)
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (disabled) return
     onCloudCoverChange(Number(event.target.value))
   }
   return (
@@ -199,7 +195,8 @@ function CloudCoverDial({
         step={CLOUD_COVER_STEP}
         value={cloudCover}
         aria-valuetext={`${percent}%`}
-        disabled={disabled}
+        aria-disabled={disabled || undefined}
+        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
         onChange={handleChange}
       />
       <output>{percent}%</output>
@@ -293,7 +290,7 @@ export function EnvironmentPanel({
   return (
     <Stack>
       <Segmented
-        label="Lighting mode"
+        label="View style"
         options={VIEW_STYLE_OPTIONS}
         value={environment.style}
         onSelect={handleStyleSelect}
