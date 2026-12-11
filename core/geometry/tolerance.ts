@@ -7,6 +7,15 @@ import { dot, leftPerp, subtract } from './vector'
 export const LENGTH_TOLERANCE_MM = 0.001
 
 /**
+ * The fewest whole steps of `step` that cover `length`. The length tolerance is subtracted first,
+ * so a length that is an exact multiple of the step, but carries floating-point noise (for
+ * example from a rotated plan), does not round up to one step too many.
+ */
+export function countToCover(length: number, step: number): number {
+  return Math.ceil((length - LENGTH_TOLERANCE_MM) / step)
+}
+
+/**
  * Two directions closer than this are the same direction; over 100 m it equals one length
  * tolerance.
  */
