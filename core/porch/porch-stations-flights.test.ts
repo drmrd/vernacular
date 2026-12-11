@@ -140,4 +140,26 @@ describe('the flanks of two flights standing close together', () => {
     expectPointsInOrder(south.stations, [150, 850, 3750, 5850].map(at))
     expect(south.flightGaps).toEqual([false, true, false])
   })
+
+  it('shares one pier between two flights exactly one pier width apart', () => {
+    const porch = withSouthFlights([
+      { position: 1600, width: FLIGHT_WIDTH_MM },
+      { position: 3100, width: FLIGHT_WIDTH_MM },
+    ])
+    const south = southOf(withSpacing(porch, NO_BAYS_MM))
+
+    expectPointsInOrder(south.stations, [150, 850, 2350, 3850, 5850].map(at))
+    expect(south.flightGaps).toEqual([false, true, true, false])
+  })
+
+  it('joins the stretch between two flights one millimeter closer than one pier width', () => {
+    const porch = withSouthFlights([
+      { position: 1600, width: FLIGHT_WIDTH_MM },
+      { position: 3099, width: FLIGHT_WIDTH_MM },
+    ])
+    const south = southOf(withSpacing(porch, NO_BAYS_MM))
+
+    expectPointsInOrder(south.stations, [150, 850, 3849, 5850].map(at))
+    expect(south.flightGaps).toEqual([false, true, false])
+  })
 })
