@@ -13,6 +13,7 @@ import {
   type AddPorchParams,
   type RemovePorchParams,
 } from './porch-commands'
+import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
 
 // A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
@@ -53,18 +54,6 @@ const addPorchHandler: CommandHandler<Project, AddPorchParams> = {
   },
 }
 
-function removePorchPaint(state: Project, porchId: string): void {
-  if (state.paint === undefined) {
-    return
-  }
-  const kept = Object.entries(state.paint).filter(([key]) => !isPorchPaintKey(key, porchId))
-  if (kept.length === Object.keys(state.paint).length) {
-    return
-  }
-  // The paint field treats an absent map as "none", so an emptied map collapses to undefined.
-  state.paint = kept.length > 0 ? Object.fromEntries(kept) : undefined
-}
-
 function requirePorchOnFloor(state: Project, floorId: string, porchId: string): void {
   const floor = requireFloor(state, floorId)
   requireRule(
@@ -84,7 +73,7 @@ const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
   apply(state, params) {
     requirePorchOnFloor(state, params.floorId, params.porchId)
     mapTargetFloor(state, params.floorId, (floor) => withoutPorch(floor, params.porchId))
-    removePorchPaint(state, params.porchId)
+    removePaintKeys(state, (key) => isPorchPaintKey(key, params.porchId))
   },
 }
 
