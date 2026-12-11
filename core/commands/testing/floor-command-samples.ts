@@ -14,6 +14,7 @@ import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
+import * as porches from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
@@ -201,10 +202,8 @@ const ROOF_SAMPLES: CommandSamples = {
     }).params,
 }
 
-const ADD_PORCH_TYPE = 'floor/add-porch'
-
 const PORCH_SAMPLES: CommandSamples = {
-  [ADD_PORCH_TYPE]: () => ({ floorId: floor, porch: samplePorch({ id: 'porch-added' }) }),
+  [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]

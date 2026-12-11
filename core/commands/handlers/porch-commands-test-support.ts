@@ -68,13 +68,13 @@ export function porchOnWallHeight(overrides: Partial<Porch> = {}): Porch {
 }
 
 /**
- * A porch on a plate `plateHeightMm` high, with a flush deck and a pier `pierHeightMm` high.
- * The deck is flush so the pier top and the beam bottom are measured from one level.
+ * A porch on a plate `plateHeightMm` high with a pier `pierHeightMm` high. The deck is flush by
+ * default so the pier top and the beam bottom are measured from one level.
  */
-export function porchWithPier(plateHeightMm: number, pierHeightMm: number): Porch {
+export function porchWithPier(plateHeightMm: number, pierHeightMm: number, deckDrop = 0): Porch {
   const sample = samplePorch()
   return samplePorch({
-    deckDrop: 0,
+    deckDrop,
     plateHeight: plateHeightMm,
     supports: { ...(sample.supports as NonNullable<Porch['supports']>), pierHeight: pierHeightMm },
   })

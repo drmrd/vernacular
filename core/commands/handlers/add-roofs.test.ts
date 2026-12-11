@@ -314,4 +314,30 @@ describe('addRoofs when the roofs do not fit the document', () => {
     expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-upper/)
     expect(project).toEqual(before)
   })
+
+  it('refuses a roof id that is one of two porches on the floor', () => {
+    const project = projectWithRoofs()
+    project.floors[0] = {
+      ...project.floors[0]!,
+      porches: [samplePorch({ id: 'porch-other' }), samplePorch()],
+    }
+    const before = structuredClone(project)
+
+    const cause = refusalCause(
+      roofDispatcher(project),
+      addRoofs(GROUND_FLOOR_ID, [boxRoof('porch-sample')]),
+    )
+
+    expect(cause.message).toMatch(/Roof id porch-sample is already a porch on floor floor-ground/)
+    expect(project).toEqual(before)
+  })
+
+  it('adds a roof to a floor whose porches all have other ids', () => {
+    const project = projectWithRoofs()
+    project.floors[0] = { ...project.floors[0]!, porches: [samplePorch()] }
+
+    roofDispatcher(project).dispatch(addRoofs(GROUND_FLOOR_ID, [boxRoof('r1')]))
+
+    expect(groundRoofs(project)?.map((roof) => roof.id)).toEqual(['r1'])
+  })
 })
