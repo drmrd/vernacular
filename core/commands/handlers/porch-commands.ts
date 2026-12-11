@@ -1,5 +1,6 @@
 import type { Porch, PorchEdge } from '../../model/porch'
 import type { Command } from '../command'
+import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_PORCH = 'floor/add-porch'
 
@@ -39,18 +40,6 @@ export interface SetPorchOutlineParams {
   outline: PorchEdge[]
 }
 
-// Merges an outline edit with the immediately preceding one on the same porch, so one drag is
-// one undo step. The rebuild runs only while coalescing, never at construction time.
-function coalesceSamePorch(floorId: string, porchId: string, outline: PorchEdge[]) {
-  return (previous: Command) => {
-    if (previous.type !== SET_PORCH_OUTLINE) return null
-    const before = previous.params as SetPorchOutlineParams
-    return before.floorId === floorId && before.porchId === porchId
-      ? setPorchOutline(floorId, porchId, outline)
-      : null
-  }
-}
-
 export function setPorchOutline(
   floorId: string,
   porchId: string,
@@ -60,6 +49,8 @@ export function setPorchOutline(
     type: SET_PORCH_OUTLINE,
     params: { floorId, porchId, outline },
     description: 'Set porch outline',
-    coalesceWith: coalesceSamePorch(floorId, porchId, outline),
+    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
+      setPorchOutline(floorId, porchId, outline),
+    ),
   }
 }
