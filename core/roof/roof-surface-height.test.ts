@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { createFloor } from '../model/factories'
 import type { Floor, Project } from '../model/types'
 import type { Roof } from '../model/roof'
+import type { Porch } from '../model/porch'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { roofSurfaceHeightAt } from './roof-surface-height'
 import { SAMPLE_PLATE_HEIGHT_MM, sampleRoof } from './roof-samples-test-support'
 
@@ -130,5 +132,71 @@ describe('roofSurfaceHeightAt', () => {
 
       expect(roofSurfaceHeightAt(project, SAMPLE_CENTER)).toBe(HIP_HEIGHT_AT_CENTER_MM)
     })
+  })
+})
+
+describe('roofSurfaceHeightAt over a porch with a roof', () => {
+  /** 2700 plate + 0.25 pitch * 600 mm from the south eave line. */
+  const PORCH_HEIGHT_AT_POINT_MM = 2850
+  /** The floor wall height 2438 in place of the 2700 plate, same rise. */
+  const FLOOR_PLATE_HEIGHT_AT_POINT_MM = 2588
+  const OVER_PORCH = { x: 3000, y: 600 }
+  const BESIDE_PORCH = { x: 3000, y: 3000 }
+  const HIP_HEIGHT_AT_PORCH_POINT_MM = 3000
+
+  function floorWithPorches(porches: Porch[], roofs?: Roof[]): Floor {
+    const floor = createFloor('Floor', {
+      id: 'ground',
+      elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+      defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
+    })
+    return { ...floor, porches, ...(roofs ? { roofs } : {}) }
+  }
+
+  it('gives the height of the porch roof over the porch', () => {
+    const project = projectOf([floorWithPorches([samplePorch()])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(PORCH_HEIGHT_AT_POINT_MM)
+  })
+
+  it('gives undefined for a point beside the porch', () => {
+    const project = projectOf([floorWithPorches([samplePorch()])])
+
+    expect(roofSurfaceHeightAt(project, BESIDE_PORCH)).toBeUndefined()
+  })
+
+  it('puts the roof on the wall height of the floor when the porch has no plate height', () => {
+    const porch = samplePorch()
+    delete porch.plateHeight
+    const project = projectOf([floorWithPorches([porch])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(FLOOR_PLATE_HEIGHT_AT_POINT_MM)
+  })
+
+  it('gives the higher surface where a roof lies over the porch roof', () => {
+    const project = projectOf([floorWithPorches([samplePorch()], [sampleRoof()])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(HIP_HEIGHT_AT_PORCH_POINT_MM)
+  })
+
+  it('gives the porch roof where it lies above a roof over the same point', () => {
+    const low = sampleRoof({}, { id: 'roof-low', plateHeight: LOW_PLATE_HEIGHT_MM })
+    const project = projectOf([floorWithPorches([samplePorch()], [low])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(PORCH_HEIGHT_AT_POINT_MM)
+  })
+
+  it('gives nothing for a porch with no roof, though its columns and beam still stand', () => {
+    const porch = samplePorch()
+    delete porch.roof
+    const project = projectOf([floorWithPorches([porch])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBeUndefined()
+  })
+
+  it('gives nothing for a porch that breaks a rule', () => {
+    const project = projectOf([floorWithPorches([samplePorch({ id: 'porch:sample' })])])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBeUndefined()
   })
 })
