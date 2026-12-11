@@ -40,8 +40,18 @@ describe('createCommandSet', () => {
     expect(withSave.map((command) => command.id)).toContain('save')
   })
 
+  it('offers Settings only when the editor supplies a way to open it', () => {
+    const without = createCommandSet(buildDeps()).map((command) => command.id)
+    expect(without).not.toContain('open-settings')
+
+    const withSettings = createCommandSet({ ...buildDeps(), onOpenSettings: vi.fn() })
+    expect(withSettings.map((command) => command.id)).toContain('open-settings')
+  })
+
   it('gives every command a unique id, so one keystroke can never resolve twice', () => {
-    const ids = createCommandSet({ ...buildDeps(), onSave: vi.fn() }).map((command) => command.id)
+    const ids = createCommandSet({ ...buildDeps(), onSave: vi.fn(), onOpenSettings: vi.fn() }).map(
+      (command) => command.id,
+    )
 
     expect(new Set(ids).size).toBe(ids.length)
   })
