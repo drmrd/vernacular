@@ -26,11 +26,8 @@ function supportReach(porch: Porch): number {
 }
 
 function balusterCount(clearLength: number): number {
-  return Math.max(
-    0,
-    Math.ceil(
-      (clearLength - MAXIMUM_BALUSTER_GAP_MM) / (BALUSTER_WIDTH_MM + MAXIMUM_BALUSTER_GAP_MM),
-    ),
+  return Math.ceil(
+    (clearLength - MAXIMUM_BALUSTER_GAP_MM) / (BALUSTER_WIDTH_MM + MAXIMUM_BALUSTER_GAP_MM),
   )
 }
 
