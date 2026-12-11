@@ -39,6 +39,10 @@ export const Default: Story = {
   },
 }
 
+export const Drafting: Story = {
+  args: { environment: { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' } },
+}
+
 export const SampleDaylight: Story = {
   args: { site: undefined, environment: DAYLIGHT },
 }
