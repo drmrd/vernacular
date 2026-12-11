@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { DERIVED_COORDINATE_GRID_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { BALUSTER_WIDTH_MM } from './porch-dimensions'
@@ -15,6 +15,10 @@ const REQUIRED_MAXIMUM_GAP_MM = 100
 const CLEAR_LENGTH_MM = 1950
 const FIRST_RUN_START_X_MM = 225
 const TALL_PIER_HEIGHT_MM = 900
+const OVERLAPPING_COLUMN_WIDTH_MM = 150
+const OVERLAPPING_SPACING_MM = 100
+const OVERLAPPING_PIER_WIDTH_MM = 300
+const GRID_MULTIPLE_TOLERANCE_MM = 1e-9
 const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
 function runsOf(porch: Porch): PorchRailingRun[] {
@@ -39,6 +43,23 @@ function expectPoint(actual: Point | undefined, expected: Point): void {
 function expectRun(run: PorchRailingRun | undefined, from: Point, to: Point): void {
   expectPoint(run?.from, from)
   expectPoint(run?.to, to)
+}
+
+function expectOnGrid(value: number): void {
+  const nearestMultiple =
+    Math.round(value / DERIVED_COORDINATE_GRID_MM) * DERIVED_COORDINATE_GRID_MM
+  expect(Math.abs(value - nearestMultiple)).toBeLessThan(GRID_MULTIPLE_TOLERANCE_MM)
+}
+
+function lengthAlongEdge(porch: Porch, run: PorchRailingRun): number {
+  const index = porch.outline.findIndex((edge) => edge.id === run.edgeId)
+  const start = porch.outline[index]?.start
+  const end = porch.outline[(index + 1) % porch.outline.length]?.start
+  if (!start || !end) throw new Error(`unknown edge ${run.edgeId}`)
+  const edgeLength = Math.hypot(end.x - start.x, end.y - start.y)
+  const along =
+    (run.to.x - run.from.x) * (end.x - start.x) + (run.to.y - run.from.y) * (end.y - start.y)
+  return along / edgeLength
 }
 
 function onlyRun(porch: Porch, edgeId: string): PorchRailingRun {
@@ -118,5 +139,32 @@ describe('porchRailing', () => {
     const porch = withoutKey(samplePorch({ wallTie: 'ledger' }), 'supports')
 
     expectRun(onlyRun(porch, 'east'), { x: 5950, y: 50 }, { x: 5950, y: 2400 })
+  })
+
+  it('leaves out a run whose supports meet or cross between two stations', () => {
+    const porch = samplePorch({
+      supports: {
+        shape: 'square',
+        columnWidth: OVERLAPPING_COLUMN_WIDTH_MM,
+        maximumSpacing: OVERLAPPING_SPACING_MM,
+        pierHeight: 0,
+        pierWidth: OVERLAPPING_PIER_WIDTH_MM,
+      },
+    })
+    const runs = runsOf(porch)
+
+    expect(runs.length).toBeGreaterThan(0)
+    runs.forEach((run) => {
+      expect(lengthAlongEdge(porch, run)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
+    })
+  })
+
+  it('puts every run end and baluster center on the derived coordinate grid', () => {
+    const points = runsOf(samplePorch()).flatMap((run) => [run.from, run.to, ...run.balusters])
+
+    points.forEach((point) => {
+      expectOnGrid(point.x)
+      expectOnGrid(point.y)
+    })
   })
 })
