@@ -218,6 +218,11 @@ interface EnvironmentPanelControlsProps {
   draftingNoticeId: string
 }
 
+interface SunControlsProps extends EnvironmentPanelControlsProps {
+  /** True in the drafting style, where the drafting light throws these values away. */
+  inert: boolean
+}
+
 /**
  * The observation and cloud-cover controls. They go inert in the drafting style, where the
  * drafting light throws their values away, and their changes are swallowed here, in one place.
@@ -226,8 +231,8 @@ function SunControls({
   environment,
   onEnvironmentChange,
   draftingNoticeId,
-}: EnvironmentPanelControlsProps): ReactElement {
-  const sunControlsInert = environment.style !== 'daylight'
+  inert: sunControlsInert,
+}: SunControlsProps): ReactElement {
   const handleObservationChange = (observedAt: ObservationInstant) => {
     if (sunControlsInert) return
     onEnvironmentChange({ ...environment, observedAt })
@@ -267,16 +272,18 @@ function SunControls({
  */
 function EnvironmentPanelControls(props: EnvironmentPanelControlsProps): ReactElement {
   const { environment, onEnvironmentChange } = props
+  const drafting = environment.style !== 'daylight'
   const handleColorCheckChange = (colorCheck: boolean) => {
+    if (drafting) return
     onEnvironmentChange({ ...environment, colorCheck })
   }
   return (
     <>
-      <SunControls {...props} />
+      <SunControls {...props} inert={drafting} />
       <ColorCheckToggle
         colorCheck={environment.colorCheck}
         onColorCheckChange={handleColorCheckChange}
-        unavailable={environment.style !== 'daylight'}
+        unavailable={drafting}
       />
     </>
   )
