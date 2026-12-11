@@ -1,0 +1,43 @@
+import { cornersOf } from '../geometry/convex-loop-rules'
+import type { Porch } from '../model/porch'
+import type { Point } from '../model/types'
+import { PORCH_BEAM_DEPTH_MM, beamBottomUnder } from './porch-dimensions'
+import type { PorchLevels } from './porch-levels'
+import { porchEdgeStations } from './porch-stations'
+
+/** The beam along one open edge, carrying the roof plate above the columns. */
+export interface PorchBeam {
+  edgeId: string
+  from: Point
+  to: Point
+  width: number
+  bottom: number
+  top: number
+}
+
+/** The underside of the porch roof, flat at the plate height. */
+export interface PorchCeiling {
+  outline: Point[]
+  height: number
+}
+
+/** One beam for each open edge, in outline order. None without supports. */
+export function porchBeams(porch: Porch, levels: PorchLevels): PorchBeam[] {
+  const { supports } = porch
+  if (supports === undefined) return []
+  const bottom = beamBottomUnder(levels.plateHeight)
+  return porchEdgeStations(porch).map(({ edgeId, stations }) => ({
+    edgeId,
+    from: stations[0]!,
+    to: stations[stations.length - 1]!,
+    width: supports.columnWidth,
+    bottom,
+    top: bottom + PORCH_BEAM_DEPTH_MM,
+  }))
+}
+
+/** The ceiling under the roof of a porch. Absent without a roof. */
+export function porchCeiling(porch: Porch, levels: PorchLevels): PorchCeiling | undefined {
+  if (porch.roof === undefined) return undefined
+  return { outline: cornersOf(porch.outline), height: levels.plateHeight }
+}
