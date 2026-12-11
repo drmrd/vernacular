@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
+import { BALUSTER_WIDTH_MM } from './porch-dimensions'
 import { porchLevels } from './porch-levels'
 import { porchRailing, type PorchRailingRun } from './porch-railing'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
@@ -10,8 +11,7 @@ const DECK_TOP_MM = -450
 const RAILING_TOP_MM = 450
 const RUN_COUNT = 4
 const BALUSTER_COUNT = 14
-const BALUSTER_WIDTH_MM = 40
-const MAXIMUM_GAP_MM = 100
+const REQUIRED_MAXIMUM_GAP_MM = 100
 const CLEAR_LENGTH_MM = 1950
 const FIRST_RUN_START_X_MM = 225
 const TALL_PIER_HEIGHT_MM = 900
@@ -67,7 +67,7 @@ describe('porchRailing', () => {
     const gap = (CLEAR_LENGTH_MM - BALUSTER_COUNT * BALUSTER_WIDTH_MM) / gapCount
 
     expect(centers).toHaveLength(BALUSTER_COUNT)
-    expect(gap).toBeLessThanOrEqual(MAXIMUM_GAP_MM)
+    expect(gap).toBeLessThanOrEqual(REQUIRED_MAXIMUM_GAP_MM)
     centers.forEach((center, index) => {
       const expectedX = FIRST_RUN_START_X_MM + gap * (index + 1) + BALUSTER_WIDTH_MM * (index + 0.5)
       expectPoint(center, { x: expectedX, y: 150 })
