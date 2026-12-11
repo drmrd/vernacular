@@ -461,9 +461,10 @@ sloped ceilings, and skylights will use it later, so it is the one place those f
 
 ### 6.6 Scene graph
 
-`SceneGraph` gains `roofs`, `porches`, and `chimneys`, and `SceneNodeDerivations` gains the three
-derivations. A roof node holds, for each plane, the visible convex pieces as points with heights,
-its `SurfaceRef`, and its texture frame (section 9.2). It also holds the gable-end walls, the
+The roof, porch, and chimney nodes live at `SceneGraph.elements`, a map from kind id to nodes.
+No field is added to `SceneNodeDerivations`. ADR-0257 is the record for this change. A roof node
+holds, for each plane, the visible convex pieces as points with heights, its `SurfaceRef`, and its
+texture frame (section 9.2). It also holds the gable-end walls, the
 soffit and fascia pieces, and the lines. Node heights are relative to the host floor, as wall
 heights are, so the engine places them in the floor's group. The derivation reads every floor's
 roofs, porches, elevation, and wall height, so it is memoized on those inputs.
@@ -471,8 +472,8 @@ roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
-The roof's scene graph fields arrive with the view wiring. Until then `deriveRoofGeometry` holds
-the content of the roof node (ADR-0255).
+The roof's entry under `elements` arrives with the view wiring. Until then `deriveRoofGeometry`
+holds the content of the roof node (ADR-0255).
 
 A chimney stack crosses several floors, so it has one node for each floor it crosses, and each
 node's heights are relative to that floor (ADR-0254). The segments follow floor elevation order,
