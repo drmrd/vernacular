@@ -100,9 +100,26 @@ describe('one session scene graph deriver with a roof', () => {
     const project = houseWithStackAt(RIDGE_CENTER)
     const before = nodesOf(derive(project), chimneyKind)
 
-    const after = nodesOf(derive(withPitch(project, STEEP_PITCH)), chimneyKind)
+    const edited = withPitch(project, STEEP_PITCH)
+    const after = nodesOf(derive(edited), chimneyKind)
 
     expect(after).not.toBe(before)
+    expect(after).toEqual(stackNodesOf(edited))
+    expect(after.at(-1)?.top).toBe(STEEP_RIDGE_HEIGHT_MM + HEIGHT_ABOVE_ROOF_MM)
+  })
+
+  it('gives a new chimney array after a roof edit on one floor of a project with two floors', () => {
+    const derive = createSceneGraphDeriver()
+    const project = houseWithStackAt(RIDGE_CENTER)
+    const upper = createFloor('Upper', { id: 'floor-upper', elevation: 3000 })
+    const before = nodesOf(derive({ ...project, floors: [...project.floors, upper] }), chimneyKind)
+
+    const steeperGround = withPitch(project, STEEP_PITCH).floors
+    const edited = { ...project, floors: [...steeperGround, upper] }
+    const after = nodesOf(derive(edited), chimneyKind)
+
+    expect(after).not.toBe(before)
+    expect(after).toEqual(stackNodesOf(edited))
   })
 
   it('gives the same chimney array after a wall edit', () => {
