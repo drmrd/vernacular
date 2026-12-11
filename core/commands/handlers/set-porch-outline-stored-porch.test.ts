@@ -67,6 +67,15 @@ describe('setPorchOutline on a porch whose stored outline breaks a rule', () => 
     expect(result).toEqual({ ...stored, outline: rectangle() })
   })
 
+  it('keeps an off-center flight in place when the stored outline has no area', () => {
+    const flight = { ...samplePorch().steps[0]!, edgeId: 'south', position: WOUND_POSITION_MM }
+    const stored = samplePorch({ outline: rectangle().slice(0, 2), steps: [flight] })
+
+    const result = outlineAfterSetting(stored, rectangle())
+
+    expect(result?.steps).toEqual([flight])
+  })
+
   it('places a flight on an edge only the new outline has as it does for a counterclockwise porch', () => {
     const flight = { ...samplePorch().steps[0]!, edgeId: 'south2', position: WOUND_POSITION_MM }
     const clockwise = samplePorch({ outline: clockwiseSampleOutline(), steps: [flight] })
