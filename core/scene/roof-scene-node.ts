@@ -2,11 +2,12 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
-import type { GableEndWall } from '../roof/gable-end-walls'
 import type { RoofPoint } from '../roof/roof-body'
 import type { RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry } from '../roof/roof-geometry'
 import type { RoofLine } from '../roof/roof-lines'
+import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
+import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf } from './roof-planes'
 import type { SurfaceFrame } from './surface-frame'
 
@@ -28,13 +29,31 @@ export interface RoofSceneNode extends ElementSceneNode {
   roofId: string
   plateHeight: number
   planes: readonly RoofPlaneNode[]
-  gableWalls: readonly GableEndWall[]
+  gableWalls: readonly GableWallNode[]
   soffits: readonly RoofSoffit[]
   fascias: readonly RoofFascia[]
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
   /** The highest point, in millimeters above the host floor. */
   top: number
+}
+
+function snappedSoffit(soffit: RoofSoffit): RoofSoffit {
+  return {
+    ...soffit,
+    height: snapToDerivedGrid(soffit.height),
+    corners: soffit.corners.map(snapPointToDerivedGrid),
+  }
+}
+
+function snappedFascia(fascia: RoofFascia): RoofFascia {
+  return {
+    ...fascia,
+    from: snapPointToDerivedGrid(fascia.from),
+    to: snapPointToDerivedGrid(fascia.to),
+    bottom: snapToDerivedGrid(fascia.bottom),
+    top: snapToDerivedGrid(fascia.top),
+  }
 }
 
 export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {
@@ -49,11 +68,11 @@ export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {
     roofId: roof.id,
     plateHeight: geometry.plateHeight,
     planes,
-    gableWalls: [],
-    soffits: [],
-    fascias: [],
+    gableWalls: gableWallNodesOf(geometry.gableEndWalls, floor),
+    soffits: geometry.soffits.map(snappedSoffit),
+    fascias: geometry.fascias.map(snappedFascia),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
-    lines: [],
+    lines: geometry.lines,
     top: Math.max(geometry.plateHeight, ...heights),
   }
 }
