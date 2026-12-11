@@ -90,14 +90,19 @@ function checkConvex(edges: readonly LoopEdge[], owner: string): void {
   )
 }
 
+/** The loop wound counterclockwise by its signed area alone, with no shape or convexity check. */
+export function woundByArea<E extends LoopEdge>(edges: readonly E[]): WoundLoop<E> {
+  const reversed = polygonArea(cornersOf(edges)) < 0
+  return { edges: reversed ? reversedLoop(edges) : [...edges], reversed }
+}
+
 /** The loop wound counterclockwise. Throws an Error that names the broken rule and the owner. */
 export function woundConvexLoop<E extends LoopEdge>(
   edges: readonly E[],
   owner: string,
 ): WoundLoop<E> {
   checkLoopShape(edges, owner)
-  const reversed = polygonArea(cornersOf(edges)) < 0
-  const wound = reversed ? reversedLoop(edges) : [...edges]
-  checkConvex(wound, owner)
-  return { edges: wound, reversed }
+  const wound = woundByArea(edges)
+  checkConvex(wound.edges, owner)
+  return wound
 }
