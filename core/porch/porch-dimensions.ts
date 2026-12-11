@@ -10,6 +10,12 @@ export const PORCH_DECK_THICKNESS_MM = 150
 /** How far inside the deck edge the railing line stands on a porch with no supports. */
 export const PORCH_RAILING_INSET_MM = 50
 
+/** Placeholder width of one baluster in a porch railing. */
+export const BALUSTER_WIDTH_MM = 40
+
+/** The widest clear gap the railing allows between neighboring balusters or a baluster and a post. */
+export const MAXIMUM_BALUSTER_GAP_MM = 100
+
 /** The height of the porch roof's plate above the finished floor of its floor. */
 export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
   return porch.plateHeight ?? floor.defaultCeilingHeight
