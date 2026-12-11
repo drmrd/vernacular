@@ -8,6 +8,7 @@ import { acceptedPorch } from './porch-rules'
 // Puts the flight where the first south run is exactly 100 + 10 x 140 mm clear, so the spacing
 // divides it exactly and rotation noise decides the count.
 const FLIGHT_POSITION_MM = 2550
+const EXACT_FIT_BALUSTER_COUNT = 10
 const DEGREES_PER_TURN = 360
 const SAMPLE_STEPS_WIDTH_MM = 1200
 const SAMPLE_TREAD_DEPTH_MM = 280
@@ -51,6 +52,7 @@ describe('the balusters of a rotated porch', () => {
       ],
     })
     const expectedCounts = balusterCounts(porch)
+    expect(expectedCounts).toContain(EXACT_FIT_BALUSTER_COUNT)
 
     const changedAt = Array.from({ length: DEGREES_PER_TURN }, (_, degrees) => degrees).filter(
       (degrees) => balusterCounts(rotated(porch, degrees)).join() !== expectedCounts.join(),
