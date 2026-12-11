@@ -10,8 +10,10 @@ import { mapTargetFloor } from './map-target-floor'
 import {
   ADD_PORCH,
   REMOVE_PORCH,
+  SET_PORCH_OUTLINE,
   type AddPorchParams,
   type RemovePorchParams,
+  type SetPorchOutlineParams,
 } from './porch-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -77,8 +79,23 @@ const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
   },
 }
 
+const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
+  apply(state, params) {
+    requirePorchOnFloor(state, params.floorId, params.porchId)
+    mapTargetFloor(state, params.floorId, (floor) => ({
+      ...floor,
+      porches: (floor.porches ?? []).map((porch) =>
+        porch.id === params.porchId ? checkedPorch({ ...porch, outline: params.outline }) : porch,
+      ),
+    }))
+  },
+}
+
 export function registerPorchCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
-  return registry.register(ADD_PORCH, addPorchHandler).register(REMOVE_PORCH, removePorchHandler)
+  return registry
+    .register(ADD_PORCH, addPorchHandler)
+    .register(REMOVE_PORCH, removePorchHandler)
+    .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
 }
