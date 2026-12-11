@@ -10,6 +10,7 @@ const FLIGHT_WIDTH_MM = 1200
 const NARROW_FLIGHT_WIDTH_MM = 600
 const ONE_BAY_PER_GAP_MM = 1000
 const TWO_BAYS_PER_GAP_MM = 2000
+const NO_BAYS_MM = 6000
 
 interface Flight {
   position: number
@@ -125,5 +126,18 @@ describe('the flanks of a flight near an end of its edge', () => {
 
     expectPointsInOrder(south.stations, [150, 450, 1950, 3900, 5850].map(at))
     expect(south.flightGaps).toEqual([false, true, false, false])
+  })
+})
+
+describe('the flanks of two flights standing close together', () => {
+  it('drops the inner flanks and joins the stretch between the flights into one flight gap', () => {
+    const porch = withSouthFlights([
+      { position: 1600, width: FLIGHT_WIDTH_MM },
+      { position: 3000, width: FLIGHT_WIDTH_MM },
+    ])
+    const south = southOf(withSpacing(porch, NO_BAYS_MM))
+
+    expectPointsInOrder(south.stations, [150, 850, 3750, 5850].map(at))
+    expect(south.flightGaps).toEqual([false, true, false])
   })
 })
