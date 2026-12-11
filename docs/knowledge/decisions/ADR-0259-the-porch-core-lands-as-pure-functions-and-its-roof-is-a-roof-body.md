@@ -79,8 +79,8 @@ and start, the stored pitch and overhang, a rake overhang equal to the overhang,
 edge and `eave` for an open one. A porch with no `roof` gives no roof body.
 
 The result goes through `checkedRoof` and the existing roof derivation as it is, so the roof
-rules hold for a porch roof with the same limits. The porch roof will answer `roofSurfaceHeightAt` once the second pull
-request counts porch roofs.
+rules hold for a porch roof with the same limits. The porch roof will answer
+`roofSurfaceHeightAt` once the second pull request counts porch roofs.
 The porch roof therefore needs no geometry of its own. ADR-0256 supplies its footprint.
 
 ### Rules `checkedPorch` and the handlers hold (ADR-0179)
@@ -114,8 +114,9 @@ The porch roof therefore needs no geometry of its own. ADR-0256 supplies its foo
   the outline.
 - `checkedPorch` winds a clockwise outline counterclockwise. Edges keep their ids and kinds, each
   takes the start of the edge after it, and each flight's `position` becomes
-  `edgeLength - position`, so a flight stays where it was in plan. An outline edit winds the new
-  outline first, so the stored flights keep their place.
+  `edgeLength - position`, so a flight stays where it was in plan. An outline or steps edit winds
+  the stored porch first, and an outline edit winds the new outline too, so the stored flights
+  keep their place.
 - A document with a porch that breaks a rule still opens. The application keeps the porch as it is
   and derives no geometry from it. The porch id rule is not checked on read, as with roofs.
 
@@ -180,8 +181,8 @@ already. The other sizes arrive with the derived parts.
 
 ### The scene graph does not change yet
 
-As ADR-0255 did for roofs, `derivePorchGeometry` will hold the content of the porch node. `SceneGraph`
-and `assembleSceneGraph` stay as they are until the view wiring.
+As ADR-0255 did for roofs, `derivePorchGeometry` will hold the content of the porch node.
+`SceneGraph` and `assembleSceneGraph` stay as they are until the view wiring.
 
 ### Other rulings of 2026-12-07
 

@@ -246,8 +246,7 @@ keep their numbers.
 
 ### Cycle 1: `Floor.porches` at revision 5, and the factory
 
-Done. Cycle 2a then moves `plateHeight` to the porch and
-adds `wallTie`.
+Done. Cycle 2a then moves `plateHeight` to the porch and adds `wallTie`.
 
 **Files (RED):** `tests/format/floor-porches-field.test.ts` (new, modeled on
 `tests/format/chimney-stacks-field.test.ts`), the reminder case of
@@ -325,8 +324,7 @@ changes.
 
 ### Cycle 2: the porch roof as a roof
 
-Done. `porchRoof` reads `roof.plateHeight`
-until cycle 2a points it at the porch.
+Done. `porchRoof` reads `roof.plateHeight` until cycle 2a points it at the porch.
 
 **Files:** create `core/porch/porch-roof.ts`; modify `core/index.ts`. Test:
 `core/porch/porch-roof.test.ts`.
