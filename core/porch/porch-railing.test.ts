@@ -22,6 +22,10 @@ const SAMPLE_TREAD_DEPTH_MM = 280
 const CORNER_STEPS_POSITION_MM = 1050
 const CORNER_STEPS_WIDTH_MM = 900
 const FLIGHT_END_FLANK_X_MM = 1650
+const COLUMN_WIDTH_MM = 150
+const END_COLUMN_INSET_MM = 150
+const BOUNDARY_MAXIMUM_SPACING_MM = 1000
+const SIDE_RUNS_PER_EDGE = 3
 const GRID_MULTIPLE_TOLERANCE_MM = 1e-9
 const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
@@ -173,6 +177,35 @@ describe('porchRailing', () => {
     runs.forEach((run) => {
       expect(lengthAlongEdge(porch, run)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
     })
+  })
+
+  it('leaves out a run whose clear length equals the tolerance and keeps the other runs', () => {
+    // The gap's faces sit on x = 0 and x = tolerance, where coordinates carry no rounding error
+    // and the clear length is exactly the tolerance.
+    const columnSpacing = COLUMN_WIDTH_MM + LENGTH_TOLERANCE_MM
+    const westX = -COLUMN_WIDTH_MM / 2 - END_COLUMN_INSET_MM
+    const eastX = westX + columnSpacing + 2 * END_COLUMN_INSET_MM
+    const base = samplePorch()
+    const cornerXs = [westX, eastX, eastX, westX]
+    const porch = samplePorch({
+      outline: base.outline.map((edge, index) => ({
+        ...edge,
+        start: { x: cornerXs[index] ?? westX, y: edge.start.y },
+      })),
+      supports: {
+        shape: 'square',
+        columnWidth: COLUMN_WIDTH_MM,
+        maximumSpacing: BOUNDARY_MAXIMUM_SPACING_MM,
+        pierHeight: 0,
+        pierWidth: SAMPLE_PIER_WIDTH_MM,
+      },
+      steps: [],
+    })
+
+    expect(runsOf(porch).map((run) => run.edgeId)).toEqual([
+      ...Array<string>(SIDE_RUNS_PER_EDGE).fill('east'),
+      ...Array<string>(SIDE_RUNS_PER_EDGE).fill('west'),
+    ])
   })
 
   it('puts every run end and baluster center on the derived coordinate grid', () => {
