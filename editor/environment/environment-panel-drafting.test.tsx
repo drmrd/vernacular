@@ -21,6 +21,20 @@ function renderDraftingPanel() {
   return onEnvironmentChange
 }
 
+const COLOR_CHECK_HINT = 'Drafting already shows paint at its swatch color.'
+
+function panelWithStoredColorCheck(style: 'daylight' | 'drafting', onEnvironmentChange = vi.fn()) {
+  return (
+    <EnvironmentPanel
+      site={SITE}
+      environment={{ ...DEFAULT_ENVIRONMENT_STATE, style, colorCheck: true }}
+      onEnvironmentChange={onEnvironmentChange}
+    />
+  )
+}
+
+const colorCheckToggle = () => screen.getByRole('button', { name: /color check/i })
+
 const timeOfDay = () => screen.getByRole('slider', { name: /time of day/i })
 const cloudCover = () => screen.getByRole('slider', { name: /cloud cover/i })
 
@@ -59,5 +73,44 @@ describe('EnvironmentPanel sun controls under drafting swallow changes', () => {
     await user.keyboard('{ArrowRight}')
 
     expect(onEnvironmentChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('EnvironmentPanel color check under drafting', () => {
+  it('disables the toggle, shows it not pressed, and names the hint as its reason', () => {
+    render(panelWithStoredColorCheck('drafting'))
+
+    expect(colorCheckToggle()).toHaveAttribute('aria-disabled', 'true')
+    expect(colorCheckToggle()).not.toHaveAttribute('disabled')
+    expect(colorCheckToggle()).toHaveAttribute('aria-pressed', 'false')
+    expect(colorCheckToggle()).toHaveAccessibleDescription(COLOR_CHECK_HINT)
+    expect(screen.getByText(COLOR_CHECK_HINT)).toBeVisible()
+  })
+
+  it('keeps the toggle focusable', () => {
+    render(panelWithStoredColorCheck('drafting'))
+
+    colorCheckToggle().focus()
+
+    expect(colorCheckToggle()).toHaveFocus()
+  })
+
+  it('leaves the stored color check unchanged when the toggle is clicked', async () => {
+    const onEnvironmentChange = vi.fn()
+    render(panelWithStoredColorCheck('drafting', onEnvironmentChange))
+
+    await userEvent.setup().click(colorCheckToggle())
+
+    expect(onEnvironmentChange).not.toHaveBeenCalled()
+  })
+
+  it('shows the stored color check again, available, once back in daylight', () => {
+    const { rerender } = render(panelWithStoredColorCheck('drafting'))
+
+    rerender(panelWithStoredColorCheck('daylight'))
+
+    expect(colorCheckToggle()).toHaveAttribute('aria-pressed', 'true')
+    expect(colorCheckToggle()).not.toHaveAttribute('aria-disabled')
+    expect(screen.queryByText(COLOR_CHECK_HINT)).not.toBeInTheDocument()
   })
 })
