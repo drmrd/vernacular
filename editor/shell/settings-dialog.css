@@ -1,0 +1,43 @@
+/*
+ * The dialog is rendered as a sibling of the AppFrame, whose root is a full-viewport
+ * grid that hides its overflow. The backdrop takes the dialog out of flow and covers
+ * the viewport with it, the same treatment the discard prompt uses.
+ */
+.settings-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  /* Above the command palette's 1000, so nothing behind the shade stays clickable. */
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-3);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 20rem;
+  max-width: 32rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+}
+
+.settings-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.settings-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

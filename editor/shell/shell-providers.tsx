@@ -42,9 +42,14 @@ import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
 
+interface SettingsAndSaveProps {
+  onSave?: (() => void) | undefined
+  onOpenSettings?: (() => void) | undefined
+}
+
 // A render-nothing layer that assembles the command context from the editor
 // hooks and registers the global keybindings (undo/redo/delete/deselect/palette).
-function KeybindingLayer({ onSave }: { onSave?: (() => void) | undefined }) {
+function KeybindingLayer({ onSave, onOpenSettings }: SettingsAndSaveProps) {
   const session = useEditorSession()
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
@@ -54,8 +59,8 @@ function KeybindingLayer({ onSave }: { onSave?: (() => void) | undefined }) {
   const snapStore = useSnapPreferencesStore()
   const environment = useEnvironmentSessionStore()
   const commands = useMemo(
-    () => createCommandSet({ view, snapStore, environment, onSave }),
-    [view, snapStore, environment, onSave],
+    () => createCommandSet({ view, snapStore, environment, onSave, onOpenSettings }),
+    [view, snapStore, environment, onSave, onOpenSettings],
   )
   useKeybindings(commands, { session, selection, graph, activeFloorId, openPalette: palette.open })
   return null
@@ -74,8 +79,7 @@ function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   return useMemo(() => createSnapPreferencesStore(settings), [settings])
 }
 
-interface ProviderLayerProps {
-  onSave?: (() => void) | undefined
+interface ProviderLayerProps extends SettingsAndSaveProps {
   children: ReactNode
 }
 
@@ -87,7 +91,7 @@ interface ProviderLayerProps {
  * 3D viewport. The scene session joins the 3D viewport's session state to a store that
  * outlives the preview subtree's unmount on a view-mode switch (ADR-0170).
  */
-function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
+function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLayerProps) {
   const surfaceSelection = useMemo(() => createSurfaceSelectionStore(), [])
   const session = useEditorSession()
   const settings = useSettingsService()
@@ -109,7 +113,7 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
         <EntitySurfaceBridge />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
-            <KeybindingLayer onSave={onSave} />
+            <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
             <CommandPalette />
             <SceneSessionProvider store={sceneSession}>{children}</SceneSessionProvider>
           </EnvironmentSessionProvider>
@@ -136,7 +140,7 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
  * must not re-render this whole provider pyramid just to recompute a value the
  * viewport only ever consumes on its first render.
  */
-export function ShellProviders({ onSave, children }: ProviderLayerProps) {
+export function ShellProviders({ children, ...handlers }: ProviderLayerProps) {
   const snapPreferences = useSnapPreferencesStoreOfSettings()
   const session = useEditorSession()
   const activeFloorStore = useContext(ActiveFloorContext)
@@ -164,7 +168,7 @@ export function ShellProviders({ onSave, children }: ProviderLayerProps) {
                 <UnderlayProvider>
                   <OpeningToolProvider>
                     <FurniturePlacementProvider>
-                      <SessionStateProviders onSave={onSave}>{children}</SessionStateProviders>
+                      <SessionStateProviders {...handlers}>{children}</SessionStateProviders>
                     </FurniturePlacementProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>

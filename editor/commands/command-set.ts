@@ -5,6 +5,7 @@ import type { EditorCommand } from './command'
 import { createEditorCommands } from './editor-commands'
 import { createEntranceCommands } from './entrance-commands'
 import { createSaveCommand } from './save-command'
+import { createSettingsCommand } from './settings-commands'
 import { createSnapCommands } from './snap-commands'
 import { createViewCommands } from './view-commands'
 import { createViewStyleCommand } from './view-style-commands'
@@ -15,6 +16,8 @@ export interface CommandSetDeps {
   environment: EnvironmentSessionStore
   /** Absent when the editor has nothing to save to, which drops the Save command. */
   onSave?: (() => void) | undefined
+  /** Absent when nothing can show the Settings dialog, which drops the Settings command. */
+  onOpenSettings?: (() => void) | undefined
 }
 
 /**
@@ -30,6 +33,7 @@ export function createCommandSet({
   snapStore,
   environment,
   onSave,
+  onOpenSettings,
 }: CommandSetDeps): EditorCommand[] {
   return [
     ...createEditorCommands(),
@@ -38,5 +42,6 @@ export function createCommandSet({
     createViewStyleCommand(view, environment),
     ...createSnapCommands(snapStore),
     ...(onSave ? [createSaveCommand(onSave)] : []),
+    ...(onOpenSettings ? [createSettingsCommand(onOpenSettings)] : []),
   ]
 }

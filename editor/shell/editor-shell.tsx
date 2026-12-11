@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   ArrowClockwise,
   ArrowCounterClockwise,
@@ -5,6 +6,7 @@ import {
   CheckCircle,
   Circle,
   CircleNotch,
+  Gear,
   WarningCircle,
   type Icon,
 } from '@phosphor-icons/react'
@@ -24,6 +26,7 @@ import { AppFrame, BannerRegion, IconButton } from '../design-system'
 import { BrandMark } from './brand-mark'
 import { ExportMenu } from './export-menu'
 import { Inspector } from './inspector'
+import { SettingsDialog } from './settings-dialog'
 import { SnapStatus } from './snap-status'
 import { StatusBar } from './status-bar'
 import { CoordsReadout } from './coords-readout'
@@ -77,6 +80,7 @@ function trimmedOrNull(name: string): string | null {
 
 interface ShellHeaderProps {
   saveStatus: SaveStatus
+  onOpenSettings: () => void
   projectControls: ProjectControlsProps
 }
 
@@ -137,7 +141,7 @@ function ShellProjectMenu({ projectControls, projectName, onRename }: ShellProje
   )
 }
 
-function ShellHeader({ saveStatus, projectControls }: ShellHeaderProps) {
+function ShellHeader({ saveStatus, projectControls, onOpenSettings }: ShellHeaderProps) {
   const { session, projectName, handleRename } = useProjectRename()
   return (
     <div className="editor-shell__toolbar">
@@ -161,6 +165,9 @@ function ShellHeader({ saveStatus, projectControls }: ShellHeaderProps) {
           <ArrowClockwise size={16} aria-hidden="true" />
         </IconButton>
         <ThemeToggle />
+        <IconButton aria-label="Settings" onClick={onOpenSettings}>
+          <Gear size={16} aria-hidden="true" />
+        </IconButton>
         <ExportMenu
           onExportBundle={projectControls.onExportBundle}
           onExportPlan={projectControls.onExportPlan}
@@ -259,12 +266,20 @@ function ShellBanner({ recovery }: { recovery: EditorShellProps['recovery'] }) {
 
 export function EditorShell({ saveStatus, recovery, ...projectControls }: EditorShellProps) {
   useSaveFailureToast(saveStatus, projectControls.onSave)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const openSettings = () => setSettingsOpen(true)
   // Hoisted out of the frame below so it stays readable: inline, prettier wraps each
   // of these across four or five lines.
-  const header = <ShellHeader saveStatus={saveStatus} projectControls={projectControls} />
+  const header = (
+    <ShellHeader
+      saveStatus={saveStatus}
+      projectControls={projectControls}
+      onOpenSettings={openSettings}
+    />
+  )
   const main = <ViewportArea onImportDroppedFile={projectControls.onImportDroppedFile} />
   return (
-    <ShellProviders onSave={projectControls.onSave}>
+    <ShellProviders onSave={projectControls.onSave} onOpenSettings={openSettings}>
       <AppFrame
         header={header}
         banner={<ShellBanner recovery={recovery} />}
@@ -276,6 +291,7 @@ export function EditorShell({ saveStatus, recovery, ...projectControls }: Editor
         inspector={<Inspector />}
         statusBar={<EditorStatusBar />}
       />
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </ShellProviders>
   )
 }
