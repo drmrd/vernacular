@@ -277,7 +277,7 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
 /** The toolbar props with every defaulted one resolved to a value. */
 type ResolvedToolbarProps = SceneNavToolbarProps & DefaultedToolbarProps
 
-/** The toolbar's four clusters, in reading order: primary, presets, scene objects, display. */
+/** The toolbar's five clusters, in reading order: primary, presets, scene objects, display, view style. */
 function ToolbarClusters(props: ResolvedToolbarProps) {
   return (
     <>
@@ -318,7 +318,7 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
  * group of camera presets (a top-down view, the four elevations, and a view from a
  * doorway), a scene-objects group holding the control that closes every open door and
  * window in either camera mode, and a display-options group holding the surface-edge
- * overlay toggle.
+ * overlay toggle. The caller can supply a view-style group, which goes last.
  * Pressed states are reflected through `aria-pressed` so assistive technology
  * announces the active view and camera mode.
  */
