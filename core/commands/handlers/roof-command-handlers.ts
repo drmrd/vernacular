@@ -6,6 +6,7 @@ import { checkedRoof } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
+import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
 import {
   ADD_ROOFS,
@@ -59,18 +60,6 @@ const addRoofsHandler: CommandHandler<Project, AddRoofsParams> = {
   },
 }
 
-function removeRoofPaint(state: Project, roofId: string): void {
-  if (state.paint === undefined) {
-    return
-  }
-  const kept = Object.entries(state.paint).filter(([key]) => !isRoofPaintKey(key, roofId))
-  if (kept.length === Object.keys(state.paint).length) {
-    return
-  }
-  // The paint field treats an absent map as "none", so an emptied map collapses to undefined.
-  state.paint = kept.length > 0 ? Object.fromEntries(kept) : undefined
-}
-
 function requireRoofOnFloor(state: Project, floorId: string, roofId: string): void {
   const floor = requireFloor(state, floorId)
   requireRule(
@@ -90,7 +79,7 @@ const removeRoofHandler: CommandHandler<Project, RemoveRoofParams> = {
   apply(state, params) {
     requireRoofOnFloor(state, params.floorId, params.roofId)
     mapTargetFloor(state, params.floorId, (floor) => withoutRoof(floor, params.roofId))
-    removeRoofPaint(state, params.roofId)
+    removePaintKeys(state, (key) => isRoofPaintKey(key, params.roofId))
   },
 }
 
