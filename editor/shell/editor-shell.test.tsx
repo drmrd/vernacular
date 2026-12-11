@@ -1,21 +1,9 @@
-import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup, act, within, fireEvent } from '@testing-library/react'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { screen, cleanup, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { EditorShell, type EditorShellProps } from './editor-shell'
-import { ActiveToolProvider } from '../tools/active-tool-provider'
-import { EditLayerProvider } from '../tools/edit-layer-provider'
-import {
-  ActiveFloorProvider,
-  EditorSessionProvider,
-  SceneSessionProvider,
-  SelectionProvider,
-  createActiveFloorStore,
-  createSelectionStore,
-} from '../../bridge'
-import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor, type Project } from '../../core'
-import { ThemeProvider } from '../design-system'
-import { NotificationProvider } from '../design-system/notifications/use-notifications'
+import type { EditorShellProps } from './editor-shell'
+import { renderEditorShell } from './editor-shell-test-support'
+import { SceneSessionProvider } from '../../bridge'
 import { PAINT_PICKER_SLOT, PAINT_INSPECTOR_SLOT } from './shell-panel-slots'
 
 // Every bridge export stays real; the scene session provider is wrapped in a
@@ -30,42 +18,15 @@ vi.mock('../../bridge', async (importOriginal) => {
   }
 })
 
-function projectWithFloor(): Project {
-  const project = createEmptyProject({
-    name: 'Test',
-    units: 'imperial',
-    period: 'modern',
-    appVersion: '0.0.0',
-  })
-  project.floors = [createFloor('Ground', { id: 'g' })]
-  return project
-}
-
 function renderShell(props: Partial<EditorShellProps> = {}) {
-  const session = createEditorSession(projectWithFloor())
-  const selection = createSelectionStore()
-  const activeFloor = createActiveFloorStore(session.getProject().floors[0]?.id ?? null)
-  const { container } = render(
-    <NotificationProvider>
-      <ThemeProvider>
-        <EditorSessionProvider session={session}>
-          <SelectionProvider store={selection}>
-            <ActiveFloorProvider store={activeFloor}>
-              <ActiveToolProvider>
-                <EditLayerProvider>
-                  <EditorShell saveStatus="idle" {...props} />
-                </EditLayerProvider>
-              </ActiveToolProvider>
-            </ActiveFloorProvider>
-          </SelectionProvider>
-        </EditorSessionProvider>
-      </ThemeProvider>
-    </NotificationProvider>,
-  )
-  return { session, selection, container }
+  return renderEditorShell({ props })
 }
 
 describe('EditorShell', () => {
+  beforeEach(() => {
+    vi.stubGlobal('navigator', {})
+  })
+
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
@@ -73,8 +34,6 @@ describe('EditorShell', () => {
   })
 
   it('renders labeled toolbar, tools, viewport, and inspector regions', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.getByRole('banner')).toBeInTheDocument()
@@ -86,8 +45,6 @@ describe('EditorShell', () => {
   })
 
   it('renders the brand mark beside the wordmark', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     const banner = screen.getByRole('banner')
@@ -95,8 +52,6 @@ describe('EditorShell', () => {
   })
 
   it('shows only the current project name in the breadcrumb', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     const breadcrumb = screen.getByRole('navigation', { name: /breadcrumb/i })
@@ -110,7 +65,6 @@ describe('EditorShell', () => {
   })
 
   it('reveals the 3D preview when the 3D view mode is selected', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell()
@@ -123,8 +77,6 @@ describe('EditorShell', () => {
   })
 
   it('renders a primary Export button in the toolbar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell({ onExportBundle: vi.fn() })
 
     const exportBtn = screen.getByRole('button', { name: /^export$/i })
@@ -132,8 +84,6 @@ describe('EditorShell', () => {
   })
 
   it('renders single Undo and Redo buttons and no command-palette button in the toolbar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.queryAllByRole('button', { name: /undo/i })).toHaveLength(1)
@@ -142,8 +92,6 @@ describe('EditorShell', () => {
   })
 
   it('renders a theme toggle in the toolbar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     const themeGroup = screen.getByRole('group', { name: /theme/i })
@@ -152,8 +100,6 @@ describe('EditorShell', () => {
   })
 
   it('renders Grid and Dimensions toggle buttons in the toolbar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.getByRole('button', { name: /grid/i })).toBeInTheDocument()
@@ -161,8 +107,6 @@ describe('EditorShell', () => {
   })
 
   it('shows visible text labels on the Grid and Dimensions toggles', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(
@@ -174,8 +118,6 @@ describe('EditorShell', () => {
   })
 
   it('does not advertise unregistered keyboard shortcuts on the Grid and Dimensions toggles', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     const gridBtn = screen.getByRole('button', { name: /grid/i })
@@ -188,7 +130,6 @@ describe('EditorShell', () => {
   })
 
   it('toggles the Grid button aria-pressed on click', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell()
@@ -201,7 +142,6 @@ describe('EditorShell', () => {
   })
 
   it('makes the Grid and Dimensions toggles inert while the 3D view holds the viewport', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell()
@@ -226,7 +166,6 @@ describe('EditorShell', () => {
   })
 
   it('routes the Grid, Dimensions, Undo, and Redo header buttons through the IconButton primitive', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell()
@@ -255,16 +194,12 @@ describe('EditorShell', () => {
   })
 
   it('no longer shows the dev wall-count paragraph in the toolbar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.queryByText(/walls:/i)).toBeNull()
   })
 
   it('shows the selected state in the inspector', () => {
-    vi.stubGlobal('navigator', {})
-
     const { selection } = renderShell()
     act(() => {
       selection.select('wall:a')
@@ -277,15 +212,12 @@ describe('EditorShell', () => {
   })
 
   it('shows the active tool in the status bar', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.getByText(/tool: select/i)).toBeInTheDocument()
   })
 
   it('invokes the new and export handlers when their controls are used', async () => {
-    vi.stubGlobal('navigator', {})
     const onNewProject = vi.fn()
     const onExportBundle = vi.fn()
     const user = userEvent.setup()
@@ -304,15 +236,12 @@ describe('EditorShell', () => {
   })
 
   it('drops the manual Save button now that autosave persists changes', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell({ onSave: vi.fn() })
 
     expect(screen.queryByRole('button', { name: /^save$/i })).toBeNull()
   })
 
   it('invokes the save handler on Mod+S', () => {
-    vi.stubGlobal('navigator', {})
     const onSave = vi.fn()
 
     renderShell({ onSave })
@@ -325,7 +254,6 @@ describe('EditorShell', () => {
   })
 
   it('invokes the save handler from the project menu Save item', async () => {
-    vi.stubGlobal('navigator', {})
     const onSave = vi.fn()
     const user = userEvent.setup()
 
@@ -338,8 +266,6 @@ describe('EditorShell', () => {
   })
 
   it('pairs the save-status label with a state icon', () => {
-    vi.stubGlobal('navigator', {})
-
     const { container } = renderShell({ saveStatus: 'saved' })
 
     const status = container.querySelector('.editor-shell__save-status')
@@ -349,7 +275,6 @@ describe('EditorShell', () => {
   })
 
   it('invokes the open-folder handler from the project menu', async () => {
-    vi.stubGlobal('navigator', {})
     const onOpenFolder = vi.fn()
     const user = userEvent.setup()
 
@@ -362,7 +287,6 @@ describe('EditorShell', () => {
   })
 
   it('opens a recent project by its id from the project menu', async () => {
-    vi.stubGlobal('navigator', {})
     const onOpenRecent = vi.fn()
     const user = userEvent.setup()
 
@@ -383,7 +307,6 @@ describe('EditorShell', () => {
   })
 
   it('renames the project from the project menu, but ignores a blank or whitespace-only name', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     const { session } = renderShell()
@@ -414,7 +337,6 @@ describe('EditorShell', () => {
   })
 
   it('renames the active floor from the status bar, but ignores a blank or whitespace-only name', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     const { session } = renderShell()
@@ -433,7 +355,6 @@ describe('EditorShell', () => {
   })
 
   it('restores or discards from the recovery prompt and hides it otherwise', async () => {
-    vi.stubGlobal('navigator', {})
     const onRestore = vi.fn()
     const onDiscard = vi.fn()
     const user = userEvent.setup()
@@ -459,8 +380,6 @@ describe('EditorShell', () => {
     // frame down by its own height, so the status bar leaves the window. The
     // frame already reserves a banner row for exactly this kind of notice and
     // reflows the rest of the layout around it.
-    vi.stubGlobal('navigator', {})
-
     const { container } = renderShell({ recovery: { onRestore: vi.fn(), onDiscard: vi.fn() } })
 
     const banner = container.querySelector('.ds-app-frame__banner')
@@ -469,7 +388,6 @@ describe('EditorShell', () => {
   })
 
   it('shows the Import file menu item and a viewport drop target', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell({
@@ -485,8 +403,6 @@ describe('EditorShell', () => {
   })
 
   it('hides project controls, the recent list, and the recovery prompt when no handlers are provided', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.queryByRole('button', { name: /^new$/i })).toBeNull()
@@ -497,8 +413,6 @@ describe('EditorShell', () => {
   })
 
   it('no longer anchors the underlay controls to the plan canvas', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     // The underlay controls moved off the canvas into the tool-rail launcher, so
@@ -509,8 +423,6 @@ describe('EditorShell', () => {
   })
 
   it('lays out the shell regions without a global paint slot', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     expect(screen.getByRole('complementary', { name: /tool rail/i })).toBeInTheDocument()
@@ -527,8 +439,6 @@ describe('EditorShell', () => {
   })
 
   it('mounts the site editor in the tool rail', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     // The Timezone field is unique to the SiteEditor among the rail panels, so it is a
@@ -538,8 +448,6 @@ describe('EditorShell', () => {
   })
 
   it('mounts the environment panel in the tool rail', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     // The Environment section hosts the environment panel's Daylight/Drafting view style
@@ -550,8 +458,6 @@ describe('EditorShell', () => {
   })
 
   it('renders the saved-scenes UI in the Environment rail section', () => {
-    vi.stubGlobal('navigator', {})
-
     renderShell()
 
     // The saved-scenes UI (the Save scene control and the empty-list message) lives
@@ -565,7 +471,6 @@ describe('EditorShell', () => {
   })
 
   it('mounts one scene session provider around the viewport and keeps its store across a view-mode round trip', async () => {
-    vi.stubGlobal('navigator', {})
     const user = userEvent.setup()
 
     renderShell()
