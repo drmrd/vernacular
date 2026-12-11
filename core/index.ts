@@ -1142,6 +1142,8 @@ export { porchRoof } from './porch/porch-roof'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export type { PorchEdgeStations } from './porch/porch-stations'
 export { porchColumnPositions, porchEdgeStations } from './porch/porch-stations'
+export type { PorchColumn, PorchPier } from './porch/porch-supports'
+export { porchColumns, porchPiers } from './porch/porch-supports'
 export {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
