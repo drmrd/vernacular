@@ -1,10 +1,9 @@
 import {
   DEFAULT_GRADE_ELEVATION_MM,
-  FLOOR_NODE_PREFIX,
+  floorIdOf,
   sceneGraphForFloor,
   scopeSceneGraph,
   type SceneGraph,
-  type SceneNode,
   type ScopedSceneGraph,
 } from '../../core'
 import type { SceneSessionState } from '../scene-session/scene-session-store'
@@ -17,10 +16,6 @@ export interface BuildingViewOptions {
   standingFloorId?: string | null
 }
 
-function floorModelId(node: SceneNode): string {
-  return node.id.slice(FLOOR_NODE_PREFIX.length)
-}
-
 // The model ids of the floors hidden in this projection: none when underground
 // levels are shown, otherwise every floor seated below the model grade datum.
 // Basements and sub-basements are placed at elevations under that datum. The standing
@@ -30,9 +25,7 @@ function hiddenFloorIds(graph: SceneGraph, options: BuildingViewOptions): Set<st
     return new Set()
   }
   const grade = graph.gradeElevation ?? DEFAULT_GRADE_ELEVATION_MM
-  const hidden = new Set(
-    graph.nodes.filter((node) => node.elevation < grade).map((node) => floorModelId(node)),
-  )
+  const hidden = new Set(graph.nodes.filter((node) => node.elevation < grade).map(floorIdOf))
   if (options.standingFloorId != null) {
     hidden.delete(options.standingFloorId)
   }

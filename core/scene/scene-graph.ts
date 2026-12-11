@@ -208,6 +208,11 @@ export function deriveFloorNode(floor: Floor): SceneNode {
   }
 }
 
+/** The model id of the floor a floor node stands for. */
+export function floorIdOf(floorNode: SceneNode): string {
+  return floorNode.id.slice(FLOOR_NODE_PREFIX.length)
+}
+
 export function deriveWallNode(floor: Floor, wall: Wall): WallSceneNode {
   return {
     id: `${WALL_NODE_PREFIX}${wall.id}`,
