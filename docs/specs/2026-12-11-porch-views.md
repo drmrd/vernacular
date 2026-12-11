@@ -1,0 +1,522 @@
+# Porch views: the plan symbol, the 3D porch, and the Porch tool
+
+Date: 2026-12-11
+Status: proposed; the owner has not yet ruled on the decisions in section 12
+Issues: #79 (porches), which stays open until the last pull request of the plan lands. The work
+uses the element kind descriptors (#688) and the scene view object (#689), and it leaves finishes
+to #1272.
+Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
+with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
+
+## 1. Purpose
+
+A document can hold a porch today. The five porch commands edit it with undo, and `core/porch/`
+derives its deck, aprons, columns, piers, beams, railing, steps, ceiling, and roof. Nothing draws
+it, and no tool makes one, so the only document with a porch is one written outside the editor.
+
+This document says how a porch reaches the user: the symbol in the plan, the porch in the 3D
+view, the inspector, and the Porch tool. It is slice 11 of the element descriptor design
+(`docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, sections 9.3 and 14.3), and it
+finishes slice 2 of the roofs and porches design
+(`docs/specs/2026-12-04-roofs-and-porches.md`, section 14.2). The implementation plan is
+`docs/plans/2026-12-11-porch-views.md`.
+
+The porch is the first kind written entirely against the descriptors. It gets no assembly path
+of its own. It is one core kind, one engine builder, and one editor entry, each added to a
+registration list.
+
+## 2. What exists and what this adds
+
+| Piece                                                       | State                                   |
+| ----------------------------------------------------------- | --------------------------------------- |
+| `Floor.porches`, the porch rules, the five commands         | landed (ADR-0259)                       |
+| `derivePorchGeometry`, `porchRoof`, `porchArea`             | landed (ADR-0259)                       |
+| The porch surface references (`porch-floor` and the rest)   | landed; paint entries wait for #1272    |
+| Element kinds, the element reference, `SceneGraph.elements` | landed with the roof and chimney kinds  |
+| The scene view and the builder registry                     | element plan, pull request 3, not built |
+| The roof builder, the three new roles, "Show roof"          | element plan, pull request 4, not built |
+| Plan primitives, selection, shared commands, editor entries | element slices 5 to 9, outlined only    |
+| The porch kind, builder, plan symbol, inspector, and tool   | this document                           |
+
+## 3. What the user sees
+
+### 3.1 In the 3D view
+
+A porch stands against the house on its host floor:
+
+- The deck is a slab at the deck drop below the floor. Where the deck sits above the ground, an
+  apron closes each open side down to the grade.
+- Columns stand on the open edges at the spacing the porch gives, round or square. With a pier
+  height above 0, each column stands on a pier and the railing runs between the piers.
+- A beam runs along each open edge on top of the columns.
+- The railing has a top rail, a bottom rail, and balusters. It stops at each flight of steps.
+- Each flight is a set of solid steps from the deck down to the grade. The number of risers
+  follows the height of the deck above the grade.
+- With a roof, a flat ceiling sits at the plate height and the roof body rises from it: planes,
+  soffits, fascias, and gable ends, drawn by the same code that draws a house roof.
+
+Every part casts and receives shadows, and the edge overlay applies to it as it does to walls.
+A click on any part selects the porch (once selection by element reference has landed). The
+camera framing counts the top of the porch.
+
+Until finishes land (#1272), each part draws in a neutral color. Section 12, decision 2, proposes
+which.
+
+A porch roof and the main roof can pass through each other where they overlap. The pass that
+hides one inside the other belongs to slice 3 of the roofs design and is not part of this work.
+
+### 3.2 In the plan
+
+The symbol follows section 10 of the roofs and porches spec:
+
+- the deck outline;
+- each column as a circle or a square, drawn as a cut element, because the plan's cut plane
+  passes through it;
+- each pier that rises above the deck as a square outline around its column;
+- each tread as an outline, so a flight reads as a row of tread lines, with one arrow along its
+  middle;
+- each railing run as a thin line;
+- the roof eave as a dashed line, which the "Roof lines" toggle shows and hides with the eaves
+  of house roofs.
+
+The same symbol goes into the SVG export, because both drawers read the same primitives.
+
+### 3.3 The Porch tool
+
+The tools panel gains a Porch tool. The user draws a rectangle by two corners against the house.
+The corners snap to the outer faces of walls, as the Roof tool's corners do. Each edge of the
+rectangle that lies on a wall face becomes an attached edge, and the others are open. The new
+porch takes its starting values from the effective period of the floor (section 9.2), is
+selected as soon as it exists, and is one undo step.
+
+The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
+activation key sets a corner, and the cancel key drops a half-drawn rectangle. The porch has a
+proxy in the accessible overlay, so it can be selected without a pointer.
+
+### 3.4 The inspector
+
+A selected porch shows:
+
+- the deck drop;
+- the plate height, with a control that returns it to the wall height of the floor;
+- the wall tie (a column at the wall, or a ledger on it);
+- the supports: on or off, round or square, column width, largest spacing, pier height, pier
+  width;
+- the railing: on or off, and its height;
+- the roof: on or off, pitch, and overhang. The pitch field reads as the roof inspector's does;
+- the list of steps, each with its position along its edge, its width, and its tread depth, and
+  buttons to add and remove a flight;
+- the porch area, read only.
+
+Every field has a label. A value the porch rules refuse leaves the porch as it was, and the
+field shows the rule's message, as the length fields do today.
+
+The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
+whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
+proposed text is "The deck is at or below the ground, so these steps have no risers".
+
+## 4. The porch kind in the scene graph
+
+### 4.1 One kind, one node for each porch
+
+`porchKind` is an `ElementKind` with the id `porch`. Its deriver gives one node for each porch
+that passes `checkedPorch`, in floor order and then in the order of `floor.porches`. A porch the
+rules reject gives no node.
+
+```ts
+export interface PorchSceneNode extends ElementSceneNode, Omit<PorchGeometry, 'roof'> {
+  /** `porch:<porchId>` */
+  id: string
+  kind: 'porch'
+  name?: string
+  /** One reference for each part that takes a finish. */
+  surfaces: PorchSurfaces
+  /** Unit direction that square columns and piers are turned to. */
+  axis: Point
+  /** The roof of the porch as a roof node. Absent for a porch with no roof. */
+  roof?: RoofSceneNode
+  /** Highest point above the floor's finished floor, in millimeters. */
+  top: number
+}
+
+export interface PorchSurfaces {
+  floor: SurfaceRef // porch-floor:<id>
+  ceiling: SurfaceRef // porch-ceiling:<id>
+  columns: SurfaceRef // porch-part:<id>:columns
+  piers: SurfaceRef // porch-part:<id>:piers
+  steps: SurfaceRef // porch-part:<id>:steps
+  railing: SurfaceRef // porch-part:<id>:railing
+  trim: SurfaceRef // porch-part:<id>:trim (beam, apron, deck sides)
+}
+```
+
+The node's `element` is `{ kind: 'porch', id: porchId }`, so `elementKey(node.element)` equals
+the node id. Heights on the node are above the host floor's finished floor, as
+`derivePorchGeometry` gives them, and the floor group places them in the world.
+
+The parts (`deck`, `aprons`, `columns`, `piers`, `beams`, `railings`, `flights`, `ceiling`,
+`levels`, `area`) are the fields of `PorchGeometry` unchanged. The node adds what a view needs
+and the geometry does not have: the element reference, the surface references, the axis, the
+roof as a node, and the top. The axis is the direction of the first attached edge, or of the
+first edge when none is attached.
+
+### 4.2 The roof rides on the porch node
+
+`node.roof` is a `RoofSceneNode` value. It is what `roofSceneNode(porchRoof(porch), floor)`
+gives, with the references of a porch:
+
+- each plane takes `porch-roof:<porchId>:<edgeId>` and falls back to `porch-roof:<porchId>`;
+- the soffits, the fascias, and both faces of each gable end take `porch-part:<porchId>:trim`
+  (ADR-0259);
+- its `element` is the porch.
+
+The roof node is not listed under the roof kind. A porch is one element (ADR-0245): one
+selection, one label, one inspector, one entry in the overlay. The 3D builder and the plan symbol
+read `node.roof` and hand it to the code that serves house roofs. ADR-0260 records this and the
+alternative it rejects.
+
+A porch gable end does not follow a house wall. The roof node is derived without the floor's
+walls, so the gable end is 114 mm thick and centered on its roof edge. This keeps wall edits out
+of what the porch node depends on.
+
+### 4.3 Memoization
+
+The deriver reads the project only: the porch, the host floor's id, elevation, and
+`defaultCeilingHeight`, and the grade from `resolveGradeElevation(project.site)`. It keeps one
+entry for each porch id. While those inputs are the same, it returns the same node object, and
+while every node is the same it returns the same array. A wall edit, a paint edit, or an edit to
+another porch rebuilds nothing.
+
+### 4.4 Registration
+
+The kind is exported from `core/` when it is written, and it joins `BUILTIN_ELEMENT_KINDS` in the
+same commit that adds its builder to `BUILTIN_ELEMENT_BUILDERS`. Before that commit a document
+with a porch derives no porch node, as today. The registration test of the element plan fails
+for a core kind with no builder, and a registered kind with no builder would make the scene
+report geometry that nothing draws (ADR-0260).
+
+## 5. The 3D builder
+
+### 5.1 One per-node builder
+
+`porchBuilder` is `perNodeBuilder({ kind: 'porch', build, top })`. `build` returns one group for
+the porch, and the helper sets `userData.element` on it. An unchanged node object keeps its
+group, and a changed porch rebuilds only its own group. `top` is `node.top`.
+
+Each part has its own pure build function in `engine/scene/`, so each stays small and has its
+own tests:
+
+| Function             | Builds                                  | Role and reference                      |
+| -------------------- | --------------------------------------- | --------------------------------------- |
+| `buildPorchDeck`     | the deck slab and the aprons            | top face: decking, `floor`; rest: trim  |
+| `buildPorchSupports` | columns, piers, and beams               | trim, `columns`; masonry, `piers`; trim |
+| `buildPorchRailing`  | rails and balusters, one mesh for a run | trim, `railing`                         |
+| `buildPorchSteps`    | the steps of each flight                | decking, `steps`                        |
+| `buildPorchCover`    | the ceiling and the roof                | trim, `ceiling`; the roof functions     |
+
+`buildPorchCover` calls `buildRoofPlanes`, `buildGableWalls`, and `buildRoofTrim` of the element
+plan with `node.roof`. No roof file changes. The decking role is the one decision 2 proposes.
+
+### 5.2 Rules the parts follow
+
+- Every mesh that takes a finish carries `userData.surface`. A pick on a column gives the
+  `columns` reference, and a pick on the deck top gives the `floor` reference.
+- A part with no height builds no mesh: a column clipped to nothing by a tall pier, a pier of
+  height 0, an apron on a deck at the grade.
+- A round column is a cylinder with a fixed number of sides. A square column and a pier are
+  boxes turned to the axis of the porch.
+- The deck is two meshes, so its top face can take the floor finish while its sides and
+  underside take the trim. An apron is an upright sheet that faces out, as a fascia is.
+- Steps are solid: each tread is a block from the bottom of the flight to the top of the tread.
+- The rails and balusters of one railing run share one mesh, and so do the treads of one
+  flight. A long railing then costs one draw call, where a mesh for each baluster would cost
+  dozens.
+- Flat faces take plan texture coordinates and upright faces take wall-face coordinates, both
+  anchored to the world, so an image finish tiles without stretching. The frames of section 9.2
+  of the roofs and porches spec (the floor and the ceiling along the first attached edge, the
+  steps and the piers along their face) replace these with #1272.
+- The sizes that the geometry does not carry (the rail section, the height of the bottom rail)
+  are named constants in `core/porch/porch-dimensions.ts`, beside the placeholder sizes already
+  there. The plan symbol and the 3D parts read the same constants.
+
+### 5.3 Shadows, the overlay, and the top
+
+The scene view applies shadows and the edge overlay to the porch group, as it does for every
+kind. The builder calls neither. The building top counts `node.top` through `KindBuild.top`, so
+the camera frames a porch roof that stands higher than the walls of a low wing.
+
+## 6. The plan symbol
+
+`porchKind.planPrimitives(node, context)` returns polygons and polylines. The canvas drawer and
+the SVG writer draw them without knowing the kind.
+
+| Part        | Primitive                                              | Layer           | Ink         |
+| ----------- | ------------------------------------------------------ | --------------- | ----------- |
+| Deck        | polygon on the deck outline                            | below the walls | outline     |
+| Pier        | polygon, a square of the pier width, if above the deck | below the walls | outline     |
+| Column      | polygon: a square, or a many-sided polygon for a round | at the walls    | cut fill    |
+| Railing run | polyline from end to end                               | below the walls | outline     |
+| Tread       | polygon on the corners of the tread, with no fill      | below the walls | outline     |
+| Flight      | polyline with an arrowhead, along the flight's middle  | below the walls | outline     |
+| Eave        | polyline for each eave line of `node.roof.lines`       | above the walls | hidden line |
+
+The eave carries `dash: 'hidden'` and sits in the layer the "Roof lines" toggle filters, so it
+follows that toggle with no code of its own. A round column is a polygon until the plan drawing
+model (#690) brings arcs. A pier that ends under the deck is hidden by it and gives no primitive.
+
+The symbol draws on the porch's host floor only. Whether the roof of a porch on the floor below
+shows in the plan of the floor above follows what the roof kind does for a house roof, and it is
+added when a second kind needs it.
+
+## 7. Selection, removal, and moving
+
+The porch brings the fields of element slices 6 and 7:
+
+- `bounds` is the box around the deck outline, the flights, and the eave lines.
+- `hitTest` accepts a point inside the deck outline or inside a tread, within the tolerance.
+- `hitPriority` puts a porch above a room and below furniture and openings, so a chair on the
+  porch is picked before the porch.
+- `label` is the porch's `name`, or "Porch" with its number on the floor.
+- `remove` removes the porch and its paint entries, as `floor/remove-porch` does, so one undo
+  restores the porch and its finishes.
+- `translate` moves every corner of the outline by the delta. Steps keep their place, because a
+  flight's position is a distance along its edge. A moved porch can leave its wall or reach
+  another one, and decision 7 asks what then happens to its attached edges.
+
+Copy, paste, mirror, and rotation come with slice 13 of the element design, for every kind at
+once.
+
+## 8. The editor entry
+
+`porchEditor` is the porch's `ElementEditor`: its `Inspector` is the section of 3.4, and its
+`tool` is the Porch tool of 3.3. Both sit in the porch's own folder under `editor/elements/`.
+
+The inspector sends `floor/set-porch-parameters` for a field edit, and the command coalesces
+while a value is scrubbed. The steps list sends `floor/set-porch-steps`. "Add steps" is described
+in decision 6.
+
+## 9. What core gains for the tool
+
+Core gains four pure functions, so that the tool and the inspector hold no geometry rule.
+
+### 9.1 Attached edges
+
+`withAttachedEdges(edges, walls)` takes the edges of an outline, each with its id and start
+corner, and returns them with each edge marked `attached` or `open`. An edge is attached when it lies on a face line of a straight wall
+of the host floor, within the join distance, and overlaps the wall along its length. A rectangle
+drawn away from every wall has four open edges and is a free-standing deck, which the model
+allows.
+
+### 9.2 The starting porch
+
+`startingPorch({ id, corners, walls, period })` returns the `Porch` that the tool adds. It marks
+the edges (9.1), takes the supports, railing, roof, and deck drop from the porch preset of the
+period, and sets the roof edge kinds for the preset's roof form with `edgeKindsForForm`, the
+function the roof form buttons use. The presets live in `core/registries/porch-presets.ts`, beside
+the roof presets, and the document stores the values and never the preset id. Decision 4 holds
+the proposed values.
+
+### 9.3 Steps that follow an outline edit
+
+The handlers refuse an outline that leaves a flight outside its edge or on an edge that is no
+longer open (ADR-0259). `stepsFittedTo(porch, outline)` returns the steps list that the new
+outline accepts: a flight is moved along its edge to stay inside it, narrowed when the edge is
+now shorter than the flight, and dropped when its edge is gone or attached. An editor that
+changes an outline sends `floor/set-porch-steps` with this list and then
+`floor/set-porch-outline`.
+
+### 9.4 A new flight
+
+`withNewPorchSteps(porch, at)` returns the steps list with one more flight. Given an edge and a
+position along it, the flight is centered there and moved to fit. Given neither, it goes to the
+middle of the longest open edge that has no flight. The flight is 1200 mm wide, or as wide as a
+shorter edge allows. When no open edge has room, the function returns nothing and the "Add
+steps" button is unavailable with a reason.
+
+## 10. Tests and baselines
+
+- **Core.** Unit tests for the node, the roof node's references, the memoization, the plan
+  primitives, the hit fields, `remove` and `translate`, and the four functions of section 9.
+- **Engine.** For each build function: the vertices against the node, the role and the
+  reference each mesh asks the material provider for, `userData.surface`, and the texture
+  coordinates. For the registered builder: reuse of an unchanged node, shadow flags, the top,
+  and resource counts that return to their first value after a porch is added and removed.
+- **Registration.** The element plan's test already fails when a core kind has no builder. A
+  cross-layer test builds a project with a porch through the scene view and checks where the
+  porch group sits, that a wall edit rebuilds no porch, and that a project with no porch builds
+  the same scene as before.
+- **Stories.** One for the inspector in each state (no supports, supports on piers, the notice),
+  and one for the plan symbol.
+- **Scene harness.** Two fixtures and their baselines, for macOS and Linux:
+  `scene-porch-webgl.png` (round columns on piers, a railing, steps, and a hip roof) and
+  `scene-porch-stoop-webgl.png` (a deck and steps, with no supports and no roof). The live view
+  needs no porch baseline of its own, because after the element plan's pull request 3 it builds
+  its scene with the same scene view as the harness.
+- **Journey.** One entry in `e2e/journey-coverage.json`: draw a porch against a wall, see it in
+  the plan, change its pier height in the inspector, and undo.
+- **The check of the change itself.** Section 9.3 of the element spec asks that the porch touch
+  only its own files and the registration lists. The pull request review lists every file
+  outside the porch's own and names the list each one is. Decisions 1 and 2 each propose one
+  addition that is not a list, and each needs the owner's agreement.
+
+The acceptance lines of section 14.2 of the roofs and porches spec map to this work as follows:
+
+| Line                                                           | Covered by                               |
+| -------------------------------------------------------------- | ---------------------------------------- |
+| 1. A drawn rectangle becomes a porch with an attached edge     | 9.1, 9.2, the tool, the journey          |
+| 2. Column count follows the spacing; columns flank the steps   | core (landed); the harness baseline      |
+| 3. A pier height above 0 puts the columns on piers             | core (landed); the builder, the baseline |
+| 4. The number of risers follows the deck height above grade    | core (landed); the steps builder         |
+| 5. Each part takes a finish on its own                         | the surface references here; then #1272  |
+| 6. The plan shows deck, columns, piers, treads, railing, eave  | section 6                                |
+| 7. Removing the porch and undoing restores it and its finishes | section 7                                |
+
+## 11. What waits
+
+- **Finishes (#1272).** Paint entries for the porch references, the finish section of the
+  inspector, the deck tint in the plan, and the texture frames of the floor, ceiling, steps, and
+  piers.
+- **The pass that hides overlapping roof parts** (roofs design, slice 3). Until then a porch
+  roof passes through a house roof or a wall it meets.
+- **Placing each pier, column, and flank station by hand.** The owner ruled on 2026-12-11 that a
+  later version needs it (ADR-0259). The node already carries each derived position, so that
+  work changes the model and the tool and leaves the builder as it is.
+- **The rule that refuses a largest spacing below the column or pier width.** The owner asked
+  for it in the same rulings. It is a change to the porch rules in `core/` and needs its own
+  issue. The inspector here shows whatever message the rules give.
+- **Copy, paste, mirror, and rotation** (element slice 13).
+- **Outlines that are not rectangles.** The model takes any convex outline, and every view here
+  draws one. The tool draws rectangles only, so an L-shaped or wraparound porch is two porches
+  for now.
+- **Period detail.** Turned columns, brackets, balustrade patterns, lattice aprons, and
+  handrails on the steps. The parts here are plain boxes and cylinders.
+- **Attaching to a curved wall.** 9.1 reads straight walls only.
+- **The roof of a lower porch in the plan of the floor above** (section 6).
+
+## 12. Open decisions
+
+Each of these changes what a user sees or adds to something the owner has already accepted. The
+plan marks the cycles that wait for each one.
+
+### Decision 1: whether "Show roof" hides the roof of a porch
+
+"Show roof" is designed to detach the groups of the roof kind (element plan, cycle 28). A porch
+roof is part of the porch group, so that design leaves it standing.
+
+1. **The porch roof and ceiling follow "Show roof" and the one-floor view (recommended).** A
+   builder tags an object as a roof cover, and the scene view detaches every tagged object in
+   place of the groups of one kind. The roof builder tags its group and the porch builder tags
+   its roof and ceiling. The user sees one rule: the toggle removes everything overhead. The cost
+   is one shared tag in the builder contract, which is an addition beyond the registration lists.
+2. **The porch always shows whole.** No shared code changes. With "Show roof" off, the house
+   opens and the porch keeps its roof, which reads as a defect.
+3. **Only the roof planes hide and the ceiling stays.** The deck stays covered from above, so
+   the toggle does little for a porch.
+
+### Decision 2: the neutral look of each part before finishes
+
+The element plan adds three roles: roofing, trim, and masonry. A porch deck fits none of them.
+
+1. **A fourth role, `decking`, for the deck and the steps (recommended).** It is a neutral
+   gray-brown, with `0x9a8f80` as a first color for the owner to change. The columns, railing,
+   beam, apron, and ceiling take trim, the piers take masonry, and the roof takes roofing. The
+   deck then reads apart from the white trim around it. The cost is one more name in the list
+   of roles.
+2. **No new role.** The deck and the steps take trim. Nothing changes outside the porch files,
+   and a porch in the neutral view is one pale mass.
+3. **The fourth role for the deck only, and masonry for the steps.** This suits a masonry stoop
+   and suits a wood porch with wood steps less well.
+
+### Decision 3: details of the plan symbol
+
+Section 10 of the roofs and porches spec fixes the parts of the symbol. Three details are new.
+
+- **The deck fill before finishes exist.** (a) No fill, the outline only (recommended). The
+  primitives carry no color, and the tint arrives with #1272. (b) A light surface ink, which
+  needs a new ink in the palette of each output.
+- **The direction of the arrow on a flight.** (a) Up, from the ground toward the deck, as the
+  stair symbol's arrow runs up its flight (recommended). (b) Down, away from the house.
+- **How a round column is drawn.** (a) A polygon of 16 sides until arcs arrive with #690
+  (recommended). (b) A square until then.
+
+### Decision 4: the starting porch of each period
+
+Section 13 of the roofs and porches spec describes each period's porch in words, and its
+question 11 (the values) is still open. The tool needs numbers. These are first guesses for the
+owner to check against period sources. They are not claims about history. Lengths are in
+millimeters.
+
+| Period                   | Columns     | Spacing | Pier (height, width) | Railing | Roof form, pitch, overhang |
+| ------------------------ | ----------- | ------- | -------------------- | ------- | -------------------------- |
+| Antebellum               | square, 250 | 3000    | none                 | none    | hip, 0.2, 300              |
+| Victorian, Edwardian     | round, 150  | 2400    | 750, 400             | 750     | hip, 0.25, 300             |
+| Interwar                 | square, 300 | 3600    | 900, 500             | none    | hip, 0.33, 500             |
+| Postwar                  | none        |         |                      | none    | none                       |
+| Contemporary, Unknown    | square, 150 | 2400    | none                 | none    | shed, 0.2, 300             |
+| Colonial, Early Republic | as Unknown  |         |                      |         |                            |
+
+Every preset has a deck drop of 50 mm and one flight, 1200 mm wide with treads 280 mm deep,
+centered on the longest open edge.
+
+1. **Take the table as the first guesses (recommended),** and correct the values when the
+   period sources are checked. The document stores values and never a preset id, so a later
+   correction changes new porches only.
+2. **One preset for every period until the sources are checked:** the Contemporary row.
+3. **Start with no flight.** The spec has steps placed by a click, and a deck above the ground
+   with no way up looks unfinished. This option can be combined with either of the others.
+
+The spec gives Colonial and Early Republic "none by default". A user who picks the Porch tool in
+such a project still needs a porch, and the table gives them the Unknown row.
+
+### Decision 5: how a drawn porch is resized
+
+The spec gives corner and edge handles to a selected roof and names none for a porch.
+
+1. **Corner and edge handles, as the roof has (recommended).** A drag sends the fitted steps and
+   then the outline (9.3) and coalesces into one step. It is built only if the roof's handle
+   code can serve a second kind, and otherwise it becomes its own issue.
+2. **No handles for the beta.** The user deletes the porch and draws it again, and loses its
+   settings.
+
+### Decision 6: how steps are added
+
+The spec says "Steps are placed by clicking an open edge" and that each tool works from the
+keyboard.
+
+1. **"Add steps" in the inspector (recommended).** Pressing it arms one placement: a click on
+   an open edge of the selected porch adds a flight centered on the click and moved to fit. The
+   activation key adds the flight at the middle of the longest open edge that has none, so the
+   keyboard path needs no pointing (9.4).
+2. **A second mode of the Porch tool.** With a porch selected and the tool active, a click on an
+   open edge adds a flight. This needs no button, and it is harder to find.
+
+### Decision 7: what a move does to the attached edges
+
+Element slice 7 moves an element with the shared `translate`. A porch that is moved can leave
+its wall or reach another one.
+
+1. **A move marks the edges again (recommended).** After each move the edges that lie on a wall
+   face are attached and the others are open, by the rule of 9.1. A porch dragged off the house
+   becomes a free-standing deck with columns on every side, and one dragged to another wall
+   attaches there. An edge that holds a flight stays open, so a move never drops steps.
+2. **A move keeps the marks.** The shared function moves the corners and nothing else. A porch
+   moved to another wall keeps a bare side toward the yard and columns against the house until
+   the user resizes it (decision 5) or draws it again.
+
+## 13. Risks
+
+- **The contracts of slices 5 to 9 are outlines.** Sections 6 to 8 are written against sections
+  5.3 to 5.7 of the element spec. Each later pull request of the plan starts by reading the
+  contract that has landed, and it stops for a ruling if a field has another shape.
+- **The roof build functions take a roof node.** If the roof builder of the element plan lands
+  with a signature the nested node does not fit, the porch needs a change in a roof file. The
+  plan checks this before the first engine cycle.
+- **A gable end with wall roles.** `buildGableWalls` asks for the wall roles, so a porch gable
+  end draws in the wall's neutral color and not in the trim color until finishes land. The
+  baseline review looks at it.
+- **Draw calls.** A long porch has many balusters. One mesh for a run holds this down, and the
+  resource test pins it.
+- **Two commands in one drag.** An outline drag that also refits the steps sends two command
+  types. The plan checks that the two coalesce into one undo step before the handles are built.
+  Each step of the drag fits the steps to the outline of that step, so an edge that snaps to a
+  wall face on its way drops its flight, and only undo brings it back.
