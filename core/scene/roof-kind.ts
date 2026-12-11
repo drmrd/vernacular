@@ -29,32 +29,46 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
   ])
 }
 
+/** The roof's cache entry, reusing `cached` while the roof and its floor inputs are unchanged. */
+function memoizedRoofNode(
+  cached: CachedRoofNode | undefined,
+  roof: Roof,
+  floor: Floor,
+): CachedRoofNode | undefined {
+  const accepted = acceptedRoof(roof)
+  if (accepted === undefined) return undefined
+  const key = floorKeyOf(accepted, floor)
+  return cached !== undefined && cached.roof === roof && cached.key === key
+    ? cached
+    : { roof, key, node: roofSceneNode(roof, floor) }
+}
+
+/** The previous array when every node is the same object, so consumers can compare by identity. */
+function reuseIfUnchanged(
+  previous: readonly RoofSceneNode[],
+  nodes: readonly RoofSceneNode[],
+): readonly RoofSceneNode[] {
+  const unchanged =
+    nodes.length === previous.length && nodes.every((node, index) => node === previous[index])
+  return unchanged ? previous : nodes
+}
+
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
-  const cachedByRoofId = new Map<string, CachedRoofNode>()
+  let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
   return (project: Project) => {
+    const seen = new Map<string, CachedRoofNode>()
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
-        const accepted = acceptedRoof(roof)
-        if (accepted === undefined) return []
-        const key = floorKeyOf(accepted, floor)
-        const cached = cachedByRoofId.get(roof.id)
-        if (cached !== undefined && cached.roof === roof && cached.key === key) {
-          return [cached.node]
-        }
-        const node = roofSceneNode(roof, floor)
-        cachedByRoofId.set(roof.id, { roof, key, node })
-        return [node]
+        const entry = memoizedRoofNode(cache.get(roof.id), roof, floor)
+        if (entry === undefined) return []
+        seen.set(roof.id, entry)
+        return [entry.node]
       }),
     )
-    if (
-      nodes.length === previous.length &&
-      nodes.every((node, index) => node === previous[index])
-    ) {
-      return previous
-    }
-    previous = nodes
-    return nodes
+    cache = seen
+    previous = reuseIfUnchanged(previous, nodes)
+    return previous
   }
 }
 

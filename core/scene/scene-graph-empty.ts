@@ -3,9 +3,9 @@ import { nodesOf } from './nodes-of'
 import type { SceneGraph } from './scene-graph'
 
 /**
- * Reports whether a scene graph carries renderable 3D geometry. Walls, rooms,
- * openings, stairs, furniture, and the nodes of every element kind are geometry; underlays and dimensions are 2D
- * references and annotations, so a graph holding only those still reads as empty.
+ * Reports whether a scene graph carries renderable 3D geometry. Walls, rooms, openings, stairs,
+ * furniture, and the nodes of every built-in element kind are geometry; underlays and dimensions
+ * are 2D references and annotations, so a graph holding only those still reads as empty.
  */
 export function sceneGraphHasGeometry(graph: SceneGraph): boolean {
   return (
