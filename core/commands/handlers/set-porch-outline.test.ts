@@ -3,7 +3,6 @@ import { colorFromHex } from '../../color/color'
 import { solidTreatment, surfaceKey } from '../../model/paint'
 import type { Porch, PorchEdge } from '../../model/porch'
 import type { Project } from '../../model/types'
-import { checkedPorch } from '../../porch/porch-rules'
 import { samplePorch } from '../../porch/porch-samples-test-support'
 import { SET_PORCH_OUTLINE, removePorch, setPorchOutline } from './porch-commands'
 import {
@@ -123,16 +122,21 @@ describe('setPorchOutline', () => {
     expect(project.floors[1]).toBe(upperBefore)
   })
 
-  it('stores a clockwise outline counterclockwise with the flight in the same place in plan', () => {
-    const project = projectWithPorches({ ground: [samplePorch()] })
-    const clockwise = clockwiseOutline()
+  it('keeps an off-center flight in place when the outline is set clockwise', () => {
+    const OFF_CENTER_POSITION_MM = 1000
+    const [flight] = samplePorch().steps
+    const porch = samplePorch({ steps: [{ ...flight!, position: OFF_CENTER_POSITION_MM }] })
+    const project = projectWithPorches({ ground: [porch] })
 
-    porchDispatcher(project).dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', clockwise))
+    porchDispatcher(project).dispatch(
+      setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', clockwiseOutline()),
+    )
 
     const stored = porchOnGround(project)
-    expect(stored).toEqual(checkedPorch({ ...samplePorch(), outline: clockwise }))
-    expect(stored).toEqual(samplePorch())
-    expect(stored?.outline).not.toEqual(clockwise)
+    expect(stored?.outline).toEqual(samplePorch().outline)
+    expect(stored?.steps).toHaveLength(1)
+    expect(stored?.steps[0]?.edgeId).toBe('south')
+    expect(stored?.steps[0]?.position).toBe(OFF_CENTER_POSITION_MM)
   })
 
   it('takes back the old outline with one undo and restores the new one with one redo', () => {
