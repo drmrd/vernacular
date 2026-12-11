@@ -1,5 +1,5 @@
 import { nextOf } from '../geometry/convex-loop-rules'
-import { snapPointToDerivedGrid } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
@@ -56,8 +56,8 @@ function treadCorners(
 
 function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
   const rise = levels.deckTop - levels.grade
-  const riserCount = rise > 0 ? Math.ceil(rise / MAXIMUM_RISER_HEIGHT_MM) : 0
-  const riserHeight = rise > 0 ? rise / riserCount : 0
+  const riserCount = Math.max(0, Math.ceil((rise - LENGTH_TOLERANCE_MM) / MAXIMUM_RISER_HEIGHT_MM))
+  const riserHeight = riserCount > 0 ? rise / riserCount : 0
   const treads = Array.from({ length: Math.max(0, riserCount - 1) }, (_, index) => ({
     corners: treadCorners(frame, flight.width, {
       near: index * flight.treadDepth,
