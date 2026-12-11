@@ -4,6 +4,7 @@ import type { Floor, Project } from '../model/types'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
+import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
@@ -48,9 +49,7 @@ function reuseIfUnchanged(
   previous: readonly RoofSceneNode[],
   nodes: readonly RoofSceneNode[],
 ): readonly RoofSceneNode[] {
-  const unchanged =
-    nodes.length === previous.length && nodes.every((node, index) => node === previous[index])
-  return unchanged ? previous : nodes
+  return sameItems(previous, nodes) ? previous : nodes
 }
 
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
