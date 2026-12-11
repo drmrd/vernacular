@@ -85,3 +85,8 @@ export type { FramedSceneReconciler } from './scene-view/framed-scene-reconciler
 export { createFramedSceneReconciler } from './scene-view/framed-scene-reconciler'
 export type { FurnitureModelLookup } from './scene-view/floor-build'
 export { buildFloorBuild, floorEntities } from './scene-view/floor-build'
+export type { ElementBuilder, FloorBuildContext, KindBuild } from './scene-view/element-builder'
+export type { PerNodeBuilderSpec } from './scene-view/per-node-builder'
+export { perNodeBuilder } from './scene-view/per-node-builder'
+export type { ElementBuilderRegistry } from './scene-view/element-builder-registry'
+export { createElementBuilderRegistry } from './scene-view/element-builder-registry'

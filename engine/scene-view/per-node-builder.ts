@@ -1,0 +1,71 @@
+import * as THREE from 'three'
+
+import { elementKey, type ElementSceneNode } from '../../core'
+import type { MaterialProvider } from '../materials/material-provider'
+import type { ElementBuilder, FloorBuildContext, KindBuild } from './element-builder'
+
+export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
+  kind: string
+  build(node: Node, context: FloorBuildContext): THREE.Object3D
+  same?(previous: Node, next: Node, context: FloorBuildContext): boolean
+  top?(node: Node): number
+}
+
+interface BuiltNode<Node> {
+  node: Node
+  object: THREE.Object3D
+}
+
+interface BuildRecord<Node> {
+  materials: MaterialProvider
+  entries: readonly BuiltNode<Node>[]
+}
+
+function buildNode<Node extends ElementSceneNode>(
+  spec: PerNodeBuilderSpec<Node>,
+  node: Node,
+  context: FloorBuildContext,
+): THREE.Object3D {
+  const object = spec.build(node, context)
+  object.userData.element = node.element
+  object.userData.entityId ??= elementKey(node.element)
+  return object
+}
+
+export function perNodeBuilder<Node extends ElementSceneNode>(
+  spec: PerNodeBuilderSpec<Node>,
+): ElementBuilder<Node> {
+  const records = new WeakMap<KindBuild, BuildRecord<Node>>()
+
+  return {
+    kind: spec.kind,
+    reconcile(nodes, context, previous) {
+      const record = previous && records.get(previous)
+      const previousEntries = record ? record.entries : []
+      const reusable = record?.materials === context.materials ? previousEntries : []
+      const previousById = new Map(reusable.map((entry) => [entry.node.id, entry]))
+      const reused = new Set<BuiltNode<Node>>()
+      const entries = nodes.map((node): BuiltNode<Node> => {
+        const earlier = previousById.get(node.id)
+        if (earlier && (earlier.node === node || spec.same?.(earlier.node, node, context))) {
+          reused.add(earlier)
+          return { node, object: earlier.object }
+        }
+        return { node, object: buildNode(spec, node, context) }
+      })
+      const retired = previousEntries.filter((entry) => !reused.has(entry)).map((e) => e.object)
+      const unchanged =
+        previous &&
+        retired.length === 0 &&
+        reused.size === entries.length &&
+        entries.every((entry, index) => entry.object === previousEntries[index]?.object)
+      if (unchanged) return previous
+      const group = new THREE.Group()
+      group.add(...entries.map((entry) => entry.object))
+      const top = nodes.reduce((highest, node) => Math.max(highest, spec.top?.(node) ?? 0), 0)
+      const result: KindBuild = { group, retired, top }
+      records.set(result, { materials: context.materials, entries })
+      return result
+    },
+  }
+}
