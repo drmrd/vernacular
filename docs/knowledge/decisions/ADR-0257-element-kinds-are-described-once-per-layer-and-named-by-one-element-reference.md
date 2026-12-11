@@ -26,6 +26,14 @@ sourceFiles:
     core/scene/scene-graph-assembly.ts,
     core/scene/scene-graph-for-floor.ts,
     core/scene/chimney-scene-node.ts,
+    core/elements/element-ref.ts,
+    core/elements/element-kind.ts,
+    core/elements/builtin-kinds.ts,
+    core/scene/scene-graph-of.ts,
+    core/scene/nodes-of.ts,
+    core/scene/scene-scope.ts,
+    core/scene/chimney-kind.ts,
+    core/scene/roof-kind.ts,
     core/commands/handlers/transform-commands.ts,
     core/clipboard/clipboard.ts,
     core/registries/registry.ts,
@@ -55,7 +63,7 @@ day. Section 15 of that document records the rulings. Four of them bear on this 
 - After the first roof draws in 3D, the plan view, the inspector, and the tools for roofs and
   chimneys come first, then the porch, then the rest of the epic (decision 7).
 
-Nothing is built yet. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
+Core now has the element reference, the kind registry with the chimney and roof kinds, `SceneGraph.elements`, `nodesOf`, and `scopeSceneGraph`. The scene view and the engine builders are still to come. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
 
 ## Context
 

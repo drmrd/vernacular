@@ -472,8 +472,8 @@ roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
-The roof's entry under `elements` arrives with the view wiring. Until then `deriveRoofGeometry`
-holds the content of the roof node (ADR-0255).
+The roof kind derives the roof node into the scene graph under `elements` (ADR-0255, ADR-0257).
+The 3D builder and the plan drawing come later.
 
 A chimney stack crosses several floors, so it has one node for each floor it crosses, and each
 node's heights are relative to that floor (ADR-0254). The segments follow floor elevation order,
