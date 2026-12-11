@@ -1,0 +1,231 @@
+---
+slug: decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body
+title: 'ADR-0259: The porch core lands as pure functions and its roof is a roof body'
+type: decision
+tags: [porches, roofs, model, schema, derived-geometry, commands, public-beta]
+related:
+  [
+    decisions/ADR-0178-schema-version-and-revision,
+    decisions/ADR-0179-domain-rules-in-command-handlers,
+    decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
+    decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
+    decisions/ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses,
+    decisions/ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views,
+    decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
+  ]
+sourceFiles:
+  [
+    docs/specs/2026-12-04-roofs-and-porches.md,
+    docs/specs/2026-06-10-vernacular-floor-plan-format.md,
+    docs/plans/2026-12-07-porch-core.md,
+    core/model/porch.ts,
+    core/porch/create-porch.ts,
+    core/porch/porch-roof.ts,
+    core/porch/porch-rules.ts,
+    core/porch/porch-dimensions.ts,
+    core/commands/handlers/porch-commands.ts,
+    core/commands/handlers/porch-command-handlers.ts,
+  ]
+status: current
+updated: 2026-12-10
+---
+
+# ADR-0259: The porch core lands as pure functions and its roof is a roof body
+
+## Status
+
+Accepted with the plan `docs/plans/2026-12-07-porch-core.md`. The model, rules, and commands of
+slice 2 of the roofs and porches design have landed. The derived parts follow in the second pull
+request of the plan. No view draws a porch yet.
+
+This record changes sections 4.2, 4.4, 5, 8.1, 13, and 17 of `docs/specs/2026-12-04-roofs-and-porches.md`
+(see "Spec changes"). The spec edits land in the same commit.
+
+## Context
+
+ADR-0245 made the porch one parametric entity, and ADR-0246 put it in the public beta with the
+view work waiting for the element kind descriptors (#688) and the scene view object (#689).
+ADR-0255 did the same for roofs: pure functions in `core/` first, views later. The porch needs
+the same split, plus answers to questions the spec left open: where the supports stand, what the
+roof sits on, which rules the handlers hold, and which paint keys the derived parts take. On
+2026-12-07 the owner also ruled on a set of open decisions, and those rulings changed the model
+the spec describes.
+
+## Decision
+
+### The model and the schema
+
+- The types sit in `core/model/porch.ts`, imported by `core/model/types.ts`, as `roof.ts` is. The
+  factory `createPorch` sits in `core/porch/create-porch.ts` and writes no key for an absent
+  option.
+- `Floor.porches` is optional and lands as revision 5 of schema version 18. It is additive, so
+  there is no migration step (ADR-0178). The revision was rewritten in place while it was
+  unpublished: the porch fields below changed after the field first landed.
+- `plateHeight?` sits on `Porch`, not on `PorchRoof`. Absent means the host floor's wall height
+  (`defaultCeilingHeight`). It applies with a roof or without one.
+- `Porch` gains `wallTie?: PorchWallTie`, with `PorchWallTie = 'column' | 'ledger'`. Absent means
+  `column`. Both fields are optional because every other optional field of the lane gives an
+  absent key a stated meaning. A required `wallTie` would make every file author and fixture
+  write `column` for the common case.
+- An empty `porches` list is written as an absent key, and so is an empty `roofs` list (ADR-0254).
+  Removing the last porch of a floor removes the `porches` key. The encoder fix for the empty
+  `roofs` list closes #1321.
+
+### The porch roof is a roof body
+
+`porchRoof(porch)` gives a `Roof` with the porch id, one edge for each porch edge with the same id
+and start, the stored pitch and overhang, a rake overhang equal to the overhang, and the porch
+`plateHeight` when there is one. An edge takes its `roofEdge`, or else `abutting` for an attached
+edge and `eave` for an open one. A porch with no `roof` gives no roof body.
+
+The result goes through `checkedRoof` and the existing roof derivation as it is, so the roof
+rules hold for a porch roof with the same limits and the porch roof answers `roofSurfaceHeightAt`.
+The porch roof therefore needs no geometry of its own. ADR-0256 supplies its footprint.
+
+### Rules `checkedPorch` and the handlers hold (ADR-0179)
+
+- A porch id is unique across every porch and every roof on every floor, because the porch roof
+  carries the porch id as its roof id and a consumer keyed by roof id must never see two bodies
+  with one id. `floor/add-porch` checks both lists, and `floor/add-roofs` refuses an id that a
+  porch holds. No porch id, edge id, or steps id contains a colon, which separates the parts of a
+  paint key.
+- The outline follows the roof outline rules: at least three edges, none shorter than 1 mm,
+  strictly convex, with unique edge ids. A porch has at least one `open` edge. Every outline
+  corner lies within the supported extent, with a roof or without one.
+- Every number is finite. `deckDrop` is 0 or more. In `supports`, `columnWidth`,
+  `maximumSpacing`, and `pierWidth` are above 0, and `pierHeight` is 0 or more. `plateHeight`,
+  when present, is above 0, with a roof or without one. `railing.height` is above 0. A flight's
+  `width` and `treadDepth` are above 0.
+- A flight stands on an open edge of the same porch and lies within it. Two flights on one edge do
+  not overlap. Steps ids are unique within a porch.
+- The column line (below) keeps every edge at least one pier width long, so a porch too small for
+  its piers is refused.
+- A porch whose roof breaks a roof rule is refused, because the roof body goes through
+  `checkedRoof`.
+- A pier top at or above the beam bottom is refused by `floor/add-porch` and
+  `floor/set-porch-parameters`. The plate height is the porch's `plateHeight`, or the floor wall
+  height when it is absent. The beam bottom is that height less the beam depth. The pier top is
+  `pierHeight` less `deckDrop`. These handlers see the floor, and `checkedPorch` does not. When a
+  later floor edit causes the same state, such as a lowered floor wall height, the derivation
+  clips instead: the pier runs up to the beam bottom and no column is derived at that support.
+- Every edit that breaks a rule throws, including an outline edit that leaves a flight outside its
+  edge or on an edge that is no longer open. The tool clamps or moves the flight before it sends
+  the outline.
+- `checkedPorch` winds a clockwise outline counterclockwise. Edges keep their ids and kinds, each
+  takes the start of the edge after it, and each flight's `position` becomes
+  `edgeLength - position`, so a flight stays where it was in plan. An outline edit winds the new
+  outline first, so the stored flights keep their place.
+- A document with a porch that breaks a rule still opens. The application keeps the porch as it is
+  and derives no geometry from it. The porch id rule is not checked on read, as with roofs.
+
+### Where the supports stand
+
+- The column line is the outline moved inward by half the pier width on every edge. Its corners
+  are the intersections of neighboring moved lines.
+- A station stands at each end of every open edge, on the column line, so a corner between two
+  open edges has one station.
+- Where an open edge meets an attached edge, `wallTie` decides. With `column`, the station is the
+  column line corner, half a pier width from the wall line, and a column stands there. With
+  `ledger`, the station is a wall end, where the open edge's column line meets the attached edge's
+  own line. No column and no pier stand at a wall end. The beam bears on a ledger there, and the
+  beam and the railing run to it.
+- A flight splits its edge at two flank stations, `position` plus or minus half the flight width
+  plus half the pier width, so the pier faces line up with the sides of the flight. A flank
+  station closer than one pier width to another station of the same edge, a wall end included, is
+  dropped.
+- Each gap between neighboring stations, except the gap a flight runs through, is divided into
+  `ceil(length / maximumSpacing)` equal bays. Every station other than a wall end is a column.
+- With no supports the stations stand on the railing line instead, and no station is a column.
+
+### Each part comes from its own field
+
+- `supports` alone gives the columns, the piers, and the beam. The columns rise to the beam
+  bottom, and the beam top is at the plate height. A user can build the deck, then the columns
+  and railing, and add the roof in a later sitting.
+- Supports with no `roof` give an open frame: columns, piers, and beam, with no ceiling.
+- With no `supports` there are no columns, piers, or beam, with a roof or without one. The
+  railing then stands on a line 50 mm inside the deck edge. A stoop is a deck with no supports.
+- The ceiling derives only with a roof, at the plate height. A roof with no supports still
+  derives, as a door hood on brackets would.
+- With no `railing` there is no railing.
+
+### Steps
+
+`riserCount = ceil(rise / 190)`, where the rise is the deck top above grade, and
+`riserHeight = rise / riserCount`. The flight has `riserCount - 1` treads outward from the deck
+edge, because the deck is the top tread. Tread `i`, counting from 1, covers the band from
+`(i - 1) * treadDepth` to `i * treadDepth` out from the edge, has its top at
+`deckTop - i * riserHeight`, and is solid down to grade. A rise of 0 or less gives a flight with
+`riserCount` 0 and no tread.
+
+### Placeholder sizes
+
+Named in `core/porch/porch-dimensions.ts`: deck thickness 150 mm, beam depth 200 mm, the bottom
+rail 75 mm above the deck, a rail 50 mm deep, balusters 40 mm square with a clear gap of at most
+100 mm, and the 50 mm railing inset. The largest riser is 190 mm. The beam depth is in the code
+already. The other sizes arrive with the derived parts.
+
+### Paint keys of derived parts
+
+- The deck top takes `porch-floor`, and the ceiling takes `porch-ceiling`.
+- Each roof plane takes `porch-roof:<porchId>:<eaveEdgeId>` and falls back to `porch-roof:<porchId>`.
+- Columns, piers, steps, and railing take their own `porch-part` key.
+- The beam, the apron, the deck sides, the soffit, the fascia, and any gable-end wall of the porch
+  roof take `porch-part:<porchId>:trim`. A porch gable end does not take siding apart from the
+  beam.
+- Only removing a porch cleans its paint keys. Removing porch `p1` keeps the keys of porch `p10`
+  and a `roof-plane:p1` key. An outline edit leaves the `porch-roof` key of an edge that left the
+  outline, as roof edits do.
+
+### The scene graph does not change yet
+
+As ADR-0255 did for roofs, `derivePorchGeometry` holds the content of the porch node. `SceneGraph`
+and `assembleSceneGraph` stay as they are until the view wiring.
+
+### Other rulings of 2026-12-07
+
+- The porch presets of spec section 13 come with the Porch tool plan. This lane has no preset.
+- Spec question 8: the porch entity settles #79 for the beta, and `room.coveredOutdoor` stays
+  reserved. The question moves from section 17.2 to section 17.1 of the spec.
+
+## Spec changes
+
+The roofs and porches spec changes in sections 4.2 (`plateHeight` moves to `Porch`, `wallTie` is
+added, the supports stand without a roof), 4.4 (the porch rules above), 5 (the revision for
+`Floor.porches`), 8.1 (columns follow the wall tie, parts come from their own fields, steps,
+ceiling), 13 (the stoop, and the presets arriving with the tool), and 17 (question 8 becomes a
+ruling). The format specification gains `porches[]` and a Porch entry.
+
+## Alternatives considered
+
+- **A required `wallTie` with a factory default.** It makes the stored value explicit. It also
+  makes every author, fixture, and sample write `column` for the common case. Rejected.
+- **A new kind of geometry for the porch roof.** It duplicates the roof derivation and its rules,
+  and the porch roof would need its own height query. A derived `Roof` costs one id rule. Rejected.
+- **Keep `plateHeight` on `PorchRoof`.** A user who builds columns before a roof would have no
+  height to build them to. Rejected by the owner.
+- **Refuse a floor edit that leaves a pier above the beam.** The floor handlers would need to know
+  porches. The derivation clips instead. Rejected.
+- **Add `SceneGraph.porches` now.** It touches every layer that builds a scene graph by hand, for
+  wiring that #688 rewrites. Rejected, as for roofs in ADR-0255.
+
+## Consequences
+
+- A porch in a document is invisible until the view wiring lands. The only document with a porch
+  is one written by a later build.
+- Porch and roof ids share one space, and only the commands that add a porch or a roof check it.
+- A flaw in the porch shape that the view work finds costs another schema revision.
+- The porch roof and the main roof can overlap until slice 3 hides one inside the other.
+- Paint keys of edges that left the outline can stay in a document. They are harmless and go with
+  the porch.
+
+## References
+
+- `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.2, 4.4, 5, 8.1, 13, and 17.
+- `docs/specs/2026-06-10-vernacular-floor-plan-format.md`, the Porch entry.
+- [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]]
+- [[ADR-0246-porches-and-chimney-stacks-join-the-public-beta]]
+- [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]]
+- [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]
+- [[ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes]]
+- Issues #79, #688, #689, #1321.
