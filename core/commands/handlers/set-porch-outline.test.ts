@@ -135,6 +135,32 @@ describe('setPorchOutline', () => {
     expect(porchOnGround(project)).toEqual({ ...porch, outline: samplePorch().outline })
   })
 
+  // A file can store a porch clockwise, and then its flight positions run along the clockwise
+  // edges. Each case names the flight's stored position and the position along the edge once the
+  // loop is counterclockwise, so the flight stays at the same place in plan.
+  it.each([
+    { label: 'south', edgeId: 'south', storedMm: 5000, windedMm: 1000 },
+    { label: 'west', edgeId: 'west', storedMm: 600, windedMm: 1800 },
+  ])(
+    'keeps a flight on the $label edge in place when the porch was stored clockwise',
+    ({ edgeId, storedMm, windedMm }) => {
+      const sample = samplePorch()
+      const [flight] = sample.steps
+      const porch: Porch = {
+        ...sample,
+        outline: clockwiseOutline(),
+        steps: [{ ...flight!, edgeId, position: storedMm }],
+      }
+      const project = projectWithPorches({ ground: [porch] })
+
+      porchDispatcher(project).dispatch(
+        setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(SAMPLE_LENGTH_MM)),
+      )
+
+      expect(porchOnGround(project)?.steps).toEqual([{ ...flight!, edgeId, position: windedMm }])
+    },
+  )
+
   it('takes back the old outline with one undo and restores the new one with one redo', () => {
     const porch = samplePorch()
     const project = projectWithPorches({ ground: [porch] })
