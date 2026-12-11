@@ -108,8 +108,7 @@ describe('porchColumns', () => {
   })
 
   it('stands on the deck top when the deck is sunk below grade and its raised piers are left out', () => {
-    const porch = samplePorch({ deckDrop: SUNK_DECK_DROP_MM })
-    porch.supports = { ...samplePorchSupports(porch), pierHeight: SUNK_PIER_HEIGHT_MM }
+    const porch = sunkPorchWithRaisedPiers()
     const atGrade: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: 0 }
     const levels = levelsOf(porch, atGrade)
     const columns = porchColumns(porch, levels)
@@ -120,13 +119,14 @@ describe('porchColumns', () => {
   })
 
   it('stands on the deck top when the pier top meets the grade exactly and the pier is left out', () => {
-    const porch = samplePorch({ deckDrop: SUNK_DECK_DROP_MM })
-    porch.supports = { ...samplePorchSupports(porch), pierHeight: SUNK_PIER_HEIGHT_MM }
+    const porch = sunkPorchWithRaisedPiers()
     const atPierTop: PorchContext = { ...SAMPLE_PORCH_CONTEXT, gradeElevation: SUNK_PIER_TOP_MM }
     const levels = levelsOf(porch, atPierTop)
+    const columns = porchColumns(porch, levels)
 
     expect(porchPiers(porch, levels)).toEqual([])
-    porchColumns(porch, levels).forEach((column) => expect(column.bottom).toBe(SUNK_DECK_TOP_MM))
+    expect(columns).toHaveLength(SUPPORT_COUNT)
+    columns.forEach((column) => expect(column.bottom).toBe(SUNK_DECK_TOP_MM))
   })
 
   it('leaves the wall line bare when the beam bears on a ledger', () => {
@@ -257,6 +257,12 @@ describe('porchPiers', () => {
     piers.forEach((pier) => expect([pier.bottom, pier.top]).toEqual([GRADE_MM, LOW_BEAM_BOTTOM_MM]))
   })
 })
+
+function sunkPorchWithRaisedPiers(): Porch {
+  const porch = samplePorch({ deckDrop: SUNK_DECK_DROP_MM })
+  porch.supports = { ...samplePorchSupports(porch), pierHeight: SUNK_PIER_HEIGHT_MM }
+  return porch
+}
 
 function samplePorchSupports(porch: Porch): NonNullable<Porch['supports']> {
   const { supports } = porch
