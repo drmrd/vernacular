@@ -174,6 +174,16 @@ export function checkedPorch(porch: Porch): Porch {
   return wound
 }
 
+/**
+ * The porch with a new outline, checked. Stored flight positions are measured along the stored
+ * (wound) edges, but `checkedPorch` mirrors flights for a clockwise input loop, which is right for
+ * `addPorch` because its steps arrive with its outline. So the new outline is wound first, and the
+ * stored flights keep their place in plan.
+ */
+export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): Porch {
+  return checkedPorch({ ...porch, outline: woundConvexLoop(outline, 'porch').edges })
+}
+
 /** The porch that `checkedPorch` gives, or undefined for a porch that it rejects. */
 export function acceptedPorch(porch: Porch): Porch | undefined {
   try {
