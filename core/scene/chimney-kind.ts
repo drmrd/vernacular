@@ -4,7 +4,7 @@ import type { ChimneySceneNode } from './chimney-scene-node'
 
 export const CHIMNEY_KIND_ID = 'chimney'
 
-/** Chimney stacks as an element kind. No roof is found yet, so no stack reads as under a roof. */
+/** Chimney stacks as an element kind; each stack ends above the roof over it. */
 export const chimneyKind: ElementKind<ChimneySceneNode> = {
   id: CHIMNEY_KIND_ID,
   createNodeDeriver: createChimneyNodeCache,
