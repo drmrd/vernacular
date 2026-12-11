@@ -525,6 +525,8 @@ export type { WallPlace, WallRoomSides, WallStretch } from './scene/wall-room-si
 export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
+export type { ScopedSceneGraph } from './scene/scene-scope'
+export { scopeSceneGraph } from './scene/scene-scope'
 export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
 export type { Vector3, Bounds3 } from './scene/vector3'
 export { planToWorld, worldToPlan } from './scene/plan-to-world'

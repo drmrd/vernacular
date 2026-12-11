@@ -2,9 +2,10 @@ import {
   DEFAULT_GRADE_ELEVATION_MM,
   FLOOR_NODE_PREFIX,
   sceneGraphForFloor,
-  sceneGraphOf,
+  scopeSceneGraph,
   type SceneGraph,
   type SceneNode,
+  type ScopedSceneGraph,
 } from '../../core'
 import type { SceneSessionState } from '../scene-session/scene-session-store'
 
@@ -47,26 +48,7 @@ function hiddenFloorIds(graph: SceneGraph, options: BuildingViewOptions): Set<st
  */
 export function sceneGraphForBuilding(graph: SceneGraph, options: BuildingViewOptions): SceneGraph {
   const hidden = hiddenFloorIds(graph, options)
-  const onVisibleFloor = (entity: { floorId: string }): boolean => !hidden.has(entity.floorId)
-  return sceneGraphOf({
-    nodes: graph.nodes.filter((node) => !hidden.has(floorModelId(node))),
-    walls: graph.walls.filter(onVisibleFloor),
-    rooms: graph.rooms.filter(onVisibleFloor),
-    underlays: graph.underlays.filter(onVisibleFloor),
-    openings: graph.openings.filter(onVisibleFloor),
-    dimensions: graph.dimensions.filter(onVisibleFloor),
-    stairs: graph.stairs.filter(onVisibleFloor),
-    furniture: graph.furniture.filter(onVisibleFloor),
-    ...(graph.gradeElevation === undefined ? {} : { gradeElevation: graph.gradeElevation }),
-  })
-}
-
-/**
- * A scene graph scoped for the 3D view. framedFloorId is the model id of the floor the camera
- * frames; absent or null frames every floor drawn.
- */
-export interface ScopedSceneGraph extends SceneGraph {
-  framedFloorId?: string | null
+  return scopeSceneGraph(graph, (floorId) => !hidden.has(floorId))
 }
 
 /** Whether the 3D view shows a single active floor or the whole building stacked. */
