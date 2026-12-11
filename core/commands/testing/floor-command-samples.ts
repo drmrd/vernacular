@@ -9,8 +9,8 @@ import {
   createUnderlay,
   createWall,
 } from '../../model/factories'
-import type { PorchEdge } from '../../model/porch'
-import type { FurnitureFootprint, Point } from '../../model/types'
+import type { PorchEdge, PorchSteps } from '../../model/porch'
+import type { FurnitureFootprint, Point, Project } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
@@ -37,6 +37,8 @@ import type { CommandSamples } from './project-command-samples'
 const ids = FIXTURE_IDS
 const floor = ids.groundFloor
 const STEP_MM = 250
+const PORCH_STEPS_WIDTH_MM = 1000
+const PORCH_TREAD_DEPTH_MM = 280
 const NEW_WALL_THICKNESS_MM = 150
 const ADDED_OPENING_POSITION_MM = 3000
 const MOVED_OPENING_POSITION_MM = 1200
@@ -223,6 +225,24 @@ function deeperDeckParameters(): PorchParameters {
   return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
 }
 
+/** One flight on the first open edge of the main porch, which has none, so the sample adds it. */
+function flightOnMainPorch(project: Project): PorchSteps[] {
+  const porch = project.floors
+    .find((candidate) => candidate.id === floor)
+    ?.porches?.find((candidate) => candidate.id === ids.mainPorch)
+  const edge = porch?.outline.find((candidate) => candidate.kind === 'open')
+  if (!edge) throw new Error('The fixture main porch has an open edge')
+  return [
+    {
+      id: 'steps-added',
+      edgeId: edge.id,
+      position: PORCH_LENGTH_MM / 2,
+      width: PORCH_STEPS_WIDTH_MM,
+      treadDepth: PORCH_TREAD_DEPTH_MM,
+    },
+  ]
+}
+
 const PORCH_SAMPLES: CommandSamples = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
   [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
@@ -230,6 +250,8 @@ const PORCH_SAMPLES: CommandSamples = {
     porches.setPorchOutline(floor, ids.mainPorch, widenedMainPorchOutline()).params,
   [porches.SET_PORCH_PARAMETERS]: () =>
     porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
+  [porches.SET_PORCH_STEPS]: (project) =>
+    porches.setPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
