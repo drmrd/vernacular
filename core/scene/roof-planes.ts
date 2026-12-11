@@ -16,7 +16,7 @@ function snappedRoofPoint(point: RoofPoint): RoofPoint {
   }
 }
 
-/** A face whose plan corners all lie within the length tolerance of one line. */
+/** A face whose plan area is negligible for its perimeter (the shared degenerate-face rule). */
 function isSliver(face: RoofFace): boolean {
   return isDegenerateFace(Math.abs(polygonArea(face.corners)), polygonPerimeter(face.corners))
 }
@@ -25,9 +25,10 @@ function isSliver(face: RoofFace): boolean {
  * The origin is the foot of the plan origin on the edge's plate line, at plate height; `uAxis`
  * runs along the edge as stored and `vAxis` up the slope.
  */
-function planeFrame(roof: Roof, edgeIndex: number, plateHeight: number): SurfaceFrame {
+function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFrame {
+  const edgeIndex = roof.outline.findIndex((candidate) => candidate.id === edgeId)
   const edge = roof.outline[edgeIndex]
-  if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${String(edgeIndex)}`)
+  if (edge === undefined) throw new Error(`roof ${roof.id} has no edge ${edgeId}`)
   const along = unit(subtract(nextEdge(roof, edgeIndex, edge).start, edge.start))
   const inward = leftPerp(along)
   const offset = dot(edge.start, along)
@@ -55,11 +56,7 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
     edgeId,
     surface: { kind: 'roof-plane', roofId: roof.id, edgeId },
     fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
-    frame: planeFrame(
-      roof,
-      roof.outline.findIndex((edge) => edge.id === edgeId),
-      geometry.plateHeight,
-    ),
+    frame: planeFrame(roof, edgeId, geometry.plateHeight),
     pieces: faces
       .filter((face) => face.edgeId === edgeId)
       .map((face) => face.corners.map(snappedRoofPoint)),
