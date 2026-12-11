@@ -47,6 +47,7 @@ export function porchPiers(porch: Porch, levels: PorchLevels): PorchPier[] {
     unclippedPierTop(supports, porch, levels),
     beamBottomUnder(levels.plateHeight),
   )
+  if (top <= levels.grade) return []
   return porchColumnPositions(porch).map((position) => ({
     position,
     width: supports.pierWidth,
