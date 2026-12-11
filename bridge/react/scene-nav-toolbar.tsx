@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { CameraPreset } from '../../core'
 
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
@@ -50,6 +51,8 @@ interface SceneNavToolbarProps {
   onToggleEdgeOverlay?: () => void
   aimGuide?: boolean
   onToggleAimGuide?: () => void
+  /** The view-style switch, supplied by the view that owns the environment session. */
+  viewStyleControl?: ReactNode
   /**
    * True when no interactive object (no door or window) is out of its default state; the
    * close control is disabled then. Omitted means true.
@@ -302,6 +305,7 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         aimGuide={props.aimGuide}
         onToggleAimGuide={props.onToggleAimGuide}
       />
+      {props.viewStyleControl}
     </>
   )
 }
