@@ -1,3 +1,4 @@
+import { woundConvexLoop } from '../../geometry/convex-loop-rules'
 import type { Porch } from '../../model/porch'
 import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
@@ -85,7 +86,9 @@ const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
     mapTargetFloor(state, params.floorId, (floor) => ({
       ...floor,
       porches: (floor.porches ?? []).map((porch) =>
-        porch.id === params.porchId ? checkedPorch({ ...porch, outline: params.outline }) : porch,
+        porch.id === params.porchId
+          ? checkedPorch({ ...porch, outline: woundConvexLoop(params.outline, 'porch').edges })
+          : porch,
       ),
     }))
   },
