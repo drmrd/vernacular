@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { DEFAULT_ENVIRONMENT_STATE } from '../../core'
 import {
   createEnvironmentSessionStore,
   createSceneSessionStore,
@@ -77,5 +78,32 @@ describe('SceneViewToolbar', () => {
     )
 
     expect(screen.queryByRole('slider', { name: /color temperature/i })).toBeNull()
+  })
+
+  it('holds the View style group in the toolbar and switches the environment session to drafting', async () => {
+    const environment = createEnvironmentSessionStore({
+      ...DEFAULT_ENVIRONMENT_STATE,
+      style: 'daylight',
+    })
+    render(
+      <EnvironmentSessionProvider store={environment}>
+        <SceneSessionProvider store={createSceneSessionStore()}>
+          <ToolbarOverSession />
+        </SceneSessionProvider>
+      </EnvironmentSessionProvider>,
+    )
+    const group = screen.getByRole('group', { name: 'View style' })
+    expect(within(group).getByRole('button', { name: 'Daylight' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await userEvent.click(within(group).getByRole('button', { name: 'Drafting' }))
+
+    expect(environment.getEnvironment().style).toBe('drafting')
+    expect(within(group).getByRole('button', { name: 'Drafting' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 })
