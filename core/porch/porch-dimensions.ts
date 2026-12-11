@@ -18,3 +18,6 @@ export function porchBeamBottom(porch: Porch, floor: Pick<Floor, 'defaultCeiling
 export function porchPierTop(pierHeight: number, porch: Pick<Porch, 'deckDrop'>): number {
   return pierHeight - porch.deckDrop
 }
+
+/** Placeholder thickness of the porch deck. */
+export const PORCH_DECK_THICKNESS_MM = 150
