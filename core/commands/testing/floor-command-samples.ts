@@ -204,6 +204,7 @@ const ROOF_SAMPLES: CommandSamples = {
 
 const PORCH_SAMPLES: CommandSamples = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
+  [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
