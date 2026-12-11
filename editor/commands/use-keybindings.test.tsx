@@ -2,11 +2,10 @@ import { useLayoutEffect } from 'react'
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createEnvironmentSessionStore, type EnvironmentSessionStore } from '../../bridge'
-import { DEFAULT_ENVIRONMENT_STATE, type ViewStyle } from '../../core'
+import type { EnvironmentSessionStore } from '../../bridge'
 import type { ViewMode } from '../viewport/view-mode'
 import { CommandPaletteDialog } from './command-palette'
-import { createViewStyleCommand } from './view-style-commands'
+import { styleCommandOver } from './view-style-command-test-support'
 import { useKeybindings } from './use-keybindings'
 import { DiscardDialog } from '../shell/discard-dialog'
 import type { CommandContext, EditorCommand } from './command'
@@ -216,15 +215,9 @@ describe('useKeybindings at the first commit', () => {
   })
 })
 
-function styleCommandOver(mode: ViewMode, style: ViewStyle = 'daylight') {
-  const environment = createEnvironmentSessionStore({ ...DEFAULT_ENVIRONMENT_STATE, style })
-  const command = createViewStyleCommand({ mode, setMode: vi.fn() }, environment)
-  return { environment, commands: [command] }
-}
-
 function renderStyleProbe(mode: ViewMode): EnvironmentSessionStore {
-  const { environment, commands } = styleCommandOver(mode)
-  render(<Probe commands={commands} context={{} as CommandContext} />)
+  const { environment, command } = styleCommandOver(mode)
+  render(<Probe commands={[command]} context={{} as CommandContext} />)
   return environment
 }
 
@@ -288,7 +281,8 @@ describe('useKeybindings and the T key that switches the view style', () => {
   })
 
   it('does not run behind the open discard dialog', () => {
-    const { environment, commands } = styleCommandOver('split')
+    const { environment, command } = styleCommandOver('split')
+    const commands = [command]
     const cancel = renderBehindDiscardDialog(commands)
 
     fireEvent.keyDown(cancel, { key: 't' })
@@ -297,7 +291,8 @@ describe('useKeybindings and the T key that switches the view style', () => {
   })
 
   it('types into the palette search field and does not run while the palette is open', async () => {
-    const { environment, commands } = styleCommandOver('split')
+    const { environment, command } = styleCommandOver('split')
+    const commands = [command]
     render(
       <>
         <Probe commands={commands} context={{} as CommandContext} />
