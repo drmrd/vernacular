@@ -75,18 +75,41 @@ function flightSpans(porch: Porch, edgeId: string): Span[] {
     }))
 }
 
+/** Whether a position lies inside a span widened by `margin` on each side. */
+function insideWidened(position: number, span: Span, margin: number): boolean {
+  return (
+    position > span.from - margin + LENGTH_TOLERANCE_MM &&
+    position < span.to + margin - LENGTH_TOLERANCE_MM
+  )
+}
+
+/** The flanks of every flight, left out where another flight's widened span holds them. */
+function clearFlanks(spans: Span[], pierWidth: number): number[] {
+  const halfPier = pierWidth / 2
+  return spans
+    .flatMap((span, index) =>
+      [span.from - halfPier, span.to + halfPier].filter(
+        (flank) =>
+          !spans.some(
+            (other, otherIndex) => otherIndex !== index && insideWidened(flank, other, halfPier),
+          ),
+      ),
+    )
+    .sort((a, b) => a - b)
+}
+
 /** The ends and the flight flanks along an edge; a flank too near another station is dropped. */
 function anchorStations(ends: Span, spans: Span[], pierWidth: number): number[] {
-  const flanks = spans
-    .flatMap((span) => [span.from - pierWidth / 2, span.to + pierWidth / 2])
-    .sort((a, b) => a - b)
   const { from: first, to: last } = ends
   const kept = [first]
+  let previous = first
   const farEnough = (gap: number): boolean =>
     gap > LENGTH_TOLERANCE_MM && gap >= pierWidth - LENGTH_TOLERANCE_MM
-  for (const flank of flanks) {
-    const previous = kept.at(-1) ?? first
-    if (farEnough(flank - previous) && farEnough(last - flank)) kept.push(flank)
+  for (const flank of clearFlanks(spans, pierWidth)) {
+    if (farEnough(flank - previous) && farEnough(last - flank)) {
+      kept.push(flank)
+      previous = flank
+    }
   }
   return [...kept, last]
 }
