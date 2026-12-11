@@ -1,6 +1,6 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { snapPointToDerivedGrid } from '../geometry/tolerance'
-import { leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
+import { leftNormal, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
@@ -27,7 +27,9 @@ export interface PorchFlight {
 interface FlightFrame {
   /** The point of the edge at the middle of the flight. */
   center: Point
+  /** Unit vector from the edge start toward its end. */
   along: Point
+  /** Unit vector pointing away from the porch. */
   outward: Point
 }
 
@@ -36,7 +38,7 @@ function flightFrame(flight: PorchSteps, edge: PorchEdge, end: Point): FlightFra
   return {
     center: shift(edge.start, along, flight.position),
     along,
-    outward: negate(leftPerp(along)),
+    outward: negate(leftNormal(edge.start, end)),
   }
 }
 
@@ -78,14 +80,8 @@ export function porchFlights(porch: Porch, levels: PorchLevels): PorchFlight[] {
   return porch.steps.flatMap((flight) => {
     const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
     const edge = porch.outline[index]
-    return edge === undefined
-      ? []
-      : [
-          flightOnEdge(
-            flight,
-            flightFrame(flight, edge, nextOf(porch.outline, index, edge).start),
-            levels,
-          ),
-        ]
+    if (edge === undefined) return [] // checkedPorch refuses a flight on an unknown edge
+    const end = nextOf(porch.outline, index, edge).start
+    return [flightOnEdge(flight, flightFrame(flight, edge, end), levels)]
   })
 }
