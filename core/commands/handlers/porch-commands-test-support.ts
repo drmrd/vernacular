@@ -1,4 +1,4 @@
-import type { Porch } from '../../model/porch'
+import type { Porch, PorchEdge } from '../../model/porch'
 import type { Project } from '../../model/types'
 import type { Roof } from '../../model/roof'
 import { CommandRegistry } from '../command-registry'
@@ -58,6 +58,16 @@ export function clockwisePorch(id: string): Porch {
     ],
     deckDrop: CLOCKWISE_DECK_DROP_MM,
   })
+}
+
+/** The sample rectangle wound clockwise: the south edge starts at its east end. */
+export function clockwiseSampleOutline(): PorchEdge[] {
+  return [
+    { id: 'west', start: { x: 0, y: 0 }, kind: 'open' },
+    { id: 'north', start: { x: 0, y: PORCH_DEPTH_MM }, kind: 'attached' },
+    { id: 'east', start: { x: PORCH_LENGTH_MM, y: PORCH_DEPTH_MM }, kind: 'open' },
+    { id: 'south', start: { x: PORCH_LENGTH_MM, y: 0 }, kind: 'open' },
+  ]
 }
 
 /** The sample porch with no `plateHeight`, so its plate is the wall height of the floor. */
