@@ -229,8 +229,8 @@ As ADR-0255 did for roofs, `derivePorchGeometry` will hold the content of the po
 The owner kept the flank rule for close flights and the sunk-deck fallback. Both are defaults for
 a porch that the user describes by its fields. No fixed rule for stations, piers, and flanks fits
 every porch, so a later version has to let the user place and edit each pier, column, and flank
-station by hand. The owner also wants the porch rules to refuse a `maximumSpacing` below the
-column or pier width, because such a spacing can put two supports in one place.
+station by hand (#1331). The owner also wants the porch rules to refuse a `maximumSpacing` below the
+column or pier width, because such a spacing can put two supports in one place (#1330).
 
 ## Spec changes
 
