@@ -1,5 +1,6 @@
 import { distance } from '../geometry/point'
-import { shift, subtract, unit } from '../geometry/vector'
+import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
+import { dot, shift, subtract, unit } from '../geometry/vector'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { BALUSTER_WIDTH_MM, MAXIMUM_BALUSTER_GAP_MM } from './porch-dimensions'
@@ -40,7 +41,9 @@ function balusterCenters(from: Point, to: Point): Point[] {
   const gap = (length - count * BALUSTER_WIDTH_MM) / (count + 1)
   const direction = unit(subtract(to, from))
   return Array.from({ length: count }, (_, index) =>
-    shift(from, direction, gap * (index + 1) + BALUSTER_WIDTH_MM * index + BALUSTER_WIDTH_MM / 2),
+    snapPointToDerivedGrid(
+      shift(from, direction, gap * (index + 1) + BALUSTER_WIDTH_MM * index + BALUSTER_WIDTH_MM / 2),
+    ),
   )
 }
 
@@ -55,8 +58,9 @@ function edgeRuns(
     if (crossesFlight) return []
     const first = stations[index]!
     const second = stations[index + 1]!
-    const from = shift(first, direction, atWall[index] ? 0 : reach)
-    const to = shift(second, direction, atWall[index + 1] ? 0 : -reach)
+    const from = snapPointToDerivedGrid(shift(first, direction, atWall[index] ? 0 : reach))
+    const to = snapPointToDerivedGrid(shift(second, direction, atWall[index + 1] ? 0 : -reach))
+    if (dot(subtract(to, from), direction) <= LENGTH_TOLERANCE_MM) return []
     return [{ edgeId: edge.edgeId, from, to, ...heights, balusters: balusterCenters(from, to) }]
   })
 }
