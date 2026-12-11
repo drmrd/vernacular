@@ -2,6 +2,7 @@ import { roofHeightQueryFor } from '../chimney/roof-height-query'
 import { resolveGradeElevation } from '../model/site'
 import type { Chimney, Floor, Project } from '../model/types'
 import { deriveChimneyNodes, type ChimneySceneNode } from './chimney-scene-node'
+import { sameItems } from './same-items'
 
 interface CachedChimneyNodes {
   chimneys: Chimney[] | undefined
@@ -18,13 +19,6 @@ function floorsKeyOf(project: Project): string {
   )
 }
 
-function sameRoofLists(
-  cachedLists: readonly Floor['roofs'][],
-  lists: readonly Floor['roofs'][],
-): boolean {
-  return cachedLists.length === lists.length && cachedLists.every((roofs, i) => roofs === lists[i])
-}
-
 /**
  * Derives the chimney nodes again only when the stack list, a floor's id, elevation, or ceiling
  * height, a floor's roofs, or grade changes; any other edit returns the same array.
@@ -39,7 +33,7 @@ export function createChimneyNodeCache(): (project: Project) => ChimneySceneNode
       cached !== undefined &&
       cached.chimneys === project.chimneys &&
       cached.floorsKey === floorsKey &&
-      sameRoofLists(cached.roofLists, roofLists) &&
+      sameItems(cached.roofLists, roofLists) &&
       cached.gradeElevation === gradeElevation
     ) {
       return cached.nodes
