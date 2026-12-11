@@ -58,9 +58,10 @@ describe('porchBeams', () => {
   })
 
   it('keeps the same beams when the porch has no roof', () => {
-    const porch = withoutKey(samplePorch(), 'roof')
+    const roofed = samplePorch()
+    const porch = withoutKey(roofed, 'roof')
 
-    expect(porchBeams(porch, levelsOf(porch))).toHaveLength(3)
+    expect(porchBeams(porch, levelsOf(porch))).toEqual(porchBeams(roofed, levelsOf(roofed)))
   })
 
   it('has no beam when the porch has no supports, with a roof or without one', () => {
