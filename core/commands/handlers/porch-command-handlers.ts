@@ -1,19 +1,15 @@
-import type { Floor, Project } from '../../model/types'
-import { requireRule } from '../../model/require-rule'
-import { PORCH_BEAM_DEPTH_MM } from '../../porch/porch-dimensions'
-import { checkedPorch } from '../../porch/porch-rules'
 import type { Porch } from '../../model/porch'
+import { requireRule } from '../../model/require-rule'
+import type { Floor, Project } from '../../model/types'
+import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
+import { checkedPorch } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 import { ADD_PORCH, type AddPorchParams } from './porch-commands'
+import { requireFloor } from './require-floor'
 
-function requireFloor(state: Project, floorId: string): Floor {
-  const floor = state.floors.find((candidate) => candidate.id === floorId)
-  requireRule(floor !== undefined, `Floor ${floorId} does not exist`)
-  return floor as Floor
-}
-
+// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
 function requireNoPorchIdTaken(state: Project, porchId: string): void {
   for (const floor of state.floors) {
     requireRule(
@@ -30,9 +26,11 @@ function requireNoPorchIdTaken(state: Project, porchId: string): void {
 // Pier top and beam bottom both measure from the floor's finished floor, so the elevation cancels.
 function requirePierBelowBeam(floor: Floor, porch: Porch): void {
   if (porch.supports === undefined) return
-  const pierTop = porch.supports.pierHeight - porch.deckDrop
-  const beamBottom = (porch.plateHeight ?? floor.defaultCeilingHeight) - PORCH_BEAM_DEPTH_MM
-  requireRule(pierTop < beamBottom, 'Porch pier top is at or above the bottom of the porch beam')
+  const pierTop = porchPierTop(porch.supports.pierHeight, porch)
+  requireRule(
+    pierTop < porchBeamBottom(porch, floor),
+    'Porch pier top is at or above the bottom of the porch beam',
+  )
 }
 
 // A floor that had no `porches` key loses it again on undo.
