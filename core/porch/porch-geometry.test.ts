@@ -15,10 +15,11 @@ import { porchColumns, porchPiers } from './porch-supports'
 const CONTEXT = SAMPLE_PORCH_CONTEXT
 const COLUMN_COUNT = 6
 const BEAM_COUNT = 3
+const ROOF_FACE_COUNT = 3
 const RAILING_RUN_COUNT = 4
 const APRON_COUNT = 3
-const FLIGHT_START_MM = 1000
-const FLIGHT_START_MIRRORED_MM = 5000
+const FLIGHT_CENTER_MM = 1000
+const MIRRORED_FLIGHT_CENTER_MM = 5000
 
 const FIELDS = [
   'porchId',
@@ -38,6 +39,7 @@ const FIELDS = [
 function expectedGeometry(candidate: Porch): PorchGeometry {
   const porch = checkedPorch(candidate)
   const levels = porchLevels(porch, CONTEXT)
+  const ceiling = porchCeiling(porch, levels)
   const roof = porchRoof(porch)
   return {
     porchId: porch.id,
@@ -48,10 +50,10 @@ function expectedGeometry(candidate: Porch): PorchGeometry {
     columns: porchColumns(porch, levels),
     piers: porchPiers(porch, levels),
     beams: porchBeams(porch, levels),
-    ceiling: porchCeiling(porch, levels),
     railings: porchRailing(porch, levels),
     flights: porchFlights(porch, levels),
-    roof: roof === undefined ? undefined : deriveRoofGeometry(roof, CONTEXT.floor),
+    ...(ceiling === undefined ? {} : { ceiling }),
+    ...(roof === undefined ? {} : { roof: deriveRoofGeometry(roof, CONTEXT.floor) }),
   }
 }
 
@@ -76,7 +78,7 @@ function clockwiseForm(porch: Porch): Porch {
   return { ...porch, outline }
 }
 
-function withFlightAt(position: number): Porch {
+function withFlightCenteredAt(position: number): Porch {
   const sample = samplePorch()
   return { ...sample, steps: sample.steps.map((flight) => ({ ...flight, position })) }
 }
@@ -97,13 +99,13 @@ describe('derivePorchGeometry on the sample porch', () => {
     expect(geometry.ceiling).toBeDefined()
     expect(geometry.railings).toHaveLength(RAILING_RUN_COUNT)
     expect(geometry.flights).toHaveLength(1)
-    expect(geometry.roof?.faces).toHaveLength(BEAM_COUNT)
+    expect(geometry.roof?.faces).toHaveLength(ROOF_FACE_COUNT)
   })
 
   it('gives a clockwise outline the geometry of the same porch wound counterclockwise, flights in place', () => {
-    const clockwise = derived(clockwiseForm(withFlightAt(FLIGHT_START_MM)))
+    const clockwise = derived(clockwiseForm(withFlightCenteredAt(FLIGHT_CENTER_MM)))
 
-    expect(clockwise).toEqual(derived(withFlightAt(FLIGHT_START_MIRRORED_MM)))
+    expect(clockwise).toEqual(derived(withFlightCenteredAt(MIRRORED_FLIGHT_CENTER_MM)))
   })
 })
 
@@ -113,9 +115,10 @@ describe('derivePorchGeometry on a porch that breaks a rule', () => {
 
     expect(geometry.porchId).toBe('porch:sample')
     expect(geometry.area).toBe(0)
-    expect(geometry.deck).toBeUndefined()
-    expect(geometry.ceiling).toBeUndefined()
-    expect(geometry.roof).toBeUndefined()
+    expect(geometry.levels).toEqual(porchLevels(samplePorch({ id: 'porch:sample' }), CONTEXT))
+    expect(geometry).not.toHaveProperty('deck')
+    expect(geometry).not.toHaveProperty('ceiling')
+    expect(geometry).not.toHaveProperty('roof')
     for (const list of [
       geometry.aprons,
       geometry.columns,
@@ -138,8 +141,8 @@ describe('derivePorchGeometry on a porch in parts', () => {
     expect(frame.piers).toEqual(sample.piers)
     expect(frame.beams).toEqual(sample.beams)
     expect(frame.railings).toEqual(sample.railings)
-    expect(frame.ceiling).toBeUndefined()
-    expect(frame.roof).toBeUndefined()
+    expect(frame).not.toHaveProperty('ceiling')
+    expect(frame).not.toHaveProperty('roof')
   })
 
   it('gives a stoop its deck, aprons, railing, and flight, and no support, beam, ceiling, or roof', () => {
@@ -152,7 +155,7 @@ describe('derivePorchGeometry on a porch in parts', () => {
     expect(stoop.columns).toEqual([])
     expect(stoop.piers).toEqual([])
     expect(stoop.beams).toEqual([])
-    expect(stoop.ceiling).toBeUndefined()
-    expect(stoop.roof).toBeUndefined()
+    expect(stoop).not.toHaveProperty('ceiling')
+    expect(stoop).not.toHaveProperty('roof')
   })
 })

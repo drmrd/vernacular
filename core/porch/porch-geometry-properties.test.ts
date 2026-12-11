@@ -23,8 +23,7 @@ const PERCENT = 100
 interface PorchParts {
   length: number
   depth: number
-  leftSlant: number
-  rightSlant: number
+  slants: readonly [left: number, right: number]
   deckDrop: number
   plateHeight: number
   wallTie: PorchWallTie | undefined
@@ -56,8 +55,10 @@ const roofArbitrary = fc.record({
 const partsArbitrary: fc.Arbitrary<PorchParts> = fc.record({
   length: integer(4000, 9000),
   depth: integer(2000, 3500),
-  leftSlant: integer(0, 800),
-  rightSlant: integer(0, 800),
+  slants: fc.oneof(
+    fc.constant<readonly [number, number]>([0, 0]),
+    fc.tuple(integer(0, 800), integer(0, 800)),
+  ),
   deckDrop: integer(0, 900),
   plateHeight: integer(2400, 3200),
   wallTie: fc.constantFrom<PorchWallTie | undefined>(undefined, 'column', 'ledger'),
@@ -72,12 +73,12 @@ const partsArbitrary: fc.Arbitrary<PorchParts> = fc.record({
 
 /** A rectangle or a trapezoid, the house on the north edge, with up to two flights on the south edge. */
 function porchOf(parts: PorchParts): Porch {
-  const { length, depth } = parts
+  const { length, depth, slants } = parts
   const outline: PorchEdge[] = [
     { id: 'south', start: { x: 0, y: 0 }, kind: 'open' },
     { id: 'east', start: { x: length, y: 0 }, kind: 'open' },
-    { id: 'north', start: { x: length - parts.rightSlant, y: depth }, kind: 'attached' },
-    { id: 'west', start: { x: parts.leftSlant, y: depth }, kind: 'open' },
+    { id: 'north', start: { x: length - slants[1], y: depth }, kind: 'attached' },
+    { id: 'west', start: { x: slants[0], y: depth }, kind: 'open' },
   ]
   const half = parts.flightWidth / 2
   const first = half + Math.round((parts.flightFraction / MILLIS) * (length - parts.flightWidth))
@@ -131,6 +132,7 @@ function expectClose(actual: unknown, expected: unknown, path: string): void {
     expected.forEach((item, index) => expectClose((actual as unknown[])[index], item, path))
   } else if (typeof expected === 'object' && expected !== null) {
     const defined = Object.entries(expected).filter(([, item]) => item !== undefined)
+    expect(Object.keys(actual as object).sort(), path).toEqual(defined.map(([key]) => key).sort())
     for (const [key, item] of defined) {
       expectClose((actual as Record<string, unknown>)[key], item, `${path}.${key}`)
     }
@@ -161,36 +163,43 @@ const along = (frame: EdgeFrame, point: Point) =>
 const inwardOf = (frame: EdgeFrame, point: Point) =>
   (point.x - frame.start.x) * frame.inward.x + (point.y - frame.start.y) * frame.inward.y
 
-/** Where the column line of `frame` meets the line of the wall edge `wall`, along `frame`. */
-function wallEndAlong(frame: EdgeFrame, wall: EdgeFrame, inset: number): number {
+const movedInward = (frame: EdgeFrame, by: number): EdgeFrame => ({
+  ...frame,
+  start: { x: frame.start.x + frame.inward.x * by, y: frame.start.y + frame.inward.y * by },
+})
+
+/** Where the column line of `frame` meets the line of `other`, along `frame`. */
+function meetingAlong(frame: EdgeFrame, other: EdgeFrame, inset: number): number {
   const cross = (a: Point, b: Point) => a.x * b.y - a.y * b.x
   const onLine = {
-    x: frame.start.x + frame.inward.x * inset - wall.start.x,
-    y: frame.start.y + frame.inward.y * inset - wall.start.y,
+    x: frame.start.x + frame.inward.x * inset - other.start.x,
+    y: frame.start.y + frame.inward.y * inset - other.start.y,
   }
-  return -cross(wall.unit, onLine) / cross(wall.unit, frame.unit)
+  return -cross(other.unit, onLine) / cross(other.unit, frame.unit)
 }
 
-function columnsAlong(geometry: PorchGeometry, frame: EdgeFrame, inset: number): number[] {
+function columnLine(geometry: PorchGeometry, frame: EdgeFrame, inset: number): number[] {
   return geometry.columns
     .filter((column) => Math.abs(inwardOf(frame, column.position) - inset) <= LENGTH_TOLERANCE_MM)
     .map((column) => along(frame, column.position))
-    .filter((t) => t >= -LENGTH_TOLERANCE_MM && t <= frame.length + LENGTH_TOLERANCE_MM)
 }
 
-function wallEnds(porch: Porch, index: number, inset: number): number[] {
+const columnsAlong = (geometry: PorchGeometry, frame: EdgeFrame, inset: number) =>
+  columnLine(geometry, frame, inset).filter(
+    (t) => t >= -LENGTH_TOLERANCE_MM && t <= frame.length + LENGTH_TOLERANCE_MM,
+  )
+
+/** The ends of the column line of an edge, split into wall ends (no column) and free ends (a column). */
+function edgeEnds(porch: Porch, index: number, inset: number) {
   const { outline } = porch
-  const frame = frameOf(outline, index)
-  const neighbors = [outline.length - 1, 1].map((step) => (index + step) % outline.length)
-  if (porch.wallTie !== 'ledger') return []
-  return neighbors
-    .map((neighbor) => frameOf(outline, neighbor))
-    .filter((neighbor) => neighbor.edge.kind === 'attached')
-    .map((wall) => wallEndAlong(frame, wall, inset))
-}
-
-function flightsOn(porch: Porch, edgeId: string): PorchSteps[] {
-  return porch.steps.filter((flight) => flight.edgeId === edgeId)
+  const ends = { wallEnds: [] as number[], freeEnds: [] as number[] }
+  for (const step of [outline.length - 1, 1]) {
+    const neighbor = frameOf(outline, (index + step) % outline.length)
+    const isWall = porch.wallTie === 'ledger' && neighbor.edge.kind === 'attached'
+    const line = isWall ? neighbor : movedInward(neighbor, inset)
+    ends[isWall ? 'wallEnds' : 'freeEnds'].push(meetingAlong(frameOf(outline, index), line, inset))
+  }
+  return ends
 }
 
 function flightRunsThrough(flights: PorchSteps[], from: number, to: number): boolean {
@@ -226,17 +235,19 @@ describe('derivePorchGeometry over random porches', () => {
     )
   })
 
-  it('gives every open edge a column at each end that is not a wall end', () => {
+  it('puts a column at each end of every open edge that is not a wall end', () => {
     fc.assert(
       fc.property(supportedPorchArbitrary, (porch) => {
         const geometry = derived(porch)
         const inset = (porch.supports?.pierWidth ?? 0) / 2
         porch.outline.forEach((edge, index) => {
           if (edge.kind !== 'open') return
-          const wallEndCount = wallEnds(porch, index, inset).length
-          const columns = columnsAlong(geometry, frameOf(porch.outline, index), inset)
+          const columns = columnLine(geometry, frameOf(porch.outline, index), inset)
+          for (const end of edgeEnds(porch, index, inset).freeEnds) {
+            const nearest = Math.min(...columns.map((t) => Math.abs(t - end)))
 
-          expect(columns.length).toBeGreaterThanOrEqual(2 - wallEndCount)
+            expect(nearest, `${edge.id} end at ${end}`).toBeLessThanOrEqual(LENGTH_TOLERANCE_MM)
+          }
         })
       }),
       options,
@@ -253,11 +264,12 @@ describe('derivePorchGeometry over random porches', () => {
           const frame = frameOf(porch.outline, index)
           const stations = [
             ...columnsAlong(geometry, frame, pierWidth / 2),
-            ...wallEnds(porch, index, pierWidth / 2),
+            ...edgeEnds(porch, index, pierWidth / 2).wallEnds,
           ].sort((a, b) => a - b)
+          const flights = porch.steps.filter((flight) => flight.edgeId === edge.id)
           stations.slice(1).forEach((station, gapIndex) => {
             const from = stations[gapIndex] as number
-            if (flightRunsThrough(flightsOn(porch, edge.id), from, station)) return
+            if (flightRunsThrough(flights, from, station)) return
 
             expect(station - from).toBeLessThanOrEqual(maximumSpacing + LENGTH_TOLERANCE_MM)
           })
@@ -281,25 +293,6 @@ describe('derivePorchGeometry over random porches', () => {
             }
           }
         }
-      }),
-      options,
-    )
-  })
-
-  it('gives a porch that breaks a rule an empty geometry', () => {
-    fc.assert(
-      fc.property(porchArbitrary, (porch) => {
-        const geometry = derived({ ...porch, id: `${porch.id}:broken` })
-
-        expect(geometry.area).toBe(0)
-        expect(geometry.deck).toBeUndefined()
-        expect([geometry.columns, geometry.piers, geometry.beams, geometry.flights]).toEqual([
-          [],
-          [],
-          [],
-          [],
-        ])
-        expect([geometry.aprons, geometry.railings]).toEqual([[], []])
       }),
       options,
     )
