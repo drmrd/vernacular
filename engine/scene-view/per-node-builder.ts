@@ -7,6 +7,10 @@ import type { ElementBuilder, FloorBuildContext, KindBuild } from './element-bui
 export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
   kind: string
   build(node: Node, context: FloorBuildContext): THREE.Object3D
+  /**
+   * Whether the object built for `previous` still stands for `next`. It must
+   * compare every field that `build` and `top` read.
+   */
   same?(previous: Node, next: Node, context: FloorBuildContext): boolean
   top?(node: Node): number
 }
@@ -32,6 +36,42 @@ function buildNode<Node extends ElementSceneNode>(
   return object
 }
 
+interface Matched<Node> {
+  entries: BuiltNode<Node>[]
+  reused: ReadonlySet<BuiltNode<Node>>
+}
+
+function matchNodes<Node extends ElementSceneNode>(
+  spec: PerNodeBuilderSpec<Node>,
+  nodes: readonly Node[],
+  { context, reusable }: { context: FloorBuildContext; reusable: readonly BuiltNode<Node>[] },
+): Matched<Node> {
+  const previousById = new Map(reusable.map((entry) => [entry.node.id, entry]))
+  const reused = new Set<BuiltNode<Node>>()
+  const entries = nodes.map((node): BuiltNode<Node> => {
+    const earlier = previousById.get(node.id)
+    if (earlier && (earlier.node === node || spec.same?.(earlier.node, node, context))) {
+      reused.add(earlier)
+      return { node, object: earlier.object }
+    }
+    return { node, object: buildNode(spec, node, context) }
+  })
+  return { entries, reused }
+}
+
+function isUnchanged<Node>(
+  matched: Matched<Node>,
+  previousEntries: readonly BuiltNode<Node>[],
+  retired: readonly THREE.Object3D[],
+): boolean {
+  const { entries, reused } = matched
+  return (
+    retired.length === 0 &&
+    reused.size === entries.length &&
+    entries.every((entry, index) => entry.object === previousEntries[index]?.object)
+  )
+}
+
 export function perNodeBuilder<Node extends ElementSceneNode>(
   spec: PerNodeBuilderSpec<Node>,
 ): ElementBuilder<Node> {
@@ -43,28 +83,16 @@ export function perNodeBuilder<Node extends ElementSceneNode>(
       const record = previous && records.get(previous)
       const previousEntries = record ? record.entries : []
       const reusable = record?.materials === context.materials ? previousEntries : []
-      const previousById = new Map(reusable.map((entry) => [entry.node.id, entry]))
-      const reused = new Set<BuiltNode<Node>>()
-      const entries = nodes.map((node): BuiltNode<Node> => {
-        const earlier = previousById.get(node.id)
-        if (earlier && (earlier.node === node || spec.same?.(earlier.node, node, context))) {
-          reused.add(earlier)
-          return { node, object: earlier.object }
-        }
-        return { node, object: buildNode(spec, node, context) }
-      })
-      const retired = previousEntries.filter((entry) => !reused.has(entry)).map((e) => e.object)
-      const unchanged =
-        previous &&
-        retired.length === 0 &&
-        reused.size === entries.length &&
-        entries.every((entry, index) => entry.object === previousEntries[index]?.object)
-      if (unchanged) return previous
+      const matched = matchNodes(spec, nodes, { context, reusable })
+      const retired = previousEntries
+        .filter((entry) => !matched.reused.has(entry))
+        .map((entry) => entry.object)
+      if (previous && isUnchanged(matched, previousEntries, retired)) return previous
       const group = new THREE.Group()
-      group.add(...entries.map((entry) => entry.object))
+      for (const entry of matched.entries) group.add(entry.object)
       const top = nodes.reduce((highest, node) => Math.max(highest, spec.top?.(node) ?? 0), 0)
       const result: KindBuild = { group, retired, top }
-      records.set(result, { materials: context.materials, entries })
+      records.set(result, { materials: context.materials, entries: matched.entries })
       return result
     },
   }

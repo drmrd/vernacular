@@ -20,6 +20,11 @@ export interface FloorBuildContext {
 
 export interface KindBuild {
   readonly group: THREE.Group
+  /**
+   * The objects the reconcile that produced this build dropped from the
+   * previous build. When a reconcile returns `previous` itself, nothing was
+   * retired this time: callers must not queue `previous.retired` again.
+   */
   readonly retired: readonly THREE.Object3D[]
   /** The highest point above the floor's elevation, in millimeters. */
   readonly top: number
@@ -27,6 +32,11 @@ export interface KindBuild {
 
 export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode> {
   readonly kind: string
+  /**
+   * Builds the kind's objects for `nodes`, reusing those of `previous` that
+   * still stand. A reused object moves out of `previous.group` into the new
+   * group; `previous` is returned as is when nothing changed.
+   */
   reconcile(
     nodes: readonly Node[],
     context: FloorBuildContext,
