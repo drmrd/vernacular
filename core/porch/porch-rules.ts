@@ -1,23 +1,24 @@
 import {
   cornersOf,
   nextOf,
+  previousOf,
   woundByArea,
   woundConvexLoop,
   type WoundLoop,
 } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
-import { lineIntersection } from '../geometry/segment'
 import {
   LENGTH_TOLERANCE_MM,
   SUPPORTED_EXTENT_MM,
   withinSupportedExtent,
 } from '../geometry/tolerance'
-import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
+import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
+import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { porchRoof } from './porch-roof'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
@@ -113,20 +114,12 @@ function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[])
   )
 }
 
-/** The line of an edge moved inward by `inset`, as a point on it and its direction. */
-function movedEdgeLine(start: Point, end: Point, inset: number): { point: Point; dir: Point } {
-  return { point: shift(start, leftNormal(start, end), inset), dir: subtract(end, start) }
-}
-
 /** The column line's corner at the start of each edge: where the moved lines meet. */
 function columnLineCorners(corners: readonly Point[], inset: number): (Point | null)[] {
   const lines = corners.map((corner, index) =>
     movedEdgeLine(corner, nextOf(corners, index, corner), inset),
   )
-  return lines.map((line, index) => {
-    const previous = lines[(index + lines.length - 1) % lines.length] ?? line
-    return lineIntersection(previous.point, previous.dir, line.point, line.dir)
-  })
+  return lines.map((line, index) => lineCrossing(previousOf(lines, index, line), line))
 }
 
 /** Each column line edge must run the way its outline edge runs, for at least one pier width. */
