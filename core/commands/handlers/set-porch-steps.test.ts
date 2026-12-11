@@ -6,6 +6,7 @@ import { SET_PORCH_STEPS, removePorch, setPorchOutline, setPorchSteps } from './
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
+  clockwiseSampleOutline,
   groundPorches,
   porchDispatcher,
   projectWithPorches,
@@ -99,6 +100,21 @@ describe('setPorchSteps', () => {
 
     dispatcher.redo()
     expect(porchOnGround(project)).toStrictEqual({ ...porch, steps })
+  })
+})
+
+describe('setPorchSteps on a porch stored clockwise', () => {
+  // The format reads a clockwise outline as the same loop wound counterclockwise, so a caller
+  // that reads the porch that way measures each position along the wound edges.
+  it('stores a flight at the position measured along the counterclockwise-wound edge', () => {
+    const POSITION_ALONG_WOUND_EDGE_MM = 1000
+    const porch = samplePorch({ outline: clockwiseSampleOutline(), steps: [] })
+    const project = projectWithPorches({ ground: [porch] })
+    const steps = draggedTo(POSITION_ALONG_WOUND_EDGE_MM)
+
+    porchDispatcher(project).dispatch(setPorchSteps(GROUND_FLOOR_ID, 'porch-sample', steps))
+
+    expect(porchOnGround(project)).toEqual({ ...porch, outline: samplePorch().outline, steps })
   })
 })
 

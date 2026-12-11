@@ -8,6 +8,7 @@ import { SET_PORCH_OUTLINE, removePorch, setPorchOutline } from './porch-command
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
+  clockwiseSampleOutline,
   groundPorches,
   porchDispatcher,
   projectWithPorches,
@@ -31,16 +32,6 @@ function outlineOf(lengthMm: number): PorchEdge[] {
     { id: 'east', start: { x: lengthMm, y: 0 }, kind: 'open' },
     { id: 'north', start: { x: lengthMm, y: DEPTH_MM }, kind: 'attached' },
     { id: 'west', start: { x: 0, y: DEPTH_MM }, kind: 'open' },
-  ]
-}
-
-/** The sample rectangle wound clockwise: the south edge starts at its east end. */
-function clockwiseOutline(): PorchEdge[] {
-  return [
-    { id: 'west', start: { x: 0, y: 0 }, kind: 'open' },
-    { id: 'north', start: { x: 0, y: DEPTH_MM }, kind: 'attached' },
-    { id: 'east', start: { x: SAMPLE_LENGTH_MM, y: DEPTH_MM }, kind: 'open' },
-    { id: 'south', start: { x: SAMPLE_LENGTH_MM, y: 0 }, kind: 'open' },
   ]
 }
 
@@ -129,7 +120,7 @@ describe('setPorchOutline', () => {
     const project = projectWithPorches({ ground: [porch] })
 
     porchDispatcher(project).dispatch(
-      setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', clockwiseOutline()),
+      setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', clockwiseSampleOutline()),
     )
 
     expect(porchOnGround(project)).toEqual({ ...porch, outline: samplePorch().outline })
@@ -139,16 +130,16 @@ describe('setPorchOutline', () => {
   // edges. Each case names the flight's stored position and the position along the edge once the
   // loop is counterclockwise, so the flight stays at the same place in plan.
   it.each([
-    { label: 'south', edgeId: 'south', storedMm: 5000, windedMm: 1000 },
-    { label: 'west', edgeId: 'west', storedMm: 600, windedMm: 1800 },
+    { label: 'south', edgeId: 'south', storedMm: 5000, woundMm: 1000 },
+    { label: 'west', edgeId: 'west', storedMm: 600, woundMm: 1800 },
   ])(
     'keeps a flight on the $label edge in place when the porch was stored clockwise',
-    ({ edgeId, storedMm, windedMm }) => {
+    ({ edgeId, storedMm, woundMm }) => {
       const sample = samplePorch()
       const [flight] = sample.steps
       const porch: Porch = {
         ...sample,
-        outline: clockwiseOutline(),
+        outline: clockwiseSampleOutline(),
         steps: [{ ...flight!, edgeId, position: storedMm }],
       }
       const project = projectWithPorches({ ground: [porch] })
@@ -157,7 +148,7 @@ describe('setPorchOutline', () => {
         setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineOf(SAMPLE_LENGTH_MM)),
       )
 
-      expect(porchOnGround(project)?.steps).toEqual([{ ...flight!, edgeId, position: windedMm }])
+      expect(porchOnGround(project)?.steps).toEqual([{ ...flight!, edgeId, position: woundMm }])
     },
   )
 
