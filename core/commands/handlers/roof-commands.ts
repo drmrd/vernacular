@@ -1,17 +1,6 @@
 import type { Roof, RoofEdge, RoofEdgeKind } from '../../model/roof'
 import type { Command } from '../command'
-
-// Merges a roof edit with the immediately preceding command of the same type on the same roof, so
-// one continuous gesture is one undo step. `rebuild` runs only while coalescing, never at
-// construction time, which would recurse.
-function coalesceSameRoof(floorId: string, roofId: string, rebuild: () => Command) {
-  return (previous: Command) => {
-    const next = rebuild()
-    if (previous.type !== next.type) return null
-    const before = previous.params as { floorId: string; roofId: string }
-    return before.floorId === floorId && before.roofId === roofId ? next : null
-  }
-}
+import { coalesceMatchingParams } from './coalesce-matching-params'
 
 export const ADD_ROOFS = 'floor/add-roofs'
 
@@ -60,7 +49,9 @@ export function setRoofOutline(
     type: SET_ROOF_OUTLINE,
     params: { floorId, roofId, outline },
     description: 'Set roof outline',
-    coalesceWith: coalesceSameRoof(floorId, roofId, () => setRoofOutline(floorId, roofId, outline)),
+    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
+      setRoofOutline(floorId, roofId, outline),
+    ),
   }
 }
 
@@ -104,7 +95,7 @@ export function setRoofParameters(
     type: SET_ROOF_PARAMETERS,
     params: { floorId, roofId, parameters },
     description: 'Set roof parameters',
-    coalesceWith: coalesceSameRoof(floorId, roofId, () =>
+    coalesceWith: coalesceMatchingParams({ floorId, roofId }, () =>
       setRoofParameters(floorId, roofId, parameters),
     ),
   }
