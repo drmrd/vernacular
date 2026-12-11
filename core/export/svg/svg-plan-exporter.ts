@@ -9,11 +9,10 @@ import type { WallPath } from '../../geometry/wall-path'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
-import { chimneyKind } from '../../scene/chimney-kind'
 import { effectiveWallThickness } from '../../scene/construction-profile'
-import { nodesOf } from '../../scene/nodes-of'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
+import { scopeSceneGraph } from '../../scene/scene-scope'
 import type {
   DimensionSceneNode,
   OpeningSceneNode,
@@ -96,15 +95,13 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
  */
 function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefined): SceneGraph {
   const floorIds = options?.floorIds
-  const onListedFloor = (node: { floorId: string }): boolean =>
-    floorIds === undefined || floorIds.includes(node.floorId)
+  const scoped = scopeSceneGraph(
+    graph,
+    (floorId) => floorIds === undefined || floorIds.includes(floorId),
+  )
   return sceneGraphOf({
-    ...graph,
-    walls: graph.walls.filter(onListedFloor),
-    rooms: graph.rooms.filter(onListedFloor),
-    openings: graph.openings.filter(onListedFloor),
-    elements: { [chimneyKind.id]: nodesOf(graph, chimneyKind).filter(onListedFloor) },
-    dimensions: options?.annotations === false ? [] : graph.dimensions.filter(onListedFloor),
+    ...scoped,
+    dimensions: options?.annotations === false ? [] : scoped.dimensions,
   })
 }
 

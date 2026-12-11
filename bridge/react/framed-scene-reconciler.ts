@@ -1,4 +1,9 @@
-import { type SceneGraph, type SceneNode, type SurfaceTreatment } from '../../core'
+import {
+  type SceneGraph,
+  type SceneNode,
+  type ScopedSceneGraph,
+  type SurfaceTreatment,
+} from '../../core'
 import {
   disposeObject,
   isGroundPlane,
@@ -29,7 +34,6 @@ import {
   type FramedScene,
   type FramedSceneOptions,
 } from './framed-scene'
-import type { ScopedSceneGraph } from './view-scene-graph'
 
 const BOX_ONLY: FurnitureModelLookup = { get: () => undefined }
 
