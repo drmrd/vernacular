@@ -4,6 +4,21 @@ import type { Floor } from '../model/types'
 /** Placeholder depth of the beam that carries the porch roof. */
 export const PORCH_BEAM_DEPTH_MM = 200
 
+/** Placeholder thickness of the porch deck. */
+export const PORCH_DECK_THICKNESS_MM = 150
+
+/** How far inside the deck edge the railing line stands on a porch with no supports. */
+export const PORCH_RAILING_INSET_MM = 50
+
+/** Placeholder width of one baluster in a porch railing. */
+export const BALUSTER_WIDTH_MM = 40
+
+/** The widest clear gap the railing allows between neighboring balusters or a baluster and a post. */
+export const MAXIMUM_BALUSTER_GAP_MM = 100
+
+/** The tallest riser a flight of porch steps allows. */
+export const MAXIMUM_RISER_HEIGHT_MM = 190
+
 /** The height of the porch roof's plate above the finished floor of its floor. */
 export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
   return porch.plateHeight ?? floor.defaultCeilingHeight
@@ -11,7 +26,12 @@ export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilin
 
 /** The bottom of the beam that carries the porch roof, above the finished floor. */
 export function porchBeamBottom(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
-  return porchPlateHeight(porch, floor) - PORCH_BEAM_DEPTH_MM
+  return beamBottomUnder(porchPlateHeight(porch, floor))
+}
+
+/** The bottom of a beam under a plate at `plateHeight`, above the finished floor. */
+export function beamBottomUnder(plateHeight: number): number {
+  return plateHeight - PORCH_BEAM_DEPTH_MM
 }
 
 /** The top of a pier above the finished floor: the deck sits `deckDrop` below it. */

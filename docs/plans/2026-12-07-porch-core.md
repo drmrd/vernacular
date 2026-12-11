@@ -144,6 +144,9 @@ ADR-0259 records 1 to 13 and the rulings of 2026-12-07 (see "Rulings" at the end
    `ceil(length / maximumSpacing)` equal bays. Every station other than a wall end is a column.
    With no supports the stations stand on the railing line of decision 7 instead, and a wall end
    is where that line meets the wall line; no station is a column.
+
+   Cycle 11 rule, decided by the controller and pending the owner's review: a flank station that lies strictly within another flight's span, widened by half a pier width on each side, is dropped. When two flights stand closer than one pier width, both inner flanks go and the stretch between the outer flanks becomes one flight gap. At exactly one pier width apart the two inner flanks coincide and the flights share one pier. Tests: `core/porch/porch-stations-flights.test.ts`.
+
 7. **Each part comes from its own field** (ruling 6). The plate height is the porch's
    `plateHeight`, or the host floor's wall height (`defaultCeilingHeight`) when it is absent,
    with a roof or without one. `supports` alone gives the columns, the piers, and the beam: the

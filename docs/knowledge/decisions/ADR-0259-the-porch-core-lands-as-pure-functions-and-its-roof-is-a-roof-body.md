@@ -27,7 +27,7 @@ sourceFiles:
     core/commands/handlers/porch-command-handlers.ts,
   ]
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 ---
 
 # ADR-0259: The porch core lands as pure functions and its roof is a roof body
@@ -35,11 +35,11 @@ updated: 2026-12-10
 ## Status
 
 Accepted with the plan `docs/plans/2026-12-07-porch-core.md`. The model, rules, and commands of
-slice 2 of the roofs and porches design have landed. The derived parts follow in the second pull
+slice 2 of the roofs and porches design have landed. The derived parts landed in the second pull
 request of the plan. No view draws a porch yet.
 
-This record changes sections 4.2, 4.4, 5, 8.1, 13, and 17 of `docs/specs/2026-12-04-roofs-and-porches.md`
-(see "Spec changes"). The spec edits land in the same commit.
+This record changes sections 4.2, 4.4, 5, 8.1, 13, and 17 of
+`docs/specs/2026-12-04-roofs-and-porches.md` (see "Spec changes"). The spec edits land in the same commit.
 
 ## Context
 
@@ -79,8 +79,9 @@ and start, the stored pitch and overhang, a rake overhang equal to the overhang,
 edge and `eave` for an open one. A porch with no `roof` gives no roof body.
 
 The result goes through `checkedRoof` and the existing roof derivation as it is, so the roof
-rules hold for a porch roof with the same limits. The porch roof will answer
-`roofSurfaceHeightAt` once the second pull request counts porch roofs.
+rules hold for a porch roof with the same limits. `roofSurfaceHeightAt` counts the porch roofs of
+a floor with its roofs. Only accepted porches count, so a porch that breaks a rule adds no
+surface.
 The porch roof therefore needs no geometry of its own. ADR-0256 supplies its footprint.
 
 ### Rules `checkedPorch` and the handlers hold (ADR-0179)
@@ -135,8 +136,14 @@ The porch roof therefore needs no geometry of its own. ADR-0256 supplies its foo
   plus half the pier width, so the pier faces line up with the sides of the flight. A flank
   station closer than one pier width to another station of the same edge, a wall end included, is
   dropped.
+- Close flights follow a flank rule that is a main-thread ruling; owner review pending (decision
+  6 of the plan). A flank that lies strictly within another flight's span, widened by half a pier
+  width on each side, is dropped. When two flights stand closer than one pier width apart, both
+  inner flanks go and the stretch between the outer flanks is one flight gap. At exactly one pier
+  width apart the two inner flanks coincide and the flights share one pier.
 - Each gap between neighboring stations, except the gap a flight runs through, is divided into
-  `ceil(length / maximumSpacing)` equal bays. Every station other than a wall end is a column.
+  `ceil(length / maximumSpacing)` equal bays, counted with the tolerant count below. Every
+  station other than a wall end is a column.
 - With no supports the stations stand on the railing line instead, and no station is a column.
 
 ### Each part comes from its own field
@@ -153,24 +160,51 @@ The porch roof therefore needs no geometry of its own. ADR-0256 supplies its foo
 
 ### Steps
 
-`riserCount = ceil(rise / 190)`, where the rise is the deck top above grade, and
-`riserHeight = rise / riserCount`. The flight has `riserCount - 1` treads outward from the deck
-edge, because the deck is the top tread. Tread `i`, counting from 1, covers the band from
-`(i - 1) * treadDepth` to `i * treadDepth` out from the edge, has its top at
+`riserCount = ceil((rise - LENGTH_TOLERANCE_MM) / 190)`, where the rise is the deck top above
+grade, and `riserHeight = rise / riserCount`. The tolerance keeps a rise of exactly 190 mm, or a
+multiple of it, from gaining a riser to rounding noise. The flight has `riserCount - 1` treads
+outward from the deck edge, because the deck is the top tread. Tread `i`, counting from 1, covers
+the band from `(i - 1) * treadDepth` to `i * treadDepth` out from the edge, has its top at
 `deckTop - i * riserHeight`, and is solid down to grade. A rise of 0 or less gives a flight with
-`riserCount` 0 and no tread.
+`riserCount` 0, `riserHeight` 0, and no tread.
+
+### Derived geometry rules
+
+- `derivePorchGeometry` checks the porch first. A porch that breaks a rule gives an empty
+  geometry: area 0, no deck, ceiling, or roof key, and empty lists. It never throws. The levels of
+  that empty geometry come from the candidate without the check, so a consumer must not trust them.
+- These points snap to `DERIVED_COORDINATE_GRID_MM`, the same grid as the roof derivation: every
+  station (so every column, pier, and beam end), every railing run end, every baluster center,
+  and every tread corner. The deck outline, the apron ends, and the ceiling outline are the
+  porch's own corners and are not snapped. The roof comes from the roof derivation and its own
+  snapping.
+- Counts of balusters, risers, and bays use one tolerant count, `countToCover(length, step)`:
+  the fewest steps that cover a length, ignoring float noise up to `LENGTH_TOLERANCE_MM`. A
+  length that is an exact multiple of the step therefore gets the same count at every rotation.
+  The snap alone does not give this.
+- A railing run starts and ends at the face of the support that actually stands: the pier when
+  the columns stand on piers, else the column. The face is half a pier width or half a column
+  width from the station. At a wall end the run reaches the wall end itself. A run whose faces
+  meet or cross, with a clear length no greater than `LENGTH_TOLERANCE_MM`, is left out. The
+  railing does not fill a gap that two close supports leave.
+- When a raised pier would end at or below grade, after it is clipped to the beam bottom, the
+  code leaves the pier out and the column stands on the deck. No pier stands upside down when
+  the deck bottom is below grade.
 
 ### Placeholder sizes
 
-Named in `core/porch/porch-dimensions.ts`: deck thickness 150 mm, beam depth 200 mm, the bottom
-rail 75 mm above the deck, a rail 50 mm deep, balusters 40 mm square with a clear gap of at most
-100 mm, and the 50 mm railing inset. The largest riser is 190 mm. The beam depth is in the code
-already. The other sizes arrive with the derived parts.
+Named in `core/porch/porch-dimensions.ts`: deck thickness 150 mm, beam depth 200 mm, baluster
+width 40 mm, a clear gap of at most 100 mm between balusters or a baluster and a post, the 50 mm
+railing inset, and the largest riser of 190 mm. The railing height comes from `railing.height`.
+The code has no constant for a bottom rail or a rail size. A railing run carries its two ends,
+the deck top, the top, and the baluster centers, and nothing more. Those sizes arrive with the
+railing view.
 
 ### Paint keys of derived parts
 
 - The deck top takes `porch-floor`, and the ceiling takes `porch-ceiling`.
-- Each roof plane takes `porch-roof:<porchId>:<eaveEdgeId>` and falls back to `porch-roof:<porchId>`.
+- Each roof plane takes `porch-roof:<porchId>:<eaveEdgeId>` and falls back to
+  `porch-roof:<porchId>`.
 - Columns, piers, steps, and railing take their own `porch-part` key.
 - The beam, the apron, the deck sides, the soffit, the fascia, and any gable-end wall of the porch
   roof take `porch-part:<porchId>:trim`. A porch gable end does not take siding apart from the
