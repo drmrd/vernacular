@@ -15,9 +15,13 @@ const REQUIRED_MAXIMUM_GAP_MM = 100
 const CLEAR_LENGTH_MM = 1950
 const FIRST_RUN_START_X_MM = 225
 const TALL_PIER_HEIGHT_MM = 900
-const OVERLAPPING_COLUMN_WIDTH_MM = 150
-const OVERLAPPING_SPACING_MM = 100
-const OVERLAPPING_PIER_WIDTH_MM = 300
+const WIDE_COLUMN_WIDTH_MM = 400
+const SAMPLE_SPACING_MM = 2400
+const SAMPLE_PIER_WIDTH_MM = 300
+const SAMPLE_TREAD_DEPTH_MM = 280
+const CORNER_STEPS_POSITION_MM = 1050
+const CORNER_STEPS_WIDTH_MM = 900
+const FLIGHT_END_FLANK_X_MM = 1650
 const GRID_MULTIPLE_TOLERANCE_MM = 1e-9
 const DECIMAL_PLACES = -Math.log10(LENGTH_TOLERANCE_MM)
 
@@ -141,19 +145,31 @@ describe('porchRailing', () => {
     expectRun(onlyRun(porch, 'east'), { x: 5950, y: 50 }, { x: 5950, y: 2400 })
   })
 
-  it('leaves out a run whose supports meet or cross between two stations', () => {
+  it('leaves out only the run in a gap whose supports cross and keeps the other runs', () => {
     const porch = samplePorch({
       supports: {
         shape: 'square',
-        columnWidth: OVERLAPPING_COLUMN_WIDTH_MM,
-        maximumSpacing: OVERLAPPING_SPACING_MM,
+        columnWidth: WIDE_COLUMN_WIDTH_MM,
+        maximumSpacing: SAMPLE_SPACING_MM,
         pierHeight: 0,
-        pierWidth: OVERLAPPING_PIER_WIDTH_MM,
+        pierWidth: SAMPLE_PIER_WIDTH_MM,
       },
+      steps: [
+        {
+          id: 'corner-steps',
+          edgeId: 'south',
+          position: CORNER_STEPS_POSITION_MM,
+          width: CORNER_STEPS_WIDTH_MM,
+          treadDepth: SAMPLE_TREAD_DEPTH_MM,
+        },
+      ],
     })
     const runs = runsOf(porch)
+    const south = runsOn(porch, 'south')
 
-    expect(runs.length).toBeGreaterThan(0)
+    expect(south.length).toBeGreaterThan(0)
+    south.forEach((run) => expect(run.from.x).toBeGreaterThanOrEqual(FLIGHT_END_FLANK_X_MM))
+    expect(runs.map((run) => run.edgeId)).toEqual(expect.arrayContaining(['east', 'west']))
     runs.forEach((run) => {
       expect(lengthAlongEdge(porch, run)).toBeGreaterThan(LENGTH_TOLERANCE_MM)
     })
