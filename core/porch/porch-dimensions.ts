@@ -16,6 +16,9 @@ export const BALUSTER_WIDTH_MM = 40
 /** The widest clear gap the railing allows between neighboring balusters or a baluster and a post. */
 export const MAXIMUM_BALUSTER_GAP_MM = 100
 
+/** The tallest riser a flight of porch steps allows. */
+export const MAXIMUM_RISER_HEIGHT_MM = 190
+
 /** The height of the porch roof's plate above the finished floor of its floor. */
 export function porchPlateHeight(porch: Porch, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
   return porch.plateHeight ?? floor.defaultCeilingHeight
