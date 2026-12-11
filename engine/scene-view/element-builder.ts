@@ -1,0 +1,35 @@
+import type * as THREE from 'three'
+
+import type { ElementSceneNode, FloorPlanGeometry, Project, SceneNode } from '../../core'
+import type { MaterialProvider } from '../materials/material-provider'
+import type { SurfaceImages } from '../materials/surface-image'
+import type { FurnitureModelLookup } from './floor-build'
+
+export interface FloorBuildContext {
+  readonly floor: SceneNode
+  /** The materials of the floor's build lineage. */
+  readonly materials: MaterialProvider
+  readonly paint: Project['paint']
+  readonly images: SurfaceImages | undefined
+  readonly models: FurnitureModelLookup | undefined
+  readonly edgeOverlay: boolean
+  readonly planGeometry: FloorPlanGeometry | undefined
+  /** The nodes of one kind on this floor only. */
+  nodesOf<Node extends ElementSceneNode>(kindId: string): readonly Node[]
+}
+
+export interface KindBuild {
+  readonly group: THREE.Group
+  readonly retired: readonly THREE.Object3D[]
+  /** The highest point above the floor's elevation, in millimeters. */
+  readonly top: number
+}
+
+export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode> {
+  readonly kind: string
+  reconcile(
+    nodes: readonly Node[],
+    context: FloorBuildContext,
+    previous: KindBuild | undefined,
+  ): KindBuild
+}
