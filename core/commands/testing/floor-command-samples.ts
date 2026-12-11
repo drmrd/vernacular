@@ -9,6 +9,7 @@ import {
   createUnderlay,
   createWall,
 } from '../../model/factories'
+import type { PorchEdge } from '../../model/porch'
 import type { FurnitureFootprint, Point } from '../../model/types'
 import * as dimensions from '../handlers/dimension-commands'
 import * as furniture from '../handlers/furniture-commands'
@@ -32,6 +33,9 @@ import type { CommandSamples } from './project-command-samples'
 const ids = FIXTURE_IDS
 const floor = ids.groundFloor
 const STEP_MM = 250
+/** The extent of the extensions fixture's porches, which the widened outline grows from. */
+const FIXTURE_PORCH_LENGTH_MM = 3000
+const FIXTURE_PORCH_DEPTH_MM = 1500
 const NEW_WALL_THICKNESS_MM = 150
 const ADDED_OPENING_POSITION_MM = 3000
 const MOVED_OPENING_POSITION_MM = 1200
@@ -202,9 +206,22 @@ const ROOF_SAMPLES: CommandSamples = {
     }).params,
 }
 
+/** The main porch's rectangle widened by one step, so the sample changes the document. */
+function widenedMainPorchOutline(): PorchEdge[] {
+  const east = FIXTURE_PORCH_LENGTH_MM + STEP_MM
+  return [
+    { id: 'porch-edge-south', start: { x: 0, y: 0 }, kind: 'open' },
+    { id: 'porch-edge-east', start: { x: east, y: 0 }, kind: 'open' },
+    { id: 'porch-edge-north', start: { x: east, y: FIXTURE_PORCH_DEPTH_MM }, kind: 'attached' },
+    { id: 'porch-edge-west', start: { x: 0, y: FIXTURE_PORCH_DEPTH_MM }, kind: 'open' },
+  ]
+}
+
 const PORCH_SAMPLES: CommandSamples = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
   [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
+  [porches.SET_PORCH_OUTLINE]: () =>
+    porches.setPorchOutline(floor, ids.mainPorch, widenedMainPorchOutline()).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
