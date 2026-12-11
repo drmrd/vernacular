@@ -184,19 +184,26 @@ export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): P
   return checkedPorch({ ...porch, outline: woundConvexLoop(outline, 'porch').edges })
 }
 
-const PARAMETER_KEYS: readonly string[] = [
-  'deckDrop',
-  'plateHeight',
-  'wallTie',
-  'supports',
-  'railing',
-  'roof',
-]
+/** Every parameter key, so the compiler rejects a key added to `PorchParameters` but not listed. */
+const PARAMETER_KEY_FLAGS = {
+  deckDrop: true,
+  plateHeight: true,
+  wallTie: true,
+  supports: true,
+  railing: true,
+  roof: true,
+} satisfies Record<keyof PorchParameters, true>
+
+const PARAMETER_KEYS = Object.keys(PARAMETER_KEY_FLAGS) as (keyof PorchParameters)[]
 
 /** The porch with the six parameters replaced, checked. A parameter left out leaves no key. */
 export function porchWithParameters(porch: Porch, parameters: PorchParameters): Porch {
-  const kept = Object.entries(porch).filter(([key]) => !PARAMETER_KEYS.includes(key))
-  return checkedPorch({ ...(Object.fromEntries(kept) as Porch), ...parameters })
+  const kept = Object.entries(porch).filter(([key]) => !(key in PARAMETER_KEY_FLAGS))
+  const given = PARAMETER_KEYS.filter((key) => key in parameters).map((key) => [
+    key,
+    parameters[key],
+  ])
+  return checkedPorch({ ...(Object.fromEntries(kept) as Porch), ...Object.fromEntries(given) })
 }
 
 /** The porch that `checkedPorch` gives, or undefined for a porch that it rejects. */
