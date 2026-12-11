@@ -16,6 +16,7 @@ import * as furniture from '../handlers/furniture-commands'
 import * as furnitureElevationAndFit from '../handlers/furniture-elevation-and-fit-commands'
 import * as openings from '../handlers/opening-commands'
 import * as porches from '../handlers/porch-commands'
+import type { PorchParameters } from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
 import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
@@ -24,6 +25,7 @@ import {
   FIXTURE_DOOR_TYPE,
   FIXTURE_IDS,
   MAIN_WALL_LENGTH_MM,
+  PORCH_DECK_DROP_MM,
   PORCH_DEPTH_MM,
   PORCH_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
@@ -216,11 +218,18 @@ function widenedMainPorchOutline(): PorchEdge[] {
   ]
 }
 
+/** The fixture porch's deck dropped one step further, so the sample changes the document. */
+function deeperDeckParameters(): PorchParameters {
+  return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
+}
+
 const PORCH_SAMPLES: CommandSamples = {
   [porches.ADD_PORCH]: () => porches.addPorch(floor, samplePorch({ id: 'porch-added' })).params,
   [porches.REMOVE_PORCH]: () => porches.removePorch(floor, ids.sparePorch).params,
   [porches.SET_PORCH_OUTLINE]: () =>
     porches.setPorchOutline(floor, ids.mainPorch, widenedMainPorchOutline()).params,
+  [porches.SET_PORCH_PARAMETERS]: () =>
+    porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
