@@ -13,6 +13,7 @@ const DEFAULT_CEILING_HEIGHT_MM = 2438
 const UPPER_FLOOR_ELEVATION_MM = 3000
 const UPPER_FLOOR_GRADE_MM = -4200
 const HIGH_GRADE_ELEVATION_MM = -100
+const GRADE_AT_DECK_BOTTOM_MM = -150
 const SAMPLE_AREA_SQUARE_MM = 14_400_000
 const SAMPLE_CORNERS: Point[] = [
   { x: 0, y: 0 },
@@ -107,6 +108,15 @@ describe('porchAprons', () => {
     const highGrade: PorchContext = { ...context, gradeElevation: HIGH_GRADE_ELEVATION_MM }
 
     expect(porchAprons(porch, porchLevels(porch, highGrade))).toEqual([])
+  })
+
+  it('is absent when the deck bottom sits exactly at grade', () => {
+    const porch = { ...samplePorch(), deckDrop: 0 }
+    const gradeAtDeckBottom: PorchContext = { ...context, gradeElevation: GRADE_AT_DECK_BOTTOM_MM }
+    const levels = porchLevels(porch, gradeAtDeckBottom)
+
+    expect(levels.deckBottom).toBe(levels.grade)
+    expect(porchAprons(porch, levels)).toEqual([])
   })
 })
 
