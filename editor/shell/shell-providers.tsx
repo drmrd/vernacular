@@ -16,7 +16,7 @@ import {
   useSelection,
   useSettingsService,
 } from '../../bridge'
-import { openingEnvironmentFor, sceneGraphForFloor } from '../../core'
+import { openingEnvironmentFor, openingStyleFor, sceneGraphForFloor } from '../../core'
 import {
   CommandPalette,
   CommandPaletteProvider,
@@ -25,6 +25,7 @@ import {
   useKeybindings,
 } from '../commands'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
+import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
 import { OpeningToolProvider } from '../plan/opening-tool-context'
 import { PLAN_HEIGHT, PLAN_WIDTH } from '../plan/plan-scene'
@@ -89,12 +90,14 @@ interface ProviderLayerProps {
 function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
   const surfaceSelection = useMemo(() => createSurfaceSelectionStore(), [])
   const session = useEditorSession()
+  const settings = useSettingsService()
   // Created one time for each opened project: a later edit of the site must not move the light.
   const [environmentSession] = useState(() => {
     const { site, openingLight } = session.getProject()
-    return createEnvironmentSessionStore(
-      openingEnvironmentFor(site, session.getSceneGraph(), openingLight),
-    )
+    return createEnvironmentSessionStore({
+      ...openingEnvironmentFor(site, session.getSceneGraph(), openingLight),
+      style: openingStyleFor(settings.get(OPEN_IN_DRAFTING_SETTING)),
+    })
   })
   const perceivedColor = useMemo(() => createPerceivedColorStore(), [])
   const sceneSession = useMemo(() => createSceneSessionStore(), [])

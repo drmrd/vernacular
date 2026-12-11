@@ -39,6 +39,11 @@ export function environmentStateOpenedWith(conditions: OpeningConditions): Envir
   }
 }
 
+/** The style a project's 3D view opens in: drafting when the user asks for it, else the default. */
+export function openingStyleFor(opensInDrafting: boolean): ViewStyle {
+  return opensInDrafting ? 'drafting' : DEFAULT_ENVIRONMENT_STATE.style
+}
+
 /**
  * The environment a project opens with: the light chosen from its site and its front, in the default mode.
  *
