@@ -276,16 +276,19 @@ export type {
   RemovePorchParams,
   SetPorchOutlineParams,
   SetPorchParametersParams,
+  SetPorchStepsParams,
 } from './commands/handlers/porch-commands'
 export {
   ADD_PORCH,
   REMOVE_PORCH,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
+  SET_PORCH_STEPS,
   addPorch,
   removePorch,
   setPorchOutline,
   setPorchParameters,
+  setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
 export type {

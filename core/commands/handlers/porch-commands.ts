@@ -1,4 +1,4 @@
-import type { Porch, PorchEdge, PorchParameters } from '../../model/porch'
+import type { Porch, PorchEdge, PorchParameters, PorchSteps } from '../../model/porch'
 import type { Command } from '../command'
 import { coalesceMatchingParams } from './coalesce-matching-params'
 
@@ -76,6 +76,29 @@ export function setPorchParameters(
     description: 'Set porch parameters',
     coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
       setPorchParameters(floorId, porchId, parameters),
+    ),
+  }
+}
+
+export const SET_PORCH_STEPS = 'floor/set-porch-steps'
+
+export interface SetPorchStepsParams {
+  floorId: string
+  porchId: string
+  steps: PorchSteps[]
+}
+
+export function setPorchSteps(
+  floorId: string,
+  porchId: string,
+  steps: PorchSteps[],
+): Command<SetPorchStepsParams> {
+  return {
+    type: SET_PORCH_STEPS,
+    params: { floorId, porchId, steps },
+    description: 'Set porch steps',
+    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
+      setPorchSteps(floorId, porchId, steps),
     ),
   }
 }
