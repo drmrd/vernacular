@@ -3,7 +3,7 @@ import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
 import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
-import { checkedPorch, porchWithOutline } from '../../porch/porch-rules'
+import { checkedPorch, porchWithOutline, porchWithParameters } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
@@ -11,9 +11,11 @@ import {
   ADD_PORCH,
   REMOVE_PORCH,
   SET_PORCH_OUTLINE,
+  SET_PORCH_PARAMETERS,
   type AddPorchParams,
   type RemovePorchParams,
   type SetPorchOutlineParams,
+  type SetPorchParametersParams,
 } from './porch-commands'
 import { removePaintKeys } from './remove-paint-keys'
 import { requireFloor } from './require-floor'
@@ -93,6 +95,21 @@ const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
   },
 }
 
+const setPorchParametersHandler: CommandHandler<Project, SetPorchParametersParams> = {
+  apply(state, params) {
+    requirePorchOnFloor(state, params.floorId, params.porchId)
+    mapTargetFloor(state, params.floorId, (floor) => ({
+      ...floor,
+      porches: (floor.porches ?? []).map((porch) => {
+        if (porch.id !== params.porchId) return porch
+        const updated = porchWithParameters(porch, params.parameters)
+        requirePierBelowBeam(floor, updated)
+        return updated
+      }),
+    }))
+  },
+}
+
 export function registerPorchCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
@@ -100,4 +117,5 @@ export function registerPorchCommands(
     .register(ADD_PORCH, addPorchHandler)
     .register(REMOVE_PORCH, removePorchHandler)
     .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
+    .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
 }
