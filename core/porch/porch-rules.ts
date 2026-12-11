@@ -174,14 +174,27 @@ export function checkedPorch(porch: Porch): Porch {
   return wound
 }
 
+/** The stored porch wound counterclockwise with its flights moved along, no other rule checked. */
+function woundStoredPorch(porch: Porch): Porch {
+  const { edges: outline, reversed } = woundConvexLoop(porch.outline, 'porch')
+  if (!reversed) return porch
+  return {
+    ...porch,
+    outline,
+    steps: porch.steps.map((flight) => flightOnReversedEdge(flight, outline)),
+  }
+}
+
 /**
  * The porch with a new outline, checked. Stored flight positions are measured along the stored
- * (wound) edges, but `checkedPorch` mirrors flights for a clockwise input loop, which is right for
- * `addPorch` because its steps arrive with its outline. So the new outline is wound first, and the
- * stored flights keep their place in plan.
+ * edges, which a file may store clockwise, so the stored porch is wound first and the new outline
+ * is wound too. Either way the stored flights keep their place in plan.
  */
 export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): Porch {
-  return checkedPorch({ ...porch, outline: woundConvexLoop(outline, 'porch').edges })
+  return checkedPorch({
+    ...woundStoredPorch(porch),
+    outline: woundConvexLoop(outline, 'porch').edges,
+  })
 }
 
 /** The porch with its flights of steps replaced, checked against the stored outline. */
