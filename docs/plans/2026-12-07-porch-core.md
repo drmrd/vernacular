@@ -841,8 +841,10 @@ columns and six piers stand (an open frame). With no `plateHeight` the columns t
 (the floor's 2438 less the 200 mm beam). With `wallTie: 'ledger'` there are four columns and
 four piers, none on the wall line. With no `supports` there are neither, with a roof or without
 one. Ruling 8, the clip: with the floor wall height lowered to 800 and no `plateHeight` (beam
-bottom 600) and `pierHeight` 900, each pier is clipped to run up to 600 and no column is
-derived at any support; the same sample at the wall height 2438 is unchanged. **GREEN:** clip
+bottom 600) and `pierHeight` 1200 (pier top 750), each pier is clipped to run up to 600 and
+no column is derived at any support; the same sample at the wall height 2438 is unclipped: the
+piers run from -1200 to 750 and the columns from 750 to 2238 (beam bottom 2438 less 200).
+**GREEN:** clip
 the pier top to the beam bottom, and leave out a column whose bottom is at or above its top.
 This is the derivation only; the commands refuse the same state (cycles 5 and 8).
 
