@@ -6,6 +6,7 @@ import { checkedRoof } from '../../roof/roof-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
+import { requireFloor } from './require-floor'
 import {
   ADD_ROOFS,
   REMOVE_ROOF,
@@ -24,13 +25,7 @@ function firstDuplicate(ids: readonly string[]): string | undefined {
   return ids.find((id, index) => ids.indexOf(id) !== index)
 }
 
-function requireFloor(state: Project, floorId: string): void {
-  requireRule(
-    state.floors.some((floor) => floor.id === floorId),
-    `Floor ${floorId} does not exist`,
-  )
-}
-
+// A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
 function requireNoRoofIdTaken(state: Project, roofs: readonly Roof[]): void {
   const duplicate = firstDuplicate(roofs.map((roof) => roof.id))
   requireRule(duplicate === undefined, `Roof id ${duplicate} appears twice in one command`)
@@ -77,10 +72,9 @@ function removeRoofPaint(state: Project, roofId: string): void {
 }
 
 function requireRoofOnFloor(state: Project, floorId: string, roofId: string): void {
-  requireFloor(state, floorId)
-  const floor = state.floors.find((candidate) => candidate.id === floorId)
+  const floor = requireFloor(state, floorId)
   requireRule(
-    floor?.roofs?.some((roof) => roof.id === roofId) === true,
+    floor.roofs?.some((roof) => roof.id === roofId) === true,
     `Roof ${roofId} is not on floor ${floorId}`,
   )
 }
