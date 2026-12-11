@@ -1,0 +1,91 @@
+import { nextOf } from '../geometry/convex-loop-rules'
+import { snapPointToDerivedGrid } from '../geometry/tolerance'
+import { leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
+import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import type { Point } from '../model/types'
+import { MAXIMUM_RISER_HEIGHT_MM } from './porch-dimensions'
+import type { PorchLevels } from './porch-levels'
+
+/** One tread of a flight of porch steps. */
+export interface PorchTread {
+  /** Four corners, counterclockwise. */
+  corners: Point[]
+  top: number
+}
+
+/** One flight of porch steps: a solid block from the grade up to the deck, cut into treads. */
+export interface PorchFlight {
+  stepsId: string
+  edgeId: string
+  riserCount: number
+  riserHeight: number
+  /** The bottom of the solid block: the grade. */
+  bottom: number
+  treads: PorchTread[]
+}
+
+interface FlightFrame {
+  /** The point of the edge at the middle of the flight. */
+  center: Point
+  along: Point
+  outward: Point
+}
+
+function flightFrame(flight: PorchSteps, edge: PorchEdge, end: Point): FlightFrame {
+  const along = unit(subtract(end, edge.start))
+  return {
+    center: shift(edge.start, along, flight.position),
+    along,
+    outward: negate(leftPerp(along)),
+  }
+}
+
+/** The tread between `near` and `far` millimeters out from the edge, counterclockwise. */
+function treadCorners(
+  frame: FlightFrame,
+  width: number,
+  depths: { near: number; far: number },
+): Point[] {
+  const { center, along, outward } = frame
+  const at = (side: number, depth: number): Point =>
+    snapPointToDerivedGrid(shift(shift(center, along, (side * width) / 2), outward, depth))
+  return [at(-1, depths.near), at(-1, depths.far), at(1, depths.far), at(1, depths.near)]
+}
+
+function flightOnEdge(flight: PorchSteps, frame: FlightFrame, levels: PorchLevels): PorchFlight {
+  const rise = levels.deckTop - levels.grade
+  const riserCount = rise > 0 ? Math.ceil(rise / MAXIMUM_RISER_HEIGHT_MM) : 0
+  const riserHeight = rise > 0 ? rise / riserCount : 0
+  const treads = Array.from({ length: Math.max(0, riserCount - 1) }, (_, index) => ({
+    corners: treadCorners(frame, flight.width, {
+      near: index * flight.treadDepth,
+      far: (index + 1) * flight.treadDepth,
+    }),
+    top: levels.deckTop - (index + 1) * riserHeight,
+  }))
+  return {
+    stepsId: flight.id,
+    edgeId: flight.edgeId,
+    riserCount,
+    riserHeight,
+    bottom: levels.grade,
+    treads,
+  }
+}
+
+/** One flight for each of the porch's steps, in order. */
+export function porchFlights(porch: Porch, levels: PorchLevels): PorchFlight[] {
+  return porch.steps.flatMap((flight) => {
+    const index = porch.outline.findIndex((edge) => edge.id === flight.edgeId)
+    const edge = porch.outline[index]
+    return edge === undefined
+      ? []
+      : [
+          flightOnEdge(
+            flight,
+            flightFrame(flight, edge, nextOf(porch.outline, index, edge).start),
+            levels,
+          ),
+        ]
+  })
+}
