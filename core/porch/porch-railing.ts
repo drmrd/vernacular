@@ -1,3 +1,4 @@
+import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from '../geometry/tolerance'
 import { dot, shift, subtract, unit } from '../geometry/vector'
@@ -44,13 +45,21 @@ function balusterCenters(from: Point, to: Point): Point[] {
   )
 }
 
+/** The direction of an outline edge, which stays defined when its stations coincide or cross. */
+function edgeDirection(porch: Porch, edgeId: string): Point {
+  const index = porch.outline.findIndex((edge) => edge.id === edgeId)
+  const edge = porch.outline[index]!
+  return unit(subtract(nextOf(porch.outline, index, edge).start, edge.start))
+}
+
 function edgeRuns(
+  porch: Porch,
   edge: PorchEdgeStations,
-  reach: number,
   heights: Pick<PorchRailingRun, 'deckTop' | 'top'>,
 ): PorchRailingRun[] {
   const { stations, atWall, flightGaps } = edge
-  const direction = unit(subtract(stations[stations.length - 1]!, stations[0]!))
+  const reach = supportReach(porch)
+  const direction = edgeDirection(porch, edge.edgeId)
   return flightGaps.flatMap((crossesFlight, index) => {
     if (crossesFlight) return []
     const first = stations[index]!
@@ -67,6 +76,5 @@ export function porchRailing(porch: Porch, levels: PorchLevels): PorchRailingRun
   const { railing } = porch
   if (railing === undefined) return []
   const heights = { deckTop: levels.deckTop, top: levels.deckTop + railing.height }
-  const reach = supportReach(porch)
-  return porchEdgeStations(porch).flatMap((edge) => edgeRuns(edge, reach, heights))
+  return porchEdgeStations(porch).flatMap((edge) => edgeRuns(porch, edge, heights))
 }
