@@ -87,6 +87,30 @@ describe('setPorchParameters', () => {
     expect(porchOnGround(project)).toEqual({ ...porch, ...PARAMETERS })
   })
 
+  it('keeps the id, name, and outline when the parameters carry the keys of another porch', () => {
+    const project = projectWithPorches({
+      ground: [samplePorch(), samplePorch({ id: 'porch-other' })],
+    })
+    const fromOther: PorchParameters = {
+      ...samplePorch({ id: 'porch-other', name: 'Back' }),
+      deckDrop: NEW_DECK_DROP_MM,
+    }
+
+    porchDispatcher(project).dispatch(
+      setPorchParameters(GROUND_FLOOR_ID, 'porch-sample', fromOther),
+    )
+
+    const stored = porchOnGround(project)
+    expect(stored?.id).toBe('porch-sample')
+    expect(stored?.name).toBeUndefined()
+    expect(stored?.outline).toEqual(samplePorch().outline)
+    expect(stored?.deckDrop).toBe(NEW_DECK_DROP_MM)
+    expect(groundPorches(project)?.map((porch) => porch.id)).toEqual([
+      'porch-sample',
+      'porch-other',
+    ])
+  })
+
   it.each(['plateHeight', 'wallTie', 'supports', 'railing', 'roof'])(
     'leaves a porch with no %s key when the parameters name none',
     (key) => {
