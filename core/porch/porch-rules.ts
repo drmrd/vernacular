@@ -9,6 +9,7 @@ import {
 import { dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchSteps, PorchSupports } from '../model/porch'
+import type { PorchParameters } from '../commands/handlers/porch-commands'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
@@ -182,6 +183,21 @@ export function checkedPorch(porch: Porch): Porch {
  */
 export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): Porch {
   return checkedPorch({ ...porch, outline: woundConvexLoop(outline, 'porch').edges })
+}
+
+const PARAMETER_KEYS: readonly string[] = [
+  'deckDrop',
+  'plateHeight',
+  'wallTie',
+  'supports',
+  'railing',
+  'roof',
+]
+
+/** The porch with the six parameters replaced, checked. A parameter left out leaves no key. */
+export function porchWithParameters(porch: Porch, parameters: PorchParameters): Porch {
+  const kept = Object.entries(porch).filter(([key]) => !PARAMETER_KEYS.includes(key))
+  return checkedPorch({ ...(Object.fromEntries(kept) as Porch), ...parameters })
 }
 
 /** The porch that `checkedPorch` gives, or undefined for a porch that it rejects. */

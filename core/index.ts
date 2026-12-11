@@ -272,16 +272,20 @@ export {
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
 export type {
   AddPorchParams,
+  PorchParameters,
   RemovePorchParams,
   SetPorchOutlineParams,
+  SetPorchParametersParams,
 } from './commands/handlers/porch-commands'
 export {
   ADD_PORCH,
   REMOVE_PORCH,
   SET_PORCH_OUTLINE,
+  SET_PORCH_PARAMETERS,
   addPorch,
   removePorch,
   setPorchOutline,
+  setPorchParameters,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
 export type {

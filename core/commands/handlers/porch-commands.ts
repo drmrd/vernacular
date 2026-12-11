@@ -54,3 +54,31 @@ export function setPorchOutline(
     ),
   }
 }
+
+export const SET_PORCH_PARAMETERS = 'floor/set-porch-parameters'
+
+export type PorchParameters = Pick<
+  Porch,
+  'deckDrop' | 'plateHeight' | 'wallTie' | 'supports' | 'railing' | 'roof'
+>
+
+export interface SetPorchParametersParams {
+  floorId: string
+  porchId: string
+  parameters: PorchParameters
+}
+
+export function setPorchParameters(
+  floorId: string,
+  porchId: string,
+  parameters: PorchParameters,
+): Command<SetPorchParametersParams> {
+  return {
+    type: SET_PORCH_PARAMETERS,
+    params: { floorId, porchId, parameters },
+    description: 'Set porch parameters',
+    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
+      setPorchParameters(floorId, porchId, parameters),
+    ),
+  }
+}
