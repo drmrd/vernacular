@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactElement } from 'react'
+import { useId, type ChangeEvent, type ReactElement } from 'react'
 import type { EnvironmentState, ObservationInstant, Site, ViewStyle } from '../../core'
 import {
   MINUTES_PER_DAY,
@@ -10,7 +10,7 @@ import {
   parseObservationInstant,
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
-import { DRAFTING_NOTICE_ID, DraftingNotice } from './drafting-notice'
+import { DraftingNotice } from './drafting-notice'
 
 const VIEW_STYLES: readonly ViewStyle[] = ['daylight', 'drafting']
 
@@ -59,7 +59,9 @@ interface ObservationControlProps {
   observedAt: ObservationInstant
   onObservationChange: (instant: ObservationInstant) => void
   /** True in the drafting style, where the even light ignores the observation instant. */
-  disabled: boolean
+  unavailable: boolean
+  /** The id of the notice that says why the control is unavailable. */
+  noticeId: string
 }
 
 function LocationReadout({ site }: { site: Site | undefined }): ReactElement {
@@ -79,12 +81,14 @@ function LocationReadout({ site }: { site: Site | undefined }): ReactElement {
 function EnvironmentNotices({
   style,
   site,
+  draftingNoticeId,
 }: {
   style: ViewStyle
   site: Site | undefined
+  draftingNoticeId: string
 }): ReactElement | null {
   if (style !== 'daylight') {
-    return <DraftingNotice />
+    return <DraftingNotice id={draftingNoticeId} />
   }
   if (daylightSampleOf(site) !== 'none') {
     return (
@@ -117,10 +121,10 @@ const CLOUD_COVER_INPUT_ID = 'environment-cloud-cover'
 function ObservationDateTimeControl({
   observedAt,
   onObservationChange,
-  disabled,
+  unavailable,
+  noticeId,
 }: ObservationControlProps): ReactElement {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return
     const value = event.target.value
     if (!isObservationInstantIso(value)) return
     onObservationChange(parseObservationInstant(value))
@@ -131,8 +135,9 @@ function ObservationDateTimeControl({
         id={OBSERVATION_DATE_TIME_INPUT_ID}
         type="datetime-local"
         value={observationInstantToIso(observedAt)}
-        aria-disabled={disabled || undefined}
-        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
+        readOnly={unavailable}
+        aria-disabled={unavailable || undefined}
+        aria-describedby={unavailable ? noticeId : undefined}
         onChange={handleChange}
       />
       <output>{formatObservationDateTime(observedAt)}</output>
@@ -144,10 +149,10 @@ function ObservationDateTimeControl({
 function TimeOfDaySlider({
   observedAt,
   onObservationChange,
-  disabled,
+  unavailable,
+  noticeId,
 }: ObservationControlProps): ReactElement {
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return
     onObservationChange({ date: observedAt.date, minutesSinceMidnight: Number(event.target.value) })
   }
   return (
@@ -159,8 +164,8 @@ function TimeOfDaySlider({
         max={LAST_MINUTE_OF_DAY}
         value={observedAt.minutesSinceMidnight}
         aria-valuetext={formatObservationTime(observedAt)}
-        aria-disabled={disabled || undefined}
-        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
+        aria-disabled={unavailable || undefined}
+        aria-describedby={unavailable ? noticeId : undefined}
         onChange={handleChange}
       />
     </Field>
@@ -171,18 +176,20 @@ interface CloudCoverDialProps {
   cloudCover: number
   onCloudCoverChange: (cloudCover: number) => void
   /** True in the drafting style, where the even light ignores the sky. */
-  disabled: boolean
+  unavailable: boolean
+  /** The id of the notice that says why the control is unavailable. */
+  noticeId: string
 }
 
 /** The cloud-cover dial, with a live percentage readout announced through `aria-valuetext`. */
 function CloudCoverDial({
   cloudCover,
   onCloudCoverChange,
-  disabled,
+  unavailable,
+  noticeId,
 }: CloudCoverDialProps): ReactElement {
   const percent = Math.round(cloudCover * PERCENT)
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
-    if (disabled) return
     onCloudCoverChange(Number(event.target.value))
   }
   return (
@@ -195,8 +202,8 @@ function CloudCoverDial({
         step={CLOUD_COVER_STEP}
         value={cloudCover}
         aria-valuetext={`${percent}%`}
-        aria-disabled={disabled || undefined}
-        aria-describedby={disabled ? DRAFTING_NOTICE_ID : undefined}
+        aria-disabled={unavailable || undefined}
+        aria-describedby={unavailable ? noticeId : undefined}
         onChange={handleChange}
       />
       <output>{percent}%</output>
@@ -232,45 +239,64 @@ function ColorCheckToggle({ colorCheck, onColorCheckChange }: ColorCheckTogglePr
 interface EnvironmentPanelControlsProps {
   environment: EnvironmentState
   onEnvironmentChange: (next: EnvironmentState) => void
+  draftingNoticeId: string
 }
 
 /**
- * The observation time, cloud-cover, and color-check controls, grouped so `EnvironmentPanel`
- * stays a thin composition of panel sections. The sun controls go inert in the drafting style,
- * where the drafting light throws their values away. The color check stays live for now; it
- * changes nothing in drafting, where the operator is already Neutral.
+ * The observation and cloud-cover controls. They go inert in the drafting style, where the
+ * drafting light throws their values away, and their changes are swallowed here, in one place.
  */
-function EnvironmentPanelControls({
+function SunControls({
   environment,
   onEnvironmentChange,
+  draftingNoticeId,
 }: EnvironmentPanelControlsProps): ReactElement {
   const sunControlsInert = environment.style !== 'daylight'
   const handleObservationChange = (observedAt: ObservationInstant) => {
+    if (sunControlsInert) return
     onEnvironmentChange({ ...environment, observedAt })
   }
   const handleCloudCoverChange = (cloudCover: number) => {
+    if (sunControlsInert) return
     onEnvironmentChange({ ...environment, cloudCover })
-  }
-  const handleColorCheckChange = (colorCheck: boolean) => {
-    onEnvironmentChange({ ...environment, colorCheck })
   }
   return (
     <>
       <ObservationDateTimeControl
         observedAt={environment.observedAt}
         onObservationChange={handleObservationChange}
-        disabled={sunControlsInert}
+        unavailable={sunControlsInert}
+        noticeId={draftingNoticeId}
       />
       <TimeOfDaySlider
         observedAt={environment.observedAt}
         onObservationChange={handleObservationChange}
-        disabled={sunControlsInert}
+        unavailable={sunControlsInert}
+        noticeId={draftingNoticeId}
       />
       <CloudCoverDial
         cloudCover={environment.cloudCover}
         onCloudCoverChange={handleCloudCoverChange}
-        disabled={sunControlsInert}
+        unavailable={sunControlsInert}
+        noticeId={draftingNoticeId}
       />
+    </>
+  )
+}
+
+/**
+ * The sun, cloud-cover, and color-check controls, grouped so `EnvironmentPanel` stays a thin
+ * composition of panel sections. The color check stays live for now; it changes nothing in
+ * drafting, where the operator is already Neutral.
+ */
+function EnvironmentPanelControls(props: EnvironmentPanelControlsProps): ReactElement {
+  const { environment, onEnvironmentChange } = props
+  const handleColorCheckChange = (colorCheck: boolean) => {
+    onEnvironmentChange({ ...environment, colorCheck })
+  }
+  return (
+    <>
+      <SunControls {...props} />
       <ColorCheckToggle
         colorCheck={environment.colorCheck}
         onColorCheckChange={handleColorCheckChange}
@@ -284,6 +310,7 @@ export function EnvironmentPanel({
   environment,
   onEnvironmentChange,
 }: EnvironmentPanelProps): ReactElement {
+  const draftingNoticeId = useId()
   const handleStyleSelect = (value: string) => {
     if (isViewStyle(value)) onEnvironmentChange({ ...environment, style: value })
   }
@@ -296,10 +323,15 @@ export function EnvironmentPanel({
         onSelect={handleStyleSelect}
       />
       <LocationReadout site={site} />
-      <EnvironmentNotices style={environment.style} site={site} />
+      <EnvironmentNotices
+        style={environment.style}
+        site={site}
+        draftingNoticeId={draftingNoticeId}
+      />
       <EnvironmentPanelControls
         environment={environment}
         onEnvironmentChange={onEnvironmentChange}
+        draftingNoticeId={draftingNoticeId}
       />
     </Stack>
   )
