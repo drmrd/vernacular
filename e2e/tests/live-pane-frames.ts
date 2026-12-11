@@ -115,8 +115,8 @@ export function liveSceneCanvas(page: Page): Locator {
 export async function chooseRealisticLighting(page: Page): Promise<void> {
   const realistic = page
     .getByRole('region', { name: /environment/i })
-    .getByRole('group', { name: 'Lighting mode' })
-    .getByRole('button', { name: 'Realistic' })
+    .getByRole('group', { name: 'View style' })
+    .getByRole('button', { name: 'Daylight' })
   await realistic.click()
   await expect(realistic).toHaveAttribute('aria-pressed', 'true')
 }
