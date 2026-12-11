@@ -144,10 +144,14 @@ describe('roofSurfaceHeightAt over a porch with a roof', () => {
   const BESIDE_PORCH = { x: 3000, y: 3000 }
   const HIP_HEIGHT_AT_PORCH_POINT_MM = 3000
 
-  function floorWithPorches(porches: Porch[], roofs?: Roof[]): Floor {
+  function floorWithPorches(
+    porches: Porch[],
+    roofs?: Roof[],
+    elevation = SAMPLE_PORCH_CONTEXT.floor.elevation,
+  ): Floor {
     const floor = createFloor('Floor', {
       id: 'ground',
-      elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+      elevation,
       defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
     })
     return { ...floor, porches, ...(roofs ? { roofs } : {}) }
@@ -157,6 +161,14 @@ describe('roofSurfaceHeightAt over a porch with a roof', () => {
     const project = projectOf([floorWithPorches([samplePorch()])])
 
     expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(PORCH_HEIGHT_AT_POINT_MM)
+  })
+
+  it('adds the elevation of the floor that holds the porch', () => {
+    const project = projectOf([floorWithPorches([samplePorch()], undefined, UPPER_ELEVATION_MM)])
+
+    expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBe(
+      UPPER_ELEVATION_MM + PORCH_HEIGHT_AT_POINT_MM,
+    )
   })
 
   it('gives undefined for a point beside the porch', () => {
