@@ -132,11 +132,7 @@ describe('setPorchOutline', () => {
       setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', clockwiseOutline()),
     )
 
-    const stored = porchOnGround(project)
-    expect(stored?.outline).toEqual(samplePorch().outline)
-    expect(stored?.steps).toHaveLength(1)
-    expect(stored?.steps[0]?.edgeId).toBe('south')
-    expect(stored?.steps[0]?.position).toBe(OFF_CENTER_POSITION_MM)
+    expect(porchOnGround(project)).toEqual({ ...porch, outline: samplePorch().outline })
   })
 
   it('takes back the old outline with one undo and restores the new one with one redo', () => {
@@ -201,6 +197,8 @@ describe('setPorchOutline as one undo step for a drag', () => {
     expect(porchOnGround(project, 'porch-other')).toEqual(samplePorch({ id: 'porch-other' }))
   })
 
+  // Dispatch cannot build this document, because porch ids share one namespace across the
+  // building. A loaded file can, and only this test catches a coalescer that drops the floor id.
   it('starts a new step for a porch with the same id on another floor', () => {
     const project = projectWithPorches({ ground: [samplePorch()], upper: [samplePorch()] })
     const dispatcher = porchDispatcher(project)
