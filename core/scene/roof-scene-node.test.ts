@@ -33,6 +33,32 @@ function expectPoint(actual: SurfacePoint, expected: SurfacePoint): void {
   expect(actual.height).toBeCloseTo(expected.height, FRAME_DIGITS)
 }
 
+type Vector = Pick<SurfacePoint, 'x' | 'y' | 'height'>
+
+function dotOf(a: Vector, b: Vector): number {
+  return a.x * b.x + a.y * b.y + a.height * b.height
+}
+
+function minus(a: Vector, b: Vector): Vector {
+  return { x: a.x - b.x, y: a.y - b.y, height: a.height - b.height }
+}
+
+function unitNormalOf(corners: readonly Vector[]): Vector {
+  const [a, b, c] = corners
+  if (a === undefined || b === undefined || c === undefined) {
+    throw new Error('a piece needs at least three corners')
+  }
+  const p = minus(b, a)
+  const q = minus(c, a)
+  const cross = {
+    x: p.y * q.height - p.height * q.y,
+    y: p.height * q.x - p.x * q.height,
+    height: p.x * q.y - p.y * q.x,
+  }
+  const length = Math.sqrt(dotOf(cross, cross))
+  return { x: cross.x / length, y: cross.y / length, height: cross.height / length }
+}
+
 describe('roofSceneNode', () => {
   it('names the roof, its element, its floor, and its plate height', () => {
     expect(ROOF_NODE_PREFIX).toBe('roof:')
@@ -111,5 +137,52 @@ describe('roofSceneNode', () => {
 
     expect(Math.max(...heights)).toBe(SOUTH_HIGHEST_CORNER_MM)
     expect(node.top).toBe(SOUTH_HIGHEST_CORNER_MM)
+  })
+
+  describe('for a roof stored clockwise', () => {
+    const clockwise = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'south', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'west', start: { x: 0, y: 6000 }, kind: 'eave' },
+          { id: 'north', start: { x: 10000, y: 6000 }, kind: 'eave' },
+          { id: 'east', start: { x: 10000, y: 0 }, kind: 'eave' },
+        ],
+      },
+    )
+    const counterclockwise = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'east', start: { x: 0, y: 0 }, kind: 'eave' },
+          { id: 'north', start: { x: 10000, y: 0 }, kind: 'eave' },
+          { id: 'west', start: { x: 10000, y: 6000 }, kind: 'eave' },
+          { id: 'south', start: { x: 0, y: 6000 }, kind: 'eave' },
+        ],
+      },
+    )
+    const wound = roofSceneNode(clockwise, floor)
+    const expected = roofSceneNode(counterclockwise, floor)
+
+    it('frames each plane as for the same roof wound counterclockwise', () => {
+      expect(wound.planes.map((plane) => plane.edgeId)).toEqual(
+        expected.planes.map((plane) => plane.edgeId),
+      )
+      for (const plane of wound.planes) {
+        const want = expected.planes.find((candidate) => candidate.edgeId === plane.edgeId)
+        expectPoint(plane.frame.origin, want!.frame.origin)
+        expectPoint(plane.frame.uAxis, want!.frame.uAxis)
+        expectPoint(plane.frame.vAxis, want!.frame.vAxis)
+      }
+      expect(wound.top).toBe(expected.top)
+    })
+
+    it('runs the up-slope axis of each plane within the plane of its faces', () => {
+      for (const plane of wound.planes) {
+        const normal = unitNormalOf(plane.pieces[0]!)
+        expect(dotOf(plane.frame.vAxis, normal)).toBeCloseTo(0, FRAME_DIGITS)
+      }
+    })
   })
 })

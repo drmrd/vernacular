@@ -60,4 +60,12 @@ describe('roofPlanesOf', () => {
 
     expect(planes.map(({ edgeId }) => edgeId)).toEqual(['east'])
   })
+
+  it('refuses a face whose edge the roof does not have, naming that edge', () => {
+    const ghostFace = { ...geometry.faces[0]!, edgeId: 'ghost-edge' }
+
+    expect(() => roofPlanesOf(roof, { ...geometry, faces: [ghostFace] })).toThrow(
+      /has no edge ghost-edge/,
+    )
+  })
 })
