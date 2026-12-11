@@ -1,5 +1,5 @@
 import type { ViewStyle } from '../../core'
-import { useEnvironmentSession } from './environment-session-context'
+import { useEnvironmentSession, useEnvironmentSessionStore } from './environment-session-context'
 import { ToolbarButton } from './toolbar-button'
 
 const VIEW_STYLE_CHOICES: ReadonlyArray<{ label: string; style: ViewStyle }> = [
@@ -13,12 +13,13 @@ const VIEW_STYLE_CHOICES: ReadonlyArray<{ label: string; style: ViewStyle }> = [
  * cloud cover, and color check stay as they were.
  */
 export function ViewStyleControl() {
-  const { environment, setEnvironment } = useEnvironmentSession()
+  const store = useEnvironmentSessionStore()
+  const { environment } = useEnvironmentSession()
   return (
     <div
       role="group"
       aria-label="View style"
-      className="scene-nav-toolbar__display scene-nav-toolbar__secondary"
+      className="scene-nav-toolbar__view-style scene-nav-toolbar__secondary"
     >
       {VIEW_STYLE_CHOICES.map(({ label, style }) => (
         <ToolbarButton
@@ -26,7 +27,8 @@ export function ViewStyleControl() {
           label={label}
           pressed={environment.style === style}
           onActivate={() => {
-            if (environment.style !== style) setEnvironment({ ...environment, style })
+            const current = store.getEnvironment()
+            if (current.style !== style) store.setEnvironment({ ...current, style })
           }}
         />
       ))}
