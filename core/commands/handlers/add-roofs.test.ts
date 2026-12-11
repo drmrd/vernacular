@@ -106,6 +106,13 @@ const REFUSED_COMMANDS: {
     cause: /Roof id r1 is already on floor floor-ground/,
   },
   {
+    label: 'a roof id that is one of two roofs already on the floor',
+    floorId: GROUND_FLOOR_ID,
+    roofs: [boxRoof('r1', { southMm: 20_000 })],
+    existing: [boxRoof('r0'), boxRoof('r1')],
+    cause: /Roof id r1 is already on floor floor-ground/,
+  },
+  {
     label: 'a roof id with a colon',
     floorId: GROUND_FLOOR_ID,
     roofs: [boxRoof('r:1')],
