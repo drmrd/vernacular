@@ -14,7 +14,7 @@ import { parseFurnitureModel } from '../../engine'
 import { Mesh, findByEntityId } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { createFurnitureModelCache } from './furniture-model-cache'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 const FLOOR_ID = 'g'

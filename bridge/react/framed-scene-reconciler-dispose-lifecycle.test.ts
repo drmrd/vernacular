@@ -5,8 +5,12 @@ import {
   sharedResources,
   trackResources,
 } from './dispose-tracking-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
-import { FLOOR_ID, graphOf, groundNode } from './framed-scene-reconciler-dispose-test-support'
+import { createFramedSceneReconciler } from '../../engine'
+import {
+  FLOOR_ID,
+  graphOf,
+  groundNode,
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 
 // The edges of a reconciler's life: what dispose does with a pending empty-graph scene, what a
 // reconcile after dispose builds, and what two reconciles of the same inputs may free. The

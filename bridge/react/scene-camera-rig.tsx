@@ -1,4 +1,4 @@
-import type { FramedScene } from './framed-scene'
+import type { FramedScene } from '../../engine'
 import { OrbitCameraControls } from './orbit-camera-controls'
 import { FrameCamera, PresetCamera, type DoorwayStand } from './scene-camera-effects'
 import { orbitPivot } from './scene-camera-seed'

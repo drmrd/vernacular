@@ -20,15 +20,15 @@ import {
   without,
   type ResourceTracker,
 } from './dispose-tracking-test-support'
-import type { FurnitureModelLookup } from './floor-build'
+import type { FurnitureModelLookup } from '../../engine'
 import { RIGHT_MM, WIDENED_RIGHT_MM, partitionedWalls } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
   UPPER_FLOOR_ID,
   projectWith,
-} from './framed-scene-reconciler-dispose-test-support'
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 
 // dispose() ends a reconciler's life: it must free every geometry and material the reconciler
 // still holds (cached scenes, builds, ground planes, and the retired queue) exactly once, and

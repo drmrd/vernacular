@@ -14,23 +14,23 @@ import {
 } from '../../core'
 import {
   addGroundPlane,
-  assembleFloorRoot,
-  buildScene,
-  disposeObject,
-  enrollNearWallTargets,
   groundPlaneDrawsWith,
   isGroundPlane,
-  markShadowCasters,
   GRADE_ELEVATION_MM,
-  PhysicalMaterialProvider,
-  sceneBounds,
-  type BuildSceneOptions,
+} from '../scene/ground-plane'
+import { assembleFloorRoot } from '../scene/floor-subgroups'
+import { buildScene, type BuildSceneOptions, type SceneRoot } from '../scene/build-scene'
+import { disposeObject } from '../scene/dispose-object'
+import {
+  enrollNearWallTargets,
   type NearWallEnrollmentEntities,
-  type NearWallTarget,
-  type SceneRoot,
-  type SurfaceImages,
-  type TextureAppearance,
-} from '../../engine'
+} from '../scene/near-wall-transparency-enrollment'
+import { markShadowCasters } from '../scene/shadow-casters'
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
+import { sceneBounds } from '../scene/scene-bounds'
+import type { NearWallTarget } from '../scene/near-wall-transparency'
+import type { SurfaceImages } from '../materials/surface-image'
+import type { TextureAppearance } from '../loaders/image-texture-loader'
 
 /** The engine's build options plus the ready surface images the scene's materials draw. */
 export type FramedSceneOptions = BuildSceneOptions & { images?: SurfaceImages }

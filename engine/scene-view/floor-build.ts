@@ -9,18 +9,18 @@ import {
   type SurfaceTreatment,
   type WallSceneNode,
 } from '../../core'
+import { buildFurnitureModelGroup } from '../scene/furniture-model'
 import {
-  buildFurnitureModelGroup,
   buildFurnitureSubgroup,
   buildOpeningSubgroup,
   buildRoomSubgroup,
   buildWallSubgroup,
-  PhysicalMaterialProvider,
-  type EdgeOverlayOptions,
-  type MaterialProvider,
-  type SceneRoot,
-  type SurfaceImages,
-} from '../../engine'
+} from '../scene/floor-subgroups'
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
+import type { EdgeOverlayOptions } from '../scene/edge-overlay'
+import type { MaterialProvider } from '../materials/material-provider'
+import type { SceneRoot } from '../scene/build-scene'
+import type { SurfaceImages } from '../materials/surface-image'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 
 type FurnitureModel = Parameters<typeof buildFurnitureModelGroup>[0]

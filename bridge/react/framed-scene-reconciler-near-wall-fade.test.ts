@@ -21,8 +21,8 @@ import {
   updateNearWallTransparency,
 } from '../../engine'
 import { findByEntityId } from '../../engine/testing'
-import { buildFramedScene } from './framed-scene'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { buildFramedScene } from '../../engine'
+import { createFramedSceneReconciler } from '../../engine'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import {
   glassOpacityOf,

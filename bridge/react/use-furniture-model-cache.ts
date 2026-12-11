@@ -5,7 +5,7 @@ import { parseFurnitureModel, releaseCachedObject } from '../../engine'
 import type { AssetService } from '../../session'
 
 import { useAssetRegistry } from './asset-registry-context'
-import type { FurnitureModelLookup } from './floor-build'
+import type { FurnitureModelLookup } from '../../engine'
 import { createFurnitureModelCache, type FurnitureModelCache } from './furniture-model-cache'
 
 // The parsed-model type the furniture cache holds, derived from the engine loader so the

@@ -79,3 +79,9 @@ export {
   disposeImageTexture,
   ImageTextureDecodeError,
 } from './loaders/image-texture-loader'
+export type { FramedScene, FramingBoxes } from './scene-view/framed-scene'
+export { buildFramedScene, refreshGroundPlane } from './scene-view/framed-scene'
+export type { FramedSceneReconciler } from './scene-view/framed-scene-reconciler'
+export { createFramedSceneReconciler } from './scene-view/framed-scene-reconciler'
+export type { FurnitureModelLookup } from './scene-view/floor-build'
+export { buildFloorBuild, floorEntities } from './scene-view/floor-build'

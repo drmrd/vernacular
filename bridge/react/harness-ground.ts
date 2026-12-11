@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from 'react'
 
 import type { SceneRoot } from '../../engine'
-import { refreshGroundPlane } from './framed-scene'
+import { refreshGroundPlane } from '../../engine'
 import type { TextureState, TextureStatus } from './texture-cache'
 
 interface AppliedGround {

@@ -19,7 +19,7 @@ import {
 import type { Point, SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 

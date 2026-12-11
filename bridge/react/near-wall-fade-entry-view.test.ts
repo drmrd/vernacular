@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { entryPose, type Side } from '../../core'
 import { findByEntityId } from '../../engine/testing'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { createFramedSceneReconciler } from '../../engine'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
 

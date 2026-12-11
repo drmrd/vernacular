@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { act, createRoot } from '@react-three/fiber'
 
 import type { SceneGraph } from '../../core'
-import type { FramedScene } from './framed-scene'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import type { FramedScene } from '../../engine'
+import { createFramedSceneReconciler } from '../../engine'
 import { LiveSceneRoot } from './live-scene-root'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 

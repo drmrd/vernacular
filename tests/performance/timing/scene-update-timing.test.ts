@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { FramedScene } from '../../../bridge/react/framed-scene'
+import type { FramedScene } from '../../../engine'
 import { FLOOR_NODE_PREFIX, WALL_NODE_PREFIX, renameProject, type Command } from '../../../core'
 import { REFERENCE_EDITS, createReferenceProject } from '../reference-project'
 import { required } from '../required'

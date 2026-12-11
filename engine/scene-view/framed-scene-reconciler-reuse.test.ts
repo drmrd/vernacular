@@ -32,9 +32,9 @@ import {
   createWall,
   sceneGraphForFloor,
 } from '../../core'
-import { parseFurnitureModel } from '../../engine'
-import { Mesh, findByEntityId } from '../../engine/testing'
-import type { Object3D } from '../../engine/testing'
+import { parseFurnitureModel } from '../scene/furniture-model'
+import { Mesh, findByEntityId } from '../testing'
+import type { Object3D } from '../testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 

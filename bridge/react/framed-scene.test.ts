@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildFramedScene } from './framed-scene'
+import { buildFramedScene } from '../../engine'
 import {
   ONE_WALL_HEIGHT_MM,
   ONE_WALL_LENGTH_MM,
