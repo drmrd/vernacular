@@ -10,6 +10,7 @@ import {
   parseObservationInstant,
 } from '../../core'
 import { Field, Segmented, Stack, type SegmentedOption } from '../design-system'
+import { ColorCheckToggle } from './color-check-toggle'
 import { DraftingNotice } from './drafting-notice'
 
 const VIEW_STYLES: readonly ViewStyle[] = ['daylight', 'drafting']
@@ -211,31 +212,6 @@ function CloudCoverDial({
   )
 }
 
-interface ColorCheckToggleProps {
-  colorCheck: boolean
-  onColorCheckChange: (colorCheck: boolean) => void
-}
-
-/**
- * The neutral color-check toggle: pressed renders every surface under the white-balanced
- * reference tint (`NEUTRAL_REFERENCE_WHITE`) instead of the sun and sky colors, mirroring
- * the toolbar's pressed-button idiom.
- */
-function ColorCheckToggle({ colorCheck, onColorCheckChange }: ColorCheckToggleProps): ReactElement {
-  return (
-    <div>
-      <button
-        type="button"
-        aria-pressed={colorCheck}
-        onClick={() => onColorCheckChange(!colorCheck)}
-      >
-        Color check
-      </button>
-      <p>Renders the scene under a white-balanced reference light.</p>
-    </div>
-  )
-}
-
 interface EnvironmentPanelControlsProps {
   environment: EnvironmentState
   onEnvironmentChange: (next: EnvironmentState) => void
@@ -286,8 +262,8 @@ function SunControls({
 
 /**
  * The sun, cloud-cover, and color-check controls, grouped so `EnvironmentPanel` stays a thin
- * composition of panel sections. The color check stays live for now; it changes nothing in
- * drafting, where the operator is already Neutral.
+ * composition of panel sections. The color check stays stored while drafting but is unavailable
+ * there, where paint already shows at its swatch color.
  */
 function EnvironmentPanelControls(props: EnvironmentPanelControlsProps): ReactElement {
   const { environment, onEnvironmentChange } = props
@@ -300,6 +276,7 @@ function EnvironmentPanelControls(props: EnvironmentPanelControlsProps): ReactEl
       <ColorCheckToggle
         colorCheck={environment.colorCheck}
         onColorCheckChange={handleColorCheckChange}
+        unavailable={environment.style !== 'daylight'}
       />
     </>
   )
