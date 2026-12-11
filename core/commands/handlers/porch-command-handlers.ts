@@ -1,12 +1,18 @@
 import type { Porch } from '../../model/porch'
 import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
+import { isPorchPaintKey } from '../../paint/porch-paint-keys'
 import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
 import { checkedPorch } from '../../porch/porch-rules'
 import type { CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
-import { ADD_PORCH, type AddPorchParams } from './porch-commands'
+import {
+  ADD_PORCH,
+  REMOVE_PORCH,
+  type AddPorchParams,
+  type RemovePorchParams,
+} from './porch-commands'
 import { requireFloor } from './require-floor'
 
 // A porch's roof body takes the porch's id, so roof ids and porch ids share one space per building.
@@ -47,8 +53,43 @@ const addPorchHandler: CommandHandler<Project, AddPorchParams> = {
   },
 }
 
+function removePorchPaint(state: Project, porchId: string): void {
+  if (state.paint === undefined) {
+    return
+  }
+  const kept = Object.entries(state.paint).filter(([key]) => !isPorchPaintKey(key, porchId))
+  if (kept.length === Object.keys(state.paint).length) {
+    return
+  }
+  // The paint field treats an absent map as "none", so an emptied map collapses to undefined.
+  state.paint = kept.length > 0 ? Object.fromEntries(kept) : undefined
+}
+
+function requirePorchOnFloor(state: Project, floorId: string, porchId: string): void {
+  const floor = requireFloor(state, floorId)
+  requireRule(
+    floor.porches?.some((porch) => porch.id === porchId) === true,
+    `Porch ${porchId} is not on floor ${floorId}`,
+  )
+}
+
+function withoutPorch(floor: Floor, porchId: string): Floor {
+  const { porches = [], ...rest } = floor
+  const remaining = porches.filter((porch) => porch.id !== porchId)
+  return remaining.length > 0 ? { ...rest, porches: remaining } : rest
+}
+
+// The porch's paint keys go with it, so one undo restores both.
+const removePorchHandler: CommandHandler<Project, RemovePorchParams> = {
+  apply(state, params) {
+    requirePorchOnFloor(state, params.floorId, params.porchId)
+    mapTargetFloor(state, params.floorId, (floor) => withoutPorch(floor, params.porchId))
+    removePorchPaint(state, params.porchId)
+  },
+}
+
 export function registerPorchCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
-  return registry.register(ADD_PORCH, addPorchHandler)
+  return registry.register(ADD_PORCH, addPorchHandler).register(REMOVE_PORCH, removePorchHandler)
 }
