@@ -33,7 +33,7 @@ sourceFiles:
     e2e/tests/scene-drafting-legibility.spec.ts,
   ]
 status: current
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
 # ADR-0247: Drafting is a view style of the one daylight provider, held by a legibility gate
@@ -42,11 +42,14 @@ updated: 2026-12-05
 
 Current. Issue #788. This record lands with the drafting-provider pull request of the plan
 `docs/plans/2026-12-04-daylight-default-view.md`. The owner decided the `T` key and its scope on
-4 December 2026. Two parts are decided and not built yet. The default view style switches from
-drafting to daylight in the pull request that follows this one, and the `T` binding arrives in
-the pull request that adds the style control. The owner ruled on 4 December 2026 that the timing
-run does not gate the switch. Each is marked pending below, and this record is
-amended when it lands.
+4 December 2026. One part is decided and not built yet: the default view style switches from
+drafting to daylight in a later pull request. The owner ruled on 4 December 2026 that the timing
+run does not gate the switch. It is marked pending below, and this record is amended when it
+lands.
+
+Update, 2026-12-11: the style control's pull request delivered the color check's unavailable
+state, the `T` binding, and the device setting that opens the 3D view in drafting (issues #1313
+and #1315). Only the default switch to daylight remains.
 
 It supersedes [[ADR-0079-three-dimensional-lighting-legibility]] (the schematic rig) and locked
 decision 2 of `docs/specs/2026-07-01-realistic-environmental-lighting.md` (two coexisting
@@ -80,9 +83,11 @@ The 3D view has a style, `ViewStyle = 'daylight' | 'drafting'`, held in `Environ
 It replaces the old lighting mode field and its type in one rename. The style is per-view
 session state and stays out of undo, as the lighting mode was.
 
-Pending: the default stays drafting in this pull request, so it ships today's opening look. The
-pull request that follows switches the default to daylight and adds a device setting that opens
-the 3D view in drafting.
+The default stays drafting for now, so it ships today's opening look. The device setting that
+opens the 3D view in drafting is delivered: the `openInDrafting` key in
+`editor/environment/open-in-drafting-setting.ts`, set from the Settings dialog
+(`editor/shell/settings-dialog.tsx`). Pending: a later pull request switches the default to
+daylight.
 
 ### Drafting is a configuration of the one provider
 
@@ -103,9 +108,9 @@ fill are removed, and so are the helpers that only they used.
 Tone mapping stays Neutral in drafting. The color check keeps its stored value while drafting
 and has no effect there. Switching back to daylight restores the stored check.
 
-Pending: the toggle shows as unavailable with the reason, as
-[[ADR-0227-an-unavailable-toolbar-control-stays-focusable-and-gives-its-reason]] describes. That
-arrives with the style control. Until then the toggle stays live in drafting and changes nothing. The color check still shares only the white
+In drafting the toggle shows as unavailable with the reason, as
+[[ADR-0227-an-unavailable-toolbar-control-stays-focusable-and-gives-its-reason]] describes
+(`editor/environment/color-check-toggle.tsx`). The color check still shares only the white
 dome with drafting. Its own sun is pinned at 1.6 with shadows.
 
 Drafting has no shadows, and that settles the open question of
@@ -195,7 +200,7 @@ The gate assumes the overlay. The owner chose this on 4 December 2026.
 
 ### The `T` key
 
-Pending: the binding arrives with the style control.
+The `toggle-view-style` command in `editor/commands/view-style-commands.ts` binds `T`; the binding is built.
 
 The owner chose on 4 December 2026 to bind a key now rather than leave the switch palette-only.
 `T` is the key the keyboard and command model

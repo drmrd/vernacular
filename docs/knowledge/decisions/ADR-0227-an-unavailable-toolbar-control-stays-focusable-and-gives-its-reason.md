@@ -21,6 +21,7 @@ sourceFiles:
     core/registries/opening-kind.ts,
     editor/environment/environment-panel.tsx,
     editor/environment/drafting-notice.tsx,
+    editor/environment/color-check-toggle.tsx,
   ]
 status: current
 updated: 2026-12-11
@@ -47,7 +48,7 @@ sliding doors, and cased openings, a flip changes nothing visible. The rule live
 `editor/plan/opening-controls.tsx`. The flip command itself is unchanged, so a saved file or an
 undo step that flips a hinge still works.
 
-Update, 2026-12-11: the slider exception is retired (issues #1313 and #1315). The color-temperature
+Update, 2026-12-11: the slider exception is retired (issue #1313). The color-temperature
 slider is gone from the Environment panel. Its time-of-day and cloud-cover sliders now follow this
 pattern in the drafting style, where the even light ignores them. They carry `aria-disabled="true"`,
 stay focusable, and point `aria-describedby` at the drafting notice. A change is ignored and the
