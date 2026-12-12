@@ -1,3 +1,5 @@
+import * as THREE from 'three'
+
 import {
   ceilingHeight,
   frameSceneCamera,
@@ -24,12 +26,8 @@ import {
 } from '../scene/near-wall-transparency-enrollment'
 import { sceneBounds } from '../scene/scene-bounds'
 import type { NearWallTarget } from '../scene/near-wall-transparency'
-import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
-import type { BuildSceneOptions, SceneRoot } from './scene-types'
-
-/** The engine's build options plus the ready surface images the scene's materials draw. */
-export type FramedSceneOptions = BuildSceneOptions & { images?: SurfaceImages }
+import type { SceneRoot } from './scene-types'
 
 export interface FramedScene {
   root: SceneRoot
@@ -56,8 +54,8 @@ export type FramingBoxes = Pick<FramedScene, 'framingBounds' | 'bounds'>
 /**
  * A floor's reach toward the building top, in Three.js world millimeters: its elevation
  * plus the tallest of its rooms' ceiling heights, or DEFAULT_CEILING_HEIGHT_MM when it has
- * no rooms. Shared by the empty-graph scene and the reconciler's per-floor assembly
- * (issue #609) so the two stay in lockstep by construction.
+ * no rooms. The reconciler's per-floor assembly reads it for each floor, and a scene with no
+ * floors reads it for an empty floor at elevation 0 (issue #609).
  */
 export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]): number {
   const ceilingHeights = rooms.map((room) => ceilingHeight(room))
@@ -132,8 +130,8 @@ interface StackedFloors {
 // reusing the first floor's assembled root as the shared root and reparenting the rest into
 // it, so no Three.js group is constructed in the bridge. Each floor enrolls its fade targets
 // as soon as its group is assembled, while the floor's own sub-groups are the ones under it,
-// and the scene unions them. The caller passes a non-empty list; the final guard only
-// narrows the type.
+// and the scene unions them. With no floors the root is a new, empty group, so a graph with
+// no floors draws only the site ground.
 function stackFloorRoot(floors: FloorAssembly[], framedNodeId?: string): StackedFloors {
   let root: SceneRoot | undefined
   let framedFloorBounds: Bounds3 | null = null
@@ -151,8 +149,13 @@ function stackFloorRoot(floors: FloorAssembly[], framedNodeId?: string): Stacked
     const [floorGroup] = floorRoot.children
     if (floorGroup !== undefined) root.add(floorGroup)
   }
-  if (root === undefined) throw new Error('cannot frame a scene with no floors')
-  return { root, nearWallTargets, framedFloorBounds }
+  return { root: root ?? new THREE.Group(), nearWallTargets, framedFloorBounds }
+}
+
+/** The highest floor top, or the top of an empty floor at elevation 0 when there is no floor. */
+function buildingTopOf(floors: readonly FloorAssembly[]): number {
+  if (floors.length === 0) return floorTopWorld(0, [])
+  return Math.max(...floors.map((floor) => floor.topWorld))
 }
 
 /**
@@ -161,6 +164,7 @@ function stackFloorRoot(floors: FloorAssembly[], framedNodeId?: string): Stacked
  * floor is framed, or when the framed floor is absent or has no built content) with near and
  * far planes from the box of everything drawn, and one site ground plane sized to the whole
  * footprint at the graph grade, the caching reconciler's stacked, grounded root (issue #479).
+ * With no floors the scene is the bare ground and the camera frames the empty box.
  */
 export function frameStackedScene(
   floors: FloorAssembly[],
@@ -181,6 +185,6 @@ export function frameStackedScene(
     framingBounds,
     nearWallTargets,
     roomPolygons: floors.flatMap((floor) => floor.roomPolygons),
-    buildingTopWorld: Math.max(...floors.map((floor) => floor.topWorld)),
+    buildingTopWorld: buildingTopOf(floors),
   }
 }

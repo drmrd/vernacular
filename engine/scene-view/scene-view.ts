@@ -97,7 +97,7 @@ function disposeStale(state: SceneViewState): void {
 /** Frees what the drawn frame no longer shows: the stale reconcilers and the retired objects. */
 function releaseReplaced(state: SceneViewState): void {
   disposeStale(state)
-  if (state.shown !== undefined) state.current?.reconciler.releaseRetired(state.shown.framed)
+  if (state.shown !== undefined) state.current?.reconciler.releaseRetired()
 }
 
 /** Frees everything the view holds and drops its reconciler, so a later update builds from
