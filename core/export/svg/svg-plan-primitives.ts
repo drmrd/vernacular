@@ -1,10 +1,10 @@
+import type { ElementKindRegistry } from '../../elements/element-kind'
 import {
   planPrimitivesInLayer,
   type PlacedPlanPrimitive,
   type PlanLayer,
   type PlanPrimitive,
 } from '../../elements/plan-primitive'
-import type { ElementKindRegistry } from '../../elements/element-kind'
 import { elementPlanPrimitives } from '../../scene/element-plan-primitives'
 import type { SceneGraph } from '../../scene/scene-graph'
 import { svgGroup, svgPolygon, svgPolyline } from './svg-document'
