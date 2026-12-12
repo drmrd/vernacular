@@ -52,6 +52,20 @@ describe('the trim of a roof node', () => {
     expect(offGridNode.fascias).toEqual(expected)
   })
 
+  it('carries the eave ends of the derived geometry, snapped to the derived grid', () => {
+    const expected = offGridGeometry.eaveEnds.map((end) => ({
+      ...end,
+      corners: end.corners.map((corner) => ({
+        ...snappedPoint(corner),
+        height: snapToDerivedGrid(corner.height),
+      })),
+    }))
+
+    expect(expected.length).toBeGreaterThan(0)
+    expect(expected).not.toEqual(offGridGeometry.eaveEnds)
+    expect(offGridNode.eaveEnds).toEqual(expected)
+  })
+
   it('carries the lines of the derived geometry', () => {
     expect(geometry.lines.length).toBeGreaterThan(0)
     expect(node.lines).toEqual(geometry.lines)
