@@ -45,8 +45,9 @@ function flightsSlidOnEdges(
 /**
  * The flights of the porch fitted to a new outline, measured along it wound counterclockwise. The
  * stored porch is wound first, since a file may store it clockwise. A flight on an edge that is
- * gone or now attached is dropped, and flights on one edge slide apart to make room, the last one
- * dropped when they cannot all fit. When no flight changes, the porch's own steps array is returned.
+ * gone, now attached, or now zero length is dropped, and flights on one edge slide apart to make
+ * room, the last one dropped when they cannot all fit. When no flight changes, the porch's own
+ * steps array is returned.
  */
 export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
   const stored = woundStoredPorch(porch).steps
@@ -54,7 +55,9 @@ export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): Porc
   const alone = stored.flatMap((flight) => {
     const edge = wound.find((candidate) => candidate.id === flight.edgeId)
     if (edge === undefined || edge.kind === 'attached') return []
-    return [flightFittedTo(flight, edgeLength(wound, edge))]
+    const length = edgeLength(wound, edge)
+    if (length <= LENGTH_TOLERANCE_MM) return []
+    return [flightFittedTo(flight, length)]
   })
   const slid = flightsSlidOnEdges(alone, wound)
   const fitted = alone.flatMap((flight) => slid.get(flight.id) ?? [])
