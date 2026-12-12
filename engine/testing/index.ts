@@ -7,6 +7,7 @@ export {
   collectEntityIds,
 } from './geometry-assertions'
 export type { MaterialGroup } from './geometry-assertions'
+export { expectSameMeshes, expectSameScene } from './scene-compare'
 export { importsStaticValueOf } from './import-guards'
 export { Mesh, PerspectiveCamera, Raycaster, Texture } from 'three'
 export { isCacheHeld } from '../scene/dispose-object'
