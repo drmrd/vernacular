@@ -15,6 +15,7 @@ sourceFiles:
     docs/specs/2026-12-07-element-descriptors-and-scene-view.md,
     docs/specs/2026-12-04-roofs-and-porches.md,
     docs/plans/2026-12-12-element-plan-primitives-and-inks.md,
+    editor/design-system/tokens.css,
     core/elements/element-kind.ts,
     core/export/svg/svg-plan-exporter.ts,
     core/export/svg/svg-chimneys.ts,
@@ -23,7 +24,7 @@ sourceFiles:
     editor/plan/plan-ink.ts,
     editor/viewport/view-overlay-context.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-12
 ---
 
@@ -31,10 +32,12 @@ updated: 2026-12-12
 
 ## Status
 
-Proposed on 12 December 2026 with the plan
-`docs/plans/2026-12-12-element-plan-primitives-and-inks.md`. The owner has not ruled on it, and
-none of it is built. It fills in the section "A kind draws in the plan as data" of ADR-0257 and
-leaves that decision as it is.
+Accepted. Proposed on 12 December 2026 with the plan
+`docs/plans/2026-12-12-element-plan-primitives-and-inks.md`, and accepted by the owner the same
+day (2026-12-12). None of it is built yet. It fills
+in the section "A kind draws in the plan as data" of ADR-0257 and leaves that decision as it
+is. It also records a correction to section 9.2 of the element descriptor spec, made the same
+day.
 
 ## Context
 
@@ -56,6 +59,9 @@ The code as it stands narrows the answers.
   floor below can show on the floor above.
 - The header has two view toggles, the grid and the dimensions, held as session view state.
   The roof spec adds a third, "Roof lines".
+- The two specs disagreed on the roof's creases. Section 10 of the roof spec says ridges, hips,
+  and valleys are drawn dashed and lighter. Section 9.2 of the element spec drew them as
+  outlines.
 - The porch plan was written first. It adds a fourth ink, a light fill for the deck, and needs
   somewhere in each output to put that ink's color.
 
@@ -67,8 +73,8 @@ A primitive has a shape, its points, one of four layers, and a style: a fill ink
 and a dash, each optional. It has no color, no line width, and no kind id.
 
 The layers are an ordered list in core: below the walls, at the walls, above the walls,
-annotation. The inks are a list in core too: outline, cut fill, hidden line. Both are arrays
-that code can walk, and the types are derived from them.
+annotation. The inks are a list in core too: outline, cut fill, hidden line, and light hidden
+line. Both are arrays that code can walk, and the types are derived from them.
 
 ### Each output owns a color for every ink and a weight for every layer
 
@@ -83,6 +89,17 @@ hidden line is a constant of each output as well.
 
 A new ink then costs one member in core and one color in each output, and the drawers stay as
 they are.
+
+### A roof's ridges, hips, and valleys are dashed and lighter
+
+The roof spec is right, and section 9.2 of the element spec is corrected to match it. The eave
+takes the hidden-line ink. The ridges, hips, and valleys take the light hidden-line ink. Both
+are dashed and sit in the layer above the walls.
+
+The two lines share a layer, so they share a weight. Only the color can make the creases
+lighter, so they get an ink of their own. Each output draws it like a hidden line, with the same
+dash and the layer's weight, in a lighter color of its choosing. The canvas reads a new palette
+field, `lightLine`, from a token set in each theme. The SVG export uses a gray from its palette.
 
 ### One function collects, and it asks the nodes of every floor
 
@@ -125,9 +142,12 @@ the export commands do not.
 - A primitive could carry a color or a width, so a kind could tint a roof or thicken a line
   itself. Core would then hold theme colors, and the dark theme and the export would each need
   their own. The spec also says a primitive carries no color.
-- The weight could sit on the ink. But the outline ink draws a cut stack at the walls and a
-  thin ridge above them, so the ridge would need a second outline ink that adds a name and no
-  color.
+- The weight could sit on the ink. But the outline ink draws a cut stack at the walls, and the
+  hidden-line inks draw above them, so the weight would still have to follow where a line sits.
+- The creases could stay solid outlines, as section 9.2 first said. A crease is above the cut
+  like the eave, and drafting draws what is above the cut dashed. The roof spec also says so.
+- The creases could be lighter by weight alone. They share a layer with the eave, so a lighter
+  weight would need a weight on the primitive or a layer of their own.
 - The hidden line could have a color of its own. It takes the wall color in both outputs, and
   its dash and weight set it apart. A token in each theme block can follow if the story
   baselines show the need.
@@ -156,6 +176,8 @@ the export commands do not.
 
 ## Known limits and follow-ups
 
+- The creases take a new token in each theme block. If either canvas shows them too faint, the
+  token values change and nothing else does.
 - The roof of the floor below, drawn solid in the plan of the floor above, comes with a later
   roof slice (#1034). The collection already asks every node. The context still needs the
   floor below.
@@ -163,9 +185,6 @@ the export commands do not.
 - Selection emphasis, the hit test, and bounds come with the next slice of the element work.
 - The SVG dash length is in plan millimeters and does not follow a print scale. Sheets and
   scales belong to #690.
-- Section 10 of the roof spec says ridges, hips, and valleys are drawn dashed. This record
-  follows section 9.2 of the element spec, where they are solid outlines. The roof spec's text
-  should be corrected when the owner accepts this record.
 - The export commands draw every floor in one picture, so the roof lines of all floors overlap
   there. An export of one floor at a time is a separate issue.
 
@@ -173,6 +192,7 @@ the export commands do not.
 
 - `docs/plans/2026-12-12-element-plan-primitives-and-inks.md`
 - `docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, sections 5.4, 5.5, 9.1, and 9.2
+  (corrected by this record)
 - `docs/specs/2026-12-04-roofs-and-porches.md`, section 10
 - The porch views plan, `docs/plans/2026-12-11-porch-views.md` on the porch branch, cycles 15, 16,
   and 28

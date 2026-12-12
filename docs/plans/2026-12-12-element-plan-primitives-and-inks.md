@@ -49,16 +49,16 @@ Line numbers below are as of `main` at `d941fc30b`.
 
 ## What the user sees when this lands
 
-| What changes on screen                                                                      | Cycles        |
-| ------------------------------------------------------------------------------------------- | ------------- |
-| Nothing, through pull request 1                                                             | 1 to 4        |
-| The SVG, PNG, and PDF exports show a roof's eave dashed and its ridges and hips solid       | 3, 6 to 8     |
-| The exports frame the eaves, which lie outside the walls                                    | 8             |
-| The project card preview stays as it is (a stack shows, roof lines do not)                  | 9             |
-| A chimney stack shows in the plan canvas as a filled outline on every floor it crosses      | 2, 11, 13, 14 |
-| A roof shows in the plan canvas of its host floor: eave dashed, ridges and hips solid, thin | 3, 12 to 14   |
-| "Roof lines" in the header hides and shows the lines above the walls                        | 15, 16        |
-| The stack in the SVG export keeps its look; only the name of its group changes              | 7             |
+| What changes on screen                                                                             | Cycles          |
+| -------------------------------------------------------------------------------------------------- | --------------- |
+| Nothing, through pull request 1                                                                    | 1 to 4          |
+| The SVG, PNG, and PDF exports show a roof's eave dashed and its ridges and hips dashed and lighter | 3, 5 to 8       |
+| The exports frame the eaves, which lie outside the walls                                           | 8               |
+| The project card preview stays as it is (a stack shows, roof lines do not)                         | 9               |
+| A chimney stack shows in the plan canvas as a filled outline on every floor it crosses             | 2, 11, 13, 14   |
+| A roof shows in the plan canvas of its host floor: eave dashed, ridges and hips dashed and lighter | 3, 10, 12 to 14 |
+| "Roof lines" in the header hides and shows the lines above the walls                               | 15, 16          |
+| The stack in the SVG export keeps its look; only the name of its group changes                     | 7               |
 
 ## Global constraints
 
@@ -69,7 +69,7 @@ Line numbers below are as of `main` at `d941fc30b`.
   is why the collecting function lives in `core/scene/`.
 - A registry is passed as a value. No module reads a registry from a global. The SVG exporter
   takes the registry as a constructor argument with the built-in registry as its default (see
-  "Decisions this plan makes" and "Open conflicts"). The plan view names the built-in registry
+  "Decisions this plan makes"). The plan view names the built-in registry
   once and passes it down.
 - A primitive carries a layer and inks, never a color, a width, or a kind id. A drawer receives
   primitives, never a kind or a scene node. No draw routine holds a color literal for an ink.
@@ -98,7 +98,7 @@ Each is a choice the spec leaves open. ADR-0261 records the ones that set a cont
 
 - **The layer and ink lists are walkable arrays.** `PLAN_LAYERS` is
   `['belowWalls', 'atWalls', 'aboveWalls', 'annotation']` and `PLAN_INKS` is
-  `['outline', 'cutFill', 'hiddenLine']`, both `as const`, and the types come from them. Reason:
+  `['outline', 'cutFill', 'hiddenLine', 'lightHiddenLine']`, both `as const`, and the types come from them. Reason:
   the spec asks for "a short ordered list in core", and a test can walk a list to prove that
   every output has a color for every ink. The names are camel case so that the porch plan's
   `surfaceFill` joins them without a rename.
@@ -132,25 +132,35 @@ Each is a choice the spec leaves open. ADR-0261 records the ones that set a cont
   finish comes with #1272 and #690.
 - **The roof answers on its host floor only, with one two-point polyline for each roof line.**
   The footprint lines (eave, rake, abutment) take the hidden-line ink and `dash: 'hidden'`. The
-  creases (ridge, hip, valley) take the outline ink with no dash. All are in the layer above
-  the walls. Reason: spec section 9.2. The older roof spec says the creases are "dashed and
-  lighter"; see "Open conflicts". One polyline for each line keeps the order of `node.lines`
-  and starts the dash pattern again at every corner.
+  creases (ridge, hip, valley) take the light hidden-line ink and `dash: 'hidden'`. All are in
+  the layer above the walls. Reason: section 10 of the roof spec says the creases are "drawn
+  dashed and lighter", and the owner ruled on 2026-12-12 that this holds; section 9.2 of the
+  element spec is corrected to match, with ADR-0261 as the record. One polyline for each line
+  keeps the order of `node.lines` and starts the dash pattern again at every corner.
+- **"Lighter" is a color, so the creases get an ink of their own.** The eave and the creases sit
+  in the same layer, so they draw at the same weight, and only the color can set the creases
+  apart. `lightHiddenLine` is that ink. Each output draws it the way it draws `hiddenLine`
+  (the same dash, the weight of the layer), in a lighter color that the output picks: the canvas
+  reads a new `PlanPalette` field, `lightLine`, and the SVG export a gray from its palette. The
+  primitive still carries no color.
 - **Line weight follows the layer, not the ink.** On the canvas: below the walls draws at the
   fixture weight, at the walls at the cut weight, above the walls and annotation at the
   annotation weight (`PLAN_INK_WIDTH` of ADR-0159). In the SVG, in millimeters: 12, 20, 8, 8.
-  The 20 is today's chimney outline. Reason: a primitive has no width field, the cut plane is
-  what drafting draws heaviest, and this makes the roof creases "lighter" without a second ink.
+  The 20 is today's chimney outline. Reason: a primitive has no width field, and the cut plane
+  is what drafting draws heaviest.
 - **The hidden dash is a constant of each output.** Canvas: 6 pixels on, 4 off, set with
   `setLineDash` and reset to `[]` after the stroke. SVG: `stroke-dasharray="150 100"` in
   millimeters, the same 3 to 2 ratio.
 - **The canvas ink table maps an ink to a field of `PlanPalette`.** `outline` and `hiddenLine`
-  read `wall`, and `cutFill` reads `poche`. No design token is added. Reason: both themes
-  already tune those two fields, and the dash and the weight tell a hidden line from an
-  outline. A new ink then costs one palette field and one table line.
+  read `wall`, `cutFill` reads `poche`, and `lightHiddenLine` reads `lightLine`. `lightLine` is
+  a new field, resolved from a new token, `--color-canvas-light-line`, in each of the four theme
+  blocks (the light and the dark block of `tokens.css` and of `tokens-arris.css`). Reason: both
+  themes already tune `wall` and `poche`, the dash and the weight tell a hidden line from an
+  outline, and a lighter line has to be tuned for each canvas background. A new ink then costs
+  one palette field, one token in each theme, and one table line.
 - **The SVG export gets a palette file.** `core/export/svg/svg-plan-palette.ts` holds the wall
   ink, the room fill (moved from the exporter), the cut fill (today's chimney fill, `#d9cdb4`),
-  the ink table, the layer widths, and the dash. Reason: the porch plan adds an ink to "the SVG
+  the light line (`#888888`, a gray lighter than the wall ink on white), the ink table, the layer widths, and the dash. Reason: the porch plan adds an ink to "the SVG
   writer's palette" and stops for a ruling if there is none.
 - **Core's `PlanInk` and the editor's `PlanInkRole` keep their names.** The first is a color
   purpose and the second a weight role. The new editor file is named for primitives
@@ -179,11 +189,41 @@ Each is a choice the spec leaves open. ADR-0261 records the ones that set a cont
   in `ViewOverlayValue`. It is not stored and has no keyboard shortcut. It filters the layer
   above the walls in `buildDrawOptions`, so the porch eave hides with it and the deck stays.
 - **The slice has 17 cycles, not the "about 6" of the outline.** The outline counted features.
-  This plan gives one behavior to each cycle and each output its own lane.
-- **The fence grows by five places the outline did not name:**
-  `editor/viewport/view-overlay-context.ts` (the flag), `tests/performance/` (two fixtures that
-  must follow a type), `tests/cross-layer/` and `tests/architecture/` (the pins), and `e2e/`
-  (two specs, the baselines).
+  This plan gives one behavior to each cycle and each output its own lane. Owner ruling of
+  2026-12-12: accepted.
+- **The fence grows by six places the outline did not name:**
+  `editor/viewport/view-overlay-context.ts` (the flag), `editor/design-system/` (the light line
+  token), `tests/performance/` (two fixtures that must follow a type), `tests/cross-layer/` and
+  `tests/architecture/` (the pins), and `e2e/` (two specs, the baselines). Owner ruling of
+  2026-12-12: accepted.
+- **"Roof lines" hides the whole layer above the walls** (owner ruling of 2026-12-12). The roof
+  spec describes a toggle for roof lines, and the element spec says it "filters that layer". The
+  control removes every primitive above the walls, a porch eave included, and whatever a later
+  kind draws there (a beam, a soffit). If such a kind should stay visible, the control needs a
+  second layer or a tag, which is a decision for #690.
+- **A chimney stack draws after the walls and before the openings in both outputs** (owner
+  ruling of 2026-12-12). Cycle 9 of the chimney plan drew the stack after the openings on the
+  canvas, and the SVG export draws it before them. This ruling supersedes the order of that
+  cycle, so the two outputs agree.
+- **The roof answers for its host floor only for now** (deferred to #1034). Element spec section
+  5.5 says a roof over the floor below gives its lines to the floor above. The roof spec defers
+  that drawing to a later slice, and `sceneGraphForFloor` and `narrowGraph` drop the nodes of
+  other floors before any drawer runs. The collector takes the whole graph and asks every node,
+  so the later slice needs no new plumbing.
+- **No tint from a finish** (owner ruling of 2026-12-12: accepted). The roof spec and cycle 9 of
+  the chimney plan give the stack and the roof above a tint from their finish, but element spec
+  section 5.5 says a primitive carries no color. The plan draws with inks only. The finish
+  reaches the plan with #1272 and #690, as an ink that an output resolves against the finish,
+  not as a color on the primitive.
+- **The SVG exporter is a third entry point that may default to the built-in registry** (owner
+  ruling of 2026-12-12: accepted). The element plan's global constraints allow the default on
+  two entry points only. The exporter is built with no argument in four places and must know
+  the kinds. ADR-0261 records the exception. The alternative, a registry argument at each call
+  site in `app/` and `session/`, spreads the built-in name further.
+- **An export of every floor at once overlays every floor's roof lines** (owner ruling of
+  2026-12-12: accepted). The app's export commands pass no `floorIds`, so the export overlays
+  all floors, as it does today for walls and stacks. An export of the active floor, or of one
+  sheet for each floor, is an issue under #690.
 
 ## What the porch plan gets from this plan
 
@@ -225,7 +265,7 @@ the gate below).
 | The porch plan's pull request 3 (`feat/porch-in-the-plan`)                        | waits for this plan | reads the table above          |
 | Slices 6 and 9 of the element work                                                | no plan yet         | the kind files; `editor/plan/` |
 | The plan drawing model (#690)                                                     | later               | moves the hand-written passes  |
-| The roof of the floor below in the plan of the floor above (roof slices, #1034)   | later               | not here; see "Open conflicts" |
+| The roof of the floor below in the plan of the floor above (roof slices, #1034)   | later               | not here                       |
 | Roof and chimney finishes (#1272)                                                 | later               | no tint here                   |
 | Linux story baselines need a workflow run on GitHub, after hours                  | at pull request 3   | the baseline commits           |
 
@@ -287,11 +327,11 @@ drawing gains the group above the walls and its frame grows to the eaves. The ex
 
 Pull requests 2 and 3 share no file and run as two parallel lanes. Their fences:
 
-| Lane               | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1, the core lane   | `core/elements/plan-primitive*` (new), `core/elements/element-kind.ts`, `core/scene/*-plan-primitives*` (new), `core/scene/element-plan-primitives*` (new), `core/scene/chimney-kind.ts` and `core/scene/roof-kind.ts` (one line each), the tests with a fake kind, `core/index.ts` (appends)                                                                                                                                                                                        |
-| 2, the SVG lane    | `core/export/svg/`, `e2e/tests/export-plan-svg.spec.ts`                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| 3, the canvas lane | `editor/plan/` (new files; `draw-plan.ts`, `draw-plan-test-fixtures.ts`, `plan-scene.ts`, `plan-view.tsx` and their tests), `editor/viewport/view-overlay-context.ts`, `editor/shell/view-toggles*`, `tests/performance/reference-plan-scene.ts`, `tests/performance/timing/plan-redraw-timing.ts`, `tests/cross-layer/` (new files), `tests/architecture/plan-drawers-know-no-kind.test.ts` (new), `e2e/tests/roof-lines-in-the-plan.spec.ts` (new), `e2e/stories/__screenshots__/` |
+| Lane               | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, the core lane   | `core/elements/plan-primitive*` (new), `core/elements/element-kind.ts`, `core/scene/*-plan-primitives*` (new), `core/scene/element-plan-primitives*` (new), `core/scene/chimney-kind.ts` and `core/scene/roof-kind.ts` (one line each), the tests with a fake kind, `core/index.ts` (appends)                                                                                                                                                                                                                                                                                                                                               |
+| 2, the SVG lane    | `core/export/svg/`, `e2e/tests/export-plan-svg.spec.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 3, the canvas lane | `editor/plan/` (new files; `draw-plan.ts`, `draw-plan-test-fixtures.ts`, `plan-scene.ts`, `plan-view.tsx`, `plan-palette.ts` and their tests), `editor/design-system/tokens.css`, `editor/design-system/tokens-arris.css`, `editor/design-system/light-line-tokens.test.ts` (new), `editor/viewport/view-overlay-context.ts`, `editor/shell/view-toggles*`, `tests/performance/reference-plan-scene.ts`, `tests/performance/timing/plan-redraw-timing.ts`, `tests/cross-layer/` (new files), `tests/architecture/plan-drawers-know-no-kind.test.ts` (new), `e2e/tests/roof-lines-in-the-plan.spec.ts` (new), `e2e/stories/__screenshots__/` |
 
 A lane that needs a file outside its fence, or a shared config file (`eslint.config.js`,
 `package.json`, a workflow), stops and tells the orchestrating session. No lane uses `git stash`.
@@ -320,7 +360,7 @@ Nothing draws yet. No baseline and no export changes.
 export const PLAN_LAYERS = ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
 export type PlanLayer = (typeof PLAN_LAYERS)[number]
 
-export const PLAN_INKS = ['outline', 'cutFill', 'hiddenLine'] as const
+export const PLAN_INKS = ['outline', 'cutFill', 'hiddenLine', 'lightHiddenLine'] as const
 export type PlanInk = (typeof PLAN_INKS)[number]
 
 export interface PlanStyle {
@@ -354,7 +394,7 @@ export function planPrimitivesInLayer(
 
 - `PLAN_LAYERS` is exactly the four names above, in that order (the drawing order, lowest
   first).
-- `PLAN_INKS` is exactly the three names above.
+- `PLAN_INKS` is exactly the four names above.
 - No member of either list is the id of a kind in `BUILTIN_ELEMENT_KINDS`.
 - `planPrimitivesInLayer` keeps the primitives of the layer in their given order and returns an
   empty list for a layer with none.
@@ -413,9 +453,10 @@ export function roofPlanPrimitives(
 - Every primitive is in the layer `'aboveWalls'` and has no fill.
 - A line of kind `eave`, `rake`, or `abutment` has the style
   `{ stroke: 'hiddenLine', dash: 'hidden' }`.
-- A line of kind `ridge` or `hip` has the style `{ stroke: 'outline' }` and no `dash`.
+- A line of kind `ridge` or `hip` has the style `{ stroke: 'lightHiddenLine', dash: 'hidden' }`.
 - A hand-built node with a `valley` line gives it the style of a ridge (the derivation makes no
   valley today).
+- No roof line takes the `outline` ink.
 - For any other floor id the result is an empty list.
 - A node with no lines gives an empty list.
 
@@ -497,6 +538,7 @@ export const SVG_PLAN_PALETTE: {
   readonly wall: string
   readonly roomFill: string
   readonly cutFill: string
+  readonly lightLine: string
 }
 export const SVG_PLAN_INK_COLOR: Readonly<Record<PlanInk, string>>
 export const SVG_PLAN_LAYER_STROKE_WIDTH_MM: Readonly<Record<PlanLayer, number>>
@@ -508,7 +550,8 @@ export const SVG_HIDDEN_LINE_DASH_MM: readonly [number, number]
 - Every member of `PLAN_INKS` has a color in `SVG_PLAN_INK_COLOR`, written as a six-digit hex
   color. The test walks the list.
 - `outline` and `hiddenLine` are the wall ink, `#222222`. `cutFill` is `#d9cdb4`, and it
-  differs from the room fill.
+  differs from the room fill. `lightHiddenLine` is `SVG_PLAN_PALETTE.lightLine`, `#888888`: it
+  differs from the wall ink and has a lower contrast with white than the wall ink has.
 - Every member of `PLAN_LAYERS` has a positive width. `atWalls` is 20, `aboveWalls` is narrower
   than `atWalls`, and `belowWalls` lies between the two.
 - The dash is `[150, 100]`.
@@ -584,8 +627,8 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
   as today. It sits in the group `elements-at-walls`, after the group `walls` and before the
   group `openings`. No group `chimneys` exists.
 - A project with a hip roof exports the group `elements-above-walls` after the group
-  `openings` and before the room labels. Its eave lines are dashed and its ridge and hips are
-  not.
+  `openings` and before the room labels. Every roof line is dashed. The eave lines stroke with
+  the wall ink, `#222222`, and the ridge and hips with the light line, `#888888`.
 - A primitive below the walls sits after the group `rooms` and before the group `walls`. An
   annotation primitive sits after the group `dimensions` and is left out with
   `annotations: false`. Both use a test kind passed to the constructor.
@@ -673,10 +716,17 @@ with one polygon. Commit: `test(e2e): pin the roof and the stack in the exported
 
 ## Pull request 3: roofs and chimneys in the plan canvas
 
-### Cycle 10: the canvas ink table and the layer weights
+### Cycle 10: the canvas ink table, the light line color, and the layer weights
 
-**Files:** test `editor/plan/plan-primitive-inks.test.ts` (new); source
-`editor/plan/plan-primitive-inks.ts` (new).
+**Files:**
+
+- Test: `editor/plan/plan-primitive-inks.test.ts` (new), `editor/plan/plan-palette.test.ts`,
+  `editor/design-system/light-line-tokens.test.ts` (new), and every hand-built `PlanPalette` in
+  a test or a fixture (list them with `grep -rln 'PlanPalette' --include='*.ts*' .`), each of
+  which gains the field.
+- Source: `editor/plan/plan-primitive-inks.ts` (new), `editor/plan/plan-palette.ts` (the field,
+  its fallback, its token), `editor/design-system/tokens.css` and
+  `editor/design-system/tokens-arris.css` (one token in each theme block).
 
 **Interfaces produced:**
 
@@ -693,12 +743,20 @@ export function planInkColor(ink: PlanInk, palette: PlanPalette): string
 - Every member of `PLAN_INKS` resolves, through `planInkColor`, to a color of the given
   palette. The test walks the list with a palette whose every field is a different marker
   string.
-- `outline` and `hiddenLine` resolve to `palette.wall`, and `cutFill` to `palette.poche`.
+- `outline` and `hiddenLine` resolve to `palette.wall`, `cutFill` to `palette.poche`, and
+  `lightHiddenLine` to `palette.lightLine`.
+- `resolvePlanPalette` reads `lightLine` from `--color-canvas-light-line` and falls back to the
+  light-theme value of `DEFAULT_PLAN_PALETTE` when the token reads empty.
+- Each of the four theme blocks of `tokens.css` and `tokens-arris.css` sets the token. In each,
+  the light line has a lower contrast with the canvas room fill than the wall has, and a
+  contrast of at least 3 to 1 (read with `css-token-test-support`).
 - Every member of `PLAN_LAYERS` has a role: `belowWalls` is `fixture`, `atWalls` is `cut`,
   `aboveWalls` and `annotation` are `annotation`.
 - The dash is `[6, 4]`.
 
 **Commits:** `test: specify the ink table of the plan canvas`, `feat: map plan inks and layers to the canvas palette and weights`, `refactor: ...`.
+
+**Baselines:** the new token is read by no existing drawing, so no baseline changes here.
 
 ### Cycle 11: the canvas drawer draws a polygon
 
@@ -920,12 +978,14 @@ that folder.
 
 - On the upper floor, `drawPlan` with the collected primitives fills one closed path on the
   stack's corners with `palette.poche`, strokes it at the cut weight, and strokes every roof
-  line at the annotation weight. Each eave segment is dashed and each ridge and hip is solid.
+  line at the annotation weight. Every roof line is dashed. Each eave segment strokes with
+  `palette.wall` and each ridge and hip with `palette.lightLine`.
 - On the ground floor it draws the stack and no roof line.
 - With "Roof lines" off (`buildDrawOptions` with `showRoofLines: false`), no roof line is drawn
   and the stack is.
 - The SVG export of the same house holds the same stack corners and the same line ends as the
-  canvas drawing, and the eaves are dashed in both.
+  canvas drawing, every roof line is dashed in both, and in both the ridge and hips take the
+  light line color.
 - The architecture test: none of `editor/plan/draw-plan-primitives.ts`,
   `editor/plan/plan-primitive-inks.ts`, `core/export/svg/svg-plan-primitives.ts`, and
   `core/export/svg/svg-plan-palette.ts` imports a module whose name ends in `-kind` or a kind's
@@ -948,7 +1008,7 @@ that folder.
    itself and adds no image baseline. Commit: `test(e2e): pin the roof lines control in the plan view`.
 3. The story baselines from `refresh-story-baselines.yml`: three new, two changed. Look at each
    new one: the stack reads as cut masonry, the eave is dashed and outside the walls, the ridge
-   and hips are thin and solid, and the dark theme keeps all of them legible. Commit:
+   and hips are dashed and lighter than the eave, and the dark theme keeps all of them legible. Commit:
    `test(e2e): add the linux baselines for the element primitives in the plan`.
 
 ### Records for pull request 3 (the `docs:` commits)
@@ -1000,10 +1060,11 @@ Inputs the spec does not spell out, each with the cycle whose tests pin it:
 - **The story canvas.** A canvas story draws in an effect, so its capture can run before the
   drawing. If the story baseline flakes, draw in a layout effect and report it; do not add a
   wait to the story runner.
-- **The colors are first choices.** The hidden line reads apart from a wall by its dash and its
-  weight only. If the baseline review finds it too close to a wall line, a hidden-line field of
-  its own on `PlanPalette` (with a token in each theme) is a follow-up of one cycle, the shape
-  of the porch plan's cycle 28.
+- **The colors are first choices.** The eave's hidden line reads apart from a wall by its dash
+  and its weight only. If the baseline review finds it too close to a wall line, a hidden-line
+  field of its own on `PlanPalette` (with a token in each theme) is a follow-up of one cycle,
+  the shape of `lightLine` in cycle 10. If the light line is too faint on either canvas, its
+  four token values change and nothing else does.
 - **A stack that overlaps an opening.** The stack draws before the openings in both outputs, so
   an opening's gap can paint over part of it. A stack that stands in an opening is not a
   sensible model, but nothing in this plan refuses it; if a review finds a case, file it
@@ -1028,43 +1089,5 @@ Inputs the spec does not spell out, each with the cycle whose tests pin it:
 
 ## Open conflicts
 
-Each is a place where a spec, an earlier plan, or the code disagree. The spec is not changed
-here. Each has the resolution this plan follows and recommends.
-
-1. **How the creases draw.** The roof spec (section 10) says ridges, hips, and valleys are
-   "drawn dashed and lighter". The element spec (section 9.2) says they are outlines, and only
-   the eave is a hidden line. Followed: section 9.2, the later text, which also matches
-   acceptance 6 of the roof spec ("the eave line dashed and the ridge and hips"). The "lighter"
-   comes from the layer weight. Recommended: correct section 10 of the roof spec with ADR-0261
-   as its record, in the records of pull request 3 if the owner agrees.
-2. **A roof seen from the floor above.** Element spec section 5.5 says `planPrimitives`
-   receives the floor so that "a roof over the floor below then gives its lines to the floor
-   above". The roof spec defers that drawing to a later slice, and `sceneGraphForFloor` and
-   `narrowGraph` drop the nodes of other floors before any drawer runs. Followed: the collector
-   takes the whole graph and asks every node, so the later slice needs no new plumbing, and the
-   roof answers for its host floor only for now.
-3. **A tint from the finish.** The roof spec and cycle 9 of the chimney plan give the stack and
-   the roof above a tint from their finish. Element spec section 5.5 says a primitive carries
-   no color. Followed: inks only. Recommended: the finish reaches the plan with #1272 and #690,
-   as an ink that an output resolves against the finish, not as a color on the primitive.
-4. **Who may default to the built-in registry.** The element plan's global constraints allow
-   the default on two entry points only. The SVG exporter is built with no argument in four
-   places, and it must know the kinds. Followed: the exporter is a third entry point with the
-   default, recorded in ADR-0261. The alternative, a registry argument at each call site in
-   `app/` and `session/`, spreads the built-in name further.
-5. **The stack's place in the drawing order.** Cycle 9 of the chimney plan drew the stack after
-   the openings on the canvas. The SVG export draws it before them. Followed: after the walls
-   and before the openings in both, so the two outputs agree.
-6. **What "Roof lines" hides.** The roof spec describes a toggle for roof lines. The element
-   spec says it "filters that layer". Followed: it removes the whole layer above the walls, so
-   a later kind that draws there (a porch eave, a beam, a soffit) hides with it. If such a kind
-   should stay visible, the control needs a second layer or a tag, which is a decision for
-   #690.
-7. **An export of every floor at once.** The app's export commands pass no `floorIds`, so the
-   export overlays all floors, and the roof lines of every floor overlay too. This is the
-   export's behavior today for walls and stacks, not a change. Recommended: an issue for an
-   export of the active floor or of one sheet for each floor, under #690.
-8. **The size of the slice.** The element plan's outline gives the slice "about 6 cycles" and a
-   fence of five places. This plan has 17 cycles and five more places in its fence, listed in
-   "Decisions this plan makes". No behavior was added beyond the outline; the count follows
-   from one behavior for each cycle and one lane for each output.
+None. The owner ruled on every conflict on 2026-12-12; the rulings are in "Decisions this plan
+makes".
