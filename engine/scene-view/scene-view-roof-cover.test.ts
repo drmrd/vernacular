@@ -34,6 +34,7 @@ const PICK_PLACE = { x: 3000, y: 1200 }
 const PICK_HEIGHT_MM = 6000
 const CAMERA_FAR_MM = 30000
 const PIECE_MM = 100
+const GRADE_BELOW_DECK_MM = -1200
 
 function porchGraph(): SceneGraph {
   const project: Project = {
@@ -47,7 +48,7 @@ function porchGraph(): SceneGraph {
       { ...createFloor('Ground', { id: GROUND_FLOOR_ID, elevation: 0 }), porches: [samplePorch()] },
     ],
   }
-  return deriveSceneGraph(project)
+  return { ...deriveSceneGraph(project), gradeElevation: GRADE_BELOW_DECK_MM }
 }
 
 const PORCH_GRAPH = porchGraph()
