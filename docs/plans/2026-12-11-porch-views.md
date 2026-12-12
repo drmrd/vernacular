@@ -428,6 +428,15 @@ export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): Porc
 
 **Commits:** `test: specify steps that follow an outline edit`, `feat: fit the steps of a porch to a new outline`, `refactor: ...`.
 
+### One command for the outline and the steps
+
+Done in pull request 1, after cycle 5. `floor/set-porch-outline` takes an optional `steps` list.
+The factory `setPorchOutlineAndSteps(floorId, porchId, { outline, steps })` builds it, and the
+handler calls `porchWithOutlineAndSteps` in `core/porch/porch-rules.ts`, which winds the outline
+and checks the porch once. The list replaces the stored flights and is not wound again. A plain
+`setPorchOutline` is unchanged. A plain edit does not merge into an earlier edit that carries
+steps. ADR-0260 records the reasons.
+
 ---
 
 ## Pull request 2: porches in the 3D view
@@ -1136,9 +1145,9 @@ attach an edge to another porch.
 - A selected porch shows a handle at each corner and at the middle of each edge.
 - Dragging an edge handle moves that edge along its normal and keeps the outline a rectangle.
   Dragging a corner handle moves the two edges that meet there.
-- Each step of a drag dispatches `setPorchSteps` with `stepsFittedTo(porch, outline)` when that
-  list differs from the porch's, and then `setPorchOutline` with the outline passed through
-  `withAttachedEdges`.
+- Each step of a drag dispatches one `setPorchOutlineAndSteps` with the outline passed through
+  `withAttachedEdges` and `stepsFittedTo(porchAtDragStart, outline)`, where `porchAtDragStart`
+  is the porch as it was when the drag began.
 - A whole drag is one undo step, and the undo restores the outline and the steps.
 - An edge dragged onto a wall face becomes attached, and its flight is dropped.
 - The porch roof has no handle of its own. After a drag, the eave lines of the node follow the
@@ -1193,14 +1202,12 @@ attach an edge to another porch.
 - **A gable end draws in the wall color.** `buildGableWalls` asks for the wall roles. Look at it
   in the baseline review; if it reads badly, the fix is a role argument on that function, which
   is a roof file and needs the orchestrating session.
-- **A flight lost in the middle of a drag** (cycle 27). Each step of a handle drag fits the
-  steps to the outline of that step, so an edge that snaps to a wall face on its way drops its
-  flight for good. One undo restores it. If the owner finds this in review, the fix is a drag
-  that works from the porch as it was when the drag began, which needs one command for the
-  outline and the steps together.
-- **Two commands in one drag** (cycle 27). `setPorchSteps` and `setPorchOutline` each coalesce
-  with their own type. Check how the command stack groups a gesture before RED; if a drag would
-  leave two undo steps, stop for a ruling.
+- **A flight lost in the middle of a drag** (cycle 27). Resolved. Each drag step fits the steps
+  from the porch as it was when the drag began, and sends them with the outline in one
+  `setPorchOutlineAndSteps`, so an edge that snaps to a wall face on its way no longer drops
+  its flight for good.
+- **Two commands in one drag** (cycle 27). Resolved. The outline and the steps go in one
+  command, which coalesces with its own type, so a drag is one undo step.
 - **The rule on the largest spacing (#1330).** The owner asked the porch rules to refuse a
   spacing below the column or pier width (ADR-0259, rulings of 2026-12-11). It is not in this
   plan. Cycle 22 keeps the presets clear of it, and the inspector shows the rule's message when

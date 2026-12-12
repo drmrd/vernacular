@@ -392,8 +392,10 @@ the values. They are first guesses, and the owner took them as such.
 
 The handlers refuse an outline that leaves a flight outside its edge or on an edge that is no
 longer open (ADR-0259). `stepsFittedTo(porch, outline)` returns the steps list that the new
-outline accepts. An editor that changes an outline sends `floor/set-porch-steps` with this list
-and then `floor/set-porch-outline`.
+outline accepts. An editor that changes an outline sends one `floor/set-porch-outline` that
+carries the outline and this list. The handler checks the porch as a whole, so neither the outline
+nor the steps need to be valid alone, and one undo restores both. Two commands cannot do this,
+because each order fails a check (ADR-0260).
 
 - A flight keeps its place in plan. Its center is carried onto the line of the new edge.
 - A flight that no longer fits moves the least distance, flush with the nearer end of the edge.

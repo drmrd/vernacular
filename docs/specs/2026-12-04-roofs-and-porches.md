@@ -744,7 +744,7 @@ Names follow the existing ones (`floor/place-opening`, `project/add-stair`, `pai
 | `floor/set-roof-edge-kind`                      | The form buttons send one command for all edges            |
 | `floor/set-roof-parameters`                     | Pitch, overhangs, plate height; coalesces while scrubbing  |
 | `floor/add-porch`, `floor/remove-porch`         | Removal clears paint keys                                  |
-| `floor/set-porch-outline`                       | Coalesces during a drag                                    |
+| `floor/set-porch-outline`                       | Coalesces during a drag; can carry the fitted steps        |
 | `floor/set-porch-parameters`                    | Deck drop, supports, railing, roof                         |
 | `floor/set-porch-steps`                         | Replaces the list of steps                                 |
 | `project/add-chimney`, `project/remove-chimney` | Removal clears paint keys                                  |
