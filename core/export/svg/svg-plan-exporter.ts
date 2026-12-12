@@ -68,7 +68,7 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
     const wholeGraph = deriveSceneGraph(project, this.kinds)
     const drawn = collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options))
     const graph = narrowGraph(wholeGraph, options)
-    const bounds = planContentBounds(graph)
+    const bounds = planContentBounds(graph, drawn)
     const view = createSvgView(bounds, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
     const context: SvgPlanContext = { view, preferences }
