@@ -23,6 +23,8 @@ export type SurfaceRole =
   | 'roofing'
   | 'trim'
   | 'masonry'
+  // The neutral role for the deck and steps of a porch.
+  | 'decking'
 
 /** How a surface lays out its image. */
 export interface SurfaceImagePlacement extends SurfaceTiling {
