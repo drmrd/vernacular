@@ -78,7 +78,9 @@ test('keeps the chosen theme after a reload', async ({ page }) => {
   await gotoEditor(page)
   await expect(themedShell(page)).toHaveAttribute('data-theme', 'light')
 
+  await page.getByRole('banner').getByRole('button', { name: 'Settings', exact: true }).click()
   await page
+    .getByRole('dialog', { name: 'Settings' })
     .getByRole('group', { name: 'Theme' })
     .getByRole('button', { name: 'Dark', exact: true })
     .click()

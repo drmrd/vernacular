@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { render, screen, cleanup } from '@testing-library/react'
+import type { ReactNode } from 'react'
+import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   EnvironmentSessionProvider,
@@ -13,6 +14,7 @@ import { InMemorySettingsPort } from '../../session/testing'
 import type { CommandContext, EditorCommand } from '../commands/command'
 import { useKeybindings } from '../commands/use-keybindings'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
+import { ThemeProvider } from '../design-system'
 import { SettingsDialog } from './settings-dialog'
 
 afterEach(cleanup)
@@ -27,11 +29,20 @@ function serviceHolding(stored: boolean | undefined): SettingsService {
   return createSettingsService(port)
 }
 
-function renderDialog(service: SettingsService, onClose: () => void = () => {}) {
-  render(
+/** Wraps `children` in the settings and theme providers that the shell stacks around the dialog. */
+function Providers({ service, children }: { service: SettingsService; children: ReactNode }) {
+  return (
     <SettingsProvider service={service}>
+      <ThemeProvider defaultChoice="light">{children}</ThemeProvider>
+    </SettingsProvider>
+  )
+}
+
+function renderDialog(service: SettingsService, onClose: () => void = () => {}) {
+  return render(
+    <Providers service={service}>
       <SettingsDialog open onClose={onClose} />
-    </SettingsProvider>,
+    </Providers>,
   )
 }
 
@@ -45,9 +56,9 @@ describe('SettingsDialog content', () => {
 
   it('renders nothing while closed', () => {
     render(
-      <SettingsProvider service={serviceHolding(undefined)}>
+      <Providers service={serviceHolding(undefined)}>
         <SettingsDialog open={false} onClose={() => {}} />
-      </SettingsProvider>,
+      </Providers>,
     )
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -86,6 +97,21 @@ describe('SettingsDialog content', () => {
     expect(service.get(OPEN_IN_DRAFTING_SETTING)).toBe(false)
   })
 
+  it('offers the Light, Dark, and System theme choices, and a choice there changes the theme', async () => {
+    const user = userEvent.setup()
+    const { container } = renderDialog(serviceHolding(undefined))
+    const dialog = screen.getByRole('dialog', { name: 'Settings' })
+    const themeGroup = within(dialog).getByRole('group', { name: /theme/i })
+    for (const name of [/^light$/i, /^dark$/i, /^system$/i]) {
+      expect(within(themeGroup).getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(container.querySelector('[data-theme="light"]')).not.toBeNull()
+
+    await user.click(within(themeGroup).getByRole('button', { name: /^dark$/i }))
+
+    expect(container.querySelector('[data-theme="dark"]')).not.toBeNull()
+  })
+
   it('leaves the style of the open view alone when the choice is checked', async () => {
     const user = userEvent.setup()
     let style: ViewStyle | undefined
@@ -99,12 +125,12 @@ describe('SettingsDialog content', () => {
     })
 
     render(
-      <SettingsProvider service={serviceHolding(undefined)}>
+      <Providers service={serviceHolding(undefined)}>
         <EnvironmentSessionProvider store={environment}>
           <StyleProbe />
           <SettingsDialog open onClose={() => {}} />
         </EnvironmentSessionProvider>
-      </SettingsProvider>,
+      </Providers>,
     )
     await user.click(screen.getByRole('checkbox', { name: CHOICE }))
 
@@ -116,10 +142,10 @@ describe('SettingsDialog focus, modality, and closing', () => {
   it('opens with focus inside the dialog and keeps Tab inside it', async () => {
     const user = userEvent.setup()
     render(
-      <SettingsProvider service={serviceHolding(undefined)}>
+      <Providers service={serviceHolding(undefined)}>
         <button type="button">Behind</button>
         <SettingsDialog open onClose={() => {}} />
-      </SettingsProvider>,
+      </Providers>,
     )
     const dialog = screen.getByRole('dialog', { name: 'Settings' })
     expect(dialog).toContainElement(document.activeElement as HTMLElement)
@@ -168,10 +194,10 @@ describe('SettingsDialog focus, modality, and closing', () => {
       return <button type="button">Behind</button>
     }
     render(
-      <SettingsProvider service={serviceHolding(undefined)}>
+      <Providers service={serviceHolding(undefined)}>
         <EscapeBehind />
         <SettingsDialog open onClose={onClose} />
-      </SettingsProvider>,
+      </Providers>,
     )
 
     await user.keyboard('{Escape}')

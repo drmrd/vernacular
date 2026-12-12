@@ -5,11 +5,15 @@ import { drawWallAndWaitForSave, gotoEditor, selectors } from './support'
 // rather than a color.
 const themedShell = (page: Page) => page.locator('.design-system-theme')
 
+// The theme control lives in the Settings dialog, which the header's Settings button opens.
 async function chooseTheme(page: Page, name: 'Light' | 'Dark'): Promise<void> {
-  await page
+  await page.getByRole('banner').getByRole('button', { name: 'Settings', exact: true }).click()
+  const settings = page.getByRole('dialog', { name: 'Settings' })
+  await settings
     .getByRole('group', { name: 'Theme' })
     .getByRole('button', { name, exact: true })
     .click()
+  await settings.getByRole('button', { name: 'Close', exact: true }).click()
 }
 
 // The first tab's saved project is the one used last. A project is open in one tab at a time,
