@@ -4,7 +4,7 @@ import { createElementKindRegistry } from './element-kind'
 import type { ElementKind } from './element-kind'
 
 function kindNamed(id: string): ElementKind {
-  return { id, createNodeDeriver: () => () => [] }
+  return { id, createNodeDeriver: () => () => [], planPrimitives: () => [] }
 }
 
 describe('createElementKindRegistry', () => {

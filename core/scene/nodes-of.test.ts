@@ -8,10 +8,12 @@ import { sceneNode } from './scene-node-test-support'
 const wallKind: ElementKind<WallSceneNode> = {
   id: 'wall',
   createNodeDeriver: () => () => [],
+  planPrimitives: () => [],
 }
 const roomKind: ElementKind<RoomSceneNode> = {
   id: 'room',
   createNodeDeriver: () => () => [],
+  planPrimitives: () => [],
 }
 
 function wall(id: string): WallSceneNode {
