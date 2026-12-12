@@ -400,7 +400,7 @@ export function withAttachedEdges(
   overlaps it for part of its length is attached.
 - An edge on the wall's center line is open.
 - A rectangle in an inside corner has two attached edges.
-- With no wall, or with curved walls only, every edge is open.
+- With no wall, every edge is open. (Dropped: the wall model has no curved wall yet, so there is nothing to test.)
 - Ids, starts, and `roofEdge` values pass through unchanged.
 
 **Commits:** `test: specify which edges of a porch outline are attached`, `feat: mark the edges of a porch outline that lie on a wall face`, `refactor: ...`.
