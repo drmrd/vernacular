@@ -2,8 +2,6 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
-  colorFromHex,
-  solidTreatment,
   surfaceKey,
   type GableWallNode,
   type Project,
@@ -17,7 +15,7 @@ import { materialGroups, type MaterialGroup } from '../testing'
 import { pickScene } from './pick-scene'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
-import { cornersOf, expectCloseTo, sampleGableRoofNode } from './roof-node-test-support'
+import { cornersOf, expectCloseTo, paintOf, sampleGableRoofNode } from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
 import { surfaceTableOf } from './wall-surface-table'
 import { meshesOf } from './wall-test-support'
@@ -42,11 +40,6 @@ const eastWallOnly = (overrides: Partial<GableWallNode> = {}): RoofSceneNode => 
   const node = sampleGableRoofNode()
   return { ...node, gableWalls: [{ ...node.gableWalls[0]!, ...overrides }] }
 }
-
-const paintOf = (...refs: SurfaceRef[]): Project['paint'] =>
-  Object.fromEntries(
-    refs.map((ref) => [surfaceKey(ref), solidTreatment(colorFromHex('#aa5522'), 'finish')]),
-  )
 
 const nameOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): string =>
   (mesh.material as THREE.Material[])[group.materialIndex]!.name

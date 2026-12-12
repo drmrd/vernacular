@@ -7,13 +7,13 @@ import {
   type PlanVertex,
   expectMeshOnCorners,
   heightRangeOf,
+  meshesDrawnWith,
   planVerticesOf,
   samplePorchNode,
 } from './porch-node-test-support'
 import { buildPorchSupports } from './porch-support-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { PRECISION } from './roof-node-test-support'
-import { meshesOf } from './wall-test-support'
 
 const DECK_BOTTOM = -600
 const GRADE = -1200
@@ -64,9 +64,6 @@ const boxCorners = (
     ),
   )
 }
-
-const meshesDrawnWith = (group: THREE.Group, name: string): THREE.Mesh[] =>
-  meshesOf(group).filter((mesh) => (mesh.material as THREE.Material).name === name)
 
 const columnMeshesOf = (group: THREE.Group, node: PorchSceneNode): THREE.Mesh[] =>
   meshesDrawnWith(group, materialNameOf('trim', node.surfaces.columns))

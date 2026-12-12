@@ -2,8 +2,6 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
-  colorFromHex,
-  solidTreatment,
   surfaceKey,
   type GableWallNode,
   type Point,
@@ -13,7 +11,10 @@ import {
   type SurfaceRef,
 } from '../../core'
 import type { PorchEdge } from '../../core/model/porch'
-import { samplePorch } from '../../core/porch/porch-samples-test-support'
+import {
+  SAMPLE_PLATE_HEIGHT_MM as PLATE,
+  samplePorch,
+} from '../../core/porch/porch-samples-test-support'
 
 import { pickScene } from './pick-scene'
 import { buildPorchCover } from './porch-cover-builder'
@@ -21,24 +22,24 @@ import {
   PORCH_PRECISION,
   expectMeshOnCorners,
   heightRangeOf,
+  meshesDrawnWith,
   samplePorchNode,
   triangleNormals,
 } from './porch-node-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
 import { buildRoofTrim } from './roof-trim-builder'
+import { paintOf } from './roof-node-test-support'
 import { meshesOf } from './wall-test-support'
 
 const NO_PAINT: Project['paint'] = undefined
-const PLATE = 2700
+const SECOND_FLOOR_ELEVATION = 3000
 const SAMPLE_PLANE_COUNT = 3
 const PICK_DISTANCE_MM = 1000
 const DOWN_TOLERANCE = 0.01
 
 const build = (node: PorchSceneNode, paint: Project['paint'] = NO_PAINT): THREE.Group =>
   buildPorchCover(node, new RecordingProvider(), paint)
-
-const nameOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name
 
 /** The sample porch with gable ends on its east and west edges. */
 const gabledPorchNode = (): PorchSceneNode => {
@@ -53,12 +54,12 @@ const roofOf = (node: PorchSceneNode): RoofSceneNode => {
 }
 
 const ceilingMeshOf = (node: PorchSceneNode, group: THREE.Group): THREE.Mesh => {
-  const ceilings = meshesOf(group).filter(
-    (mesh) => nameOf(mesh) === materialNameOf('trim', node.surfaces.ceiling),
-  )
+  const ceilings = meshesDrawnWith(group, materialNameOf('trim', node.surfaces.ceiling))
   expect(ceilings).toHaveLength(1)
   return ceilings[0]!
 }
+
+const nameOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name
 
 const planeMeshesOf = (group: THREE.Group): THREE.Mesh[] =>
   meshesOf(group).filter((mesh) => nameOf(mesh).startsWith('roofing|'))
@@ -72,16 +73,11 @@ const planeMeshOf = (group: THREE.Group, surface: SurfaceRef): THREE.Mesh => {
 }
 
 const trimMeshesOf = (node: PorchSceneNode, group: THREE.Group): THREE.Mesh[] =>
-  meshesOf(group).filter((mesh) => nameOf(mesh) === materialNameOf('trim', node.surfaces.trim))
+  meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))
 
 /** The gable ends are the only meshes that draw with one material for each face. */
 const gableMeshesOf = (group: THREE.Group): THREE.Mesh[] =>
   meshesOf(group).filter((mesh) => Array.isArray(mesh.material))
-
-const paintOf = (...refs: SurfaceRef[]): Project['paint'] =>
-  Object.fromEntries(
-    refs.map((ref) => [surfaceKey(ref), solidTreatment(colorFromHex('#aa5522'), 'finish')]),
-  )
 
 const planeAt = (point: Point, height: number): THREE.Vector3 =>
   new THREE.Vector3(point.x, height, 0 - point.y)
@@ -121,6 +117,17 @@ describe('buildPorchCover', () => {
     for (const normal of triangleNormals(ceiling)) {
       expect(normal.y).toBeLessThan(0 - 1 + DOWN_TOLERANCE)
     }
+  })
+
+  it('keeps the ceiling at the plate height of its floor, whatever the floor elevation', () => {
+    const node = samplePorchNode({}, SECOND_FLOOR_ELEVATION)
+
+    const ceiling = ceilingMeshOf(node, build(node))
+
+    expectMeshOnCorners(
+      ceiling,
+      node.ceiling!.outline.map(({ x, y }) => ({ x, y, height: PLATE })),
+    )
   })
 
   it('carries the ceiling surface on the ceiling mesh', () => {

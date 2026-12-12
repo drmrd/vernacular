@@ -8,6 +8,7 @@ import { buildPorchDeck } from './porch-deck-builder'
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import {
   expectWallFaceUvs,
+  meshesDrawnWith,
   planFacing,
   samplePorchNode,
   triangleCenters,
@@ -79,8 +80,6 @@ const apronMeshOf = (group: THREE.Group, apron: PorchSceneNode['aprons'][number]
   return mesh
 }
 
-const nameOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name
-
 describe('buildPorchDeck', () => {
   it('builds the deck as two meshes followed by one apron for each open edge', () => {
     const node = samplePorchNode()
@@ -150,18 +149,22 @@ describe('buildPorchDeck', () => {
   it('draws the top face with the deck role of the floor surface and carries that surface', () => {
     const node = samplePorchNode()
 
-    const [top] = meshesOf(buildPorchDeck(node, new RecordingProvider()))
+    const group = buildPorchDeck(node, new RecordingProvider())
+    const [top] = meshesOf(group)
 
-    expect(nameOf(top!)).toBe(materialNameOf(PORCH_PART_ROLES.deck, node.surfaces.floor))
+    expect(
+      meshesDrawnWith(group, materialNameOf(PORCH_PART_ROLES.deck, node.surfaces.floor)),
+    ).toEqual([top])
     expect(top!.userData.surface).toEqual(node.surfaces.floor)
   })
 
   it('draws the sides and underside with the trim surface and carries that surface', () => {
     const node = samplePorchNode()
 
-    const [, sides] = meshesOf(buildPorchDeck(node, new RecordingProvider()))
+    const group = buildPorchDeck(node, new RecordingProvider())
+    const [, sides] = meshesOf(group)
 
-    expect(nameOf(sides!)).toBe(materialNameOf('trim', node.surfaces.trim))
+    expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(sides)
     expect(sides!.userData.surface).toEqual(node.surfaces.trim)
   })
 
@@ -229,7 +232,7 @@ describe('buildPorchDeck aprons', () => {
 
     for (const apron of node.aprons) {
       const mesh = apronMeshOf(group, apron)
-      expect(nameOf(mesh)).toBe(materialNameOf('trim', node.surfaces.trim))
+      expect(meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))).toContain(mesh)
       expect(mesh.userData.surface).toEqual(node.surfaces.trim)
     }
   })
