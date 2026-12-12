@@ -1,8 +1,7 @@
-import type * as THREE from 'three'
-
 import type { Project, ScopedSceneGraph } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
+import type { SceneRoot } from '../scene/build-scene'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
@@ -20,10 +19,10 @@ import {
 
 export interface SceneViewInput {
   graph: ScopedSceneGraph
-  paint?: Project['paint']
-  images?: SurfaceImages
-  models?: FurnitureModelLookup
-  ground?: TextureAppearance
+  paint?: Project['paint'] | undefined
+  images?: SurfaceImages | undefined
+  models?: FurnitureModelLookup | undefined
+  ground?: TextureAppearance | undefined
   edgeOverlay: boolean
   showRoof: boolean
 }
@@ -31,7 +30,7 @@ export interface SceneViewInput {
 export type SceneExtent = Omit<FramedScene, 'root'>
 
 export interface SceneView {
-  readonly root: THREE.Object3D
+  readonly root: SceneRoot
   readonly extent: SceneExtent
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
