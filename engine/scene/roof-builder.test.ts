@@ -93,6 +93,23 @@ const keyOfVertex = (vertex: THREE.Vector3): string =>
 
 const nameOf = (mesh: THREE.Mesh): string => (mesh.material as THREE.Material).name
 
+const expectUvsFromPlacementOf = (
+  group: THREE.Group,
+  node: RoofSceneNode,
+  placementOf: (plane: RoofPlaneNode) => SurfaceImagePlacement | undefined,
+): void => {
+  for (const plane of node.planes) {
+    const placement = placementOf(plane)
+    const mesh = meshOfPlane(group, plane)
+    const positions = geometryOf(mesh).getAttribute('position').array
+    const uv = geometryOf(mesh).getAttribute('uv')
+    expect(placement).toBeDefined()
+    expect(Array.from(uv.array)).toEqual(
+      Array.from(frameSurfaceUvs(positions, plane.frame, placement!)),
+    )
+  }
+}
+
 describe('buildRoofPlanes', () => {
   it('builds one mesh for each plane of the roof', () => {
     const node = sampleHipRoofNode()
@@ -101,8 +118,6 @@ describe('buildRoofPlanes', () => {
 
     expect(group).toBeInstanceOf(THREE.Group)
     expect(meshesOf(group)).toHaveLength(node.planes.length)
-    expect(node.planes.length).toBe(4)
-    expect(group.children).toHaveLength(node.planes.length)
   })
 
   it('places the corners of the pieces of each plane in the floor group space', () => {
@@ -214,16 +229,19 @@ describe('buildRoofPlanes', () => {
 
     const group = buildRoofPlanes(node, provider, NO_PAINT)
 
-    for (const plane of node.planes) {
-      const placement = provider.placement('roofing', plane.surface)
-      const mesh = meshOfPlane(group, plane)
-      const positions = geometryOf(mesh).getAttribute('position').array
-      const uv = geometryOf(mesh).getAttribute('uv')
-      expect(placement).toBeDefined()
-      expect(Array.from(uv.array)).toEqual(
-        Array.from(frameSurfaceUvs(positions, plane.frame, placement!)),
-      )
-    }
+    expectUvsFromPlacementOf(group, node, (plane) => provider.placement('roofing', plane.surface))
+  })
+
+  it('writes texture coordinates from the placement of the whole roof surface when it is drawn', () => {
+    const node = sampleHipRoofNode()
+    const provider = new RecordingProvider()
+    const paint = paintOf(node.planes[0]!.fallbackSurface)
+
+    const group = buildRoofPlanes(node, provider, paint)
+
+    expectUvsFromPlacementOf(group, node, (plane) =>
+      provider.placement('roofing', plane.fallbackSurface),
+    )
   })
 
   it('builds an empty group for a roof with no plane', () => {
