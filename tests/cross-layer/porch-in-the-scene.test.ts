@@ -176,13 +176,13 @@ describe('a scene with no porch', () => {
   const withoutPorchBuilders = createElementBuilderRegistry(
     BUILTIN_ELEMENT_BUILDERS.builders.filter((builder) => builder.kind !== 'porch'),
   )
-  const porchFree = Object.values(HARNESS_FIXTURES).filter(
-    (graph) => (graph.elements.porch ?? []).length === 0,
+  const porchFree = Object.entries(HARNESS_FIXTURES).filter(
+    ([, graph]) => (graph.elements.porch ?? []).length === 0,
   )
 
-  it.each(porchFree.map((graph, index) => [index, graph] as const))(
-    'is the scene the builders before the porch built in porch-free fixture %i',
-    (_index, graph) => {
+  it.each(porchFree)(
+    'is the scene the builders before the porch built in porch-free fixture %s',
+    (_key, graph) => {
       const reference = createSceneView({ builders: withoutPorchBuilders })
       showOn(reference, graph)
       const view = newView()
