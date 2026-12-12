@@ -43,3 +43,20 @@ export function southFlightPlanSpan(
   const center = south.start.x + sign * flight.position
   return { from: center - flight.width / 2, to: center + flight.width / 2 }
 }
+
+const HALF_TURN_DEGREES = 180
+
+/** The porch turned about its first corner by this many degrees, with its flight at this position. */
+export function rotatedPorchWithFlightAt(porch: Porch, degrees: number, position: number): Porch {
+  const radians = (degrees * Math.PI) / HALF_TURN_DEGREES
+  const cos = Math.cos(radians)
+  const sin = Math.sin(radians)
+  const outline = porch.outline.map((edge) => ({
+    ...edge,
+    start: {
+      x: edge.start.x * cos - edge.start.y * sin,
+      y: edge.start.x * sin + edge.start.y * cos,
+    },
+  }))
+  return { ...porch, outline, steps: [flightAt(porch, onlyFlight(porch.steps).id, position)] }
+}
