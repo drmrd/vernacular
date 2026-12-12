@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import type { DimensionSceneNode, UnderlaySceneNode, WallSceneNode } from './scene-graph'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { emptySceneGraph } from './scene-graph-test-fixtures'
+import { createElementKindRegistry } from '../elements/element-kind'
+import type { ElementSceneNode } from '../elements/element-scene-node'
 import { linePath } from '../geometry/wall-path'
+import { createEmptyProject } from '../model/factories'
+import { deriveSceneGraph } from './scene-graph'
 import { sceneGraph, sceneNode } from './scene-node-test-support'
 
 const FLOOR_ID = 'g'
@@ -46,5 +50,33 @@ describe('sceneGraphHasGeometry', () => {
     expect(
       sceneGraphHasGeometry(sceneGraph({ underlays: [underlayNode], dimensions: [dimensionNode] })),
     ).toBe(false)
+  })
+})
+
+describe('sceneGraphHasGeometry with a registry of custom element kinds', () => {
+  it('counts the nodes of a kind outside the built-in kinds as geometry', () => {
+    const markerNode: ElementSceneNode = {
+      id: 'marker:m1',
+      kind: 'marker',
+      element: { kind: 'marker', id: 'm1' },
+      floorId: FLOOR_ID,
+    }
+    const registry = createElementKindRegistry([
+      { id: 'marker', createNodeDeriver: () => () => [markerNode] },
+    ])
+    const project = createEmptyProject({
+      name: 'House',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: '0.1.0',
+    })
+
+    expect(sceneGraphHasGeometry(deriveSceneGraph(project, registry))).toBe(true)
+  })
+
+  it('reads a kind with no nodes as no geometry', () => {
+    const graph = { ...emptySceneGraph(), elements: { marker: [], wall: [] } }
+
+    expect(sceneGraphHasGeometry(graph)).toBe(false)
   })
 })
