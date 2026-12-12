@@ -43,3 +43,6 @@ export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode
     previous: KindBuild | undefined,
   ): KindBuild
 }
+
+/** Set on an object the view's edge overlay pass must skip (ADR-0132). */
+export const SKIP_EDGE_OVERLAY = 'skipEdgeOverlay'
