@@ -97,6 +97,11 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     )
   }
 
+  /** The materials the provider created and holds until dispose() frees them. */
+  materials(): THREE.Material[] {
+    return [...this.neutralByRole.held(), ...this.surfaceByKey.held()]
+  }
+
   /**
    * Frees every cached material and empties the caches. The provider owns these materials, so
    * a scene tree walk never frees them. Safe to call twice: the second call finds nothing.

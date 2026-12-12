@@ -12,6 +12,11 @@ import {
 } from './framed-scene-reconciler'
 import type { FramedScene } from './framed-scene'
 import type { FurnitureModelLookup } from './furniture-element-builder'
+import {
+  countSceneResources,
+  type HeldResources,
+  type SceneResourceCounts,
+} from './scene-resource-counts'
 
 export interface SceneViewInput {
   graph: ScopedSceneGraph
@@ -30,6 +35,9 @@ export interface SceneView {
   readonly extent: SceneExtent
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
+  frameDrawn(): void
+  resourceCounts(): SceneResourceCounts
+  dispose(): void
 }
 
 /** The reconciler of one edge overlay setting, which every build it caches baked in. */
@@ -38,15 +46,98 @@ interface OverlayReconciler {
   reconciler: FramedSceneReconciler
 }
 
+/** The scene the latest update returned, split into the root and extent the view reports. */
+interface ShownScene extends Pick<SceneView, 'root' | 'extent'> {
+  framed: FramedScene
+}
+
+/**
+ * What a view holds between calls. A reconciler an edge overlay flip replaced is stale: its builds
+ * may still be on screen until the next frame is drawn, so it is disposed then and not before
+ * (ADR-0226).
+ */
+interface SceneViewState {
+  builders: ElementBuilderRegistry
+  current: OverlayReconciler | undefined
+  stale: FramedSceneReconciler[]
+  shown: ShownScene | undefined
+}
+
+/** The reconciler for the edge overlay setting, a new one when the setting flipped. */
+function reconcilerFor(state: SceneViewState, edgeOverlay: boolean): FramedSceneReconciler {
+  if (state.current?.edgeOverlay !== edgeOverlay) {
+    if (state.current !== undefined) state.stale.push(state.current.reconciler)
+    state.current = {
+      edgeOverlay,
+      reconciler: createFramedSceneReconciler({ edgeOverlay }, state.builders),
+    }
+  }
+  return state.current.reconciler
+}
+
+function updateScene(state: SceneViewState, input: SceneViewInput): void {
+  const reconciler = reconcilerFor(state, input.edgeOverlay)
+  reconciler.setGroundAppearance(input.ground)
+  reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
+  const framed = reconciler.reconcile(input.graph, input.paint, input.models)
+  const { root, ...extent } = framed
+  state.shown = { root, extent, framed }
+}
+
+function disposeStale(state: SceneViewState): void {
+  for (const reconciler of state.stale) reconciler.dispose()
+  state.stale = []
+}
+
+/** Frees what the drawn frame no longer shows: the stale reconcilers and the retired objects. */
+function releaseUndrawn(state: SceneViewState): void {
+  disposeStale(state)
+  if (state.shown !== undefined) state.current?.reconciler.releaseRetired(state.shown.framed)
+}
+
+/** Frees everything the view holds and drops its reconciler, so a later update builds from
+ *  nothing. */
+function disposeScene(state: SceneViewState): void {
+  disposeStale(state)
+  state.current?.reconciler.dispose()
+  state.current = undefined
+  state.shown = undefined
+}
+
+/** Everything the view built and has not freed, in the current and the stale reconcilers. */
+function heldResources(state: SceneViewState): HeldResources {
+  const reconcilers = [...state.stale]
+  if (state.current !== undefined) reconcilers.push(state.current.reconciler)
+  const held = reconcilers.map((reconciler) => reconciler.heldResources())
+  return {
+    objects: held.flatMap((resources) => resources.objects),
+    materials: held.flatMap((resources) => resources.materials),
+  }
+}
+
+/** The scene the latest update returned, which a view that was never updated or was disposed
+ *  does not have. */
+function shownScene(state: SceneViewState): ShownScene {
+  if (state.shown === undefined) {
+    throw new Error('The scene view shows no scene until an update, and none after dispose')
+  }
+  return state.shown
+}
+
 /**
  * One view of the 3D scene: each update reconciles the graph through the registered builders,
  * reusing what still stands. A flip of the edge overlay starts a new reconciler, so every node is
- * built again with the new setting.
+ * built again with the new setting. What an update replaced is freed once frameDrawn reports that
+ * a frame showing the new scene was drawn.
  */
 export function createSceneView(options: { builders: ElementBuilderRegistry }): SceneView {
-  let current: OverlayReconciler | undefined
-  let scene: Pick<SceneView, 'root' | 'extent'> | undefined
-  const shown = () => scene as Pick<SceneView, 'root' | 'extent'>
+  const state: SceneViewState = {
+    builders: options.builders,
+    current: undefined,
+    stale: [],
+    shown: undefined,
+  }
+  const shown = () => shownScene(state)
   return {
     get root() {
       return shown().root
@@ -54,25 +145,12 @@ export function createSceneView(options: { builders: ElementBuilderRegistry }): 
     get extent() {
       return shown().extent
     },
-    update(input) {
-      const { edgeOverlay } = input
-      if (current?.edgeOverlay !== edgeOverlay) {
-        current = {
-          edgeOverlay,
-          reconciler: createFramedSceneReconciler({ edgeOverlay }, options.builders),
-        }
-      }
-      current.reconciler.setGroundAppearance(input.ground)
-      current.reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
-      const { root, ...extent } = current.reconciler.reconcile(
-        input.graph,
-        input.paint,
-        input.models,
-      )
-      scene = { root, extent }
-    },
+    update: (input) => updateScene(state, input),
     pick(request) {
       return pickSceneAt({ ...request, root: shown().root })
     },
+    frameDrawn: () => releaseUndrawn(state),
+    resourceCounts: () => countSceneResources(heldResources(state)),
+    dispose: () => disposeScene(state),
   }
 }
