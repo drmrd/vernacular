@@ -17,6 +17,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
 
 // A fixed four-wall room (a 4000 by 3000 mm rectangle, 120 mm walls, 2600 mm tall) so
 // the harness renders the first lit wall shell rather than an empty scene. The ids and
@@ -323,6 +324,7 @@ export const HARNESS_FIXTURES = {
   'adjacent-rooms': buildAdjacentRoomsFixture(),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'image-textures': buildImageTexturesFixture(),
+  ...ROOF_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

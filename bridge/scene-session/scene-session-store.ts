@@ -28,6 +28,7 @@ export interface SceneSessionState {
   presetPose: CameraPose | null
   scope: 'floor' | 'building'
   showUnderground: boolean
+  showRoof: boolean
   edgeOverlay: boolean
   aimGuide: boolean
   /** Replace this map (and never mutate an inner part set) on every change; mutating either in place will not notify subscribers. */
@@ -57,6 +58,7 @@ export const DEFAULT_SCENE_SESSION_STATE: SceneSessionState = Object.freeze({
   presetPose: null,
   scope: 'floor',
   showUnderground: true,
+  showRoof: true,
   edgeOverlay: false,
   aimGuide: true,
   openDoorIds: NO_OPEN_DOORS,

@@ -243,7 +243,7 @@ export function useFramedScene(): FramedSceneState {
     models: models.lookup,
     ground: texture.appearance,
     edgeOverlay: drawsEdgeOverlay,
-    showRoof: true,
+    showRoof: buildingView.showRoof && buildingView.scope === 'building',
   })
   const onSceneAttached = useSceneRelease(lifetime, framed)
   return {

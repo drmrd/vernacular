@@ -1,0 +1,19 @@
+import * as THREE from 'three'
+
+import { ROOF_KIND_ID, type RoofSceneNode } from '../../core'
+import { buildRoofPlanes } from '../scene/roof-builder'
+import { buildGableWalls } from '../scene/roof-gable-builder'
+import { buildRoofTrim } from '../scene/roof-trim-builder'
+import type { ElementBuilder } from './element-builder'
+import { perNodeBuilder } from './per-node-builder'
+
+export const roofBuilder: ElementBuilder<RoofSceneNode> = perNodeBuilder<RoofSceneNode>({
+  kind: ROOF_KIND_ID,
+  build: (node, context) =>
+    new THREE.Group().add(
+      buildRoofPlanes(node, context.materials, context.paint),
+      buildGableWalls(node, context.materials, context.paint),
+      buildRoofTrim(node, context.materials),
+    ),
+  top: (node) => node.top,
+})

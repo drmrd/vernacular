@@ -5,6 +5,7 @@ import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import { SceneDisplayMenu } from './scene-display-menu'
 import { SceneDisplayOptions } from './scene-display-options'
 import { ModeToggle, RevealInteriorToggle, ScopeToggle } from './scene-nav-segmented-toggles'
+import { RoofToggle } from './scene-nav-roof-toggle'
 import { SceneObjectControls } from './scene-object-controls'
 import { ToolbarButton } from './toolbar-button'
 import type { SceneScope } from './view-scene-graph'
@@ -48,6 +49,8 @@ interface SceneNavToolbarProps {
   onScopeChange?: (scope: SceneScope) => void
   showUnderground?: boolean
   onToggleUnderground?: () => void
+  showRoof?: boolean
+  onToggleRoof?: () => void
   edgeOverlay?: boolean
   onToggleEdgeOverlay?: () => void
   aimGuide?: boolean
@@ -134,11 +137,16 @@ function doorwayTitle(doorway: DoorwayChoice | null | undefined): string | undef
 
 interface CameraPresetButtonsProps {
   onPreset: ((preset: PresetChoice) => void) | undefined
+  onReset: () => void
   doorway: DoorwayChoice | null | undefined
   mode: NavMode
 }
 
-function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsProps) {
+/**
+ * The camera preset group. It starts with the Reset view button, which sits here so the toolbar
+ * keeps two rows at 1280x720 (ADR-0220).
+ */
+function CameraPresetButtons({ onPreset, onReset, doorway, mode }: CameraPresetButtonsProps) {
   const inertInWalk = walkCameraDriving(mode)
   return (
     <div
@@ -146,6 +154,7 @@ function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsPro
       aria-label="Camera presets"
       className="scene-nav-toolbar__presets scene-nav-toolbar__secondary"
     >
+      <ResetViewButton mode={mode} onReset={onReset} />
       {PRESET_VIEW_BUTTONS.map(({ label, preset }) => (
         <ToolbarButton
           key={preset}
@@ -197,20 +206,21 @@ interface PrimaryClusterProps {
   onScopeChange: (scope: SceneScope) => void
   showUnderground: boolean
   onToggleUnderground: () => void
+  showRoof: boolean
+  onToggleRoof: () => void
   mode: NavMode
   onModeChange: (mode: NavMode) => void
   selectionEnabled: boolean
   onToggleSelection: () => void
   revealInterior: RevealInteriorMode
   onRevealInteriorChange: (state: RevealInteriorMode) => void
-  onReset: () => void
 }
 
 /**
- * The primary navigation tier: the view-scope toggle and its underground control, the
- * orbit/walk camera modes, click-to-select, the reveal-interior states (which sit between
- * select and reset), and the reset action, gathered into one tight cluster so they read as
- * the dominant controls.
+ * The primary navigation tier: the view-scope toggle and its underground and roof controls, the
+ * orbit/walk camera modes, click-to-select, and the reveal-interior states, gathered into one
+ * tight cluster that fits a single row so they read as the dominant controls. Reset view leads
+ * the camera presets instead, keeping this row short enough for the two-row toolbar of ADR-0220.
  */
 function PrimaryCluster(props: PrimaryClusterProps) {
   const inertInWalk = walkCameraDriving(props.mode)
@@ -229,6 +239,7 @@ function PrimaryCluster(props: PrimaryClusterProps) {
         onActivate={props.onToggleUnderground}
         unavailableReason={props.scope === 'floor' ? UNDERGROUND_WHOLE_BUILDING_ONLY : undefined}
       />
+      <RoofToggle scope={props.scope} showRoof={props.showRoof} onToggleRoof={props.onToggleRoof} />
       <ModeToggle mode={props.mode} onModeChange={props.onModeChange} />
       {/* Click-to-select defaults on: a pressed toggle reflects whether selecting is currently on. */}
       <ToolbarButton
@@ -242,7 +253,6 @@ function PrimaryCluster(props: PrimaryClusterProps) {
         onRevealInteriorChange={props.onRevealInteriorChange}
         unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.revealInterior : undefined}
       />
-      <ResetViewButton mode={props.mode} onReset={props.onReset} />
     </div>
   )
 }
@@ -259,6 +269,8 @@ type DefaultedToolbarProps = Required<
     | 'onScopeChange'
     | 'showUnderground'
     | 'onToggleUnderground'
+    | 'showRoof'
+    | 'onToggleRoof'
   >
 >
 
@@ -276,6 +288,8 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
   onScopeChange: () => {},
   showUnderground: true,
   onToggleUnderground: () => {},
+  showRoof: true,
+  onToggleRoof: () => {},
 }
 
 /** The toolbar props with every defaulted one resolved to a value. */
@@ -293,15 +307,21 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         onScopeChange={props.onScopeChange}
         showUnderground={props.showUnderground}
         onToggleUnderground={props.onToggleUnderground}
+        showRoof={props.showRoof}
+        onToggleRoof={props.onToggleRoof}
         mode={props.mode}
         onModeChange={props.onModeChange}
         selectionEnabled={props.selectionEnabled}
         onToggleSelection={props.onToggleSelection}
         revealInterior={props.revealInterior}
         onRevealInteriorChange={props.onRevealInteriorChange}
-        onReset={props.onReset}
       />
-      <CameraPresetButtons onPreset={props.onPreset} doorway={props.doorway} mode={props.mode} />
+      <CameraPresetButtons
+        onPreset={props.onPreset}
+        onReset={props.onReset}
+        doorway={props.doorway}
+        mode={props.mode}
+      />
       <SceneObjectControls
         atDefault={props.interactiveObjectsAtDefault}
         onReset={props.onResetInteractiveObjects}

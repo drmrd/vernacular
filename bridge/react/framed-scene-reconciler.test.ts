@@ -19,7 +19,7 @@ import {
 import type { Point, SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
-import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
+import { groundFloorNode, oneWallGraph, oneWallNode } from './one-wall-graph-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
@@ -34,11 +34,13 @@ describe('the scene view reuse of floor builds', () => {
   it('reuses the built scene when the floor node and paint are unchanged', () => {
     const view = builtinView()
     const node = groundFloorNode()
+    const wall = oneWallNode(node)
     const paint = emptyPaint()
 
-    const first = updateAndFrame(view, { graph: oneWallGraph(node), paint })
-    // A later render passes a fresh scoped-graph container with the same floor node.
-    const second = updateAndFrame(view, { graph: oneWallGraph(node), paint })
+    const first = updateAndFrame(view, { graph: oneWallGraph(node, { wall }), paint })
+    // A later render passes a fresh scoped-graph container with the same floor node and the
+    // same element nodes, as the scene graph deriver keeps the node of an unchanged element.
+    const second = updateAndFrame(view, { graph: oneWallGraph(node, { wall }), paint })
 
     expect(second.root).toBe(first.root)
   })
@@ -57,10 +59,14 @@ describe('the scene view reuse of floor builds', () => {
   it('rebuilds when the paint reference changes', () => {
     const view = builtinView()
     const node = groundFloorNode()
+    const wall = oneWallNode(node)
 
-    const first = updateAndFrame(view, { graph: oneWallGraph(node), paint: emptyPaint() })
-    // Same unchanged floor node, but a new paint set: materials may differ, so rebuild.
-    const second = updateAndFrame(view, { graph: oneWallGraph(node), paint: emptyPaint() })
+    const first = updateAndFrame(view, { graph: oneWallGraph(node, { wall }), paint: emptyPaint() })
+    // Same unchanged floor and element nodes, but a new paint set: materials may differ, so rebuild.
+    const second = updateAndFrame(view, {
+      graph: oneWallGraph(node, { wall }),
+      paint: emptyPaint(),
+    })
 
     expect(second.root).not.toBe(first.root)
   })
@@ -69,6 +75,7 @@ describe('the scene view reuse of floor builds', () => {
     const view = builtinView()
     const paint = emptyPaint()
     const ground = groundFloorNode()
+    const groundWall = oneWallNode(ground)
     const upper: SceneNode = {
       id: 'floor:u',
       kind: 'floor',
@@ -76,10 +83,16 @@ describe('the scene view reuse of floor builds', () => {
       elevation: UPPER_FLOOR_ELEVATION_MM,
     }
 
-    const groundFirst = updateAndFrame(view, { graph: oneWallGraph(ground), paint })
+    const groundFirst = updateAndFrame(view, {
+      graph: oneWallGraph(ground, { wall: groundWall }),
+      paint,
+    })
     const upperBuild = updateAndFrame(view, { graph: oneWallGraph(upper), paint })
-    // Switch back to the unchanged ground floor (same node reference).
-    const groundAgain = updateAndFrame(view, { graph: oneWallGraph(ground), paint })
+    // Switch back to the unchanged ground floor (same floor and wall node references).
+    const groundAgain = updateAndFrame(view, {
+      graph: oneWallGraph(ground, { wall: groundWall }),
+      paint,
+    })
 
     expect(upperBuild.root).not.toBe(groundFirst.root)
     expect(groundAgain.root).toBe(groundFirst.root)
@@ -384,13 +397,14 @@ describe('the scene view ground plane', () => {
 
   it('refreshes the ground plane to the new grade with no stale copy left behind', () => {
     const view = builtinView()
-    // Same floor node and paint across both reconciles, so only the grade changes: the
+    // Same floor node, element nodes, and paint across both reconciles, so only the grade changes: the
     // cached build must refresh its ground rather than return the stale below-grade copy.
     const node = groundFloorNode()
+    const wall = oneWallNode(node)
     const paint = emptyPaint()
 
     const first = updateAndFrame(view, {
-      graph: { ...oneWallGraph(node), gradeElevation: BELOW_GRADE_MM },
+      graph: { ...oneWallGraph(node, { wall }), gradeElevation: BELOW_GRADE_MM },
       paint,
     })
     expect(groundPlanesOf(first.root)).toHaveLength(1)
@@ -401,7 +415,7 @@ describe('the scene view ground plane', () => {
     expect(wallFirstGroup).not.toBeNull()
 
     const second = updateAndFrame(view, {
-      graph: { ...oneWallGraph(node), gradeElevation: ABOVE_GRADE_MM },
+      graph: { ...oneWallGraph(node, { wall }), gradeElevation: ABOVE_GRADE_MM },
       paint,
     })
 

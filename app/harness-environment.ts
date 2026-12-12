@@ -355,13 +355,19 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * one massing box (ADR-0094), and `adjacent-rooms` renders two rooms sharing a wall,
  * viewed from below, for the shared-slab-boundary baseline (ADR-0150), and `image-textures`
  * renders a 6000 by 4000 mm room with a 900 mm return wall and a south door (the shell's wall
- * and floor ids, so the harness paint reaches it), for tiled-image finishes.
+ * and floor ids, so the harness paint reaches it), for tiled-image finishes. The roof scenes
+ * (`hip-roof`, `gable-roof`) and chimney scenes (`chimney`, `chimney-roof`) render a 6000 by 4000 mm
+ * room under a roof, with a bare stack, or both.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
   'furniture',
   'adjacent-rooms',
   'image-textures',
+  'hip-roof',
+  'gable-roof',
+  'chimney',
+  'chimney-roof',
 ]
 
 /**

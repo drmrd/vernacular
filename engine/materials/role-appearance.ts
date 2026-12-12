@@ -22,6 +22,12 @@ export const FURNITURE_FAILED_OPACITY = 0.45
 export const FURNITURE_LOADING_COLOR = 0xddaa33
 /** Matches the failed box's weight so the loading state reads as a deliberate appearance, not the translucent unloaded stand-in. */
 export const FURNITURE_LOADING_OPACITY = 0.45
+/** A dark slate gray so a roof covering reads apart from the walls. */
+export const ROOFING_COLOR = 0x5f5a55
+/** A warm off-white so eaves and fascia trim read as painted woodwork. */
+export const TRIM_COLOR = 0xece8df
+/** A muted brick red so chimney masonry reads as brick. */
+export const MASONRY_COLOR = 0x8f5a48
 /**
  * The slab top and the wall base share the Y = 0 finished-floor datum and overlap in plan under
  * every wall (ADR-0076), so the two coplanar faces z-fight on camera orbit. Push the slab top back
@@ -167,6 +173,9 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
       side: THREE.DoubleSide,
     },
     leaf: { color: LEAF_COLOR, name: 'leaf', side: THREE.DoubleSide },
+    roofing: { color: ROOFING_COLOR, name: 'roofing', side: THREE.DoubleSide },
+    trim: { color: TRIM_COLOR, name: 'trim' },
+    masonry: { color: MASONRY_COLOR, name: 'masonry' },
     top: {
       color: NEUTRAL_COLOR,
       name: 'top',

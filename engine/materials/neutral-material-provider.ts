@@ -12,12 +12,8 @@ import { roleMaterialParameters } from './role-appearance'
 export class NeutralMaterialProvider implements MaterialProvider {
   private readonly materials = new HeldMaterialCache<SurfaceRole>()
 
-  material(role: SurfaceRole): THREE.Material {
-    return this.materials.get(
-      role,
-      () => new THREE.MeshStandardMaterial(roleMaterialParameters(role)),
-    )
-  }
+  readonly material: MaterialProvider['material'] = (role) =>
+    this.materials.get(role, () => new THREE.MeshStandardMaterial(roleMaterialParameters(role)))
 
   /** Frees every cached material and empties the cache. Safe to call twice. */
   dispose(): void {

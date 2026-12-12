@@ -468,7 +468,10 @@ The roof, porch, and chimney nodes live at `SceneGraph.elements`, a map from kin
 No field is added to `SceneNodeDerivations`. ADR-0257 is the record for this change. A roof node
 holds, for each plane, the visible convex pieces as points with heights, its `SurfaceRef`, and its
 texture frame (section 9.2). It also holds the gable-end walls, the
-soffit and fascia pieces, and the lines. Node heights are relative to the host floor, as wall
+soffit and fascia pieces, the eave ends, and the lines. An eave end (`RoofEaveEnd`, in
+`core/roof/roof-eaves.ts`) is `{roofId, edgeId, kind: 'end' | 'return', corners}`. A boxed eave is
+closed with an `end` face where it meets a rake, and a projecting rake adds a `return` face under
+it. A flush rake gets no return. Node heights are relative to the host floor, as wall
 heights are, so the engine places them in the floor's group. The derivation reads every floor's
 roofs, porches, elevation, and wall height, so it is memoized on those inputs.
 
@@ -476,7 +479,9 @@ Derived coordinates are snapped to `DERIVED_COORDINATE_GRID_MM`, and pieces that
 `isDegenerateFace` rejects are dropped.
 
 The roof kind derives the roof node into the scene graph under `elements` (ADR-0255, ADR-0257).
-The 3D builder and the plan drawing come later.
+The 3D view builds each roof and chimney from that node (`engine/scene/roof-builder.ts`,
+`roof-trim-builder.ts`, `roof-gable-builder.ts`, and `chimney-builder.ts`). The plan drawing comes
+later.
 
 A chimney stack crosses several floors, so it has one node for each floor it crosses, and each
 node's heights are relative to that floor (ADR-0254). The segments follow floor elevation order,

@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 
-import type { SurfaceRef } from '../../core'
+import {
+  canonicalOuterLoop,
+  planToWorld,
+  type Point,
+  type RoofPoint,
+  type SurfaceRef,
+} from '../../core'
 import type { SurfaceRole } from '../materials/material-provider'
 
 /** Three position components (x, y, z) per vertex of a non-indexed geometry. */
@@ -27,18 +33,68 @@ export function thicknessSpanningQuad(corners: QuadCorners): number[] {
   return [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z]
 }
 
+/** A plan point at a height, as the corner of a face. */
+export interface FaceCorner {
+  plan: Point
+  height: number
+}
+
+/** Two triangles from four corners ordered around a face; the order sets the facing. */
+export function quadPositions(corners: [FaceCorner, FaceCorner, FaceCorner, FaceCorner]): number[] {
+  const world = corners.map(({ plan, height }) => {
+    const point = planToWorld(plan, height)
+    return new THREE.Vector3(point.x, point.y, point.z)
+  })
+  return thicknessSpanningQuad([world[0]!, world[1]!, world[2]!, world[3]!])
+}
+
+/** An upright quad: the plan segment `from` to `to` it stands on, between `bottom` and `top`. */
+export interface UprightQuad {
+  from: Point
+  to: Point
+  bottom: number
+  top: number
+}
+
+/**
+ * The upright quad's two triangles, from the corners from-bottom, to-bottom, to-top, from-top,
+ * so it faces the right-hand side of `from` to `to`.
+ */
+export function uprightQuadPositions({ from, to, bottom, top }: UprightQuad): number[] {
+  return quadPositions([
+    { plan: from, height: bottom },
+    { plan: to, height: bottom },
+    { plan: to, height: top },
+    { plan: from, height: top },
+  ])
+}
+
+/** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
+export function fanPositions(piece: readonly RoofPoint[]): number[] {
+  const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))
+  const positions: number[] = []
+  for (let index = 1; index + 1 < world.length; index += 1) {
+    for (const corner of [world[0]!, world[index]!, world[index + 1]!]) {
+      positions.push(corner.x, corner.y, corner.z)
+    }
+  }
+  return positions
+}
+
 /** One contiguous geometry section: the surface role it draws, its world positions,
  *  and an optional paint surface ref (set for the two long faces). */
 export interface GeometrySection {
   role: SurfaceRole
   positions: number[]
   ref?: SurfaceRef
+  /** The surface a pick on this section resolves to, when it differs from the drawn `ref`. */
+  pickRef?: SurfaceRef
   /** Texture coordinates, two numbers (u, v) per vertex; absent when the section draws no image. */
   uvs?: number[]
 }
 
 /** Two texture-coordinate numbers (u, v) per vertex. */
-const COMPONENTS_PER_UV = 2
+export const COMPONENTS_PER_UV = 2
 
 /** The section's texture coordinates, or zeros for a section that draws no image. */
 function sectionUvs(section: GeometrySection): number[] {

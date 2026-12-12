@@ -21,6 +21,7 @@ const defaultSceneSession: SceneSessionState = {
   presetPose: null,
   scope: 'floor',
   showUnderground: true,
+  showRoof: true,
   edgeOverlay: false,
   aimGuide: true,
   openDoorIds: new Map(),

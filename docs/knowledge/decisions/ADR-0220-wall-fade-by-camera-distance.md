@@ -35,7 +35,7 @@ sourceFiles:
     bridge/scene-session/scene-session-store.ts,
   ]
 status: current
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # ADR-0220: An exterior wall fades by the camera's distance from it
@@ -263,3 +263,9 @@ is two rows.
 The Light, Dark, and System theme control moved from the editor header into the Settings dialog, so
 the header stays on one row at 1280x720. With both changes the 3D pane at that size is 796x384. The
 pane on `main` before this change measures 796x374.
+
+## Update (2026-12-12): Reset view moves to the start of Camera presets
+
+The new Show roof button needed room in the scene toolbar. Reset view now sits at the start of the
+Camera presets group, so the toolbar stays at two rows at 1280x720 with Show roof added (commits
+4db617902 and cc0e78cf5).
