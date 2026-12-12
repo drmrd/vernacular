@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { useSetting } from '../../bridge'
 import { answerOnEscape, Button, DIALOG_SHADE_CLASS, useFocusTrap } from '../design-system'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
+import { ThemeToggle } from './theme-toggle'
 import './settings-dialog.css'
 
 interface SettingsDialogProps {
@@ -36,6 +37,7 @@ function SettingsPanel({ onClose }: Pick<SettingsDialogProps, 'onClose'>) {
           />
           Open the 3D view in drafting
         </label>
+        <ThemeToggle />
         <Button onClick={onClose}>Close</Button>
       </div>
     </div>
