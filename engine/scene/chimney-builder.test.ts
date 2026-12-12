@@ -264,3 +264,20 @@ describe('buildChimneySegment', () => {
     }
   })
 })
+
+describe('buildChimneySegment cap underside', () => {
+  it('writes the texture coordinates of the cap underside as those of a ceiling', () => {
+    const group = buildChimneySegment(withCap(), masonryProvider())
+
+    const underside = levelTrianglesAt(group, SAMPLE_TOP - CAP_HEIGHT).filter(
+      (triangle) => triangleNormal(triangle)[1] < 0,
+    )
+    expect(underside.length).toBeGreaterThan(0)
+    for (const triangle of underside) {
+      expectCloseTo(
+        uvsOf(triangle),
+        planSurfaceUvs(positionsOf(triangle), 'down', MASONRY_PLACEMENT),
+      )
+    }
+  })
+})
