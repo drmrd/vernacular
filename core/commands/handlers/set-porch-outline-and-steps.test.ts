@@ -198,7 +198,7 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     })
   })
 
-  it('redoes a plain outline edit after a drag to the porch the owner saw', () => {
+  it('redoes a plain outline edit after a drag to the porch the user saw', () => {
     const porch = porchWithFlightAt(FLIGHT_MM)
     const project = projectWithPorches({ ground: [porch] })
     const dispatcher = porchDispatcher(project)
@@ -217,5 +217,26 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
 
     expect(porchOnGround(project)).toEqual(seen)
+  })
+
+  it('redoes a drag whose steps edit merged onto a plain outline edit with its fitted steps', () => {
+    const porch = porchWithFlightAt(FLIGHT_MM)
+    const project = projectWithPorches({ ground: [porch] })
+    const dispatcher = porchDispatcher(project)
+    const outline = outlineBetween(-3000)
+    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000)))
+    dispatcher.dispatch(
+      setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
+        outline,
+        steps: stepsFittedTo(porch, outline),
+      }),
+    )
+
+    dispatcher.undo()
+    expect(porchOnGround(project)).toEqual(porch)
+    dispatcher.redo()
+
+    expect(porchOnGround(project)?.outline).toEqual(outline)
+    expect(porchOnGround(project)?.steps[0]?.position).toBe(FLIGHT_AFTER_WEST_AT_MINUS_3000_MM)
   })
 })
