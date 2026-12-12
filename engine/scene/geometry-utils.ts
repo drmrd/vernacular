@@ -48,6 +48,27 @@ export function quadPositions(corners: [FaceCorner, FaceCorner, FaceCorner, Face
   return thicknessSpanningQuad([world[0]!, world[1]!, world[2]!, world[3]!])
 }
 
+/** An upright quad: the plan segment `from` to `to` it stands on, between `bottom` and `top`. */
+export interface UprightQuad {
+  from: Point
+  to: Point
+  bottom: number
+  top: number
+}
+
+/**
+ * The upright quad's two triangles, from the corners from-bottom, to-bottom, to-top, from-top,
+ * so it faces the right-hand side of `from` to `to`.
+ */
+export function uprightQuadPositions({ from, to, bottom, top }: UprightQuad): number[] {
+  return quadPositions([
+    { plan: from, height: bottom },
+    { plan: to, height: bottom },
+    { plan: to, height: top },
+    { plan: from, height: top },
+  ])
+}
+
 /** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
 export function fanPositions(piece: readonly RoofPoint[]): number[] {
   const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))

@@ -68,8 +68,8 @@ export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]
 /**
  * One floor's contribution to a stacked scene: the floor node (its id and elevation), the
  * ordered sub-group list a floor group is assembled from (one group per builder kind, in
- * the builder registry's order), the entities its near-wall fade targets are enrolled from, and its room
- * outlines. The caching reconciler builds these from its per-floor builds.
+ * the builder registry's order), the entities its near-wall fade targets are enrolled from, and
+ * its room outlines. The caching reconciler builds these from its per-floor builds.
  *
  * The floor carries enrollment inputs rather than finished targets because enrollment
  * needs the assembled floor group, where a wall stands next to the sub-groups that fade
@@ -80,9 +80,9 @@ export interface FloorAssembly {
   subgroups: SceneRoot[]
   entities: NearWallEnrollmentEntities
   roomPolygons: readonly (readonly Point[])[]
-  // This floor's own reach toward the building top, in world millimeters: the larger of its wall or ceiling
-  // top and its tallest kind build (ridges, chimney tops). frameStackedScene takes the
-  // highest of these across every floor.
+  // This floor's own reach toward the building top, in world millimeters: the larger of its
+  // wall or ceiling top and its tallest kind build (ridges, chimney tops). frameStackedScene
+  // takes the highest of these across every floor.
   topWorld: number
 }
 

@@ -1,18 +1,10 @@
 import * as THREE from 'three'
 
-import {
-  frameSceneCamera,
-  withDepthRangeOf,
-  FLOOR_NODE_PREFIX,
-  ROOF_KIND_ID,
-  type Project,
-  type ScopedSceneGraph,
-} from '../../core'
+import { ROOF_KIND_ID, type Project, type ScopedSceneGraph } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { SceneRoot } from './scene-types'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
-import { sceneBounds } from '../scene/scene-bounds'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
   createFramedSceneReconciler,
@@ -121,41 +113,25 @@ function detachRoofs(
   }
 }
 
-/** The extent of the one-floor view once its hidden roofs are off it: the camera frames the
- *  framed floor's group, or everything drawn when that group is absent or empty, and the building
- *  top leaves the roofs out. */
-function extentWithoutRoofs(
-  framed: FramedScene,
-  reconciler: FramedSceneReconciler,
-  framedFloorId: string,
-): SceneExtent {
-  const bounds = sceneBounds(framed.root)
-  const framedFloorName = `${FLOOR_NODE_PREFIX}${framedFloorId}`
-  const framedFloor = framed.root.children.find(
-    (child): child is SceneRoot => child instanceof THREE.Group && child.name === framedFloorName,
-  )
-  const framingBounds = (framedFloor && sceneBounds(framedFloor)) ?? bounds
-  const pose = withDepthRangeOf(frameSceneCamera(framingBounds), bounds)
-  const floorNodeIds = framed.root.children.map((child) => child.name)
-  const buildingTopWorld = reconciler.buildingTopWithout(ROOF_KIND_ID, floorNodeIds)
-  return { ...extentOf(framed), bounds, framingBounds, pose, buildingTopWorld }
+/** The kind the reconcile leaves out: the roof when it is hidden in the one-floor view, so it
+ *  counts toward neither the framing nor the building top there. A roof hidden in the
+ *  whole-building view is taken off the scene only after the reconcile, so it still counts. */
+function leftOutKindFor(input: SceneViewInput): string | undefined {
+  const framesOneFloor = input.graph.framedFloorId != null
+  return !input.showRoof && framesOneFloor ? ROOF_KIND_ID : undefined
 }
 
 function updateScene(state: SceneViewState, input: SceneViewInput): void {
   const reconciler = reconcilerFor(state, input.edgeOverlay)
   reconciler.setGroundAppearance(input.ground)
   reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
+  reconciler.setLeftOutKind(leftOutKindFor(input))
   const framed = reconciler.reconcile(input.graph, input.paint, input.models)
   restoreRoofs(state.detachedRoofs)
   if (!input.showRoof) {
     detachRoofs(framed.root, reconciler.kindGroups(ROOF_KIND_ID), state.detachedRoofs)
   }
-  const { framedFloorId } = input.graph
-  const extent =
-    state.detachedRoofs.size > 0 && framedFloorId != null
-      ? extentWithoutRoofs(framed, reconciler, framedFloorId)
-      : extentOf(framed)
-  state.shown = { framed, extent }
+  state.shown = { framed, extent: extentOf(framed) }
 }
 
 function disposeStale(state: SceneViewState): void {

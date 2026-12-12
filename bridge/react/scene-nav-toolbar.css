@@ -22,7 +22,7 @@
   overflow-y: auto;
 }
 
-/* The primary cluster gathers the mode toggle, reset, and select into one tight
+/* The primary cluster gathers the scope, roof, mode, and select controls into one tight
    group so it reads as the dominant navigation tier. Its intra-cluster gap is the
    smallest space token so the controls stay compact in the narrow split pane. */
 .scene-nav-toolbar__primary {
@@ -32,8 +32,8 @@
   gap: var(--space-1);
 }
 
-/* The preset cluster is the secondary tier: a hairline divider and a tier-spacing
-   token set it off from the primary cluster without introducing a new control. */
+/* The preset cluster, led by Reset view, is the secondary tier: a hairline divider and a
+   tier-spacing token set it off from the primary cluster without introducing a new control. */
 .scene-nav-toolbar__secondary {
   padding-left: var(--space-2);
   border-left: 1px solid var(--color-border);

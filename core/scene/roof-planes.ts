@@ -9,7 +9,8 @@ import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofPlaneNode } from './roof-scene-node'
 import { edgeLineFrameBase, type SurfaceFrame } from './surface-frame'
 
-function snappedRoofPoint(point: RoofPoint): RoofPoint {
+/** A roof point with its plan position and height snapped to the derived grid. */
+export function snappedRoofPoint(point: RoofPoint): RoofPoint {
   return {
     x: snapToDerivedGrid(point.x),
     y: snapToDerivedGrid(point.y),
