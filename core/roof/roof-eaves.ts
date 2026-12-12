@@ -1,4 +1,5 @@
 import { clipConvexPolygon, type HalfPlane, halfPlaneLeftOf } from '../geometry/convex-clip'
+import { previousOf } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftPerp, shift } from '../geometry/vector'
 import type { RoofEdge } from '../model/roof'
@@ -83,9 +84,7 @@ function rakeCornersOf(body: RoofBody, edge: RoofEdge, index: number): RakeCorne
   const { roof } = body
   const count = roof.outline.length
   const next = nextEdge(roof, index, edge)
-  const previousIndex = (index + count - 1) % count
-  // `edge` only satisfies the type checker: the index is always within the outline.
-  const previous = roof.outline[previousIndex] ?? edge
+  const previous = previousOf(roof.outline, index, edge)
   const eaveLine = outsetHalfPlane(roof, edge, index)
   const along = leftPerp(eaveLine.normal)
   const corner = (plate: Point, rake: HalfPlane, rakeFollows: boolean): RakeCorner => ({
@@ -99,7 +98,7 @@ function rakeCornersOf(body: RoofBody, edge: RoofEdge, index: number): RakeCorne
       ? [corner(next.start, outsetHalfPlane(roof, next, (index + 1) % count), true)]
       : []),
     ...(previous.kind === 'gable'
-      ? [corner(edge.start, outsetHalfPlane(roof, previous, previousIndex), false)]
+      ? [corner(edge.start, outsetHalfPlane(roof, previous, (index + count - 1) % count), false)]
       : []),
   ]
 }
@@ -110,14 +109,32 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
   const bottom = top - roofThickness()
   const { plate, plateAtRake, eaveAtRake } = corner
   const { plateHeight } = body
-  const end = [at(eaveAtRake, bottom), at(plateAtRake, bottom), at(plateAtRake, plateHeight)]
-  const back = [at(plateAtRake, bottom), at(plate, bottom), at(plate, plateHeight)]
-  const outward = (corners: RoofPoint[]): RoofPoint[] =>
+  const outward = (...corners: [RoofPoint, RoofPoint, RoofPoint, RoofPoint]): RoofPoint[] =>
     corner.rakeFollows ? corners : corners.reverse()
   const roofId = body.roof.id
   return [
-    { roofId, edgeId, kind: 'end', corners: outward([...end, at(eaveAtRake, top)]) },
-    { roofId, edgeId, kind: 'return', corners: outward([...back, at(plateAtRake, plateHeight)]) },
+    {
+      roofId,
+      edgeId,
+      kind: 'end',
+      corners: outward(
+        at(eaveAtRake, bottom),
+        at(plateAtRake, bottom),
+        at(plateAtRake, plateHeight),
+        at(eaveAtRake, top),
+      ),
+    },
+    {
+      roofId,
+      edgeId,
+      kind: 'return',
+      corners: outward(
+        at(plateAtRake, bottom),
+        at(plate, bottom),
+        at(plate, plateHeight),
+        at(plateAtRake, plateHeight),
+      ),
+    },
   ]
 }
 
