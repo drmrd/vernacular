@@ -4,6 +4,9 @@ import {
   type PlanLayer,
   type PlanPrimitive,
 } from '../../elements/plan-primitive'
+import type { ElementKindRegistry } from '../../elements/element-kind'
+import { elementPlanPrimitives } from '../../scene/element-plan-primitives'
+import type { SceneGraph } from '../../scene/scene-graph'
 import { svgGroup, svgPolygon, svgPolyline } from './svg-document'
 import {
   SVG_HIDDEN_LINE_DASH_MM,
@@ -64,4 +67,13 @@ export function renderPlanPrimitiveLayer(
       { 'data-layer': LAYER_GROUP_NAME[layer] },
     ),
   ]
+}
+
+/** The primitives of every kind for each of the drawn floors, collected from the whole graph. */
+export function collectDrawnPrimitives(
+  graph: SceneGraph,
+  kinds: ElementKindRegistry,
+  floorIds: readonly string[],
+): readonly PlacedPlanPrimitive[] {
+  return floorIds.flatMap((floorId) => elementPlanPrimitives(graph, kinds, { floorId }))
 }
