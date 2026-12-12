@@ -7,6 +7,7 @@ import {
   samplePorch,
 } from './porch-samples-test-support'
 import { stepsFittedTo } from './porch-steps-fit'
+import { flightAt, onlyFlight, outlineWithSouthLength } from './porch-steps-test-support'
 
 const SHORTER_SOUTH_LENGTH_MM = 2400
 const NARROW_SOUTH_LENGTH_MM = 800
@@ -19,15 +20,6 @@ const RIGHT_FLIGHT_OVERLAPPING_POSITION_MM = 1600
 const LEFT_FLIGHT_KEPT_POSITION_MM = 2300
 const RIGHT_FLIGHT_NEAR_END_POSITION_MM = 3700
 const KEPT_FLIGHT_POSITION_MM = 1000
-
-/** The sample outline with its east side moved so the south edge runs this long. */
-function outlineWithSouthLength(porch: Porch, length: number): PorchEdge[] {
-  return porch.outline.map((edge) =>
-    edge.start.x === SAMPLE_PORCH_LENGTH_MM
-      ? { ...edge, start: { ...edge.start, x: length } }
-      : edge,
-  )
-}
 
 function outlineWithSouthKind(porch: Porch, kind: PorchEdge['kind']): PorchEdge[] {
   return porch.outline.map((edge) => (edge.id === 'south' ? { ...edge, kind } : edge))
@@ -42,17 +34,6 @@ function storedClockwise(porch: Porch, steps: readonly PorchSteps[]): Porch {
     }))
     .reverse()
   return { ...porch, outline, steps: [...steps] }
-}
-
-function flightAt(porch: Porch, id: string, position: number): PorchSteps {
-  return { ...onlyFlight(porch.steps), id, position }
-}
-
-function onlyFlight(steps: readonly PorchSteps[]): PorchSteps {
-  expect(steps).toHaveLength(1)
-  const [flight] = steps
-  if (flight === undefined) throw new Error('Expected one flight of steps')
-  return flight
 }
 
 describe('stepsFittedTo', () => {
@@ -202,5 +183,25 @@ describe('stepsFittedTo', () => {
       { ...moved, position: LONGER_SOUTH_LENGTH_MM - SAMPLE_STEPS_WIDTH_MM / 2 },
     ])
     expect(steps[0]).toBe(kept)
+  })
+})
+
+describe('stepsFittedTo outline winding and degenerate edges', () => {
+  it('gives the same positions for a clockwise outline as for a counterclockwise one', () => {
+    const porch = samplePorch()
+    const counterclockwise = outlineWithSouthLength(porch, SHORTER_SOUTH_LENGTH_MM)
+    const clockwise = storedClockwise({ ...porch, outline: counterclockwise }, []).outline
+
+    expect(stepsFittedTo(porch, clockwise)).toEqual(stepsFittedTo(porch, counterclockwise))
+    expect(onlyFlight(stepsFittedTo(porch, clockwise)).position).toBe(
+      SHORTER_SOUTH_LENGTH_MM - SAMPLE_STEPS_WIDTH_MM / 2,
+    )
+  })
+
+  it('drops a flight on an edge that is now zero length', () => {
+    const porch = samplePorch()
+    const outline = outlineWithSouthLength(porch, 0)
+
+    expect(stepsFittedTo(porch, outline)).toEqual([])
   })
 })
