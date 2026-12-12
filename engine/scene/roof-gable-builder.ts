@@ -39,14 +39,18 @@ function faceLine(wall: GableWallNode, piece: GableWallPiece, inwardOffset: numb
   }
 }
 
-/** The two ends, the top, and the bottom between the outside and inside face lines. */
+/** The two ends and the bottom between the outside and inside face lines. */
 function junctionPositions(outside: FaceLine, inside: FaceLine): number[] {
   return [
     ...quadPositions([inside.bottomFrom, outside.bottomFrom, outside.topFrom, inside.topFrom]),
     ...quadPositions([outside.bottomTo, inside.bottomTo, inside.topTo, outside.topTo]),
-    ...quadPositions([outside.topFrom, outside.topTo, inside.topTo, inside.topFrom]),
     ...quadPositions([inside.bottomFrom, inside.bottomTo, outside.bottomTo, outside.bottomFrom]),
   ]
+}
+
+/** The top between the outside and inside face lines; it lies in the roof plane, so it takes the depth bias. */
+function capPositions(outside: FaceLine, inside: FaceLine): number[] {
+  return quadPositions([outside.topFrom, outside.topTo, inside.topTo, inside.topFrom])
 }
 
 /** A face section with the texture coordinates of the gable wall's frame, when the provider lays an image on it. */
@@ -97,6 +101,7 @@ function pieceSections(
     withFrameUvs(outsideFace, wall, context.materials),
     withFrameUvs(insideFace, wall, context.materials),
     { role: 'junction', positions: junctionPositions(outside, inside) },
+    { role: 'top', positions: capPositions(outside, inside) },
   ]
 }
 
