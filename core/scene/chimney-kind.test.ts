@@ -10,6 +10,7 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import { createChimney, createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Project } from '../model/types'
 import { CHIMNEY_KIND_ID, chimneyKind } from './chimney-kind'
+import { chimneyPlanPrimitives } from './chimney-plan-primitives'
 import { deriveChimneyNodes } from './chimney-scene-node'
 import { nodesOf } from './nodes-of'
 import { deriveSceneGraph } from './scene-graph'
@@ -62,7 +63,7 @@ function markerNode(): ElementSceneNode {
 }
 
 function markerKind(deriver: NodeDeriver<ElementSceneNode>): ElementKind {
-  return { id: MARKER_KIND_ID, createNodeDeriver: () => deriver }
+  return { id: MARKER_KIND_ID, createNodeDeriver: () => deriver, planPrimitives: () => [] }
 }
 
 describe('the chimney element kind', () => {
@@ -78,6 +79,15 @@ describe('the chimney element kind', () => {
 
     expect(nodes).toHaveLength(2)
     expect(nodes).toEqual(deriveChimneyNodes(project, NO_ROOF_OVER))
+  })
+
+  it('gives the plan primitives that the chimney function gives for the same node and floor', () => {
+    const [node] = nodesOf(deriveSceneGraph(stackAcrossTwoFloors()), chimneyKind)
+    if (node === undefined) throw new Error('the stack has no node')
+    const context = { floorId: node.floorId }
+
+    expect(chimneyKind.planPrimitives(node, context)).toEqual(chimneyPlanPrimitives(node, context))
+    expect(chimneyKind.planPrimitives(node, context)).toHaveLength(1)
   })
 
   it('leaves the chimney kind and the chimneys field out of a graph with no stack', () => {
@@ -116,7 +126,11 @@ describe('deriveSceneGraph with a custom registry of element kinds', () => {
 describe('createSceneGraphDeriver with a registry of element kinds', () => {
   it('makes one node deriver for each kind, however many projects it derives', () => {
     const createMarkerDeriver = vi.fn(() => () => [])
-    const marker: ElementKind = { id: MARKER_KIND_ID, createNodeDeriver: createMarkerDeriver }
+    const marker: ElementKind = {
+      id: MARKER_KIND_ID,
+      createNodeDeriver: createMarkerDeriver,
+      planPrimitives: () => [],
+    }
     const createChimneyDeriver = vi.fn(() => chimneyKind.createNodeDeriver())
     const chimney: ElementKind = { ...chimneyKind, createNodeDeriver: createChimneyDeriver }
     const derive = createSceneGraphDeriver(createElementKindRegistry([chimney, marker]))
