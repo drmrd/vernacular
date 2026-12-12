@@ -1,6 +1,6 @@
 import { test, expect, type Locator } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
-import { navButton } from './journeys/close-openings-support'
+import { flipDisplayToggle } from './journeys/close-openings-support'
 import { waitForLiveViewReady } from './live-pane'
 import { chooseRealisticLighting } from './live-pane-frames'
 import { guardLiveSceneSupport } from './live-webgpu'
@@ -85,11 +85,9 @@ test('ten flips of the surface-edge overlay keep the renderer geometry and textu
   await waitForLiveViewReady(page)
   const first = await settledReading(canvas, 'first reading, overlay off')
 
-  const edges = navButton(page, 'Surface edges')
   for (let flip = 1; flip <= FLIPS; flip += 1) {
     const overlayOn = flip % 2 === 1
-    await edges.click()
-    await expect(edges).toHaveAttribute('aria-pressed', overlayOn ? 'true' : 'false')
+    await flipDisplayToggle(page, 'Surface edges', overlayOn)
     const reading = await settledReading(
       canvas,
       `flip ${flip}, overlay ${overlayOn ? 'on' : 'off'}`,
