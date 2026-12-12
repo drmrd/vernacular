@@ -58,13 +58,16 @@ day. Section 15 of that document records the rulings. Three of them bear on this
 - Stage two removes the React binding for Three.js from the live view and the harness
   (decision 3).
 
-Stage one is built (plan cycles 19 and 20, in
-`docs/plans/2026-12-07-element-descriptors-and-scene-view.md`). One scene view in
+Stage one is built. It is the move commit plus plan cycles 12 to 20, which make up all of pull
+request 3 of `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`. One scene view in
 `engine/scene-view/` builds the scene for the live pane and the harness. The builder registry
 lists the four built-in builders in `engine/scene-view/builtin-builders.ts`. The old assembly in
-`engine/scene/build-scene.ts` is removed, and the floor build and the reconciler moved from
-`bridge/react/` into the engine. The bridge keeps the React wiring in
-`bridge/react/use-owned-scene-view.ts`. Stage two, the canvas and the removal of the React
+`engine/scene/build-scene.ts` is removed. The floor build, the reconciler, `framed-scene.ts`, and
+`room-scene-node-equal.ts` moved from `bridge/react/` into the engine. The bridge keeps the React
+wiring in `bridge/react/use-owned-scene-view.ts`. The ground plane no longer casts shadows, in
+the empty scene or in the scene harness (on main the harness marked the whole tree, ground
+included, as shadow casters). The scene-webgl screenshots did not change, and
+`engine/scene-view/scene-view.test.ts` pins it. Stage two, the canvas and the removal of the React
 binding for Three.js, is not built, and #689 stays open for it.
 
 ## Context
