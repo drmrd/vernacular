@@ -119,4 +119,11 @@ describe('the roof node of a porch', () => {
 
     expect(porchRoofNode(porch, floor)).toBeUndefined()
   })
+
+  it('gives no roof node for a porch that breaks a rule', () => {
+    const porch = samplePorch()
+    const broken = { ...porch, railing: { ...porch.railing, height: 0 } }
+
+    expect(porchRoofNode(broken, floor)).toBeUndefined()
+  })
 })
