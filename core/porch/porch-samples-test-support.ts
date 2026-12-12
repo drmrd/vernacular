@@ -1,7 +1,7 @@
 import { createPorch } from './create-porch'
 import type { Porch } from '../model/porch'
 
-const SAMPLE_PORCH_LENGTH_MM = 6000
+export const SAMPLE_PORCH_LENGTH_MM = 6000
 const SAMPLE_PORCH_DEPTH_MM = 2400
 const SAMPLE_DECK_DROP_MM = 450
 const SAMPLE_COLUMN_WIDTH_MM = 150
@@ -9,8 +9,8 @@ const SAMPLE_MAXIMUM_SPACING_MM = 2400
 const SAMPLE_PIER_WIDTH_MM = 300
 const SAMPLE_RAILING_HEIGHT_MM = 900
 const SAMPLE_STEPS_POSITION_MM = 3000
-const SAMPLE_STEPS_WIDTH_MM = 1200
-const SAMPLE_TREAD_DEPTH_MM = 280
+export const SAMPLE_STEPS_WIDTH_MM = 1200
+export const SAMPLE_TREAD_DEPTH_MM = 280
 const SAMPLE_PITCH = 0.25
 const SAMPLE_OVERHANG_MM = 300
 const SAMPLE_PLATE_HEIGHT_MM = 2700
