@@ -16,6 +16,7 @@ import {
   FLOOR_ID,
   FLOOR_NODE_ID,
   UPPER_FLOOR_ID,
+  floorWall,
   graphOf,
   groundNode,
   groundOf,
@@ -124,15 +125,23 @@ describe('the scene view retirement of replaced scenes', () => {
   it('retires an evicted scene ground plane but not the floors another scene now holds', () => {
     const view = builtinView()
     const ground = groundNode()
+    const groundWall = floorWall(FLOOR_ID)
     const paint = emptyPaint()
 
-    const active = updateAndFrame(view, { graph: graphOf([ground], [FLOOR_ID]), paint })
+    const active = updateAndFrame(view, {
+      graph: graphOf([ground], [FLOOR_ID], [groundWall]),
+      paint,
+    })
     const activeFloor = trackResources(findByEntityId(active.root, FLOOR_NODE_ID))
     const activeGround = trackResources(groundOf(active))
 
     // The whole-building scene reuses the ground floor's build, which evicts the active scene.
     const whole = updateAndFrame(view, {
-      graph: graphOf([ground, upperNode()], [FLOOR_ID, UPPER_FLOOR_ID]),
+      graph: graphOf(
+        [ground, upperNode()],
+        [FLOOR_ID, UPPER_FLOOR_ID],
+        [groundWall, floorWall(UPPER_FLOOR_ID)],
+      ),
       paint,
     })
     const wholeGround = trackResources(groundOf(whole))
