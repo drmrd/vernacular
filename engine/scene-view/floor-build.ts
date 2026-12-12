@@ -22,6 +22,7 @@ import type { MaterialProvider } from '../materials/material-provider'
 import type { SceneRoot } from '../scene/build-scene'
 import type { SurfaceImages } from '../materials/surface-image'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
+import { sameRefs } from './same-refs'
 
 type FurnitureModel = Parameters<typeof buildFurnitureModelGroup>[0]
 
@@ -134,11 +135,6 @@ function subgroupMap<Node extends { id: string }>(
   return new Map(
     nodes.map((node): [string, SubgroupBuild<Node>] => [node.id, { node, group: build(node) }]),
   )
-}
-
-/** Whether two arrays hold the same elements in the same order by reference. */
-export function sameRefs<T>(a: readonly T[], b: readonly T[]): boolean {
-  return a.length === b.length && a.every((item, index) => item === b[index])
 }
 
 /**

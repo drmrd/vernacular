@@ -17,7 +17,6 @@ import {
   floorEntities,
   furnitureReadySignature,
   isCachedBuildFresh,
-  sameRefs,
   sharesMaterialLineage,
   type CachedFloorBuild,
   type FloorRequest,
@@ -32,6 +31,7 @@ import {
   type FramedScene,
   type FramedSceneOptions,
 } from './framed-scene'
+import { sameRefs } from './same-refs'
 
 const BOX_ONLY: FurnitureModelLookup = { get: () => undefined }
 
