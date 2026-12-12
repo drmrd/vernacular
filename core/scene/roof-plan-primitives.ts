@@ -2,10 +2,10 @@ import type { PlanContext, PlanPrimitive, PlanStyle } from '../elements/plan-pri
 import type { RoofLineKind } from '../roof/roof-lines'
 import type { RoofSceneNode } from './roof-scene-node'
 
-const BOUNDARY_STYLE: PlanStyle = { stroke: 'hiddenLine', dash: 'hidden' }
-const CREASE_STYLE: PlanStyle = { stroke: 'lightHiddenLine', dash: 'hidden' }
+const BOUNDARY_STYLE: Readonly<PlanStyle> = { stroke: 'hiddenLine', dash: 'hidden' }
+const CREASE_STYLE: Readonly<PlanStyle> = { stroke: 'lightHiddenLine', dash: 'hidden' }
 
-const STYLE_OF_LINE_KIND: Record<RoofLineKind, PlanStyle> = {
+const STYLE_OF_LINE_KIND: Readonly<Record<RoofLineKind, Readonly<PlanStyle>>> = {
   eave: BOUNDARY_STYLE,
   rake: BOUNDARY_STYLE,
   abutment: BOUNDARY_STYLE,
@@ -14,7 +14,7 @@ const STYLE_OF_LINE_KIND: Record<RoofLineKind, PlanStyle> = {
   valley: CREASE_STYLE,
 }
 
-/** The eave, rake, abutment, ridge, and hip lines of a roof, seen from above on its host floor. */
+/** Every roof line of a roof, seen from above on its host floor. */
 export function roofPlanPrimitives(
   node: RoofSceneNode,
   context: PlanContext,
