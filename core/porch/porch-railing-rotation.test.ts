@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest'
 import type { Porch } from '../model/porch'
 import { porchLevels } from './porch-levels'
 import { porchRailing } from './porch-railing'
-import { SAMPLE_PORCH_CONTEXT, samplePorch } from './porch-samples-test-support'
+import {
+  SAMPLE_PORCH_CONTEXT,
+  SAMPLE_STEPS_WIDTH_MM,
+  SAMPLE_TREAD_DEPTH_MM,
+  samplePorch,
+} from './porch-samples-test-support'
 import { acceptedPorch } from './porch-rules'
 
 // Puts the flight where the first south run is exactly 100 + 10 x 140 mm clear, so the spacing
@@ -10,8 +15,6 @@ import { acceptedPorch } from './porch-rules'
 const FLIGHT_POSITION_MM = 2550
 const EXACT_FIT_BALUSTER_COUNT = 10
 const DEGREES_PER_TURN = 360
-const SAMPLE_STEPS_WIDTH_MM = 1200
-const SAMPLE_TREAD_DEPTH_MM = 280
 
 function rotated(porch: Porch, degrees: number): Porch {
   const angle = (degrees * Math.PI) / 180
