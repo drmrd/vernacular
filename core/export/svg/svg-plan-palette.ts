@@ -1,7 +1,7 @@
 import type { PlanInk, PlanLayer } from '../../elements/plan-primitive'
 import { WALL_INK } from './svg-document'
 
-/** Colors shared by the plan SVG export. */
+/** Colors of the walls, openings, rooms, and element primitives of the plan SVG export. */
 export const SVG_PLAN_PALETTE: {
   readonly wall: string
   readonly roomFill: string
@@ -11,6 +11,7 @@ export const SVG_PLAN_PALETTE: {
   wall: WALL_INK,
   /** Room fill color, matching the on-screen room fill. */
   roomFill: '#eef2f6',
+  /** Cut-element fill, mirroring the on-screen plan wall poche. */
   cutFill: '#d9cdb4',
   lightLine: '#888888',
 }

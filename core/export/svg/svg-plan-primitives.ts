@@ -78,24 +78,10 @@ export function collectDrawnPrimitives(
   return floorIds.flatMap((floorId) => elementPlanPrimitives(graph, kinds, { floorId }))
 }
 
-/** The primitives left once the roof lines, which sit on the above-walls layer, are dropped on request. */
-export function withoutRoofLinesUnlessWanted(
+/** The primitives left once the whole of `layer` is dropped. */
+export function withoutLayer(
   placed: readonly PlacedPlanPrimitive[],
-  roofLines: boolean | undefined,
+  layer: PlanLayer,
 ): readonly PlacedPlanPrimitive[] {
-  if (roofLines !== false) {
-    return placed
-  }
-  return placed.filter(({ primitive }) => primitive.layer !== 'aboveWalls')
-}
-
-/** The primitives left once the annotation layer is dropped on request. */
-export function withoutAnnotationsUnlessWanted(
-  placed: readonly PlacedPlanPrimitive[],
-  annotations: boolean | undefined,
-): readonly PlacedPlanPrimitive[] {
-  if (annotations !== false) {
-    return placed
-  }
-  return placed.filter(({ primitive }) => primitive.layer !== 'annotation')
+  return placed.filter(({ primitive }) => primitive.layer !== layer)
 }
