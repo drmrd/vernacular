@@ -2,28 +2,20 @@ import * as THREE from 'three'
 
 import {
   leftNormal,
-  planToWorld,
   shift,
   subtract,
   surfaceDrawnAs,
   unit,
   type GableWallNode,
   type GableWallPiece,
-  type Point,
   type Project,
   type RoofSceneNode,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { geometryFromSections, thicknessSpanningQuad, type GeometrySection } from './geometry-utils'
+import { quadPositions, type FaceCorner, type GeometrySection } from './geometry-utils'
 import { frameSurfaceUvs } from './surface-uvs'
-import { SURFACE_BY_MATERIAL_INDEX_KEY } from './wall-surface-table'
-
-/** A plan point at a height, as the corner of a face. */
-export interface FaceCorner {
-  plan: Point
-  height: number
-}
+import { buildSectionMesh } from './wall-surface-table'
 
 /** The four corners of one face line of a piece: its two ends at the bottom and the top. */
 interface FaceLine {
@@ -31,15 +23,6 @@ interface FaceLine {
   bottomTo: FaceCorner
   topFrom: FaceCorner
   topTo: FaceCorner
-}
-
-/** Two triangles from four corners ordered around a face; the order sets the facing. */
-export function quadPositions(corners: [FaceCorner, FaceCorner, FaceCorner, FaceCorner]): number[] {
-  const world = corners.map(({ plan, height }) => {
-    const point = planToWorld(plan, height)
-    return new THREE.Vector3(point.x, point.y, point.z)
-  })
-  return thicknessSpanningQuad([world[0]!, world[1]!, world[2]!, world[3]!])
 }
 
 /** The piece's corners on the line `inwardOffset` to the inside of the edge line. */
@@ -77,7 +60,7 @@ function withFrameUvs(
   return { ...section, uvs: Array.from(frameSurfaceUvs(section.positions, wall.frame, placement)) }
 }
 
-interface PaintContext {
+interface PieceBuildContext {
   materials: MaterialProvider
   paint: Project['paint']
 }
@@ -94,7 +77,7 @@ function facePositions(line: FaceLine, facing: 'out' | 'in'): number[] {
 function pieceSections(
   wall: GableWallNode,
   piece: GableWallPiece,
-  context: PaintContext,
+  context: PieceBuildContext,
 ): GeometrySection[] {
   const half = wall.thickness / 2
   const outside = faceLine(wall, piece, wall.centerOffset - half)
@@ -103,6 +86,7 @@ function pieceSections(
     role: 'exteriorFace',
     positions: facePositions(outside, 'out'),
     ref: surfaceDrawnAs(context.paint, wall.outside, wall.outsideFallback),
+    pickRef: wall.outside,
   }
   const insideFace: GeometrySection = {
     role: 'interiorFace',
@@ -117,12 +101,12 @@ function pieceSections(
 }
 
 /** One piece's prism; picks read the drawn faces' own references from its surface table. */
-function pieceMesh(wall: GableWallNode, piece: GableWallPiece, context: PaintContext): THREE.Mesh {
-  const sections = pieceSections(wall, piece, context)
-  const material = sections.map((section) => context.materials.material(section.role, section.ref))
-  const mesh = new THREE.Mesh(geometryFromSections(sections), material)
-  mesh.userData[SURFACE_BY_MATERIAL_INDEX_KEY] = [wall.outside, wall.inside, null]
-  return mesh
+function pieceMesh(
+  wall: GableWallNode,
+  piece: GableWallPiece,
+  context: PieceBuildContext,
+): THREE.Mesh {
+  return buildSectionMesh(pieceSections(wall, piece, context), context.materials)
 }
 
 function isFlat(piece: GableWallPiece): boolean {

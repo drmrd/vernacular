@@ -1,6 +1,12 @@
 import * as THREE from 'three'
 
-import type { SurfaceRef } from '../../core'
+import {
+  canonicalOuterLoop,
+  planToWorld,
+  type Point,
+  type RoofPoint,
+  type SurfaceRef,
+} from '../../core'
 import type { SurfaceRole } from '../materials/material-provider'
 
 /** Three position components (x, y, z) per vertex of a non-indexed geometry. */
@@ -27,12 +33,41 @@ export function thicknessSpanningQuad(corners: QuadCorners): number[] {
   return [a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z]
 }
 
+/** A plan point at a height, as the corner of a face. */
+export interface FaceCorner {
+  plan: Point
+  height: number
+}
+
+/** Two triangles from four corners ordered around a face; the order sets the facing. */
+export function quadPositions(corners: [FaceCorner, FaceCorner, FaceCorner, FaceCorner]): number[] {
+  const world = corners.map(({ plan, height }) => {
+    const point = planToWorld(plan, height)
+    return new THREE.Vector3(point.x, point.y, point.z)
+  })
+  return thicknessSpanningQuad([world[0]!, world[1]!, world[2]!, world[3]!])
+}
+
+/** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
+export function fanPositions(piece: readonly RoofPoint[]): number[] {
+  const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))
+  const positions: number[] = []
+  for (let index = 1; index + 1 < world.length; index += 1) {
+    for (const corner of [world[0]!, world[index]!, world[index + 1]!]) {
+      positions.push(corner.x, corner.y, corner.z)
+    }
+  }
+  return positions
+}
+
 /** One contiguous geometry section: the surface role it draws, its world positions,
  *  and an optional paint surface ref (set for the two long faces). */
 export interface GeometrySection {
   role: SurfaceRole
   positions: number[]
   ref?: SurfaceRef
+  /** The surface a pick on this section resolves to, when it differs from the drawn `ref`. */
+  pickRef?: SurfaceRef
   /** Texture coordinates, two numbers (u, v) per vertex; absent when the section draws no image. */
   uvs?: number[]
 }
