@@ -26,14 +26,14 @@ function roofless(): Porch {
   return porch
 }
 
-function withoutSupports(): Porch {
+function rooflessWithoutSupports(): Porch {
   const porch = roofless()
   delete porch.supports
   return porch
 }
 
-function withoutSupportsOrRailing(): Porch {
-  const porch = withoutSupports()
+function rooflessWithoutSupportsOrRailing(): Porch {
+  const porch = rooflessWithoutSupports()
   delete porch.railing
   return porch
 }
@@ -41,6 +41,10 @@ function withoutSupportsOrRailing(): Porch {
 function withoutAttachedEdge(): Porch {
   const porch = roofless()
   return { ...porch, outline: porch.outline.map((edge) => ({ ...edge, kind: 'open' as const })) }
+}
+
+function withOutline(outline: Porch['outline']): Porch {
+  return { ...roofless(), outline }
 }
 
 describe('the scene node of a porch', () => {
@@ -95,6 +99,26 @@ describe('the scene node of a porch', () => {
     expect(node.axis.y).toBeCloseTo(0)
   })
 
+  it('keeps the unit axis along x when the outline is empty', () => {
+    const node = porchSceneNode(withOutline([]), context)
+
+    expect(node.axis).toEqual({ x: 1, y: 0 })
+  })
+
+  it('keeps a finite unit axis along x when the chosen edge has zero length', () => {
+    const coincident = roofless()
+      .outline.slice(0, 1)
+      .flatMap((first) => [
+        { ...first, kind: 'open' as const },
+        { ...first, kind: 'open' as const, id: 'repeat' },
+      ])
+    const node = porchSceneNode(withOutline(coincident), context)
+
+    expect(node.axis).toEqual({ x: 1, y: 0 })
+    expect(Number.isFinite(node.axis.x)).toBe(true)
+    expect(Number.isFinite(node.axis.y)).toBe(true)
+  })
+
   it('copies the name of a named porch', () => {
     const node = porchSceneNode({ ...roofless(), name: 'Front porch' }, context)
 
@@ -112,10 +136,10 @@ describe('the scene node of a porch', () => {
   })
 
   it('reaches the railing top when the porch has no supports', () => {
-    expect(porchSceneNode(withoutSupports(), context).top).toBe(RAILING_TOP)
+    expect(porchSceneNode(rooflessWithoutSupports(), context).top).toBe(RAILING_TOP)
   })
 
   it('reaches the deck top when the porch has no supports and no railing', () => {
-    expect(porchSceneNode(withoutSupportsOrRailing(), context).top).toBe(DECK_TOP)
+    expect(porchSceneNode(rooflessWithoutSupportsOrRailing(), context).top).toBe(DECK_TOP)
   })
 })
