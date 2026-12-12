@@ -1,41 +1,19 @@
+import { createFloor, type Porch, type Project } from '../../core'
 import {
-  createEmptyProject,
-  createFloor,
-  createWall,
-  type Floor,
-  type Porch,
-  type Project,
-} from '../../core'
+  GROUND_ID,
+  LONGER_WALL_LENGTH_MM,
+  UPPER_ELEVATION_MM,
+  UPPER_ID,
+  emptyProject,
+  onFloor,
+  wallOn,
+} from './roof-and-chimney-in-the-scene-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 
-export const GROUND_ID = 'ground'
-export const UPPER_ID = 'upper'
-export const UPPER_ELEVATION_MM = 3000
+export { GROUND_ID, UPPER_ELEVATION_MM, UPPER_ID }
 export const UPPER_PORCH_ID = 'porch-upper'
-const WALL_LENGTH_MM = 4000
-const LONGER_WALL_LENGTH_MM = 5000
 const DEEPER_DECK_DROP_MM = 600
 const LOWERED_GRADE_MM = -1500
-
-function wallOn(id: string, length = WALL_LENGTH_MM) {
-  return createWall({ x: 0, y: 0 }, { x: length, y: 0 }, { id })
-}
-
-function emptyProject(): Project {
-  return createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-}
-
-function onFloor(project: Project, floorId: string, edit: (floor: Floor) => Floor): Project {
-  return {
-    ...project,
-    floors: project.floors.map((floor) => (floor.id === floorId ? edit(floor) : floor)),
-  }
-}
 
 /** Floors at 0 and 3000 with a wall each and the sample porch on the lower floor. */
 export function houseWithPorch(): Project {
