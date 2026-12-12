@@ -17,7 +17,7 @@ import { frameSurfaceUvs } from './surface-uvs'
 const ROOFING_ROLE = 'roofing'
 
 /** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
-function fanPositions(piece: readonly RoofPoint[]): number[] {
+export function fanPositions(piece: readonly RoofPoint[]): number[] {
   const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))
   const positions: number[] = []
   for (let index = 1; index + 1 < world.length; index += 1) {
