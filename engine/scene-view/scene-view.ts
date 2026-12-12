@@ -73,8 +73,9 @@ interface SceneViewState {
   current: OverlayReconciler | undefined
   stale: FramedSceneReconciler[]
   shown: ShownScene | undefined
-  /** Each roof group the view took off its floor group while the roof is hidden, to that floor
-   *  group. The group stays in its floor build, so it is neither rebuilt nor freed by hiding. */
+  /** Each roof group the view took off a floor group of the shown scene while the roof is hidden,
+   *  to that floor group. The group stays in its floor build, so it is neither rebuilt nor freed
+   *  by hiding. */
   detachedRoofs: Map<THREE.Object3D, THREE.Object3D>
 }
 
@@ -90,22 +91,26 @@ function reconcilerFor(state: SceneViewState, edgeOverlay: boolean): FramedScene
   return state.current.reconciler
 }
 
-/** Takes each floor group's roof group off it, remembering the floor group to put it back on. */
-function detachRoofs(root: SceneRoot, detached: Map<THREE.Object3D, THREE.Object3D>): void {
-  for (const floorGroup of root.children) {
-    const roof = floorGroup.children.find((child) => child.name === ROOF_KIND_ID)
-    if (roof === undefined) continue
+/** Puts each detached roof group back on its floor group, unless a rebuilt floor took it since. */
+function restoreRoofs(detached: Map<THREE.Object3D, THREE.Object3D>): void {
+  for (const [roof, floorGroup] of detached) {
+    if (roof.parent === null) floorGroup.add(roof)
+  }
+  detached.clear()
+}
+
+/** Takes each roof group off its floor group in `root`, remembering the floor group. */
+function detachRoofs(
+  root: SceneRoot,
+  roofs: readonly THREE.Object3D[],
+  detached: Map<THREE.Object3D, THREE.Object3D>,
+): void {
+  for (const roof of roofs) {
+    const floorGroup = roof.parent
+    if (floorGroup?.parent !== root) continue
     floorGroup.remove(roof)
     detached.set(roof, floorGroup)
   }
-}
-
-/** Puts each detached roof group back on its floor group while that floor group is in `root`. */
-function reattachRoofs(root: SceneRoot, detached: Map<THREE.Object3D, THREE.Object3D>): void {
-  for (const [roof, floorGroup] of detached) {
-    if (floorGroup.parent === root) floorGroup.add(roof)
-  }
-  detached.clear()
 }
 
 function updateScene(state: SceneViewState, input: SceneViewInput): void {
@@ -113,8 +118,10 @@ function updateScene(state: SceneViewState, input: SceneViewInput): void {
   reconciler.setGroundAppearance(input.ground)
   reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
   const framed = reconciler.reconcile(input.graph, input.paint, input.models)
-  if (input.showRoof) reattachRoofs(framed.root, state.detachedRoofs)
-  else detachRoofs(framed.root, state.detachedRoofs)
+  restoreRoofs(state.detachedRoofs)
+  if (!input.showRoof) {
+    detachRoofs(framed.root, reconciler.kindGroups(ROOF_KIND_ID), state.detachedRoofs)
+  }
   state.shown = { framed, extent: extentOf(framed) }
 }
 
