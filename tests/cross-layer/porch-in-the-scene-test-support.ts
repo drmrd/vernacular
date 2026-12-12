@@ -6,7 +6,7 @@ import {
   type Porch,
   type Project,
 } from '../../core'
-import { samplePorch } from '../../core/porch/porch-samples-test-support'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 
 export const GROUND_ID = 'ground'
 export const UPPER_ID = 'upper'
@@ -51,6 +51,7 @@ export function houseWithPorch(): Project {
   })
   return {
     ...emptyProject(),
+    site: { gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation },
     floors: [{ ...ground, porches: [samplePorch()] }, upper],
   }
 }
