@@ -37,6 +37,27 @@ function useDismissOnOutsidePointer(
   }, [active, insideRefs, onDismiss])
 }
 
+/** Closes the open panel when the window resizes or anything outside the panel scrolls. */
+function useDismissOnToolbarMove(
+  active: boolean,
+  panelRef: RefObject<HTMLElement | null>,
+  onDismiss: () => void,
+) {
+  useEffect(() => {
+    if (!active) return undefined
+    const handleScroll = (event: Event) => {
+      if (panelRef.current?.contains(event.target as Node)) return
+      onDismiss()
+    }
+    window.addEventListener('resize', onDismiss)
+    document.addEventListener('scroll', handleScroll, true)
+    return () => {
+      window.removeEventListener('resize', onDismiss)
+      document.removeEventListener('scroll', handleScroll, true)
+    }
+  }, [active, panelRef, onDismiss])
+}
+
 /** The Display menu's open state, its panel placement, and the handlers that open and close it. */
 function useDisplayMenu() {
   const [placement, setPlacement] = useState<PanelPlacement | null>(null)
@@ -46,12 +67,15 @@ function useDisplayMenu() {
   const close = useCallback(() => setPlacement(null), [])
   const open = placement !== null
   useDismissOnOutsidePointer(open, insideRefs, close)
+  useDismissOnToolbarMove(open, panelRef, close)
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     setPlacement(open ? null : placementBelow(event.currentTarget))
   }
   const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape') return
+    if (event.key !== 'Escape' || !open) return
+    event.stopPropagation()
+    event.preventDefault()
     close()
     buttonRef.current?.focus()
   }
@@ -78,15 +102,19 @@ interface SceneDisplayMenuProps {
 /**
  * The toolbar's Display disclosure: one button in the secondary tier that opens a panel
  * holding the display-option and view-style groups, so those toggles take no toolbar row of
- * their own. The panel stays open while its toggles are used and closes on Escape from inside
- * it (focus goes back to the button), on a pointer press outside it and the button, or when
- * the button is activated again.
+ * their own. The panel stays open while its toggles are used and closes on Escape from the
+ * button or the panel (focus goes back to the button), on a window resize or a scroll outside
+ * the panel, on a pointer press outside it and the button, or when the button is activated
+ * again.
  */
 export function SceneDisplayMenu({ children }: SceneDisplayMenuProps) {
   const { placement, open, buttonRef, panelRef, toggle, closeOnEscape } = useDisplayMenu()
   const panelId = useId()
   return (
-    <div className="scene-nav-toolbar__display-menu scene-nav-toolbar__secondary">
+    <div
+      className="scene-nav-toolbar__display-menu scene-nav-toolbar__secondary"
+      onKeyDown={closeOnEscape}
+    >
       <button
         ref={buttonRef}
         type="button"
@@ -104,7 +132,6 @@ export function SceneDisplayMenu({ children }: SceneDisplayMenuProps) {
           id={panelId}
           className="scene-nav-toolbar__display-panel"
           style={{ top: placement.top, right: placement.right }}
-          onKeyDown={closeOnEscape}
         >
           {children}
         </div>
