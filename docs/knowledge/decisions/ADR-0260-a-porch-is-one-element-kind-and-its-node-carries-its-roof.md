@@ -20,13 +20,16 @@ sourceFiles:
     docs/specs/2026-12-04-roofs-and-porches.md,
     core/porch/porch-geometry.ts,
     core/porch/porch-roof.ts,
+    core/porch/porch-rules.ts,
+    core/commands/handlers/porch-commands.ts,
+    core/commands/handlers/porch-command-handlers.ts,
     core/scene/roof-scene-node.ts,
     core/scene/roof-kind.ts,
     core/elements/element-kind.ts,
     core/elements/builtin-kinds.ts,
   ]
 status: proposed
-updated: 2026-12-11
+updated: 2026-12-12
 ---
 
 # ADR-0260: A porch is one element kind and its node carries its roof
@@ -143,6 +146,34 @@ overlapping only when each starts before the other ends by more than `LENGTH_TOL
 (0.001 mm). Flights that sit flush, or that overlap by no more than that, are accepted. The fit of
 steps to a new outline pushes flights apart with the same tolerance. A build from before this change refuses a stored file whose flights
 overlap within the tolerance.
+
+### An outline edit carries its steps
+
+ADR-0259 says that the tool clamps or moves a flight before it sends the outline. That line stays.
+This section refines it: the flight and the outline now travel in one command.
+
+`floor/set-porch-outline` takes `{ floorId, porchId, outline, steps? }`. Without `steps`, the
+command works as before. The stored flights keep their place in plan, and the edit is refused if
+they do not fit. With `steps`, the list replaces the stored flights. The handler winds the outline
+counterclockwise, takes the positions as given, and runs `checkedPorch` once on the whole porch.
+The positions are measured along the new outline wound counterclockwise, which is what
+`stepsFittedTo` returns, so they are not wound again. The editor sends the outline and the list
+from `stepsFittedTo`. One undo restores both.
+
+Two commands cannot do this. If the steps go first, the edit fails when the start of an edge
+moves, because the old outline no longer holds the new flight. If the outline goes first, the edit
+fails when an edge shrinks, because the old flight no longer fits. Coalescing also merges only
+commands of the same type, so alternating the two would give two undo steps for each pointer move.
+
+A new command type gains nothing over an optional field, and it needs a registry entry and a spec
+row. The handler does not fit the steps itself. That would break the rule that every edit that
+breaks a rule throws, and it would fit from the state in the middle of a drag, not from the porch
+as it was when the drag began. `floor/set-porch-steps` stays for edits in the inspector. The
+change touches no stored format.
+
+A plain outline edit does not merge into an earlier edit that carries steps. The merged command
+would lose the steps, and a redo would replay a porch that the owner never saw. See
+`core/commands/handlers/porch-commands.ts`.
 
 ## Alternatives considered
 
