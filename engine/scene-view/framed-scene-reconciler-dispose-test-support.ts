@@ -32,7 +32,8 @@ export const upperNode = (): SceneNode => ({
   elevation: UPPER_ELEVATION_MM,
 })
 
-function floorWall(floorId: string): SceneGraph['walls'][number] {
+/** A fresh wall node on the named floor. */
+export function floorWall(floorId: string): SceneGraph['walls'][number] {
   return sceneNode<WallSceneNode>({
     id: `wall:${floorId}1`,
     kind: 'wall',
@@ -43,11 +44,19 @@ function floorWall(floorId: string): SceneGraph['walls'][number] {
   })
 }
 
-/** A scene graph of the given floor nodes with one wall on each floor named in `floorIds`. */
-export function graphOf(nodes: SceneNode[], floorIds: string[]): SceneGraph {
+/**
+ * A scene graph of the given floor nodes with one wall on each floor named in `floorIds`.
+ * Pass `walls` to reuse the same wall node objects across graphs, as the scene graph deriver
+ * does for unchanged elements.
+ */
+export function graphOf(
+  nodes: SceneNode[],
+  floorIds: string[],
+  walls: SceneGraph['walls'] = floorIds.map(floorWall),
+): SceneGraph {
   return sceneGraph({
     nodes,
-    walls: floorIds.map(floorWall),
+    walls,
     rooms: [],
     underlays: [],
     openings: [],

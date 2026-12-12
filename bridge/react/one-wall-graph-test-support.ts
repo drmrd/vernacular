@@ -26,29 +26,38 @@ interface OneWallOptions {
   /** The wall's node id; defaults to `wall:<floorId>1`. */
   id?: string
   length?: number
+  /** A wall node to reuse as-is, modelling an unchanged element; id and length are then ignored. */
+  wall?: WallSceneNode
+}
+
+/** A fresh wall node on the floor the given floor node stands for. */
+export function oneWallNode(
+  floorNode: SceneNode,
+  { id, length = ONE_WALL_LENGTH_MM }: OneWallOptions = {},
+): WallSceneNode {
+  const floorId = floorNode.id.slice(FLOOR_NODE_PREFIX.length)
+  return sceneNode<WallSceneNode>({
+    id: id ?? `wall:${floorId}1`,
+    kind: 'wall',
+    floorId,
+    path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
+    thickness: ONE_WALL_THICKNESS_MM,
+    height: ONE_WALL_HEIGHT_MM,
+  })
 }
 
 /**
- * A one-floor, one-wall graph on the given floor node. Passing the same floor node object
- * models an unchanged floor; a fresh object models an edit.
+ * A one-floor, one-wall graph on the given floor node. Passing the same floor node and wall
+ * node objects models an unchanged floor (as the scene graph deriver keeps the node object of
+ * an unchanged element); a fresh object models an edit.
  */
 export function oneWallGraph(
   floorNode: SceneNode = groundFloorNode(),
-  { id, length = ONE_WALL_LENGTH_MM }: OneWallOptions = {},
+  options: OneWallOptions = {},
 ): SceneGraph {
-  const floorId = floorNode.id.slice(FLOOR_NODE_PREFIX.length)
   return {
     ...emptySceneGraph(),
     nodes: [floorNode],
-    walls: [
-      sceneNode<WallSceneNode>({
-        id: id ?? `wall:${floorId}1`,
-        kind: 'wall',
-        floorId,
-        path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
-        thickness: ONE_WALL_THICKNESS_MM,
-        height: ONE_WALL_HEIGHT_MM,
-      }),
-    ],
+    walls: [options.wall ?? oneWallNode(floorNode, options)],
   }
 }
