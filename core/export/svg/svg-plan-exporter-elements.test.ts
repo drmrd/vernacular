@@ -7,7 +7,6 @@ import {
 } from '../../elements/element-kind'
 import type { ElementSceneNode } from '../../elements/element-scene-node'
 import type { PlanContext, PlanLayer, PlanPrimitive } from '../../elements/plan-primitive'
-import { createChimney } from '../../model/factories'
 import type { Point, Project } from '../../model/types'
 import { chimneyKind } from '../../scene/chimney-kind'
 import type { ChimneySceneNode } from '../../scene/chimney-scene-node'
@@ -22,15 +21,16 @@ import {
   SECOND_FLOOR_ID,
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
+import { firstFloorStack } from './svg-plan-roof-test-support'
 
-// The inks as colors, written out because core cannot read the editor's palette.
+// The inks as colors, written out so these tests pin the exact output colors
+// independent of the palette module.
 const WALL_POCHE = '#d9cdb4'
 const WALL_INK = '#222222'
 const LIGHT_LINE = '#888888'
 const ELEMENT_STROKE_WIDTH = '20'
 const STOREY_HEIGHT_MM = 3000
 const EAVE_LIKE_LINES: ReadonlySet<string> = new Set(['eave', 'rake', 'abutment'])
-const STACK_CENTER: Point = { x: 2000, y: 1500 }
 const FAR_OFFSET_MM = 100_000
 const MARKER_KIND_ID = 'marker'
 const MARKER_NODE_ID = 'marker:m1'
@@ -51,7 +51,7 @@ function houseWithStackAndHipRoof(): Project {
       elevation: index * STOREY_HEIGHT_MM,
       ...(floor.id === SECOND_FLOOR_ID ? { roofs: [sampleRoof()] } : {}),
     })),
-    chimneys: [createChimney({ id: 'stack', position: STACK_CENTER, baseFloorId: FIRST_FLOOR_ID })],
+    chimneys: [firstFloorStack()],
   }
 }
 
