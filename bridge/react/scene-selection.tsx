@@ -104,6 +104,8 @@ function useScenePointerSelection(deps: PointerSelectionDeps, enabled: boolean):
 }
 
 interface SceneSelectionProps {
+  /** The drawn scene, which the outline reads; `pick` works in the view's latest root, which can
+   * be one update ahead of it. */
   root: SceneRoot
   pick: SceneView['pick']
   enabled?: boolean
