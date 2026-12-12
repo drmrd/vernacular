@@ -38,7 +38,23 @@ export interface SetPorchOutlineParams {
   floorId: string
   porchId: string
   outline: PorchEdge[]
+  /** Replaces the stored flights; positions run along the new outline wound counterclockwise (as `stepsFittedTo` returns), not the outline as sent. */
   steps?: PorchSteps[]
+}
+
+function outlineCommand(
+  floorId: string,
+  porchId: string,
+  payload: { outline: PorchEdge[]; steps?: PorchSteps[] },
+): Command<SetPorchOutlineParams> {
+  return {
+    type: SET_PORCH_OUTLINE,
+    params: { floorId, porchId, ...payload },
+    description: 'Set porch outline',
+    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
+      outlineCommand(floorId, porchId, payload),
+    ),
+  }
 }
 
 export function setPorchOutline(
@@ -46,29 +62,15 @@ export function setPorchOutline(
   porchId: string,
   outline: PorchEdge[],
 ): Command<SetPorchOutlineParams> {
-  return {
-    type: SET_PORCH_OUTLINE,
-    params: { floorId, porchId, outline },
-    description: 'Set porch outline',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchOutline(floorId, porchId, outline),
-    ),
-  }
+  return outlineCommand(floorId, porchId, { outline })
 }
 
 export function setPorchOutlineAndSteps(
   floorId: string,
   porchId: string,
-  { outline, steps }: { outline: PorchEdge[]; steps: PorchSteps[] },
+  payload: { outline: PorchEdge[]; steps: PorchSteps[] },
 ): Command<SetPorchOutlineParams> {
-  return {
-    type: SET_PORCH_OUTLINE,
-    params: { floorId, porchId, outline, steps },
-    description: 'Set porch outline',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      setPorchOutlineAndSteps(floorId, porchId, { outline, steps }),
-    ),
-  }
+  return outlineCommand(floorId, porchId, payload)
 }
 
 export const SET_PORCH_PARAMETERS = 'floor/set-porch-parameters'
