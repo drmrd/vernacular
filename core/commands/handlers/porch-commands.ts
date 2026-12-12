@@ -47,13 +47,20 @@ function outlineCommand(
   porchId: string,
   payload: { outline: PorchEdge[]; steps?: PorchSteps[] },
 ): Command<SetPorchOutlineParams> {
+  const coalesceOntoMatching = coalesceMatchingParams({ floorId, porchId }, () =>
+    outlineCommand(floorId, porchId, payload),
+  )
   return {
     type: SET_PORCH_OUTLINE,
     params: { floorId, porchId, ...payload },
     description: 'Set porch outline',
-    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
-      outlineCommand(floorId, porchId, payload),
-    ),
+    coalesceWith: (previous) => {
+      const previousCarriesSteps =
+        (previous.params as Partial<SetPorchOutlineParams> | null | undefined)?.steps !== undefined
+      return payload.steps === undefined && previousCarriesSteps
+        ? null
+        : coalesceOntoMatching(previous)
+    },
   }
 }
 
