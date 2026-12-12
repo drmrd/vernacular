@@ -31,6 +31,7 @@ const ELEMENT_STROKE_WIDTH = '20'
 const STOREY_HEIGHT_MM = 3000
 const EAVE_LIKE_LINES: ReadonlySet<string> = new Set(['eave', 'rake', 'abutment'])
 const STACK_CENTER: Point = { x: 2000, y: 1500 }
+const FAR_OFFSET_MM = 100_000
 const MARKER_KIND_ID = 'marker'
 const MARKER_NODE_ID = 'marker:m1'
 const MARKER_SQUARE: readonly Point[] = [
@@ -78,6 +79,22 @@ function markerKind(
     createNodeDeriver: () => () => [markerNode(nodeFloorId)],
     planPrimitives: (_node, context) => square(context),
   }
+}
+
+/** A kind that draws one annotation square far outside the walls of any floor. */
+function farAnnotationKind(): ElementKind {
+  const farSquare = MARKER_SQUARE.map((point) => ({ x: point.x + FAR_OFFSET_MM, y: point.y }))
+  return {
+    id: MARKER_KIND_ID,
+    createNodeDeriver: () => () => [markerNode(FIRST_FLOOR_ID)],
+    planPrimitives: () => [
+      { shape: 'polygon', points: farSquare, layer: 'annotation', style: { stroke: 'outline' } },
+    ],
+  }
+}
+
+function viewBoxOf(svg: string): string | null {
+  return parse(svg).documentElement.getAttribute('viewBox')
 }
 
 function exportWith(
@@ -288,5 +305,30 @@ describe('SVG export frame around element primitives', () => {
     expect(points.length).toBeGreaterThan(0)
     expect(Math.min(...points.map((point) => point.x))).toBeCloseTo(DEFAULT_MARGIN_MM, 6)
     expect(Math.max(...points.map((point) => point.y))).toBeCloseTo(height - DEFAULT_MARGIN_MM, 6)
+  })
+})
+
+describe('SVG export frame around annotation primitives', () => {
+  const project = createTwoFloorProject()
+  const floorIds = [FIRST_FLOOR_ID]
+
+  it('leaves the frame alone for an annotation primitive that is not drawn', () => {
+    const registry = createElementKindRegistry([farAnnotationKind()])
+    const bare = createElementKindRegistry([])
+
+    const withoutAnnotations = exportWithoutAnnotations(project, registry, floorIds)
+
+    expect(viewBoxOf(withoutAnnotations)).toBe(
+      viewBoxOf(exportWithoutAnnotations(project, bare, floorIds)),
+    )
+  })
+
+  it('widens the frame to take in an annotation primitive that is drawn', () => {
+    const registry = createElementKindRegistry([farAnnotationKind()])
+    const bare = createElementKindRegistry([])
+
+    const withAnnotations = exportWith(project, registry, floorIds)
+
+    expect(viewBoxOf(withAnnotations)).not.toBe(viewBoxOf(exportWith(project, bare, floorIds)))
   })
 })
