@@ -267,6 +267,12 @@ describe('the ends of a boxed eave at a rake', () => {
     expect(gableEnds.every((end) => end.roofId === 'roof-sample')).toBe(true)
   })
 
+  it('drops the return, which would have no width, where a rake has no overhang', () => {
+    const flushEnds = eaveEndsOf(sampleRoof(GABLE_KINDS, { rakeOverhang: 0 }))
+    expect(flushEnds.filter((end) => end.kind === 'end')).toHaveLength(4)
+    expect(flushEnds.filter((end) => end.kind === 'return')).toEqual([])
+  })
+
   it('gives a hip roof, which has no rake, no eave ends', () => {
     expect(eaveEndsOf(sampleRoof(HIP_KINDS))).toEqual([])
   })
