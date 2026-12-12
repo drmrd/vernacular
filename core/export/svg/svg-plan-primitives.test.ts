@@ -81,6 +81,14 @@ describe('renderPlanPrimitiveLayer', () => {
 
     expect(stroked.getAttribute('fill')).toBe('none')
     expect(filled.hasAttribute('stroke')).toBe(false)
+    expect(filled.hasAttribute('stroke-width')).toBe(false)
+  })
+
+  it('escapes quotes, ampersands, and angle brackets in a node id so it parses back unchanged', () => {
+    const nodeId = 'a"b&c<d'
+    const [group] = drawn([place(polygon({ stroke: 'outline' }), nodeId)], 'atWalls')
+
+    expect(group?.children[0]?.getAttribute('data-node-id')).toBe(nodeId)
   })
 
   it('draws a polyline unfilled, keeping every point, with its stroke ink and layer width', () => {
