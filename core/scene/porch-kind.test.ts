@@ -61,7 +61,7 @@ describe('the porch element kind', () => {
     expect(PORCH_KIND_ID).toBe('porch')
   })
 
-  it('holds a node for each porch in floor order, then the order of the floor porches', () => {
+  it('holds a node for each porch in floor order, and in list order within a floor', () => {
     const graph = deriveSceneGraph(twoFloors(), registry)
 
     const nodes = nodesOf(graph, porchKind)
@@ -188,6 +188,20 @@ describe('porch node reuse', () => {
     second.forEach((node, index) => expect(node).not.toBe(first[index]))
   })
 
+  it('gives a node with the new floor id when an unchanged porch moves to a floor with the same elevation and ceiling', () => {
+    const derive = createSceneGraphDeriver(registry)
+    const porch = samplePorch({ id: 'porch-a' })
+    const before = projectOf([floorOf(FIRST, [porch]), floorOf(SECOND, [])])
+    const after = projectOf([floorOf(FIRST, []), floorOf(SECOND, [porch])])
+    const first = nodesOf(derive(before), porchKind)
+
+    const second = nodesOf(derive(after), porchKind)
+
+    expect(second).toHaveLength(1)
+    expect(second[0]?.floorId).toBe(SECOND)
+    expect(second[0]).not.toBe(first[0])
+  })
+
   it('shares no cache between two derivers made by the kind', () => {
     const project = twoFloors()
     const one = porchKind.createNodeDeriver()
@@ -218,9 +232,11 @@ describe('scopeSceneGraph with porches', () => {
   it('leaves the porch kind out of a scope that keeps no floor with a porch', () => {
     const project = projectOf([floorOf(FIRST, []), floorOf(SECOND, porchesOf('porch-c'))])
 
-    const scoped = scopeSceneGraph(deriveSceneGraph(project, registry), (id) => id === FIRST)
+    const graph = deriveSceneGraph(project, registry)
 
-    expect(nodesOf(deriveSceneGraph(project, registry), porchKind)).toHaveLength(1)
+    const scoped = scopeSceneGraph(graph, (id) => id === FIRST)
+
+    expect(nodesOf(graph, porchKind)).toHaveLength(1)
     expect('porch' in scoped.elements).toBe(false)
   })
 })
