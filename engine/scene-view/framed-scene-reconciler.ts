@@ -175,7 +175,10 @@ function floorAssembly(build: CachedFloorBuild): FloorAssembly {
     subgroups: buildGroups(build),
     entities: build.entities,
     roomPolygons: build.roomPolygons,
-    topWorld: floorTopWorld(build.floorNode.elevation, build.entities.rooms),
+    topWorld: Math.max(
+      floorTopWorld(build.floorNode.elevation, build.entities.rooms),
+      ...[...build.kinds.values()].map((kind) => build.floorNode.elevation + kind.top),
+    ),
   }
 }
 
