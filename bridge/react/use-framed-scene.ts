@@ -12,7 +12,11 @@ import type { SceneGraph } from '../../core'
 import { useAssetRegistry } from './asset-registry-context'
 import { edgeOverlayDrawn, useViewStyle } from './environment-session-context'
 import type { FramedScene } from '../../engine'
-import { createFramedSceneReconciler, type FramedSceneReconciler } from '../../engine'
+import {
+  BUILTIN_ELEMENT_BUILDERS,
+  createFramedSceneReconciler,
+  type FramedSceneReconciler,
+} from '../../engine'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
 import { overrideAssignments, useSurfaceTextureOverrides } from './surface-texture-overrides'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
@@ -135,7 +139,10 @@ interface ReconcilerLifetime {
  * cancels that release. Activity hiding counts as an unmount here; see useFramedScene.
  */
 function useFramedSceneReconciler(edgeOverlay: boolean): ReconcilerLifetime {
-  const reconciler = useMemo(() => createFramedSceneReconciler({ edgeOverlay }), [edgeOverlay])
+  const reconciler = useMemo(
+    () => createFramedSceneReconciler({ edgeOverlay }, BUILTIN_ELEMENT_BUILDERS),
+    [edgeOverlay],
+  )
   const releaseState = useRef<SceneReleaseState>({
     superseded: new Set(),
     pendingTextureDisposals: new Set(),

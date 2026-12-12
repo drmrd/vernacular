@@ -1,5 +1,5 @@
 import {
-  type SceneGraph,
+  type FurnitureSceneNode,
   type SceneNode,
   type ScopedSceneGraph,
   type SurfaceTreatment,
@@ -11,25 +11,24 @@ import type { PhysicalMaterialProvider } from '../materials/physical-material-pr
 import type { SceneRoot } from '../scene/build-scene'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
+import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
   buildFloorBuild,
-  collectSubgroupGroups,
-  floorEntities,
+  floorNodesOf,
   furnitureReadySignature,
   isCachedBuildFresh,
   sharesMaterialLineage,
   type CachedFloorBuild,
   type FloorRequest,
 } from './floor-build'
+import { dropEmptyScene, nextEmptyScene, type EmptyGraphScene } from './empty-graph-scene'
 import type { FurnitureModelLookup } from './furniture-element-builder'
 import {
-  buildFramedScene,
   floorTopWorld,
   frameStackedScene,
   refreshGroundPlane,
   type FloorAssembly,
   type FramedScene,
-  type FramedSceneOptions,
 } from './framed-scene'
 import { sameRefs } from './same-refs'
 
@@ -94,31 +93,32 @@ type RetiredObject = Parameters<typeof disposeObject>[0]
  * in place (refreshGroundPlane), and the old plane is detached in the same call, so no root
  * can draw it after it is freed.
  */
-interface RetiredResources {
+export interface RetiredResources {
   objects: Set<RetiredObject>
   providers: Set<PhysicalMaterialProvider>
 }
 
-/** A floor build's sub-groups in assembly order: the wall first, then rooms, openings, furniture. */
+/** A floor build's kind groups in registry order. */
 function buildGroups(build: CachedFloorBuild): SceneRoot[] {
-  return [build.wall, ...collectSubgroupGroups(build.rooms, build.openings, build.furniture)]
+  return [...build.kinds.values()].map((kind) => kind.group)
 }
 
 /**
- * Retires every sub-group of a replaced floor build that its successor did not reuse, by
- * identity, so a reused group is never freed. The provider retires only when the successor
- * draws from a different one, which is the end of the floor's build lineage (a paint or images change).
+ * Retires what a replaced floor build's successor dropped from it. A successor that draws from a
+ * different provider reused nothing, which is the end of the floor's build lineage (a paint or
+ * images change), so every kind group of the replaced build retires with its provider.
  */
 function retireReplacedBuild(
   replaced: CachedFloorBuild,
   successor: CachedFloorBuild,
   retired: RetiredResources,
 ): void {
-  const kept = new Set(buildGroups(successor))
-  for (const group of buildGroups(replaced)) {
-    if (!kept.has(group)) retired.objects.add(group)
+  if (replaced.materials === successor.materials) {
+    for (const object of successor.retired) retired.objects.add(object)
+    return
   }
-  if (replaced.materials !== successor.materials) retired.providers.add(replaced.materials)
+  for (const group of buildGroups(replaced)) retired.objects.add(group)
+  retired.providers.add(replaced.materials)
 }
 
 /**
@@ -165,9 +165,8 @@ function freeRetired(retired: RetiredResources): void {
 }
 
 /** Maps a cached floor build to the assembly input frameStackedScene stacks it from: its
- *  node, its ordered sub-group list (wall first, then rooms, openings, furniture), the
- *  entities its fade targets enroll from, the room outlines it contributes, and its own
- *  reach toward the building top (floorTopWorld). */
+ *  node, its kind groups in registry order, the entities its fade targets enroll from, the
+ *  room outlines it contributes, and its own reach toward the building top (floorTopWorld). */
 function floorAssembly(build: CachedFloorBuild): FloorAssembly {
   return {
     node: build.floorNode,
@@ -186,6 +185,7 @@ interface ReconcilePass {
   images: SurfaceImages
   models: FurnitureModelLookup
   view: EdgeOverlayOptions
+  builders: ElementBuilderRegistry
   cache: Map<string, CachedFloorBuild>
   retired: RetiredResources
   appearance: TextureAppearance | undefined
@@ -197,100 +197,25 @@ interface ReconcilePass {
  * build when its paint and images references are unchanged) and stores it under the floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
-  const { graph, paint, images, models, view, cache, retired } = pass
-  const entities = floorEntities(graph, node)
+  const { graph, paint, images, models, view, builders, cache, retired } = pass
+  const furniture = floorNodesOf(graph, node)<FurnitureSceneNode>('furniture')
   const request: FloorRequest = {
     floorNode: node,
     paint,
     images,
-    readySignature: furnitureReadySignature(entities.furniture, models),
+    readySignature: furnitureReadySignature(furniture, models),
   }
   const cached = cache.get(node.id)
   if (cached !== undefined && isCachedBuildFresh(cached, request)) {
     return cached
   }
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
-  // whole; otherwise the prior build's unchanged room sub-groups are reused.
+  // whole; otherwise each builder reuses what still stands of its prior build.
   const prev = cached !== undefined && sharesMaterialLineage(cached, request) ? cached : undefined
-  const build = buildFloorBuild({ ...request, entities, view, prev, models })
+  const build = buildFloorBuild({ ...request, graph, builders, view, prev, models })
   if (cached !== undefined) retireReplacedBuild(cached, build, retired)
   cache.set(node.id, build)
   return build
-}
-
-/** What the scene of a graph with no floors is built from: the graph, paint, and images. */
-interface EmptyGraphInputs {
-  graph: SceneGraph
-  paint: Paint
-  images: SurfaceImages
-}
-
-/** The scene of a graph with no floors, kept with its inputs so a reconcile with the same
- *  references (a StrictMode double render) returns it untouched. */
-interface EmptyGraphScene extends EmptyGraphInputs {
-  framed: FramedScene
-}
-
-/** Whether the cached empty-graph scene was built from exactly this graph, paint, and images. */
-function isSameEmptyGraph(scene: EmptyGraphScene, inputs: EmptyGraphInputs): boolean {
-  return (
-    scene.graph === inputs.graph && scene.paint === inputs.paint && scene.images === inputs.images
-  )
-}
-
-/** Returns the cached empty-graph scene with its ground plane seated for the current appearance. */
-function reuseEmptyScene(
-  scene: EmptyGraphScene,
-  appearance: TextureAppearance | undefined,
-): FramedScene {
-  const { gradeElevation } = scene.graph
-  refreshGroundPlane(scene.framed.root, { gradeElevation, appearance })
-  return scene.framed
-}
-
-function buildEmptyGraphScene(
-  inputs: EmptyGraphInputs,
-  options: FramedSceneOptions,
-): EmptyGraphScene {
-  const { graph, paint, images } = inputs
-  return { framed: buildFramedScene(graph, paint, { ...options, images }), graph, paint, images }
-}
-
-/** Retires the held empty-graph scene, if any, and returns the empty slot that replaces it. */
-function dropEmptyScene(scene: EmptyGraphScene | undefined, retired: RetiredResources): undefined {
-  if (scene !== undefined) retired.objects.add(scene.framed.root)
-  return undefined
-}
-
-/** What the empty-graph scene is chosen from: the one held now, the inputs, and how to draw it. */
-interface EmptySceneChoice {
-  current: EmptyGraphScene | undefined
-  inputs: EmptyGraphInputs
-  appearance: TextureAppearance | undefined
-  view: EdgeOverlayOptions
-  retired: RetiredResources
-}
-
-/**
- * A graph with no floors has no floor id to key a build by, so its scene is kept by graph,
- * paint, and images. Keeps the held empty-graph scene when its inputs match; else retires it
- * and builds a new one.
- */
-function nextEmptyScene({
-  current,
-  inputs,
-  appearance,
-  view,
-  retired,
-}: EmptySceneChoice): EmptyGraphScene {
-  if (current !== undefined) {
-    if (isSameEmptyGraph(current, inputs)) {
-      reuseEmptyScene(current, appearance)
-      return current
-    }
-    dropEmptyScene(current, retired)
-  }
-  return buildEmptyGraphScene(inputs, { ...view, groundAppearance: appearance })
 }
 
 /** A framed scene together with the floor builds it stacked, so a later reconcile that
@@ -369,9 +294,46 @@ function reconcileStackedScene(
   return framed
 }
 
+/** What a reconciler holds from one reconcile to the next. */
+interface ReconcilerState {
+  view: EdgeOverlayOptions
+  builders: ElementBuilderRegistry
+  cache: Map<string, CachedFloorBuild>
+  scenes: Map<string, AssembledScene>
+  retired: RetiredResources
+  emptyScene: EmptyGraphScene | undefined
+  appearance: TextureAppearance | undefined
+  images: SurfaceImages
+}
+
+/** What one reconcile is asked to draw: the graph, its paint, and its furniture models. */
+interface ReconcileRequest {
+  graph: ScopedSceneGraph
+  paint: Paint
+  models: FurnitureModelLookup
+}
+
+function reconcileGraph(state: ReconcilerState, request: ReconcileRequest): FramedScene {
+  const { graph, paint } = request
+  const { images, appearance, view, retired } = state
+  if (graph.nodes.length === 0) {
+    const inputs = { graph, paint, images }
+    state.emptyScene = nextEmptyScene({
+      current: state.emptyScene,
+      inputs,
+      appearance,
+      view,
+      retired,
+    })
+    return state.emptyScene.framed
+  }
+  state.emptyScene = dropEmptyScene(state.emptyScene, retired)
+  return reconcileStackedScene({ ...state, ...request }, state.scenes)
+}
+
 /**
- * Builds the preview scene by stacking every floor of the graph through the per-entity
- * sub-group builders, caching each floor's build per floor id so an unchanged floor is
+ * Builds the preview scene by stacking every floor of the graph through the registered
+ * element builders, caching each floor's build per floor id so an unchanged floor is
  * reused across reconciles. A single-floor (active-floor) graph is the one-floor case;
  * a whole-building graph (issue #479, ADR-0127) stacks one floor group per node at its
  * elevation, frames the camera over the whole building, and seats a single ground plane
@@ -389,45 +351,41 @@ function reconcileStackedScene(
  * once that scene is the one drawn. dispose frees everything still held, for the owner that
  * drops the reconciler.
  */
-export function createFramedSceneReconciler(view: EdgeOverlayOptions = {}): FramedSceneReconciler {
-  const buildsByFloorId = new Map<string, CachedFloorBuild>()
-  const scenesByFloorSet = new Map<string, AssembledScene>()
-  const retired: RetiredResources = { objects: new Set(), providers: new Set() }
-  let emptyScene: EmptyGraphScene | undefined
-  let latest: FramedScene | undefined
-  let appearance: TextureAppearance | undefined
-  let images = NO_IMAGES
-
-  function reconcileGraph(graph: ScopedSceneGraph, paint: Paint, models: FurnitureModelLookup) {
-    if (graph.nodes.length === 0) {
-      const inputs = { graph, paint, images }
-      emptyScene = nextEmptyScene({ current: emptyScene, inputs, appearance, view, retired })
-      return emptyScene.framed
-    }
-    emptyScene = dropEmptyScene(emptyScene, retired)
-    const pass = { graph, paint, images, models, view, cache: buildsByFloorId, retired, appearance }
-    return reconcileStackedScene(pass, scenesByFloorSet)
+export function createFramedSceneReconciler(
+  view: EdgeOverlayOptions = {},
+  builders: ElementBuilderRegistry,
+): FramedSceneReconciler {
+  const state: ReconcilerState = {
+    view,
+    builders,
+    cache: new Map(),
+    scenes: new Map(),
+    retired: { objects: new Set(), providers: new Set() },
+    emptyScene: undefined,
+    appearance: undefined,
+    images: NO_IMAGES,
   }
+  let latest: FramedScene | undefined
 
   return {
     reconcile(graph, paint = NO_PAINT, models = BOX_ONLY) {
-      latest = reconcileGraph(graph, paint, models)
+      latest = reconcileGraph(state, { graph, paint, models })
       return latest
     },
     releaseRetired(displayed) {
-      if (displayed === latest) freeRetired(retired)
+      if (displayed === latest) freeRetired(state.retired)
     },
     dispose() {
-      discardCaches(buildsByFloorId, scenesByFloorSet, retired)
-      emptyScene = dropEmptyScene(emptyScene, retired)
+      discardCaches(state.cache, state.scenes, state.retired)
+      state.emptyScene = dropEmptyScene(state.emptyScene, state.retired)
       latest = undefined
-      freeRetired(retired)
+      freeRetired(state.retired)
     },
     setGroundAppearance(next) {
-      appearance = next
+      state.appearance = next
     },
     setSurfaceImages(next) {
-      images = next
+      state.images = next
     },
   }
 }
