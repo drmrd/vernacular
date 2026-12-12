@@ -1,9 +1,12 @@
 import {
+  frameSurfaceUv,
   planSurfaceUv,
   wallFaceUv,
   worldToPlan,
   type Point,
+  type SurfaceFrame,
   type SurfaceRef,
+  type SurfaceTiling,
   type Uv,
   type Vector3,
 } from '../../core'
@@ -92,4 +95,20 @@ export function withWallFaceUvs(
 /** The outward normals of the two faces of a wall: `leftFaceNormal` for the left face, its opposite for the right. */
 export function opposingFaceNormals(leftFaceNormal: Point): FaceNormals {
   return { left: leftFaceNormal, right: { x: -leftFaceNormal.x, y: -leftFaceNormal.y } }
+}
+
+/** Two texture-coordinate numbers per vertex, from mesh-local positions in the floor group's space and a surface frame. */
+export function frameSurfaceUvs(
+  positions: ArrayLike<number>,
+  frame: SurfaceFrame,
+  tiling: SurfaceTiling,
+): Float32Array {
+  const uvs = new Float32Array((positions.length / COMPONENTS_PER_VERTEX) * 2)
+  for (let vertex = 0; vertex * COMPONENTS_PER_VERTEX < positions.length; vertex += 1) {
+    const index = vertex * COMPONENTS_PER_VERTEX
+    const plan = worldToPlan({ x: positions[index]!, y: 0, z: positions[index + 2]! })
+    const { u, v } = frameSurfaceUv({ ...plan, height: positions[index + 1]! }, frame, tiling)
+    uvs.set([u, v], vertex * 2)
+  }
+  return uvs
 }
