@@ -10,15 +10,16 @@ import {
   type RoofSceneNode,
   type SurfaceRef,
 } from '../../core'
-import type { SurfaceRole } from '../materials/material-provider'
+import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
 import { materialGroups, type MaterialGroup } from '../testing'
 
 import { pickScene } from './pick-scene'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { buildGableWalls } from './roof-gable-builder'
-import { sampleGableRoofNode } from './roof-node-test-support'
+import { cornersOf, expectCloseTo, sampleGableRoofNode } from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
 import { surfaceTableOf } from './wall-surface-table'
+import { meshesOf } from './wall-test-support'
 
 const NO_PAINT: Project['paint'] = undefined
 const PIECES_ON_THE_SAMPLE = 4
@@ -27,7 +28,6 @@ const HALF_SAMPLE_THICKNESS = SAMPLE_THICKNESS / 2
 const EDGE_X = 10000
 const WALL_THICKNESS = 230
 const HALF_WALL_THICKNESS = WALL_THICKNESS / 2
-const PRECISION = 5
 const MIDDLE_OF_FIRST_PIECE_MM = 1500
 const PICK_HEIGHT_MM = 3000
 const PICK_DISTANCE_MM = 1000
@@ -35,9 +35,6 @@ const CEILING_PICK_HEIGHT_MM = 6000
 const MESH_GROUPS = 3
 
 const wallFaceRef: SurfaceRef = { kind: 'wall-face', wallId: 'wall-under', side: 'right' }
-
-const meshesOf = (group: THREE.Group): THREE.Mesh[] =>
-  group.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
 
 /** The sample gable roof with only its east gable wall, overridden as asked. */
 const eastWallOnly = (overrides: Partial<GableWallNode> = {}): RoofSceneNode => {
@@ -86,18 +83,6 @@ const uvsOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): number[] => {
   ])
 }
 
-/** "plan x,plan y,height" of a vertex; plan y runs along negative world z. */
-const cornerKey = (vertex: THREE.Vector3): string =>
-  [vertex.x, 0 - vertex.z, vertex.y].map((value) => String(Math.round(value))).join(',')
-
-const cornersOf = (mesh: THREE.Mesh): string[] => {
-  const attribute = mesh.geometry.getAttribute('position')
-  const keys = Array.from({ length: attribute.count }, (_, vertex) =>
-    cornerKey(new THREE.Vector3().fromBufferAttribute(attribute, vertex)),
-  )
-  return [...new Set(keys)].sort()
-}
-
 const prismCorners = (halfThickness: number, ...ends: [number, number][]): string[] =>
   [EDGE_X - halfThickness, EDGE_X + halfThickness]
     .flatMap((x) => ends.map(([along, height]) => `${x},${along},${height}`))
@@ -120,11 +105,6 @@ const pickFrom = (
     new THREE.Raycaster(new THREE.Vector3(...origin), new THREE.Vector3(...direction)),
     group,
   ).surface
-
-const expectCloseTo = (actual: number[], expected: ArrayLike<number>): void => {
-  expect(actual).toHaveLength(expected.length)
-  actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index]!, PRECISION))
-}
 
 describe('buildGableWalls', () => {
   it('builds one mesh for each piece of each gable wall', () => {
@@ -277,6 +257,34 @@ describe('the faces of a gable wall', () => {
           frameSurfaceUvs(positionsOfGroup(mesh, faces), node.gableWalls[0]!.frame, placement),
         )
       }
+    }
+  })
+
+  it('writes the outside texture coordinates from the placement of the surface drawn there', () => {
+    const node = eastWallOnly({ outsideFallback: wallFaceRef })
+    const fallbackPlacement: SurfaceImagePlacement = {
+      tileSize: { width: 900, height: 300 },
+      rotationDeg: 0,
+      floorElevation: 0,
+    }
+    const provider = new RecordingProvider((role, ref) =>
+      role === 'exteriorFace' && ref !== undefined && surfaceKey(ref) === surfaceKey(wallFaceRef)
+        ? fallbackPlacement
+        : undefined,
+    )
+
+    const group = buildGableWalls(node, provider, paintOf(wallFaceRef))
+
+    for (const mesh of meshesOf(group)) {
+      const faces = groupOfRole(mesh, 'exteriorFace')
+      expectCloseTo(
+        uvsOfGroup(mesh, faces),
+        frameSurfaceUvs(
+          positionsOfGroup(mesh, faces),
+          node.gableWalls[0]!.frame,
+          fallbackPlacement,
+        ),
+      )
     }
   })
 

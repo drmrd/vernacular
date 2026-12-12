@@ -4,30 +4,16 @@ import { describe, expect, it } from 'vitest'
 import type { Point, RoofFascia, RoofSoffit, SurfaceRef } from '../../core'
 
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
-import { sampleGableRoofNode } from './roof-node-test-support'
+import { cornersOf, expectCloseTo, PRECISION, sampleGableRoofNode } from './roof-node-test-support'
 import { buildRoofTrim } from './roof-trim-builder'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+import { meshesOf } from './wall-test-support'
 
 const TRIANGLE_CORNERS = 3
-const PRECISION = 5
 const TRIM_PIECES_ON_THE_SAMPLE = 4
-
-const meshesOf = (group: THREE.Group): THREE.Mesh[] =>
-  group.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
 
 const positionsOf = (mesh: THREE.Mesh): number[] =>
   Array.from(mesh.geometry.getAttribute('position').array)
-
-/** "plan x,plan y,height" of each distinct vertex; plan y runs along negative world z. */
-const cornersOf = (mesh: THREE.Mesh): string[] => {
-  const attribute = mesh.geometry.getAttribute('position')
-  const keys = Array.from({ length: attribute.count }, (_, vertex) =>
-    [attribute.getX(vertex), 0 - attribute.getZ(vertex), attribute.getY(vertex)]
-      .map((value) => String(Math.round(value)))
-      .join(','),
-  )
-  return [...new Set(keys)].sort()
-}
 
 const keysOf = (corners: { plan: Point; height: number }[]): string[] =>
   corners.map(({ plan, height }) => `${plan.x},${plan.y},${height}`).sort()
@@ -72,13 +58,6 @@ const triangleNormals = (mesh: THREE.Mesh): THREE.Vector3[] => {
     const [a, b, c] = [0, 1, 2].map((offset) => corner(triangle * TRIANGLE_CORNERS + offset))
     return b!.clone().sub(a!).cross(c!.clone().sub(a!)).normalize()
   })
-}
-
-const expectCloseTo = (actual: ArrayLike<number>, expected: ArrayLike<number>): void => {
-  expect(actual).toHaveLength(expected.length)
-  Array.from(actual).forEach((value, index) =>
-    expect(value).toBeCloseTo(expected[index]!, PRECISION),
-  )
 }
 
 describe('buildRoofTrim', () => {
