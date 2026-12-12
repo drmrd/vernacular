@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { describe, it, expect, afterEach, onTestFinished } from 'vitest'
+import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_ENVIRONMENT_STATE } from '../../core'
 import {
@@ -61,6 +61,23 @@ function renderToolbar(): Stores {
 
 function toolbar(): HTMLElement {
   return screen.getByRole('toolbar', { name: '3D navigation' })
+}
+
+function displayPanel(): HTMLElement {
+  const panel = document.getElementById(displayButton().getAttribute('aria-controls') ?? '')
+  if (!(panel instanceof HTMLElement)) throw new Error('the Display panel is not rendered')
+  return panel
+}
+
+/** Records whether an Escape keydown reaches the window, where the editor keybindings listen. */
+function listenForEscapeAtWindow(): { reached: () => boolean } {
+  let reached = false
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') reached = true
+  }
+  window.addEventListener('keydown', onKeyDown)
+  onTestFinished(() => window.removeEventListener('keydown', onKeyDown))
+  return { reached: () => reached }
 }
 
 function expectClosed(): void {
@@ -149,5 +166,85 @@ describe('the Display button of the 3D navigation toolbar', () => {
     await userEvent.click(displayButton())
 
     expectClosed()
+  })
+})
+
+describe('dismissing the Display panel', () => {
+  it('closes on Escape from the Display button just after a click opens it and keeps focus there', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+    expect(displayButton()).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+
+    expectClosed()
+    expect(displayButton()).toHaveFocus()
+  })
+
+  it('closes on Escape from the Display button just after the keyboard opens it', async () => {
+    renderToolbar()
+    displayButton().focus()
+    await userEvent.keyboard('{Enter}')
+    expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.keyboard('{Escape}')
+
+    expectClosed()
+    expect(displayButton()).toHaveFocus()
+  })
+
+  it.each([
+    ['the Display button', () => displayButton()],
+    ['a toggle inside the panel', () => screen.getByRole('button', { name: 'Aim guide' })],
+  ])(
+    'keeps the Escape that closes it from %s away from window keybindings such as Deselect',
+    async (_from, focusTarget) => {
+      const escape = listenForEscapeAtWindow()
+      renderToolbar()
+      await openDisplayPanel()
+      focusTarget().focus()
+
+      await userEvent.keyboard('{Escape}')
+
+      expectClosed()
+      expect(escape.reached()).toBe(false)
+    },
+  )
+
+  it('lets Escape on the closed Display button reach window keybindings', async () => {
+    const escape = listenForEscapeAtWindow()
+    renderToolbar()
+    displayButton().focus()
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(escape.reached()).toBe(true)
+  })
+
+  it('closes when the window resizes, since the fixed panel no longer sits under the button', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+
+    fireEvent(window, new Event('resize'))
+
+    expectClosed()
+  })
+
+  it('closes when something outside the panel scrolls, such as the toolbar itself', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+
+    fireEvent.scroll(toolbar())
+
+    expectClosed()
+  })
+
+  it('stays open when a scroll starts inside the panel', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+
+    fireEvent.scroll(displayPanel())
+
+    expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
   })
 })
