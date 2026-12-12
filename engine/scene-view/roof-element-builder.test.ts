@@ -27,7 +27,9 @@ describe('roofBuilder', () => {
     expect(object.userData.element).toEqual({ kind: 'roof', id: 'roof-sample' })
     const surfaces: SurfaceRef[] = []
     object.traverse((child) => {
-      if (child instanceof THREE.Mesh) surfaces.push(child.userData.surface as SurfaceRef)
+      if (!(child instanceof THREE.Mesh)) return
+      const surface = child.userData.surface as SurfaceRef | undefined
+      if (surface?.kind === 'roof-plane') surfaces.push(surface)
     })
     expect(surfaces).toEqual(node.planes.map((plane) => plane.surface))
   })
