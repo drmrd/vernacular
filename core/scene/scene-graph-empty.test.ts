@@ -62,7 +62,7 @@ describe('sceneGraphHasGeometry with a registry of custom element kinds', () => 
       floorId: FLOOR_ID,
     }
     const registry = createElementKindRegistry([
-      { id: 'marker', createNodeDeriver: () => () => [markerNode] },
+      { id: 'marker', createNodeDeriver: () => () => [markerNode], planPrimitives: () => [] },
     ])
     const project = createEmptyProject({
       name: 'House',

@@ -1,0 +1,36 @@
+import type { Point } from '../model/types'
+
+/** Drawing order, lowest first. */
+export const PLAN_LAYERS = ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
+export type PlanLayer = (typeof PLAN_LAYERS)[number]
+
+export const PLAN_INKS = ['outline', 'cutFill', 'hiddenLine', 'lightHiddenLine'] as const
+export type PlanInk = (typeof PLAN_INKS)[number]
+
+export interface PlanStyle {
+  fill?: PlanInk
+  stroke?: PlanInk
+  dash?: 'hidden'
+}
+
+export type PlanPrimitive =
+  | { shape: 'polygon'; points: readonly Point[]; layer: PlanLayer; style: PlanStyle }
+  | { shape: 'polyline'; points: readonly Point[]; layer: PlanLayer; style: PlanStyle }
+
+/** What a kind is told about the drawing it contributes to. */
+export interface PlanContext {
+  readonly floorId: string
+}
+
+/** A primitive together with the scene node that gave it. */
+export interface PlacedPlanPrimitive {
+  readonly nodeId: string
+  readonly primitive: PlanPrimitive
+}
+
+export function planPrimitivesInLayer(
+  placed: readonly PlacedPlanPrimitive[],
+  layer: PlanLayer,
+): readonly PlacedPlanPrimitive[] {
+  return placed.filter((entry) => entry.primitive.layer === layer)
+}
