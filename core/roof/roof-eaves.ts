@@ -1,7 +1,7 @@
 import { clipConvexPolygon, type HalfPlane, halfPlaneLeftOf } from '../geometry/convex-clip'
 import { previousOf } from '../geometry/convex-loop-rules'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, leftPerp, shift, subtract } from '../geometry/vector'
+import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
+import { dot, leftPerp, shift } from '../geometry/vector'
 import type { RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import { nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
@@ -103,7 +103,10 @@ function rakeCornersOf(body: RoofBody, edge: RoofEdge, index: number): RakeCorne
   ]
 }
 
-/** The end and the return that close the eave box of the edge at one rake corner. */
+/**
+ * The end that closes the eave box of the edge at one rake corner, and the return, which is left
+ * out when it would have no width (a flush rake).
+ */
 function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEaveEnd[] {
   const top = eaveLineHeight(body)
   const bottom = top - roofThickness()
@@ -112,7 +115,6 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
   const outward = (...corners: [RoofPoint, RoofPoint, RoofPoint, RoofPoint]): RoofPoint[] =>
     corner.rakeFollows ? corners : corners.reverse()
   const roofId = body.roof.id
-  const offset = subtract(plate, plateAtRake)
   const end: RoofEaveEnd = {
     roofId,
     edgeId,
@@ -124,7 +126,7 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
       at(eaveAtRake, top),
     ),
   }
-  if (Math.hypot(offset.x, offset.y) <= LENGTH_TOLERANCE_MM) return [end]
+  if (pointsCoincide(plate, plateAtRake)) return [end]
   const returnFace: RoofEaveEnd = {
     roofId,
     edgeId,
