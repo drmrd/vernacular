@@ -1,3 +1,6 @@
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
+import type { ElementKindRegistry } from '../../elements/element-kind'
+import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
 import { polygonCentroid } from '../../geometry/polygon'
@@ -23,17 +26,18 @@ import type {
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
-import { renderChimneys } from './svg-chimneys'
-import { svgDocument, svgGroup, svgLine, svgPolygon, svgText, WALL_INK } from './svg-document'
+import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
+import { SVG_PLAN_PALETTE } from './svg-plan-palette'
+import {
+  collectDrawnPrimitives,
+  renderPlanPrimitiveLayer,
+  withoutLayer,
+} from './svg-plan-primitives'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
-/** Room fill color, mirroring the on-screen room fill (redeclared in core). */
-const ROOM_FILL = '#eef2f6'
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
-/** Opening jamb cap stroke, mirroring the wall ink. */
-const OPENING_INK = '#222222'
 /** Room label font size in world millimeters. */
 const LABEL_FONT_SIZE = 280
 /** Vertical advance between the name and area label lines, in world millimeters. */
@@ -45,9 +49,11 @@ export interface SvgPlanExportOptions {
   /** Unit preferences for area and length text. Defaults to the project's units. */
   preferences?: UnitPreferences
   /** The ids of the floors to draw. Default: every floor. */
-  floorIds?: readonly string[]
+  floorIds?: readonly string[] | undefined
   /** False leaves out the room labels and the dimensions. Default true. */
   annotations?: boolean
+  /** False leaves out the layer above the walls. Default true. */
+  roofLines?: boolean
 }
 
 /** Collaborators every render function needs, bundled to keep parameter lists small. */
@@ -60,12 +66,21 @@ interface SvgPlanContext {
 export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
   readonly media = 'image/svg+xml'
 
+  constructor(private readonly kinds: ElementKindRegistry = BUILTIN_ELEMENT_KINDS) {}
+
   export(project: Project, options?: SvgPlanExportOptions): ExportResult {
-    const graph = narrowGraph(deriveSceneGraph(project), options)
-    const bounds = planContentBounds(graph)
+    const wholeGraph = deriveSceneGraph(project, this.kinds)
+    const drawn = withoutSwitchedOffLayers(
+      collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
+      options,
+    )
+    const graph = narrowGraph(wholeGraph, options)
+    const bounds = planContentBounds(graph, drawn)
     const view = createSvgView(bounds, options)
     const preferences = options?.preferences ?? preferencesForUnits(project.meta.units)
     const context: SvgPlanContext = { view, preferences }
+    const primitiveLayer = (layer: PlanLayer): string[] =>
+      renderPlanPrimitiveLayer(drawn, layer, view)
     const annotationLayers =
       options?.annotations === false
         ? []
@@ -73,14 +88,17 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
             renderRoomLabels(graph, context),
             // Dimensions are annotation overlays painted above the plan.
             renderDimensions(graph, context),
+            ...primitiveLayer('annotation'),
           ]
     const body = svgGroup(
       [
         renderRooms(graph, context),
+        ...primitiveLayer('belowWalls'),
         renderWalls(graph, context),
-        ...renderChimneys(graph, context.view),
+        ...primitiveLayer('atWalls'),
         // Openings paint no fill of their own; see `renderOpening`.
         renderOpenings(graph, context),
+        ...primitiveLayer('aboveWalls'),
         ...annotationLayers,
       ],
       {},
@@ -89,16 +107,32 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
   }
 }
 
+/** The primitives left once each layer that `options` switches off is dropped whole. */
+function withoutSwitchedOffLayers(
+  placed: readonly PlacedPlanPrimitive[],
+  options: SvgPlanExportOptions | undefined,
+): readonly PlacedPlanPrimitive[] {
+  const withRoofLines = options?.roofLines === false ? withoutLayer(placed, 'aboveWalls') : placed
+  return options?.annotations === false ? withoutLayer(withRoofLines, 'annotation') : withRoofLines
+}
+
+/** The ids of the floors the plan draws, in project order. */
+function drawnFloorIds(project: Project, options: SvgPlanExportOptions | undefined): string[] {
+  return project.floors.map((floor) => floor.id).filter((floorId) => isDrawnFloor(floorId, options))
+}
+
+/** Whether the plan draws the floor: every floor when no floor ids are listed. */
+function isDrawnFloor(floorId: string, options: SvgPlanExportOptions | undefined): boolean {
+  const floorIds = options?.floorIds
+  return floorIds === undefined || floorIds.includes(floorId)
+}
+
 /**
  * The graph the plan draws: only the nodes of the listed floors, and no dimensions
  * when annotations are off, so neither widens the view.
  */
 function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefined): SceneGraph {
-  const floorIds = options?.floorIds
-  const scoped = scopeSceneGraph(
-    graph,
-    (floorId) => floorIds === undefined || floorIds.includes(floorId),
-  )
+  const scoped = scopeSceneGraph(graph, (floorId) => isDrawnFloor(floorId, options))
   return sceneGraphOf({
     ...scoped,
     dimensions: options?.annotations === false ? [] : scoped.dimensions,
@@ -194,7 +228,7 @@ function wallStrokeLine(
     x2: end.x,
     y2: end.y,
     attributes: {
-      stroke: WALL_INK,
+      stroke: SVG_PLAN_PALETTE.wall,
       'stroke-width': effectiveWallThickness(node),
       'stroke-linecap': isUncutStretch(path, from, to) ? 'round' : 'butt',
       // node.id already carries the `wall:` scene-node prefix (see scene-graph).
@@ -267,7 +301,7 @@ function jambCap(jamb: Point, opening: OpeningSceneNode, { view }: SvgPlanContex
     y1: near.y,
     x2: far.x,
     y2: far.y,
-    attributes: { stroke: OPENING_INK },
+    attributes: { stroke: SVG_PLAN_PALETTE.wall },
   })
 }
 
@@ -282,7 +316,7 @@ function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
   const polygons = graph.rooms.map((room) => {
     const projected = room.polygon.map((point) => context.view.project(point))
     // room.id already carries the `room:` scene-node prefix (see scene-graph).
-    return svgPolygon(projected, { fill: ROOM_FILL, 'data-node-id': room.id })
+    return svgPolygon(projected, { fill: SVG_PLAN_PALETTE.roomFill, 'data-node-id': room.id })
   })
   return svgGroup(polygons, { 'data-layer': 'rooms' })
   /* eslint-enable @typescript-eslint/naming-convention */

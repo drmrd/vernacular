@@ -1,9 +1,8 @@
+import type { PlacedPlanPrimitive } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
-import { chimneyKind } from '../../scene/chimney-kind'
-import { nodesOf } from '../../scene/nodes-of'
 import type { SceneGraph } from '../../scene/scene-graph'
 
 /** Default margin around the plan content, in world millimeters. */
@@ -31,7 +30,7 @@ export interface SvgViewOptions {
 }
 
 /** Collect every world point the plan SVG draws, across all geometry sources. */
-function pointsFromGraph(graph: SceneGraph): Point[] {
+function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[]): Point[] {
   const points: Point[] = []
   for (const wall of graph.walls) {
     const path = wall.path
@@ -57,18 +56,22 @@ function pointsFromGraph(graph: SceneGraph): Point[] {
     const geometry = dimensionGeometry(dimension.start, dimension.end, dimension.offset)
     points.push(geometry.lineStart, geometry.lineEnd, dimension.start, dimension.end)
   }
-  for (const chimney of nodesOf(graph, chimneyKind)) {
-    points.push(...chimney.corners)
+  for (const { primitive } of drawn) {
+    points.push(...primitive.points)
   }
   return points
 }
 
 /**
  * The content bounds of everything the plan SVG draws: wall endpoints, room
- * polygons, opening footprints, chimney corners, and dimension geometry. null for an empty plan.
+ * polygons, opening footprints, dimension geometry, and every point of every drawn
+ * element primitive. null for an empty plan.
  */
-export function planContentBounds(graph: SceneGraph): PlanBounds | null {
-  const points = pointsFromGraph(graph)
+export function planContentBounds(
+  graph: SceneGraph,
+  drawn: readonly PlacedPlanPrimitive[],
+): PlanBounds | null {
+  const points = drawnPlanPoints(graph, drawn)
   const first = points[0]
   if (first === undefined) {
     return null

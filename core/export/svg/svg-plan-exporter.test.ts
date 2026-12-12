@@ -226,7 +226,7 @@ describe('SvgPlanExporter emitting walls', () => {
     if (wall === undefined) {
       throw new Error('expected the fixture to derive its host wall')
     }
-    const view = createSvgView(planContentBounds(graph))
+    const view = createSvgView(planContentBounds(graph, []))
     const half = opening.width / 2
     const jambStart = {
       x: opening.center.x - opening.along.x * half,
@@ -280,7 +280,7 @@ function inkedLineForSegment(
 function exportSingleDimension() {
   const project = createSingleDimensionProject()
   const node = soleDerivedDimension(project)
-  const view = createSvgView(planContentBounds(deriveSceneGraph(project)))
+  const view = createSvgView(planContentBounds(deriveSceneGraph(project), []))
   const geometry = dimensionGeometry(node.start, node.end, node.offset)
   const content = new SvgPlanExporter().export(project).content
   const document = new DOMParser().parseFromString(content, 'image/svg+xml')

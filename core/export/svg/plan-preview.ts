@@ -9,6 +9,9 @@ export function createPlanPreview(project: Project): string | undefined {
   if (firstFloor === undefined) {
     return undefined
   }
-  return new SvgPlanExporter().export(project, { floorIds: [firstFloor.id], annotations: false })
-    .content
+  return new SvgPlanExporter().export(project, {
+    floorIds: [firstFloor.id],
+    annotations: false,
+    roofLines: false,
+  }).content
 }

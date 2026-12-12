@@ -18,6 +18,7 @@ import {
   SHAPE_LAYERS,
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
+import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
 
 const ALLOWED_ELEMENTS = ['svg', 'g', 'line', 'polygon']
 const ALLOWED_ATTRIBUTES = [
@@ -335,5 +336,20 @@ describe('createPlanPreview frame and layers', () => {
       [...SHAPE_LAYERS].sort(),
     )
     expect(layers.map((group) => group.children.length)).toEqual(layers.map(() => 0))
+  })
+})
+
+describe('createPlanPreview of a house with a roof', () => {
+  it('shows the stack and no roof line, and frames the house as if it had no roof', () => {
+    const project = oneStoryHouseWithRoofAndStack()
+    const preview = previewOf(project)
+    const layers = [...parse(preview).querySelectorAll('[data-layer]')].map((group) =>
+      group.getAttribute('data-layer'),
+    )
+
+    expect(layers).not.toContain('elements-above-walls')
+    expect(nodeIds(parse(preview), 'chimney:')).toHaveLength(1)
+    expect(frameOf(preview)).toEqual(frameOf(previewOf(withoutRoofs(project))))
+    expect(frameOf(new SvgPlanExporter().export(project).content)).not.toEqual(frameOf(preview))
   })
 })

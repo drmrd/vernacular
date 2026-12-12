@@ -78,7 +78,7 @@ function svgFile({ size, walls = [], openings = [] }: ExpectedPlan): string {
 
 describe('SVG export output for walls without openings', () => {
   it('writes only the margin for a floor with no walls', () => {
-    expect(planContentBounds(deriveSceneGraph(houseWith([])))).toBeNull()
+    expect(planContentBounds(deriveSceneGraph(houseWith([])), [])).toBeNull()
     expect(exportedSvg([])).toBe(svgFile({ size: '200 200' }))
   })
 
@@ -88,7 +88,7 @@ describe('SVG export output for walls without openings', () => {
       wallBetween('low', { x: 5000, y: -700 }, { x: -900, y: -200 }),
     ]
 
-    expect(planContentBounds(deriveSceneGraph(houseWith(walls)))).toEqual({
+    expect(planContentBounds(deriveSceneGraph(houseWith(walls)), [])).toEqual({
       min: { x: -900, y: -700 },
       max: { x: 5000, y: 4000 },
     })
