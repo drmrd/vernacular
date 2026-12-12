@@ -66,6 +66,7 @@ describe('the roof node of a porch', () => {
     const plain = plainNodeOf(samplePorch(), floor)
 
     expect(node.trimSurface).toEqual(trim)
+    expect(node.eaveEnds).toEqual(plain.eaveEnds)
     expect(node.soffits).toEqual(plain.soffits)
     expect(node.fascias).toEqual(plain.fascias)
     expect(node.lines).toEqual(plain.lines)

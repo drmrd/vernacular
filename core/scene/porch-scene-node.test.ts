@@ -11,6 +11,7 @@ const FLOOR_ID = 'floor-1'
 const BEAM_TOP = 2700
 const RAILING_TOP = 450
 const DECK_TOP = -450
+const TALL_RAILING_HEIGHT = 5000
 
 const context: PorchNodeContext = {
   floor: createFloor('Ground', {
@@ -168,5 +169,17 @@ describe('the scene node of a porch', () => {
 
     expect(roofTop).toBeGreaterThan(partsTop)
     expect(node.top).toBe(roofTop)
+  })
+
+  it('reaches the railing top when the railing stands above the roof', () => {
+    const porch = samplePorch()
+    const tall = { ...porch, railing: { ...porch.railing, height: TALL_RAILING_HEIGHT } }
+    const railingTop = DECK_TOP + TALL_RAILING_HEIGHT
+    const roofTop = porchRoofNode(tall, context.floor)?.top ?? Number.NaN
+
+    const node = porchSceneNode(tall, context)
+
+    expect(roofTop).toBeLessThan(railingTop)
+    expect(node.top).toBe(railingTop)
   })
 })
