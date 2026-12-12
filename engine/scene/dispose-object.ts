@@ -31,7 +31,7 @@ function isDrawable(object: THREE.Object3D): object is THREE.Mesh | THREE.Line |
   )
 }
 
-function collectResources(root: THREE.Object3D): Set<GpuResource> {
+export function collectResources(root: THREE.Object3D): Set<GpuResource> {
   const resources = new Set<GpuResource>()
   root.traverse((object) => {
     if (!isDrawable(object)) return

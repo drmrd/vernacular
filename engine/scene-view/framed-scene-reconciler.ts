@@ -30,6 +30,7 @@ import {
   type FramedScene,
 } from './framed-scene'
 import type { RetiredResources } from './retired-resources'
+import type { HeldResources } from './scene-resource-counts'
 import { sameRefs } from './same-refs'
 
 const BOX_ONLY: FurnitureModelLookup = { get: () => undefined }
@@ -68,6 +69,13 @@ export interface FramedSceneReconciler {
    * every floor from scratch.
    */
   dispose(): void
+  /**
+   * Everything the reconciler holds and has not freed. The objects are the kind groups of each
+   * cached floor build, the root of each cached scene, the empty-graph scene, and the retired
+   * queue; one object can sit inside another, so a walk over them must count each resource once.
+   * The materials are those of each cached floor build's provider and each retired provider.
+   */
+  heldResources(): HeldResources
   /**
    * Sets the appearance that later reconciles give the ground plane, or none for the flat ground.
    * It applies to a graph with floors and to an empty one. A cached scene's plane is swapped in
@@ -138,6 +146,15 @@ function discardCaches(
   retireEverything(builds, scenes, retired)
   builds.clear()
   scenes.clear()
+}
+
+function heldResourcesOf(state: ReconcilerState): HeldResources {
+  const builds = [...state.cache.values()]
+  const scenes = [...state.scenes.values()].map((scene) => scene.framed.root)
+  const empty = state.emptyScene === undefined ? [] : [state.emptyScene.framed.root]
+  const objects = [...builds.flatMap(buildGroups), ...scenes, ...empty, ...state.retired.objects]
+  const providers = [...builds.map((build) => build.materials), ...state.retired.providers]
+  return { objects, materials: providers.flatMap((provider) => provider.materials()) }
 }
 
 /** Frees every retired object and provider, then empties the queue. */
@@ -365,6 +382,7 @@ export function createFramedSceneReconciler(
       latest = undefined
       freeRetired(state.retired)
     },
+    heldResources: () => heldResourcesOf(state),
     setGroundAppearance(next) {
       state.appearance = next
     },

@@ -23,6 +23,11 @@ export class HeldMaterialCache<K> {
     return created
   }
 
+  /** The materials the cache holds now, which dispose() frees. */
+  held(): THREE.Material[] {
+    return [...this.materials.values()]
+  }
+
   dispose(): void {
     for (const material of this.materials.values()) {
       material.dispose()
