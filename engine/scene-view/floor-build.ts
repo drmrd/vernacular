@@ -21,25 +21,22 @@ import type { EdgeOverlayOptions } from '../scene/edge-overlay'
 import type { MaterialProvider } from '../materials/material-provider'
 import type { SceneRoot } from '../scene/build-scene'
 import type { SurfaceImages } from '../materials/surface-image'
+import {
+  furnitureBuildKind,
+  providesReadyModel,
+  type FurnitureBuildKind,
+  type FurnitureModelLookup,
+} from './furniture-element-builder'
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 import { sameRefs } from './same-refs'
 
-type FurnitureModel = Parameters<typeof buildFurnitureModelGroup>[0]
-
-export interface FurnitureModelLookup {
-  get(
-    contentHash: string,
-  ): { status: 'loading' | 'ready' | 'failed'; template?: FurnitureModel } | undefined
-}
+export type { FurnitureModelLookup }
 
 /** One entity's built sub-group, kept with the node it was built from for reuse. */
 interface SubgroupBuild<Node> {
   node: Node
   group: SceneRoot
 }
-
-/** Which furniture appearance a sub-group was built as: a ready mesh, the failed box, the loading box, or the plain box. */
-export type FurnitureBuildKind = 'mesh' | 'failedBox' | 'loadingBox' | 'box'
 
 /**
  * A built furniture sub-group, kept with the node it was built from and which appearance it was
@@ -194,32 +191,6 @@ function reuseOrBuildOpening(node: OpeningSceneNode, context: SubgroupBuildConte
 interface FurnitureBuildInput extends SubgroupBuildContext {
   node: FurnitureSceneNode
   models: FurnitureModelLookup
-}
-
-/**
- * Whether a lookup entry yields a ready model. The single source of "this entry builds a mesh":
- * the furnitureBuildKind helper and the mesh-vs-box build branch both call it, and as a type
- * guard it narrows entry.template so the build can clone it without a separate undefined check.
- */
-export function providesReadyModel(
-  entry: ReturnType<FurnitureModelLookup['get']>,
-): entry is { status: 'ready'; template: FurnitureModel } {
-  return entry?.status === 'ready' && entry.template !== undefined
-}
-
-/**
- * Which appearance a lookup entry calls for: a ready model yields a mesh, a failed load yields the
- * failed box, a loading entry yields the loading box, and a missing entry yields the plain box. This
- * single decision feeds both the build branch and the reuse key, so a loading box, a failed box, and
- * a plain box carry distinct keys.
- */
-export function furnitureBuildKind(
-  entry: ReturnType<FurnitureModelLookup['get']>,
-): FurnitureBuildKind {
-  if (providesReadyModel(entry)) return 'mesh'
-  if (entry?.status === 'failed') return 'failedBox'
-  if (entry?.status === 'loading') return 'loadingBox'
-  return 'box'
 }
 
 /**

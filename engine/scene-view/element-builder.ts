@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import type { ElementSceneNode, FloorPlanGeometry, Project, SceneNode } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 import type { SurfaceImages } from '../materials/surface-image'
-import type { FurnitureModelLookup } from './floor-build'
+import type { FurnitureModelLookup } from './furniture-element-builder'
 
 export interface FloorBuildContext {
   readonly floor: SceneNode
