@@ -11,6 +11,9 @@ const WALL_LENGTH_MM = 6000
 const PORCH_WIDTH_MM = 4000
 const PORCH_DEPTH_MM = 2000
 const FIVE_MM = 5
+// The built-in platform-framed assembly: 13 + 89 + 13 mm, which differs from THICKNESS_MM.
+const PROFILE_ID = 'platform-framed-drywall'
+const PROFILE_TOTAL_THICKNESS_MM = 115
 
 type EdgeInput = Pick<PorchEdge, 'id' | 'start' | 'roofEdge'>
 
@@ -136,6 +139,17 @@ describe('withAttachedEdges', () => {
       north: 'open',
       west: 'attached',
     })
+  })
+
+  it('measures the face line from the construction profile thickness rather than the thickness field', () => {
+    const profiledWall: Wall = { ...EAST_WEST_WALL, constructionProfile: PROFILE_ID }
+    const profileFaceY = -PROFILE_TOTAL_THICKNESS_MM / 2
+
+    const onProfileFace = withAttachedEdges(porchSouthOfWall(profileFaceY), [profiledWall])
+    const onFieldFace = withAttachedEdges(porchSouthOfWall(-HALF_THICKNESS_MM), [profiledWall])
+
+    expect(kindsById(onProfileFace).north).toBe('attached')
+    expect(kindsById(onFieldFace).north).toBe('open')
   })
 
   it('leaves every edge open when the floor has no wall', () => {
