@@ -24,7 +24,7 @@ export class HeldMaterialCache<K> {
   }
 
   /** The materials the cache holds now, which dispose() frees. */
-  held(): THREE.Material[] {
+  heldMaterials(): THREE.Material[] {
     return [...this.materials.values()]
   }
 

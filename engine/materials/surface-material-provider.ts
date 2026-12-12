@@ -98,8 +98,8 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   /** The materials the provider created and holds until dispose() frees them. */
-  materials(): THREE.Material[] {
-    return [...this.neutralByRole.held(), ...this.surfaceByKey.held()]
+  heldMaterials(): THREE.Material[] {
+    return [...this.neutralByRole.heldMaterials(), ...this.surfaceByKey.heldMaterials()]
   }
 
   /**
