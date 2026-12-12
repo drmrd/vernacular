@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
+import { contrastRatio } from '../../color/contrast'
 import { PLAN_INKS, PLAN_LAYERS } from '../../elements/plan-primitive'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import { createSingleRoomProject, soleDerivedRoom } from './svg-plan-exporter-test-fixtures'
@@ -12,23 +13,7 @@ import {
 
 const WALL_INK = '#222222'
 const SIX_DIGIT_HEX = /^#[0-9a-f]{6}$/i
-const FULL_CHANNEL = 255
-
-function linear(channel: number): number {
-  const unit = channel / FULL_CHANNEL
-  return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4
-}
-
-function luminance(hex: string): number {
-  const [red, green, blue] = [1, 3, 5].map((start) =>
-    linear(parseInt(hex.slice(start, start + 2), 16)),
-  )
-  return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0)
-}
-
-function contrastWithWhite(hex: string): number {
-  return 1.05 / (luminance(hex) + 0.05)
-}
+const WHITE = '#ffffff'
 
 describe('the palette of the plan SVG export', () => {
   it('gives every plan ink a six-digit hex color', () => {
@@ -53,8 +38,8 @@ describe('the palette of the plan SVG export', () => {
     expect(SVG_PLAN_INK_COLOR.lightHiddenLine).toBe(SVG_PLAN_PALETTE.lightLine)
     expect(SVG_PLAN_PALETTE.lightLine).toBe('#888888')
     expect(SVG_PLAN_PALETTE.lightLine).not.toBe(SVG_PLAN_PALETTE.wall)
-    expect(contrastWithWhite(SVG_PLAN_PALETTE.lightLine)).toBeLessThan(
-      contrastWithWhite(SVG_PLAN_PALETTE.wall),
+    expect(contrastRatio(SVG_PLAN_PALETTE.lightLine, WHITE)).toBeLessThan(
+      contrastRatio(SVG_PLAN_PALETTE.wall, WHITE),
     )
   })
 
