@@ -1,9 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
-import { surfaceKey } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
-import type { SurfaceImages } from '../materials/surface-image'
 import { markCacheHeld } from '../scene/dispose-object'
 import { groundPlaneDrawsWith, isGroundPlane } from '../scene/ground-plane'
 import { pickSceneAt } from '../scene/pick-scene'
@@ -17,10 +15,12 @@ import {
   UPPER_FLOOR_ID,
   builtObjectFor,
   builtObjects,
+  drawsTexture,
   chairOn,
   floorGroups,
   floorNode,
   graphOf,
+  imagesOnWall,
   inputOf,
   markerBuilder,
   markerNode,
@@ -44,29 +44,6 @@ function heldAppearance(): TextureAppearance {
   const texture = new THREE.Texture()
   markCacheHeld(texture)
   return { texture, tileSize: { width: TILE_MM, height: TILE_MM } }
-}
-
-function imagesOnWall(rawWallId: string, texture: THREE.Texture): SurfaceImages {
-  const image = {
-    appearance: { texture, tileSize: { width: TILE_MM, height: TILE_MM } },
-    rotationDeg: 0,
-  }
-  return {
-    [surfaceKey({ kind: 'wall-face', wallId: rawWallId, side: 'left' })]: image,
-    [surfaceKey({ kind: 'wall-face', wallId: rawWallId, side: 'right' })]: image,
-  }
-}
-
-function drawsTexture(root: THREE.Object3D, texture: THREE.Texture): boolean {
-  let drawn = false
-  root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return
-    const materials: THREE.Material[] = Array.isArray(object.material)
-      ? object.material
-      : [object.material]
-    if (materials.some((material) => (material as { map?: unknown }).map === texture)) drawn = true
-  })
-  return drawn
 }
 
 describe('a scene view over the builder registry', () => {
