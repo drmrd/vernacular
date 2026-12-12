@@ -36,7 +36,7 @@ import { useProjectBoot } from './use-project-boot'
 import { useSessionKey } from './use-session-key'
 import { useDiscardPrompt } from './use-discard-prompt'
 import type { RunFlow } from './use-open-project'
-import { requestedDesignLanguage, searchParam } from './url-seams'
+import { requestedDesignLanguage, searchParam, searchParams } from './url-seams'
 import { useWorkspaceState } from './use-workspace-state'
 import './boot-loading.css'
 
@@ -94,10 +94,7 @@ function SceneHarnessApp() {
   // shared keyspace and resolution precedence between the two.
   const sceneParam = searchParam('scene')
   const environment = harnessEnvironmentState(sceneParam)
-  const revisit = useMemo(
-    () => harnessRevisit(new URLSearchParams(globalThis.location.search)) ?? undefined,
-    [],
-  )
+  const revisit = useMemo(() => harnessRevisit(searchParams()) ?? undefined, [])
   return (
     <AssetRegistryProvider registry={registry}>
       <SceneHarnessView

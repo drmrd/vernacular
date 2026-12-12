@@ -13,13 +13,7 @@ import type { SceneGraph } from '../../core'
 import { useAssetRegistry } from './asset-registry-context'
 import { edgeOverlayDrawn, useViewStyle } from './environment-session-context'
 import type { FramedScene } from '../../engine'
-import {
-  BUILTIN_ELEMENT_BUILDERS,
-  createSceneView,
-  type SceneRoot,
-  type SceneView,
-  type SceneViewInput,
-} from '../../engine'
+import type { SceneRoot, SceneView, SceneViewInput } from '../../engine'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
 import { overrideAssignments, useSurfaceTextureOverrides } from './surface-texture-overrides'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
@@ -28,6 +22,7 @@ import type { BuildingViewState } from './use-building-view-state'
 import { useFurnitureModelCache } from './use-furniture-model-cache'
 import { useGroundGrass } from './use-ground-grass'
 import type { RetireTexture } from './use-ground-texture'
+import { useOwnedSceneView } from './use-owned-scene-view'
 import { useProjectPaint } from './use-project-paint'
 import { useSurfaceTextures } from './use-surface-textures'
 import { useShownSceneGraph } from './use-view-scene-graph'
@@ -60,7 +55,6 @@ export function useEdgeOverlay(): EdgeOverlayState {
 interface SceneReleaseState {
   pendingTextureDisposals: Set<() => void>
   attachedScene: FramedScene | undefined
-  mounted: boolean
   viewDisposed: boolean
 }
 
@@ -78,17 +72,9 @@ function releaseReplaced(state: SceneReleaseState, view: SceneView, scene: Frame
   freeRetiredTextures(state)
 }
 
-// A cleanup that no setup follows before the microtask is an unmount, not a StrictMode remount;
-// then the view is disposed and every retired texture (ground or surface) is freed.
-function retireView(state: SceneReleaseState, view: SceneView) {
-  state.mounted = false
-  queueMicrotask(() => releaseEverythingIfUnmounted(state, view))
-}
-
-function releaseEverythingIfUnmounted(state: SceneReleaseState, view: SceneView) {
-  if (state.mounted) return
+// Once the view is disposed, every retired texture (ground or surface) is freed too.
+function releaseAfterViewDisposed(state: SceneReleaseState) {
   state.viewDisposed = true
-  view.dispose()
   freeRetiredTextures(state)
 }
 
@@ -118,18 +104,13 @@ interface SceneViewLifetime {
  * useFramedScene.
  */
 function useSceneViewLifetime(): SceneViewLifetime {
-  const [view] = useState(() => createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS }))
   const releaseState = useRef<SceneReleaseState>({
     pendingTextureDisposals: new Set(),
     attachedScene: undefined,
-    mounted: false,
     viewDisposed: false,
   })
-  useEffect(() => {
-    const state = releaseState.current
-    state.mounted = true
-    return () => retireView(state, view)
-  }, [view])
+  const onDisposed = useCallback(() => releaseAfterViewDisposed(releaseState.current), [])
+  const view = useOwnedSceneView(onDisposed)
   return { view, releaseState }
 }
 

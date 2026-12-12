@@ -4,9 +4,14 @@ import {
   type DesignLanguage,
 } from '../editor/design-system'
 
+/** The query parameters of the address of the window. */
+export function searchParams(): URLSearchParams {
+  return new URLSearchParams(globalThis.location?.search ?? '')
+}
+
 /** The value of a query parameter of the address of the window, or null when it is absent. */
 export function searchParam(name: string): string | null {
-  return new URLSearchParams(globalThis.location?.search ?? '').get(name)
+  return searchParams().get(name)
 }
 
 // Preview seam for the in-progress Arris visual language (ADR-0154): `?theme-preview=arris`
