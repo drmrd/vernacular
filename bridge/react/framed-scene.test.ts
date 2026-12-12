@@ -8,7 +8,7 @@ import {
   oneWallGraph,
 } from './one-wall-graph-test-support'
 import { findByEntityId, sceneOnce } from '../../engine/testing'
-import type { FramedScene } from '../../engine'
+import { builtinView, updateAndFrame, type SceneUpdate } from './scene-view-once-test-support'
 import { updateNearWallTransparency } from '../../engine'
 import {
   glassOpacityOf,
@@ -52,11 +52,8 @@ function topRoughnessOf(root: unknown): number | undefined {
   return roughness
 }
 
-/** The root and the extent of the scene a view draws once, in one object. */
-function drawnOnce(...args: Parameters<typeof sceneOnce>): FramedScene {
-  const { root, extent } = sceneOnce(...args)
-  return { root, ...extent }
-}
+/** The scene a fresh built-in view draws for `graph` in one update. */
+const drawnOnce = (graph: SceneUpdate['graph']) => updateAndFrame(builtinView(), { graph })
 
 describe('the scene a view draws once', () => {
   const wallLength = ONE_WALL_LENGTH_MM

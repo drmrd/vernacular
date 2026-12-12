@@ -24,7 +24,7 @@ import {
   upperNode,
 } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 import type { SceneView } from '../../engine'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 // These tests count real 'dispose' events on the geometries and materials of real built scenes.
 // The view must queue every tree, ground plane, and provider it drops, and free them only when
@@ -48,7 +48,7 @@ function editOneRoom(): RoomEdit {
   const walls = partitionedWalls(RIGHT_MM)
   const floor = createFloor('Ground', { id: FLOOR_ID, walls })
   const firstGraph = sceneGraphForFloor(derive(projectWith(floor)), FLOOR_ID)
-  const first = updatedScene(view, { graph: firstGraph, paint })
+  const first = updateAndFrame(view, { graph: firstGraph, paint })
   const moved = rightmostRoom(firstGraph)
   const kept = firstGraph.rooms.find((room) => room !== moved)
   if (kept === undefined) {
@@ -63,7 +63,7 @@ function editOneRoom(): RoomEdit {
   const keptOld = trackResources(keptFirstGroup)
   const edited: Floor = { ...floor, walls: widenedWalls(walls) }
   const secondGraph = sceneGraphForFloor(derive(projectWith(edited)), FLOOR_ID)
-  const second = updatedScene(view, { graph: secondGraph, paint })
+  const second = updateAndFrame(view, { graph: secondGraph, paint })
   // The edit rebuilt the right room and reused the left room's group, reparenting it.
   expect(findByEntityId(second.root, moved.id)).not.toBe(movedFirstGroup)
   expect(findByEntityId(second.root, kept.id)).toBe(keptFirstGroup)
@@ -103,11 +103,11 @@ describe('the scene view retirement of replaced builds', () => {
     const view = builtinView()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
     const graph = sceneGraphForFloor(derive(projectWith(floor)), FLOOR_ID)
-    const first = updatedScene(view, { graph, paint: emptyPaint() })
+    const first = updateAndFrame(view, { graph, paint: emptyPaint() })
     const firstFloor = trackResources(findByEntityId(first.root, FLOOR_NODE_ID))
 
     // A new paint reference rebuilds the floor whole, with a new material provider.
-    const second = updatedScene(view, { graph, paint: emptyPaint() })
+    const second = updateAndFrame(view, { graph, paint: emptyPaint() })
     const secondFloor = trackResources(findByEntityId(second.root, FLOOR_NODE_ID))
 
     expect(sharedResources(firstFloor, secondFloor)).toEqual([])
@@ -126,12 +126,12 @@ describe('the scene view retirement of replaced scenes', () => {
     const ground = groundNode()
     const paint = emptyPaint()
 
-    const active = updatedScene(view, { graph: graphOf([ground], [FLOOR_ID]), paint })
+    const active = updateAndFrame(view, { graph: graphOf([ground], [FLOOR_ID]), paint })
     const activeFloor = trackResources(findByEntityId(active.root, FLOOR_NODE_ID))
     const activeGround = trackResources(groundOf(active))
 
     // The whole-building scene reuses the ground floor's build, which evicts the active scene.
-    const whole = updatedScene(view, {
+    const whole = updateAndFrame(view, {
       graph: graphOf([ground, upperNode()], [FLOOR_ID, UPPER_FLOOR_ID]),
       paint,
     })
@@ -151,9 +151,9 @@ describe('the scene view retirement of replaced scenes', () => {
     const view = builtinView()
     const empty = graphOf([], [])
 
-    const first = updatedScene(view, { graph: empty, paint: emptyPaint() })
+    const first = updateAndFrame(view, { graph: empty, paint: emptyPaint() })
     const firstTree = trackResources(first.root)
-    const second = updatedScene(view, { graph: empty, paint: emptyPaint() })
+    const second = updateAndFrame(view, { graph: empty, paint: emptyPaint() })
     const secondTree = trackResources(second.root)
 
     expect(second.root).not.toBe(first.root)

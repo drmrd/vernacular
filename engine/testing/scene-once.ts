@@ -1,6 +1,6 @@
-import type * as THREE from 'three'
 import type { SceneGraph } from '../../core'
 import { BUILTIN_ELEMENT_BUILDERS } from '../scene-view/builtin-builders'
+import type { SceneRoot } from '../scene-view/scene-types'
 import {
   createSceneView,
   type SceneExtent,
@@ -10,7 +10,7 @@ import {
 
 /** What one update of a fresh scene view drew: its root, its extent, and the view itself. */
 export interface SceneOnce {
-  root: THREE.Group
+  root: SceneRoot
   extent: SceneExtent
   view: SceneView
 }

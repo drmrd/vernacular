@@ -20,7 +20,7 @@ export function builtinView(): SceneView {
  * Updates `view` with the edge overlay off and the roof shown unless `update` says otherwise, and
  * returns the root with the extent the view now reports.
  */
-export function updatedScene(view: SceneView, update: SceneUpdate): FramedScene {
+export function updateAndFrame(view: SceneView, update: SceneUpdate): FramedScene {
   view.update({ edgeOverlay: false, showRoof: true, ...update })
   return { root: view.root, ...view.extent }
 }
@@ -31,5 +31,8 @@ export function updatedScene(view: SceneView, update: SceneUpdate): FramedScene 
  * cannot import from the engine's testing entry.
  */
 export function viewRootOnce(graph: ScopedSceneGraph): SceneRoot {
-  return updatedScene(builtinView(), { graph }).root
+  const view = builtinView()
+  const { root } = updateAndFrame(view, { graph })
+  view.dispose()
+  return root
 }

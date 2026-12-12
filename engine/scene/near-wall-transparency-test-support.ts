@@ -19,17 +19,11 @@ import { WALL_SPAN_KEY, type WallSpan } from './wall-span'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
 import type { MaterialProvider } from '../materials/material-provider'
-import { buildWalls } from './wall-builder'
-import { buildFloorWallGraph, groupOpeningsByHostWall } from './wall-scene-helpers'
+import { buildFloorWalls } from './wall-builder'
 
 /** The walls of a one-floor `graph` built with `materials`, for a test that holds the provider. */
 export function wallsBuiltWith(graph: SceneGraph, materials: MaterialProvider): THREE.Group {
-  return buildWalls({
-    graph: buildFloorWallGraph(graph.walls),
-    walls: graph.walls,
-    openingsByWall: groupOpeningsByHostWall(graph.openings),
-    materials,
-  })
+  return buildFloorWalls({ walls: graph.walls, openings: graph.openings, materials })
 }
 
 /** The opacity a material sits at once the near-wall fade has faded it. */

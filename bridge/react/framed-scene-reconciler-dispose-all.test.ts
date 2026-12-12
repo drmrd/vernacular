@@ -28,7 +28,7 @@ import {
   UPPER_FLOOR_ID,
   projectWith,
 } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 // dispose() ends a view's life: it must free every geometry and material the view
 // still holds (cached scenes, builds, ground planes, and the retired queue) exactly once, and
@@ -88,7 +88,7 @@ describe('the scene view dispose', () => {
 
     // A whole-building scene, then a single-floor scene that evicts it, then a room edit whose
     // replaced build waits in the retired queue: dispose runs before any frameDrawn.
-    const whole = updatedScene(view, {
+    const whole = updateAndFrame(view, {
       graph: derive(projectWith(groundFloor(RIGHT_MM), upperFloor())),
       paint,
       models,
@@ -96,10 +96,10 @@ describe('the scene view dispose', () => {
     trackers.push(trackResources(whole.root))
     const graphOf = (floor: Floor): ReturnType<typeof sceneGraphForFloor> =>
       sceneGraphForFloor(derive(projectWith(floor, upperFloor())), FLOOR_ID)
-    const single = updatedScene(view, { graph: graphOf(groundFloor(RIGHT_MM)), paint, models })
+    const single = updateAndFrame(view, { graph: graphOf(groundFloor(RIGHT_MM)), paint, models })
     trackers.push(trackResources(single.root))
     const retiredFloor = trackResources(groupOf(single.root, FLOOR_NODE_ID))
-    const edited = updatedScene(view, {
+    const edited = updateAndFrame(view, {
       graph: graphOf(groundFloor(WIDENED_RIGHT_MM)),
       paint,
       models,

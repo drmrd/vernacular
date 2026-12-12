@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { refreshGroundPlane } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { groundFloorGraph } from './one-wall-graph-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 import { Texture, sceneOnce } from '../../engine/testing'
 import { groundPlaneDrawsWith, isGroundPlane, markCacheHeld } from '../../engine'
 import type { SceneRoot, TextureAppearance } from '../../engine'
@@ -120,12 +120,12 @@ describe('a scene view ground', () => {
     const raised: SceneGraph = { ...graph, gradeElevation: RAISED_GRADE_MM }
     const paint: Record<string, SurfaceTreatment> = {}
 
-    const first = updatedScene(view, { graph: raised, paint })
+    const first = updateAndFrame(view, { graph: raised, paint })
     const built = onlyGroundPlane(first.root)
     expect(built.position.y).toBe(RAISED_GRADE_MM)
     expect(groundPlaneDrawsWith(built, undefined)).toBe(true)
 
-    const second = updatedScene(view, { graph: raised, paint })
+    const second = updateAndFrame(view, { graph: raised, paint })
     expect(second.root).toBe(first.root)
     expect(onlyGroundPlane(second.root).position.y).toBe(RAISED_GRADE_MM)
   })

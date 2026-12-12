@@ -89,7 +89,7 @@ const makeHeldFillTarget = (): HeldFillFadeTarget => ({
 /**
  * Two rooms that meet only at the corner (1000,0). The west, east, and north walls each have
  * open air on one side, so all three classify as exterior and the corner is a pure-exterior
- * 3-way junction: `buildScene` tags one junction-fill mesh there whose fade group holds
+ * 3-way junction: the scene view tags one junction-fill mesh there whose fade group holds
  * conditionally rather than unconditionally.
  */
 const pureExteriorJunctionGraph = (): SceneGraph => {

@@ -13,7 +13,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
-import { pickIn } from './scene-pick-test-support'
+import { CANVAS_CENTER, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -38,8 +38,6 @@ const CLEAR_SPOT: Point = { x: 3000, y: 2500 }
 const TEE_BAR = 2000
 const TEE_LEG = 1000
 const TEE: Point = { x: TEE_BAR / 2, y: 0 }
-const CANVAS_SIZE = 200
-const CANVAS_CENTER = CANVAS_SIZE / 2
 
 const CEILING_REF: SurfaceRef = { kind: 'ceiling', floorId: FLOOR_ID }
 const LEFT_FACE: SurfaceRef = { kind: 'wall-face', wallId: 'far', side: 'left' }
@@ -162,14 +160,6 @@ function cameraLooking([from, fromHeight]: Spot, [at, atHeight]: Spot) {
 }
 
 const lookingDownAt = (plan: Point) => cameraLooking([plan, OVERHEAD], [plan, 0])
-
-const stubCanvas = (): HTMLCanvasElement =>
-  ({
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: CANVAS_SIZE, height: CANVAS_SIZE }),
-  }) as unknown as HTMLCanvasElement
-
-const clickAt = (clientX: number, clientY: number, shiftKey = false): PointerEvent =>
-  ({ clientX, clientY, shiftKey, metaKey: false, ctrlKey: false }) as unknown as PointerEvent
 
 /** A click session over a built scene. `earlier` leaves the state an earlier face click left. */
 function click(

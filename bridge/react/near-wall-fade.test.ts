@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Bounds3, Point, Vector3 } from '../../core'
-import { findByEntityId, sceneOnce } from '../../engine/testing'
+import { findByEntityId } from '../../engine/testing'
 import type { FramedScene } from '../../engine'
 import { fadeCameraOutside, nearWallFadeMode } from './near-wall-fade'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
 
@@ -83,8 +84,7 @@ function squareRoomWallOpacities(root: FramedScene['root']) {
 
 /** The square room as one update of a fresh scene view draws it, root and extent together. */
 function framedSquareRoom(): FramedScene {
-  const { root, extent } = sceneOnce(squareRoomWithSouthWindow())
-  return { root, ...extent }
+  return updateAndFrame(builtinView(), { graph: squareRoomWithSouthWindow() })
 }
 
 describe('NearWallFade', () => {

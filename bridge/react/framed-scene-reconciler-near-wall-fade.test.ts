@@ -29,7 +29,7 @@ import {
   SQUARE_ROOM_SPAN_MM,
   squareRoomWithSouthWindow,
 } from './near-wall-fade-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
@@ -158,7 +158,7 @@ function stubJunctionGraph(): SceneGraph {
 describe('the scene view near-wall fade enrollment', () => {
   it('fades an opening fill on an exterior wall together with its host wall', () => {
     const view = builtinView()
-    const { root, nearWallTargets } = updatedScene(view, {
+    const { root, nearWallTargets } = updateAndFrame(view, {
       graph: squareRoomWithSouthWindow(),
       paint: emptyPaint(),
     })
@@ -184,7 +184,7 @@ describe('the scene view near-wall fade enrollment', () => {
       furnitureNode('wardrobe', { x: 1700, y: 100 }, { x: 2300, y: 700 }),
       furnitureNode('table', { x: 1700, y: 1700 }, { x: 2300, y: 2300 }),
     ]
-    const { root, nearWallTargets } = updatedScene(view, { graph, paint: emptyPaint() })
+    const { root, nearWallTargets } = updateAndFrame(view, { graph, paint: emptyPaint() })
 
     updateNearWallTransparency(nearWallTargets, CAMERA_OUTSIDE_SOUTH)
 
@@ -201,7 +201,7 @@ describe('the scene view near-wall fade enrollment', () => {
     // all four of its walls stay exterior.
     expect(graph.rooms).toHaveLength(1)
 
-    const { nearWallTargets } = updatedScene(builtinView(), { graph, paint: emptyPaint() })
+    const { nearWallTargets } = updateAndFrame(builtinView(), { graph, paint: emptyPaint() })
 
     expect(nearWallTargets.length).toBeGreaterThan(STUB_EXTERIOR_WALL_COUNT)
   })
@@ -212,7 +212,7 @@ describe('the scene view near-wall fade enrollment', () => {
     // and rebuild the wall from unfaded materials, hiding the baseline capture.
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     expect(southWall).not.toBeNull()
@@ -225,7 +225,7 @@ describe('the scene view near-wall fade enrollment', () => {
 
     // Rename the floor mid-fade: a fresh floor node over the very same wall, room, and
     // opening nodes, so the floor rebuilds while every sub-group and mesh is reused.
-    const second = updatedScene(view, { graph: renamedFloor(graph), paint })
+    const second = updateAndFrame(view, { graph: renamedFloor(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
 
     // Orbiting back inside restores the appearance the wall was built with, not the
@@ -238,7 +238,7 @@ describe('the scene view near-wall fade enrollment', () => {
     const view = builtinView()
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     expect(southWall).not.toBeNull()
@@ -251,7 +251,7 @@ describe('the scene view near-wall fade enrollment', () => {
 
     // An edit that puts a room on the far side of the south wall reclassifies it as an
     // interior partition, so it drops out of enrollment while its meshes stay in the scene.
-    const second = updatedScene(view, { graph: roomAddedOutsideSouthWall(graph), paint })
+    const second = updateAndFrame(view, { graph: roomAddedOutsideSouthWall(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
     expect(opacitiesOf(southWall)).toEqual([FADED_OPACITY])
 
@@ -264,7 +264,7 @@ describe('the scene view near-wall fade enrollment', () => {
     const view = builtinView()
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     updateNearWallTransparency(first.nearWallTargets, CAMERA_OUTSIDE_SOUTH)
@@ -272,7 +272,7 @@ describe('the scene view near-wall fade enrollment', () => {
 
     // A rename leaves every wall exterior, so the rebuild enrolls the south wall again over
     // the very same materials, and the camera still sits outside it.
-    const second = updatedScene(view, { graph: renamedFloor(graph), paint })
+    const second = updateAndFrame(view, { graph: renamedFloor(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
 
     // The sweep covers what left the set, so a target that is still enrolled keeps the
@@ -284,7 +284,7 @@ describe('the scene view near-wall fade enrollment', () => {
 
 describe('the near-wall fade over a reconciled scene', () => {
   it('keeps a facing wall solid at the fit distance in the when-close state', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: squareRoomWithSouthWindow(),
       paint: emptyPaint(),
     })

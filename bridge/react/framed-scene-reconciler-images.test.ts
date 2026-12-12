@@ -12,7 +12,7 @@ import {
 import { graphOf } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 import { heldGrassAppearance } from './ground-plane-test-support'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const TILE_MM = 600
 const UPPER_ELEVATION_MM = 3000
@@ -82,9 +82,9 @@ describe('a floor of the framed scene follows the surface images it is given', (
     const graph = groundGraph()
     const paint = noPaint()
     const images = imagesOnWall('g1', new Texture())
-    const first = updatedScene(view, { graph, paint, images })
+    const first = updateAndFrame(view, { graph, paint, images })
 
-    const second = updatedScene(view, { graph, paint, images })
+    const second = updateAndFrame(view, { graph, paint, images })
 
     expect(second.root).toBe(first.root)
     expect(wallGroupOf(second.root, GROUND_WALL_ID)).toBe(wallGroupOf(first.root, GROUND_WALL_ID))
@@ -95,9 +95,9 @@ describe('a floor of the framed scene follows the surface images it is given', (
     const graph = groundGraph()
     const paint = noPaint()
     const texture = new Texture()
-    const tinted = updatedScene(view, { graph, paint })
+    const tinted = updateAndFrame(view, { graph, paint })
 
-    const drawn = updatedScene(view, { graph, paint, images: imagesOnWall('g1', texture) })
+    const drawn = updateAndFrame(view, { graph, paint, images: imagesOnWall('g1', texture) })
 
     expect(wallGroupOf(drawn.root, GROUND_WALL_ID)).not.toBe(
       wallGroupOf(tinted.root, GROUND_WALL_ID),
@@ -113,10 +113,10 @@ describe('a floor of the framed scene follows the surface images it is given', (
     const paint = noPaint()
     const texture = new Texture()
     const disposeTexture = vi.spyOn(texture, 'dispose')
-    const tinted = updatedScene(view, { graph, paint })
+    const tinted = updateAndFrame(view, { graph, paint })
     const replaced = trackResources(wallGroupOf(tinted.root, GROUND_WALL_ID))
 
-    const drawn = updatedScene(view, { graph, paint, images: imagesOnWall('g1', texture) })
+    const drawn = updateAndFrame(view, { graph, paint, images: imagesOnWall('g1', texture) })
     const current = trackResources(wallGroupOf(drawn.root, GROUND_WALL_ID))
 
     expectNoneDisposed(replaced)
@@ -131,7 +131,7 @@ describe('a floor of the framed scene follows the surface images it is given', (
     const upperTexture = new Texture()
 
     const onGround = uvOf(
-      updatedScene(builtinView(), {
+      updateAndFrame(builtinView(), {
         graph: groundGraph(),
         paint: noPaint(),
         images: imagesOnWall('g1', groundTexture),
@@ -139,7 +139,7 @@ describe('a floor of the framed scene follows the surface images it is given', (
       groundTexture,
     )
     const onUpper = uvOf(
-      updatedScene(builtinView(), {
+      updateAndFrame(builtinView(), {
         graph: elevatedGraph(),
         paint: noPaint(),
         images: imagesOnWall('u1', upperTexture),
@@ -165,9 +165,9 @@ describe('the empty graph follows the surface images it is given', () => {
     const graph = graphOf([], [])
     const paint = noPaint()
     const images = imagesOnWall('g1', new Texture())
-    const first = updatedScene(view, { graph, paint, images })
+    const first = updateAndFrame(view, { graph, paint, images })
 
-    const second = updatedScene(view, { graph, paint, images })
+    const second = updateAndFrame(view, { graph, paint, images })
 
     expect(second.root).toBe(first.root)
   })
@@ -176,10 +176,10 @@ describe('the empty graph follows the surface images it is given', () => {
     const view = builtinView()
     const graph = graphOf([], [])
     const paint = noPaint()
-    const first = updatedScene(view, { graph, paint, images: imagesOnWall('g1', new Texture()) })
+    const first = updateAndFrame(view, { graph, paint, images: imagesOnWall('g1', new Texture()) })
     const replaced = trackResources(first.root)
 
-    const second = updatedScene(view, { graph, paint, images: imagesOnWall('g1', new Texture()) })
+    const second = updateAndFrame(view, { graph, paint, images: imagesOnWall('g1', new Texture()) })
     view.frameDrawn()
 
     expect(second.root).not.toBe(first.root)

@@ -4,7 +4,7 @@ import { entryPose, type Side } from '../../core'
 import { findByEntityId } from '../../engine/testing'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
 
@@ -24,7 +24,10 @@ describe('the near-wall fade at the entry view', () => {
   it.each<Side>(['left', 'right'])(
     'keeps the front wall solid when the camera stands at the entry pose turned %s',
     (side) => {
-      const framed = updatedScene(builtinView(), { graph: squareRoomWithSouthWindow(), paint: {} })
+      const framed = updateAndFrame(builtinView(), {
+        graph: squareRoomWithSouthWindow(),
+        paint: {},
+      })
       const southWall = findByEntityId(framed.root, 'wall:s')
       const solid = opacitiesOf(southWall)
       const { position } = entryPose(framed.framingBounds, SOUTH_FRONT, side, LANDSCAPE_VIEWPORT)
