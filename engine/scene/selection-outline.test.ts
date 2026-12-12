@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
-import { buildScene } from './build-scene'
 import { createSelectionOutlineGroup, reconcileSelectionOutline } from './selection-outline'
 import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
@@ -31,7 +31,7 @@ function lineCount(group: THREE.Group): number {
 
 describe('reconcileSelectionOutline', () => {
   it('adds outline line segments for a selected entity', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const group = createSelectionOutlineGroup()
 
@@ -41,7 +41,7 @@ describe('reconcileSelectionOutline', () => {
   })
 
   it('clears the outline when nothing is selected', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const group = createSelectionOutlineGroup()
 

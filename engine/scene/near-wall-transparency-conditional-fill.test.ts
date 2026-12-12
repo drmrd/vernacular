@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
-import { buildScene } from './build-scene'
+import { wallsBuiltWith } from './near-wall-transparency-test-support'
 import {
   prepareNearWallTransparency,
   updateNearWallTransparency,
@@ -196,7 +196,7 @@ describe('prepareNearWallTransparency conditional junction fill (ADR-0140)', () 
     const materials = new NeutralMaterialProvider()
     const sharedJunctionFace = materials.material('junction')
 
-    const root = buildScene(graph, materials)
+    const root = wallsBuiltWith(graph, materials)
 
     const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const targets = prepareNearWallTransparency(

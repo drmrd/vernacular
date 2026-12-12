@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import { linePath, colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
-import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 
-import { buildScene } from './build-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 // Each long face of a wall shows the paint of its own side. The side names follow
 // the model and the 2D plan: 'left' is the face on the +normal side, where the
@@ -93,7 +92,7 @@ const paintedScene = (path: BuildPath): THREE.Group => {
     stairs: [],
     furniture: [],
   })
-  const root = buildScene(graph, new PhysicalMaterialProvider({ paint: PAINT }))
+  const root = sceneOnce(graph, { paint: PAINT }).root
   root.updateMatrixWorld(true)
   return root
 }

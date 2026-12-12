@@ -1,5 +1,4 @@
 import { describe, it, expect } from 'vitest'
-import { buildFramedScene } from '../../engine'
 import {
   ONE_WALL_HEIGHT_MM,
   ONE_WALL_LENGTH_MM,
@@ -8,7 +7,8 @@ import {
   groundFloorNode,
   oneWallGraph,
 } from './one-wall-graph-test-support'
-import { findByEntityId } from '../../engine/testing'
+import { findByEntityId, sceneOnce } from '../../engine/testing'
+import type { FramedScene } from '../../engine'
 import { updateNearWallTransparency } from '../../engine'
 import {
   glassOpacityOf,
@@ -52,13 +52,19 @@ function topRoughnessOf(root: unknown): number | undefined {
   return roughness
 }
 
-describe('buildFramedScene', () => {
+/** The root and the extent of the scene a view draws once, in one object. */
+function drawnOnce(...args: Parameters<typeof sceneOnce>): FramedScene {
+  const { root, extent } = sceneOnce(...args)
+  return { root, ...extent }
+}
+
+describe('the scene a view draws once', () => {
   const wallLength = ONE_WALL_LENGTH_MM
   const height = ONE_WALL_HEIGHT_MM
   const graph = oneWallGraph(groundFloorNode(), { id: 'wall:w1' })
 
   it('frames the camera on the world bounds of a scene that has walls', () => {
-    const { root, pose } = buildFramedScene(graph)
+    const { root, pose } = drawnOnce(graph)
 
     // The wall mesh is present in the built scene.
     expect(findByEntityId(root, 'wall:w1')).not.toBeNull()
@@ -87,14 +93,14 @@ describe('buildFramedScene', () => {
   })
 
   it('returns the scene world bounds alongside the framed pose', () => {
-    const { bounds } = buildFramedScene(graph)
+    const { bounds } = drawnOnce(graph)
 
     expect(bounds).not.toBeNull()
     expect(bounds?.max.x).toBeGreaterThan(bounds?.min.x ?? 0)
   })
 
   it('marks the shell meshes as shadow casters and receivers', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
 
     // findByEntityId returns the wall mesh; read the shadow flags structurally so the
     // bridge test does not import three.
@@ -109,7 +115,7 @@ describe('buildFramedScene', () => {
   it('returns a finite default pose for a scene with no renderable geometry', () => {
     const graph = groundFloorGraph()
 
-    const { pose } = buildFramedScene(graph)
+    const { pose } = drawnOnce(graph)
 
     // DEFAULT_CAMERA_POSE carries finite, non-NaN near/far, so this equality also
     // guards the empty-scene regression: an Infinity-valued bounds would frame to a
@@ -122,12 +128,12 @@ describe('buildFramedScene', () => {
 
     // All four walls of the single room are exterior, so the build prepares one
     // near-wall-transparency target per wall.
-    expect(buildFramedScene(roomGraph).nearWallTargets).toHaveLength(4)
+    expect(drawnOnce(roomGraph).nearWallTargets).toHaveLength(4)
   })
 
   it('folds an opening on an exterior wall into its wall fade target', () => {
     const fadedOpacity = 0.1
-    const { root, nearWallTargets } = buildFramedScene(squareRoomWithSouthWindow(height))
+    const { root, nearWallTargets } = drawnOnce(squareRoomWithSouthWindow(height))
 
     const group = findByEntityId(root, 'opening:window')
     expect(group).not.toBeNull()
@@ -176,7 +182,7 @@ describe('buildFramedScene', () => {
         assetRef: { scope: 'user', contentHash: 'hash-of-a-table' },
       }),
     ]
-    const { root, nearWallTargets } = buildFramedScene(graph)
+    const { root, nearWallTargets } = drawnOnce(graph)
 
     // Camera outside the south wall: the wall fades and the wardrobe against it
     // recedes with it, while the free-standing table keeps its own opacity.
@@ -192,7 +198,7 @@ describe('buildFramedScene', () => {
   })
 
   it('supplies the building top elevation so a camera above the roof still counts as outside', () => {
-    const { roomPolygons, buildingTopWorld } = buildFramedScene(squareRoomWithSouthWindow(height))
+    const { roomPolygons, buildingTopWorld } = drawnOnce(squareRoomWithSouthWindow(height))
 
     // Plan (2000, 2000) sits squarely inside the room, but the camera hovers well above
     // the building's top elevation (the floor's 0mm elevation plus its 2400mm ceiling
@@ -237,7 +243,7 @@ describe('buildFramedScene', () => {
     const ref = { kind: 'floor', floorId } as const
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'matte') }
 
-    const { root } = buildFramedScene(paintedGraph, paint)
+    const { root } = sceneOnce(paintedGraph, { paint })
 
     let topHex: string | undefined
     root.traverse((object) => {
@@ -290,7 +296,7 @@ describe('buildFramedScene', () => {
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'gloss') }
     const glossRoughness = getEntry(builtinFinishes, 'gloss')?.roughness
 
-    const { root } = buildFramedScene(paintedGraph, paint)
+    const { root } = sceneOnce(paintedGraph, { paint })
 
     expect(glossRoughness).toBeDefined()
     expect(topRoughnessOf(root)).toBe(glossRoughness)
@@ -308,17 +314,17 @@ function edgeLineCount(root: unknown): number {
   return count
 }
 
-describe('buildFramedScene edge overlay', () => {
+describe('the edge overlay of the scene a view draws once', () => {
   const ceiling = 2400
 
   it('draws no surface edge overlay by default (an opt-in view toggle, ADR-0132)', () => {
-    const { root } = buildFramedScene(squareRoomWithSouthWindow(ceiling))
+    const { root } = sceneOnce(squareRoomWithSouthWindow(ceiling))
 
     expect(edgeLineCount(root)).toBe(0)
   })
 
   it('draws the surface edge overlay when the view option turns it on', () => {
-    const { root } = buildFramedScene(squareRoomWithSouthWindow(ceiling), {}, { edgeOverlay: true })
+    const { root } = sceneOnce(squareRoomWithSouthWindow(ceiling), { edgeOverlay: true })
 
     expect(edgeLineCount(root)).toBeGreaterThan(0)
   })

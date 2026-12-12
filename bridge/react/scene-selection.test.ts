@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 
-import { BUILTIN_ELEMENT_BUILDERS, buildScene, createSceneView } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../engine'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
@@ -83,7 +83,7 @@ function topDownCamera(): PerspectiveCamera {
 
 describe('commitSelectionAt', () => {
   it("targets a room's floor surface when the click picks its slab in 3D", () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 
@@ -120,7 +120,7 @@ describe('commitSelectionAt', () => {
   })
 
   it('requests a perceived-color sample at the same picked point when the click lands on a surface', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
     const selection = createSelectionStore()
@@ -148,7 +148,7 @@ describe('commitSelectionAt', () => {
   })
 
   it('does not request a perceived-color sample when the click resolves no surface', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const perceivedColor = createPerceivedColorStore()
 
@@ -169,7 +169,7 @@ describe('commitSelectionAt', () => {
   // (walk mode, tests, or any host that has not wired one up) must still get the
   // existing selection behavior with no dependency on the readout feature at all.
   it('still selects the surface without throwing when perceivedColor is omitted from deps', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 
@@ -188,7 +188,7 @@ describe('commitSelectionAt', () => {
   })
 
   it('still selects the surface without throwing when perceivedColor is explicitly null', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 

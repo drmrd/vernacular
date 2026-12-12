@@ -11,7 +11,7 @@ import {
   setOpeningType,
   type OpenParts,
 } from '../../core'
-import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
+import type { SceneRoot } from '../../engine'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
 import { createSceneSessionStore, SceneSessionProvider } from '../index'
 import { createEditorSession } from '../../session/testing'
@@ -20,6 +20,7 @@ import { EditorSessionProvider } from './editor-session-provider'
 import { openPartsWith } from '../open-parts-test-support'
 import { tickOpeningMotion, useOpeningMotion } from './use-opening-motion'
 import { viewSceneGraph } from './view-scene-graph'
+import { sceneOnce } from '../../engine/testing'
 
 afterEach(cleanup)
 
@@ -76,7 +77,7 @@ function environment() {
     )
   }
   const buildRoot = (): SceneRoot =>
-    buildScene(
+    sceneOnce(
       viewSceneGraph({
         rawGraph: session.getSceneGraph(),
         scope: 'floor',
@@ -84,8 +85,7 @@ function environment() {
         includeUnderground: true,
         cameraMode: sceneSession.getSceneSession().cameraMode,
       }),
-      new NeutralMaterialProvider(),
-    )
+    ).root
   const retype = (floorId: string, type: string): void => {
     act(() => {
       session.dispatch(setOpeningType(floorId, windowOn(floorId).replace('opening:', ''), type))

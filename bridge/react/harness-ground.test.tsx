@@ -3,8 +3,7 @@ import { renderHook, cleanup } from '@testing-library/react'
 
 import { groundPlaneDrawsWith } from '../../engine'
 import type { SceneRoot, TextureAppearance } from '../../engine'
-import { Texture, findByEntityId } from '../../engine/testing'
-import { buildFramedScene } from '../../engine'
+import { Texture, findByEntityId, sceneOnce } from '../../engine/testing'
 import { heldGrassAppearance, onlyGroundPlane } from './ground-plane-test-support'
 import { useHarnessGround } from './harness-ground'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
@@ -50,7 +49,7 @@ describe('the harness ground reports loading until the grass is on the plane, th
   it('turns ready only after the plane draws the grass, and keeps the walls', () => {
     const appearance = heldGrassAppearance(new Texture())
     const ready: TextureState = { status: 'ready', appearance }
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const wall = findByEntityId(root, 'wall:g1')
     const { renders, rerender, result } = recordHarnessGround(appearance, {
       root,
@@ -73,10 +72,10 @@ describe('the harness ground reports loading until the grass is on the plane, th
     const appearance = heldGrassAppearance(new Texture())
     const ready: TextureState = { status: 'ready', appearance }
     const { renders, rerender, result } = recordHarnessGround(appearance, {
-      root: buildFramedScene(graph).root,
+      root: sceneOnce(graph).root,
       texture: ready,
     })
-    const second = buildFramedScene(graph).root
+    const second = sceneOnce(graph).root
     const swap = renders.length
 
     rerender({ root: second, texture: ready })
@@ -90,7 +89,7 @@ describe('the harness ground reports loading until the grass is on the plane, th
   })
 
   it('reports failed after loading and leaves the flat plane', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const appearance = heldGrassAppearance(new Texture())
     const loading: TextureState = { status: 'loading' }
     const failed: TextureState = { status: 'failed' }
@@ -112,7 +111,7 @@ describe('the harness ground reports loading until the grass is on the plane, th
   it('reports loading for a new appearance on the same root until the plane draws it', () => {
     const first = heldGrassAppearance(new Texture())
     const second = heldGrassAppearance(new Texture())
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const { renders, rerender, result } = recordHarnessGround(second, {
       root,
       texture: { status: 'ready', appearance: first },
@@ -133,7 +132,7 @@ describe('the harness ground reports loading until the grass is on the plane, th
   it('reports loading for a new grade on the same root until the plane sits at it', () => {
     const appearance = heldGrassAppearance(new Texture())
     const ready: TextureState = { status: 'ready', appearance }
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const { renders, planeHeights, rerender, result } = recordHarnessGround(appearance, {
       root,
       texture: ready,
@@ -157,7 +156,7 @@ describe('the harness ground reports loading until the grass is on the plane, th
   it('never reports loading again when nothing about the ground changed', () => {
     const appearance = heldGrassAppearance(new Texture())
     const ready: TextureState = { status: 'ready', appearance }
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const { renders, rerender } = recordHarnessGround(appearance, { root, texture: ready })
     const quiet = renders.length
 

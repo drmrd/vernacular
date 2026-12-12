@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 
-import { buildScene } from '../../engine'
 import {
   linePath,
   colorFromHex,
@@ -178,7 +177,7 @@ function click(
   camera: PerspectiveCamera,
   event = clickAt(CANVAS_CENTER, CANVAS_CENTER),
 ) {
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   const selection = createSelectionStore()
   const surfaceSelection = createSurfaceSelectionStore()
@@ -214,7 +213,7 @@ describe('commitSelectionAt on an object with no paintable face', () => {
   })
 
   it('selects furniture without a perceived-color store mounted', () => {
-    const root = buildScene(closedRoom({ furniture: [chair] }))
+    const root = sceneOnce(closedRoom({ furniture: [chair] })).root
     root.updateMatrixWorld(true)
     const selection = createSelectionStore()
     const surfaceSelection = createSurfaceSelectionStore()

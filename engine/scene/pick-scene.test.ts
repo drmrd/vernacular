@@ -12,11 +12,11 @@ import {
   type WallSceneNode,
 } from '../../core'
 
-import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, updateNearWallTransparency } from './near-wall-transparency'
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 // One pick gives both the entity to select and the surface to paint, from the same hit:
 // the nearest object that is not faded decides both (ADR-0056, ADR-0224).
@@ -122,7 +122,7 @@ const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph =>
   })
 
 const sceneOf = (graph: SceneGraph): THREE.Group => {
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   return root
 }
@@ -253,7 +253,7 @@ describe('pickScene with the edge overlay on', () => {
 
   const overlaidRoom = (): { root: THREE.Group; graph: SceneGraph } => {
     const graph = closedRoom()
-    const root = buildScene(graph, undefined, { edgeOverlay: true })
+    const root = sceneOnce(graph, { edgeOverlay: true }).root
     root.updateMatrixWorld(true)
     return { root, graph }
   }

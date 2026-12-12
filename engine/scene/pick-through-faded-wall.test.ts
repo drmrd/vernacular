@@ -11,7 +11,6 @@ import {
   type WallSceneNode,
 } from '../../core'
 
-import { buildScene } from './build-scene'
 import {
   prepareNearWallTransparency,
   restoreNearWallTransparency,
@@ -21,6 +20,7 @@ import {
 import { pickScene, pickSceneAt } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 // A click goes through a wall that is past halfway down its fade toward about 10 percent
 // opacity, drawn that faint so the user can see into the room: neither the selection nor
@@ -117,7 +117,7 @@ interface Room {
 /** A built room with its exterior walls enrolled for the fade, none of them faded yet. */
 const roomWith = (openings: OpeningSceneNode[] = []): Room => {
   const graph = closedRoom(openings)
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   const targets = prepareNearWallTransparency(
     root,
     exteriorWalls(graph.walls, graph.rooms, graph.openings),

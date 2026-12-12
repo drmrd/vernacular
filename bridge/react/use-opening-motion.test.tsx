@@ -9,13 +9,14 @@ import {
   createWall,
   type OpenParts,
 } from '../../core'
-import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
+import type { SceneRoot } from '../../engine'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
 import { createEditorSession } from '../../session/testing'
 import { ActiveFloorProvider } from './active-floor-provider'
 import { EditorSessionProvider } from './editor-session-provider'
 import { openPartsWith } from '../open-parts-test-support'
 import { tickOpeningMotion, useOpeningMotion } from './use-opening-motion'
+import { sceneOnce } from '../../engine/testing'
 
 afterEach(cleanup)
 
@@ -58,8 +59,7 @@ function hookEnvironment() {
       </EditorSessionProvider>
     )
   }
-  const buildRoot = (): SceneRoot =>
-    buildScene(session.getSceneGraph(), new NeutralMaterialProvider())
+  const buildRoot = (): SceneRoot => sceneOnce(session.getSceneGraph()).root
   return { doorId, wrapper, buildRoot }
 }
 

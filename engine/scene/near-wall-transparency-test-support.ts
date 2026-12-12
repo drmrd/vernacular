@@ -9,8 +9,6 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { nodesOf } from '../../core/scene/wall-runs-test-fixtures'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildScene } from './build-scene'
 import {
   prepareNearWallTransparency,
   updateNearWallTransparency,
@@ -19,6 +17,20 @@ import {
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { WALL_SPAN_KEY, type WallSpan } from './wall-span'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
+import type { MaterialProvider } from '../materials/material-provider'
+import { buildWalls } from './wall-builder'
+import { buildFloorWallGraph, groupOpeningsByHostWall } from './wall-scene-helpers'
+
+/** The walls of a one-floor `graph` built with `materials`, for a test that holds the provider. */
+export function wallsBuiltWith(graph: SceneGraph, materials: MaterialProvider): THREE.Group {
+  return buildWalls({
+    graph: buildFloorWallGraph(graph.walls),
+    walls: graph.walls,
+    openingsByWall: groupOpeningsByHostWall(graph.openings),
+    materials,
+  })
+}
 
 /** The opacity a material sits at once the near-wall fade has faded it. */
 export const FADED_OPACITY = 0.1
@@ -39,7 +51,7 @@ export const floorSceneGraph = (floor: Floor): SceneGraph =>
 /** The scene of `floor` with the near-wall fade applied for a camera at `camera`. */
 export function fadedScene(floor: Floor, camera: { x: number; z: number }): THREE.Group {
   const graph = floorSceneGraph(floor)
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   updateNearWallTransparency(enrollNearWallTargets(root, graph), camera)
   return root
 }
@@ -171,7 +183,7 @@ export const roomWithWindowGraph = (): SceneGraph =>
 
 /** The enrolled fade targets of `graph`, every material at its solid baseline. */
 export function enrolledTargetsOf(graph: SceneGraph): NearWallTarget[] {
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   return prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms, graph.openings))
 }
 
