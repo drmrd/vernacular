@@ -14,6 +14,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
+import { pickIn } from './scene-pick-test-support'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -191,7 +192,7 @@ function click(
       domElement: stubCanvas(),
       camera,
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection,
       perceivedColor,
@@ -222,7 +223,7 @@ describe('commitSelectionAt on an object with no paintable face', () => {
       domElement: stubCanvas(),
       camera: lookingDownAt(CHAIR_TOP),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection,
     })

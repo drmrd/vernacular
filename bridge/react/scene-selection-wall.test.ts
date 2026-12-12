@@ -7,6 +7,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
+import { pickIn } from './scene-pick-test-support'
 import type { Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -114,7 +115,7 @@ function clickWith(camera: PerspectiveCamera, beforeClick?: (stores: ClickStores
     domElement: stubCanvas(),
     camera,
     raycaster: new Raycaster(),
-    root,
+    pick: pickIn(root),
     selection,
     surfaceSelection,
     perceivedColor,
@@ -190,7 +191,7 @@ describe('commitSelectionAt on a wall cap after a click on a face', () => {
       domElement: stubCanvas(),
       camera: overheadCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection: createSurfaceSelectionStore(),
     })
