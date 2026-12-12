@@ -1,52 +1,20 @@
 import * as THREE from 'three'
 
-import {
-  leftNormal,
-  type Point,
-  type PorchApron,
-  type PorchDeck,
-  type PorchSceneNode,
-  type SurfaceRef,
-} from '../../core'
-import type { MaterialProvider } from '../materials/material-provider'
+import { type PorchApron, type PorchDeck, type PorchSceneNode, type SurfaceRef } from '../../core'
+import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import {
-  fanPositions,
-  reversedVertexOrder,
-  uprightQuadPositions,
-  type UprightQuad,
-} from './geometry-utils'
+import { reversedVertexOrder } from './geometry-utils'
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+import { levelFan, outlineSheets, sheetOf, type Sheet } from './upright-sheets'
 
-const TRIM_ROLE = 'trim'
-
-/** An upright sheet and the plan direction it faces. */
-export interface Sheet {
-  positions: number[]
-  outwardNormal: Point
-}
+const TRIM_ROLE: SurfaceRole = 'trim'
 
 /** The sheets of one mesh and the downward face under them, if any. */
 interface TrimParts {
   sheets: Sheet[]
   underside: number[]
-}
-
-function levelFan(outline: Point[], height: number): number[] {
-  return fanPositions(outline.map((corner) => ({ ...corner, height })))
-}
-
-/**
- * The sheet along `from` to `to`, facing the right of that direction. That is outward, because
- * core winds the porch outline counterclockwise.
- */
-export function sheetOf(quad: UprightQuad): Sheet {
-  return {
-    positions: uprightQuadPositions(quad),
-    outwardNormal: leftNormal(quad.to, quad.from),
-  }
 }
 
 function trimMesh(
@@ -83,9 +51,7 @@ function topMesh(deck: PorchDeck, floor: SurfaceRef, materials: MaterialProvider
 
 function sidesMesh(deck: PorchDeck, trim: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
   const { outline, bottom, top } = deck
-  const sheets = outline.map((from, index) =>
-    sheetOf({ from, to: outline[(index + 1) % outline.length]!, bottom, top }),
-  )
+  const sheets = outlineSheets(outline, bottom, top)
   const underside = reversedVertexOrder(levelFan(outline, bottom))
   return trimMesh({ sheets, underside }, trim, materials)
 }

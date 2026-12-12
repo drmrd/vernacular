@@ -14,10 +14,10 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, fanPositions, reversedVertexOrder } from './geometry-utils'
-import { sheetOf } from './porch-deck-builder'
+import { COMPONENTS_PER_VERTEX, reversedVertexOrder } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+import { levelFan, outlineSheets } from './upright-sheets'
 
 const COLUMN_ROLE: SurfaceRole = 'trim'
 const PIER_ROLE: SurfaceRole = 'masonry'
@@ -43,12 +43,13 @@ interface DrawnPrism {
 function squareOutline(center: Point, width: number, axis: Point): Point[] {
   const half = width / 2
   const across = leftPerp(axis)
-  return [
+  const corners: [number, number][] = [
     [-half, -half],
     [half, -half],
     [half, half],
     [-half, half],
-  ].map(([along, side]) => shift(shift(center, axis, along!), across, side!))
+  ]
+  return corners.map(([along, side]) => shift(shift(center, axis, along), across, side))
 }
 
 function roundOutline(center: Point, width: number): Point[] {
@@ -56,10 +57,6 @@ function roundOutline(center: Point, width: number): Point[] {
     const angle = (FULL_TURN * side) / ROUND_SIDES
     return shift(center, { x: Math.cos(angle), y: Math.sin(angle) }, width / 2)
   })
-}
-
-function levelFan(outline: Point[], height: number): number[] {
-  return fanPositions(outline.map((corner) => ({ ...corner, height })))
 }
 
 /** The positions with `origin` taken off each vertex, so the mesh keeps its precision near zero. */
@@ -70,7 +67,10 @@ function relativeTo(positions: number[], origin: THREE.Vector3): number[] {
 
 /** The middle of the outline's corners, at the prism's bottom, as a point of the floor group. */
 function originOf({ outline, bottom }: Prism): THREE.Vector3 {
-  const total = outline.reduce((sum, corner) => shift(sum, corner, 1), { x: 0, y: 0 })
+  const total = outline.reduce((sum, corner) => ({ x: sum.x + corner.x, y: sum.y + corner.y }), {
+    x: 0,
+    y: 0,
+  })
   const middle = { x: total.x / outline.length, y: total.y / outline.length }
   const { x, y, z } = planToWorld(middle, bottom)
   return new THREE.Vector3(x, y, z)
@@ -79,9 +79,7 @@ function originOf({ outline, bottom }: Prism): THREE.Vector3 {
 function prismMesh({ prism, role, ref }: DrawnPrism, materials: MaterialProvider): THREE.Mesh {
   const { outline, bottom, top } = prism
   const origin = originOf(prism)
-  const sheets = outline.map((from, index) =>
-    sheetOf({ from, to: outline[(index + 1) % outline.length]!, bottom, top }),
-  )
+  const sheets = outlineSheets(outline, bottom, top)
   const cap = levelFan(outline, top)
   const underside = reversedVertexOrder(levelFan(outline, bottom))
   const mesh = singleSurfaceMesh(
@@ -100,6 +98,7 @@ function prismMesh({ prism, role, ref }: DrawnPrism, materials: MaterialProvider
     },
     materials,
   )
+  // The geometry sits near its own origin so float32 vertices keep their precision.
   mesh.position.copy(origin)
   return mesh
 }
@@ -121,7 +120,7 @@ function beamOutline({ from, to, width }: PorchBeam): Point[] {
   ]
 }
 
-function risesAbove({ top, bottom }: { top: number; bottom: number }): boolean {
+function hasHeight({ top, bottom }: { top: number; bottom: number }): boolean {
   return top > bottom
 }
 
@@ -129,16 +128,16 @@ function risesAbove({ top, bottom }: { top: number; bottom: number }): boolean {
 export function buildPorchSupports(node: PorchSceneNode, materials: MaterialProvider): THREE.Group {
   const group = new THREE.Group()
   const { columns, piers, trim } = node.surfaces
-  for (const column of node.columns.filter(risesAbove)) {
+  for (const column of node.columns.filter(hasHeight)) {
     const { bottom, top } = column
     const prism = { outline: columnOutline(column, node.axis), bottom, top }
     group.add(prismMesh({ prism, role: COLUMN_ROLE, ref: columns }, materials))
   }
-  for (const pier of node.piers.filter(risesAbove)) {
+  for (const pier of node.piers.filter(hasHeight)) {
     const outline = squareOutline(pier.position, pier.width, node.axis)
     group.add(prismMesh({ prism: { ...pier, outline }, role: PIER_ROLE, ref: piers }, materials))
   }
-  for (const beam of node.beams.filter(risesAbove)) {
+  for (const beam of node.beams.filter(hasHeight)) {
     const prism = { ...beam, outline: beamOutline(beam) }
     group.add(prismMesh({ prism, role: BEAM_ROLE, ref: trim }, materials))
   }
