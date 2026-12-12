@@ -172,7 +172,7 @@ as it was when the drag began. `floor/set-porch-steps` stays for edits in the in
 change touches no stored format.
 
 A plain outline edit does not merge into an earlier edit that carries steps. The merged command
-would lose the steps, and a redo would replay a porch that the owner never saw. See
+would lose the steps, and a redo would replay a porch that the user never saw. See
 `core/commands/handlers/porch-commands.ts`.
 
 ## Alternatives considered
