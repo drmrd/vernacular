@@ -46,9 +46,16 @@ interface OverlayReconciler {
   reconciler: FramedSceneReconciler
 }
 
-/** The scene the latest update returned, split into the root and extent the view reports. */
-interface ShownScene extends Pick<SceneView, 'root' | 'extent'> {
+/** The scene the latest update returned, and its extent, which reports everything but the root. */
+interface ShownScene {
   framed: FramedScene
+  extent: SceneExtent
+}
+
+function extentOf(framed: FramedScene): SceneExtent {
+  const extent: SceneExtent & { root?: FramedScene['root'] } = { ...framed }
+  delete extent.root
+  return extent
 }
 
 /**
@@ -80,8 +87,7 @@ function updateScene(state: SceneViewState, input: SceneViewInput): void {
   reconciler.setGroundAppearance(input.ground)
   reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
   const framed = reconciler.reconcile(input.graph, input.paint, input.models)
-  const { root, ...extent } = framed
-  state.shown = { root, extent, framed }
+  state.shown = { framed, extent: extentOf(framed) }
 }
 
 function disposeStale(state: SceneViewState): void {
@@ -90,7 +96,7 @@ function disposeStale(state: SceneViewState): void {
 }
 
 /** Frees what the drawn frame no longer shows: the stale reconcilers and the retired objects. */
-function releaseUndrawn(state: SceneViewState): void {
+function releaseReplaced(state: SceneViewState): void {
   disposeStale(state)
   if (state.shown !== undefined) state.current?.reconciler.releaseRetired(state.shown.framed)
 }
@@ -140,16 +146,16 @@ export function createSceneView(options: { builders: ElementBuilderRegistry }): 
   const shown = () => shownScene(state)
   return {
     get root() {
-      return shown().root
+      return shown().framed.root
     },
     get extent() {
       return shown().extent
     },
     update: (input) => updateScene(state, input),
     pick(request) {
-      return pickSceneAt({ ...request, root: shown().root })
+      return pickSceneAt({ ...request, root: shown().framed.root })
     },
-    frameDrawn: () => releaseUndrawn(state),
+    frameDrawn: () => releaseReplaced(state),
     resourceCounts: () => countSceneResources(heldResources(state)),
     dispose: () => disposeScene(state),
   }

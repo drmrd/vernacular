@@ -154,7 +154,7 @@ function heldResourcesOf(state: ReconcilerState): HeldResources {
   const empty = state.emptyScene === undefined ? [] : [state.emptyScene.framed.root]
   const objects = [...builds.flatMap(buildGroups), ...scenes, ...empty, ...state.retired.objects]
   const providers = [...builds.map((build) => build.materials), ...state.retired.providers]
-  return { objects, materials: providers.flatMap((provider) => provider.materials()) }
+  return { objects, materials: providers.flatMap((provider) => provider.heldMaterials()) }
 }
 
 /** Frees every retired object and provider, then empties the queue. */

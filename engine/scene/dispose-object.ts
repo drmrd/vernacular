@@ -31,6 +31,10 @@ function isDrawable(object: THREE.Object3D): object is THREE.Mesh | THREE.Line |
   )
 }
 
+/**
+ * Every geometry, material, and material texture of the meshes, lines, and points in an object
+ * tree, each once however many objects share it. The result includes cache-held resources.
+ */
 export function collectResources(root: THREE.Object3D): Set<GpuResource> {
   const resources = new Set<GpuResource>()
   root.traverse((object) => {
