@@ -1,5 +1,6 @@
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../../elements/element-kind'
+import type { PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
 import { polygonCentroid } from '../../geometry/polygon'
@@ -8,7 +9,6 @@ import { wallFaceGeometry } from '../../geometry/wall-face'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
 import { pathEnd, pathStart, tangentAlong } from '../../geometry/wall-path'
 import type { WallPath } from '../../geometry/wall-path'
-import type { PlanLayer } from '../../elements/plan-primitive'
 import type { Point, Project } from '../../model/types'
 import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
@@ -74,11 +74,11 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
     const context: SvgPlanContext = { view, preferences }
     const primitiveLayer = (layer: PlanLayer): string[] =>
       renderPlanPrimitiveLayer(drawn, layer, view)
-    const labelLayers = options?.annotations === false ? [] : [renderRoomLabels(graph, context)]
     const annotationLayers =
       options?.annotations === false
         ? []
         : [
+            renderRoomLabels(graph, context),
             // Dimensions are annotation overlays painted above the plan.
             renderDimensions(graph, context),
             ...primitiveLayer('annotation'),
@@ -92,7 +92,6 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
         // Openings paint no fill of their own; see `renderOpening`.
         renderOpenings(graph, context),
         ...primitiveLayer('aboveWalls'),
-        ...labelLayers,
         ...annotationLayers,
       ],
       {},
@@ -103,10 +102,13 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
 
 /** The ids of the floors the plan draws, in project order. */
 function drawnFloorIds(project: Project, options: SvgPlanExportOptions | undefined): string[] {
+  return project.floors.map((floor) => floor.id).filter((floorId) => isDrawnFloor(floorId, options))
+}
+
+/** Whether the plan draws the floor: every floor when no floor ids are listed. */
+function isDrawnFloor(floorId: string, options: SvgPlanExportOptions | undefined): boolean {
   const floorIds = options?.floorIds
-  return project.floors
-    .map((floor) => floor.id)
-    .filter((floorId) => floorIds === undefined || floorIds.includes(floorId))
+  return floorIds === undefined || floorIds.includes(floorId)
 }
 
 /**
@@ -114,11 +116,7 @@ function drawnFloorIds(project: Project, options: SvgPlanExportOptions | undefin
  * when annotations are off, so neither widens the view.
  */
 function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefined): SceneGraph {
-  const floorIds = options?.floorIds
-  const scoped = scopeSceneGraph(
-    graph,
-    (floorId) => floorIds === undefined || floorIds.includes(floorId),
-  )
+  const scoped = scopeSceneGraph(graph, (floorId) => isDrawnFloor(floorId, options))
   return sceneGraphOf({
     ...scoped,
     dimensions: options?.annotations === false ? [] : scoped.dimensions,
