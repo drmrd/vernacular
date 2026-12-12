@@ -9,6 +9,8 @@ import type { RoofSceneNode } from './roof-scene-node'
 
 export const PORCH_NODE_PREFIX = 'porch:'
 
+type PorchPartsGeometry = Omit<PorchGeometry, 'roof'>
+
 export interface PorchSurfaces {
   floor: SurfaceRef
   ceiling: SurfaceRef
@@ -19,7 +21,7 @@ export interface PorchSurfaces {
   trim: SurfaceRef
 }
 
-export interface PorchSceneNode extends ElementSceneNode, Omit<PorchGeometry, 'roof'> {
+export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   /** `porch:<porchId>`. */
   id: string
   kind: 'porch'
@@ -58,13 +60,13 @@ function porchAxis(porch: Porch): Point {
 }
 
 /** The roof is carried as a roof node, not as roof geometry. */
-function withoutRoof(geometry: PorchGeometry): Omit<PorchGeometry, 'roof'> {
+function withoutRoof(geometry: PorchGeometry): PorchPartsGeometry {
   const rest = { ...geometry }
   delete rest.roof
   return rest
 }
 
-function porchTop(geometry: Omit<PorchGeometry, 'roof'>): number {
+function porchTop(geometry: PorchPartsGeometry): number {
   return Math.max(
     geometry.levels.deckTop,
     ...geometry.railings.map((run) => run.top),
