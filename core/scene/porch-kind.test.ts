@@ -93,6 +93,13 @@ describe('the porch element kind', () => {
     expect(nodes.map((node) => node.element.id)).toEqual(['porch-a'])
     expect(nodes[0]).toBe(first[0])
   })
+
+  it('draws nothing in the plan until the porch plan lands', () => {
+    const [node] = nodesOf(deriveSceneGraph(twoFloors(), registry), porchKind)
+    if (node === undefined) throw new Error('the porch has no node')
+
+    expect(porchKind.planPrimitives(node, { floorId: FIRST })).toEqual([])
+  })
 })
 
 describe('porch node reuse', () => {
