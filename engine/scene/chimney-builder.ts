@@ -102,6 +102,32 @@ function widened(corners: Corners, overhang: number): Corners {
   }) as Corners
 }
 
+/** The level ring under the cap's overhang, facing down, between the shaft and the cap corners. */
+function capUndersideMesh(
+  [shaft, cap]: [Block, Block],
+  node: ChimneySceneNode,
+  materials: MaterialProvider,
+): THREE.Mesh {
+  const height = cap.bottom
+  const positions = shaft.corners.flatMap((corner, index) =>
+    quadPositions([
+      { plan: corner, height },
+      { plan: nextCorner(shaft.corners, index), height },
+      { plan: nextCorner(cap.corners, index), height },
+      { plan: cap.corners[index]!, height },
+    ]),
+  )
+  return singleSurfaceMesh(
+    {
+      role: MASONRY_ROLE,
+      positions,
+      ref: node.surface,
+      uvsFor: (placement) => planSurfaceUvs(positions, 'down', placement),
+    },
+    materials,
+  )
+}
+
 /** The shaft of the segment and, on the last segment, the wider cap above it. */
 function blocksOf(node: ChimneySceneNode): Block[] {
   const { corners, bottom, top, cap } = node
@@ -122,7 +148,10 @@ export function buildChimneySegment(
   group.userData.entityId = chimneySelectionId(node.chimneyId)
   if (node.top === node.bottom) return group
   const blocks = blocksOf(node)
-  for (const block of blocks) group.add(sidesMesh(block, node, materials))
+  for (const block of blocks) {
+    if (block.top > block.bottom) group.add(sidesMesh(block, node, materials))
+  }
+  if (blocks.length > 1) group.add(capUndersideMesh([blocks[0]!, blocks[1]!], node, materials))
   group.add(topMesh(blocks[blocks.length - 1]!, node, materials))
   return group
 }
