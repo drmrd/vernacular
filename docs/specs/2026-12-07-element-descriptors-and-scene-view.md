@@ -636,7 +636,7 @@ array is removed from `SceneGraph`.
   roofing and trim roles the roof specification names. `top` is the highest ridge.
 - The scene view hides the roof kind's groups when `showRoof` is off. The level cut removes a
   roof above the cut in the scene graph scoping, as it removes the floors above (ADR-0222).
-- Plan: the eave as a hidden line, and ridges, hips, and valleys as lighter hidden lines, in the
+- Plan: the eave, rake, and abutment edges as hidden lines, and ridges, hips, and valleys as lighter hidden lines, in the
   layer above the walls, as section 10 of the roof specification says (ADR-0261). The "Roof
   lines" toggle filters that layer.
 
