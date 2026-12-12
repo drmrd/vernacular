@@ -3,7 +3,7 @@ import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
 import type { Project } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
-import { porchSceneNode, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
+import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
 import { sameItems } from './same-items'
 
 export const PORCH_KIND_ID = 'porch'
@@ -39,7 +39,8 @@ function memoizedPorchNode(
   context: PorchNodeContext,
 ): CachedPorchNode | undefined {
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
-  if (acceptedPorch(porch) === undefined) return undefined
+  const accepted = acceptedPorch(porch)
+  if (accepted === undefined) return undefined
   const { floor, gradeElevation } = context
   return {
     porch,
@@ -47,7 +48,7 @@ function memoizedPorchNode(
     floorElevation: floor.elevation,
     defaultCeilingHeight: floor.defaultCeilingHeight,
     gradeElevation,
-    node: porchSceneNode(porch, context),
+    node: porchSceneNodeOf(porch, accepted, context),
   }
 }
 

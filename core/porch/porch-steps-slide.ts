@@ -1,20 +1,13 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { PorchSteps } from '../model/porch'
-
-function startOf(flight: PorchSteps): number {
-  return flight.position - flight.width / 2
-}
-
-function endOf(flight: PorchSteps): number {
-  return flight.position + flight.width / 2
-}
+import { endOf, startOf, startsBeforeEndOf } from './porch-flight-span'
 
 /** Each flight that overlaps the one before it starts where that one ends. */
 function pushedForward(flights: readonly PorchSteps[]): PorchSteps[] {
   const pushed: PorchSteps[] = []
   for (const flight of flights) {
     const before = pushed.at(-1)
-    const overlaps = before !== undefined && startOf(flight) < endOf(before) - LENGTH_TOLERANCE_MM
+    const overlaps = before !== undefined && startsBeforeEndOf(flight, before)
     pushed.push(overlaps ? { ...flight, position: endOf(before) + flight.width / 2 } : flight)
   }
   return pushed
