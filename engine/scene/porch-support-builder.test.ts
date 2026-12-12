@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest'
 
 import type { Point, PorchSceneNode } from '../../core'
 
-import { samplePorchNode } from './porch-node-test-support'
+import {
+  type PlanVertex,
+  heightRangeOf,
+  planVerticesOf,
+  samplePorchNode,
+} from './porch-node-test-support'
 import { buildPorchSupports } from './porch-support-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { PRECISION } from './roof-node-test-support'
@@ -18,28 +23,6 @@ const RAISED_PIER_HEIGHT = 750
 const RAISED_PIER_TOP = 300
 const ROUND_SIDES = 24
 const TURNED_AXIS: Point = { x: Math.cos(Math.PI / 6), y: Math.sin(Math.PI / 6) }
-
-/** A vertex as plan x, plan y, and height; plan y runs along negative world z. */
-interface PlanVertex {
-  x: number
-  y: number
-  height: number
-}
-
-const planVerticesOf = (mesh: THREE.Mesh): PlanVertex[] => {
-  mesh.updateWorldMatrix(true, false)
-  const attribute = mesh.geometry.getAttribute('position')
-  return Array.from({ length: attribute.count }, (_, vertex) => {
-    const world = new THREE.Vector3().fromBufferAttribute(attribute, vertex)
-    world.applyMatrix4(mesh.matrixWorld)
-    return { x: world.x, y: 0 - world.z, height: world.y }
-  })
-}
-
-const heightRangeOf = (mesh: THREE.Mesh): [number, number] => {
-  const heights = planVerticesOf(mesh).map(({ height }) => height)
-  return [Math.min(...heights), Math.max(...heights)]
-}
 
 /** The middle of the plan bounds of a mesh. */
 const planCenterOf = (mesh: THREE.Mesh): Point => {
