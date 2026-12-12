@@ -18,6 +18,7 @@ describe('resolvePlanPalette', () => {
       ['--color-canvas-marquee-fill', 'rgba(1, 2, 3, 0.1)'],
       ['--color-canvas-ghost', 'rgba(4, 5, 6, 0.5)'],
       ['--color-canvas-label', '#555eee'],
+      ['--color-canvas-light-line', '#123abc'],
     ])
 
     const palette = resolvePlanPalette((name) => vars.get(name) ?? '')
@@ -37,10 +38,21 @@ describe('resolvePlanPalette', () => {
       marqueeFill: 'rgba(1, 2, 3, 0.1)',
       ghost: 'rgba(4, 5, 6, 0.5)',
       label: '#555eee',
+      lightLine: '#123abc',
     })
   })
 
   it('falls back to the default palette when a variable reads empty', () => {
     expect(resolvePlanPalette(() => '')).toEqual(DEFAULT_PLAN_PALETTE)
+  })
+
+  it('falls back to the light theme light line when its token reads empty', () => {
+    const palette = resolvePlanPalette((name) =>
+      name === '--color-canvas-light-line' ? '' : '#010203',
+    )
+
+    expect(DEFAULT_PLAN_PALETTE.lightLine).toMatch(/^#[0-9a-f]{6}$/i)
+    expect(palette.lightLine).toBe(DEFAULT_PLAN_PALETTE.lightLine)
+    expect(palette.wall).toBe('#010203')
   })
 })
