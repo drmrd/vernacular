@@ -4,14 +4,13 @@ import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
-import { derivePorchGeometry, type PorchGeometry } from '../porch/porch-geometry'
-import { porchNodeId } from './porch-node-id'
-import { porchRoofNode } from './porch-roof-node'
+import { derivePorchParts, type PorchPartsGeometry } from '../porch/porch-geometry'
+import { acceptedPorch } from '../porch/porch-rules'
+import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
+import { acceptedPorchRoofNode } from './porch-roof-node'
 import type { RoofSceneNode } from './roof-scene-node'
 
 export { PORCH_NODE_PREFIX } from './porch-node-id'
-
-type PorchPartsGeometry = Omit<PorchGeometry, 'roof'>
 
 export interface PorchSurfaces {
   floor: SurfaceRef
@@ -45,11 +44,11 @@ function porchSurfaces(porchId: string): PorchSurfaces {
   return {
     floor: { kind: 'porch-floor', porchId },
     ceiling: { kind: 'porch-ceiling', porchId },
-    columns: { kind: 'porch-part', porchId, part: 'columns' },
-    piers: { kind: 'porch-part', porchId, part: 'piers' },
-    steps: { kind: 'porch-part', porchId, part: 'steps' },
-    railing: { kind: 'porch-part', porchId, part: 'railing' },
-    trim: { kind: 'porch-part', porchId, part: 'trim' },
+    columns: porchPartSurface(porchId, 'columns'),
+    piers: porchPartSurface(porchId, 'piers'),
+    steps: porchPartSurface(porchId, 'steps'),
+    railing: porchPartSurface(porchId, 'railing'),
+    trim: porchPartSurface(porchId, 'trim'),
   }
 }
 
@@ -70,13 +69,6 @@ function porchAxis(porch: Porch): Point {
   return unit(direction)
 }
 
-/** The roof is carried as a roof node, not as roof geometry. */
-function withoutRoofGeometry(geometry: PorchGeometry): PorchPartsGeometry {
-  const rest = { ...geometry }
-  delete rest.roof
-  return rest
-}
-
 function porchTop(geometry: PorchPartsGeometry): number {
   return Math.max(
     geometry.levels.deckTop,
@@ -85,15 +77,24 @@ function porchTop(geometry: PorchPartsGeometry): number {
   )
 }
 
-export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSceneNode {
-  const geometry = withoutRoofGeometry(derivePorchGeometry(porch, context))
-  const roof = porchRoofNode(porch, context.floor)
+/**
+ * The node of a porch, given `accepted`, what `acceptedPorch` gives for it, so a caller that has
+ * checked the porch does not check it again. A porch that breaks a rule gives empty parts and no
+ * roof.
+ */
+export function porchSceneNodeOf(
+  porch: Porch,
+  accepted: Porch | undefined,
+  context: PorchNodeContext,
+): PorchSceneNode {
+  const geometry = derivePorchParts(porch, accepted, context)
+  const roof = accepted === undefined ? undefined : acceptedPorchRoofNode(accepted, context.floor)
   const partsTop = porchTop(geometry)
   return {
     ...geometry,
     id: porchNodeId(porch.id),
     kind: 'porch',
-    element: { kind: 'porch', id: porch.id },
+    element: porchElementRef(porch.id),
     floorId: context.floor.id,
     ...(porch.name === undefined ? {} : { name: porch.name }),
     surfaces: porchSurfaces(porch.id),
@@ -101,4 +102,8 @@ export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSc
     ...(roof === undefined ? {} : { roof }),
     top: Math.max(partsTop, roof?.top ?? partsTop),
   }
+}
+
+export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSceneNode {
+  return porchSceneNodeOf(porch, acceptedPorch(porch), context)
 }

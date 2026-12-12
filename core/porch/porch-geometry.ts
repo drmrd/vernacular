@@ -31,7 +31,10 @@ export interface PorchGeometry {
   roof?: RoofGeometry
 }
 
-function emptyPorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
+/** A porch's geometry without its roof, which a scene node carries as a roof node instead. */
+export type PorchPartsGeometry = Omit<PorchGeometry, 'roof'>
+
+function emptyPorchParts(candidate: Porch, context: PorchContext): PorchPartsGeometry {
   return {
     porchId: candidate.id,
     area: 0,
@@ -45,16 +48,9 @@ function emptyPorchGeometry(candidate: Porch, context: PorchContext): PorchGeome
   }
 }
 
-/**
- * Checks the porch first; a porch that breaks a rule gives an empty geometry, never an error.
- * The empty geometry holds the candidate's id, an area of 0, the candidate's levels (derived
- * without the check, so not to be trusted), empty lists, and no deck, ceiling, or roof key.
- */
-export function derivePorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
-  const porch = acceptedPorch(candidate)
-  if (porch === undefined) return emptyPorchGeometry(candidate, context)
+function acceptedPorchParts(porch: Porch, context: PorchContext): PorchPartsGeometry {
   const levels = porchLevels(porch, context)
-  const geometry: PorchGeometry = {
+  const parts: PorchPartsGeometry = {
     porchId: porch.id,
     area: porchArea(porch),
     levels,
@@ -67,8 +63,32 @@ export function derivePorchGeometry(candidate: Porch, context: PorchContext): Po
     flights: porchFlights(porch, levels),
   }
   const ceiling = porchCeiling(porch, levels)
-  if (ceiling !== undefined) geometry.ceiling = ceiling
-  const roof = porchRoof(porch)
+  if (ceiling !== undefined) parts.ceiling = ceiling
+  return parts
+}
+
+/**
+ * Every part of the porch but its roof, given `accepted`, what `acceptedPorch` gives for the
+ * candidate. A porch that breaks a rule gives the empty parts that `derivePorchGeometry` describes.
+ */
+export function derivePorchParts(
+  candidate: Porch,
+  accepted: Porch | undefined,
+  context: PorchContext,
+): PorchPartsGeometry {
+  if (accepted === undefined) return emptyPorchParts(candidate, context)
+  return acceptedPorchParts(accepted, context)
+}
+
+/**
+ * Checks the porch first; a porch that breaks a rule gives an empty geometry, never an error.
+ * The empty geometry holds the candidate's id, an area of 0, the candidate's levels (derived
+ * without the check, so not to be trusted), empty lists, and no deck, ceiling, or roof key.
+ */
+export function derivePorchGeometry(candidate: Porch, context: PorchContext): PorchGeometry {
+  const porch = acceptedPorch(candidate)
+  const geometry: PorchGeometry = derivePorchParts(candidate, porch, context)
+  const roof = porch === undefined ? undefined : porchRoof(porch)
   if (roof !== undefined) geometry.roof = deriveRoofGeometry(roof, context.floor)
   return geometry
 }

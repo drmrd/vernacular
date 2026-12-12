@@ -1,6 +1,6 @@
 import { nextOf } from '../geometry/convex-loop-rules'
 import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { projectOntoPath, wallPath } from '../geometry/wall-path'
+import { projectOntoPath, wallPath, type PathProjection } from '../geometry/wall-path'
 import type { PorchEdge } from '../model/porch'
 import type { Floor, Point, Wall } from '../model/types'
 import { effectiveWallThickness } from '../scene/construction-profile'
@@ -9,7 +9,7 @@ function liesOnFace(offset: number, faceOffset: number): boolean {
   return Math.abs(offset - faceOffset) <= JOIN_DISTANCE_MM
 }
 
-function overlapsAlong(fromStart: { along: number }, fromEnd: { along: number }): boolean {
+function overlapsAlong(fromStart: PathProjection, fromEnd: PathProjection): boolean {
   return Math.abs(fromEnd.along - fromStart.along) > LENGTH_TOLERANCE_MM
 }
 

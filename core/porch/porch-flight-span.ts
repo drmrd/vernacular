@@ -8,11 +8,31 @@ export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): numb
   return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
 }
 
+/** Where the flight starts along its edge. */
+export function startOf(flight: PorchSteps): number {
+  return flight.position - flight.width / 2
+}
+
+/** Where the flight ends along its edge. */
+export function endOf(flight: PorchSteps): number {
+  return flight.position + flight.width / 2
+}
+
+/** Whether `later` starts before `earlier` ends by more than the length tolerance. */
+export function startsBeforeEndOf(later: PorchSteps, earlier: PorchSteps): boolean {
+  return startOf(later) < endOf(earlier) - LENGTH_TOLERANCE_MM
+}
+
+/** Whether two flights on one edge overlap by more than the length tolerance. */
+export function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
+  return (
+    first.edgeId === second.edgeId &&
+    startsBeforeEndOf(first, second) &&
+    startsBeforeEndOf(second, first)
+  )
+}
+
 /** Whether the flight spans no farther than either end of an edge of this length. */
 export function flightLiesWithin(flight: PorchSteps, length: number): boolean {
-  const halfWidth = flight.width / 2
-  return (
-    flight.position - halfWidth >= -LENGTH_TOLERANCE_MM &&
-    flight.position + halfWidth <= length + LENGTH_TOLERANCE_MM
-  )
+  return startOf(flight) >= -LENGTH_TOLERANCE_MM && endOf(flight) <= length + LENGTH_TOLERANCE_MM
 }

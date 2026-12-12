@@ -1,16 +1,5 @@
-import {
-  cornersOf,
-  nextOf,
-  previousOf,
-  woundByArea,
-  woundConvexLoop,
-  type WoundLoop,
-} from '../geometry/convex-loop-rules'
-import {
-  LENGTH_TOLERANCE_MM,
-  SUPPORTED_EXTENT_MM,
-  withinSupportedExtent,
-} from '../geometry/tolerance'
+import { cornersOf, nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
+import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
@@ -18,8 +7,9 @@ import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
-import { edgeLength, flightLiesWithin } from './porch-flight-span'
+import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { porchRoof } from './porch-roof'
+import { porchOnWoundOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(porch: Porch): void {
@@ -89,14 +79,6 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
   )
 }
 
-function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
-  const reach = (first.width + second.width) / 2
-  return (
-    first.edgeId === second.edgeId &&
-    Math.abs(first.position - second.position) < reach - LENGTH_TOLERANCE_MM
-  )
-}
-
 function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[]): void {
   requireRule(
     new Set(steps.map((flight) => flight.id)).size === steps.length,
@@ -140,23 +122,6 @@ function checkSupportedExtent(porch: Porch): void {
   )
 }
 
-/** A flight keeps its place in plan when its edge is reversed; a flight on no edge stays as it is. */
-function flightOnReversedEdge(flight: PorchSteps, outline: readonly PorchEdge[]): PorchSteps {
-  const edge = outline.find((candidate) => candidate.id === flight.edgeId)
-  if (edge === undefined) return flight
-  return { ...flight, position: edgeLength(outline, edge) - flight.position }
-}
-
-/** The porch on its wound outline, with each flight mirrored when the winding was reversed. */
-function porchOnWoundOutline(porch: Porch, wound: WoundLoop<PorchEdge>): Porch {
-  if (!wound.reversed) return porch
-  return {
-    ...porch,
-    outline: wound.edges,
-    steps: porch.steps.map((flight) => flightOnReversedEdge(flight, wound.edges)),
-  }
-}
-
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
@@ -174,15 +139,6 @@ export function checkedPorch(porch: Porch): Porch {
   const roof = porchRoof(woundPorch)
   if (roof !== undefined) checkedRoof(roof)
   return woundPorch
-}
-
-/**
- * The stored porch wound counterclockwise by its signed area alone, flights on stored edges moved
- * along. It checks no rule and never throws, so an outline edit can repair a stored loop that
- * breaks a rule, and an outline or steps edit can repair stored flights.
- */
-export function woundStoredPorch(porch: Porch): Porch {
-  return porchOnWoundOutline(porch, woundByArea(porch.outline))
 }
 
 /**

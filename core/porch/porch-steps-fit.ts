@@ -3,8 +3,8 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
 import { edgeLength, flightLiesWithin } from './porch-flight-span'
-import { woundStoredPorch } from './porch-rules'
 import { flightsSlidApart } from './porch-steps-slide'
+import { woundStoredPorch } from './porch-winding'
 
 /** A flight on its edge, with the edge's length and the flight's place in the stored list. */
 interface FlightOnEdge {
@@ -27,9 +27,14 @@ function directionOf(outline: readonly PorchEdge[], edge: PorchEdge): Point {
   return { x: (end.x - edge.start.x) / length, y: (end.y - edge.start.y) / length }
 }
 
+/** The flight's edge in the stored outline, or the new edge when the stored outline lacks it. */
+function storedEdgeOrNew(flight: PorchSteps, edge: PorchEdge, change: OutlineChange): PorchEdge {
+  return change.before.find((candidate) => candidate.id === flight.edgeId) ?? edge
+}
+
 /** The flight's center in plan, carried from the stored edge onto the line of the new edge. */
 function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineChange): number {
-  const stored = change.before.find((candidate) => candidate.id === flight.edgeId) ?? edge
+  const stored = storedEdgeOrNew(flight, edge, change)
   const storedDirection = directionOf(change.before, stored)
   const center = {
     x: stored.start.x + storedDirection.x * flight.position,
