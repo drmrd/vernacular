@@ -3,6 +3,7 @@ import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
+import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
@@ -75,4 +76,5 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
 export const roofKind: ElementKind<RoofSceneNode> = {
   id: ROOF_KIND_ID,
   createNodeDeriver: createRoofNodeDeriver,
+  planPrimitives: roofPlanPrimitives,
 }
