@@ -15,6 +15,8 @@ const NAMES_BEHIND_THE_VIEW: readonly string[] = [
   'setSurfaceImages',
 ]
 
+const HARNESS_VIEW_PATH = 'bridge/react/scene-harness-view.tsx'
+
 const BRIDGE_DIRECTORY = 'bridge/'
 const TEST_ASSET_PATTERN = /\.(test|spec|stories)\.tsx?$|-test-support\.tsx?$|(^|\/)testing\//
 
@@ -54,5 +56,13 @@ describe('one scene assembly', () => {
     const sources = readLayerSources(repositoryRoot)
 
     expect(bridgeSourcesNaming(sources, NAMES_BEHIND_THE_VIEW)).toEqual([])
+  })
+
+  it('builds the harness scene through the scene view, not the framed scene function', () => {
+    const sources = readLayerSources(repositoryRoot)
+    const harnessSources = new Map([...sources].filter(([path]) => path === HARNESS_VIEW_PATH))
+
+    expect(harnessSources.size).toBe(1)
+    expect(bridgeSourcesNaming(harnessSources, ['buildFramedScene'])).toEqual([])
   })
 })
