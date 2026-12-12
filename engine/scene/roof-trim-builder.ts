@@ -1,17 +1,10 @@
 import * as THREE from 'three'
 
-import {
-  leftNormal,
-  type RoofFascia,
-  type RoofSceneNode,
-  type RoofSoffit,
-  type SurfaceRef,
-} from '../../core'
-import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
+import { leftNormal, type RoofFascia, type RoofSceneNode, type RoofSoffit } from '../../core'
+import type { MaterialProvider } from '../materials/material-provider'
 
-import { COMPONENTS_PER_UV, COMPONENTS_PER_VERTEX } from './geometry-utils'
-import { fanPositions } from './roof-builder'
-import { quadPositions } from './roof-gable-builder'
+import { COMPONENTS_PER_VERTEX, fanPositions, quadPositions } from './geometry-utils'
+import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
 const TRIM_ROLE = 'trim'
@@ -29,29 +22,6 @@ function reversedVertexOrder(positions: number[]): number[] {
   return reversed
 }
 
-function trimMesh(
-  positions: number[],
-  uvsFor: (placement: SurfaceImagePlacement) => number[],
-  { surface, materials }: { surface: SurfaceRef; materials: MaterialProvider },
-): THREE.Mesh {
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
-  )
-  const placement = materials.placement?.(TRIM_ROLE, surface)
-  if (placement !== undefined) {
-    geometry.setAttribute(
-      'uv',
-      new THREE.Float32BufferAttribute(uvsFor(placement), COMPONENTS_PER_UV),
-    )
-  }
-  geometry.computeVertexNormals()
-  const mesh = new THREE.Mesh(geometry, materials.material(TRIM_ROLE, surface))
-  mesh.userData.surface = surface
-  return mesh
-}
-
 function soffitMesh(
   soffit: RoofSoffit,
   node: RoofSceneNode,
@@ -61,10 +31,15 @@ function soffitMesh(
     soffit.corners.map((corner) => ({ ...corner, height: soffit.height })),
   )
   const positions = reversedVertexOrder(facingUp)
-  return trimMesh(positions, (placement) => planSurfaceUvs(positions, 'down', placement), {
-    surface: node.trimSurface,
+  return singleSurfaceMesh(
+    {
+      role: TRIM_ROLE,
+      positions,
+      ref: node.trimSurface,
+      uvsFor: (placement) => planSurfaceUvs(positions, 'down', placement),
+    },
     materials,
-  })
+  )
 }
 
 /** The fascia faces out of the roof outline: the right-hand side of `from` to `to`. */
@@ -80,13 +55,14 @@ function fasciaMesh(
     { plan: to, height: top },
     { plan: from, height: top },
   ])
-  return trimMesh(
-    positions,
-    (placement) => wallFaceUvs(positions, leftNormal(to, from), placement),
+  return singleSurfaceMesh(
     {
-      surface: node.trimSurface,
-      materials,
+      role: TRIM_ROLE,
+      positions,
+      ref: node.trimSurface,
+      uvsFor: (placement) => wallFaceUvs(positions, leftNormal(to, from), placement),
     },
+    materials,
   )
 }
 

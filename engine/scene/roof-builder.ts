@@ -1,54 +1,30 @@
 import * as THREE from 'three'
 
-import {
-  canonicalOuterLoop,
-  planToWorld,
-  surfaceDrawnAs,
-  type Project,
-  type RoofPlaneNode,
-  type RoofPoint,
-  type RoofSceneNode,
-} from '../../core'
+import { surfaceDrawnAs, type Project, type RoofPlaneNode, type RoofSceneNode } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { COMPONENTS_PER_UV, COMPONENTS_PER_VERTEX } from './geometry-utils'
+import { fanPositions } from './geometry-utils'
+import { singleSurfaceMesh } from './single-surface-mesh'
 import { frameSurfaceUvs } from './surface-uvs'
 
 const ROOFING_ROLE = 'roofing'
-
-/** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
-export function fanPositions(piece: readonly RoofPoint[]): number[] {
-  const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))
-  const positions: number[] = []
-  for (let index = 1; index + 1 < world.length; index += 1) {
-    for (const corner of [world[0]!, world[index]!, world[index + 1]!]) {
-      positions.push(corner.x, corner.y, corner.z)
-    }
-  }
-  return positions
-}
 
 function planeMesh(
   plane: RoofPlaneNode,
   materials: MaterialProvider,
   paint: Project['paint'],
 ): THREE.Mesh {
-  const ref = surfaceDrawnAs(paint, plane.surface, plane.fallbackSurface)
   const positions = plane.pieces.flatMap(fanPositions)
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, COMPONENTS_PER_VERTEX),
+  return singleSurfaceMesh(
+    {
+      role: ROOFING_ROLE,
+      positions,
+      ref: surfaceDrawnAs(paint, plane.surface, plane.fallbackSurface),
+      pickRef: plane.surface,
+      uvsFor: (placement) => frameSurfaceUvs(positions, plane.frame, placement),
+    },
+    materials,
   )
-  const placement = materials.placement?.(ROOFING_ROLE, ref)
-  if (placement !== undefined) {
-    const uvs = frameSurfaceUvs(positions, plane.frame, placement)
-    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, COMPONENTS_PER_UV))
-  }
-  geometry.computeVertexNormals()
-  const mesh = new THREE.Mesh(geometry, materials.material(ROOFING_ROLE, ref))
-  mesh.userData.surface = plane.surface
-  return mesh
 }
 
 /** One mesh for each plane of the roof, in the floor group's space. */
