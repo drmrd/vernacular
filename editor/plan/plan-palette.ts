@@ -25,6 +25,8 @@ export interface PlanPalette {
   ghost: string
   /** Room name/area and dimension length text; a warm umber. */
   label: string
+  /** The faint line of an element drawn above the cut plane, such as a roof edge or a chimney outline. */
+  lightLine: string
 }
 
 // Warm light-theme fallbacks, used when a token reads empty (tests, server render).
@@ -44,6 +46,7 @@ export const DEFAULT_PLAN_PALETTE: PlanPalette = {
   marqueeFill: 'rgba(176, 134, 70, 0.12)',
   ghost: 'rgba(139, 105, 42, 0.5)',
   label: '#4a3c26',
+  lightLine: '#6e5a3c',
 }
 
 const CANVAS_TOKENS: Record<keyof PlanPalette, string> = {
@@ -61,6 +64,7 @@ const CANVAS_TOKENS: Record<keyof PlanPalette, string> = {
   marqueeFill: '--color-canvas-marquee-fill',
   ghost: '--color-canvas-ghost',
   label: '--color-canvas-label',
+  lightLine: '--color-canvas-light-line',
 }
 
 /**
@@ -88,5 +92,6 @@ export function resolvePlanPalette(readVar: (name: string) => string): PlanPalet
     marqueeFill: resolve('marqueeFill'),
     ghost: resolve('ghost'),
     label: resolve('label'),
+    lightLine: resolve('lightLine'),
   }
 }
