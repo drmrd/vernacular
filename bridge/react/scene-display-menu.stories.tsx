@@ -8,6 +8,8 @@ import { SceneDisplayOptions } from './scene-display-options'
 import { ViewStyleControl } from './view-style-control'
 import './scene-nav-toolbar.css'
 
+const PANEL_ROOM_PX = 280
+
 const meta: Meta<typeof SceneDisplayMenu> = {
   title: 'Bridge/SceneDisplayMenu',
   component: SceneDisplayMenu,
@@ -17,7 +19,21 @@ const meta: Meta<typeof SceneDisplayMenu> = {
       <EnvironmentSessionProvider
         store={createEnvironmentSessionStore({ ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' })}
       >
-        {story()}
+        {/* The open panel is fixed to the viewport, so it sits outside the story root's box and
+            the visual baseline would miss it. A transform makes this wrapper its containing
+            block, the height gives the box room to hold the panel, and the end alignment seats the
+            button at the right, as in the header, so the leftward-opening panel stays in view. */}
+        <div
+          style={{
+            transform: 'translateZ(0)',
+            minHeight: PANEL_ROOM_PX,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            alignItems: 'flex-start',
+          }}
+        >
+          {story()}
+        </div>
       </EnvironmentSessionProvider>
     ),
   ],
