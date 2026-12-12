@@ -12,7 +12,7 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
-import { fanPositions, quadPositions } from './geometry-utils'
+import { fanPositions, quadPositions, uprightQuadPositions } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { frameSurfaceUvs, planSurfaceUvs } from './surface-uvs'
 
@@ -32,14 +32,12 @@ function nextCorner(corners: Corners, index: number): Point {
 }
 
 function sidePositions({ corners, bottom, top }: Block, index: number): number[] {
-  const from = corners[index]!
-  const to = nextCorner(corners, index)
-  return quadPositions([
-    { plan: from, height: bottom },
-    { plan: to, height: bottom },
-    { plan: to, height: top },
-    { plan: from, height: top },
-  ])
+  return uprightQuadPositions({
+    from: corners[index]!,
+    to: nextCorner(corners, index),
+    bottom,
+    top,
+  })
 }
 
 /** The frame of one side: u counts around the stack from the first corner, v up from world height zero. */

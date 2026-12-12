@@ -8,7 +8,7 @@ import { deriveRoofGeometry } from '../roof/roof-geometry'
 import type { RoofLine } from '../roof/roof-lines'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
-import { roofPlanesOf } from './roof-planes'
+import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
 import type { SurfaceFrame } from './surface-frame'
 
 export const ROOF_NODE_PREFIX = 'roof:'
@@ -58,12 +58,16 @@ function snappedFascia(fascia: RoofFascia): RoofFascia {
 }
 
 function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
-  const snapped = (corner: RoofPoint): RoofPoint => ({
-    ...snapPointToDerivedGrid(corner),
-    height: snapToDerivedGrid(corner.height),
-  })
   const [first, second, third, fourth] = end.corners
-  return { ...end, corners: [snapped(first), snapped(second), snapped(third), snapped(fourth)] }
+  return {
+    ...end,
+    corners: [
+      snappedRoofPoint(first),
+      snappedRoofPoint(second),
+      snappedRoofPoint(third),
+      snappedRoofPoint(fourth),
+    ],
+  }
 }
 
 export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {

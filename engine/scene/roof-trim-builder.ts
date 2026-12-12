@@ -16,6 +16,7 @@ import {
   type FaceCorner,
   fanPositions,
   quadPositions,
+  uprightQuadPositions,
 } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
@@ -61,13 +62,8 @@ function fasciaMesh(
   node: RoofSceneNode,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const { from, to, bottom, top } = fascia
-  const positions = quadPositions([
-    { plan: from, height: bottom },
-    { plan: to, height: bottom },
-    { plan: to, height: top },
-    { plan: from, height: top },
-  ])
+  const { from, to } = fascia
+  const positions = uprightQuadPositions(fascia)
   return singleSurfaceMesh(
     {
       role: TRIM_ROLE,
