@@ -14,10 +14,9 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, reversedVertexOrder } from './geometry-utils'
+import { relativeTo } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
-import { levelFan, outlineSheets } from './upright-sheets'
+import { prismFaces, rectangleOutline } from './upright-sheets'
 
 const COLUMN_ROLE: SurfaceRole = 'trim'
 const PIER_ROLE: SurfaceRole = 'masonry'
@@ -41,15 +40,7 @@ interface DrawnPrism {
 
 /** The corners of a square `width` wide around `center`, turned to `axis`, counterclockwise. */
 function squareOutline(center: Point, width: number, axis: Point): Point[] {
-  const half = width / 2
-  const across = leftPerp(axis)
-  const corners: [number, number][] = [
-    [-half, -half],
-    [half, -half],
-    [half, half],
-    [-half, half],
-  ]
-  return corners.map(([along, side]) => shift(shift(center, axis, along), across, side))
+  return rectangleOutline(center, axis, { along: width, across: width })
 }
 
 function roundOutline(center: Point, width: number): Point[] {
@@ -57,12 +48,6 @@ function roundOutline(center: Point, width: number): Point[] {
     const angle = (FULL_TURN * side) / ROUND_SIDES
     return shift(center, { x: Math.cos(angle), y: Math.sin(angle) }, width / 2)
   })
-}
-
-/** The positions with `origin` taken off each vertex, so the mesh keeps its precision near zero. */
-function relativeTo(positions: number[], origin: THREE.Vector3): number[] {
-  const components = [origin.x, origin.y, origin.z]
-  return positions.map((value, index) => value - components[index % COMPONENTS_PER_VERTEX]!)
 }
 
 /** The middle of the outline's corners, at the prism's bottom, as a point of the floor group. */
@@ -79,23 +64,9 @@ function originOf({ outline, bottom }: Prism): THREE.Vector3 {
 function prismMesh({ prism, role, ref }: DrawnPrism, materials: MaterialProvider): THREE.Mesh {
   const { outline, bottom, top } = prism
   const origin = originOf(prism)
-  const sheets = outlineSheets(outline, bottom, top)
-  const cap = levelFan(outline, top)
-  const underside = reversedVertexOrder(levelFan(outline, bottom))
+  const faces = prismFaces(outline, bottom, top)
   const mesh = singleSurfaceMesh(
-    {
-      role,
-      positions: relativeTo(
-        [...sheets.flatMap((sheet) => sheet.positions), ...cap, ...underside],
-        origin,
-      ),
-      ref,
-      uvsFor: (placement) => [
-        ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
-        ...planSurfaceUvs(cap, 'up', placement),
-        ...planSurfaceUvs(underside, 'down', placement),
-      ],
-    },
+    { role, positions: relativeTo(faces.positions, origin), ref, uvsFor: faces.uvsFor },
     materials,
   )
   // The geometry sits near its own origin so float32 vertices keep their precision.
