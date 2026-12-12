@@ -42,6 +42,10 @@ function porchOnGround(project: ReturnType<typeof projectWithPorches>): Porch | 
   return groundPorches(project)?.find((porch) => porch.id === 'porch-sample')
 }
 
+function equalsPorch(actual: Porch | undefined, expected: Porch): boolean {
+  return JSON.stringify(actual) === JSON.stringify(expected)
+}
+
 function dispatchOutlineAndSteps(
   porch: Porch,
   outline: PorchEdge[],
@@ -168,5 +172,50 @@ describe('setPorchOutlineAndSteps as one undo step for a drag', () => {
     dispatcher.redo()
     expect(porchOnGround(project)?.outline).toEqual(outlineBetween(-3000))
     expect(porchOnGround(project)?.steps[0]?.position).toBe(FLIGHT_AFTER_WEST_AT_MINUS_3000_MM)
+  })
+
+  describe('when a plain outline edit and one that carries steps meet', () => {
+    const porch = porchWithFlightAt(FLIGHT_MM)
+    const outline = outlineBetween(-3000)
+
+    function withSteps() {
+      return setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
+        outline,
+        steps: stepsFittedTo(porch, outline),
+      })
+    }
+
+    function plain() {
+      return setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000))
+    }
+
+    it('does not merge a later plain edit onto an earlier one that carries steps', () => {
+      expect(plain().coalesceWith?.(withSteps())).toBeNull()
+    })
+
+    it('merges a later edit that carries steps onto an earlier plain one', () => {
+      expect(withSteps().coalesceWith?.(plain())).not.toBeNull()
+    })
+  })
+
+  it('redoes a plain outline edit after a drag to the porch the owner saw', () => {
+    const porch = porchWithFlightAt(FLIGHT_MM)
+    const project = projectWithPorches({ ground: [porch] })
+    const dispatcher = porchDispatcher(project)
+    const outline = outlineBetween(-3000)
+    dispatcher.dispatch(
+      setPorchOutlineAndSteps(GROUND_FLOOR_ID, 'porch-sample', {
+        outline,
+        steps: stepsFittedTo(porch, outline),
+      }),
+    )
+    dispatcher.dispatch(setPorchOutline(GROUND_FLOOR_ID, 'porch-sample', outlineBetween(-4000)))
+    const seen = structuredClone(porchOnGround(project))
+
+    let undone = 0
+    while (!equalsPorch(porchOnGround(project), porch) && dispatcher.undo()) undone += 1
+    for (let redone = 0; redone < undone; redone += 1) dispatcher.redo()
+
+    expect(porchOnGround(project)).toEqual(seen)
   })
 })
