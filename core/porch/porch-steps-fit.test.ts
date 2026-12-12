@@ -9,7 +9,7 @@ const SAMPLE_STEPS_WIDTH_MM = 1200
 const SHORTER_SOUTH_LENGTH_MM = 2400
 const NARROW_SOUTH_LENGTH_MM = 800
 const LONGER_SOUTH_LENGTH_MM = 4000
-const EDGE_TOLERANCE_MM = 0.5
+const STEPS_NEAR_START_POSITION_MM = 300
 
 /** The sample outline with its east side moved so the south edge runs this long. */
 function outlineWithSouthLength(porch: Porch, length: number): PorchEdge[] {
@@ -31,12 +31,6 @@ function onlyFlight(steps: readonly PorchSteps[]): PorchSteps {
   return flight
 }
 
-function expectFlightWithin(flight: PorchSteps, edgeLength: number): void {
-  expect(flight.edgeId).toBe('south')
-  expect(flight.position - flight.width / 2).toBeGreaterThanOrEqual(-EDGE_TOLERANCE_MM)
-  expect(flight.position + flight.width / 2).toBeLessThanOrEqual(edgeLength + EDGE_TOLERANCE_MM)
-}
-
 describe('stepsFittedTo', () => {
   it('returns the steps of the porch itself when the outline is unchanged', () => {
     const porch = samplePorch()
@@ -50,9 +44,9 @@ describe('stepsFittedTo', () => {
 
     const steps = stepsFittedTo(porch, outline)
 
-    const flight = onlyFlight(steps)
-    expectFlightWithin(flight, SHORTER_SOUTH_LENGTH_MM)
-    expect(flight.width).toBe(SAMPLE_STEPS_WIDTH_MM)
+    expect(steps).toEqual([
+      { ...onlyFlight(porch.steps), position: SHORTER_SOUTH_LENGTH_MM - SAMPLE_STEPS_WIDTH_MM / 2 },
+    ])
     expect(() => checkedPorch({ ...porch, outline, steps })).not.toThrow()
   })
 
@@ -62,10 +56,27 @@ describe('stepsFittedTo', () => {
 
     const steps = stepsFittedTo(porch, outline)
 
-    const flight = onlyFlight(steps)
-    expectFlightWithin(flight, NARROW_SOUTH_LENGTH_MM)
-    expect(flight.width).toBeLessThan(SAMPLE_STEPS_WIDTH_MM)
-    expect(flight.width).toBeGreaterThan(0)
+    expect(steps).toEqual([
+      {
+        ...onlyFlight(porch.steps),
+        position: NARROW_SOUTH_LENGTH_MM / 2,
+        width: NARROW_SOUTH_LENGTH_MM,
+      },
+    ])
+  })
+
+  it('moves a flight that passes the start of its edge to end flush with the start', () => {
+    const sample = samplePorch()
+    const flight = {
+      ...onlyFlight(sample.steps),
+      position: STEPS_NEAR_START_POSITION_MM,
+    }
+    const porch = samplePorch({ steps: [flight] })
+    const outline = outlineWithSouthLength(porch, LONGER_SOUTH_LENGTH_MM)
+
+    expect(stepsFittedTo(porch, outline)).toEqual([
+      { ...flight, position: SAMPLE_STEPS_WIDTH_MM / 2 },
+    ])
   })
 
   it('drops a flight whose edge is now attached', () => {
