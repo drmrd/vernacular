@@ -46,3 +46,6 @@ export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode
 
 /** Set on an object the view's edge overlay pass must skip (ADR-0132). */
 export const SKIP_EDGE_OVERLAY = 'skipEdgeOverlay'
+
+/** Set on an object the view detaches while roofs are hidden. */
+export const ROOF_COVER = 'roofCover'
