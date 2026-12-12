@@ -6,7 +6,6 @@ import {
   woundConvexLoop,
   type WoundLoop,
 } from '../geometry/convex-loop-rules'
-import { distance } from '../geometry/point'
 import {
   LENGTH_TOLERANCE_MM,
   SUPPORTED_EXTENT_MM,
@@ -19,6 +18,7 @@ import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
+import { edgeLength, flightLiesWithin } from './porch-flight-span'
 import { porchRoof } from './porch-roof'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
@@ -60,10 +60,6 @@ function checkParameters(porch: Porch): void {
   }
 }
 
-function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
-  return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
-}
-
 function checkFlightSizes(flight: PorchSteps): void {
   checkNumber(flight.width, aboveZero, `The width of steps ${flight.id} must be above 0`)
   checkNumber(flight.treadDepth, aboveZero, `The tread depth of steps ${flight.id} must be above 0`)
@@ -87,10 +83,8 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
     edge.kind === 'open',
     `Steps ${flight.id} must stand on an open edge, not the attached edge ${edge.id}`,
   )
-  const halfWidth = flight.width / 2
   requireRule(
-    flight.position - halfWidth >= -LENGTH_TOLERANCE_MM &&
-      flight.position + halfWidth <= edgeLength(outline, edge) + LENGTH_TOLERANCE_MM,
+    flightLiesWithin(flight, edgeLength(outline, edge)),
     `Steps ${flight.id} must lie within edge ${edge.id}`,
   )
 }
