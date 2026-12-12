@@ -56,11 +56,11 @@ const FRAMED_FLOOR_SEPARATOR = '>'
 export interface FramedSceneReconciler {
   reconcile(graph: ScopedSceneGraph, paint?: Paint, models?: FurnitureModelLookup): FramedScene
   /**
-   * Frees what earlier reconciles replaced, but only when `displayed` is the scene the latest
-   * reconcile returned. For any other scene it frees nothing and keeps the queue for a later call:
-   * that older scene can still be drawn, and later reconciles may have retired parts of it.
+   * Frees what earlier reconciles replaced. Call it only once the scene the latest reconcile
+   * returned is the one drawn: an older scene can still be on screen, and later reconciles may
+   * have retired parts of it.
    */
-  releaseRetired(displayed: FramedScene): void
+  releaseRetired(): void
   /**
    * Frees everything the reconciler still holds: every cached floor build and its provider, the
    * ground planes of cached scenes, the current empty-graph scene, and the retired queue. Each
@@ -316,16 +316,10 @@ interface ReconcileRequest {
 
 function reconcileGraph(state: ReconcilerState, request: ReconcileRequest): FramedScene {
   const { graph, paint } = request
-  const { images, appearance, view, retired } = state
+  const { images, appearance, retired } = state
   if (graph.nodes.length === 0) {
     const inputs = { graph, paint, images }
-    state.emptyScene = nextEmptyScene({
-      current: state.emptyScene,
-      inputs,
-      appearance,
-      view,
-      retired,
-    })
+    state.emptyScene = nextEmptyScene({ current: state.emptyScene, inputs, appearance, retired })
     return state.emptyScene.framed
   }
   state.emptyScene = dropEmptyScene(state.emptyScene, retired)
@@ -348,9 +342,8 @@ function reconcileGraph(state: ReconcilerState, request: ReconcileRequest): Fram
  *
  * What a reconcile replaces (a rebuilt sub-group, a floor build and provider a paint or images
  * change replaced, a dropped scene's ground plane, a superseded empty-graph scene) is retired, not
- * freed, until the caller runs releaseRetired with the scene the latest reconcile returned,
- * once that scene is the one drawn. dispose frees everything still held, for the owner that
- * drops the reconciler.
+ * freed, until the caller runs releaseRetired once the scene the latest reconcile returned is
+ * the one drawn. dispose frees everything still held, for the owner that drops the reconciler.
  */
 export function createFramedSceneReconciler(
   view: EdgeOverlayOptions,
@@ -366,20 +359,16 @@ export function createFramedSceneReconciler(
     appearance: undefined,
     images: NO_IMAGES,
   }
-  let latest: FramedScene | undefined
-
   return {
     reconcile(graph, paint = NO_PAINT, models = BOX_ONLY) {
-      latest = reconcileGraph(state, { graph, paint, models })
-      return latest
+      return reconcileGraph(state, { graph, paint, models })
     },
-    releaseRetired(displayed) {
-      if (displayed === latest) freeRetired(state.retired)
+    releaseRetired() {
+      freeRetired(state.retired)
     },
     dispose() {
       discardCaches(state.cache, state.scenes, state.retired)
       state.emptyScene = dropEmptyScene(state.emptyScene, state.retired)
-      latest = undefined
       freeRetired(state.retired)
     },
     heldResources: () => heldResourcesOf(state),
