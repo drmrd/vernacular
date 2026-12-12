@@ -8,6 +8,7 @@ import {
   moveWallEndpoint,
   type ViewStyle,
 } from '../../core'
+import { sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { createActiveFloorStore } from '../active-floor/active-floor-store'
 import {
   createEnvironmentSessionStore,
@@ -35,6 +36,8 @@ export interface FramedSceneEnvironmentOptions {
   withoutFloors?: boolean
   /** The view style the environment session opens in. Daylight when omitted. */
   style?: ViewStyle
+  /** A roof on the floor, so the scene holds one to show or hide. */
+  withRoof?: boolean
 }
 
 export interface FramedSceneEnvironment {
@@ -53,7 +56,7 @@ export interface FramedSceneEnvironment {
   movePartitionTo(xMm: number): void
 }
 
-function framedSceneProject(withFloors: boolean) {
+function framedSceneProject(withFloors: boolean, withRoof: boolean) {
   const project = createEmptyProject({
     name: 'Framed scene hook',
     units: 'metric',
@@ -61,9 +64,8 @@ function framedSceneProject(withFloors: boolean) {
     appVersion: '0',
   })
   if (withFloors) {
-    project.floors.push(
-      createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM, 'g-') }),
-    )
+    const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM, 'g-') })
+    project.floors.push(withRoof ? { ...floor, roofs: [sampleRoof()] } : floor)
   }
   return project
 }
@@ -71,7 +73,7 @@ function framedSceneProject(withFloors: boolean) {
 export function framedSceneEnvironment(
   options: FramedSceneEnvironmentOptions = {},
 ): FramedSceneEnvironment {
-  const project = framedSceneProject(options.withoutFloors !== true)
+  const project = framedSceneProject(options.withoutFloors !== true, options.withRoof === true)
   const session = createEditorSession(project)
   const sceneSession = createSceneSessionStore()
   const environmentSession = createEnvironmentSessionStore({
