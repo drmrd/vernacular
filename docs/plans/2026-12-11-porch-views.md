@@ -61,8 +61,8 @@ node.
 provider in `engine/materials/`, React in `editor/`, and the scene harness, Storybook, and
 Playwright for baselines and the journey.
 
-The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, which lands on
-`main` as pull requests 1 and 2 of the element plan.
+The base is `main`. Pull requests 1 to 4 of the element plan are on `main` (the last, #1343,
+merged on 2026-12-12).
 
 ## What the user sees when this lands
 
@@ -163,10 +163,10 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
 
 | Gate                                                                   | State             | Affects              |
 | ---------------------------------------------------------------------- | ----------------- | -------------------- |
-| Element plan pull requests 1 and 2 (kinds, the roof node)              | land tonight      | cycles 1 to 5        |
-| Element plan pull request 3 (the scene view, the builder contract)     | not built         | cycles 7 to 14       |
-| Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | not built         | cycles 6, 11         |
-| Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | not built         | cycles 13, 14        |
+| Element plan pull requests 1 and 2 (kinds, the roof node)              | on `main`         | cycles 1 to 5        |
+| Element plan pull request 3 (the scene view, the builder contract)     | on `main`         | cycles 7 to 14       |
+| Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | on `main` (#1343) | cycles 6, 11         |
+| Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | on `main` (#1343) | cycles 13, 14        |
 | Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | outlined, no plan | cycles 28, 15, 16    |
 | Element slice 6 (hit fields, selection by element reference, proxies)  | outlined, no plan | cycle 17             |
 | Element slice 7 (`elements/remove`, `elements/translate`)              | outlined, no plan | cycle 18             |
