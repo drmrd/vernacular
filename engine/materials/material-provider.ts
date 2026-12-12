@@ -19,6 +19,10 @@ export type SurfaceRole =
   | 'furnitureFailed'
   // The role for a furniture massing box whose model is still loading.
   | 'furnitureLoading'
+  // The neutral roles for a roof covering, its trim, and chimney masonry.
+  | 'roofing'
+  | 'trim'
+  | 'masonry'
 
 /** How a surface lays out its image. */
 export interface SurfaceImagePlacement extends SurfaceTiling {
