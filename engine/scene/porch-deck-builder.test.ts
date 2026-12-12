@@ -26,6 +26,7 @@ const DECK_MESH_COUNT = 2
 const SECOND_FLOOR_ELEVATION = 3000
 const GRADE_DECK_DROP = 1200
 const UV_FLOOR_ELEVATION = 3000
+const FLAT_TOLERANCE = 1 / 10 ** PRECISION
 
 const DECKING_TILE: SurfaceImagePlacement = {
   tileSize: { width: 400, height: 300 },
@@ -129,9 +130,9 @@ describe('buildPorchDeck', () => {
 
     const normals = triangleNormals(sides!)
 
-    expect(normals.some((normal) => normal.y < -1 + 1 / 10 ** PRECISION)).toBe(true)
-    expect(normals.some((normal) => Math.abs(normal.y) < 1 / 10 ** PRECISION)).toBe(true)
-    expect(normals.every((normal) => normal.y < 1 / 10 ** PRECISION)).toBe(true)
+    expect(normals.some((normal) => normal.y < -1 + FLAT_TOLERANCE)).toBe(true)
+    expect(normals.some((normal) => Math.abs(normal.y) < FLAT_TOLERANCE)).toBe(true)
+    expect(normals.every((normal) => normal.y < FLAT_TOLERANCE)).toBe(true)
   })
 
   it('faces every side triangle of the prism out of the deck outline', () => {
@@ -142,7 +143,7 @@ describe('buildPorchDeck', () => {
     const centers = triangleCenters(sides!)
 
     normals.forEach((normal, triangle) => {
-      if (Math.abs(normal.y) > 1 / 10 ** PRECISION) return
+      if (Math.abs(normal.y) > FLAT_TOLERANCE) return
       const outward = planFacing(normal)
       const center = centers[triangle]!
       const fromMiddle = { x: center.x - middle.x, y: 0 - center.z - middle.y }
@@ -180,7 +181,7 @@ describe('buildPorchDeck', () => {
     const uvs = uvsOf(sides!)
 
     triangleIndicesOf(sides!).forEach((corners, triangle) => {
-      if (Math.abs(normals[triangle]!.y) > 1 / 10 ** PRECISION) return
+      if (Math.abs(normals[triangle]!.y) > FLAT_TOLERANCE) return
       for (const vertex of corners) {
         const { x, y, z } = positionOfVertex(sides!, vertex)
         const [u, v] = wallFaceUvs([x, y, z], planFacing(normals[triangle]!), TRIM_TILE)
@@ -196,6 +197,18 @@ describe('buildPorchDeck', () => {
     const [top] = meshesOf(buildPorchDeck(node, new RecordingProvider()))
 
     expect(cornersOf(top!)).toEqual(keysOf(deckOutlineOf(node), DECK_TOP))
+  })
+})
+
+describe('buildPorchDeck without a deck', () => {
+  it('builds an empty group for a porch with no deck and no aprons', () => {
+    const node = samplePorchNode()
+    delete node.deck
+    node.aprons = []
+
+    const group = buildPorchDeck(node, new RecordingProvider())
+
+    expect(meshesOf(group)).toHaveLength(0)
   })
 })
 
