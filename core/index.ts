@@ -1225,3 +1225,9 @@ export {
   planPrimitivesInLayer,
   planPrimitivesWithoutLayer,
 } from './elements/plan-primitive'
+export {
+  BALUSTER_WIDTH_MM,
+  PORCH_BOTTOM_RAIL_CLEARANCE_MM,
+  PORCH_RAIL_DEPTH_MM,
+  PORCH_RAIL_WIDTH_MM,
+} from './porch/porch-dimensions'
