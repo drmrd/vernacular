@@ -80,6 +80,19 @@ export function buildFurnitureSubgroup(
   return group
 }
 
+/** The wall meshes for a floor's walls and the openings hosted in them, before any overlay. */
+export function buildWallGroup(
+  input: Pick<WallSubgroupInput, 'walls' | 'openings' | 'materials'>,
+): THREE.Group {
+  const { walls, openings, materials } = input
+  return buildWalls({
+    graph: buildFloorWallGraph(walls),
+    walls,
+    openingsByWall: groupOpeningsByHostWall(openings),
+    materials,
+  })
+}
+
 /**
  * Builds a floor's self-contained wall sub-group from its wall, room, and opening
  * nodes: the wall meshes, an edge overlay (off unless the view turns it on), and
@@ -91,13 +104,7 @@ export function buildFurnitureSubgroup(
  * instead (`enrollNearWallTargets`, issue #437).
  */
 export function buildWallSubgroup(input: WallSubgroupInput): THREE.Group {
-  const { walls, openings, materials } = input
-  const group = buildWalls({
-    graph: buildFloorWallGraph(walls),
-    walls,
-    openingsByWall: groupOpeningsByHostWall(openings),
-    materials,
-  })
+  const group = buildWallGroup(input)
   applyEdgeOverlay(group, input)
   markShadowCasters(group)
   return group
