@@ -50,6 +50,8 @@ export interface SvgPlanExportOptions {
   floorIds?: readonly string[] | undefined
   /** False leaves out the room labels and the dimensions. Default true. */
   annotations?: boolean
+  /** False leaves out the layer above the walls. Default true. */
+  roofLines?: boolean
 }
 
 /** Collaborators every render function needs, bundled to keep parameter lists small. */
@@ -66,7 +68,11 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
 
   export(project: Project, options?: SvgPlanExportOptions): ExportResult {
     const wholeGraph = deriveSceneGraph(project, this.kinds)
-    const drawn = collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options))
+    const drawn = collectDrawnPrimitives(
+      wholeGraph,
+      this.kinds,
+      drawnFloorIds(project, options),
+    ).filter(({ primitive }) => options?.roofLines !== false || primitive.layer !== 'aboveWalls')
     const graph = narrowGraph(wholeGraph, options)
     const bounds = planContentBounds(graph, drawn)
     const view = createSvgView(bounds, options)
