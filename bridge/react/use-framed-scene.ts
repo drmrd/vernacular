@@ -61,6 +61,7 @@ interface SceneReleaseState {
   pendingTextureDisposals: Set<() => void>
   attachedScene: FramedScene | undefined
   mounted: boolean
+  viewDisposed: boolean
 }
 
 function freeRetiredTextures(state: SceneReleaseState) {
@@ -70,9 +71,10 @@ function freeRetiredTextures(state: SceneReleaseState) {
 
 // The release rule: what the view replaced, an edge overlay flip included, is freed once `scene`
 // is the latest scene the view shows and is the one drawn or nothing draws; every retired texture
-// (ground or surface) is freed then too.
+// (ground or surface) is freed then too. A disposed view shows no scene, so there is nothing to
+// compare or report.
 function releaseReplaced(state: SceneReleaseState, view: SceneView, scene: FramedScene) {
-  if (scene.root === view.root) view.frameDrawn()
+  if (!state.viewDisposed && scene.root === view.root) view.frameDrawn()
   freeRetiredTextures(state)
 }
 
@@ -85,6 +87,7 @@ function retireView(state: SceneReleaseState, view: SceneView) {
 
 function releaseEverythingIfUnmounted(state: SceneReleaseState, view: SceneView) {
   if (state.mounted) return
+  state.viewDisposed = true
   view.dispose()
   freeRetiredTextures(state)
 }
@@ -120,6 +123,7 @@ function useSceneViewLifetime(): SceneViewLifetime {
     pendingTextureDisposals: new Set(),
     attachedScene: undefined,
     mounted: false,
+    viewDisposed: false,
   })
   useEffect(() => {
     const state = releaseState.current
@@ -186,12 +190,17 @@ function useViewedScene(view: SceneView, input: SceneViewInput): FramedScene {
   )
 }
 
+interface SceneTextures {
+  texture: ReturnType<typeof useGroundGrass>
+  surfaceTextures: ReturnType<typeof useSurfaceTextures>
+}
+
 /** The ground grass and the textures the surface overrides and the paint name. */
 function useSceneTextures(
   graph: SceneGraph,
   paint: ReturnType<typeof useProjectPaint>,
   retire: RetireTexture,
-) {
+): SceneTextures {
   const texture = useGroundGrass(retire)
   const roles = useSurfaceTextureOverrides()
   // overrideAssignments already skips painted surfaces, so the document finish wins.
