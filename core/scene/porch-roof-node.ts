@@ -2,6 +2,7 @@ import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
+import { acceptedPorch } from '../porch/porch-rules'
 import { porchNodeId } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
 import { roofSceneNode, type RoofPlaneNode, type RoofSceneNode } from './roof-scene-node'
@@ -23,7 +24,9 @@ function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {
  * gable end ignores house walls, so the roof is built on a copy of the floor with no walls.
  */
 export function porchRoofNode(porch: Porch, floor: Floor): RoofSceneNode | undefined {
-  const roof = porchRoof(porch)
+  const accepted = acceptedPorch(porch)
+  if (accepted === undefined) return undefined
+  const roof = porchRoof(accepted)
   if (roof === undefined) return undefined
   const node = roofSceneNode(roof, { ...floor, walls: [] })
   const trim: SurfaceRef = { kind: 'porch-part', porchId: porch.id, part: 'trim' }
