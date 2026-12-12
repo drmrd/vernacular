@@ -681,9 +681,10 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 
 ## 11. The 3D view
 
-- New builders in `engine/scene/floor-subgroups.ts`, wired in `bridge/react/floor-build.ts` and
-  `engine/scene/build-scene.ts`, as each kind is today. Each mesh carries `userData.entityId`
-  and its `SurfaceRef`, so picking and painting work as on walls.
+- New element builders, registered in `engine/scene-view/builtin-builders.ts`. The one scene view
+  in `engine/scene-view/` builds the scene for the live pane and the harness from that registry
+  (ADR-0258). Each mesh carries `userData.entityId` and its `SurfaceRef`, so picking and
+  painting work as on walls.
 - New surface roles in `engine/materials/role-appearance.ts` for roofing, trim, masonry, and
   wood, each with a neutral default.
 - Roofs, porches, and chimneys cast and receive shadows through `markShadowCasters`. The eave
@@ -802,10 +803,11 @@ The roof's scene graph fields arrive with the view wiring. Until then `deriveRoo
 the content of the roof node (ADR-0255).
 
 Contents: `Floor.roofs` and the revision; the roof commands; the single-body derivation with
-faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, roles,
-and the "Show roof" view state; the plan lines, `setLineDash`, and the SVG export; the Roof tool
-with "Cover this story" for a convex outline; the `roof-plane`, `gable-wall`, and `roof-trim`
-surfaces with frames and UVs; the roofing registry and the period presets.
+faces, lines, gable-end walls, soffit, and fascia; the scene nodes; the engine builder, registered
+in `engine/scene-view/builtin-builders.ts` (ADR-0258), the roles, and the "Show roof" view state;
+the plan lines, `setLineDash`, and the SVG export; the Roof tool with "Cover this story" for a
+convex outline; the `roof-plane`, `gable-wall`, and `roof-trim` surfaces with frames and UVs; the
+roofing registry and the period presets.
 
 Acceptance:
 
