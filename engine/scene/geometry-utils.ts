@@ -20,6 +20,19 @@ export function reverseTriangleWinding(triangles: Triangle[]): Triangle[] {
   return triangles.map((triangle) => [...triangle].reverse() as Triangle)
 }
 
+/** The vertices in reverse order, which reverses every triangle and so flips the side it faces. */
+export function reversedVertexOrder(positions: number[]): number[] {
+  const reversed: number[] = []
+  for (
+    let start = positions.length - COMPONENTS_PER_VERTEX;
+    start >= 0;
+    start -= COMPONENTS_PER_VERTEX
+  ) {
+    reversed.push(...positions.slice(start, start + COMPONENTS_PER_VERTEX))
+  }
+  return reversed
+}
+
 /** A quad's four world corners, ordered around its perimeter. */
 export type QuadCorners = [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]
 
