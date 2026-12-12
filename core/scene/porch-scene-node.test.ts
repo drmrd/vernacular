@@ -182,4 +182,13 @@ describe('the scene node of a porch', () => {
     expect(roofTop).toBeLessThan(railingTop)
     expect(node.top).toBe(railingTop)
   })
+
+  it('has no roof key when the porch breaks a rule', () => {
+    const porch = samplePorch()
+    const broken = { ...porch, railing: { ...porch.railing, height: 0 } }
+
+    const node = porchSceneNode(broken, context)
+
+    expect('roof' in node).toBe(false)
+  })
 })
