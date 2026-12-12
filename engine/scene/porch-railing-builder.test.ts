@@ -1,10 +1,21 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { Point, PorchSceneNode } from '../../core'
-import { BALUSTER_WIDTH_MM } from '../../core/porch/porch-dimensions'
+import {
+  BALUSTER_WIDTH_MM,
+  PORCH_BOTTOM_RAIL_CLEARANCE_MM,
+  PORCH_RAIL_DEPTH_MM,
+  PORCH_RAIL_WIDTH_MM,
+  type Point,
+  type PorchSceneNode,
+} from '../../core'
 
-import { samplePorchNode } from './porch-node-test-support'
+import {
+  type PlanVertex,
+  heightRangeOf,
+  planVerticesOf,
+  samplePorchNode,
+} from './porch-node-test-support'
 import { buildPorchRailing } from './porch-railing-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { meshesOf } from './wall-test-support'
@@ -12,34 +23,10 @@ import { meshesOf } from './wall-test-support'
 type Run = PorchSceneNode['railings'][number]
 
 const SAMPLE_RUN_COUNT = 4
-const RAIL_SECTION = 50
-const BOTTOM_RAIL_CLEARANCE = 75
 const TRIANGLES_PER_BOX = 12
 const RAIL_COUNT = 2
 /** Positions are single-precision floats, which hold about 0.001 mm at 6 m. */
 const PRECISION = 2
-
-/** A vertex as plan x, plan y, and height; plan y runs along negative world z. */
-interface PlanVertex {
-  x: number
-  y: number
-  height: number
-}
-
-const planVerticesOf = (mesh: THREE.Mesh): PlanVertex[] => {
-  mesh.updateWorldMatrix(true, false)
-  const attribute = mesh.geometry.getAttribute('position')
-  return Array.from({ length: attribute.count }, (_, vertex) => {
-    const world = new THREE.Vector3().fromBufferAttribute(attribute, vertex)
-    world.applyMatrix4(mesh.matrixWorld)
-    return { x: world.x, y: 0 - world.z, height: world.y }
-  })
-}
-
-const heightRangeOf = (mesh: THREE.Mesh): [number, number] => {
-  const heights = planVerticesOf(mesh).map(({ height }) => height)
-  return [Math.min(...heights), Math.max(...heights)]
-}
 
 const triangleCountOf = (mesh: THREE.Mesh): number => {
   const index = mesh.geometry.getIndex()
@@ -97,13 +84,16 @@ const directionOf = ({ from, to }: Run): Point => {
 const runCorners = (run: Run): PlanVertex[] => {
   const direction = directionOf(run)
   const length = distanceBetween(run.from, run.to)
-  const topRail: [number, number] = [run.top - RAIL_SECTION, run.top]
+  const topRail: [number, number] = [run.top - PORCH_RAIL_WIDTH_MM, run.top]
   const bottomRail: [number, number] = [
-    run.deckTop + BOTTOM_RAIL_CLEARANCE,
-    run.deckTop + BOTTOM_RAIL_CLEARANCE + RAIL_SECTION,
+    run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM,
+    run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM + PORCH_RAIL_WIDTH_MM,
   ]
   const rail = (heights: [number, number]): PlanVertex[] =>
-    boxCorners({ center: middleOf(run), along: length, across: RAIL_SECTION, direction }, heights)
+    boxCorners(
+      { center: middleOf(run), along: length, across: PORCH_RAIL_DEPTH_MM, direction },
+      heights,
+    )
   const baluster = (center: Point): PlanVertex[] =>
     boxCorners({ center, along: BALUSTER_WIDTH_MM, across: BALUSTER_WIDTH_MM, direction }, [
       bottomRail[1],
@@ -159,7 +149,7 @@ describe('buildPorchRailing', () => {
 
     for (const run of node.railings) {
       const [lowest, highest] = heightRangeOf(meshOfRun(group, run))
-      expect(lowest).toBeCloseTo(run.deckTop + BOTTOM_RAIL_CLEARANCE, PRECISION)
+      expect(lowest).toBeCloseTo(run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM, PRECISION)
       expect(highest).toBeCloseTo(run.top, PRECISION)
     }
   })

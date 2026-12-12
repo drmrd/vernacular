@@ -54,3 +54,25 @@ export const triangleCenters = (mesh: THREE.Mesh): THREE.Vector3[] =>
 
 /** The position of one vertex of a mesh, in the floor group's space. */
 export const positionOfVertex = vertexOf
+
+/** A vertex as plan x, plan y, and height; plan y runs along negative world z. */
+export interface PlanVertex {
+  x: number
+  y: number
+  height: number
+}
+
+export const planVerticesOf = (mesh: THREE.Mesh): PlanVertex[] => {
+  mesh.updateWorldMatrix(true, false)
+  const attribute = mesh.geometry.getAttribute('position')
+  return Array.from({ length: attribute.count }, (_, vertex) => {
+    const world = new THREE.Vector3().fromBufferAttribute(attribute, vertex)
+    world.applyMatrix4(mesh.matrixWorld)
+    return { x: world.x, y: 0 - world.z, height: world.y }
+  })
+}
+
+export const heightRangeOf = (mesh: THREE.Mesh): [number, number] => {
+  const heights = planVerticesOf(mesh).map(({ height }) => height)
+  return [Math.min(...heights), Math.max(...heights)]
+}
