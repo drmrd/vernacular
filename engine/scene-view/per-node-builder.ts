@@ -8,26 +8,30 @@ export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
   kind: string
   build(node: Node, context: FloorBuildContext): THREE.Object3D
   /**
-   * Whether the object built for `previous` still stands for `next`, asked
-   * even when both are the same node object. It must compare every field that
+   * Whether the object built for `previous` still stands for `next`, asked only
+   * when they are different node objects. It must compare every field that
    * `build` and `top` read. Without it, only the same node object stands.
    */
   same?(previous: Node, next: Node, context: FloorBuildContext): boolean
+  /**
+   * A value for the build state that `build` reads from outside the node, such as
+   * a model that finishes loading. An object is reused only while its stamp
+   * stays `Object.is`-equal to the stamp taken when it was built, even for the
+   * same node object. Without it, every stamp is undefined and so equal.
+   */
+  stamp?(node: Node, context: FloorBuildContext): unknown
   top?(node: Node): number
 }
 
 interface BuiltNode<Node> {
   node: Node
   object: THREE.Object3D
+  stamp: unknown
 }
 
 interface BuildRecord<Node> {
   materials: MaterialProvider
   entries: readonly BuiltNode<Node>[]
-}
-
-function sameNodeObject<Node>(previous: Node, next: Node): boolean {
-  return previous === next
 }
 
 function buildNode<Node extends ElementSceneNode>(
@@ -55,11 +59,14 @@ function matchNodes<Node extends ElementSceneNode>(
   const reused = new Set<BuiltNode<Node>>()
   const entries = nodes.map((node): BuiltNode<Node> => {
     const earlier = previousById.get(node.id)
-    if (earlier && (spec.same ?? sameNodeObject)(earlier.node, node, context)) {
+    const stamp = spec.stamp?.(node, context)
+    const standsFor =
+      earlier && (earlier.node === node || spec.same?.(earlier.node, node, context) === true)
+    if (earlier && standsFor && Object.is(earlier.stamp, stamp)) {
       reused.add(earlier)
-      return { node, object: earlier.object }
+      return { node, object: earlier.object, stamp }
     }
-    return { node, object: buildNode(spec, node, context) }
+    return { node, object: buildNode(spec, node, context), stamp }
   })
   return { entries, reused }
 }

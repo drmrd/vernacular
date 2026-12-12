@@ -50,8 +50,6 @@ const MASSING_ROLES: Record<Exclude<FurnitureBuildKind, 'mesh'>, SurfaceRole> = 
   box: 'furniture',
 }
 
-const builtKinds = new WeakMap<FurnitureSceneNode, FurnitureBuildKind>()
-
 function lookupEntry(node: FurnitureSceneNode, models: FurnitureModelLookup | undefined) {
   return models?.get(node.assetRef.contentHash)
 }
@@ -59,7 +57,6 @@ function lookupEntry(node: FurnitureSceneNode, models: FurnitureModelLookup | un
 function buildFurniture(node: FurnitureSceneNode, context: FloorBuildContext): THREE.Object3D {
   const entry = lookupEntry(node, context.models)
   const kind = furnitureBuildKind(entry)
-  builtKinds.set(node, kind)
   if (providesReadyModel(entry)) {
     const group = buildFurnitureModelGroup(entry.template.clone(true), node)
     group.userData[SKIP_EDGE_OVERLAY] = true
@@ -76,7 +73,5 @@ export const furnitureBuilder: ElementBuilder<FurnitureSceneNode> =
   perNodeBuilder<FurnitureSceneNode>({
     kind: 'furniture',
     build: buildFurniture,
-    same: (previous, next, context) =>
-      previous === next &&
-      builtKinds.get(previous) === furnitureBuildKind(lookupEntry(next, context.models)),
+    stamp: (node, context) => furnitureBuildKind(lookupEntry(node, context.models)),
   })
