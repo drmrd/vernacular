@@ -1,7 +1,9 @@
-import { nextOf } from '../geometry/convex-loop-rules'
+import { nextOf, woundByArea } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import { woundStoredPorch } from './porch-rules'
+import { flightsSlidApart } from './porch-steps-slide'
 
 function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
   return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
@@ -24,18 +26,39 @@ function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
   return { ...flight, position }
 }
 
+/** Each flight fitted alone, slid apart from the others on its edge, keyed by flight id. */
+function flightsSlidOnEdges(
+  flights: readonly PorchSteps[],
+  outline: readonly PorchEdge[],
+): Map<string, PorchSteps> {
+  const slid = new Map<string, PorchSteps>()
+  for (const edge of outline) {
+    const onEdge = flights
+      .filter((flight) => flight.edgeId === edge.id)
+      .sort((first, second) => first.position - second.position)
+    const length = edgeLength(outline, edge)
+    flightsSlidApart(onEdge, length).forEach((flight) => slid.set(flight.id, flight))
+  }
+  return slid
+}
+
 /**
- * The flights of the porch fitted to a new outline. A flight on an edge that is gone or now
- * attached is dropped. When no flight changes, the porch's own steps array is returned.
+ * The flights of the porch fitted to a new outline, measured along it wound counterclockwise. The
+ * stored porch is wound first, since a file may store it clockwise. A flight on an edge that is
+ * gone or now attached is dropped, and flights on one edge slide apart to make room, the last one
+ * dropped when they cannot all fit. When no flight changes, the porch's own steps array is returned.
  */
 export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
-  const fitted = porch.steps.flatMap((flight) => {
-    const edge = outline.find((candidate) => candidate.id === flight.edgeId)
+  const stored = woundStoredPorch(porch).steps
+  const wound = woundByArea(outline).edges
+  const alone = stored.flatMap((flight) => {
+    const edge = wound.find((candidate) => candidate.id === flight.edgeId)
     if (edge === undefined || edge.kind === 'attached') return []
-    return [flightFittedTo(flight, edgeLength(outline, edge))]
+    return [flightFittedTo(flight, edgeLength(wound, edge))]
   })
+  const slid = flightsSlidOnEdges(alone, wound)
+  const fitted = alone.flatMap((flight) => slid.get(flight.id) ?? [])
   const unchanged =
-    fitted.length === porch.steps.length &&
-    fitted.every((flight, index) => flight === porch.steps[index])
-  return unchanged ? porch.steps : fitted
+    fitted.length === stored.length && fitted.every((flight, index) => flight === stored[index])
+  return unchanged ? stored : fitted
 }
