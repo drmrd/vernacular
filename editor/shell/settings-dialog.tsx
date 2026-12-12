@@ -37,7 +37,10 @@ function SettingsPanel({ onClose }: Pick<SettingsDialogProps, 'onClose'>) {
           />
           Open the 3D view in drafting
         </label>
-        <ThemeToggle />
+        <div className="settings-dialog__choice">
+          <span aria-hidden="true">Theme</span>
+          <ThemeToggle />
+        </div>
         <Button onClick={onClose}>Close</Button>
       </div>
     </div>
