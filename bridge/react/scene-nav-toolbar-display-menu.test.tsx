@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, onTestFinished } from 'vitest'
+import { describe, it, expect, afterEach, onTestFinished, vi } from 'vitest'
 import { render, screen, cleanup, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_ENVIRONMENT_STATE } from '../../core'
@@ -78,6 +78,21 @@ function listenForEscapeAtWindow(): { reached: () => boolean } {
   window.addEventListener('keydown', onKeyDown)
   onTestFinished(() => window.removeEventListener('keydown', onKeyDown))
   return { reached: () => reached }
+}
+
+/**
+ * Shifts where the Display button reports itself in the viewport, as a scroll of the toolbar
+ * or the page would. jsdom lays nothing out, so the button's rectangle is the only layout the
+ * panel can read.
+ */
+function shiftDisplayButton(dx: number, dy: number): void {
+  const button = displayButton()
+  const before = button.getBoundingClientRect()
+  const after = new DOMRect(before.x + dx, before.y + dy, before.width, before.height)
+  vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(after)
+  onTestFinished(() => {
+    vi.restoreAllMocks()
+  })
 }
 
 function expectClosed(): void {
@@ -230,13 +245,33 @@ describe('dismissing the Display panel', () => {
     expectClosed()
   })
 
-  it('closes when something outside the panel scrolls, such as the toolbar itself', async () => {
+  it('closes when the toolbar scrolls the Display button away from where the panel opened', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+
+    shiftDisplayButton(-48, 0)
+    fireEvent.scroll(toolbar())
+
+    expectClosed()
+  })
+
+  it('closes when the document scrolls the Display button away from where the panel opened', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+
+    shiftDisplayButton(0, -120)
+    fireEvent.scroll(document)
+
+    expectClosed()
+  })
+
+  it('stays open when the toolbar reports a scroll that leaves the Display button in place', async () => {
     renderToolbar()
     await openDisplayPanel()
 
     fireEvent.scroll(toolbar())
 
-    expectClosed()
+    expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('stays open when an unrelated container that does not hold the Display button scrolls', async () => {
