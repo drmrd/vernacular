@@ -112,9 +112,9 @@ export function buildFramedScene(
 
 /**
  * One floor's contribution to a stacked scene: the floor node (its id and elevation), the
- * ordered sub-group list a floor group is assembled from (wall first, then rooms, openings,
- * furniture), the entities its near-wall fade targets are enrolled from, and its room
- * outlines. The caching reconciler builds these from its per-floor sub-group caches.
+ * ordered sub-group list a floor group is assembled from (one group per builder kind, in
+ * the builder registry's order), the entities its near-wall fade targets are enrolled from, and its room
+ * outlines. The caching reconciler builds these from its per-floor builds.
  *
  * The floor carries enrollment inputs rather than finished targets because enrollment
  * needs the assembled floor group, where a wall stands next to the sub-groups that fade

@@ -8,7 +8,7 @@ import {
   type FramedScene,
   type FramedSceneOptions,
 } from './framed-scene'
-import type { RetiredResources } from './framed-scene-reconciler'
+import type { RetiredResources } from './retired-resources'
 
 type Paint = Record<string, SurfaceTreatment>
 

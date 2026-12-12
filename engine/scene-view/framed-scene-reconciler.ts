@@ -7,7 +7,6 @@ import {
 import { disposeObject } from '../scene/dispose-object'
 import { isGroundPlane } from '../scene/ground-plane'
 import type { EdgeOverlayOptions } from '../scene/edge-overlay'
-import type { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import type { SceneRoot } from '../scene/build-scene'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
@@ -30,6 +29,7 @@ import {
   type FloorAssembly,
   type FramedScene,
 } from './framed-scene'
+import type { RetiredResources } from './retired-resources'
 import { sameRefs } from './same-refs'
 
 const BOX_ONLY: FurnitureModelLookup = { get: () => undefined }
@@ -40,8 +40,9 @@ type Paint = Record<string, SurfaceTreatment>
 // reconciles see the same reference.
 const NO_PAINT: Paint = {}
 
-// The images a reconcile uses when none were set, shared so repeated reconciles see one reference.
-const NO_IMAGES: SurfaceImages = {}
+// The images a reconcile or a scene view update uses when none were set, shared so repeated calls
+// see one reference and reuse their builds.
+export const NO_IMAGES: SurfaceImages = {}
 
 // Joins the floor node ids into the key a stacked scene is cached under, so a scene is
 // reused only when the exact same floors, in the same order, are reconciled again.
@@ -79,23 +80,6 @@ export interface FramedSceneReconciler {
    * on, whole and with a new provider, and the old provider retires until releaseRetired.
    */
   setSurfaceImages(images: SurfaceImages): void
-}
-
-type RetiredObject = Parameters<typeof disposeObject>[0]
-
-/**
- * What reconciles replaced and nothing draws any more: rebuilt sub-groups, ground planes of
- * dropped scenes, superseded empty-graph scenes, and providers whose build lineage ended. They
- * wait here rather than being freed at once, because a render must not free what the scene on
- * screen may still draw; releaseRetired frees them once the scene the latest reconcile returned
- * is the one drawn. Disposing the reconciler routes everything it holds through the queue too.
- * One free happens at once: a cache hit with a new grade swaps the cached scene's ground plane
- * in place (refreshGroundPlane), and the old plane is detached in the same call, so no root
- * can draw it after it is freed.
- */
-export interface RetiredResources {
-  objects: Set<RetiredObject>
-  providers: Set<PhysicalMaterialProvider>
 }
 
 /** A floor build's kind groups in registry order. */
@@ -352,7 +336,7 @@ function reconcileGraph(state: ReconcilerState, request: ReconcileRequest): Fram
  * drops the reconciler.
  */
 export function createFramedSceneReconciler(
-  view: EdgeOverlayOptions = {},
+  view: EdgeOverlayOptions,
   builders: ElementBuilderRegistry,
 ): FramedSceneReconciler {
   const state: ReconcilerState = {
