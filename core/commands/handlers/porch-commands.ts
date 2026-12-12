@@ -38,6 +38,7 @@ export interface SetPorchOutlineParams {
   floorId: string
   porchId: string
   outline: PorchEdge[]
+  steps?: PorchSteps[]
 }
 
 export function setPorchOutline(
@@ -51,6 +52,21 @@ export function setPorchOutline(
     description: 'Set porch outline',
     coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
       setPorchOutline(floorId, porchId, outline),
+    ),
+  }
+}
+
+export function setPorchOutlineAndSteps(
+  floorId: string,
+  porchId: string,
+  { outline, steps }: { outline: PorchEdge[]; steps: PorchSteps[] },
+): Command<SetPorchOutlineParams> {
+  return {
+    type: SET_PORCH_OUTLINE,
+    params: { floorId, porchId, outline, steps },
+    description: 'Set porch outline',
+    coalesceWith: coalesceMatchingParams({ floorId, porchId }, () =>
+      setPorchOutlineAndSteps(floorId, porchId, { outline, steps }),
     ),
   }
 }
