@@ -2,10 +2,9 @@ import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
+import { porchNodeId } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
 import { roofSceneNode, type RoofPlaneNode, type RoofSceneNode } from './roof-scene-node'
-
-const PORCH_NODE_PREFIX = 'porch:'
 
 function porchRoofPlane(plane: RoofPlaneNode, porchId: string): RoofPlaneNode {
   return {
@@ -30,7 +29,7 @@ export function porchRoofNode(porch: Porch, floor: Floor): RoofSceneNode | undef
   const trim: SurfaceRef = { kind: 'porch-part', porchId: porch.id, part: 'trim' }
   return {
     ...node,
-    id: `${PORCH_NODE_PREFIX}${porch.id}`,
+    id: porchNodeId(porch.id),
     element: { kind: 'porch', id: porch.id },
     planes: node.planes.map((plane) => porchRoofPlane(plane, porch.id)),
     gableWalls: node.gableWalls.map((wall) => porchGableWall(wall, trim)),
