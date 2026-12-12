@@ -1,6 +1,7 @@
-import { woundByArea } from '../geometry/convex-loop-rules'
+import { nextOf, woundByArea } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
+import type { Point } from '../model/types'
 import { edgeLength, flightLiesWithin } from './porch-flight-span'
 import { woundStoredPorch } from './porch-rules'
 import { flightsSlidApart } from './porch-steps-slide'
@@ -11,6 +12,31 @@ interface FlightOnEdge {
   readonly length: number
   /** Keys the flight by position in the list, since stored ids may repeat. */
   readonly order: number
+}
+
+/** The stored outline and the new one, both wound counterclockwise. */
+interface OutlineChange {
+  readonly before: readonly PorchEdge[]
+  readonly after: readonly PorchEdge[]
+}
+
+/** The unit vector along an outline edge, from its start toward the start of the next edge. */
+function directionOf(outline: readonly PorchEdge[], edge: PorchEdge): Point {
+  const end = nextOf(outline, outline.indexOf(edge), edge).start
+  const length = edgeLength(outline, edge)
+  return { x: (end.x - edge.start.x) / length, y: (end.y - edge.start.y) / length }
+}
+
+/** The flight's center in plan, carried from the stored edge onto the line of the new edge. */
+function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineChange): number {
+  const stored = change.before.find((candidate) => candidate.id === flight.edgeId) ?? edge
+  const storedDirection = directionOf(change.before, stored)
+  const center = {
+    x: stored.start.x + storedDirection.x * flight.position,
+    y: stored.start.y + storedDirection.y * flight.position,
+  }
+  const direction = directionOf(change.after, edge)
+  return (center.x - edge.start.x) * direction.x + (center.y - edge.start.y) * direction.y
 }
 
 /** The flight moved the least distance along an edge of this length, or narrowed to fill it. */
@@ -26,13 +52,15 @@ function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
 function flightAloneOnEdge(
   flight: PorchSteps,
   order: number,
-  outline: readonly PorchEdge[],
+  change: OutlineChange,
 ): FlightOnEdge[] {
-  const edge = outline.find((candidate) => candidate.id === flight.edgeId)
+  const edge = change.after.find((candidate) => candidate.id === flight.edgeId)
   if (edge === undefined || edge.kind !== 'open') return []
-  const length = edgeLength(outline, edge)
+  const length = edgeLength(change.after, edge)
   if (length <= LENGTH_TOLERANCE_MM) return []
-  return [{ flight: flightFittedTo(flight, length), length, order }]
+  const position = positionCarriedTo(flight, edge, change)
+  const carried = position === flight.position ? flight : { ...flight, position }
+  return [{ flight: flightFittedTo(carried, length), length, order }]
 }
 
 /** The flights of one edge slid apart from each other; a flight that cannot fit is left out. */
@@ -70,9 +98,10 @@ function flightsSlidOnEdges(alone: readonly FlightOnEdge[]): PorchSteps[] {
  * wound copy when it is stored clockwise.
  */
 export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): PorchSteps[] {
-  const stored = woundStoredPorch(porch).steps
-  const wound = woundByArea(outline).edges
-  const alone = stored.flatMap((flight, order) => flightAloneOnEdge(flight, order, wound))
+  const storedPorch = woundStoredPorch(porch)
+  const stored = storedPorch.steps
+  const change = { before: storedPorch.outline, after: woundByArea(outline).edges }
+  const alone = stored.flatMap((flight, order) => flightAloneOnEdge(flight, order, change))
   const fitted = flightsSlidOnEdges(alone)
   const unchanged =
     fitted.length === stored.length && fitted.every((flight, index) => flight === stored[index])
