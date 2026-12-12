@@ -5,6 +5,7 @@ import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { SceneRoot } from './scene-types'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
+import { ROOF_COVER } from './element-builder'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
   createFramedSceneReconciler,
@@ -73,10 +74,10 @@ interface SceneViewState {
   current: OverlayReconciler | undefined
   stale: FramedSceneReconciler[]
   shown: ShownScene | undefined
-  /** Each roof group the view took off a floor group of the shown scene while the roof is hidden,
-   *  to that floor group. The group stays in its floor build, so it is neither rebuilt nor freed
-   *  by hiding. */
-  detachedRoofs: Map<THREE.Object3D, THREE.Object3D>
+  /** Each roof cover the view took off its parent in the shown scene while the roof is hidden, to
+   *  that parent. Each goes back before the next reconcile, so the builds reuse or retire it as
+   *  if it had never left, and it is neither rebuilt nor freed by hiding. */
+  detachedCovers: Map<THREE.Object3D, THREE.Object3D>
 }
 
 /** The reconciler for the edge overlay setting, a new one when the setting flipped. */
@@ -91,25 +92,22 @@ function reconcilerFor(state: SceneViewState, edgeOverlay: boolean): FramedScene
   return state.current.reconciler
 }
 
-/** Puts each detached roof group back on its floor group, unless a rebuilt floor took it since. */
-function restoreRoofs(detached: Map<THREE.Object3D, THREE.Object3D>): void {
-  for (const [roof, floorGroup] of detached) {
-    if (roof.parent === null) floorGroup.add(roof)
-  }
+/** Puts each detached cover back on the parent it was taken from. */
+function restoreCovers(detached: Map<THREE.Object3D, THREE.Object3D>): void {
+  for (const [cover, parent] of detached) parent.add(cover)
   detached.clear()
 }
 
-/** Takes each roof group off its floor group in `root`, remembering the floor group. */
-function detachRoofs(
-  root: SceneRoot,
-  roofs: readonly THREE.Object3D[],
-  detached: Map<THREE.Object3D, THREE.Object3D>,
-): void {
-  for (const roof of roofs) {
-    const floorGroup = roof.parent
-    if (floorGroup?.parent !== root) continue
-    floorGroup.remove(roof)
-    detached.set(roof, floorGroup)
+/** Takes each object under `object` tagged ROOF_COVER off its parent, remembering the parent.
+ *  A tagged object goes whole, so nothing inside it is looked at. */
+function detachCovers(object: THREE.Object3D, detached: Map<THREE.Object3D, THREE.Object3D>): void {
+  for (const child of [...object.children]) {
+    if (child.userData[ROOF_COVER] === true) {
+      object.remove(child)
+      detached.set(child, object)
+    } else {
+      detachCovers(child, detached)
+    }
   }
 }
 
@@ -126,11 +124,9 @@ function updateScene(state: SceneViewState, input: SceneViewInput): void {
   reconciler.setGroundAppearance(input.ground)
   reconciler.setSurfaceImages(input.images ?? NO_IMAGES)
   reconciler.setLeftOutKind(leftOutKindFor(input))
+  restoreCovers(state.detachedCovers)
   const framed = reconciler.reconcile(input.graph, input.paint, input.models)
-  restoreRoofs(state.detachedRoofs)
-  if (!input.showRoof) {
-    detachRoofs(framed.root, reconciler.kindGroups(ROOF_KIND_ID), state.detachedRoofs)
-  }
+  if (!input.showRoof) detachCovers(framed.root, state.detachedCovers)
   state.shown = { framed, extent: extentOf(framed) }
 }
 
@@ -148,11 +144,11 @@ function releaseReplaced(state: SceneViewState): void {
 /** Frees everything the view holds and drops its reconciler, so a later update builds from
  *  nothing. */
 function disposeScene(state: SceneViewState): void {
+  restoreCovers(state.detachedCovers)
   disposeStale(state)
   state.current?.reconciler.dispose()
   state.current = undefined
   state.shown = undefined
-  state.detachedRoofs.clear()
 }
 
 /** Everything the view built and has not freed, in the current and the stale reconcilers. */
@@ -161,7 +157,7 @@ function heldResources(state: SceneViewState): HeldResources {
   if (state.current !== undefined) reconcilers.push(state.current.reconciler)
   const held = reconcilers.map((reconciler) => reconciler.heldResources())
   return {
-    objects: held.flatMap((resources) => resources.objects),
+    objects: [...held.flatMap((resources) => resources.objects), ...state.detachedCovers.keys()],
     materials: held.flatMap((resources) => resources.materials),
   }
 }
@@ -187,7 +183,7 @@ export function createSceneView(options: { builders: ElementBuilderRegistry }): 
     current: undefined,
     stale: [],
     shown: undefined,
-    detachedRoofs: new Map(),
+    detachedCovers: new Map(),
   }
   const shown = () => shownScene(state)
   return {

@@ -6,18 +6,21 @@ import { buildPorchDeck } from '../scene/porch-deck-builder'
 import { buildPorchRailing } from '../scene/porch-railing-builder'
 import { buildPorchSteps } from '../scene/porch-steps-builder'
 import { buildPorchSupports } from '../scene/porch-support-builder'
-import type { ElementBuilder } from './element-builder'
+import { ROOF_COVER, type ElementBuilder } from './element-builder'
 import { perNodeBuilder } from './per-node-builder'
 
 export const porchBuilder: ElementBuilder<PorchSceneNode> = perNodeBuilder<PorchSceneNode>({
   kind: PORCH_KIND_ID,
-  build: (node, context) =>
-    new THREE.Group().add(
+  build: (node, context) => {
+    const cover = buildPorchCover(node, context.materials, context.paint)
+    cover.userData[ROOF_COVER] = true
+    return new THREE.Group().add(
       buildPorchDeck(node, context.materials),
       buildPorchSupports(node, context.materials),
       buildPorchRailing(node, context.materials),
       buildPorchSteps(node, context.materials),
-      buildPorchCover(node, context.materials, context.paint),
-    ),
+      cover,
+    )
+  },
   top: (node) => node.top,
 })
