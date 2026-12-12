@@ -7,7 +7,7 @@ import {
 import { disposeObject } from '../scene/dispose-object'
 import { isGroundPlane } from '../scene/ground-plane'
 import type { EdgeOverlayOptions } from '../scene/edge-overlay'
-import type { SceneRoot } from '../scene/build-scene'
+import type { SceneRoot } from './scene-types'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { ElementBuilderRegistry } from './element-builder-registry'

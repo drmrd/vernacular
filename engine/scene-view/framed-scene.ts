@@ -8,9 +8,7 @@ import {
   type CameraPose,
   type Point,
   type RoomSceneNode,
-  type SceneGraph,
   type SceneNode,
-  type SurfaceTreatment,
 } from '../../core'
 import {
   addGroundPlane,
@@ -19,18 +17,16 @@ import {
   GRADE_ELEVATION_MM,
 } from '../scene/ground-plane'
 import { assembleFloorRoot } from '../scene/floor-subgroups'
-import { buildScene, type BuildSceneOptions, type SceneRoot } from '../scene/build-scene'
 import { disposeObject } from '../scene/dispose-object'
 import {
   enrollNearWallTargets,
   type NearWallEnrollmentEntities,
 } from '../scene/near-wall-transparency-enrollment'
-import { markShadowCasters } from '../scene/shadow-casters'
-import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { sceneBounds } from '../scene/scene-bounds'
 import type { NearWallTarget } from '../scene/near-wall-transparency'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
+import type { BuildSceneOptions, SceneRoot } from './scene-types'
 
 /** The engine's build options plus the ready surface images the scene's materials draw. */
 export type FramedSceneOptions = BuildSceneOptions & { images?: SurfaceImages }
@@ -60,8 +56,8 @@ export type FramingBoxes = Pick<FramedScene, 'framingBounds' | 'bounds'>
 /**
  * A floor's reach toward the building top, in Three.js world millimeters: its elevation
  * plus the tallest of its rooms' ceiling heights, or DEFAULT_CEILING_HEIGHT_MM when it has
- * no rooms. Shared by buildFramedScene's single-floor case and the reconciler's per-floor
- * assembly (issue #609) so the two stay in lockstep by construction.
+ * no rooms. Shared by the empty-graph scene and the reconciler's per-floor assembly
+ * (issue #609) so the two stay in lockstep by construction.
  */
 export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]): number {
   const ceilingHeights = rooms.map((room) => ceilingHeight(room))
@@ -69,45 +65,6 @@ export function floorTopWorld(elevation: number, rooms: readonly RoomSceneNode[]
     elevation +
     (ceilingHeights.length > 0 ? Math.max(...ceilingHeights) : DEFAULT_CEILING_HEIGHT_MM)
   )
-}
-
-/**
- * Builds the Three.js scene from the graph through the material-provider seam
- * (ADR-0067), flags its meshes as shadow casters and receivers, and frames a
- * camera on its world bounds.
- * Lighting is no longer added here: the lights live on the persistent render scene via
- * <SceneLighting> so a lighting change updates them without a rebuild, and
- * keeping the lights out of the build keeps them out of the framed bounds. The view
- * options carry the surface-edge overlay toggle, off by default (ADR-0132).
- */
-export function buildFramedScene(
-  graph: SceneGraph,
-  paint: Record<string, SurfaceTreatment> = {},
-  view: FramedSceneOptions = {},
-): FramedScene {
-  const materials = new PhysicalMaterialProvider({ paint, images: view.images ?? {} })
-  const root = buildScene(graph, materials, view)
-  markShadowCasters(root)
-  // Exterior walls carry their hosted openings and, through the plan-space pairing, the
-  // furniture standing against them, so all three fade as one target. The reconciler
-  // enrolls per assembled floor group through this same seam.
-  const nearWallTargets = enrollNearWallTargets(root, graph)
-  const bounds = sceneBounds(root)
-  const pose = frameSceneCamera(bounds)
-  const roomPolygons = graph.rooms.map((room) => room.polygon)
-  // Callers pass zero or one floor node; a multi-floor graph would only pick up the
-  // first node's elevation here.
-  const floorElevation = graph.nodes[0]?.elevation ?? 0
-  const buildingTopWorld = floorTopWorld(floorElevation, graph.rooms)
-  return {
-    root,
-    pose,
-    bounds,
-    framingBounds: bounds,
-    nearWallTargets,
-    roomPolygons,
-    buildingTopWorld,
-  }
 }
 
 /**
@@ -203,8 +160,7 @@ function stackFloorRoot(floors: FloorAssembly[], framedNodeId?: string): Stacked
  * at its elevation, a camera framed on the framed floor's box (every drawn floor's when no
  * floor is framed, or when the framed floor is absent or has no built content) with near and
  * far planes from the box of everything drawn, and one site ground plane sized to the whole
- * footprint at the graph grade. This is the caching reconciler's counterpart to buildScene's
- * stacked, grounded root (issue #479).
+ * footprint at the graph grade, the caching reconciler's stacked, grounded root (issue #479).
  */
 export function frameStackedScene(
   floors: FloorAssembly[],

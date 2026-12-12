@@ -1,7 +1,7 @@
 import type { Project, ScopedSceneGraph } from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
-import type { SceneRoot } from '../scene/build-scene'
+import type { SceneRoot } from './scene-types'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
