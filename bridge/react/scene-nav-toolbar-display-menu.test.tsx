@@ -239,6 +239,18 @@ describe('dismissing the Display panel', () => {
     expectClosed()
   })
 
+  it('stays open when an unrelated container that does not hold the Display button scrolls', async () => {
+    renderToolbar()
+    await openDisplayPanel()
+    const unrelated = document.createElement('div')
+    document.body.appendChild(unrelated)
+    onTestFinished(() => unrelated.remove())
+
+    fireEvent.scroll(unrelated)
+
+    expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('stays open when a scroll starts inside the panel', async () => {
     renderToolbar()
     await openDisplayPanel()
