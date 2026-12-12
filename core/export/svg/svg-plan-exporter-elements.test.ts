@@ -17,6 +17,7 @@ import { sampleRoof } from '../../roof/roof-samples-test-support'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import {
+  DEFAULT_MARGIN_MM,
   FIRST_FLOOR_ID,
   SECOND_FLOOR_ID,
   createTwoFloorProject,
@@ -274,5 +275,18 @@ describe('SVG export of element primitives', () => {
       stackNodes(project).find((node) => node.floorId === FIRST_FLOOR_ID)?.id,
     ])
     expect(custom.map((shape) => shape.getAttribute('data-node-id'))).toEqual([MARKER_NODE_ID])
+  })
+})
+
+describe('SVG export frame around element primitives', () => {
+  it('frames the eaves of a roof that lie outside the walls of the floor it covers', () => {
+    const svg = exportWith(houseWithStackAndHipRoof(), undefined, [SECOND_FLOOR_ID])
+    const root = parse(svg).documentElement
+    const height = Number(root.getAttribute('height'))
+    const points = shapesIn(svg, 'elements-above-walls').flatMap(pointsOf)
+
+    expect(points.length).toBeGreaterThan(0)
+    expect(Math.min(...points.map((point) => point.x))).toBeCloseTo(DEFAULT_MARGIN_MM, 6)
+    expect(Math.max(...points.map((point) => point.y))).toBeCloseTo(height - DEFAULT_MARGIN_MM, 6)
   })
 })
