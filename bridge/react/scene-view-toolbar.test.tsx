@@ -8,7 +8,7 @@ import {
   EnvironmentSessionProvider,
   SceneSessionProvider,
 } from '../index'
-import { openDisplayPanel } from './scene-nav-display-test-support'
+import { renderWithDisplayOpen } from './scene-nav-display-test-support'
 import { SceneViewToolbar } from './scene-view-toolbar'
 import { useBuildingViewState } from './use-building-view-state'
 import { useSceneNavigation } from './use-scene-navigation'
@@ -32,14 +32,13 @@ function ToolbarOverSession() {
 describe('SceneViewToolbar', () => {
   it('turns the aim guide off in the scene session when its toggle is clicked', async () => {
     const store = createSceneSessionStore()
-    render(
+    await renderWithDisplayOpen(
       <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
         <SceneSessionProvider store={store}>
           <ToolbarOverSession />
         </SceneSessionProvider>
       </EnvironmentSessionProvider>,
     )
-    await openDisplayPanel()
 
     await userEvent.click(screen.getByRole('button', { name: 'Aim guide' }))
 
@@ -87,14 +86,13 @@ describe('SceneViewToolbar', () => {
       ...DEFAULT_ENVIRONMENT_STATE,
       style: 'daylight',
     })
-    render(
+    await renderWithDisplayOpen(
       <EnvironmentSessionProvider store={environment}>
         <SceneSessionProvider store={createSceneSessionStore()}>
           <ToolbarOverSession />
         </SceneSessionProvider>
       </EnvironmentSessionProvider>,
     )
-    await openDisplayPanel()
     const group = screen.getByRole('group', { name: 'View style' })
     expect(within(group).getByRole('button', { name: 'Daylight' })).toHaveAttribute(
       'aria-pressed',
