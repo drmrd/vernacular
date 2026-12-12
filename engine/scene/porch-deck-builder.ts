@@ -23,7 +23,7 @@ import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 const TRIM_ROLE = 'trim'
 
 /** An upright sheet and the plan direction it faces. */
-interface Sheet {
+export interface Sheet {
   positions: number[]
   outwardNormal: Point
 }
@@ -42,7 +42,7 @@ function levelFan(outline: Point[], height: number): number[] {
  * The sheet along `from` to `to`, facing the right of that direction. That is outward, because
  * core winds the porch outline counterclockwise.
  */
-function sheetOf(quad: UprightQuad): Sheet {
+export function sheetOf(quad: UprightQuad): Sheet {
   return {
     positions: uprightQuadPositions(quad),
     outwardNormal: leftNormal(quad.to, quad.from),
