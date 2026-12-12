@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 import {
-  loopWorldNormal,
+  canonicalOuterLoop,
   planToWorld,
   surfaceDrawnAs,
   type Project,
@@ -11,22 +11,14 @@ import {
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX } from './geometry-utils'
+import { COMPONENTS_PER_UV, COMPONENTS_PER_VERTEX } from './geometry-utils'
 import { frameSurfaceUvs } from './surface-uvs'
 
 const ROOFING_ROLE = 'roofing'
 
-/** Two texture-coordinate numbers (u, v) per vertex. */
-const COMPONENTS_PER_UV = 2
-
-/** The piece's corners wound so its triangles face up after `planToWorld`. */
-function upwardCorners(piece: readonly RoofPoint[]): readonly RoofPoint[] {
-  return loopWorldNormal([...piece], 0).y >= 0 ? piece : [...piece].reverse()
-}
-
 /** A convex piece as a triangle fan from its first corner: `corners - 2` triangles. */
 function fanPositions(piece: readonly RoofPoint[]): number[] {
-  const world = upwardCorners(piece).map((corner) => planToWorld(corner, corner.height))
+  const world = canonicalOuterLoop([...piece]).map((corner) => planToWorld(corner, corner.height))
   const positions: number[] = []
   for (let index = 1; index + 1 < world.length; index += 1) {
     for (const corner of [world[0]!, world[index]!, world[index + 1]!]) {
