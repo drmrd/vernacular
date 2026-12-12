@@ -61,35 +61,27 @@ function sideFrame(
   }
 }
 
-function sidesMesh(block: Block, node: ChimneySceneNode, materials: MaterialProvider): THREE.Mesh {
+type UvsFor = (placement: SurfaceImagePlacement) => number[]
+type MasonryMesh = (positions: number[], uvsFor: UvsFor) => THREE.Mesh
+
+/** Builds a mesh of the stack's single masonry surface from its positions and the UVs for a placement. */
+function masonryMesh(node: ChimneySceneNode, materials: MaterialProvider): MasonryMesh {
+  return (positions, uvsFor) =>
+    singleSurfaceMesh({ role: MASONRY_ROLE, positions, ref: node.surface, uvsFor }, materials)
+}
+
+function sidesMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
   const sides = block.corners.map((_, index) => sidePositions(block, index))
-  return singleSurfaceMesh(
-    {
-      role: MASONRY_ROLE,
-      positions: sides.flat(),
-      ref: node.surface,
-      uvsFor: (placement) =>
-        sides.flatMap((positions, index) =>
-          Array.from(
-            frameSurfaceUvs(positions, sideFrame(block.corners, index, placement), placement),
-          ),
-        ),
-    },
-    materials,
+  return meshOf(sides.flat(), (placement) =>
+    sides.flatMap((positions, index) =>
+      Array.from(frameSurfaceUvs(positions, sideFrame(block.corners, index, placement), placement)),
+    ),
   )
 }
 
-function topMesh(block: Block, node: ChimneySceneNode, materials: MaterialProvider): THREE.Mesh {
+function topMesh(block: Block, meshOf: MasonryMesh): THREE.Mesh {
   const positions = fanPositions(block.corners.map((corner) => ({ ...corner, height: block.top })))
-  return singleSurfaceMesh(
-    {
-      role: MASONRY_ROLE,
-      positions,
-      ref: node.surface,
-      uvsFor: (placement) => planSurfaceUvs(positions, 'up', placement),
-    },
-    materials,
-  )
+  return meshOf(positions, (placement) => planSurfaceUvs(positions, 'up', placement))
 }
 
 /** The corners moved out by `overhang` along both edges that meet at each corner. */
@@ -103,11 +95,7 @@ function widened(corners: Corners, overhang: number): Corners {
 }
 
 /** The level ring under the cap's overhang, facing down, between the shaft and the cap corners. */
-function capUndersideMesh(
-  [shaft, cap]: [Block, Block],
-  node: ChimneySceneNode,
-  materials: MaterialProvider,
-): THREE.Mesh {
+function capUndersideMesh(shaft: Block, cap: Block, meshOf: MasonryMesh): THREE.Mesh {
   const height = cap.bottom
   const positions = shaft.corners.flatMap((corner, index) =>
     quadPositions([
@@ -117,26 +105,18 @@ function capUndersideMesh(
       { plan: cap.corners[index]!, height },
     ]),
   )
-  return singleSurfaceMesh(
-    {
-      role: MASONRY_ROLE,
-      positions,
-      ref: node.surface,
-      uvsFor: (placement) => planSurfaceUvs(positions, 'down', placement),
-    },
-    materials,
-  )
+  return meshOf(positions, (placement) => planSurfaceUvs(positions, 'down', placement))
 }
 
 /** The shaft of the segment and, on the last segment, the wider cap above it. */
-function blocksOf(node: ChimneySceneNode): Block[] {
+function blocksOf(node: ChimneySceneNode): { shaft: Block; cap?: Block } {
   const { corners, bottom, top, cap } = node
-  if (cap === undefined) return [{ corners, bottom, top }]
+  if (cap === undefined) return { shaft: { corners, bottom, top } }
   const capBottom = top - cap.height
-  return [
-    { corners, bottom, top: capBottom },
-    { corners: widened(corners, cap.overhang), bottom: capBottom, top },
-  ]
+  return {
+    shaft: { corners, bottom, top: capBottom },
+    cap: { corners: widened(corners, cap.overhang), bottom: capBottom, top },
+  }
 }
 
 /** The meshes of one segment of a stack, in its floor group's space; a pick selects the whole stack. */
@@ -147,11 +127,12 @@ export function buildChimneySegment(
   const group = new THREE.Group()
   group.userData.entityId = chimneySelectionId(node.chimneyId)
   if (node.top === node.bottom) return group
-  const blocks = blocksOf(node)
-  for (const block of blocks) {
-    if (block.top > block.bottom) group.add(sidesMesh(block, node, materials))
+  const meshOf = masonryMesh(node, materials)
+  const { shaft, cap } = blocksOf(node)
+  for (const block of cap === undefined ? [shaft] : [shaft, cap]) {
+    if (block.top > block.bottom) group.add(sidesMesh(block, meshOf))
   }
-  if (blocks.length > 1) group.add(capUndersideMesh([blocks[0]!, blocks[1]!], node, materials))
-  group.add(topMesh(blocks[blocks.length - 1]!, node, materials))
+  if (cap !== undefined) group.add(capUndersideMesh(shaft, cap, meshOf))
+  group.add(topMesh(cap ?? shaft, meshOf))
   return group
 }
