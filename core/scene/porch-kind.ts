@@ -38,8 +38,8 @@ function memoizedPorchNode(
   porch: Porch,
   context: PorchNodeContext,
 ): CachedPorchNode | undefined {
-  if (acceptedPorch(porch) === undefined) return undefined
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
+  if (acceptedPorch(porch) === undefined) return undefined
   const { floor, gradeElevation } = context
   return {
     porch,
