@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { planToWorld } from '../../core'
-import type { Point, SurfaceFrame, SurfaceTiling } from '../../core'
+import type { SurfaceFrame, SurfaceTiling } from '../../core'
 
 import { frameSurfaceUvs } from './surface-uvs'
+import { worldPositions } from './surface-uvs-test-support'
 
 const TILING: SurfaceTiling = { tileSize: { width: 1000, height: 1000 }, rotationDeg: 0 }
 const PRECISION = 4
@@ -17,12 +17,6 @@ const SOUTH_PLANE: SurfaceFrame = {
   uAxis: { x: 1, y: 0, height: 0 },
   vAxis: { x: 0, y: SLOPE_UNIT_Y, height: SLOPE_UNIT_HEIGHT },
 }
-
-const worldPositions = (...points: { plan: Point; height: number }[]): number[] =>
-  points.flatMap(({ plan, height }) => {
-    const world = planToWorld(plan, height)
-    return [world.x, world.y, world.z]
-  })
 
 describe('frameSurfaceUvs', () => {
   it('gives the tile coordinate of the plan point and height of a vertex on the frame', () => {
