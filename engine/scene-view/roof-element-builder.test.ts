@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ROOF_KIND_ID, type SurfaceRef } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { meshesOf } from '../scene/opening-motion-test-support'
 import { sampleGableRoofNode, sampleHipRoofNode } from '../scene/roof-node-test-support'
 import { surfaceTableOf } from '../scene/wall-surface-table'
 
@@ -24,12 +25,9 @@ describe('roofBuilder', () => {
     const object = onlyObject(roofBuilder.reconcile([node], context, undefined))
 
     expect(object.userData.element).toEqual({ kind: 'roof', id: 'roof-sample' })
-    const surfaces: SurfaceRef[] = []
-    object.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return
-      const surface = child.userData.surface as SurfaceRef | undefined
-      if (surface?.kind === 'roof-plane') surfaces.push(surface)
-    })
+    const surfaces = meshesOf(object)
+      .map((mesh) => mesh.userData.surface as SurfaceRef | undefined)
+      .filter((surface) => surface?.kind === 'roof-plane')
     expect(surfaces).toEqual(node.planes.map((plane) => plane.surface))
   })
 
@@ -39,10 +37,7 @@ describe('roofBuilder', () => {
 
     const object = onlyObject(roofBuilder.reconcile([node], context, undefined))
 
-    const meshes: THREE.Mesh[] = []
-    object.traverse((child) => {
-      if (child instanceof THREE.Mesh) meshes.push(child)
-    })
+    const meshes = meshesOf(object)
     const planeSurfaces = node.planes.map((plane) => plane.surface)
     const surfaceOf = (mesh: THREE.Mesh): SurfaceRef | undefined =>
       mesh.userData.surface as SurfaceRef | undefined

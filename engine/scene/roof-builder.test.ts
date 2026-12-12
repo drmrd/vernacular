@@ -20,6 +20,7 @@ import type {
 import { buildRoofPlanes } from './roof-builder'
 import { sampleHipRoofNode } from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
+import { meshesOf } from './wall-test-support'
 
 const HIGHEST_LOCAL_HEIGHT = 4200
 const TRIANGLE_CORNERS = 3
@@ -51,9 +52,6 @@ const paintOf = (...refs: SurfaceRef[]): Project['paint'] =>
   Object.fromEntries(
     refs.map((ref) => [surfaceKey(ref), solidTreatment(colorFromHex('#aa5522'), 'finish')]),
   )
-
-const meshesOf = (group: THREE.Group): THREE.Mesh[] =>
-  group.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh)
 
 const meshOfPlane = (group: THREE.Group, plane: RoofPlaneNode): THREE.Mesh => {
   const mesh = meshesOf(group).find(

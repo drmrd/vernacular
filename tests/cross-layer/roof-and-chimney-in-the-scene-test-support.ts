@@ -137,27 +137,11 @@ export function objectsOtherThan(root: THREE.Object3D, kinds: string[]): THREE.O
   return builtObjects(root).filter((object) => !kinds.includes(object.userData.element.kind))
 }
 
-export function meshesOf(object: THREE.Object3D): THREE.Mesh[] {
-  const meshes: THREE.Mesh[] = []
-  object.traverse((child) => {
-    if (child instanceof THREE.Mesh) meshes.push(child)
-  })
-  return meshes
-}
-
 /** The lowest and highest world height the object draws. */
 export function worldHeightsOf(root: THREE.Object3D, object: THREE.Object3D) {
   root.updateWorldMatrix(false, true)
   const box = new THREE.Box3().setFromObject(object)
   return { bottom: box.min.y, top: box.max.y }
-}
-
-/** Whether both lists hold the very same objects in the same order. */
-export function sameObjects(
-  first: readonly THREE.Object3D[],
-  second: readonly THREE.Object3D[],
-): boolean {
-  return first.length === second.length && first.every((object, index) => object === second[index])
 }
 
 /** Whether `ancestor` holds `object` at any depth. */

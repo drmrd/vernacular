@@ -13,7 +13,6 @@ import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-p
 
 import { buildChimneySegment } from './chimney-builder'
 import {
-  allMeshesOf,
   planCornersByHeight,
   sampleChimneyNode,
   SAMPLE_BOTTOM,
@@ -25,6 +24,7 @@ import {
   trianglesOf,
   type DrawnVertex,
 } from './chimney-node-test-support'
+import { meshesOf } from './opening-motion-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { expectCloseTo } from './roof-node-test-support'
 import { frameSurfaceUvs, planSurfaceUvs } from './surface-uvs'
@@ -94,8 +94,7 @@ const positionsOf = (vertices: DrawnVertex[]): number[] =>
 
 const uvsOf = (vertices: DrawnVertex[]): number[] => vertices.flatMap((vertex) => vertex.uv)
 
-const meshTriangles = (group: THREE.Group): DrawnVertex[][] =>
-  allMeshesOf(group).flatMap(trianglesOf)
+const meshTriangles = (group: THREE.Group): DrawnVertex[][] => meshesOf(group).flatMap(trianglesOf)
 
 const planCentroid = (corners: ChimneySceneNode['corners']): Point => ({
   x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
@@ -125,7 +124,7 @@ describe('buildChimneySegment', () => {
 
     expect(group).toBeInstanceOf(THREE.Group)
     const plan = SAMPLE_CORNERS.map(keyOf).sort()
-    expect(planCornersByHeight(allMeshesOf(group))).toEqual([
+    expect(planCornersByHeight(meshesOf(group))).toEqual([
       [100, plan],
       [2900, plan],
     ])
@@ -136,7 +135,7 @@ describe('buildChimneySegment', () => {
 
     const shaft = SAMPLE_CORNERS.map(keyOf)
     const cap = ['960,1960', '1640,1960', '1640,2940', '960,2940']
-    expect(planCornersByHeight(allMeshesOf(group))).toEqual([
+    expect(planCornersByHeight(meshesOf(group))).toEqual([
       [0, shaft.sort()],
       [SAMPLE_TOP - CAP_HEIGHT, [...shaft, ...cap].sort()],
       [SAMPLE_TOP, cap.sort()],
@@ -148,7 +147,7 @@ describe('buildChimneySegment', () => {
 
     const group = buildChimneySegment(node, new RecordingProvider())
 
-    expect(allMeshesOf(group)).toHaveLength(0)
+    expect(meshesOf(group)).toHaveLength(0)
     expect(group.children).toHaveLength(0)
   })
 
@@ -158,7 +157,7 @@ describe('buildChimneySegment', () => {
 
     const group = buildChimneySegment(node, provider)
 
-    const meshes = allMeshesOf(group)
+    const meshes = meshesOf(group)
     expect(meshes.length).toBeGreaterThan(0)
     for (const mesh of meshes) {
       expect(mesh.material).toBe(provider.material('masonry', node.surface))
