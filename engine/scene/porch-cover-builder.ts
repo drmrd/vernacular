@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import type { PorchCeiling, PorchSceneNode, Project } from '../../core'
+import type { PorchCeiling, PorchSceneNode, Project, SurfaceRef } from '../../core'
 import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
 import { reversedVertexOrder } from './geometry-utils'
@@ -14,8 +14,8 @@ import { levelFan } from './upright-sheets'
 const CEILING_ROLE: SurfaceRole = 'trim'
 
 function ceilingMesh(
-  node: PorchSceneNode,
   ceiling: PorchCeiling,
+  ref: SurfaceRef,
   materials: MaterialProvider,
 ): THREE.Mesh {
   const positions = reversedVertexOrder(levelFan(ceiling.outline, ceiling.height))
@@ -23,7 +23,7 @@ function ceilingMesh(
     {
       role: CEILING_ROLE,
       positions,
-      ref: node.surfaces.ceiling,
+      ref,
       uvsFor: (placement) => planSurfaceUvs(positions, 'down', placement),
     },
     materials,
@@ -37,7 +37,8 @@ export function buildPorchCover(
   paint: Project['paint'],
 ): THREE.Group {
   const group = new THREE.Group()
-  if (node.ceiling !== undefined) group.add(ceilingMesh(node, node.ceiling, materials))
+  if (node.ceiling !== undefined)
+    group.add(ceilingMesh(node.ceiling, node.surfaces.ceiling, materials))
   if (node.roof !== undefined) {
     group.add(
       ...buildRoofPlanes(node.roof, materials, paint).children,
