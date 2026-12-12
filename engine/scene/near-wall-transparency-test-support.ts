@@ -1,5 +1,13 @@
 import * as THREE from 'three'
-import { linePath, exteriorWalls, type Floor, type SceneGraph } from '../../core'
+import {
+  linePath,
+  exteriorWalls,
+  type Floor,
+  type SceneGraph,
+  type RoomSceneNode,
+  type OpeningSceneNode,
+  type WallSceneNode,
+} from '../../core'
 import { nodesOf } from '../../core/scene/wall-runs-test-fixtures'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildScene } from './build-scene'
@@ -10,6 +18,7 @@ import {
 } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { WALL_SPAN_KEY, type WallSpan } from './wall-span'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 /** The opacity a material sits at once the near-wall fade has faded it. */
 export const FADED_OPACITY = 0.1
@@ -21,18 +30,15 @@ export interface Piece {
 }
 
 /** The scene graph of a one-floor fixture `floor`, with no underlays, dimensions, stairs or furniture. */
-export const sceneGraphOf = (floor: Floor): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  ...nodesOf(floor),
-  underlays: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+export const floorSceneGraph = (floor: Floor): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    ...nodesOf(floor),
+  })
 
 /** The scene of `floor` with the near-wall fade applied for a camera at `camera`. */
 export function fadedScene(floor: Floor, camera: { x: number; z: number }): THREE.Group {
-  const graph = sceneGraphOf(floor)
+  const graph = floorSceneGraph(floor)
   const root = buildScene(graph, new NeutralMaterialProvider())
   updateNearWallTransparency(enrollNearWallTargets(root, graph), camera)
   return root
@@ -94,16 +100,17 @@ const NORTH_EAST: Point = { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }
 const NORTH_WEST: Point = { x: 0, y: ROOM_SIDE_MM }
 const roomCorners = [SOUTH_WEST, SOUTH_EAST, NORTH_EAST, NORTH_WEST]
 
-const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] => ({
-  id: `wall:${id}`,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS_MM,
-  height: WALL_HEIGHT_MM,
-})
+const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id: `wall:${id}`,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+    height: WALL_HEIGHT_MM,
+  })
 
-const doorInBottomWall: SceneGraph['openings'][number] = {
+const doorInBottomWall: SceneGraph['openings'][number] = sceneNode<OpeningSceneNode>({
   id: 'opening:door',
   kind: 'opening',
   floorId: 'g',
@@ -117,48 +124,50 @@ const doorInBottomWall: SceneGraph['openings'][number] = {
   hostThickness: WALL_THICKNESS_MM,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'bottom',
-}
+})
 
 /** A square room ringed by four exterior walls, with a single swing door in the bottom wall. */
-export const roomWithDoorGraph = (): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wallBetween('bottom', SOUTH_WEST, SOUTH_EAST),
-    wallBetween('right', SOUTH_EAST, NORTH_EAST),
-    wallBetween('top', NORTH_EAST, NORTH_WEST),
-    wallBetween('left', NORTH_WEST, SOUTH_WEST),
-  ],
-  rooms: [
-    {
-      id: 'room:r1',
-      kind: 'room',
-      floorId: 'g',
-      polygon: roomCorners,
-      clearPolygon: roomCorners,
-      area: ROOM_SIDE_MM * ROOM_SIDE_MM,
-      ceilingHeight: WALL_HEIGHT_MM,
-    },
-  ],
-  underlays: [],
-  openings: [doorInBottomWall],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+export const roomWithDoorGraph = (): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wallBetween('bottom', SOUTH_WEST, SOUTH_EAST),
+      wallBetween('right', SOUTH_EAST, NORTH_EAST),
+      wallBetween('top', NORTH_EAST, NORTH_WEST),
+      wallBetween('left', NORTH_WEST, SOUTH_WEST),
+    ],
+    rooms: [
+      sceneNode<RoomSceneNode>({
+        id: 'room:r1',
+        kind: 'room',
+        floorId: 'g',
+        polygon: roomCorners,
+        clearPolygon: roomCorners,
+        area: ROOM_SIDE_MM * ROOM_SIDE_MM,
+        ceilingHeight: WALL_HEIGHT_MM,
+      }),
+    ],
+    underlays: [],
+    openings: [doorInBottomWall],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 /** The door room with a double-hung window in its bottom wall instead of the door. */
-export const roomWithWindowGraph = (): SceneGraph => ({
-  ...roomWithDoorGraph(),
-  openings: [
-    {
-      ...doorInBottomWall,
-      id: 'opening:window',
-      type: 'double-hung-window',
-      height: WINDOW_HEIGHT_MM,
-      sillHeight: WINDOW_SILL_MM,
-    },
-  ],
-})
+export const roomWithWindowGraph = (): SceneGraph =>
+  sceneGraph({
+    ...roomWithDoorGraph(),
+    openings: [
+      {
+        ...doorInBottomWall,
+        id: 'opening:window',
+        type: 'double-hung-window',
+        height: WINDOW_HEIGHT_MM,
+        sillHeight: WINDOW_SILL_MM,
+      },
+    ],
+  })
 
 /** The enrolled fade targets of `graph`, every material at its solid baseline. */
 export function enrolledTargetsOf(graph: SceneGraph): NearWallTarget[] {

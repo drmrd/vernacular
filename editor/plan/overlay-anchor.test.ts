@@ -8,6 +8,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { entityAnchor } from './overlay-anchor'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 900
@@ -15,17 +16,17 @@ const OPENING_HEIGHT_MM = 2040
 const SILL_HEIGHT_MM = 0
 
 function wall(start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:w1',
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function opening(center: Point): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: 'g',
@@ -38,15 +39,30 @@ function opening(center: Point): OpeningSceneNode {
     sillHeight: SILL_HEIGHT_MM,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimension(start: Point, end: Point, offset: number): DimensionSceneNode {
-  return { id: 'dimension:d1', kind: 'dimension', floorId: 'g', start, end, offset, length: 0 }
+  return sceneNode<DimensionSceneNode>({
+    id: 'dimension:d1',
+    kind: 'dimension',
+    floorId: 'g',
+    start,
+    end,
+    offset,
+    length: 0,
+  })
 }
 
 function room(polygon: Point[]): RoomSceneNode {
-  return { id: 'room:r1', kind: 'room', floorId: 'g', polygon, clearPolygon: polygon, area: 0 }
+  return sceneNode<RoomSceneNode>({
+    id: 'room:r1',
+    kind: 'room',
+    floorId: 'g',
+    polygon,
+    clearPolygon: polygon,
+    area: 0,
+  })
 }
 
 describe('entityAnchor', () => {

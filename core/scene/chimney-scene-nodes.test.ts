@@ -11,11 +11,13 @@ import {
   deriveChimneyNodes,
   type ChimneySceneNode,
 } from './chimney-scene-node'
+import { chimneyKind } from './chimney-kind'
+import { nodesOf } from './nodes-of'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { sceneGraphForFloor } from './scene-graph-for-floor'
-import { emptySceneGraph } from './scene-graph-test-fixtures'
+import { sceneGraph } from './scene-node-test-support'
 
 const FIRST = 'floor-first'
 const SECOND = 'floor-second'
@@ -261,8 +263,8 @@ describe('deriveChimneyNodes over unusual floor lists', () => {
     ]
 
     expect(chimneyIds(deriveChimneyNodes(project, NO_ROOF))).toEqual(['stack'])
-    expect(chimneyIds(deriveSceneGraph(project).chimneys)).toEqual(['stack'])
-    expect(chimneyIds(createSceneGraphDeriver()(project).chimneys)).toEqual(['stack'])
+    expect(chimneyIds(nodesOf(deriveSceneGraph(project), chimneyKind))).toEqual(['stack'])
+    expect(chimneyIds(nodesOf(createSceneGraphDeriver()(project), chimneyKind))).toEqual(['stack'])
   })
 })
 
@@ -270,7 +272,7 @@ describe('the chimneys of a scene graph', () => {
   it('holds the nodes of every floor the stack crosses', () => {
     const graph = deriveSceneGraph(threeFloorProject())
 
-    expect(graph.chimneys?.map((node) => node.floorId)).toEqual([FIRST, SECOND, THIRD])
+    expect(nodesOf(graph, chimneyKind).map((node) => node.floorId)).toEqual([FIRST, SECOND, THIRD])
   })
 
   it('narrows to the nodes of the active floor', () => {
@@ -278,28 +280,28 @@ describe('the chimneys of a scene graph', () => {
 
     const narrowed = sceneGraphForFloor(graph, SECOND)
 
-    expect(narrowed.chimneys?.map(span)).toEqual([[SECOND, 0, SECOND_ELEVATION]])
+    expect(nodesOf(narrowed, chimneyKind).map(span)).toEqual([[SECOND, 0, SECOND_ELEVATION]])
   })
 
-  it('has no chimneys key for a project with no stack', () => {
+  it('has no chimney kind for a project with no stack', () => {
     const project = threeFloorProject()
     delete project.chimneys
 
-    expect('chimneys' in deriveSceneGraph(project)).toBe(false)
-    expect('chimneys' in createSceneGraphDeriver()(project)).toBe(false)
+    expect('chimney' in deriveSceneGraph(project).elements).toBe(false)
+    expect('chimney' in createSceneGraphDeriver()(project).elements).toBe(false)
   })
 
-  it('has no chimneys key for an empty stack list', () => {
+  it('has no chimney kind for an empty stack list', () => {
     const project = threeFloorProject([])
 
-    expect('chimneys' in deriveSceneGraph(project)).toBe(false)
+    expect('chimney' in deriveSceneGraph(project).elements).toBe(false)
   })
 
   it('counts a graph holding only a chimney node as having geometry', () => {
     const [node] = deriveChimneyNodes(threeFloorProject(), NO_ROOF)
     expect(node).toBeDefined()
 
-    expect(sceneGraphHasGeometry({ ...emptySceneGraph(), chimneys: [node!] })).toBe(true)
+    expect(sceneGraphHasGeometry(sceneGraph({ elements: { chimney: [node!] } }))).toBe(true)
   })
 })
 
@@ -307,7 +309,9 @@ describe('createSceneGraphDeriver chimneys', () => {
   it('derives the same nodes as the pure projection', () => {
     const project = threeFloorProject()
 
-    expect(createSceneGraphDeriver()(project).chimneys).toEqual(deriveSceneGraph(project).chimneys)
+    expect(nodesOf(createSceneGraphDeriver()(project), chimneyKind)).toEqual(
+      nodesOf(deriveSceneGraph(project), chimneyKind),
+    )
   })
 
   it('returns the same array after an unrelated wall is added', () => {
@@ -324,7 +328,7 @@ describe('createSceneGraphDeriver chimneys', () => {
       ),
     }
 
-    expect(derive(withWall).chimneys).toBe(first.chimneys)
+    expect(nodesOf(derive(withWall), chimneyKind)).toBe(nodesOf(first, chimneyKind))
   })
 
   it.each([
@@ -344,8 +348,8 @@ describe('createSceneGraphDeriver chimneys', () => {
 
     const second = derive(edited)
 
-    expect(second.chimneys).not.toBe(first.chimneys)
-    expect(second.chimneys).toEqual(deriveSceneGraph(edited).chimneys)
+    expect(nodesOf(second, chimneyKind)).not.toBe(nodesOf(first, chimneyKind))
+    expect(nodesOf(second, chimneyKind)).toEqual(nodesOf(deriveSceneGraph(edited), chimneyKind))
   })
 })
 

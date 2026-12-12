@@ -13,6 +13,7 @@ import {
   type UnderlaySceneNode,
   type WallSceneNode,
 } from '../../core'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -22,13 +23,13 @@ const FURNITURE_SPAN_MM = 600
 const FURNITURE_HEIGHT_MM = 750
 
 function wallNode(): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:a',
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 0, y: 0 }, { x: ROOM_SPAN_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function roomNode(): RoomSceneNode {
@@ -38,11 +39,18 @@ function roomNode(): RoomSceneNode {
     { x: ROOM_SPAN_MM, y: ROOM_SPAN_MM },
     { x: 0, y: ROOM_SPAN_MM },
   ]
-  return { id: 'room:a', kind: 'room', floorId: 'g', polygon, area: 0, clearPolygon: polygon }
+  return sceneNode<RoomSceneNode>({
+    id: 'room:a',
+    kind: 'room',
+    floorId: 'g',
+    polygon,
+    area: 0,
+    clearPolygon: polygon,
+  })
 }
 
 function openingNode(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: 'g',
@@ -55,11 +63,11 @@ function openingNode(): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimensionNode(): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: 'dimension:d1',
     kind: 'dimension',
     floorId: 'g',
@@ -67,11 +75,11 @@ function dimensionNode(): DimensionSceneNode {
     end: { x: ROOM_SPAN_MM, y: 0 },
     offset: 0,
     length: ROOM_SPAN_MM,
-  }
+  })
 }
 
 function furnitureSceneNode(): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: 'furniture:f1',
     kind: 'furniture',
     floorId: 'g',
@@ -84,7 +92,7 @@ function furnitureSceneNode(): FurnitureSceneNode {
     elevationZ: 0,
     height: FURNITURE_HEIGHT_MM,
     assetRef: { scope: 'project', contentHash: 'sha256-furniture' },
-  }
+  })
 }
 
 function floorNode(): SceneNode {
@@ -92,7 +100,7 @@ function floorNode(): SceneNode {
 }
 
 function underlayNode(): UnderlaySceneNode {
-  return {
+  return sceneNode<UnderlaySceneNode>({
     id: 'underlay:u1',
     kind: 'underlay',
     floorId: 'g',
@@ -102,11 +110,11 @@ function underlayNode(): UnderlaySceneNode {
     placement: { offset: { x: 0, y: 0 }, millimetersPerPixel: 1, rotation: 0 },
     opacity: 1,
     visible: true,
-  }
+  })
 }
 
 function stairNode(): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id: 'stair:s1',
     kind: 'stair',
     floorId: 'g',
@@ -116,11 +124,11 @@ function stairNode(): StairSceneNode {
     length: ROOM_SPAN_MM,
     rotation: 0,
     wellFloorId: 'upper',
-  }
+  })
 }
 
 function fullScene(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [floorNode()],
     walls: [wallNode()],
     rooms: [roomNode()],
@@ -129,7 +137,7 @@ function fullScene(): SceneGraph {
     dimensions: [dimensionNode()],
     stairs: [stairNode()],
     furniture: [furnitureSceneNode()],
-  }
+  })
 }
 
 describe('scopeSceneToLayer', () => {

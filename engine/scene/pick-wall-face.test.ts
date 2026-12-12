@@ -8,6 +8,7 @@ import { PhysicalMaterialProvider } from '../materials/physical-material-provide
 import { buildScene } from './build-scene'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A ray that strikes a long face of a wall picks that face. The side names follow the
 // model: 'left' is the face on the left-hand normal (-dy, dx) of the wall's
@@ -49,16 +50,16 @@ const planAt = (distance: number, offset: number): Point => ({
   y: WALL_START.y + ALONG.y * distance + LEFT_NORMAL.y * offset,
 })
 
-const wall: WallSceneNode = {
+const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: `wall:${WALL_ID}`,
   kind: 'wall',
   floorId: FLOOR_ID,
   path: linePath(WALL_START, WALL_END),
   thickness: WALL_THICKNESS,
   height: WALL_HEIGHT,
-}
+})
 
-const centeredOpening: OpeningSceneNode = {
+const centeredOpening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:window',
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -72,7 +73,7 @@ const centeredOpening: OpeningSceneNode = {
   sillHeight: WINDOW.sill,
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 // The wall alone on one floor, with only its left face painted.
 const LEFT_ONLY_PAINT = {
@@ -80,7 +81,7 @@ const LEFT_ONLY_PAINT = {
 }
 
 const sceneOf = (path: BuildPath): THREE.Group => {
-  const graph: SceneGraph = {
+  const graph: SceneGraph = sceneGraph({
     nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [wall],
     rooms: [],
@@ -89,7 +90,7 @@ const sceneOf = (path: BuildPath): THREE.Group => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
   const provider = new PhysicalMaterialProvider({ paint: LEFT_ONLY_PAINT })
   const root = buildScene(graph, provider)
   root.updateMatrixWorld(true)

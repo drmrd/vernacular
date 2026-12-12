@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
-import { furnitureFootprintCorners } from '../../core'
+import { furnitureFootprintCorners, type FurnitureSceneNode } from '../../core'
 import { countFrees, totalFrees } from './dispose-count-test-support'
 import { disposeObject, isCacheHeld, type GpuResource } from './dispose-object'
 import {
@@ -13,6 +13,7 @@ import {
   parseFurnitureModel,
   UnusableFurnitureModelError,
 } from './furniture-model'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 
@@ -109,7 +110,7 @@ function nodeFor({
   height: number
   elevationZ?: number
 }) {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: 'furniture:x',
     kind: 'furniture' as const,
     floorId: 'g',
@@ -117,7 +118,7 @@ function nodeFor({
     elevationZ,
     height,
     assetRef: { scope: 'user' as const, contentHash: 'h' },
-  }
+  })
 }
 
 describe('normalizeModelIntoBox', () => {

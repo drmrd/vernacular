@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import { placeOpeningTarget } from './place-opening'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_THICKNESS_MM = 114
@@ -15,17 +16,17 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function scene(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -34,7 +35,7 @@ function scene(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const horizontalWall = (id: string, y = 0): WallSceneNode =>

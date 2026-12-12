@@ -3,9 +3,10 @@ import { describe, it, expect } from 'vitest'
 import type { StairSceneNode } from '../../core'
 
 import { singleSelectedStair } from './selected-stair'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 function fixture(id: string): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id,
     kind: 'stair',
     floorId: 'ground',
@@ -15,7 +16,7 @@ function fixture(id: string): StairSceneNode {
     width: 1000,
     length: 3000,
     rotation: 0,
-  }
+  })
 }
 
 describe('singleSelectedStair', () => {

@@ -8,8 +8,16 @@ import {
   type HeldFillFadeTarget,
 } from './near-wall-transparency'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
+import {
+  linePath,
+  exteriorWalls,
+  junctionFadeGroups,
+  type SceneGraph,
+  type RoomSceneNode,
+  type WallSceneNode,
+} from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FADED_OPACITY = 0.1
 const OPAQUE = 1
@@ -21,14 +29,15 @@ const wall = (
   id: string,
   start: { x: number; y: number },
   end: { x: number; y: number },
-): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS_MM,
-  height: WALL_HEIGHT_MM,
-})
+): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+    height: WALL_HEIGHT_MM,
+  })
 
 /**
  * A conditional-hold fill target hand-built with two incident facings: one "outside" when the
@@ -96,7 +105,7 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
     { x: 2000, y: -1000 },
     { x: 1000, y: -1000 },
   ]
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [
       wall('wall:west', { x: 0, y: 0 }, { x: 1000, y: 0 }),
@@ -104,7 +113,7 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
       wall('wall:north', { x: 1000, y: 0 }, { x: 1000, y: 1000 }),
     ],
     rooms: [
-      {
+      sceneNode<RoomSceneNode>({
         id: 'room:a',
         kind: 'room',
         floorId: 'g',
@@ -112,8 +121,8 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
         clearPolygon: roomA,
         area: 1000 * 1000,
         ceilingHeight: WALL_HEIGHT_MM,
-      },
-      {
+      }),
+      sceneNode<RoomSceneNode>({
         id: 'room:b',
         kind: 'room',
         floorId: 'g',
@@ -121,14 +130,14 @@ const pureExteriorJunctionGraph = (): SceneGraph => {
         clearPolygon: roomB,
         area: 1000 * 1000,
         ceilingHeight: WALL_HEIGHT_MM,
-      },
+      }),
     ],
     underlays: [],
     openings: [],
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('updateNearWallTransparency conditional junction fill (ADR-0140)', () => {

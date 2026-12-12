@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { swingLeafGeometry } from './opening-geometry'
 import type { OpeningSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A horizontal opening matching the draw-opening test fixture: center off the
 // origin, leaf running along +x, the host-wall left-hand normal pointing +y, a
@@ -14,7 +15,7 @@ const OPENING_SILL_HEIGHT_MM = 0
 const HOST_THICKNESS_MM = 114
 
 function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:a',
     kind: 'opening',
     floorId: 'f',
@@ -28,7 +29,7 @@ function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNod
     hostThickness: HOST_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
     ...overrides,
-  }
+  })
 }
 
 describe('swingLeafGeometry', () => {

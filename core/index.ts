@@ -502,6 +502,7 @@ export {
   deriveUnderlayNode,
   deriveUnderlayNodesForFloor,
   deriveWallNode,
+  floorIdOf,
 } from './scene/scene-graph'
 export type { ExteriorWall } from './scene/exterior-walls'
 export { exteriorWalls } from './scene/exterior-walls'
@@ -525,6 +526,8 @@ export type { WallPlace, WallRoomSides, WallStretch } from './scene/wall-room-si
 export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
+export type { ScopedSceneGraph } from './scene/scene-scope'
+export { scopeSceneGraph } from './scene/scene-scope'
 export { sceneGraphHasGeometry } from './scene/scene-graph-empty'
 export type { Vector3, Bounds3 } from './scene/vector3'
 export { planToWorld, worldToPlan } from './scene/plan-to-world'
@@ -1087,6 +1090,8 @@ export { selectReadablePacks } from './assets/catalog-selection'
 export { isAllowedLicenseMove, mostPermissiveLicense } from './assets/license-moves'
 export type { SurfaceTiling, Uv, WallFacePoint } from './scene/surface-uv'
 export { planSurfaceUv, wallFaceUv } from './scene/surface-uv'
+export type { SurfaceFrame, SurfacePoint } from './scene/surface-frame'
+export { frameSurfaceUv } from './scene/surface-frame'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
 export { exteriorFaceSide, surfaceRefsByRole } from './scene/surface-roles'
 export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
@@ -1169,3 +1174,18 @@ export {
   chimneySelectionId,
   deriveChimneyNodes,
 } from './scene/chimney-scene-node'
+export type { ElementRef } from './elements/element-ref'
+export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
+export type { ElementSceneNode } from './elements/element-scene-node'
+export type {
+  DerivationContext,
+  ElementKind,
+  ElementKindRegistry,
+  NodeDeriver,
+} from './elements/element-kind'
+export { createElementKindRegistry } from './elements/element-kind'
+export type { SceneGraphParts } from './scene/scene-graph-of'
+export { sceneGraphOf } from './scene/scene-graph-of'
+export { nodesOf } from './scene/nodes-of'
+export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
+export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'

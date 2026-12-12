@@ -38,6 +38,7 @@ import type {
   StairSceneNode,
   WallSceneNode,
 } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 /** A minimal valid `drawPlan` options object that tests override per case. */
 function planOptions(overrides: Partial<Parameters<typeof drawPlan>[1]> = {}) {
@@ -225,13 +226,13 @@ describe('drawPlan', () => {
 
   it('paints the selected wall endpoint handles when the option is set and omits them otherwise', () => {
     const viewport = { scale: DEFAULT_PLAN_SCALE, offset: { x: 0, y: 0 } }
-    const editedWall: WallSceneNode = {
+    const editedWall: WallSceneNode = sceneNode<WallSceneNode>({
       id: 'wall:edited',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 2000, y: 3000 }, { x: 6000, y: 1000 }),
       thickness: 114,
-    }
+    })
     const base = { walls: [editedWall], viewport, width: 800, height: 600 }
 
     const without = recordingContext()
@@ -329,12 +330,12 @@ describe('drawPlan wall symbology', () => {
   // stretches are left at both ends. hostWallId is the RAW wall id: the scene node
   // id 'wall:a' with its 'wall:' prefix stripped.
   // prettier-ignore
-  const doorNode: OpeningSceneNode = {
+  const doorNode: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'single-swing-door',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: 800, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' }, hostWallId: 'a',
-  }
+  })
   // prettier-ignore
   const door: DrawableOpening = {
     node: doorNode, symbol: 'door-swing', double: false, selected: false,
@@ -433,12 +434,12 @@ describe('drawPlan opening wall break', () => {
   // A cased opening is chosen because it draws only the wall break, with no leaf,
   // arc, or pivot dot of its own to account for.
   // prettier-ignore
-  const doorNode: OpeningSceneNode = {
+  const doorNode: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'cased-opening',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: 800, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' }, hostWallId: 'a',
-  }
+  })
   // prettier-ignore
   const door: DrawableOpening = {
     node: doorNode, symbol: 'cased-opening', double: false, selected: false,
@@ -514,12 +515,12 @@ describe('drawPlan opening resize handles', () => {
   it('paints the opening resize handles when the option is set and omits them otherwise', () => {
     const viewport = { scale: DEFAULT_PLAN_SCALE, offset: { x: 0, y: 0 } }
     // prettier-ignore
-    const resizedOpening: OpeningSceneNode = {
+    const resizedOpening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
       id: 'opening:r', kind: 'opening', floorId: 'g', type: 'single-swing-door',
       center: { x: 4000, y: 2000 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
       width: 900, height: 2032, sillHeight: 0, hostThickness: 100,
       orientation: { hinge: 'start', facing: 'positive' },
-    }
+    })
     const base = { walls: [wall], viewport, width: 800, height: 600 }
 
     const without = recordingContext()
@@ -626,12 +627,12 @@ describe('drawPlan openings', () => {
   // (non-double) swing adds exactly one swing arc, which is the signal that
   // drawPlan rendered the opening on top of the wall it breaks into.
   // prettier-ignore
-  const swingNode: OpeningSceneNode = {
+  const swingNode: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'single-swing-door',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: 800, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
   // prettier-ignore
   const swingOpening: DrawableOpening = {
     node: swingNode, symbol: 'door-swing', double: false, selected: false,
@@ -659,10 +660,10 @@ describe('drawPlan dimensions', () => {
   // text, so the call carrying a dimension records more fillText calls than the
   // otherwise-identical call without one, and that label lands after the wall.
   // prettier-ignore
-  const dimensionNode: DimensionSceneNode = {
+  const dimensionNode: DimensionSceneNode = sceneNode<DimensionSceneNode>({
     id: 'dimension:d1', kind: 'dimension', floorId: 'g',
     start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, offset: 200, length: 1000,
-  }
+  })
   const dimension: DrawableDimension = { node: dimensionNode, selected: false }
   const countText = (ops: readonly string[]) => ops.filter((op) => op === 'fillText').length
 
@@ -726,10 +727,10 @@ describe('drawPlan stairs', () => {
   // record is the stair footprint, so a recorded 'stroke' proves drawPlan painted
   // the stair passed in options.stairs.
   // prettier-ignore
-  const straightStair: StairSceneNode = {
+  const straightStair: StairSceneNode = sceneNode<StairSceneNode>({
     id: 'stair:s1', kind: 'stair', floorId: 'f', wellFloorId: 'f2',
     runType: 'straight', position: { x: 0, y: 0 }, width: 1000, length: 3000, rotation: 0,
-  }
+  })
 
   it('strokes each provided stair footprint above the otherwise empty plan', () => {
     const recorder = recordingContext()
@@ -822,21 +823,21 @@ describe('drawPlan hover preview', () => {
   const viewport = { scale: DEFAULT_PLAN_SCALE, offset: { x: 0, y: 0 } }
 
   // prettier-ignore
-  const swingNode: OpeningSceneNode = {
+  const swingNode: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'single-swing-door',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: 800, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
   // prettier-ignore
   const swingOpening: DrawableOpening = {
     node: swingNode, symbol: 'door-swing', double: false, selected: false,
   }
   // prettier-ignore
-  const dimensionNode: DimensionSceneNode = {
+  const dimensionNode: DimensionSceneNode = sceneNode<DimensionSceneNode>({
     id: 'dimension:d1', kind: 'dimension', floorId: 'g',
     start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, offset: 200, length: 1000,
-  }
+  })
   const dimension: DrawableDimension = { node: dimensionNode, selected: false }
 
   const styles = (recorder: ReturnType<typeof recordingContext>) =>
@@ -1020,13 +1021,13 @@ describe('drawEndpointHandles', () => {
   it('paints one handle at each endpoint projected to screen space', () => {
     const recorder = recordingContext()
     const viewport = { scale: DEFAULT_PLAN_SCALE, offset: PAN_OFFSET }
-    const editedWall: WallSceneNode = {
+    const editedWall: WallSceneNode = sceneNode<WallSceneNode>({
       id: 'wall:edited',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 2000, y: 3000 }, { x: 6000, y: 1000 }),
       thickness: 114,
-    }
+    })
 
     drawEndpointHandles(recorder.ctx, editedWall, planOptions({ viewport }))
 
@@ -1049,12 +1050,12 @@ describe('drawOpeningResizeHandles', () => {
     const recorder = recordingContext()
     const viewport = { scale: DEFAULT_PLAN_SCALE, offset: PAN_OFFSET }
     // prettier-ignore
-    const resizedOpening: OpeningSceneNode = {
+    const resizedOpening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
       id: 'opening:r', kind: 'opening', floorId: 'g', type: 'single-swing-door',
       center: { x: 4000, y: 2000 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
       width: 900, height: 2032, sillHeight: 0, hostThickness: 100,
       orientation: { hinge: 'start', facing: 'positive' },
-    }
+    })
 
     drawOpeningResizeHandles(recorder.ctx, resizedOpening, viewport)
 
@@ -1323,17 +1324,17 @@ describe('drawPlan palette', () => {
   })
 
   // prettier-ignore
-  const swingNode: OpeningSceneNode = {
+  const swingNode: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'single-swing-door',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: 800, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
   // prettier-ignore
-  const dimensionNode: DimensionSceneNode = {
+  const dimensionNode: DimensionSceneNode = sceneNode<DimensionSceneNode>({
     id: 'dimension:d1', kind: 'dimension', floorId: 'g',
     start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, offset: 200, length: 1000,
-  }
+  })
 
   it('highlights a selected opening in the palette selection color', () => {
     const recorder = recordingContext()
@@ -1382,10 +1383,10 @@ describe('drawPlan palette', () => {
   })
 
   // prettier-ignore
-  const stairNode: StairSceneNode = {
+  const stairNode: StairSceneNode = sceneNode<StairSceneNode>({
     id: 'stair:s1', kind: 'stair', floorId: 'f1', wellFloorId: 'f2', runType: 'straight',
     position: { x: 0, y: 0 }, width: 1000, length: 3000, rotation: 0,
-  }
+  })
 
   it('strokes the move-drag ghost in the palette ghost color', () => {
     const recorder = recordingContext()
@@ -1467,12 +1468,20 @@ function largeRoom(id: string, name: string, originX: number): RoomSceneNode {
     { x: originX + 4000, y: 3000 },
     { x: originX, y: 3000 },
   ]
-  return { id, kind: 'room', floorId: 'f', polygon, clearPolygon: polygon, area: 12_000_000, name }
+  return sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: 'f',
+    polygon,
+    clearPolygon: polygon,
+    area: 12_000_000,
+    name,
+  })
 }
 
 /** A horizontal 1 m dimension over the same x-span at the given perpendicular offset. */
 function horizontalDimension(id: string, offset: number): DrawableDimension {
-  const node: DimensionSceneNode = {
+  const node: DimensionSceneNode = sceneNode<DimensionSceneNode>({
     id,
     kind: 'dimension',
     floorId: 'f',
@@ -1480,7 +1489,7 @@ function horizontalDimension(id: string, offset: number): DrawableDimension {
     end: { x: 1000, y: 0 },
     offset,
     length: 1000,
-  }
+  })
   return { node, selected: false }
 }
 
@@ -1521,7 +1530,7 @@ describe('drawPlan room label declutter', () => {
     // A room far too small at this zoom to seat even its name line, so its
     // placement is hidden and the draw path must skip its label entirely. A
     // generously sized neighbor keeps its label, proving labels are still painted.
-    const tiny: RoomSceneNode = {
+    const tiny: RoomSceneNode = sceneNode<RoomSceneNode>({
       id: 'room-tiny',
       kind: 'room',
       floorId: 'f',
@@ -1539,7 +1548,7 @@ describe('drawPlan room label declutter', () => {
       ],
       area: 64,
       name: 'Powder Room',
-    }
+    })
     const roomy = largeRoom('room-big', 'Parlor', 2000)
 
     const recorder = recordingContext()
@@ -1600,20 +1609,20 @@ describe('drawPlan y-up orientation (regression guard for vertical mirroring)', 
   // bounds, so it is the one whose screen position the y-up convention pins.
   const SOUTH_Y = 0
   const NORTH_Y = 10000
-  const baseWall: WallSceneNode = {
+  const baseWall: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'wall:south-base',
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 0, y: SOUTH_Y }, { x: 8000, y: SOUTH_Y }),
     thickness: 114,
-  }
-  const northFeature: WallSceneNode = {
+  })
+  const northFeature: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'wall:north-feature',
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 0, y: NORTH_Y }, { x: 1500, y: NORTH_Y }),
     thickness: 114,
-  }
+  })
 
   it('paints geometry at high +y (north) in the upper half of the canvas, not the lower half', () => {
     const walls = [baseWall, northFeature]

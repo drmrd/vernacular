@@ -9,6 +9,7 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
@@ -18,21 +19,28 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function room(id: string, polygon: { x: number; y: number }[]): RoomSceneNode {
-  return { id, kind: 'room', floorId: 'g', polygon, area: 0, clearPolygon: polygon }
+  return sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: 'g',
+    polygon,
+    area: 0,
+    clearPolygon: polygon,
+  })
 }
 
 function opening(id: string, center: { x: number; y: number }): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'g',
@@ -45,7 +53,7 @@ function opening(id: string, center: { x: number; y: number }): OpeningSceneNode
     sillHeight: 0,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimension(
@@ -53,7 +61,15 @@ function dimension(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): DimensionSceneNode {
-  return { id, kind: 'dimension', floorId: 'g', start, end, offset: 0, length: 0 }
+  return sceneNode<DimensionSceneNode>({
+    id,
+    kind: 'dimension',
+    floorId: 'g',
+    start,
+    end,
+    offset: 0,
+    length: 0,
+  })
 }
 
 interface SceneExtras {
@@ -66,7 +82,7 @@ function scene(
   rooms: RoomSceneNode[],
   extras: SceneExtras = {},
 ): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms,
@@ -75,7 +91,7 @@ function scene(
     dimensions: extras.dimensions ?? [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }

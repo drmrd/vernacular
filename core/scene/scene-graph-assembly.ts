@@ -1,7 +1,8 @@
+import type { DerivationContext, ElementKindRegistry, NodeDeriver } from '../elements/element-kind'
+import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
 import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
-import type { ChimneySceneNode } from './chimney-scene-node'
 import type {
   DimensionSceneNode,
   FurnitureSceneNode,
@@ -13,6 +14,7 @@ import type {
   UnderlaySceneNode,
   WallSceneNode,
 } from './scene-graph'
+import { sceneGraphOf } from './scene-graph-of'
 
 /**
  * How the scene graph derives each kind of node. The pure projection supplies one
@@ -36,7 +38,25 @@ export interface SceneNodeDerivations {
   readonly dimensionNodes: (floor: Floor) => DimensionSceneNode[]
   readonly stairNodes: (project: Project) => StairSceneNode[]
   readonly furnitureNode: (floor: Floor, item: FurnitureInstance) => FurnitureSceneNode
-  readonly chimneyNodes: (project: Project) => ChimneySceneNode[]
+}
+
+/** The node deriver of one registered element kind, made once and kept under the kind's id. */
+export interface KindNodeDeriver {
+  readonly id: string
+  readonly derive: NodeDeriver<ElementSceneNode>
+}
+
+/** Calls `createNodeDeriver` once for each kind, so a deriver that caches keeps its cache. */
+export function createKindNodeDerivers(kinds: ElementKindRegistry): readonly KindNodeDeriver[] {
+  return kinds.kinds.map((kind) => ({ id: kind.id, derive: kind.createNodeDeriver() }))
+}
+
+function deriveElementsOfKinds(
+  project: Project,
+  kindDerivers: readonly KindNodeDeriver[],
+  context: DerivationContext,
+): Record<string, readonly ElementSceneNode[]> {
+  return Object.fromEntries(kindDerivers.map(({ id, derive }) => [id, derive(project, context)]))
 }
 
 /**
@@ -45,16 +65,20 @@ export interface SceneNodeDerivations {
  * the memoized deriver call it. Each member is called through an arrow so the
  * array index of `map` never reaches a derivation as a second argument.
  */
-export function assembleSceneGraph(project: Project, derive: SceneNodeDerivations): SceneGraph {
-  const chimneys = derive.chimneyNodes(project)
+export function assembleSceneGraph(
+  project: Project,
+  derive: SceneNodeDerivations,
+  kindDerivers: readonly KindNodeDeriver[],
+): SceneGraph {
   const floorsWithGeometry = project.floors.map((floor) => ({
     floor,
     geometry: derive.planGeometry(floor),
   }))
+  const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
     derive.roomNodes(floor, geometry, project.roomOverrides),
   )
-  return {
+  return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),
     walls: project.floors.flatMap((floor) =>
       floor.walls.map((wall) => derive.wallNode(floor, wall)),
@@ -69,8 +93,8 @@ export function assembleSceneGraph(project: Project, derive: SceneNodeDerivation
     furniture: project.floors.flatMap((floor) =>
       floor.furniture.map((item) => derive.furnitureNode(floor, item)),
     ),
-    ...(chimneys.length > 0 ? { chimneys } : {}),
     gradeElevation: resolveGradeElevation(project.site),
-    planGeometry: floorsWithGeometry.map(({ geometry }) => geometry),
-  }
+    planGeometry,
+    elements: deriveElementsOfKinds(project, kindDerivers, { planGeometry }),
+  })
 }

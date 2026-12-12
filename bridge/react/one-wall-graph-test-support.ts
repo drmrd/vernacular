@@ -1,5 +1,6 @@
-import { linePath, type SceneGraph, type SceneNode } from '../../core'
+import { linePath, type SceneGraph, type SceneNode, type WallSceneNode } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const ONE_WALL_LENGTH_MM = 2000
 export const ONE_WALL_THICKNESS_MM = 120
@@ -40,14 +41,14 @@ export function oneWallGraph(
     ...emptySceneGraph(),
     nodes: [floorNode],
     walls: [
-      {
+      sceneNode<WallSceneNode>({
         id: id ?? `wall:${floorId}1`,
         kind: 'wall',
         floorId,
         path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
         thickness: ONE_WALL_THICKNESS_MM,
         height: ONE_WALL_HEIGHT_MM,
-      },
+      }),
     ],
   }
 }

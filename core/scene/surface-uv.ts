@@ -21,7 +21,7 @@ const HALF_TURN_DEGREES = 180
 const DEGREES_TO_RADIANS = Math.PI / HALF_TURN_DEGREES
 
 /** `rightward` and `upward` are surface millimeters, from a viewer facing the surface. */
-function tiledUv(rightward: number, upward: number, tiling: SurfaceTiling): Uv {
+export function tiledUv(rightward: number, upward: number, tiling: SurfaceTiling): Uv {
   const angle = tiling.rotationDeg * DEGREES_TO_RADIANS
   const rotatedRightward = rightward * Math.cos(angle) + upward * Math.sin(angle)
   const rotatedUpward = -rightward * Math.sin(angle) + upward * Math.cos(angle)

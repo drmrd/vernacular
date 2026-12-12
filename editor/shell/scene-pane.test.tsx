@@ -1,14 +1,15 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react'
-import { linePath, type SceneGraph } from '../../core'
+import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import type { RenderBackend } from '../../bridge'
 import { ThemeProvider } from '../design-system/theme-provider'
 import { ScenePane } from './scene-pane'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // An empty scene graph: no walls/rooms/openings/stairs/furniture, so the real
 // core sceneGraphForFloor + sceneGraphHasGeometry treat it as having no 3D
 // geometry on any floor. The bridge hooks below feed this to ScenePane.
-const emptyGraph: SceneGraph = {
+const emptyGraph: SceneGraph = sceneGraph({
   nodes: [],
   walls: [],
   rooms: [],
@@ -17,23 +18,23 @@ const emptyGraph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // A graph with one wall on floor "g": real core helpers report 3D geometry, so
 // ScenePane delegates to the live canvas. This is the default so the existing
 // WebGPU-available test keeps rendering the live stub unchanged.
-const graphWithGeometry: SceneGraph = {
+const graphWithGeometry: SceneGraph = sceneGraph({
   ...emptyGraph,
   walls: [
-    {
+    sceneNode<WallSceneNode>({
       id: 'wall:w1',
       kind: 'wall',
       floorId: 'g',
       path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
       thickness: 100,
-    },
+    }),
   ],
-}
+})
 
 // Mockable scene-graph state so each test can drive the empty/non-empty branch.
 let mockSceneGraph: SceneGraph = graphWithGeometry

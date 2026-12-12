@@ -5,6 +5,7 @@ import type { OpeningSceneNode } from '../scene/scene-graph'
 
 import { builtinElementTypes } from './element-types'
 import { doorFamilyOfType, openingKindOfType, openingTypeHasHingeSide } from './opening-kind'
+import { sceneNode } from '../scene/scene-node-test-support'
 
 describe('openingKindOfType', () => {
   it('classifies the split operable windows as windows', () => {
@@ -53,7 +54,7 @@ function hasHingeSideByRule(entry: (typeof openingTypes)[number]): boolean {
 }
 
 function openingNode(type: string, hinge: 'start' | 'end'): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: `opening:${type}`,
     kind: 'opening',
     floorId: 'floor-1',
@@ -67,7 +68,7 @@ function openingNode(type: string, hinge: 'start' | 'end'): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge, facing: 'positive' },
     hostWallId: 'wall-1',
-  }
+  })
 }
 
 describe('openingTypeHasHingeSide', () => {

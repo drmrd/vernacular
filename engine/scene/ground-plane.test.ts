@@ -12,6 +12,7 @@ import {
   GRADE_ELEVATION_MM,
   GROUND_PLANE_NAME,
 } from './ground-plane'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FOOTPRINT_WIDTH_MM = 4000
 const FOOTPRINT_DEPTH_MM = 3000
@@ -151,28 +152,28 @@ describe('groundExtent', () => {
 
 describe('buildScene ground plane', () => {
   it('seats the unified model on a ground plane with the basement foundation rising above grade', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [
         { id: 'floor:ground', kind: 'floor', name: 'Ground', elevation: 0 },
         { id: 'floor:basement', kind: 'floor', name: 'Basement', elevation: BASEMENT_ELEVATION_MM },
       ],
       walls: [
-        {
+        sceneNode({
           id: 'wall:above',
           kind: 'wall',
           floorId: 'ground',
           path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 200,
           height: FOUNDATION_WALL_HEIGHT_MM,
-        },
-        {
+        }),
+        sceneNode({
           id: 'wall:foundation',
           kind: 'wall',
           floorId: 'basement',
           path: linePath({ x: 0, y: 0 }, { x: FOOTPRINT_WIDTH_MM, y: 0 }),
           thickness: 300,
           height: FOUNDATION_WALL_HEIGHT_MM,
-        },
+        }),
       ],
       rooms: [],
       underlays: [],
@@ -180,7 +181,7 @@ describe('buildScene ground plane', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const root = buildScene(graph)
 
@@ -212,15 +213,15 @@ const roomOnGroundGraph = (): SceneGraph => {
     { x: FOOTPRINT_WIDTH_MM, y: FOOTPRINT_DEPTH_MM },
     { x: 0, y: FOOTPRINT_DEPTH_MM },
   ]
-  const room: RoomSceneNode = {
+  const room: RoomSceneNode = sceneNode({
     id: 'room:r1',
     kind: 'room',
     floorId: 'ground',
     polygon: rectangle,
     clearPolygon: rectangle,
     area: FOOTPRINT_WIDTH_MM * FOOTPRINT_DEPTH_MM,
-  }
-  return {
+  })
+  return sceneGraph({
     nodes: [{ id: 'floor:ground', kind: 'floor', name: 'Ground', elevation: 0 }],
     walls: [],
     rooms: [room],
@@ -229,7 +230,7 @@ const roomOnGroundGraph = (): SceneGraph => {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 // The floor slab is the only surface carrying an upward `top` cap; that cap's

@@ -1,13 +1,13 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
-import type { SceneGraph } from '../../core'
+import type { SceneGraph, ScopedSceneGraph } from '../../core'
 import type { SceneSessionState } from '../scene-session/scene-session-store'
 
 import { useActiveFloorId } from './active-floor-context'
 import { useBuildingViewState, type BuildingViewState } from './use-building-view-state'
 import { useSceneSessionStoreOrLocal } from './scene-session-context'
 import { useSceneGraph } from './use-scene-graph'
-import { viewSceneGraph, type ScopedSceneGraph } from './view-scene-graph'
+import { viewSceneGraph } from './view-scene-graph'
 
 /** The building-view toggles plus the camera mode: the inputs that scope the shown graph. */
 type ShownViewSettings = Pick<BuildingViewState, 'scope' | 'showUnderground'> &

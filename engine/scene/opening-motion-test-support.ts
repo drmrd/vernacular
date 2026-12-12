@@ -5,6 +5,7 @@ import type { HungSash, OpeningSceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 
 import { buildOpeningFill, openingFillSashOf } from './opening-fill-builder'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const PRECISION = 3
 export const SILL = 900
@@ -16,7 +17,7 @@ export const TOLERANCE = 1e-3
 // to world Z, so the hinge jamb sits at world (550, *, 0) and the far jamb at
 // world (1450, *, 0).
 export function singleSwingDoor(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:test-door',
     kind: 'opening',
     floorId: 'floor-1',
@@ -30,7 +31,7 @@ export function singleSwingDoor(): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 // A double-hung window on the same wall, for the slide motions.

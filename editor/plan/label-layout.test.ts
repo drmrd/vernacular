@@ -10,6 +10,7 @@ import type { Bounds } from './fit'
 import { midpoint } from './geometry'
 import { labelBox, labelsOverlap, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
 import { worldToScreen, type Viewport } from './viewport'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 function bounds(min: Point, max: Point): Bounds {
   return { min: { x: min.x, y: min.y }, max: { x: max.x, y: max.y } }
@@ -106,7 +107,7 @@ const UNIT_VIEWPORT: Viewport = { scale: 1 }
 // so the layout pass must resolve the collision by repositioning, not by
 // dropping the label.
 function largeRoom(id: string, name: string, originX: number): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id,
     kind: 'room',
     floorId: 'floor-1',
@@ -124,7 +125,7 @@ function largeRoom(id: string, name: string, originX: number): RoomSceneNode {
     ],
     area: 12_000_000,
     name,
-  }
+  })
 }
 
 const LAYOUT_LABEL_FONT = { sizePx: 12 }
@@ -208,7 +209,7 @@ interface HorizontalDimensionSpec {
 
 function horizontalDimension(spec: HorizontalDimensionSpec): DimensionSceneNode {
   const { id, originX, length, offset } = spec
-  return {
+  return sceneNode<DimensionSceneNode>({
     id,
     kind: 'dimension',
     floorId: 'floor-1',
@@ -216,7 +217,7 @@ function horizontalDimension(spec: HorizontalDimensionSpec): DimensionSceneNode 
     end: { x: originX + length, y: 0 },
     offset,
     length,
-  }
+  })
 }
 
 // The raw, pre-declutter label box of a dimension: the formatted length text

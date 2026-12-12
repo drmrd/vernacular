@@ -2,12 +2,20 @@ import { describe, it, expect } from 'vitest'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 
 import { buildScene } from '../../engine'
-import { linePath, colorFromHex, planToWorld } from '../../core'
+import {
+  linePath,
+  colorFromHex,
+  planToWorld,
+  type FurnitureSceneNode,
+  type RoomSceneNode,
+  type WallSceneNode,
+} from '../../core'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // One pick decides both what a click selects and what it paints (ADR-0056, ADR-0224): the
 // nearest object that is not faded takes the click, and an object with no paintable face
@@ -44,38 +52,41 @@ const square: Point[] = [
   { x: 0, y: ROOM_SIDE },
 ]
 
-const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
-const roomNode = (id: string, polygon: Point[], ceilingHeight?: number) => ({
-  id,
-  kind: 'room' as const,
-  floorId: FLOOR_ID,
-  polygon,
-  clearPolygon: polygon,
-  area: 1,
-  ...(ceilingHeight === undefined ? {} : { ceilingHeight }),
-})
+const roomNode = (id: string, polygon: Point[], ceilingHeight?: number) =>
+  sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room' as const,
+    floorId: FLOOR_ID,
+    polygon,
+    clearPolygon: polygon,
+    area: 1,
+    ...(ceilingHeight === undefined ? {} : { ceilingHeight }),
+  })
 
-const graphOf = (parts: Partial<SceneGraph>): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-  ...parts,
-})
+const graphOf = (parts: Partial<SceneGraph>): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 
-const chair: SceneGraph['furniture'][number] = {
+const chair: SceneGraph['furniture'][number] = sceneNode<FurnitureSceneNode>({
   id: 'furniture:chair',
   kind: 'furniture',
   floorId: FLOOR_ID,
@@ -88,9 +99,9 @@ const chair: SceneGraph['furniture'][number] = {
   elevationZ: 0,
   height: 900,
   assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-}
+})
 
-const windowOpening: OpeningSceneNode = {
+const windowOpening: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:window',
   kind: 'opening',
   floorId: FLOOR_ID,
@@ -104,7 +115,7 @@ const windowOpening: OpeningSceneNode = {
   sillHeight: WINDOW.sill,
   hostThickness: WALL_THICKNESS,
   orientation: { hinge: 'start', facing: 'positive' },
-}
+})
 
 /** A closed square room with a ceiling, its near wall along plan y = 0. */
 const closedRoom = (parts: Partial<SceneGraph> = {}): SceneGraph =>

@@ -5,6 +5,7 @@ import type { SceneGraph } from '../../core'
 import type { FramedScene } from './framed-scene'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { LiveSceneRoot } from './live-scene-root'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 // These tests run on the 3D library's own React root (not mocked), the root the live view
 // commits its scene into. The renderer is a stand-in object, the frame loop never runs, and the
@@ -13,7 +14,7 @@ import { LiveSceneRoot } from './live-scene-root'
 
 const SIZE = { width: 800, height: 600, top: 0, left: 0 }
 
-const EMPTY_GRAPH: SceneGraph = {
+const EMPTY_GRAPH: SceneGraph = sceneGraph({
   nodes: [],
   walls: [],
   rooms: [],
@@ -22,7 +23,7 @@ const EMPTY_GRAPH: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // The slice of a renderer the library touches while it configures a root and never draws.
 const standInRenderer = {

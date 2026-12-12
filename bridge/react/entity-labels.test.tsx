@@ -10,6 +10,7 @@ import type {
 import * as entityLabelsModule from './entity-labels'
 import { entityLabels } from './entity-labels'
 import { SceneProxyOverlay } from './scene-proxy-overlay'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -17,7 +18,7 @@ afterEach(cleanup)
 // second opening of that same door type. Minimal geometry fields are filled
 // with fixed placeholder values, since only `id` and `type` drive labeling.
 function opening(id: string, type: string): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id,
     kind: 'opening',
     floorId: 'demo',
@@ -30,13 +31,13 @@ function opening(id: string, type: string): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 const DOOR_TYPE = 'single-swing-door'
 const WINDOW_TYPE = 'double-hung-window'
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -49,7 +50,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 describe('opening labels in the 3D view', () => {
   it('numbers an opening within its own element-type sequence, humanized from its type id', () => {
@@ -75,7 +76,7 @@ describe('opening labels in the 3D view', () => {
 // A single furniture piece, with minimal geometry filled with fixed placeholder
 // values, since only `id` and `name` drive labeling.
 function furniture(id: string, name?: string): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id,
     kind: 'furniture',
     floorId: 'demo',
@@ -89,10 +90,10 @@ function furniture(id: string, name?: string): FurnitureSceneNode {
     height: 800,
     assetRef: { scope: 'project', contentHash: 'placeholder' },
     ...(name === undefined ? {} : { name }),
-  }
+  })
 }
 
-const furnitureGraph: SceneGraph = {
+const furnitureGraph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -105,7 +106,7 @@ const furnitureGraph: SceneGraph = {
     furniture('furniture:unnamed-a'),
     furniture('furniture:unnamed-b'),
   ],
-}
+})
 
 describe('furniture labels in the 3D view', () => {
   it('labels a named piece by its name and falls back to its array position when unnamed', () => {
@@ -133,7 +134,7 @@ function furnitureFromCatalog(id: string, contentHash: string, name?: string): F
   return { ...furniture(id, name), assetRef: { scope: 'project', contentHash } }
 }
 
-const catalogFurnitureGraph: SceneGraph = {
+const catalogFurnitureGraph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -148,7 +149,7 @@ const catalogFurnitureGraph: SceneGraph = {
     furnitureFromCatalog('furniture:unnamed-settee', 'hash-settee'),
     furnitureFromCatalog('furniture:unrecognized', 'hash-unknown'),
   ],
-}
+})
 
 const catalogNames = new Map<string, string>([
   ['hash-armchair', 'Wingback Armchair'],
@@ -183,7 +184,7 @@ describe('furniture labels sourced from a catalog-names map', () => {
 // A single stair run, with minimal geometry filled with fixed placeholder
 // values, since only `id` and `runType` drive labeling.
 function stair(id: string, runType: StairRunType): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id,
     kind: 'stair',
     floorId: 'demo',
@@ -193,10 +194,10 @@ function stair(id: string, runType: StairRunType): StairSceneNode {
     length: 3000,
     rotation: 0,
     wellFloorId: 'demo',
-  }
+  })
 }
 
-const stairGraph: SceneGraph = {
+const stairGraph: SceneGraph = sceneGraph({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [],
   rooms: [],
@@ -205,7 +206,7 @@ const stairGraph: SceneGraph = {
   dimensions: [],
   stairs: [stair('stair:a', 'straight'), stair('stair:b', 'l-turn'), stair('stair:c', 'straight')],
   furniture: [],
-}
+})
 
 describe('stair labels in the 3D view', () => {
   it('numbers a stair within its own run-type sequence, humanized from its run type id', () => {

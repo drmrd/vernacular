@@ -1,5 +1,6 @@
 import { linePath, type RoomSceneNode, type WallSceneNode } from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 interface DrawnSegment {
   from: [number, number]
@@ -194,13 +195,13 @@ export function recordingContext() {
   }
 }
 
-export const sampleWall: WallSceneNode = {
+export const sampleWall: WallSceneNode = sceneNode<WallSceneNode>({
   id: 'wall:a',
   kind: 'wall',
   floorId: 'g',
   path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
   thickness: 114,
-}
+})
 
 const ROOM_WIDTH_MM = 4000
 const ROOM_DEPTH_MM = 3000
@@ -213,12 +214,12 @@ export function rectangleRoom(id: string, originX = 0): RoomSceneNode {
     { x: originX + ROOM_WIDTH_MM, y: ROOM_DEPTH_MM },
     { x: originX, y: ROOM_DEPTH_MM },
   ]
-  return {
+  return sceneNode<RoomSceneNode>({
     id,
     kind: 'room',
     floorId: 'f',
     polygon,
     clearPolygon: polygon,
     area: ROOM_WIDTH_MM * ROOM_DEPTH_MM,
-  }
+  })
 }

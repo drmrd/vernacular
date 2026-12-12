@@ -550,6 +550,8 @@ the stack with no change of their own.
 
 ## Pull request 2: the plan view and the tool
 
+Note: cycles 9 to 22 are planned again in `docs/plans/2026-12-07-element-descriptors-and-scene-view.md` and in the plans of slices 5 to 9. Read those plans first; where they differ from the cycles below, they win.
+
 These cycles name today's files. If #688 has landed, each registration below (tool id, label,
 hit test, inspector, overlay proxy) goes through the element kind descriptor, and the test files
 stay as named.
@@ -695,6 +697,8 @@ Then refresh the story baselines (the tools panel and the new inspector stories)
 
 ## Pull request 3: the 3D view
 
+Note: cycles 9 to 22 are planned again in `docs/plans/2026-12-07-element-descriptors-and-scene-view.md` and in the plans of slices 5 to 9. Read those plans first; where they differ from the cycles below, they win.
+
 ### Cycle 16: the mesh of one segment
 
 **Files:** test `engine/scene/chimney-builder.test.ts` (new); source `engine/scene/chimney-builder.ts`
@@ -758,6 +762,8 @@ Commit the macOS and Linux baselines. No other scene baseline may change.
 
 ## Pull request 4: the finish (after #1272)
 
+Note: cycles 9 to 22 are planned again in `docs/plans/2026-12-07-element-descriptors-and-scene-view.md` and in the plans of slices 5 to 9. Read those plans first; where they differ from the cycles below, they win.
+
 ### Cycle 19: the stack shows its finish in 3D
 
 **Files:** test `engine/scene/chimney-builder-finish.test.ts` (new); source
@@ -796,6 +802,8 @@ inspector. Refresh the story baseline of the new story.
 ---
 
 ## Pull request 5: the stack follows the roof
+
+Note: cycles 9 to 22 are planned again in `docs/plans/2026-12-07-element-descriptors-and-scene-view.md` and in the plans of slices 5 to 9. Read those plans first; where they differ from the cycles below, they win.
 
 ### Cycle 21: the top reads the real roof height
 
