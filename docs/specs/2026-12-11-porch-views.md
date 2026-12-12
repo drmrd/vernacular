@@ -372,7 +372,8 @@ Core gains four pure functions, so that the tool and the inspector hold no geome
 `withAttachedEdges(edges, walls)` takes the edges of an outline, each with its id and start
 corner, and returns them with each edge marked `attached` or `open`. An edge is attached when it
 lies on a face line of a straight wall of the host floor, within the join distance, and overlaps
-the wall along its length. A rectangle drawn away from every wall has four open edges and is a
+the wall along its length. A face line lies half of `effectiveWallThickness` from the center line
+of the wall, so a wall with a construction profile attaches at the thickness of its assembly. A rectangle drawn away from every wall has four open edges and is a
 free-standing deck, which the model allows.
 
 Only a wall attaches an edge. An edge that lies on the edge of another porch stays open
@@ -391,10 +392,21 @@ the values. They are first guesses, and the owner took them as such.
 
 The handlers refuse an outline that leaves a flight outside its edge or on an edge that is no
 longer open (ADR-0259). `stepsFittedTo(porch, outline)` returns the steps list that the new
-outline accepts: a flight is moved along its edge to stay inside it, narrowed when the edge is
-now shorter than the flight, and dropped when its edge is gone or attached. An editor that
-changes an outline sends `floor/set-porch-steps` with this list and then
-`floor/set-porch-outline`.
+outline accepts. An editor that changes an outline sends `floor/set-porch-steps` with this list
+and then `floor/set-porch-outline`.
+
+- A flight keeps its place in plan. Its center is carried onto the line of the new edge.
+- A flight that no longer fits moves the least distance, flush with the nearer end of the edge.
+  A flight wider than its edge takes the edge length and is centered.
+- A flight whose edge is gone, now attached, or `LENGTH_TOLERANCE_MM` long or shorter is dropped.
+- A flight whose edge is new to the outline keeps its stored position.
+- Flights on one edge are then pushed forward in order of position, so none starts before the one
+  ahead ends, and slid back from the end of the edge. While the first flight still passes the
+  start of the edge, the last flight on that edge is dropped.
+
+Positions are measured along the outline wound counterclockwise. The function winds the stored
+porch and the new outline itself, so a caller must not wind the steps again, for example through
+`porchWithOutline`.
 
 ### 9.4 A new flight
 

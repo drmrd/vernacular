@@ -136,6 +136,14 @@ that are not a line in a registration list.
 The other two rulings change no contract and are in the spec only: the starting values of each
 period are first guesses, and an "Add steps" button in the inspector arms one click.
 
+### Two flights overlap only by more than the length tolerance
+
+ADR-0259 says that two flights on one edge do not overlap. This refines it. Two flights count as
+overlapping only when each starts before the other ends by more than `LENGTH_TOLERANCE_MM`
+(0.001 mm). Flights that sit flush, or that overlap by no more than that, are accepted. The fit of
+steps to a new outline pushes flights apart with the same tolerance. A build from before this change refuses a stored file whose flights
+overlap within the tolerance.
+
 ## Alternatives considered
 
 None of these was taken.
