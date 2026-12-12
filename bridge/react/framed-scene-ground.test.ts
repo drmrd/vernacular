@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { buildFramedScene, refreshGroundPlane } from '../../engine'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { groundFloorGraph } from './one-wall-graph-test-support'
 import { Texture } from '../../engine/testing'
@@ -116,7 +116,7 @@ describe('refreshGroundPlane with a textured ground', () => {
 
 describe('a reconciled scene ground', () => {
   it('sits flat at the grade after a rebuild and again on a cache hit', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const raised: SceneGraph = { ...graph, gradeElevation: RAISED_GRADE_MM }
     const paint: Record<string, SurfaceTreatment> = {}
 

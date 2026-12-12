@@ -2,9 +2,11 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import type { FurnitureSceneNode, SceneNode } from '../../core'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { chairNode, floorContext, onlyObject, structureOf } from './element-builder-test-support'
 import { SKIP_EDGE_OVERLAY, type FloorBuildContext } from './element-builder'
+import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
 import { buildFloorBuild } from './floor-build'
 import { furnitureBuilder, type FurnitureModelLookup } from './furniture-element-builder'
 
@@ -37,14 +39,15 @@ function referenceObject(node: FurnitureSceneNode, entry: LookupEntry): THREE.Ob
     paint: {},
     images: {},
     readySignature: '',
-    entities: { walls: [], rooms: [], openings: [], furniture: [node] },
+    graph: sceneGraph({ nodes: [GROUND_FLOOR], furniture: [node] }),
+    builders: BUILTIN_ELEMENT_BUILDERS,
     view: {},
     prev: undefined,
     models: lookupOf(entry),
   })
-  const built = build.furniture.get(node.id)
-  if (built === undefined) throw new Error('expected a furniture sub-group for the node')
-  return built.group
+  const built = build.kinds.get('furniture')?.group.children[0]
+  if (built === undefined) throw new Error('expected a furniture object for the node')
+  return built
 }
 
 function builtObject(models: FurnitureModelLookup | undefined): THREE.Object3D {

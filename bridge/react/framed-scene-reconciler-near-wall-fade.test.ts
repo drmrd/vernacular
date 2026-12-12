@@ -22,7 +22,7 @@ import {
 } from '../../engine'
 import { findByEntityId } from '../../engine/testing'
 import { buildFramedScene } from '../../engine'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import {
   glassOpacityOf,
@@ -158,7 +158,7 @@ function stubJunctionGraph(): SceneGraph {
 
 describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   it('fades an opening fill on an exterior wall together with its host wall', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const { root, nearWallTargets } = reconciler.reconcile(
       squareRoomWithSouthWindow(),
       emptyPaint(),
@@ -177,7 +177,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('fades furniture standing against an exterior wall together with that wall', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = squareRoomWithSouthWindow()
     // A wardrobe flush against the south wall's interior face (plan y = 100), plus a
     // free-standing table mid-room that stands against no wall.
@@ -203,7 +203,10 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
     expect(graph.rooms).toHaveLength(1)
 
     const rebuilt = buildFramedScene(graph)
-    const reconciled = createFramedSceneReconciler().reconcile(graph, emptyPaint())
+    const reconciled = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+    )
 
     // The junction fill enrolls on top of one target per exterior wall.
     expect(rebuilt.nearWallTargets.length).toBeGreaterThan(STUB_EXTERIOR_WALL_COUNT)
@@ -213,7 +216,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('keeps the solid baseline when a rebuild re-enrolls a reused, already faded wall', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     // One paint object across both reconciles: a fresh one would defeat sub-group reuse
     // and rebuild the wall from unfaded materials, hiding the baseline capture.
     const paint = emptyPaint()
@@ -241,7 +244,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('restores a wall that leaves the enrollment set while it is faded', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
     const first = reconciler.reconcile(graph, paint)
@@ -267,7 +270,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('leaves a wall the rebuild still enrolls at its faded opacity', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
     const first = reconciler.reconcile(graph, paint)
@@ -290,7 +293,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
 describe('the near-wall fade over a reconciled scene', () => {
   it('keeps a facing wall solid at the fit distance in the when-close state', () => {
-    const framed = createFramedSceneReconciler().reconcile(
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
       squareRoomWithSouthWindow(),
       emptyPaint(),
     )

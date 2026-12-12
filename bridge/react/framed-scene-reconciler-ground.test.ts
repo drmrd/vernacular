@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { ONE_WALL_LENGTH_MM, groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 import { Mesh, Texture, findByEntityId } from '../../engine/testing'
@@ -27,7 +27,7 @@ const noPaint = (): Record<string, SurfaceTreatment> => ({})
 
 describe('a ground appearance reaches the ground of a stacked scene', () => {
   it('lets an unchanged scene take it in place', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphWithWall(groundFloorNode())
     const paint = noPaint()
     const { appearance } = heldAppearance()
@@ -43,7 +43,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
   })
 
   it('seats a rebuilt floor set on it', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = noPaint()
     const { appearance } = heldAppearance()
     reconciler.reconcile(graphWithWall(groundFloorNode()), paint)
@@ -58,7 +58,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
   })
 
   it('gives the flat lawn back when it is taken away, and never frees a held texture', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = noPaint()
     const { appearance, dispose } = heldAppearance()
     reconciler.setGroundAppearance(appearance)
@@ -75,7 +75,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
   })
 
   it('dispose frees the ground plane of the scene but never a held ground texture', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphWithWall(groundFloorNode())
     const paint = noPaint()
     const { appearance, dispose } = heldAppearance()
@@ -94,7 +94,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
   })
 
   it('lets a cached scene of an empty graph take it in place', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = emptySceneGraph()
     const paint = noPaint()
     const { appearance } = heldAppearance()
@@ -108,7 +108,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
   })
 
   it('seats a new scene of an empty graph on it', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const { appearance } = heldAppearance()
     reconciler.setGroundAppearance(appearance)
 

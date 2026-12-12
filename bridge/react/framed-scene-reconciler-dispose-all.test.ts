@@ -22,7 +22,7 @@ import {
 } from './dispose-tracking-test-support'
 import type { FurnitureModelLookup } from '../../engine'
 import { RIGHT_MM, WIDENED_RIGHT_MM, partitionedWalls } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -82,7 +82,7 @@ describe('createFramedSceneReconciler dispose', () => {
     }
     const heldTemplate = trackResources(template)
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const trackers: ResourceTracker[] = []
 

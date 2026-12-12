@@ -19,7 +19,7 @@ import {
 import type { Point, SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -32,7 +32,7 @@ const emptyPaint = (): Record<string, SurfaceTreatment> => ({})
 
 describe('createFramedSceneReconciler', () => {
   it('reuses the built scene when the floor node and paint are unchanged', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const node = groundFloorNode()
     const paint = emptyPaint()
 
@@ -44,7 +44,7 @@ describe('createFramedSceneReconciler', () => {
   })
 
   it('rebuilds when the floor node reference changes', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const first = reconciler.reconcile(oneWallGraph(groundFloorNode()), paint)
@@ -55,7 +55,7 @@ describe('createFramedSceneReconciler', () => {
   })
 
   it('rebuilds when the paint reference changes', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const node = groundFloorNode()
 
     const first = reconciler.reconcile(oneWallGraph(node), emptyPaint())
@@ -66,7 +66,7 @@ describe('createFramedSceneReconciler', () => {
   })
 
   it('reuses a floor built earlier after switching to another floor and back', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const ground = groundFloorNode()
     const upper: SceneNode = {
@@ -86,7 +86,7 @@ describe('createFramedSceneReconciler', () => {
   })
 
   it('builds an empty graph without throwing and returns a finite pose', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const empty: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
@@ -202,7 +202,10 @@ function twoFloorGraphWithCeilings(): SceneGraph {
 
 describe('createFramedSceneReconciler whole building', () => {
   it('stacks every floor at its elevation and frames the whole building', () => {
-    const framed = createFramedSceneReconciler().reconcile(twoFloorBuildingGraph(), emptyPaint())
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      twoFloorBuildingGraph(),
+      emptyPaint(),
+    )
 
     // Every floor renders, not just the ground floor (issue #479): the upper floor's
     // wall and floor group are both present.
@@ -218,7 +221,10 @@ describe('createFramedSceneReconciler whole building', () => {
   })
 
   it('seats one shared ground plane sized to the whole-building footprint', () => {
-    const framed = createFramedSceneReconciler().reconcile(twoFloorBuildingGraph(), emptyPaint())
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      twoFloorBuildingGraph(),
+      emptyPaint(),
+    )
 
     const grounds = framed.root.children.filter(isGroundPlane)
     // A single site surface under the whole building, not one plane per floor.
@@ -229,7 +235,7 @@ describe('createFramedSceneReconciler whole building', () => {
   })
 
   it('renders a single-floor graph as exactly one floor group at its elevation (locks #206)', () => {
-    const framed = createFramedSceneReconciler().reconcile(
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
       oneWallGraph(groundFloorNode()),
       emptyPaint(),
     )
@@ -240,7 +246,7 @@ describe('createFramedSceneReconciler whole building', () => {
   })
 
   it('carries the building top elevation from the floor whose own ceiling reaches highest', () => {
-    const framed = createFramedSceneReconciler().reconcile(
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
       twoFloorGraphWithCeilings(),
       emptyPaint(),
     )
@@ -366,7 +372,7 @@ function groundPlanesOf(root: SceneRoot): SceneRoot['children'] {
 
 describe('createFramedSceneReconciler ground plane', () => {
   it('seats the assembled root on a ground plane at the graph grade', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph: SceneGraph = { ...oneWallGraph(groundFloorNode()), gradeElevation: BELOW_GRADE_MM }
 
     const framed = reconciler.reconcile(graph, emptyPaint())
@@ -377,7 +383,7 @@ describe('createFramedSceneReconciler ground plane', () => {
   })
 
   it('refreshes the ground plane to the new grade with no stale copy left behind', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     // Same floor node and paint across both reconciles, so only the grade changes: the
     // cached build must refresh its ground rather than return the stale below-grade copy.
     const node = groundFloorNode()
@@ -410,16 +416,19 @@ describe('createFramedSceneReconciler ground plane', () => {
 
 describe('createFramedSceneReconciler edge overlay', () => {
   it('draws no surface edge overlay by default (an opt-in view toggle, ADR-0132)', () => {
-    const framed = createFramedSceneReconciler().reconcile(furnishedRoomGraph(), emptyPaint())
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      furnishedRoomGraph(),
+      emptyPaint(),
+    )
 
     expect(containsEdgeLines(framed.root)).toBe(false)
   })
 
   it('draws the overlay on every sub-group kind when the view option turns it on', () => {
-    const framed = createFramedSceneReconciler({ edgeOverlay: true }).reconcile(
-      furnishedRoomGraph(),
-      emptyPaint(),
-    )
+    const framed = createFramedSceneReconciler(
+      { edgeOverlay: true },
+      BUILTIN_ELEMENT_BUILDERS,
+    ).reconcile(furnishedRoomGraph(), emptyPaint())
 
     expect(containsEdgeLines(findByEntityId(framed.root, 'wall:s'))).toBe(true)
     expect(containsEdgeLines(findByEntityId(framed.root, 'room:r'))).toBe(true)
@@ -459,7 +468,10 @@ describe('createFramedSceneReconciler paint', () => {
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'gloss') }
     const glossRoughness = getEntry(builtinFinishes, 'gloss')?.roughness
 
-    const framed = createFramedSceneReconciler().reconcile(furnishedRoomGraph(), paint)
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      furnishedRoomGraph(),
+      paint,
+    )
 
     expect(glossRoughness).toBeDefined()
     expect(topRoughnessOf(framed.root)).toBe(glossRoughness)

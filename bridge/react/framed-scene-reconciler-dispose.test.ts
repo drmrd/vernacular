@@ -12,7 +12,7 @@ import {
   type ResourceTracker,
 } from './dispose-tracking-test-support'
 import { RIGHT_MM, partitionedWalls, widenedWalls } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -44,7 +44,7 @@ interface RoomEdit {
 // tracking the old right room, the reused left room, and everything the new floor draws.
 function editOneRoom(): RoomEdit {
   const derive = createSceneGraphDeriver()
-  const reconciler = createFramedSceneReconciler()
+  const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
   const paint = emptyPaint()
   const walls = partitionedWalls(RIGHT_MM)
   const floor = createFloor('Ground', { id: FLOOR_ID, walls })
@@ -101,7 +101,7 @@ describe('createFramedSceneReconciler retirement of replaced builds', () => {
 
   it('retires the whole prior build and its provider when a paint edit rebuilds the floor', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
     const graph = sceneGraphForFloor(derive(projectWith(floor)), FLOOR_ID)
     const first = reconciler.reconcile(graph, emptyPaint())
@@ -123,7 +123,7 @@ describe('createFramedSceneReconciler retirement of replaced builds', () => {
 
 describe('createFramedSceneReconciler retirement of replaced scenes', () => {
   it('retires an evicted scene ground plane but not the floors another scene now holds', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const ground = groundNode()
     const paint = emptyPaint()
 
@@ -149,7 +149,7 @@ describe('createFramedSceneReconciler retirement of replaced scenes', () => {
   })
 
   it('retires a superseded empty-graph scene and keeps the current one', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const empty = graphOf([], [])
 
     const first = reconciler.reconcile(empty, emptyPaint())

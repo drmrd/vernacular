@@ -14,7 +14,7 @@ import { parseFurnitureModel } from '../../engine'
 import { Mesh, findByEntityId } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { createFurnitureModelCache } from './furniture-model-cache'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 const FLOOR_ID = 'g'
@@ -112,7 +112,11 @@ async function loadThroughRealParser(bytes: Uint8Array) {
 
 /** Reconciles the placed chair against the cache and names the material of its first mesh. */
 function builtMaterialName(cache: Awaited<ReturnType<typeof loadThroughRealParser>>): string {
-  const build = createFramedSceneReconciler().reconcile(chairGraph(), {}, cache)
+  const build = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+    chairGraph(),
+    {},
+    cache,
+  )
   const group = findByEntityId(build.root, CHAIR_ID)
   if (group === null) throw new Error('expected the placed piece to build a group')
   return firstMeshMaterialName(group)

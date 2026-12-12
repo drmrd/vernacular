@@ -2,9 +2,14 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import type { ReactNode } from 'react'
 import { renderHook, act, cleanup } from '@testing-library/react'
 
+import { createFurnitureInstance, placeFurniture } from '../../core'
 import { createSceneSessionStore, SceneSessionProvider, type SceneSessionStore } from '../index'
 import { useEdgeOverlay, useFramedScene } from './use-framed-scene'
-import { containsEdgeLines, framedSceneEnvironment } from './use-framed-scene-test-support'
+import {
+  FLOOR_ID,
+  containsEdgeLines,
+  framedSceneEnvironment,
+} from './use-framed-scene-test-support'
 
 vi.mock('./use-ground-texture', () => ({
   useGroundTexture: () => ({ status: 'failed' }),
@@ -140,5 +145,31 @@ describe('useFramedScene overlay in each view style', () => {
 
     expect(containsEdgeLines(result.current.framed.root)).toBe(true)
     expect(sceneSession.getSceneSession().edgeOverlay).toBe(EDGE_OVERLAY_ON)
+  })
+})
+
+describe('useFramedScene element building', () => {
+  it('frames a furniture node as an object tagged with its furniture element', () => {
+    const { wrapper, session } = framedSceneEnvironment()
+    session.dispatch(
+      placeFurniture(
+        FLOOR_ID,
+        createFurnitureInstance({
+          id: 'chair',
+          assetRef: { scope: 'project', contentHash: 'chair-hash' },
+          position: { x: 500, y: 500 },
+          footprint: { width: 500, depth: 500 },
+        }),
+      ),
+    )
+
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+
+    const elementKinds: unknown[] = []
+    result.current.framed.root.traverse((object) => {
+      const element = (object.userData as { element?: { kind?: unknown } }).element
+      if (element !== undefined) elementKinds.push(element.kind)
+    })
+    expect(elementKinds).toContain('furniture')
   })
 })

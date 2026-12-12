@@ -1,5 +1,5 @@
 import type { FramedScene } from '../../../engine'
-import { createFramedSceneReconciler } from '../../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../../engine'
 import { viewSceneGraph } from '../../../bridge/react/view-scene-graph'
 import type { Command } from '../../../core'
 import { createReferenceSession } from './reference-session'
@@ -31,7 +31,7 @@ const ACTIVE_FLOOR_ID = 'floor-1'
 export function createSceneUpdateBench(
   session: EditorSession = createReferenceSession(),
 ): SceneUpdateBench {
-  const reconciler = createFramedSceneReconciler()
+  const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
   let scene: FramedScene | undefined
   return {
     apply: (command) => session.dispatch(command),

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildFloorBuild, floorEntities } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, buildFloorBuild } from '../../engine'
 import { buildFramedScene } from '../../engine'
 import { groundFloorGraph, groundFloorNode } from './one-wall-graph-test-support'
 import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
@@ -64,13 +64,14 @@ describe('the material provider a scene build makes', () => {
       paint,
       images: {},
       readySignature: '',
-      entities: floorEntities(paintedGraph, floorNode),
+      graph: paintedGraph,
+      builders: BUILTIN_ELEMENT_BUILDERS,
       view: {},
       prev: undefined,
       models: { get: () => undefined },
     })
 
-    const group = build.rooms.get(room.id)?.group
+    const group = build.kinds.get('room')?.group
     expect(floorTopHexOf(group)).toBe('aa5500')
   })
 

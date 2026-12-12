@@ -9,7 +9,7 @@ import {
   expectNoneDisposed,
   trackResources,
 } from './dispose-tracking-test-support'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { graphOf } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 import { heldGrassAppearance } from './ground-plane-test-support'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
@@ -78,7 +78,7 @@ function groundGraph(): SceneGraph {
 
 describe('a floor of the framed scene follows the surface images it is given', () => {
   it('a floor is reused while paint and images are the same objects', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = groundGraph()
     const paint = noPaint()
     reconciler.setSurfaceImages(imagesOnWall('g1', new Texture()))
@@ -91,7 +91,7 @@ describe('a floor of the framed scene follows the surface images it is given', (
   })
 
   it('a floor is rebuilt when a texture turns ready', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = groundGraph()
     const paint = noPaint()
     const texture = new Texture()
@@ -109,7 +109,7 @@ describe('a floor of the framed scene follows the surface images it is given', (
   })
 
   it('the replaced floor is freed only after the new scene is reported attached', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = groundGraph()
     const paint = noPaint()
     const texture = new Texture()
@@ -131,9 +131,9 @@ describe('a floor of the framed scene follows the surface images it is given', (
   it('the wall coordinates use the floor elevation', () => {
     const groundTexture = new Texture()
     const upperTexture = new Texture()
-    const ground = createFramedSceneReconciler()
+    const ground = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     ground.setSurfaceImages(imagesOnWall('g1', groundTexture))
-    const upper = createFramedSceneReconciler()
+    const upper = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     upper.setSurfaceImages(imagesOnWall('u1', upperTexture))
 
     const onGround = uvOf(ground.reconcile(groundGraph(), noPaint()).root, groundTexture)
@@ -153,7 +153,7 @@ describe('a floor of the framed scene follows the surface images it is given', (
 
 describe('the empty graph follows the surface images it is given', () => {
   it('an empty graph reuses its scene while paint and images are the same objects', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphOf([], [])
     const paint = noPaint()
     reconciler.setSurfaceImages(imagesOnWall('g1', new Texture()))
@@ -165,7 +165,7 @@ describe('the empty graph follows the surface images it is given', () => {
   })
 
   it('an empty graph is rebuilt when its images change', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphOf([], [])
     const paint = noPaint()
     reconciler.setSurfaceImages(imagesOnWall('g1', new Texture()))
