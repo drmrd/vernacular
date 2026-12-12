@@ -107,6 +107,9 @@ const pickFrom = (
     group,
   ).surface
 
+const CAP_INDEX_COUNT = 6
+const JUNCTION_INDEX_COUNT = 18
+
 describe('buildGableWalls', () => {
   it('builds one mesh for each piece of each gable wall', () => {
     const node = sampleGableRoofNode()
@@ -178,6 +181,20 @@ describe('buildGableWalls', () => {
       expect(caps).toHaveLength(1)
       expect(caps[0]!.count).toBeGreaterThan(0)
       expect(materials[caps[0]!.materialIndex]!.polygonOffset).toBe(true)
+    }
+  })
+
+  it('draws the roof-plane cap once, in the top group, and not again in the junction group', () => {
+    const group = buildGableWalls(eastWallOnly(), new NeutralMaterialProvider(), NO_PAINT)
+
+    for (const mesh of meshesOf(group)) {
+      const materials = mesh.material as THREE.Material[]
+      const countOf = (name: string): number =>
+        materialGroups(mesh.geometry)
+          .filter((each) => materials[each.materialIndex]!.name === name)
+          .reduce((total, each) => total + each.count, 0)
+      expect(countOf('top')).toBe(CAP_INDEX_COUNT)
+      expect(countOf('junction')).toBe(JUNCTION_INDEX_COUNT)
     }
   })
 
