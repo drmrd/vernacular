@@ -76,7 +76,9 @@ interface SceneViewState {
   shown: ShownScene | undefined
   /** Each roof cover the view took off its parent in the shown scene while the roof is hidden, to
    *  that parent. Each goes back before the next reconcile, so the builds reuse or retire it as
-   *  if it had never left, and it is neither rebuilt nor freed by hiding. */
+   *  if it had never left, and it is neither rebuilt nor freed by hiding. A cover the reconcile
+   *  rebuilds while hidden is retired through its restored parent, which is why the restore
+   *  comes before the reconcile. */
   detachedCovers: Map<THREE.Object3D, THREE.Object3D>
 }
 

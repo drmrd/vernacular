@@ -83,8 +83,6 @@ export interface FramedSceneReconciler {
    * The materials are those of each cached floor build's provider and each retired provider.
    */
   heldResources(): HeldResources
-  /** The group of one element kind in each cached floor build that has one, in no set order. */
-  kindGroups(kind: string): SceneRoot[]
   /**
    * Sets the element kind that later reconciles leave out of the stacked scene, or none to draw
    * every kind. The left-out kind is still built and cached, but its groups join no floor group
@@ -108,11 +106,6 @@ export interface FramedSceneReconciler {
 /** A floor build's kind groups in registry order. */
 function buildGroups(build: CachedFloorBuild): SceneRoot[] {
   return [...build.kinds.values()].map((kind) => kind.group)
-}
-
-/** The group of one kind in each cached floor build that built the kind. */
-function kindGroupsOf(cache: Map<string, CachedFloorBuild>, kind: string): SceneRoot[] {
-  return [...cache.values()].flatMap((build) => build.kinds.get(kind)?.group ?? [])
 }
 
 /**
@@ -419,7 +412,6 @@ export function createFramedSceneReconciler(
       freeRetired(state.retired)
     },
     heldResources: () => heldResourcesOf(state),
-    kindGroups: (kind) => kindGroupsOf(state.cache, kind),
     setLeftOutKind(kind) {
       state.leftOutKind = kind
     },
