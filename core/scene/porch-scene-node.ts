@@ -5,10 +5,11 @@ import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
 import { derivePorchGeometry, type PorchGeometry } from '../porch/porch-geometry'
+import { porchNodeId } from './porch-node-id'
 import { porchRoofNode } from './porch-roof-node'
 import type { RoofSceneNode } from './roof-scene-node'
 
-export const PORCH_NODE_PREFIX = 'porch:'
+export { PORCH_NODE_PREFIX } from './porch-node-id'
 
 type PorchPartsGeometry = Omit<PorchGeometry, 'roof'>
 
@@ -70,7 +71,7 @@ function porchAxis(porch: Porch): Point {
 }
 
 /** The roof is carried as a roof node, not as roof geometry. */
-function withoutRoof(geometry: PorchGeometry): PorchPartsGeometry {
+function withoutRoofGeometry(geometry: PorchGeometry): PorchPartsGeometry {
   const rest = { ...geometry }
   delete rest.roof
   return rest
@@ -85,12 +86,12 @@ function porchTop(geometry: PorchPartsGeometry): number {
 }
 
 export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSceneNode {
-  const geometry = withoutRoof(derivePorchGeometry(porch, context))
+  const geometry = withoutRoofGeometry(derivePorchGeometry(porch, context))
   const roof = porchRoofNode(porch, context.floor)
   const partsTop = porchTop(geometry)
   return {
     ...geometry,
-    id: `${PORCH_NODE_PREFIX}${porch.id}`,
+    id: porchNodeId(porch.id),
     kind: 'porch',
     element: { kind: 'porch', id: porch.id },
     floorId: context.floor.id,
@@ -98,6 +99,6 @@ export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSc
     surfaces: porchSurfaces(porch.id),
     axis: porchAxis(porch),
     ...(roof === undefined ? {} : { roof }),
-    top: roof === undefined ? partsTop : Math.max(roof.top, partsTop),
+    top: Math.max(partsTop, roof?.top ?? partsTop),
   }
 }
