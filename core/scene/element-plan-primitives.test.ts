@@ -7,6 +7,8 @@ import { createChimney, createEmptyProject, createFloor } from '../model/factori
 import type { Project } from '../model/types'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
 import { elementPlanPrimitives } from './element-plan-primitives'
+import { roofPlanPrimitives } from './roof-plan-primitives'
+import type { RoofSceneNode } from './roof-scene-node'
 import { deriveSceneGraph } from './scene-graph'
 
 const LOWER = 'floor-lower'
@@ -17,7 +19,7 @@ function nodeOf(kind: string, id: string, floorId: string): ElementSceneNode {
   return { id: `${kind}:${id}`, kind, element: { kind, id }, floorId }
 }
 
-function squareNamed(layer: PlanPrimitive['layer'], x: number): PlanPrimitive {
+function triangleAt(layer: PlanPrimitive['layer'], x: number): PlanPrimitive {
   const points = [
     { x, y: 0 },
     { x: x + 100, y: 0 },
@@ -32,8 +34,8 @@ function testKind(id: string): ElementKind {
     id,
     createNodeDeriver: () => () => [],
     planPrimitives: (node, context) => [
-      squareNamed('atWalls', node.element.id.length),
-      squareNamed(context.floorId === node.floorId ? 'aboveWalls' : 'belowWalls', 0),
+      triangleAt('atWalls', node.element.id.length),
+      triangleAt(context.floorId === node.floorId ? 'aboveWalls' : 'belowWalls', 0),
     ],
   }
 }
@@ -77,14 +79,6 @@ describe('elementPlanPrimitives', () => {
       ...beta.planPrimitives(b1, context).map((primitive) => ({ nodeId: b1.id, primitive })),
       ...alpha.planPrimitives(a1, context).map((primitive) => ({ nodeId: a1.id, primitive })),
       ...alpha.planPrimitives(a22, context).map((primitive) => ({ nodeId: a22.id, primitive })),
-    ])
-    expect(placed.map((entry) => entry.nodeId)).toEqual([
-      b1.id,
-      b1.id,
-      a1.id,
-      a1.id,
-      a22.id,
-      a22.id,
     ])
   })
 
@@ -134,12 +128,14 @@ describe('elementPlanPrimitives', () => {
   it('gives nothing, and throws nothing, for a registered kind that has no nodes', () => {
     const registry = createElementKindRegistry([testKind('alpha'), testKind('beta')])
 
-    expect(
-      elementPlanPrimitives({ elements: { beta: [nodeOf('beta', 'b1', LOWER)] } }, registry, {
-        floorId: LOWER,
-      }).every((entry) => entry.nodeId === 'beta:b1'),
-    ).toBe(true)
-    expect(elementPlanPrimitives({ elements: {} }, registry, { floorId: LOWER })).toEqual([])
+    const b1 = nodeOf('beta', 'b1', LOWER)
+    const context = { floorId: LOWER }
+
+    expect(elementPlanPrimitives({ elements: { beta: [b1] } }, registry, context)).toEqual(
+      testKind('beta')
+        .planPrimitives(b1, context)
+        .map((primitive) => ({ nodeId: b1.id, primitive })),
+    )
   })
 
   it('gives an empty list for a graph with no element nodes', () => {
@@ -160,9 +156,12 @@ describe('elementPlanPrimitives of a house with a roof and a stack', () => {
 
   it('gives the upper floor its stack polygon and the polylines of its roof', () => {
     const shapes = shapesOn(UPPER)
+    const [roofNode] = graph.elements['roof'] as RoofSceneNode[]
+    if (roofNode === undefined) throw new Error('expected the house to have a roof node')
+    const roofPolylineCount = roofPlanPrimitives(roofNode, { floorId: UPPER }).length
 
     expect(shapes.filter((shape) => shape === 'polygon')).toHaveLength(1)
-    expect(shapes.filter((shape) => shape === 'polyline').length).toBeGreaterThan(0)
+    expect(shapes.filter((shape) => shape === 'polyline')).toHaveLength(roofPolylineCount)
   })
 
   it('gives the ground floor its stack polygon and no polyline', () => {
