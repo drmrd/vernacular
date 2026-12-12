@@ -16,6 +16,8 @@ const gableRoof = roofSceneNode(sampleRoof(GABLE_KINDS), floor)
 const HIDDEN: PlanStyle = { stroke: 'hiddenLine', dash: 'hidden' }
 const LIGHT_HIDDEN: PlanStyle = { stroke: 'lightHiddenLine', dash: 'hidden' }
 
+const EAVE_LIKE: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
+
 function line(kind: RoofLineKind, from: [number, number], to: [number, number]): RoofLine {
   return {
     kind,
@@ -83,7 +85,7 @@ describe('roof plan primitives', () => {
       const primitives = roofPlanPrimitives(node, { floorId: HOST })
 
       expect(primitives.map((primitive) => primitive.style)).toEqual(
-        node.lines.map((roofLine) => styleOf(roofLine.kind)),
+        node.lines.map((roofLine) => (EAVE_LIKE.has(roofLine.kind) ? HIDDEN : LIGHT_HIDDEN)),
       )
     }
     const kinds = new Set([...hipRoof.lines, ...gableRoof.lines].map((roofLine) => roofLine.kind))
@@ -91,14 +93,6 @@ describe('roof plan primitives', () => {
     expect(kinds).toContain('ridge')
     expect(kinds).toContain('hip')
     expect(kinds).toContain('rake')
-  })
-
-  it('never draws a roof line with the outline ink', () => {
-    const everyKind: RoofLineKind[] = ['eave', 'rake', 'abutment', 'ridge', 'hip', 'valley']
-
-    for (const kind of everyKind) {
-      expect(styleOf(kind).stroke).not.toBe('outline')
-    }
   })
 
   it('draws nothing on a floor other than the host floor', () => {
