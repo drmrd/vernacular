@@ -75,9 +75,12 @@ one (#1035). Section 16 says how each can be added to this model later.
 - **Editor.** Stairs are the closest precedent for a new placed kind: a tool, a placement hook, a
   draw pass, and an inspector. The plan drawing context has no dashed lines. The tools panel
   already shows a "Chimney" chip that is not available yet.
-- **Refactor round.** The plan geometry kernel has landed (#687). Element kind descriptors (#688)
-  and the scene view object (#689) have not. Until they land, a new kind is wired by hand in the
-  scene assembly, the engine builders, the plan passes, the tool lists, and the export.
+- **Refactor round.** The plan geometry kernel has landed (#687), and so has the first stage of the
+  scene view object (#689): one scene view in `engine/scene-view/` builds the 3D scene for the live
+  pane and the harness, and a new kind registers its builder in
+  `engine/scene-view/builtin-builders.ts` (ADR-0258). Element kind descriptors (#688) have not
+  landed. Until they do, a new kind is wired by hand in the plan passes, the tool lists, and the
+  export.
 
 ## 3. The model in one page
 
