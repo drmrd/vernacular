@@ -31,15 +31,6 @@ export function sampleChimneyNode(overrides: Partial<ChimneySceneNode> = {}): Ch
   }
 }
 
-/** Every mesh at any depth of the object. */
-export function allMeshesOf(object: THREE.Object3D): THREE.Mesh[] {
-  const meshes: THREE.Mesh[] = []
-  object.traverse((child) => {
-    if (child instanceof THREE.Mesh) meshes.push(child)
-  })
-  return meshes
-}
-
 const CORNERS_PER_TRIANGLE = 3
 
 export interface DrawnVertex {

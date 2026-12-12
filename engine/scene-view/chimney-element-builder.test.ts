@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { CHIMNEY_KIND_ID, chimneySelectionId } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { allMeshesOf, sampleChimneyNode } from '../scene/chimney-node-test-support'
+import { sampleChimneyNode } from '../scene/chimney-node-test-support'
+import { meshesOf } from '../scene/opening-motion-test-support'
 
 import { chimneyBuilder } from './chimney-element-builder'
 import { floorContext, onlyObject } from './element-builder-test-support'
@@ -23,7 +24,7 @@ describe('chimneyBuilder', () => {
 
     expect(object.userData.element).toEqual(node.element)
     expect(object.userData.entityId).toBe(chimneySelectionId(node.chimneyId))
-    expect(allMeshesOf(object).length).toBeGreaterThan(0)
+    expect(meshesOf(object).length).toBeGreaterThan(0)
   })
 
   it('keeps the object of the same node object', () => {

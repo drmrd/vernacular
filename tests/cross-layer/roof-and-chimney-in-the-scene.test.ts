@@ -10,6 +10,8 @@ import {
   roomBuilder,
   wallBuilder,
 } from '../../engine'
+import { meshesOf } from '../../engine/scene/opening-motion-test-support'
+import { sameRefs } from '../../engine/scene-view/same-refs'
 import { floorGroupOf } from '../../engine/scene-view/scene-view-test-support'
 import { expectSameScene } from '../../engine/testing'
 import { sceneGraphForBuilding } from '../../bridge/react/view-scene-graph'
@@ -23,10 +25,8 @@ import {
   graphOfProject,
   holds,
   houseProject,
-  meshesOf,
   objectsOfKind,
   objectsOtherThan,
-  sameObjects,
   shownView,
   showOn,
   withLongerGroundWall,
@@ -136,9 +136,9 @@ describe('an edit of a house with a roof and a stack', () => {
 
     expect(roof).toHaveLength(1)
     expect(stack).toHaveLength(2)
-    expect(sameObjects(objectsOfKind(view.root, 'wall'), walls)).toBe(false)
-    expect(sameObjects(objectsOfKind(view.root, 'roof'), roof)).toBe(true)
-    expect(sameObjects(objectsOfKind(view.root, 'chimney'), stack)).toBe(true)
+    expect(sameRefs(objectsOfKind(view.root, 'wall'), walls)).toBe(false)
+    expect(sameRefs(objectsOfKind(view.root, 'roof'), roof)).toBe(true)
+    expect(sameRefs(objectsOfKind(view.root, 'chimney'), stack)).toBe(true)
   })
 
   it('rebuilds the roof and the chimney segments and nothing else on a pitch edit', () => {
@@ -154,7 +154,7 @@ describe('an edit of a house with a roof and a stack', () => {
     expect(stack).toHaveLength(2)
     expect(objectsOfKind(view.root, 'roof').some((object) => roof.includes(object))).toBe(false)
     expect(objectsOfKind(view.root, 'chimney').some((object) => stack.includes(object))).toBe(false)
-    expect(sameObjects(objectsOtherThan(view.root, ['roof', 'chimney']), others)).toBe(true)
+    expect(sameRefs(objectsOtherThan(view.root, ['roof', 'chimney']), others)).toBe(true)
   })
 })
 
