@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
+import { JOIN_DISTANCE_MM, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { createWall } from '../model/factories'
 import type { PorchEdge } from '../model/porch'
+import type { RoofEdgeKind } from '../model/roof'
 import type { Wall } from '../model/types'
 import { withAttachedEdges } from './porch-attachment'
 
@@ -10,7 +11,7 @@ const HALF_THICKNESS_MM = THICKNESS_MM / 2
 const WALL_LENGTH_MM = 6000
 const PORCH_WIDTH_MM = 4000
 const PORCH_DEPTH_MM = 2000
-const FIVE_MM = 5
+const OUTSIDE_JOIN_DISTANCE_MM = 5
 // The built-in platform-framed assembly: 13 + 89 + 13 mm, which differs from THICKNESS_MM.
 const PROFILE_ID = 'platform-framed-drywall'
 const PROFILE_TOTAL_THICKNESS_MM = 115
@@ -25,7 +26,6 @@ function wall(id: string, start: Wall['start'], end: Wall['end']): Wall {
   return createWall(start, end, { id, thickness: THICKNESS_MM })
 }
 
-/** The four edges of a rectangle, counterclockwise from the south edge. */
 interface Bounds {
   west: number
   south: number
@@ -33,6 +33,7 @@ interface Bounds {
   north: number
 }
 
+/** The four edges of a rectangle, counterclockwise from the south edge. */
 function rectangle({ west, south, east, north }: Bounds): EdgeInput[] {
   return [
     { id: 'south', start: { x: west, y: south } },
@@ -91,9 +92,10 @@ describe('withAttachedEdges', () => {
   })
 
   it('leaves an edge open when it is 5 mm from the face line', () => {
-    const edges = withAttachedEdges(porchSouthOfWall(-HALF_THICKNESS_MM + FIVE_MM), [
-      EAST_WEST_WALL,
-    ])
+    const edges = withAttachedEdges(
+      porchSouthOfWall(-HALF_THICKNESS_MM + OUTSIDE_JOIN_DISTANCE_MM),
+      [EAST_WEST_WALL],
+    )
 
     expect(kindsById(edges).north).toBe('open')
   })
@@ -157,14 +159,74 @@ describe('withAttachedEdges', () => {
 
     expect(Object.values(kindsById(edges))).toEqual(['open', 'open', 'open', 'open'])
   })
+})
+
+describe('withAttachedEdges at the tolerance boundaries and on degenerate input', () => {
+  it('attaches an edge whose ends lie exactly the join distance from the face line', () => {
+    const edges = withAttachedEdges(porchSouthOfWall(-HALF_THICKNESS_MM + JOIN_DISTANCE_MM), [
+      EAST_WEST_WALL,
+    ])
+
+    expect(kindsById(edges).north).toBe('attached')
+  })
+
+  it('leaves an edge open when only one of its ends lies on the face line', () => {
+    const edges = withAttachedEdges(
+      [
+        { id: 'flush', start: { x: 1000, y: -HALF_THICKNESS_MM } },
+        { id: 'skewed', start: { x: 5000, y: -HALF_THICKNESS_MM + OUTSIDE_JOIN_DISTANCE_MM } },
+      ],
+      [EAST_WEST_WALL],
+    )
+
+    expect(kindsById(edges)).toEqual({ flush: 'open', skewed: 'open' })
+  })
+
+  it('leaves an edge on the face line open when it overlaps the wall by only the length tolerance', () => {
+    const edges = withAttachedEdges(
+      [
+        { id: 'sliver', start: { x: 0, y: -HALF_THICKNESS_MM } },
+        { id: 'far', start: { x: LENGTH_TOLERANCE_MM, y: -HALF_THICKNESS_MM } },
+      ],
+      [EAST_WEST_WALL],
+    )
+
+    expect(kindsById(edges).sliver).toBe('open')
+  })
+
+  it('leaves a zero-length edge open when a corner repeats', () => {
+    const corner = { x: 1000, y: -HALF_THICKNESS_MM }
+    const edges = withAttachedEdges(
+      [
+        { id: 'repeated', start: corner },
+        { id: 'duplicate', start: corner },
+        { id: 'apex', start: { x: 3000, y: -HALF_THICKNESS_MM - PORCH_DEPTH_MM } },
+      ],
+      [EAST_WEST_WALL],
+    )
+
+    expect(kindsById(edges).repeated).toBe('open')
+  })
+
+  it('leaves every edge open when the wall has zero length', () => {
+    const point = { x: 0, y: 0 }
+    const edges = withAttachedEdges(porchSouthOfWall(-HALF_THICKNESS_MM), [
+      wall('degenerate', point, point),
+    ])
+
+    expect(Object.values(kindsById(edges))).toEqual(['open', 'open', 'open', 'open'])
+  })
 
   it('passes ids, starts, and roof edge kinds through unchanged', () => {
-    const input: EdgeInput[] = [
-      { id: 'a', start: { x: 1000, y: -2115 }, roofEdge: 'gable' },
-      { id: 'b', start: { x: 5000, y: -2115 } },
-      { id: 'c', start: { x: 5000, y: -115 }, roofEdge: 'eave' },
-      { id: 'd', start: { x: 1000, y: -115 }, roofEdge: 'abutting' },
-    ]
+    const roofEdges: Partial<Record<string, RoofEdgeKind>> = {
+      south: 'gable',
+      north: 'eave',
+      west: 'abutting',
+    }
+    const input: EdgeInput[] = porchSouthOfWall(-HALF_THICKNESS_MM).map((edge) => ({
+      ...edge,
+      ...(roofEdges[edge.id] && { roofEdge: roofEdges[edge.id] }),
+    }))
 
     const edges = withAttachedEdges(input, [EAST_WEST_WALL])
 
