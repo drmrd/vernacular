@@ -19,6 +19,7 @@ import {
   type DirectoryPort,
   type ProjectRecord,
 } from '../storage'
+import { buildChimneyRoofProject } from '../bridge/react/roof-harness-fixtures'
 import { plantRecoveryCopiesBeside } from './e2e-storage-recovery-copies'
 
 // End-to-end validation seam for the durable browser adapters (OPFS, the IndexedDB
@@ -60,6 +61,7 @@ export interface VernacularE2eStorage {
   plantRecoverySnapshot(): Promise<boolean>
   plantProjectFromNewerBuild(): Promise<boolean>
   plantProjectWithMixedPaintEntries(): Promise<string>
+  plantProjectWithRoofAndChimney(): Promise<string>
   plantProjectWithRecoveryCopies(): Promise<string>
   storedFilesOfProject(id: string): Promise<Record<string, string>>
   storedProjectIds(): Promise<string[]>
@@ -238,6 +240,14 @@ async function plantProjectWithMixedPaintEntries(): Promise<string> {
   return EARLIER_START_PROJECT_ID
 }
 
+// Plants the room under a hip roof with a stack through its south plane under the earlier start
+// id, as a project that opens on the first load. Gives the id that it is stored under.
+async function plantProjectWithRoofAndChimney(): Promise<string> {
+  const { bytes } = encodeDocument(buildChimneyRoofProject(), undefined)
+  await (await opfsRoot()).writeFile(`${EARLIER_START_PROJECT_ID}/vernacular.json`, bytes)
+  return EARLIER_START_PROJECT_ID
+}
+
 // Plants the project of the mixed paint entries with a sound snapshot and a not-JSON backup
 // beside it, which the failed-open dialog lists as its recovery copies. Gives the stored id.
 async function plantProjectWithRecoveryCopies(): Promise<string> {
@@ -283,6 +293,7 @@ export function install(): void {
     plantRecoverySnapshot,
     plantProjectFromNewerBuild,
     plantProjectWithMixedPaintEntries,
+    plantProjectWithRoofAndChimney,
     plantProjectWithRecoveryCopies,
     storedFilesOfProject,
     storedProjectIds,

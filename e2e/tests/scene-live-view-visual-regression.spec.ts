@@ -1,7 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import { selectionStatusOf, waitForLiveViewReady } from './live-pane'
-import { drawnRoomCanvas, drawnRoomWithSouthDoorCanvas, stableFrame } from './scene-helpers'
+import {
+  drawnRoomCanvas,
+  drawnRoomWithSouthDoorCanvas,
+  settledSceneCanvas,
+  stableFrame,
+} from './scene-helpers'
 
 // The first committed pixel baseline on the render path users actually see: the editor's
 // live three-dimensional pane (`LiveSceneView`) on the WebGPU backend, not the
@@ -82,6 +87,35 @@ test.describe('Live three-dimensional view visual baseline', () => {
     await stableFrame(canvas)
 
     await expect(canvas).toHaveScreenshot('live-view-entry-webgpu.png', {
+      threshold: LIVE_VIEW_THRESHOLD,
+      maxDiffPixelRatio: LIVE_VIEW_MAX_DIFF_PIXEL_RATIO,
+    })
+  })
+
+  test('captures the first view of a room under a roof with a stack through it', async ({
+    page,
+  }) => {
+    // The project is planted through the storage hook, then the production page opens it.
+    await page.goto('/?e2e-storage')
+    await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
+    await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
+    await openLiveViewOnWebGpu(page)
+
+    const canvas = await settledSceneCanvas(page)
+
+    // Roofs draw only in the whole-building view, and the roof toggle is pressed by default.
+    const wholeBuilding = page.getByRole('button', { name: 'Whole building' })
+    await wholeBuilding.click()
+    await expect(wholeBuilding).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByRole('button', { name: 'Show roof' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+
+    await waitForLiveViewReady(page)
+    await stableFrame(canvas)
+
+    await expect(canvas).toHaveScreenshot('live-view-roof-webgpu.png', {
       threshold: LIVE_VIEW_THRESHOLD,
       maxDiffPixelRatio: LIVE_VIEW_MAX_DIFF_PIXEL_RATIO,
     })
