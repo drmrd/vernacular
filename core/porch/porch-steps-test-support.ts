@@ -22,3 +22,24 @@ export function onlyFlight(steps: readonly PorchSteps[]): PorchSteps {
 export function flightAt(porch: Porch, id: string, position: number): PorchSteps {
   return { ...onlyFlight(porch.steps), id, position }
 }
+
+/** The sample outline with its west side moved east, so the south edge starts this far east. */
+export function outlineWithWestSideAt(porch: Porch, x: number): PorchEdge[] {
+  return porch.outline.map((edge) =>
+    edge.start.x === 0 ? { ...edge, start: { ...edge.start, x } } : edge,
+  )
+}
+
+/** The plan x range a flight on the sample's south edge covers, whichever way positions run. */
+export function southFlightPlanSpan(
+  outline: readonly PorchEdge[],
+  flight: PorchSteps,
+): { from: number; to: number } {
+  const index = outline.findIndex((edge) => edge.id === flight.edgeId)
+  const south = outline[index]
+  const next = outline[(index + 1) % outline.length]
+  if (south === undefined || next === undefined) throw new Error('Expected the flight edge')
+  const sign = Math.sign(next.start.x - south.start.x)
+  const center = south.start.x + sign * flight.position
+  return { from: center - flight.width / 2, to: center + flight.width / 2 }
+}
