@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { planToWorld, wallFaceUv } from '../../core'
+import { wallFaceUv } from '../../core'
 import type { Point } from '../../core'
 import type { SurfaceImagePlacement } from '../materials/material-provider'
 
 import { wallFaceUvs } from './surface-uvs'
+import { worldPositions } from './surface-uvs-test-support'
 
 const TILE = 600
 const PLACEMENT: SurfaceImagePlacement = {
@@ -16,12 +17,6 @@ const FACING_NORTH: Point = { x: 0, y: -1 }
 // Its rightward axis is plan +y, so plan y alone sets u.
 const FACING_EAST: Point = { x: 1, y: 0 }
 const PRECISION = 6
-
-const worldPositions = (...points: { plan: Point; height: number }[]): number[] =>
-  points.flatMap(({ plan, height }) => {
-    const world = planToWorld(plan, height)
-    return [world.x, world.y, world.z]
-  })
 
 describe('wallFaceUvs', () => {
   it('gives two numbers per vertex, in vertex order', () => {
