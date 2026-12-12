@@ -340,7 +340,7 @@ export const lintExceptions = [
     issue: 689,
     max: 189,
   },
-  { file: 'bridge/react/scene-nav-toolbar.test.tsx', rule: 'max-lines', issue: 689, max: 326 },
+  { file: 'bridge/react/scene-nav-toolbar.test.tsx', rule: 'max-lines', issue: 689, max: 325 },
   {
     file: 'bridge/react/scene-selection.tsx',
     rule: 'react-refresh/only-export-components',

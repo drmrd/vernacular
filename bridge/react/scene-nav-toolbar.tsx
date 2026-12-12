@@ -137,11 +137,12 @@ function doorwayTitle(doorway: DoorwayChoice | null | undefined): string | undef
 
 interface CameraPresetButtonsProps {
   onPreset: ((preset: PresetChoice) => void) | undefined
+  onReset: () => void
   doorway: DoorwayChoice | null | undefined
   mode: NavMode
 }
 
-function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsProps) {
+function CameraPresetButtons({ onPreset, onReset, doorway, mode }: CameraPresetButtonsProps) {
   const inertInWalk = walkCameraDriving(mode)
   return (
     <div
@@ -149,6 +150,7 @@ function CameraPresetButtons({ onPreset, doorway, mode }: CameraPresetButtonsPro
       aria-label="Camera presets"
       className="scene-nav-toolbar__presets scene-nav-toolbar__secondary"
     >
+      <ResetViewButton mode={mode} onReset={onReset} />
       {PRESET_VIEW_BUTTONS.map(({ label, preset }) => (
         <ToolbarButton
           key={preset}
@@ -208,14 +210,13 @@ interface PrimaryClusterProps {
   onToggleSelection: () => void
   revealInterior: RevealInteriorMode
   onRevealInteriorChange: (state: RevealInteriorMode) => void
-  onReset: () => void
 }
 
 /**
  * The primary navigation tier: the view-scope toggle and its underground and roof controls, the
- * orbit/walk camera modes, click-to-select, the reveal-interior states (which sit between
- * select and reset), and the reset action, gathered into one tight cluster so they read as
- * the dominant controls.
+ * orbit/walk camera modes, click-to-select, and the reveal-interior states, gathered into one
+ * tight cluster that fits a single row so they read as the dominant controls. Reset view leads
+ * the camera presets instead, keeping this row short enough for the two-row toolbar of ADR-0220.
  */
 function PrimaryCluster(props: PrimaryClusterProps) {
   const inertInWalk = walkCameraDriving(props.mode)
@@ -248,7 +249,6 @@ function PrimaryCluster(props: PrimaryClusterProps) {
         onRevealInteriorChange={props.onRevealInteriorChange}
         unavailableReason={inertInWalk ? ORBIT_ONLY_REASONS.revealInterior : undefined}
       />
-      <ResetViewButton mode={props.mode} onReset={props.onReset} />
     </div>
   )
 }
@@ -311,9 +311,13 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         onToggleSelection={props.onToggleSelection}
         revealInterior={props.revealInterior}
         onRevealInteriorChange={props.onRevealInteriorChange}
-        onReset={props.onReset}
       />
-      <CameraPresetButtons onPreset={props.onPreset} doorway={props.doorway} mode={props.mode} />
+      <CameraPresetButtons
+        onPreset={props.onPreset}
+        onReset={props.onReset}
+        doorway={props.doorway}
+        mode={props.mode}
+      />
       <SceneObjectControls
         atDefault={props.interactiveObjectsAtDefault}
         onReset={props.onResetInteractiveObjects}
