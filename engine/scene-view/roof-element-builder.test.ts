@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest'
 
 import { ROOF_KIND_ID, type SurfaceRef } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { sampleHipRoofNode } from '../scene/roof-node-test-support'
+import { sampleGableRoofNode, sampleHipRoofNode } from '../scene/roof-node-test-support'
+import { surfaceTableOf } from '../scene/wall-surface-table'
 
 import { floorContext, onlyObject } from './element-builder-test-support'
 import { roofBuilder } from './roof-element-builder'
 
 const HIGHEST_POINT = 4200
+const GABLE_PIECES_ON_THE_SAMPLE = 4
+const TRIM_PIECES_ON_THE_SAMPLE = 4
 
 describe('roofBuilder', () => {
   it('has the roof kind', () => {
@@ -27,6 +30,30 @@ describe('roofBuilder', () => {
       if (child instanceof THREE.Mesh) surfaces.push(child.userData.surface as SurfaceRef)
     })
     expect(surfaces).toEqual(node.planes.map((plane) => plane.surface))
+  })
+
+  it('holds the planes, the gable walls, and the trim of a gable roof in its object', () => {
+    const node = sampleGableRoofNode()
+    const context = floorContext(new NeutralMaterialProvider())
+
+    const object = onlyObject(roofBuilder.reconcile([node], context, undefined))
+
+    const meshes: THREE.Mesh[] = []
+    object.traverse((child) => {
+      if (child instanceof THREE.Mesh) meshes.push(child)
+    })
+    const planeSurfaces = node.planes.map((plane) => plane.surface)
+    const surfaceOf = (mesh: THREE.Mesh): SurfaceRef | undefined =>
+      mesh.userData.surface as SurfaceRef | undefined
+    expect(meshes.filter((mesh) => planeSurfaces.includes(surfaceOf(mesh)!))).toHaveLength(
+      node.planes.length,
+    )
+    expect(meshes.filter((mesh) => surfaceTableOf(mesh) !== undefined)).toHaveLength(
+      GABLE_PIECES_ON_THE_SAMPLE,
+    )
+    expect(meshes.filter((mesh) => surfaceOf(mesh) === node.trimSurface)).toHaveLength(
+      TRIM_PIECES_ON_THE_SAMPLE,
+    )
   })
 
   it('keeps the object of the same node object', () => {
