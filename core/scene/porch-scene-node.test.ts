@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest'
+import { elementKey } from '../elements/element-ref'
+import { createFloor } from '../model/factories'
+import type { Porch } from '../model/porch'
+import { derivePorchGeometry } from '../porch/porch-geometry'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import { PORCH_NODE_PREFIX, porchSceneNode, type PorchNodeContext } from './porch-scene-node'
+
+const FLOOR_ID = 'floor-1'
+const BEAM_TOP = 2700
+const RAILING_TOP = 450
+const DECK_TOP = -450
+
+const context: PorchNodeContext = {
+  floor: createFloor('Ground', {
+    id: FLOOR_ID,
+    elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+    defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
+  }),
+  gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+}
+
+function roofless(): Porch {
+  const porch = samplePorch()
+  delete porch.roof
+  return porch
+}
+
+function withoutSupports(): Porch {
+  const porch = roofless()
+  delete porch.supports
+  return porch
+}
+
+function withoutSupportsOrRailing(): Porch {
+  const porch = withoutSupports()
+  delete porch.railing
+  return porch
+}
+
+function withoutAttachedEdge(): Porch {
+  const porch = roofless()
+  return { ...porch, outline: porch.outline.map((edge) => ({ ...edge, kind: 'open' as const })) }
+}
+
+describe('the scene node of a porch', () => {
+  it('identifies the porch, its element, and its floor', () => {
+    const node = porchSceneNode(roofless(), context)
+
+    expect(PORCH_NODE_PREFIX).toBe('porch:')
+    expect(node.id).toBe('porch:porch-sample')
+    expect(node.kind).toBe('porch')
+    expect(node.element).toEqual({ kind: 'porch', id: 'porch-sample' })
+    expect(node.floorId).toBe(FLOOR_ID)
+    expect(elementKey(node.element)).toBe(node.id)
+  })
+
+  it('carries the derived geometry of the porch unchanged', () => {
+    const porch = roofless()
+
+    const node = porchSceneNode(porch, context)
+
+    const geometry = derivePorchGeometry(porch, context)
+    expect(node).toMatchObject(geometry)
+    expect(node.flights).toHaveLength(1)
+    expect(node.columns.length).toBeGreaterThan(0)
+  })
+
+  it('references the floor, the ceiling, and the five parts of the porch for paint', () => {
+    const { surfaces } = porchSceneNode(roofless(), context)
+
+    const porchId = 'porch-sample'
+    expect(surfaces).toEqual({
+      floor: { kind: 'porch-floor', porchId },
+      ceiling: { kind: 'porch-ceiling', porchId },
+      columns: { kind: 'porch-part', porchId, part: 'columns' },
+      piers: { kind: 'porch-part', porchId, part: 'piers' },
+      steps: { kind: 'porch-part', porchId, part: 'steps' },
+      railing: { kind: 'porch-part', porchId, part: 'railing' },
+      trim: { kind: 'porch-part', porchId, part: 'trim' },
+    })
+  })
+
+  it('turns its axis to the direction of the attached edge', () => {
+    const node = porchSceneNode(roofless(), context)
+
+    expect(node.axis.x).toBeCloseTo(-1)
+    expect(node.axis.y).toBeCloseTo(0)
+  })
+
+  it('turns its axis to the first edge when no edge is attached', () => {
+    const node = porchSceneNode(withoutAttachedEdge(), context)
+
+    expect(node.axis.x).toBeCloseTo(1)
+    expect(node.axis.y).toBeCloseTo(0)
+  })
+
+  it('copies the name of a named porch', () => {
+    const node = porchSceneNode({ ...roofless(), name: 'Front porch' }, context)
+
+    expect(node.name).toBe('Front porch')
+  })
+
+  it('has no name key when the porch has no name', () => {
+    const node = porchSceneNode(roofless(), context)
+
+    expect('name' in node).toBe(false)
+  })
+
+  it('reaches the beam tops when the porch has supports', () => {
+    expect(porchSceneNode(roofless(), context).top).toBe(BEAM_TOP)
+  })
+
+  it('reaches the railing top when the porch has no supports', () => {
+    expect(porchSceneNode(withoutSupports(), context).top).toBe(RAILING_TOP)
+  })
+
+  it('reaches the deck top when the porch has no supports and no railing', () => {
+    expect(porchSceneNode(withoutSupportsOrRailing(), context).top).toBe(DECK_TOP)
+  })
+})
