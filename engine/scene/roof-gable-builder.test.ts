@@ -11,6 +11,7 @@ import {
   type SurfaceRef,
 } from '../../core'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
+import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, type MaterialGroup } from '../testing'
 
 import { pickScene } from './pick-scene'
@@ -32,7 +33,7 @@ const MIDDLE_OF_FIRST_PIECE_MM = 1500
 const PICK_HEIGHT_MM = 3000
 const PICK_DISTANCE_MM = 1000
 const CEILING_PICK_HEIGHT_MM = 6000
-const MESH_GROUPS = 3
+const MESH_GROUPS = 4
 
 const wallFaceRef: SurfaceRef = { kind: 'wall-face', wallId: 'wall-under', side: 'right' }
 
@@ -143,7 +144,7 @@ describe('buildGableWalls', () => {
     expect(planXRange(group)).toEqual([EDGE_X - WALL_THICKNESS, EDGE_X])
   })
 
-  it('has one group each for the outside face, the inside face, and the other faces', () => {
+  it('has one group each for the outside face, the inside face, the roof-plane face, and the other faces', () => {
     const node = eastWallOnly()
 
     const group = buildGableWalls(node, new RecordingProvider(), NO_PAINT)
@@ -159,9 +160,24 @@ describe('buildGableWalls', () => {
         [
           materialNameOf('exteriorFace', wall.outside),
           materialNameOf('interiorFace', wall.inside),
+          materialNameOf('top'),
           materialNameOf('junction'),
         ].sort(),
       )
+    }
+  })
+
+  it('draws the face of each piece that lies on the roof plane with a depth-biased top material', () => {
+    const group = buildGableWalls(eastWallOnly(), new NeutralMaterialProvider(), NO_PAINT)
+
+    for (const mesh of meshesOf(group)) {
+      const materials = mesh.material as THREE.Material[]
+      const caps = materialGroups(mesh.geometry).filter(
+        (each) => materials[each.materialIndex]!.name === 'top',
+      )
+      expect(caps).toHaveLength(1)
+      expect(caps[0]!.count).toBeGreaterThan(0)
+      expect(materials[caps[0]!.materialIndex]!.polygonOffset).toBe(true)
     }
   })
 
@@ -239,6 +255,7 @@ describe('the faces of a gable wall', () => {
       expect(table?.[groupOfRole(mesh, 'exteriorFace').materialIndex]).toEqual(wall.outside)
       expect(table?.[groupOfRole(mesh, 'interiorFace').materialIndex]).toEqual(wall.inside)
       expect(table?.[groupOfRole(mesh, 'junction').materialIndex]).toBeNull()
+      expect(table?.[groupOfRole(mesh, 'top').materialIndex]).toBeNull()
     }
   })
 
