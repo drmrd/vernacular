@@ -9,6 +9,7 @@ import {
   createFloor,
   createWall,
   deriveSceneGraph,
+  sceneGraphForFloor,
   type Project,
   type RoofSceneNode,
 } from '../../core'
@@ -19,7 +20,7 @@ import { createElementBuilderRegistry } from './element-builder-registry'
 import { perNodeBuilder } from './per-node-builder'
 import { createSceneView, type SceneView } from './scene-view'
 import { geometriesIn } from './scene-view-resources-test-support'
-import { builtObjects } from './scene-view-test-support'
+import { builtObjects, floorGroupOf, floorGroups } from './scene-view-test-support'
 
 const GROUND_ID = 'ground'
 const ROOF_LENGTH_MM = 10000
@@ -29,8 +30,21 @@ const PICK_PLACE = { x: 2000, y: 3000 }
 const PICK_HEIGHT_MM = 9000
 const CAMERA_FAR_MM = 30000
 
-/** A closed 10 m by 6 m room on one floor, under a hip roof, with a stack beside the pick place. */
-function roofedHouse(): Project {
+const UPPER_ID = 'upper'
+const UPPER_ELEVATION_MM = 2700
+const THICK_WALL_MM = 300
+const STEEP_PITCH = 1
+
+interface HouseEdits {
+  pitch?: number
+  wallThickness?: number
+}
+
+/**
+ * A closed 10 m by 6 m room on one floor, under a hip roof, with a stack beside the pick place,
+ * and an empty floor above it.
+ */
+function roofedHouse(edits: HouseEdits = {}): Project {
   const corners = [
     { x: 0, y: 0 },
     { x: ROOF_LENGTH_MM, y: 0 },
@@ -38,8 +52,14 @@ function roofedHouse(): Project {
     { x: 0, y: ROOF_WIDTH_MM },
   ]
   const walls = corners.map((corner, index) =>
-    createWall(corner, corners[(index + 1) % corners.length]!, { id: `w${index}` }),
+    createWall(corner, corners[(index + 1) % corners.length]!, {
+      id: `w${index}`,
+      ...(index === 0 && edits.wallThickness !== undefined
+        ? { thickness: edits.wallThickness }
+        : {}),
+    }),
   )
+  const roof = sampleRoof({}, edits.pitch === undefined ? {} : { pitch: edits.pitch })
   const project = createEmptyProject({
     name: 'House',
     units: 'metric',
@@ -49,7 +69,8 @@ function roofedHouse(): Project {
   return {
     ...project,
     floors: [
-      { ...createFloor(GROUND_ID, { id: GROUND_ID, elevation: 0, walls }), roofs: [sampleRoof()] },
+      { ...createFloor(GROUND_ID, { id: GROUND_ID, elevation: 0, walls }), roofs: [roof] },
+      createFloor(UPPER_ID, { id: UPPER_ID, elevation: UPPER_ELEVATION_MM }),
     ],
     chimneys: [createChimney({ id: 'stack', position: STACK_POSITION, baseFloorId: GROUND_ID })],
   }
@@ -117,6 +138,7 @@ describe('a scene view with the roof hidden', () => {
     const view = shownView(false)
 
     expect(pickStraightDown(view).entityId).toMatch(/^room:/)
+    expect(pickStraightDown(shownView(true)).entityId).toBe('roof:roof-sample')
   })
 
   it('leaves the building top where the roof ridge put it', () => {
@@ -131,18 +153,6 @@ describe('a scene view with the roof hidden', () => {
 })
 
 describe('turning the roof back on', () => {
-  function countingRoofView(): { view: SceneView; build: ReturnType<typeof vi.fn> } {
-    const build = vi.fn(() => new THREE.Group())
-    const roofs = perNodeBuilder<RoofSceneNode>({
-      kind: ROOF_KIND_ID,
-      build,
-      top: (node) => node.top,
-    })
-    const others = BUILTIN_ELEMENT_BUILDERS.builders.filter(({ kind }) => kind !== ROOF_KIND_ID)
-    const builders = createElementBuilderRegistry([...others, roofs])
-    return { view: createSceneView({ builders }), build }
-  }
-
   it('mounts the same roof objects without building the roof again', () => {
     const { view, build } = countingRoofView()
     showRoofOn(view, true)
@@ -182,5 +192,89 @@ describe('the resources of a hidden roof', () => {
 
     expect(geometries.length).toBeGreaterThan(0)
     expect(freed).toEqual(new Set(geometries))
+  })
+})
+
+/** Whether `object` hangs, at any depth, under `ancestor`. */
+function isUnder(object: THREE.Object3D, ancestor: THREE.Object3D): boolean {
+  return object.parent !== null && (object.parent === ancestor || isUnder(object.parent, ancestor))
+}
+
+function countingRoofView(): { view: SceneView; build: ReturnType<typeof vi.fn> } {
+  const build = vi.fn(() => new THREE.Group())
+  const roofs = perNodeBuilder<RoofSceneNode>({
+    kind: ROOF_KIND_ID,
+    build,
+    top: (node) => node.top,
+  })
+  const others = BUILTIN_ELEMENT_BUILDERS.builders.filter(({ kind }) => kind !== ROOF_KIND_ID)
+  const builders = createElementBuilderRegistry([...others, roofs])
+  return { view: createSceneView({ builders }), build }
+}
+
+function expectRoofUnderGroundGroup(view: SceneView): THREE.Object3D {
+  const roofs = ofKind(view, ROOF_KIND_ID)
+  expect(roofs).toHaveLength(1)
+  expect(isUnder(roofs[0]!, view.root)).toBe(true)
+  expect(isUnder(roofs[0]!, floorGroupOf(view.root, GROUND_ID))).toBe(true)
+  return roofs[0]!
+}
+
+describe('a roof hidden across scope changes and edits', () => {
+  it('comes back under its floor group, unbuilt again, after a round trip through a floor scope', () => {
+    const { view, build } = countingRoofView()
+    const building = deriveSceneGraph(roofedHouse())
+    view.update({ graph: building, edgeOverlay: false, showRoof: false })
+    view.frameDrawn()
+
+    view.update({
+      graph: { ...sceneGraphForFloor(building, GROUND_ID), framedFloorId: GROUND_ID },
+      edgeOverlay: false,
+      showRoof: false,
+    })
+    view.frameDrawn()
+    view.update({ graph: building, edgeOverlay: false, showRoof: true })
+    view.frameDrawn()
+
+    expectRoofUnderGroundGroup(view)
+    expect(build).toHaveBeenCalledTimes(1)
+  })
+
+  function editWhileHidden(edits: HouseEdits) {
+    const { view, build } = countingRoofView()
+    view.update({ graph: HOUSE_GRAPH, edgeOverlay: false, showRoof: true })
+    view.frameDrawn()
+    const [before] = ofKind(view, ROOF_KIND_ID)
+    const edited = deriveSceneGraph(roofedHouse(edits))
+
+    view.update({ graph: edited, edgeOverlay: false, showRoof: false })
+    view.frameDrawn()
+    view.update({ graph: edited, edgeOverlay: false, showRoof: true })
+    view.frameDrawn()
+
+    return { view, build, before, roof: expectRoofUnderGroundGroup(view) }
+  }
+
+  function expectNoStaleFloorGroup(view: SceneView): void {
+    const names = floorGroups(view.root).map((group) => group.name)
+    expect(names).toHaveLength(2)
+    expect(new Set(names).size).toBe(2)
+  }
+
+  it('shows the current roof under the current floor group after a wall edit on its floor', () => {
+    const { view, build, before, roof } = editWhileHidden({ wallThickness: THICK_WALL_MM })
+
+    expect(roof).toBe(build.mock.results.at(-1)?.value)
+    expect(isUnder(before!, view.root)).toBe(false)
+    expectNoStaleFloorGroup(view)
+  })
+
+  it('shows the rebuilt roof, not the old one, after a pitch change', () => {
+    const { view, build, before, roof } = editWhileHidden({ pitch: STEEP_PITCH })
+
+    expect(roof).not.toBe(before)
+    expect(roof).toBe(build.mock.results.at(-1)?.value)
+    expect(isUnder(before!, view.root)).toBe(false)
+    expectNoStaleFloorGroup(view)
   })
 })
