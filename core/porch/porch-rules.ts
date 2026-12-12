@@ -97,7 +97,10 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
 
 function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
   const reach = (first.width + second.width) / 2
-  return first.edgeId === second.edgeId && Math.abs(first.position - second.position) < reach
+  return (
+    first.edgeId === second.edgeId &&
+    Math.abs(first.position - second.position) < reach - LENGTH_TOLERANCE_MM
+  )
 }
 
 function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[]): void {
