@@ -3,12 +3,14 @@ import { vi } from 'vitest'
 
 import {
   FLOOR_NODE_PREFIX,
+  surfaceKey,
   type ElementSceneNode,
   type FurnitureSceneNode,
   type SceneGraph,
   type SceneNode,
 } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import type { SurfaceImages } from '../materials/surface-image'
 import { isGroundPlane } from '../scene/ground-plane'
 import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
 import type { ElementBuilder } from './element-builder'
@@ -114,4 +116,31 @@ export function onlyGroundPlane(root: THREE.Object3D): THREE.Object3D {
     throw new Error(`expected one ground plane, got ${planes.length}`)
   }
   return plane
+}
+
+const TILE_MM = 2000
+
+/** Surface images that put one texture on both faces of the wall with the given raw id. */
+export function imagesOnWall(rawWallId: string, texture: THREE.Texture): SurfaceImages {
+  const image = {
+    appearance: { texture, tileSize: { width: TILE_MM, height: TILE_MM } },
+    rotationDeg: 0,
+  }
+  return {
+    [surfaceKey({ kind: 'wall-face', wallId: rawWallId, side: 'left' })]: image,
+    [surfaceKey({ kind: 'wall-face', wallId: rawWallId, side: 'right' })]: image,
+  }
+}
+
+/** Whether some mesh under `root` draws a material whose map is the texture. */
+export function drawsTexture(root: THREE.Object3D, texture: THREE.Texture): boolean {
+  let drawn = false
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    const materials: THREE.Material[] = Array.isArray(object.material)
+      ? object.material
+      : [object.material]
+    if (materials.some((material) => (material as { map?: unknown }).map === texture)) drawn = true
+  })
+  return drawn
 }
