@@ -5,6 +5,7 @@ import type { RevealInteriorMode } from '../scene-session/scene-session-store'
 import { SceneDisplayMenu } from './scene-display-menu'
 import { SceneDisplayOptions } from './scene-display-options'
 import { ModeToggle, RevealInteriorToggle, ScopeToggle } from './scene-nav-segmented-toggles'
+import { RoofToggle } from './scene-nav-roof-toggle'
 import { SceneObjectControls } from './scene-object-controls'
 import { ToolbarButton } from './toolbar-button'
 import type { SceneScope } from './view-scene-graph'
@@ -48,6 +49,8 @@ interface SceneNavToolbarProps {
   onScopeChange?: (scope: SceneScope) => void
   showUnderground?: boolean
   onToggleUnderground?: () => void
+  showRoof?: boolean
+  onToggleRoof?: () => void
   edgeOverlay?: boolean
   onToggleEdgeOverlay?: () => void
   aimGuide?: boolean
@@ -197,6 +200,8 @@ interface PrimaryClusterProps {
   onScopeChange: (scope: SceneScope) => void
   showUnderground: boolean
   onToggleUnderground: () => void
+  showRoof: boolean
+  onToggleRoof: () => void
   mode: NavMode
   onModeChange: (mode: NavMode) => void
   selectionEnabled: boolean
@@ -207,7 +212,7 @@ interface PrimaryClusterProps {
 }
 
 /**
- * The primary navigation tier: the view-scope toggle and its underground control, the
+ * The primary navigation tier: the view-scope toggle and its underground and roof controls, the
  * orbit/walk camera modes, click-to-select, the reveal-interior states (which sit between
  * select and reset), and the reset action, gathered into one tight cluster so they read as
  * the dominant controls.
@@ -229,6 +234,7 @@ function PrimaryCluster(props: PrimaryClusterProps) {
         onActivate={props.onToggleUnderground}
         unavailableReason={props.scope === 'floor' ? UNDERGROUND_WHOLE_BUILDING_ONLY : undefined}
       />
+      <RoofToggle scope={props.scope} showRoof={props.showRoof} onToggleRoof={props.onToggleRoof} />
       <ModeToggle mode={props.mode} onModeChange={props.onModeChange} />
       {/* Click-to-select defaults on: a pressed toggle reflects whether selecting is currently on. */}
       <ToolbarButton
@@ -259,6 +265,8 @@ type DefaultedToolbarProps = Required<
     | 'onScopeChange'
     | 'showUnderground'
     | 'onToggleUnderground'
+    | 'showRoof'
+    | 'onToggleRoof'
   >
 >
 
@@ -276,6 +284,8 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
   onScopeChange: () => {},
   showUnderground: true,
   onToggleUnderground: () => {},
+  showRoof: true,
+  onToggleRoof: () => {},
 }
 
 /** The toolbar props with every defaulted one resolved to a value. */
@@ -293,6 +303,8 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         onScopeChange={props.onScopeChange}
         showUnderground={props.showUnderground}
         onToggleUnderground={props.onToggleUnderground}
+        showRoof={props.showRoof}
+        onToggleRoof={props.onToggleRoof}
         mode={props.mode}
         onModeChange={props.onModeChange}
         selectionEnabled={props.selectionEnabled}

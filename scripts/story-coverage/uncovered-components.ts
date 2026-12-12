@@ -165,7 +165,7 @@ export const UNCOVERED_COMPONENTS: {
     component: 'SceneDisplayOptions',
     file: 'bridge/react/scene-display-options.tsx',
     reason:
-      'the display-options group (the surface-edge overlay toggle) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the display-options group (the surface-edge overlay toggle) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which has its own story, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'SceneChrome',
@@ -195,13 +195,13 @@ export const UNCOVERED_COMPONENTS: {
     component: 'ScopeToggle',
     file: 'bridge/react/scene-nav-segmented-toggles.tsx',
     reason:
-      'the view-scope segmented toggle (this floor or the whole building) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the view-scope segmented toggle (this floor or the whole building) extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which has its own story, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'ModeToggle',
     file: 'bridge/react/scene-nav-segmented-toggles.tsx',
     reason:
-      'the orbit/walk camera-mode segmented toggle extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the orbit/walk camera-mode segmented toggle extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, which has its own story, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'SceneHarnessView',
@@ -216,16 +216,16 @@ export const UNCOVERED_COMPONENTS: {
       'declares Three.js lights inside the R3F Canvas; it has no DOM output to assert in a browser-mode story and is a permanent allowlist candidate (see ADR-0111).',
   },
   {
-    component: 'SceneNavToolbar',
-    file: 'bridge/react/scene-nav-toolbar.tsx',
+    component: 'RoofToggle',
+    file: 'bridge/react/scene-nav-roof-toggle.tsx',
     reason:
-      'scene navigation toolbar bound to the live camera and scene context; an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
+      'the Show roof toggle extracted from scene-nav-toolbar.tsx; it is only rendered inside SceneNavToolbar, whose stories show it in the whole-building and one-floor views, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'SceneObjectControls',
     file: 'bridge/react/scene-object-controls.tsx',
     reason:
-      'the scene-objects group (the close doors and windows control) that sits between the camera presets and the display options, a component of its own that scene-nav-toolbar.tsx renders; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+      'the scene-objects group (the close doors and windows control) that sits between the camera presets and the display options, a component of its own that scene-nav-toolbar.tsx renders; it is only rendered inside SceneNavToolbar, which has its own story, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
   },
   {
     component: 'ScenePaneShell',

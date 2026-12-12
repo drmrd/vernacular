@@ -111,7 +111,8 @@ export function furnitureReadySignature(
 }
 
 /**
- * Reconciles one kind, then gives each object the builder newly built the view's edge overlay
+ * Reconciles one kind and names its group with the kind id, so a view can find a kind's group in
+ * the assembled scene. Then it gives each object the builder newly built the view's edge overlay
  * (unless it opts out, ADR-0132) and its shadow flags. A reused object was treated when it was
  * built, so it is not treated again.
  */
@@ -122,6 +123,7 @@ function reconcileKind(
 ): KindBuild {
   const standing = new Set(previous?.group.children)
   const next = builder.reconcile(context.nodesOf(builder.kind), context, previous)
+  next.group.name = builder.kind
   for (const object of next.group.children) {
     if (standing.has(object)) continue
     if (object.userData[SKIP_EDGE_OVERLAY] !== true) applyEdgeOverlay(object, context)

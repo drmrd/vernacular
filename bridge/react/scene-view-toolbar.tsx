@@ -40,6 +40,8 @@ export function SceneViewToolbar({
       onScopeChange={buildingView.setScope}
       showUnderground={buildingView.showUnderground}
       onToggleUnderground={buildingView.toggleUnderground}
+      showRoof={buildingView.showRoof}
+      onToggleRoof={buildingView.toggleRoof}
       edgeOverlay={edgeOverlay}
       onToggleEdgeOverlay={onToggleEdgeOverlay}
       aimGuide={nav.aimGuide}
