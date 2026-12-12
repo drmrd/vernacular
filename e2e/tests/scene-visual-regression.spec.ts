@@ -67,4 +67,26 @@ test.describe('Three-dimensional scene visual baseline', () => {
   }) => {
     await captureShell(page, '&scene=adjacent-rooms', 'scene-adjacent-rooms-webgl.png')
   })
+
+  // The roof fixtures (core roof factories, derived through the real pipeline) render the
+  // 6000 by 4000 mm room under a hip roof and under a gable roof. The baselines confirm the
+  // eave overhang shades the wall below it and the gable ends are closed.
+  test('renders a hip roof over the room to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=hip-roof', 'scene-hip-roof-webgl.png')
+  })
+
+  test('renders a gable roof over the room to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=gable-roof', 'scene-gable-roof-webgl.png')
+  })
+
+  // The chimney fixtures render a bare 610 mm stack above the wall top, and the same stack
+  // passing through the south plane of the hip roof, where the stack and the plane meet
+  // without a gap.
+  test('renders a chimney stack above the walls to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=chimney', 'scene-chimney-webgl.png')
+  })
+
+  test('renders a chimney stack through the hip roof to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=chimney-roof', 'scene-chimney-roof-webgl.png')
+  })
 })

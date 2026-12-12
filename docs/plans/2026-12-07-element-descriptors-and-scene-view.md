@@ -1419,8 +1419,10 @@ export const chimneyBuilder: ElementBuilder<ChimneySceneNode> // kind CHIMNEY_KI
 - A pitch edit rebuilds the roof and the chimney segments and nothing else.
 - A project with no roof and no stack builds the same scene as before this cycle
   (`expectSameScene` against the `shell` fixture built with only the four first builders).
-- `resourceCounts()` returns to its first value after adding and removing a roof with
-  `frameDrawn` between.
+- After adding and removing a roof with `frameDrawn` between, the geometry and texture counts
+  of `resourceCounts()` return to their first values. The material count stays at or under its
+  count with the roof (ADR-0226 role materials stay until a paint edit). A second add and
+  remove gives the same counts. A paint edit returns all counts to their first values.
 
 **Commits:** `test: specify roofs and chimneys in the scene view`, `feat: register the roof and chimney builders`, `refactor: ...`.
 
@@ -1480,6 +1482,13 @@ while `showRoof` is false and attaches it again when it turns true.
 **Commits:** `test: specify the Show roof toggle`, `feat: show and hide roofs in the 3D view`, `refactor: ...`.
 
 ### The scene baselines (the `test(e2e):` commits)
+
+**Changes during delivery:**
+
+- The harness fixture commit also added the four keys to `HARNESS_GEOMETRY_SCENE_KEYS` in `app/harness-environment.ts`.
+- The gable cap got its own biased `top` section.
+- The boxed eave is now closed where it meets a rake: core `eaveEnds` on `RoofEaves`, `RoofGeometry`, and `RoofSceneNode`, drawn as `trim` by `engine/scene/roof-trim-builder.ts`. There is no return face under a flush rake. Spec 6.2 and ADR-0245 are unchanged.
+- The Reset view button moved to the start of the camera-preset group, so the 3D view toolbar keeps two rows at 1280x720 (ADR-0220) with the Show roof toggle.
 
 1. **Harness fixtures.** `bridge/react/roof-harness-fixtures.ts` (new, a test asset by its name)
    adds four entries, spread into `HARNESS_FIXTURES` at `bridge/react/harness-fixtures.ts:306`.

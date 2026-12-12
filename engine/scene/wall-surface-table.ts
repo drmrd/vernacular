@@ -18,25 +18,26 @@ export type SurfaceTable = (SurfaceRef | null)[]
 /**
  * Builds the surface table from the same section list that assigns the mesh's
  * material groups ({@link geometryFromSections} gives section `i` material index `i`),
- * so a picked group resolves to the ref whose paint the renderer shows on it.
+ * so a picked group resolves to the section's pick ref, or else to the ref whose paint
+ * the renderer shows on it.
  */
 function surfaceTableFromSections(sections: GeometrySection[]): SurfaceTable {
-  return sections.map((section) => section.ref ?? null)
+  return sections.map((section) => section.pickRef ?? section.ref ?? null)
 }
 
 /**
- * Builds a wall mesh from `sections` and stamps its entity id and surface table. Section
- * `i` is geometry material group `i`, material `i`, and surface table entry `i`, so a
- * picked group resolves to the ref whose paint the renderer shows on it.
+ * Builds a mesh from `sections` and stamps its surface table, and its entity id when it
+ * has one. Section `i` is geometry material group `i`, material `i`, and surface table
+ * entry `i`, so a picked group resolves to the section's pick ref, or else its drawn ref.
  */
 export function buildSectionMesh(
   sections: GeometrySection[],
   materials: MaterialProvider,
-  entityId: string,
+  entityId?: string,
 ): THREE.Mesh {
   const material = sections.map((section) => materials.material(section.role, section.ref))
   const mesh = new THREE.Mesh(geometryFromSections(sections), material)
-  mesh.userData.entityId = entityId
+  if (entityId !== undefined) mesh.userData.entityId = entityId
   mesh.userData[SURFACE_BY_MATERIAL_INDEX_KEY] = surfaceTableFromSections(sections)
   return mesh
 }

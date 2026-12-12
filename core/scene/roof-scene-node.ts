@@ -3,12 +3,12 @@ import type { SurfaceRef } from '../model/paint'
 import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
 import type { RoofPoint } from '../roof/roof-body'
-import type { RoofFascia, RoofSoffit } from '../roof/roof-eaves'
+import type { RoofEaveEnd, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry } from '../roof/roof-geometry'
 import type { RoofLine } from '../roof/roof-lines'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
-import { roofPlanesOf } from './roof-planes'
+import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
 import type { SurfaceFrame } from './surface-frame'
 
 export const ROOF_NODE_PREFIX = 'roof:'
@@ -32,6 +32,7 @@ export interface RoofSceneNode extends ElementSceneNode {
   gableWalls: readonly GableWallNode[]
   soffits: readonly RoofSoffit[]
   fascias: readonly RoofFascia[]
+  eaveEnds: readonly RoofEaveEnd[]
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
   /** The highest point, in millimeters above the host floor. */
@@ -56,6 +57,19 @@ function snappedFascia(fascia: RoofFascia): RoofFascia {
   }
 }
 
+function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
+  const [first, second, third, fourth] = end.corners
+  return {
+    ...end,
+    corners: [
+      snappedRoofPoint(first),
+      snappedRoofPoint(second),
+      snappedRoofPoint(third),
+      snappedRoofPoint(fourth),
+    ],
+  }
+}
+
 export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {
   const geometry = deriveRoofGeometry(roof, floor)
   const planes = roofPlanesOf(roof, geometry)
@@ -71,6 +85,7 @@ export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {
     gableWalls: gableWallNodesOf(geometry.gableEndWalls, floor),
     soffits: geometry.soffits.map(snappedSoffit),
     fascias: geometry.fascias.map(snappedFascia),
+    eaveEnds: geometry.eaveEnds.map(snappedEaveEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
     lines: geometry.lines,
     top: Math.max(geometry.plateHeight, ...heights),

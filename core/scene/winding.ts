@@ -33,7 +33,7 @@ export function loopWorldNormal(loop: Point[], height: number): Vector3 {
 
 /** The canonical outward winding for a floor or face outer loop: oriented so
  *  its world normal points up (+Y) after planToWorld (foundation spec 2.1). */
-export function canonicalOuterLoop(loop: Point[]): Point[] {
+export function canonicalOuterLoop<P extends Point>(loop: P[]): P[] {
   return loopWorldNormal(loop, 0).y >= 0 ? loop : [...loop].reverse()
 }
 

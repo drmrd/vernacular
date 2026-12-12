@@ -34,7 +34,7 @@ sourceFiles:
     core/roof/roof-rules.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-12
 ---
 
 # ADR-0245: Roofs are authored convex bodies, and a porch is one parametric entity
@@ -210,3 +210,11 @@ version 18 (ADR-0178), and sections 2 and 5 of the roofs design now name that re
 ## Update, 2026-12-06: the chimney items leave the open list
 
 The decision is unchanged. ADR-0254 settles the chimney stack derivation across floors, and issue #1311 tracks the room area a stack takes. "What stays open" now points to both.
+
+## Update, 2026-12-12: eave box ends
+
+The decision is unchanged. The derived roof output gains `eaveEnds` (`RoofEaveEnd` in
+`core/roof/roof-eaves.ts`). A boxed eave now closes with an `end` face where it meets a rake, and a
+projecting rake adds a `return` face under it. A flush rake adds no return. Section 6.6 of the
+roofs design lists the new output, and section 6.6 also now names the 3D builders that read the roof
+node.

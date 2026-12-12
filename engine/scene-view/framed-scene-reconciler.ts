@@ -11,8 +11,10 @@ import type { SceneRoot } from './scene-types'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { ElementBuilderRegistry } from './element-builder-registry'
+import type { KindBuild } from './element-builder'
 import {
   buildFloorBuild,
+  floorElementsOf,
   floorNodesOf,
   furnitureReadySignature,
   isCachedBuildFresh,
@@ -53,6 +55,11 @@ const FLOOR_SET_SEPARATOR = '|'
 // different floor are different scenes. No framed floor and a null one are the same key.
 const FRAMED_FLOOR_SEPARATOR = '>'
 
+// Ends the left-out kind that leads that key, so a scene drawn with a kind left out is a
+// different scene from the one drawn with it. A kind id holds no separator, so the first one
+// ends it, and no left-out kind leads the key with the bare separator.
+const LEFT_OUT_KIND_SEPARATOR = '#'
+
 export interface FramedSceneReconciler {
   reconcile(graph: ScopedSceneGraph, paint?: Paint, models?: FurnitureModelLookup): FramedScene
   /**
@@ -76,6 +83,14 @@ export interface FramedSceneReconciler {
    * The materials are those of each cached floor build's provider and each retired provider.
    */
   heldResources(): HeldResources
+  /** The group of one element kind in each cached floor build that has one, in no set order. */
+  kindGroups(kind: string): SceneRoot[]
+  /**
+   * Sets the element kind that later reconciles leave out of the stacked scene, or none to draw
+   * every kind. The left-out kind is still built and cached, but its groups join no floor group
+   * and its tops count toward neither the camera framing nor the building top.
+   */
+  setLeftOutKind(kind: string | undefined): void
   /**
    * Sets the appearance that later reconciles give the ground plane, or none for the flat ground.
    * It applies to a graph with floors and to an empty one. A cached scene's plane is swapped in
@@ -93,6 +108,11 @@ export interface FramedSceneReconciler {
 /** A floor build's kind groups in registry order. */
 function buildGroups(build: CachedFloorBuild): SceneRoot[] {
   return [...build.kinds.values()].map((kind) => kind.group)
+}
+
+/** The group of one kind in each cached floor build that built the kind. */
+function kindGroupsOf(cache: Map<string, CachedFloorBuild>, kind: string): SceneRoot[] {
+  return [...cache.values()].flatMap((build) => build.kinds.get(kind)?.group ?? [])
 }
 
 /**
@@ -165,16 +185,33 @@ function freeRetired(retired: RetiredResources): void {
   retired.providers.clear()
 }
 
+/** A floor build's kind builds in registry order, less the left-out kind's. */
+function keptKindBuilds(build: CachedFloorBuild, leftOutKind: string | undefined): KindBuild[] {
+  return [...build.kinds].filter(([kindId]) => kindId !== leftOutKind).map(([, kind]) => kind)
+}
+
+/** A floor build's own reach toward the building top, in world millimeters: the larger of its
+ *  wall or ceiling top (floorTopWorld) and its tallest kept kind build (ridges, chimney tops). */
+function floorBuildTopWorld(build: CachedFloorBuild, kinds: readonly KindBuild[]): number {
+  const { elevation } = build.floorNode
+  return Math.max(
+    floorTopWorld(elevation, build.entities.rooms),
+    ...kinds.map((kind) => elevation + kind.top),
+  )
+}
+
 /** Maps a cached floor build to the assembly input frameStackedScene stacks it from: its
- *  node, its kind groups in registry order, the entities its fade targets enroll from, the
- *  room outlines it contributes, and its own reach toward the building top (floorTopWorld). */
-function floorAssembly(build: CachedFloorBuild): FloorAssembly {
+ *  node, its kind groups in registry order less the left-out kind's, the entities its fade
+ *  targets enroll from, the room outlines it contributes, and its reach toward the building top
+ *  (floorBuildTopWorld). */
+function floorAssembly(build: CachedFloorBuild, leftOutKind: string | undefined): FloorAssembly {
+  const kinds = keptKindBuilds(build, leftOutKind)
   return {
     node: build.floorNode,
-    subgroups: buildGroups(build),
+    subgroups: kinds.map((kind) => kind.group),
     entities: build.entities,
     roomPolygons: build.roomPolygons,
-    topWorld: floorTopWorld(build.floorNode.elevation, build.entities.rooms),
+    topWorld: floorBuildTopWorld(build, kinds),
   }
 }
 
@@ -190,12 +227,14 @@ interface ReconcilePass {
   cache: Map<string, CachedFloorBuild>
   retired: RetiredResources
   appearance: TextureAppearance | undefined
+  leftOutKind: string | undefined
 }
 
 /**
- * Returns the cached build for a floor when its node, paint, images, and furniture readiness
- * are all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
- * build when its paint and images references are unchanged) and stores it under the floor id.
+ * Returns the cached build for a floor when its node, paint, images, furniture readiness, and
+ * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of
+ * the prior build when its paint and images references are unchanged) and stores it under the
+ * floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
   const { graph, paint, images, models, view, builders, cache, retired } = pass
@@ -205,11 +244,10 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
     paint,
     images,
     readySignature: furnitureReadySignature(furniture, models),
+    elements: floorElementsOf(graph, node, builders),
   }
   const cached = cache.get(node.id)
-  if (cached !== undefined && isCachedBuildFresh(cached, request)) {
-    return cached
-  }
+  if (cached !== undefined && isCachedBuildFresh(cached, request)) return cached
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
   // whole; otherwise each builder reuses what still stands of its prior build.
   const prev = cached !== undefined && sharesMaterialLineage(cached, request) ? cached : undefined
@@ -264,28 +302,35 @@ function evictScenesOfReplacedBuilds(
   }
 }
 
+/** The key a stacked scene is cached under: its left-out kind, floor set, and framed floor. */
+function sceneKeyOf(graph: ScopedSceneGraph, leftOutKind: string | undefined): string {
+  const floorSetKey = graph.nodes.map((node) => node.id).join(FLOOR_SET_SEPARATOR)
+  const framedFloorKey = `${FRAMED_FLOOR_SEPARATOR}${graph.framedFloorId ?? ''}`
+  return `${leftOutKind ?? ''}${LEFT_OUT_KIND_SEPARATOR}${floorSetKey}${framedFloorKey}`
+}
+
 /**
- * Stacks the pass's floors into a scene, returning the cached scene for the floor set and framed
- * floor when it holds the exact same builds. Any cached scene this pass drops retires its ground
- * plane: one whose floor builds were replaced, one that shares a build with the new scene, or one
- * the new scene replaces under an ambiguous floor-set key (a floor id containing the separator).
+ * Stacks the pass's floors into a scene, returning the cached scene for the floor set, framed
+ * floor, and left-out kind when it holds the exact same builds. Any cached scene this pass drops
+ * retires its ground plane: one whose floor builds were replaced, one that shares a build with
+ * the new scene, or one the new scene replaces under an ambiguous floor-set key (a floor id
+ * containing the separator).
  */
 function reconcileStackedScene(
   pass: ReconcilePass,
   scenes: Map<string, AssembledScene>,
 ): FramedScene {
-  const { graph, cache, retired, appearance } = pass
+  const { graph, cache, retired, appearance, leftOutKind } = pass
   const builds = graph.nodes.map((node) => reuseOrBuildFloor(node, pass))
   evictScenesOfReplacedBuilds(scenes, cache, retired)
-  const floorSetKey = graph.nodes.map((node) => node.id).join(FLOOR_SET_SEPARATOR)
-  const key = `${floorSetKey}${FRAMED_FLOOR_SEPARATOR}${graph.framedFloorId ?? ''}`
+  const key = sceneKeyOf(graph, leftOutKind)
   const cached = scenes.get(key)
   if (cached !== undefined && sameRefs(cached.builds, builds)) {
     refreshGroundPlane(cached.framed.root, { gradeElevation: graph.gradeElevation, appearance })
     return cached.framed
   }
   const framed = frameStackedScene(
-    builds.map(floorAssembly),
+    builds.map((build) => floorAssembly(build, leftOutKind)),
     { gradeElevation: graph.gradeElevation, appearance },
     graph.framedFloorId,
   )
@@ -305,6 +350,7 @@ interface ReconcilerState {
   emptyScene: EmptyGraphScene | undefined
   appearance: TextureAppearance | undefined
   images: SurfaceImages
+  leftOutKind: string | undefined
 }
 
 /** What one reconcile is asked to draw: the graph, its paint, and its furniture models. */
@@ -358,6 +404,7 @@ export function createFramedSceneReconciler(
     emptyScene: undefined,
     appearance: undefined,
     images: NO_IMAGES,
+    leftOutKind: undefined,
   }
   return {
     reconcile(graph, paint = NO_PAINT, models = BOX_ONLY) {
@@ -372,6 +419,10 @@ export function createFramedSceneReconciler(
       freeRetired(state.retired)
     },
     heldResources: () => heldResourcesOf(state),
+    kindGroups: (kind) => kindGroupsOf(state.cache, kind),
+    setLeftOutKind(kind) {
+      state.leftOutKind = kind
+    },
     setGroundAppearance(next) {
       state.appearance = next
     },
