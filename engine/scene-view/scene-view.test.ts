@@ -144,6 +144,17 @@ describe('what a scene view passes on to the scene', () => {
     expect(groundPlaneDrawsWith(onlyGroundPlane(view.root), undefined)).toBe(true)
   })
 
+  it.each([
+    ['an empty graph', () => graphOf([])],
+    ['a graph with walls', wallGraph],
+  ])('keeps the ground plane from casting shadows for %s', (_name, graph) => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+
+    view.update(inputOf(graph()))
+
+    expect(onlyGroundPlane(view.root).castShadow).toBe(false)
+  })
+
   it('draws the surface images on the builders output', () => {
     const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
     const texture = new THREE.Texture()
