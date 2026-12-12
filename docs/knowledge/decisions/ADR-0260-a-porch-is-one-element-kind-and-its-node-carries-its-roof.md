@@ -34,8 +34,11 @@ updated: 2026-12-11
 ## Status
 
 Proposed with the spec `docs/specs/2026-12-11-porch-views.md` and the plan
-`docs/plans/2026-12-11-porch-views.md`. No code for it has landed. The open decisions in section
-12 of the spec are the owner's and are not part of this record.
+`docs/plans/2026-12-11-porch-views.md`. No code for it has landed.
+
+The owner ruled on the seven decisions in section 12 of the spec on 2026-12-11. Those decisions
+were the owner's and stood outside this record. Five of the rulings add to a contract or bear on
+the shape of the kind, and "Rulings of 2026-12-11" below records them.
 
 ## Context
 
@@ -95,6 +98,44 @@ the test. It is added to `BUILTIN_ELEMENT_KINDS` in the same commit that adds `p
 This holds for any later kind that draws in 3D. A kind that is registered with no builder makes
 the scene graph report geometry that nothing draws, and the registration test fails for it.
 
+### Rulings of 2026-12-11
+
+The owner ruled on the seven decisions of the spec's section 12. These five belong in this
+record.
+
+- **A roof cover tag.** The porch roof and the porch ceiling follow "Show roof". The builder
+  contract of ADR-0258 gains one tag, `ROOF_COVER`, which a builder sets on an object that
+  covers the building from above. The scene view detaches every tagged object while roofs are
+  hidden, and it does not name the roof kind. The roof builder tags the group of each roof,
+  and the porch builder tags the group that holds its ceiling and its roof.
+- **A fourth neutral role, `decking`.** The deck top and the steps take it until finishes land.
+  Their build functions do not name the role. Each reads it from its own entry in one table,
+  `PORCH_PART_ROLES`. The owner wants wood and masonry decks, stoops, and stairs in any
+  combination later (#1334). A material field on a part then changes that part's entry, with
+  wood giving `decking` and masonry giving `masonry`, and the build functions stay as they are.
+- **A surface fill ink.** The deck is filled in the plan. The fill is a new ink beside the
+  outline, cut fill, and hidden line inks of ADR-0257, and each output gives it a color in its
+  own palette: the plan canvas in each theme, and the SVG export.
+- **A move marks the edges again.** The kind's `translate` moves the corners and then marks
+  each edge attached or open from the walls of the host floor. An edge that holds a flight
+  stays open. The node deriver still reads no wall.
+- **L-shaped and wrap-around porches.** The owner ruled for corner and edge handles on a
+  selected porch and added: "Keep in mind for both the porch roof and porch itself that
+  L-shaped and all manner of other wrap-around porches are common and need to be definable in
+  the UI." A porch is one convex outline (ADR-0245), and its roof is a roof body on that
+  outline. The tool draws a rectangle and the handles resize one. Two porches that touch keep
+  their columns, railing, and eave along the edge between them, because only a wall attaches an
+  edge. Section 11.1 of the spec records this gap as deferred work with an issue to be filed.
+  This record does not settle whether a wrap-around becomes one porch with an outline that is
+  not convex or a group of convex porches that the editor joins. The node, the builder, and the
+  plan symbol draw the parts of one outline and can serve both.
+
+The tag, the role, and the ink are the three changes of the porch work outside its own files
+that are not a line in a registration list.
+
+The other two rulings change no contract and are in the spec only: the starting values of each
+period are first guesses, and an "Add steps" button in the inspector arms one click.
+
 ## Alternatives considered
 
 None of these was taken.
@@ -123,8 +164,12 @@ None of these was taken.
 
 - The porch builder depends on the signatures of the roof build functions. A change to them is
   a change to the porch builder as well.
-- "Show roof" detaches the groups of the roof kind, and a porch roof is not in one. Whether it
-  hides with the house roof is decision 1 of the spec.
+- "Show roof" hides whatever carries the roof cover tag. A later kind that covers the building
+  from above tags its cover and needs no change to the scene view.
+- The neutral provider has four roles for the new kinds, and each output palette has one more
+  ink. A new theme or a new output has to give the surface fill a color.
+- A wrap-around porch is several porches for now, with a seam the user cannot clear (spec
+  section 11.1).
 - A porch gable end draws with the wall roles of the engine until finishes land (#1272),
   because the roof build function asks for those roles.
 - The pass that hides overlapping roof parts (roofs design, slice 3) has to read porch roofs
@@ -134,11 +179,12 @@ None of these was taken.
 
 ## References
 
-- `docs/specs/2026-12-11-porch-views.md`, sections 4 and 5.
+- `docs/specs/2026-12-11-porch-views.md`, sections 4 and 5, section 11.1, and the rulings in
+  section 12.
 - `docs/specs/2026-12-07-element-descriptors-and-scene-view.md`, sections 5, 9.3, and 14.3.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, sections 8.1, 9.1, and 14.2.
 - [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]]
 - [[ADR-0257-element-kinds-are-described-once-per-layer-and-named-by-one-element-reference]]
 - [[ADR-0258-one-scene-view-object-builds-the-3d-scene-for-the-live-view-and-the-harness]]
 - [[ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body]]
-- Issues #79, #688, #689, #1272.
+- Issues #79, #688, #689, #1272, #1330, #1331, #1334.

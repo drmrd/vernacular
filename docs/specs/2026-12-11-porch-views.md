@@ -1,10 +1,10 @@
 # Porch views: the plan symbol, the 3D porch, and the Porch tool
 
 Date: 2026-12-11
-Status: proposed; the owner has not yet ruled on the decisions in section 12
+Status: proposed; the owner ruled on the seven decisions of section 12 on 2026-12-11
 Issues: #79 (porches), which stays open until the last pull request of the plan lands. The work
-uses the element kind descriptors (#688) and the scene view object (#689), and it leaves finishes
-to #1272.
+uses the element kind descriptors (#688) and the scene view object (#689). It leaves finishes to
+#1272 and the choice of deck and step materials to #1334.
 Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
 
@@ -59,8 +59,13 @@ Every part casts and receives shadows, and the edge overlay applies to it as it 
 A click on any part selects the porch (once selection by element reference has landed). The
 camera framing counts the top of the porch.
 
-Until finishes land (#1272), each part draws in a neutral color. Section 12, decision 2, proposes
-which.
+Until finishes land (#1272), each part draws in a neutral color. The deck top and the steps are
+a gray-brown, the piers take the masonry color, the roof takes the roofing color, and every other
+part takes the trim color (section 5.1). What a deck, a stoop, or a flight is made of is a later
+choice (#1334).
+
+With "Show roof" off, and in the one-floor view, the roof and the ceiling of a porch hide with
+the house roofs. The deck, the supports, the railing, and the steps stay (section 5.4).
 
 A porch roof and the main roof can pass through each other where they overlap. The pass that
 hides one inside the other belongs to slice 3 of the roofs design and is not part of this work.
@@ -69,12 +74,12 @@ hides one inside the other belongs to slice 3 of the roofs design and is not par
 
 The symbol follows section 10 of the roofs and porches spec:
 
-- the deck outline;
+- the deck outline, with a light fill, so the deck reads as a surface and not as bare ground;
 - each column as a circle or a square, drawn as a cut element, because the plan's cut plane
-  passes through it;
+  passes through it. A round column is a polygon of 16 sides until the plan can draw arcs;
 - each pier that rises above the deck as a square outline around its column;
 - each tread as an outline, so a flight reads as a row of tread lines, with one arrow along its
-  middle;
+  middle that points up to the deck;
 - each railing run as a thin line;
 - the roof eave as a dashed line, which the "Roof lines" toggle shows and hides with the eaves
   of house roofs.
@@ -88,6 +93,9 @@ The corners snap to the outer faces of walls, as the Roof tool's corners do. Eac
 rectangle that lies on a wall face becomes an attached edge, and the others are open. The new
 porch takes its starting values from the effective period of the floor (section 9.2), is
 selected as soon as it exists, and is one undo step.
+
+The tool draws only rectangles. Section 11.1 says what that means for an L-shaped or
+wrap-around porch.
 
 The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
 activation key sets a corner, and the cancel key drops a half-drawn rectangle. The porch has a
@@ -104,8 +112,8 @@ A selected porch shows:
   width;
 - the railing: on or off, and its height;
 - the roof: on or off, pitch, and overhang. The pitch field reads as the roof inspector's does;
-- the list of steps, each with its position along its edge, its width, and its tread depth, and
-  buttons to add and remove a flight;
+- the list of steps, each with its position along its edge, its width, and its tread depth, a
+  "Remove" button on each flight, and an "Add steps" button (section 8);
 - the porch area, read only.
 
 Every field has a label. A value the porch rules refuse leaves the porch as it was, and the
@@ -114,6 +122,23 @@ field shows the rule's message, as the length fields do today.
 The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
 whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
 proposed text is "The deck is at or below the ground, so these steps have no risers".
+
+### 3.5 Moving and resizing
+
+A selected porch shows a handle at each corner and at the middle of each edge, as a selected
+roof does. An edge handle moves its edge in or out. A corner handle moves the two edges that
+meet at it. The outline stays a rectangle, and the handles work from the keyboard as the roof's
+do.
+
+The roof of a porch has no outline and no handles of its own. Its plate outline is the porch
+outline, so it is resized with the porch and reaches past it by the overhang.
+
+A porch is moved as any other element is (section 7).
+
+After a move or a resize the edges are marked again: an edge that now lies on a wall face is
+attached, and the others are open (9.1). An edge that holds a flight is treated differently in
+the two cases. A move keeps it open, so a move never drops steps. A resize that brings it onto a
+wall face attaches it and drops the flight (9.3).
 
 ## 4. The porch kind in the scene graph
 
@@ -215,7 +240,15 @@ own tests:
 | `buildPorchCover`    | the ceiling and the roof                | trim, `ceiling`; the roof functions     |
 
 `buildPorchCover` calls `buildRoofPlanes`, `buildGableWalls`, and `buildRoofTrim` of the element
-plan with `node.roof`. No roof file changes. The decking role is the one decision 2 proposes.
+plan with `node.roof`. No roof file changes.
+
+`decking` is a fourth neutral role beside the roofing, trim, and masonry roles of the element
+plan (decision 2). It is a gray-brown, `0x9a8f80`, which is a first color that the owner may
+change. The build functions of the deck and the steps do not name the role. Each reads it from
+its own entry in `PORCH_PART_ROLES`, a table with one entry for the deck and one for the steps.
+Both entries hold `decking` today. When a porch can say what its deck and each flight are made
+of (#1334), the entry of a part becomes a lookup from that material, with wood giving `decking`
+and masonry giving `masonry`, and the build functions stay as they are.
 
 ### 5.2 Rules the parts follow
 
@@ -245,24 +278,48 @@ The scene view applies shadows and the edge overlay to the porch group, as it do
 kind. The builder calls neither. The building top counts `node.top` through `KindBuild.top`, so
 the camera frames a porch roof that stands higher than the walls of a low wing.
 
+### 5.4 The roof cover and "Show roof"
+
+The builder contract gains one tag, `ROOF_COVER` (decision 1). A builder sets it on an object
+that covers the building from above. While "Show roof" is off, and in the one-floor view, the
+scene view detaches every tagged object, and it attaches them again when roofs show. The view
+does not name the roof kind.
+
+The roof builder tags the group of each roof. The porch builder tags its cover group, which
+holds the ceiling and the roof. A hidden cover keeps its meshes and materials, so showing it
+again builds nothing. A pick straight down through a hidden porch roof lands on the deck.
+
 ## 6. The plan symbol
 
 `porchKind.planPrimitives(node, context)` returns polygons and polylines. The canvas drawer and
 the SVG writer draw them without knowing the kind.
 
-| Part        | Primitive                                              | Layer           | Ink         |
-| ----------- | ------------------------------------------------------ | --------------- | ----------- |
-| Deck        | polygon on the deck outline                            | below the walls | outline     |
-| Pier        | polygon, a square of the pier width, if above the deck | below the walls | outline     |
-| Column      | polygon: a square, or a many-sided polygon for a round | at the walls    | cut fill    |
-| Railing run | polyline from end to end                               | below the walls | outline     |
-| Tread       | polygon on the corners of the tread, with no fill      | below the walls | outline     |
-| Flight      | polyline with an arrowhead, along the flight's middle  | below the walls | outline     |
-| Eave        | polyline for each eave line of `node.roof.lines`       | above the walls | hidden line |
+| Part        | Primitive                                              | Layer           | Ink                   |
+| ----------- | ------------------------------------------------------ | --------------- | --------------------- |
+| Deck        | polygon on the deck outline                            | below the walls | outline, surface fill |
+| Pier        | polygon, a square of the pier width, if above the deck | below the walls | outline               |
+| Column      | polygon: a square, or 16 sides for a round column      | at the walls    | cut fill              |
+| Railing run | polyline from end to end                               | below the walls | outline               |
+| Tread       | polygon on the corners of the tread, with no fill      | below the walls | outline               |
+| Flight      | polyline along the middle, arrowhead at the deck end   | below the walls | outline               |
+| Eave        | polyline for each eave line of `node.roof.lines`       | above the walls | hidden line           |
 
 The eave carries `dash: 'hidden'` and sits in the layer the "Roof lines" toggle filters, so it
-follows that toggle with no code of its own. A round column is a polygon until the plan drawing
-model (#690) brings arcs. A pier that ends under the deck is hidden by it and gives no primitive.
+follows that toggle with no code of its own. A pier that ends under the deck is hidden by it and
+gives no primitive.
+
+The owner ruled on three details (decision 3):
+
+- **The deck is filled.** The fill is a new ink, the surface fill. An ink names a purpose, and
+  each output resolves it against its own palette, so the new ink needs an entry in every
+  palette: the plan canvas in each theme, and the SVG export. In each palette the color lies
+  between the room fill and the cut fill of a wall, so a deck reads apart from a room and is
+  never taken for a cut element. The treads carry no fill. When finishes land (#1272), a deck
+  with a finish takes a tint from it, and a deck with none keeps the surface fill.
+- **The arrow of a flight points up,** from the ground to the deck, as the arrow of the stair
+  symbol runs up its flight.
+- **A round column is a regular polygon of 16 sides** until the plan drawing model (#690)
+  brings arcs.
 
 The symbol draws on the porch's host floor only. Whether the roof of a porch on the floor below
 shows in the plan of the floor above follows what the roof kind does for a house roof, and it is
@@ -281,7 +338,8 @@ The porch brings the fields of element slices 6 and 7:
   restores the porch and its finishes.
 - `translate` moves every corner of the outline by the delta. Steps keep their place, because a
   flight's position is a distance along its edge. A moved porch can leave its wall or reach
-  another one, and decision 7 asks what then happens to its attached edges.
+  another one, so `translate` then marks the edges again by the rule of 9.1 (decision 7). An
+  edge that holds a flight stays open whatever it now lies on, so a move never drops steps.
 
 Copy, paste, mirror, and rotation come with slice 13 of the element design, for every kind at
 once.
@@ -292,8 +350,18 @@ once.
 `tool` is the Porch tool of 3.3. Both sit in the porch's own folder under `editor/elements/`.
 
 The inspector sends `floor/set-porch-parameters` for a field edit, and the command coalesces
-while a value is scrubbed. The steps list sends `floor/set-porch-steps`. "Add steps" is described
-in decision 6.
+while a value is scrubbed. The steps list sends `floor/set-porch-steps`.
+
+"Add steps" is a button in the steps list (decision 6). Pressing it with the pointer arms one
+placement. The plan marks the open edges of the selected porch, and a click on one of them adds
+a flight centered on the click and moved to fit (9.4). A click anywhere else adds nothing and
+leaves the placement armed, and the cancel key ends it. Activating the button from the keyboard
+adds the flight at the middle of the longest open edge that has none, so the keyboard path needs
+no pointing. When no open edge has room, the button is unavailable and says why.
+
+The entry also gives a selected porch the handles of 3.5 (decision 5). Each step of a drag sends
+the steps fitted to the new outline (9.3) and then the outline with its edges marked again
+(9.1). The whole drag is one undo step.
 
 ## 9. What core gains for the tool
 
@@ -302,10 +370,13 @@ Core gains four pure functions, so that the tool and the inspector hold no geome
 ### 9.1 Attached edges
 
 `withAttachedEdges(edges, walls)` takes the edges of an outline, each with its id and start
-corner, and returns them with each edge marked `attached` or `open`. An edge is attached when it lies on a face line of a straight wall
-of the host floor, within the join distance, and overlaps the wall along its length. A rectangle
-drawn away from every wall has four open edges and is a free-standing deck, which the model
-allows.
+corner, and returns them with each edge marked `attached` or `open`. An edge is attached when it
+lies on a face line of a straight wall of the host floor, within the join distance, and overlaps
+the wall along its length. A rectangle drawn away from every wall has four open edges and is a
+free-standing deck, which the model allows.
+
+Only a wall attaches an edge. An edge that lies on the edge of another porch stays open
+(section 11.1).
 
 ### 9.2 The starting porch
 
@@ -314,7 +385,7 @@ the edges (9.1), takes the supports, railing, roof, and deck drop from the porch
 period, and sets the roof edge kinds for the preset's roof form with `edgeKindsForForm`, the
 function the roof form buttons use. The presets live in `core/registries/porch-presets.ts`, beside
 the roof presets, and the document stores the values and never the preset id. Decision 4 holds
-the proposed values.
+the values. They are first guesses, and the owner took them as such.
 
 ### 9.3 Steps that follow an outline edit
 
@@ -347,6 +418,9 @@ steps" button is unavailable with a reason.
   the same scene as before.
 - **Stories.** One for the inspector in each state (no supports, supports on piers, the notice),
   and one for the plan symbol.
+- **Palettes.** For each output, a test that its palette holds the surface fill and that the
+  color differs from the room fill and from the cut fill. On the plan canvas the test runs for
+  each theme.
 - **Scene harness.** Two fixtures and their baselines, for macOS and Linux:
   `scene-porch-webgl.png` (round columns on piers, a railing, steps, and a hip roof) and
   `scene-porch-stoop-webgl.png` (a deck and steps, with no supports and no roof). The live view
@@ -356,8 +430,9 @@ steps" button is unavailable with a reason.
   the plan, change its pier height in the inspector, and undo.
 - **The check of the change itself.** Section 9.3 of the element spec asks that the porch touch
   only its own files and the registration lists. The pull request review lists every file
-  outside the porch's own and names the list each one is. Decisions 1 and 2 each propose one
-  addition that is not a list, and each needs the owner's agreement.
+  outside the porch's own and names the list each one is. Three additions are not a list, and
+  the owner agreed to each on 2026-12-11: the roof cover tag (decision 1), the `decking` role
+  (decision 2), and the surface fill ink with its entry in each palette (decision 3).
 
 The acceptance lines of section 14.2 of the roofs and porches spec map to this work as follows:
 
@@ -374,40 +449,97 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 ## 11. What waits
 
 - **Finishes (#1272).** Paint entries for the porch references, the finish section of the
-  inspector, the deck tint in the plan, and the texture frames of the floor, ceiling, steps, and
-  piers.
+  inspector, the tint of a finished deck in the plan, and the texture frames of the floor,
+  ceiling, steps, and piers.
+- **Deck and step materials (#1334).** The owner wants wood and masonry decks, stoops, and
+  stairs in any combination, and expects other materials after those. Until then the deck and
+  the steps both take `decking` (section 5.1).
 - **The pass that hides overlapping roof parts** (roofs design, slice 3). Until then a porch
   roof passes through a house roof or a wall it meets.
-- **Placing each pier, column, and flank station by hand.** The owner ruled on 2026-12-11 that a
-  later version needs it (ADR-0259). The node already carries each derived position, so that
-  work changes the model and the tool and leaves the builder as it is.
-- **The rule that refuses a largest spacing below the column or pier width.** The owner asked
-  for it in the same rulings. It is a change to the porch rules in `core/` and needs its own
-  issue. The inspector here shows whatever message the rules give.
+- **Placing each pier, column, and flank station by hand (#1331).** The owner ruled on
+  2026-12-11 that a later version needs it (ADR-0259). The node already carries each derived
+  position, so that work changes the model and the tool and leaves the builder as it is.
+- **The rule that refuses a largest spacing below the column or pier width (#1330).** The owner
+  asked for it in the same rulings. It is a change to the porch rules in `core/`. The inspector
+  here shows whatever message the rules give.
 - **Copy, paste, mirror, and rotation** (element slice 13).
-- **Outlines that are not rectangles.** The model takes any convex outline, and every view here
-  draws one. The tool draws rectangles only, so an L-shaped or wraparound porch is two porches
-  for now.
+- **L-shaped and wrap-around porches.** Section 11.1.
 - **Period detail.** Turned columns, brackets, balustrade patterns, lattice aprons, and
   handrails on the steps. The parts here are plain boxes and cylinders.
 - **Attaching to a curved wall.** 9.1 reads straight walls only.
 - **The roof of a lower porch in the plan of the floor above** (section 6).
 
-## 12. Open decisions
+### 11.1 L-shaped and wrap-around porches
 
-Each of these changes what a user sees or adds to something the owner has already accepted. The
-plan marks the cycles that wait for each one.
+This is deferred, with an issue to be filed.
+
+With the ruling on decision 5 the owner said: "Keep in mind for both the porch roof and porch
+itself that L-shaped and all manner of other wrap-around porches are common and need to be
+definable in the UI." This work does not get there. A user can draw and resize one rectangle
+at a time.
+
+- **The model.** A porch outline is one strictly convex loop (ADR-0245, ADR-0259), so the porch
+  rules refuse an L. The roofs and porches spec says "A porch that wraps a corner is two porches
+  that touch" (section 4.2). The roof of a porch is a roof body on the same outline, so it is
+  convex as well.
+- **Drawing.** The Porch tool draws one rectangle. A user makes an L or a wrap-around from two
+  or more rectangles that touch.
+- **Resizing.** The handles of 3.5 resize one rectangle. Nothing resizes a composed porch as a
+  whole, and nothing keeps its pieces together when one of them is moved or resized.
+- **The seam.** Only a wall face attaches an edge (9.1), so the edge where one piece meets the
+  next is open. Each piece puts columns, a beam, a railing, and an apron along that edge, and
+  its roof ends there in an eave or a gable of its own. The inspector has no control for the
+  kind of an edge, so the user cannot clear the seam. So two rectangles that touch read as two
+  porches side by side.
+- **The settings.** Each piece has its own deck drop, plate height, supports, railing, pitch,
+  and overhang. The user matches them by hand.
+- **The roof form.** The inspector edits the pitch and the overhang of the roof. It has no form
+  buttons and no control for the roof edge kind of one edge, so a porch keeps the roof form of
+  its preset. This holds for a plain rectangle too.
+
+The model already has most of what a joined pair needs. An edge marked `attached` has no
+column, beam, railing, or apron along it, and its roof edge abuts by default. The rules do not
+ask that an attached edge lie on a wall. Take two pieces with the same depth, pitch, overhang,
+and plate height, and mark the edge between them attached. By the roof rules their decks and
+their roof planes should then meet in one surface, with the hip of the corner piece running
+from the outer corner to the corner of the house. No test has checked this yet. If it holds,
+the gap is in the tool and the inspector first. It reaches the model only if a wrap-around has
+to be one porch with one selection and one set of fields.
+
+The issue has to settle:
+
+1. whether a wrap-around is one porch with an outline that is not convex, or a group of convex
+   porches that the editor joins;
+2. how an edge between two porches is marked, and what happens to it when either porch is
+   moved, resized, or removed;
+3. how the user draws the shape: corner by corner, or rectangle by rectangle with each seam
+   joined as it is drawn;
+4. how the user resizes it, and what the handles do at an inside corner;
+5. how the roofs of two pieces meet where their depths or pitches differ, and whether a column
+   stands on each side of a seam;
+6. which roof controls the porch inspector needs: the form, and the roof edge kind of an edge.
+
+This document leaves both answers to the first question open. The node carries the parts of one
+outline, and the builder and the plan symbol draw whatever the node carries.
+
+## 12. Owner rulings
+
+The owner ruled on all seven decisions on 2026-12-11. The options are kept as they were
+offered, so that the trade-offs stay on record. Each decision states the ruling first.
 
 ### Decision 1: whether "Show roof" hides the roof of a porch
 
-"Show roof" is designed to detach the groups of the roof kind (element plan, cycle 28). A porch
+Ruling: option 1. The roof and the ceiling of a porch follow "Show roof" through a shared roof
+cover tag (section 5.4).
+
+"Show roof" was designed to detach the groups of the roof kind (element plan, cycle 28). A porch
 roof is part of the porch group, so that design leaves it standing.
 
-1. **The porch roof and ceiling follow "Show roof" and the one-floor view (recommended).** A
-   builder tags an object as a roof cover, and the scene view detaches every tagged object in
-   place of the groups of one kind. The roof builder tags its group and the porch builder tags
-   its roof and ceiling. The user sees one rule: the toggle removes everything overhead. The cost
-   is one shared tag in the builder contract, which is an addition beyond the registration lists.
+1. **The porch roof and ceiling follow "Show roof" and the one-floor view.** Chosen. A builder
+   tags an object as a roof cover, and the scene view detaches every tagged object in place of
+   the groups of one kind. The roof builder tags its group and the porch builder tags its roof
+   and ceiling. The user sees one rule: the toggle removes everything overhead. The cost is one
+   shared tag in the builder contract, which is an addition beyond the registration lists.
 2. **The porch always shows whole.** No shared code changes. With "Show roof" off, the house
    opens and the porch keeps its roof, which reads as a defect.
 3. **Only the roof planes hide and the ceiling stays.** The deck stays covered from above, so
@@ -415,9 +547,18 @@ roof is part of the porch group, so that design leaves it standing.
 
 ### Decision 2: the neutral look of each part before finishes
 
+Ruling: option 1, with one condition. The deck and the steps each pick the role through their
+own entry (section 5.1).
+
+The owner said: "We'll need to support wood and masonry decks, stoops, and stairs in any
+combination eventually, so that should be part of the future plan. (And others, too, I'm sure.)
+For now, whichever of #1 and #3 sets us up better for that end state is ok." Option 1 was taken
+because it adds the role and leaves the choice for each part in one place. A later material
+field on a part then maps wood to `decking` and masonry to `masonry`. That end state is #1334.
+
 The element plan adds three roles: roofing, trim, and masonry. A porch deck fits none of them.
 
-1. **A fourth role, `decking`, for the deck and the steps (recommended).** It is a neutral
+1. **A fourth role, `decking`, for the deck and the steps.** Chosen. It is a neutral
    gray-brown, with `0x9a8f80` as a first color for the owner to change. The columns, railing,
    beam, apron, and ceiling take trim, the piers take masonry, and the roof takes roofing. The
    deck then reads apart from the white trim around it. The cost is one more name in the list
@@ -429,17 +570,24 @@ The element plan adds three roles: roofing, trim, and masonry. A porch deck fits
 
 ### Decision 3: details of the plan symbol
 
-Section 10 of the roofs and porches spec fixes the parts of the symbol. Three details are new.
+Ruling: the deck takes a light surface fill now, the arrow of a flight points up to the deck,
+and a round column is a polygon of 16 sides (section 6). On the fill the owner took (b) over
+the recommended (a), so the new ink lands in the palette of each output with this work and does
+not wait for #1272.
 
-- **The deck fill before finishes exist.** (a) No fill, the outline only (recommended). The
-  primitives carry no color, and the tint arrives with #1272. (b) A light surface ink, which
-  needs a new ink in the palette of each output.
+Section 10 of the roofs and porches spec fixes the parts of the symbol. Three details were new.
+
+- **The deck fill before finishes exist.** (a) No fill, the outline only. The primitives carry
+  no color, and the tint arrives with #1272. (b) A light surface ink, which needs a new ink in
+  the palette of each output. Chosen: (b).
 - **The direction of the arrow on a flight.** (a) Up, from the ground toward the deck, as the
-  stair symbol's arrow runs up its flight (recommended). (b) Down, away from the house.
-- **How a round column is drawn.** (a) A polygon of 16 sides until arcs arrive with #690
-  (recommended). (b) A square until then.
+  stair symbol's arrow runs up its flight. (b) Down, away from the house. Chosen: (a).
+- **How a round column is drawn.** (a) A polygon of 16 sides until arcs arrive with #690. (b) A
+  square until then. Chosen: (a).
 
 ### Decision 4: the starting porch of each period
+
+Ruling: option 1. The table holds the first guesses.
 
 Section 13 of the roofs and porches spec describes each period's porch in words, and its
 question 11 (the values) is still open. The tool needs numbers. These are first guesses for the
@@ -458,33 +606,46 @@ millimeters.
 Every preset has a deck drop of 50 mm and one flight, 1200 mm wide with treads 280 mm deep,
 centered on the longest open edge.
 
-1. **Take the table as the first guesses (recommended),** and correct the values when the
-   period sources are checked. The document stores values and never a preset id, so a later
-   correction changes new porches only.
+1. **Take the table as the first guesses,** and correct the values when the period sources are
+   checked. Chosen. The document stores values and never a preset id, so a later correction
+   changes new porches only.
 2. **One preset for every period until the sources are checked:** the Contemporary row.
 3. **Start with no flight.** The spec has steps placed by a click, and a deck above the ground
-   with no way up looks unfinished. This option can be combined with either of the others.
+   with no way up looks unfinished. This option could be combined with either of the others. It
+   was not taken, so every preset starts with one flight.
 
 The spec gives Colonial and Early Republic "none by default". A user who picks the Porch tool in
 such a project still needs a porch, and the table gives them the Unknown row.
 
 ### Decision 5: how a drawn porch is resized
 
+Ruling: option 1. A selected porch has corner and edge handles, as a roof has (section 3.5).
+
+The owner added: "Keep in mind for both the porch roof and porch itself that L-shaped and all
+manner of other wrap-around porches are common and need to be definable in the UI." The handles
+here resize a rectangle. Section 11.1 records what is missing for an L-shaped or wrap-around
+porch and for its roof.
+
+Option 1 came with a condition, and it stands. If the roof's handle code cannot serve a second
+kind, the plan stops and asks the owner before the handles move to an issue of their own.
+
 The spec gives corner and edge handles to a selected roof and names none for a porch.
 
-1. **Corner and edge handles, as the roof has (recommended).** A drag sends the fitted steps and
-   then the outline (9.3) and coalesces into one step. It is built only if the roof's handle
-   code can serve a second kind, and otherwise it becomes its own issue.
+1. **Corner and edge handles, as the roof has.** Chosen. A drag sends the fitted steps and then
+   the outline (9.3) and coalesces into one step. It is built only if the roof's handle code
+   can serve a second kind, and otherwise it becomes its own issue.
 2. **No handles for the beta.** The user deletes the porch and draws it again, and loses its
    settings.
 
 ### Decision 6: how steps are added
 
+Ruling: option 1. The inspector has an "Add steps" button that arms one click (section 8).
+
 The spec says "Steps are placed by clicking an open edge" and that each tool works from the
 keyboard.
 
-1. **"Add steps" in the inspector (recommended).** Pressing it arms one placement: a click on
-   an open edge of the selected porch adds a flight centered on the click and moved to fit. The
+1. **"Add steps" in the inspector.** Chosen. Pressing it arms one placement: a click on an open
+   edge of the selected porch adds a flight centered on the click and moved to fit. The
    activation key adds the flight at the middle of the longest open edge that has none, so the
    keyboard path needs no pointing (9.4).
 2. **A second mode of the Porch tool.** With a porch selected and the tool active, a click on an
@@ -492,11 +653,14 @@ keyboard.
 
 ### Decision 7: what a move does to the attached edges
 
+Ruling: option 1. A move marks the attached edges again, and an edge that holds a flight stays
+open (section 7).
+
 Element slice 7 moves an element with the shared `translate`. A porch that is moved can leave
 its wall or reach another one.
 
-1. **A move marks the edges again (recommended).** After each move the edges that lie on a wall
-   face are attached and the others are open, by the rule of 9.1. A porch dragged off the house
+1. **A move marks the edges again.** Chosen. After each move the edges that lie on a wall face
+   are attached and the others are open, by the rule of 9.1. A porch dragged off the house
    becomes a free-standing deck with columns on every side, and one dragged to another wall
    attaches there. An edge that holds a flight stays open, so a move never drops steps.
 2. **A move keeps the marks.** The shared function moves the corners and nothing else. A porch
@@ -520,3 +684,8 @@ its wall or reach another one.
   types. The plan checks that the two coalesce into one undo step before the handles are built.
   Each step of the drag fits the steps to the outline of that step, so an edge that snaps to a
   wall face on its way drops its flight, and only undo brings it back.
+- **The surface fill reaches past the porch's own files.** The ink joins the ink list of element
+  slice 5 and needs a color in each palette. If slice 5 lands with palettes of another shape,
+  the plan adjusts its ink cycle at the contract check of that pull request.
+- **Wrap-around porches wait.** The owner called them common. Until the issue of section 11.1
+  is settled, a user who needs one gets two porches with a railing between them.
