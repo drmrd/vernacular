@@ -3,6 +3,7 @@ import { render, cleanup, act } from '@testing-library/react'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 import { buildScene } from '../../engine'
 import { commitSelectionAt } from '../../bridge/react/scene-selection'
+import { pickIn } from '../../bridge/react/scene-pick-test-support'
 import {
   ActiveFloorProvider,
   EditorSessionProvider,
@@ -150,7 +151,7 @@ function clickInShell(camera: PerspectiveCamera) {
       domElement: stubCanvas(),
       camera,
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: shell.selection,
       surfaceSelection: shell.surfaceSelection,
       perceivedColor: createPerceivedColorStore(),

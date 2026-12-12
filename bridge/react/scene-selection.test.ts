@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { PerspectiveCamera, Raycaster } from '../../engine/testing'
 
-import { buildScene } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, buildScene, createSceneView } from '../../engine'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
+import { pickIn } from './scene-pick-test-support'
 import type { RoomSceneNode, SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -90,11 +91,31 @@ describe('commitSelectionAt', () => {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: createSelectionStore(),
       surfaceSelection,
     })
 
+    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+  })
+
+  it("selects the room and targets its floor surface through a scene view's pick", () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    view.update({ graph, edgeOverlay: false, showRoof: true })
+    view.root.updateMatrixWorld(true)
+    const selection = createSelectionStore()
+    const surfaceSelection = createSurfaceSelectionStore()
+
+    commitSelectionAt(centreClick(), {
+      domElement: stubCanvas(),
+      camera: topDownCamera(),
+      raycaster: new Raycaster(),
+      pick: view.pick,
+      selection,
+      surfaceSelection,
+    })
+
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
     expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
   })
 
@@ -109,7 +130,7 @@ describe('commitSelectionAt', () => {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection,
       perceivedColor,
@@ -135,7 +156,7 @@ describe('commitSelectionAt', () => {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: createSelectionStore(),
       surfaceSelection: createSurfaceSelectionStore(),
       perceivedColor,
@@ -157,7 +178,7 @@ describe('commitSelectionAt', () => {
         domElement: stubCanvas(),
         camera: topDownCamera(),
         raycaster: new Raycaster(),
-        root,
+        pick: pickIn(root),
         selection: createSelectionStore(),
         surfaceSelection,
       }),
@@ -176,7 +197,7 @@ describe('commitSelectionAt', () => {
         domElement: stubCanvas(),
         camera: topDownCamera(),
         raycaster: new Raycaster(),
-        root,
+        pick: pickIn(root),
         selection: createSelectionStore(),
         surfaceSelection,
         perceivedColor: null,
