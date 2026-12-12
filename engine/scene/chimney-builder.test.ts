@@ -16,8 +16,12 @@ import {
   allMeshesOf,
   planCornersByHeight,
   sampleChimneyNode,
+  SAMPLE_BOTTOM,
   SAMPLE_CORNERS,
   SAMPLE_TOP,
+  triangleArea,
+  triangleCenter,
+  triangleNormal,
   trianglesOf,
   type DrawnVertex,
 } from './chimney-node-test-support'
@@ -27,6 +31,8 @@ import { frameSurfaceUvs, planSurfaceUvs } from './surface-uvs'
 
 const CAP_HEIGHT = 75
 const CAP_OVERHANG = 40
+const SAMPLE_WIDTH = 600
+const SAMPLE_DEPTH = 900
 const FLOOR_ELEVATION = 3000
 const ON_THE_LINE_MM = 0.001
 const MASONRY_PLACEMENT: SurfaceImagePlacement = {
@@ -90,6 +96,26 @@ const uvsOf = (vertices: DrawnVertex[]): number[] => vertices.flatMap((vertex) =
 
 const meshTriangles = (group: THREE.Group): DrawnVertex[][] =>
   allMeshesOf(group).flatMap(trianglesOf)
+
+const planCentroid = (corners: ChimneySceneNode['corners']): Point => ({
+  x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
+  y: corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length,
+})
+
+/** How far the face points away from the point in plan, along the horizontal part of its normal; plan y runs along negative world z. */
+const outwardness = (triangle: DrawnVertex[], from: Point): number => {
+  const [nx, , nz] = triangleNormal(triangle)
+  const [cx, , cz] = triangleCenter(triangle)
+  return nx * (cx - from.x) + nz * (cz + from.y)
+}
+
+const levelTrianglesAt = (group: THREE.Group, height: number): DrawnVertex[][] =>
+  meshTriangles(group).filter(
+    (triangle) => isLevel(triangle) && triangle[0]!.position[1] === height,
+  )
+
+const totalArea = (triangles: DrawnVertex[][]): number =>
+  triangles.reduce((sum, triangle) => sum + triangleArea(triangle), 0)
 
 describe('buildChimneySegment', () => {
   it('builds a segment with no cap as a prism on its four corners from bottom to top', () => {
@@ -180,6 +206,61 @@ describe('buildChimneySegment', () => {
     expect(tops.length).toBeGreaterThan(0)
     for (const triangle of tops) {
       expectCloseTo(uvsOf(triangle), planSurfaceUvs(positionsOf(triangle), 'up', MASONRY_PLACEMENT))
+    }
+  })
+
+  it('closes the cap, not the shaft, with a level top face on the widened corners', () => {
+    const group = buildChimneySegment(withCap(), masonryProvider())
+
+    const top = levelTrianglesAt(group, SAMPLE_TOP)
+    const corners = new Set(
+      top.flatMap((triangle) => triangle.map(({ position: [x, , z] }) => `${x},${0 - z}`)),
+    )
+    expect([...corners].sort()).toEqual(['1640,1960', '1640,2940', '960,1960', '960,2940'])
+    expect(totalArea(top)).toBeCloseTo(
+      (SAMPLE_WIDTH + 2 * CAP_OVERHANG) * (SAMPLE_DEPTH + 2 * CAP_OVERHANG),
+      3,
+    )
+  })
+
+  it('faces every side outward from the stack and the top face up', () => {
+    const group = buildChimneySegment(withCap(), masonryProvider())
+
+    const centroid = planCentroid(SAMPLE_CORNERS)
+    const triangles = meshTriangles(group)
+    const sides = triangles.filter((triangle) => !isLevel(triangle))
+    expect(sides.length).toBeGreaterThan(0)
+    for (const side of sides) expect(outwardness(side, centroid)).toBeGreaterThan(0)
+    const top = levelTrianglesAt(group, SAMPLE_TOP)
+    expect(top.length).toBeGreaterThan(0)
+    for (const face of top) expect(triangleNormal(face)[1]).toBeGreaterThan(0)
+  })
+
+  it('gives the cap an underside facing down that covers the overhang around the shaft', () => {
+    const group = buildChimneySegment(withCap(), masonryProvider())
+
+    const underside = levelTrianglesAt(group, SAMPLE_TOP - CAP_HEIGHT).filter(
+      (triangle) => triangleNormal(triangle)[1] < 0,
+    )
+    expect(underside.length).toBeGreaterThan(0)
+    const widened = (SAMPLE_WIDTH + 2 * CAP_OVERHANG) * (SAMPLE_DEPTH + 2 * CAP_OVERHANG)
+    expect(totalArea(underside)).toBeCloseTo(widened - SAMPLE_WIDTH * SAMPLE_DEPTH, 3)
+  })
+
+  it('builds no zero-height shaft under a cap as tall as the whole segment', () => {
+    const node = sampleChimneyNode({
+      bottom: 0,
+      top: SAMPLE_TOP,
+      cap: { height: SAMPLE_TOP, overhang: CAP_OVERHANG },
+    })
+
+    const group = buildChimneySegment(node, masonryProvider())
+
+    const triangles = meshTriangles(group)
+    expect(triangles.length).toBeGreaterThan(0)
+    for (const triangle of triangles) expect(triangleArea(triangle)).toBeGreaterThan(0)
+    for (const triangle of triangles.filter(isLevel)) {
+      expect([SAMPLE_BOTTOM, SAMPLE_TOP]).toContain(triangle[0]!.position[1])
     }
   })
 })
