@@ -49,6 +49,13 @@ describe('deriveRoofGeometry', () => {
     expect(geometry.soffits).toEqual(eaves.soffits)
     expect(geometry.fascias).toEqual(eaves.fascias)
   })
+
+  it('holds the eave ends of the roof body', () => {
+    const { eaveEnds } = roofEaves(body)
+
+    expect(eaveEnds.length).toBeGreaterThan(0)
+    expect(geometry.eaveEnds).toEqual(eaveEnds)
+  })
 })
 
 function eaveOutline(corners: readonly Point[]): RoofEdge[] {
@@ -108,6 +115,7 @@ describe('deriveRoofGeometry given a roof that the roof rules reject', () => {
       gableEndWalls: [],
       soffits: [],
       fascias: [],
+      eaveEnds: [],
     })
   })
 
