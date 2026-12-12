@@ -2,9 +2,8 @@ import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
 
 import { linePath, GROUND_SURFACE_HEX, type RoomSceneNode, type SceneGraph } from '../../core'
-import { findByEntityId } from '../testing'
+import { findByEntityId, sceneOnce } from '../testing'
 
-import { buildScene } from './build-scene'
 import {
   addGroundPlane,
   groundExtent,
@@ -183,7 +182,7 @@ describe('buildScene ground plane', () => {
       furniture: [],
     })
 
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
 
     const ground = root.children.find(isGroundPlane)
     expect(ground).toBeDefined()
@@ -249,7 +248,7 @@ const slabTopMaterial = (root: THREE.Object3D): THREE.MeshStandardMaterial | und
 
 describe('buildScene ground plane depth bias', () => {
   it('biases the ground plane farther back than the coincident floor slab top so the finished floor wins', () => {
-    const root = buildScene(roomOnGroundGraph())
+    const root = sceneOnce(roomOnGroundGraph()).root
 
     const ground = root.children.find(isGroundPlane)
     expect(ground).toBeDefined()

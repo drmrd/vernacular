@@ -2,10 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { exteriorWalls, planToWorld, type SceneGraph } from '../../core'
 import { centeredEllFloor } from '../../core/scene/wall-runs-test-fixtures'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildScene } from './build-scene'
 import { isFadedForPicking } from './faded-for-picking'
-import { assembleFloorRoot, buildWallSubgroup } from './floor-subgroups'
 import { updateNearWallTransparency, type NearWallTarget } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import {
@@ -13,6 +10,8 @@ import {
   roomWithDoorGraph,
   floorSceneGraph,
 } from './near-wall-transparency-test-support'
+import { sceneOnce } from '../testing'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 const UPPER_FLOOR_ELEVATION = 3000
 
@@ -44,7 +43,7 @@ function meshesUnder(root: THREE.Object3D): THREE.Mesh[] {
 }
 
 function enrolled(graph: SceneGraph) {
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   const targets = enrollNearWallTargets(root, graph)
   root.updateMatrixWorld(true)
   return { root, targets }
@@ -149,8 +148,7 @@ describe('the near-wall fade of a facing run by camera distance', () => {
   it('measures an upper floor wall run at its elevation as soon as it is enrolled', () => {
     const graph = roomWithDoorGraph()
     const upper = { ...graph.nodes[0]!, elevation: UPPER_FLOOR_ELEVATION }
-    const materials = new NeutralMaterialProvider()
-    const root = assembleFloorRoot(upper, [buildWallSubgroup({ ...graph, materials })])
+    const { root } = sceneOnce(sceneGraph({ ...graph, nodes: [upper, ...graph.nodes.slice(1)] }))
     const targets = enrollNearWallTargets(root, graph)
     const camera = { ...INSIDE_NEAR, y: UPPER_FLOOR_ELEVATION + EYE_HEIGHT }
 

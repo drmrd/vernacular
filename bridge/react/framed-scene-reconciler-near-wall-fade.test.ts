@@ -21,8 +21,6 @@ import {
   updateNearWallTransparency,
 } from '../../engine'
 import { findByEntityId } from '../../engine/testing'
-import { buildFramedScene } from '../../engine'
-import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import {
   glassOpacityOf,
@@ -31,6 +29,7 @@ import {
   SQUARE_ROOM_SPAN_MM,
   squareRoomWithSouthWindow,
 } from './near-wall-fade-test-support'
+import { builtinView, updatedScene } from './scene-view-once-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
@@ -156,13 +155,13 @@ function stubJunctionGraph(): SceneGraph {
   return sceneGraphForFloor(derive({ ...base, floors: [floor] }), STUB_FLOOR_ID)
 }
 
-describe('createFramedSceneReconciler near-wall fade enrollment', () => {
+describe('the scene view near-wall fade enrollment', () => {
   it('fades an opening fill on an exterior wall together with its host wall', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
-    const { root, nearWallTargets } = reconciler.reconcile(
-      squareRoomWithSouthWindow(),
-      emptyPaint(),
-    )
+    const view = builtinView()
+    const { root, nearWallTargets } = updatedScene(view, {
+      graph: squareRoomWithSouthWindow(),
+      paint: emptyPaint(),
+    })
 
     const window = findByEntityId(root, 'opening:window')
     expect(window).not.toBeNull()
@@ -171,13 +170,13 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
     updateNearWallTransparency(nearWallTargets, CAMERA_OUTSIDE_SOUTH)
 
-    // The host wall fades in both scene-assembly paths; its window must fade with it.
+    // The host wall fades; its window must fade with it.
     expect(opacitiesOf(findByEntityId(root, 'wall:s'))).toEqual([FADED_OPACITY])
     expect(glassOpacityOf(window)).toBe(FADED_OPACITY)
   })
 
   it('fades furniture standing against an exterior wall together with that wall', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
+    const view = builtinView()
     const graph = squareRoomWithSouthWindow()
     // A wardrobe flush against the south wall's interior face (plan y = 100), plus a
     // free-standing table mid-room that stands against no wall.
@@ -185,7 +184,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
       furnitureNode('wardrobe', { x: 1700, y: 100 }, { x: 2300, y: 700 }),
       furnitureNode('table', { x: 1700, y: 1700 }, { x: 2300, y: 2300 }),
     ]
-    const { root, nearWallTargets } = reconciler.reconcile(graph, emptyPaint())
+    const { root, nearWallTargets } = updatedScene(view, { graph, paint: emptyPaint() })
 
     updateNearWallTransparency(nearWallTargets, CAMERA_OUTSIDE_SOUTH)
 
@@ -196,32 +195,24 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
     expect(opacitiesOf(findByEntityId(root, 'table'))).not.toContain(FADED_OPACITY)
   })
 
-  it('enrolls the same targets through the full rebuild and the reconciler, junction fill included', () => {
+  it('enrolls the junction fill on top of one target per exterior wall', () => {
     const graph = stubJunctionGraph()
     // The stub does not divide the enclosure, so the perimeter still rings one room and
     // all four of its walls stay exterior.
     expect(graph.rooms).toHaveLength(1)
 
-    const rebuilt = buildFramedScene(graph)
-    const reconciled = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
-      graph,
-      emptyPaint(),
-    )
+    const { nearWallTargets } = updatedScene(builtinView(), { graph, paint: emptyPaint() })
 
-    // The junction fill enrolls on top of one target per exterior wall.
-    expect(rebuilt.nearWallTargets.length).toBeGreaterThan(STUB_EXTERIOR_WALL_COUNT)
-    // Both scene-assembly paths enroll through one seam, so neither can drift from the
-    // other in what it fades.
-    expect(reconciled.nearWallTargets).toHaveLength(rebuilt.nearWallTargets.length)
+    expect(nearWallTargets.length).toBeGreaterThan(STUB_EXTERIOR_WALL_COUNT)
   })
 
   it('keeps the solid baseline when a rebuild re-enrolls a reused, already faded wall', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
-    // One paint object across both reconciles: a fresh one would defeat sub-group reuse
+    const view = builtinView()
+    // One paint object across both updates: a fresh one would defeat sub-group reuse
     // and rebuild the wall from unfaded materials, hiding the baseline capture.
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = reconciler.reconcile(graph, paint)
+    const first = updatedScene(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     expect(southWall).not.toBeNull()
@@ -234,7 +225,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
     // Rename the floor mid-fade: a fresh floor node over the very same wall, room, and
     // opening nodes, so the floor rebuilds while every sub-group and mesh is reused.
-    const second = reconciler.reconcile(renamedFloor(graph), paint)
+    const second = updatedScene(view, { graph: renamedFloor(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
 
     // Orbiting back inside restores the appearance the wall was built with, not the
@@ -244,10 +235,10 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('restores a wall that leaves the enrollment set while it is faded', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
+    const view = builtinView()
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = reconciler.reconcile(graph, paint)
+    const first = updatedScene(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     expect(southWall).not.toBeNull()
@@ -260,7 +251,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
     // An edit that puts a room on the far side of the south wall reclassifies it as an
     // interior partition, so it drops out of enrollment while its meshes stay in the scene.
-    const second = reconciler.reconcile(roomAddedOutsideSouthWall(graph), paint)
+    const second = updatedScene(view, { graph: roomAddedOutsideSouthWall(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
     expect(opacitiesOf(southWall)).toEqual([FADED_OPACITY])
 
@@ -270,10 +261,10 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
   })
 
   it('leaves a wall the rebuild still enrolls at its faded opacity', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
+    const view = builtinView()
     const paint = emptyPaint()
     const graph = squareRoomWithSouthWindow()
-    const first = reconciler.reconcile(graph, paint)
+    const first = updatedScene(view, { graph, paint })
 
     const southWall = findByEntityId(first.root, 'wall:s')
     updateNearWallTransparency(first.nearWallTargets, CAMERA_OUTSIDE_SOUTH)
@@ -281,7 +272,7 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
     // A rename leaves every wall exterior, so the rebuild enrolls the south wall again over
     // the very same materials, and the camera still sits outside it.
-    const second = reconciler.reconcile(renamedFloor(graph), paint)
+    const second = updatedScene(view, { graph: renamedFloor(graph), paint })
     expect(findByEntityId(second.root, 'wall:s')).toBe(southWall)
 
     // The sweep covers what left the set, so a target that is still enrolled keeps the
@@ -293,10 +284,10 @@ describe('createFramedSceneReconciler near-wall fade enrollment', () => {
 
 describe('the near-wall fade over a reconciled scene', () => {
   it('keeps a facing wall solid at the fit distance in the when-close state', () => {
-    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
-      squareRoomWithSouthWindow(),
-      emptyPaint(),
-    )
+    const framed = updatedScene(builtinView(), {
+      graph: squareRoomWithSouthWindow(),
+      paint: emptyPaint(),
+    })
     const southWall = findByEntityId(framed.root, 'wall:s')
     const solid = opacitiesOf(southWall)
     const { position } = cameraPresetPose('south', framed.framingBounds, LANDSCAPE_VIEWPORT)

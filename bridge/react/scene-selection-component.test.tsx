@@ -1,8 +1,8 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { buildScene, type SceneView } from '../../engine'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
+import { type SceneView } from '../../engine'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
@@ -25,7 +25,7 @@ vi.mock('@react-three/fiber', () => ({
 afterEach(cleanup)
 
 function emptyRoot() {
-  return buildScene(
+  return sceneOnce(
     sceneGraph({
       nodes: [],
       walls: [],
@@ -36,7 +36,7 @@ function emptyRoot() {
       stairs: [],
       furniture: [],
     }),
-  )
+  ).root
 }
 
 function mountedCanvas(): HTMLCanvasElement {

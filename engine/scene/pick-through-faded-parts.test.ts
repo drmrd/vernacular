@@ -14,10 +14,8 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
-import { findByEntityId } from '../testing'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { findByEntityId, sceneOnce } from '../testing'
 
-import { buildScene } from './build-scene'
 import { isFadedForPicking, markFadedForPicking } from './faded-for-picking'
 import {
   prepareNearWallTransparency,
@@ -132,7 +130,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
       }),
     ]
     const graph = graphOf({ walls: squareWalls, rooms: [roomNode('room:r1', square)], furniture })
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(
       root,
       furnitureFades
@@ -192,7 +190,7 @@ describe('a click through an opening on the distance ramp', () => {
       rooms: [roomNode('room:r1', square)],
       openings: [windowInNearWall],
     })
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = enrollNearWallTargets(root, graph)
     const eye = worldAt({ x: MIDDLE, y: -JUST_PAST_HALFWAY_STANDOFF }, EYE_HEIGHT)
     const aim = worldAt({ x: MIDDLE, y: 0 }, WINDOW_AIM_HEIGHT)
@@ -238,7 +236,7 @@ const fillMeshIn = (root: THREE.Group): THREE.Mesh => {
 }
 
 const prepared = (graph: SceneGraph) => {
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
   const targets = prepareNearWallTransparency(
     root,

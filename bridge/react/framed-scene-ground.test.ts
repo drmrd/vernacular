@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
-import { buildFramedScene, refreshGroundPlane } from '../../engine'
-import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
+import { refreshGroundPlane } from '../../engine'
 import { onlyGroundPlane } from './ground-plane-test-support'
 import { groundFloorGraph } from './one-wall-graph-test-support'
-import { Texture } from '../../engine/testing'
+import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { Texture, sceneOnce } from '../../engine/testing'
 import { groundPlaneDrawsWith, isGroundPlane, markCacheHeld } from '../../engine'
 import type { SceneRoot, TextureAppearance } from '../../engine'
 import type { SceneGraph, SurfaceTreatment } from '../../core'
@@ -31,18 +31,18 @@ function planesOn(root: SceneRoot) {
 }
 
 function sceneWithTexturedGround() {
-  const { root } = buildFramedScene(graph)
+  const { root } = sceneOnce(graph)
   const appearance = appearanceOf(heldTexture().texture)
   refreshGroundPlane(root, { gradeElevation: 0, appearance })
   const [first] = planesOn(root)
   return { root, appearance, first }
 }
 
-describe('buildFramedScene ground appearance', () => {
+describe('the scene view ground appearance', () => {
   it('draws the ground with the appearance in its view options', () => {
     const appearance = appearanceOf(heldTexture().texture)
 
-    const { root } = buildFramedScene(graph, {}, { groundAppearance: appearance })
+    const { root } = sceneOnce(graph, { ground: appearance })
 
     const [plane] = planesOn(root)
     expect(plane && groundPlaneDrawsWith(plane, appearance)).toBe(true)
@@ -51,7 +51,7 @@ describe('buildFramedScene ground appearance', () => {
 
 describe('refreshGroundPlane with a textured ground', () => {
   it('swaps the flat plane for one that draws with the appearance', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const appearance = appearanceOf(heldTexture().texture)
 
     refreshGroundPlane(root, { gradeElevation: 0, appearance })
@@ -80,7 +80,7 @@ describe('refreshGroundPlane with a textured ground', () => {
   })
 
   it('replaces the plane when only the tile size changes', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const { texture } = heldTexture()
     refreshGroundPlane(root, { gradeElevation: 0, appearance: appearanceOf(texture) })
     const [first] = planesOn(root)
@@ -94,7 +94,7 @@ describe('refreshGroundPlane with a textured ground', () => {
   })
 
   it('gives a flat plane again when the appearance is taken away', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     refreshGroundPlane(root, { gradeElevation: 0, appearance: appearanceOf(heldTexture().texture) })
 
     refreshGroundPlane(root, { gradeElevation: 0, appearance: undefined })
@@ -103,7 +103,7 @@ describe('refreshGroundPlane with a textured ground', () => {
   })
 
   it('never frees a held texture while swapping planes', () => {
-    const { root } = buildFramedScene(graph)
+    const { root } = sceneOnce(graph)
     const { texture, dispose } = heldTexture()
 
     refreshGroundPlane(root, { gradeElevation: 0, appearance: appearanceOf(texture) })
@@ -114,19 +114,19 @@ describe('refreshGroundPlane with a textured ground', () => {
   })
 })
 
-describe('a reconciled scene ground', () => {
+describe('a scene view ground', () => {
   it('sits flat at the grade after a rebuild and again on a cache hit', () => {
-    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
+    const view = builtinView()
     const raised: SceneGraph = { ...graph, gradeElevation: RAISED_GRADE_MM }
     const paint: Record<string, SurfaceTreatment> = {}
 
-    const first = reconciler.reconcile(raised, paint)
+    const first = updatedScene(view, { graph: raised, paint })
     const built = onlyGroundPlane(first.root)
     expect(built.position.y).toBe(RAISED_GRADE_MM)
     expect(groundPlaneDrawsWith(built, undefined)).toBe(true)
 
-    const second = reconciler.reconcile(raised, paint)
-    expect(second).toBe(first)
+    const second = updatedScene(view, { graph: raised, paint })
+    expect(second.root).toBe(first.root)
     expect(onlyGroundPlane(second.root).position.y).toBe(RAISED_GRADE_MM)
   })
 })

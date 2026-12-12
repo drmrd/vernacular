@@ -3,12 +3,11 @@ import { describe, expect, it } from 'vitest'
 
 import { linePath, colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
-import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 
-import { buildScene } from './build-scene'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 // A ray that strikes a long face of a wall picks that face. The side names follow the
 // model: 'left' is the face on the left-hand normal (-dy, dx) of the wall's
@@ -91,8 +90,7 @@ const sceneOf = (path: BuildPath): THREE.Group => {
     stairs: [],
     furniture: [],
   })
-  const provider = new PhysicalMaterialProvider({ paint: LEFT_ONLY_PAINT })
-  const root = buildScene(graph, provider)
+  const { root } = sceneOnce(graph, { paint: LEFT_ONLY_PAINT })
   root.updateMatrixWorld(true)
   return root
 }

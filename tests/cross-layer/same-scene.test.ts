@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { floorIdOf, scopeSceneGraph, sceneGraphOf, type SceneGraph } from '../../core'
-import {
-  BUILTIN_ELEMENT_BUILDERS,
-  buildFramedScene,
-  createSceneView,
-  type SceneExtent,
-} from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView, type SceneExtent } from '../../engine'
 import { expectSameMeshes, expectSameScene, Mesh, type Object3D } from '../../engine/testing'
 import { HARNESS_FIXTURES } from '../../bridge/react/harness-fixtures'
 
@@ -13,10 +8,10 @@ const fixtureNames = Object.keys(HARNESS_FIXTURES) as (keyof typeof HARNESS_FIXT
 const MOVE_MM = 50
 const RED = 0xff0000
 
-function viewOf(graphs: SceneGraph[], edgeOverlay = false) {
+function viewOf(graphs: SceneGraph[]) {
   const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
   for (const graph of graphs) {
-    view.update({ graph, edgeOverlay, showRoof: true })
+    view.update({ graph, edgeOverlay: false, showRoof: true })
     view.frameDrawn()
   }
   return view
@@ -100,21 +95,6 @@ describe('an edited view holds the scene a fresh view holds', () => {
       expect(comparable(edited.extent)).toEqual(comparable(fresh.extent))
       fresh.dispose()
       edited.dispose()
-    })
-  })
-})
-
-// This block goes away with buildFramedScene.
-describe('the scene view draws the meshes buildFramedScene draws', () => {
-  describe.each(fixtureNames)('the %s fixture', (name) => {
-    it.each([false, true])('with the edge overlay %s', (edgeOverlay) => {
-      const target = HARNESS_FIXTURES[name]
-      const view = viewOf([target], edgeOverlay)
-      const { root, ...extent } = buildFramedScene(target, {}, { edgeOverlay })
-
-      expectSameMeshes(view.root, root)
-      expect(comparable(view.extent)).toEqual(comparable(extent))
-      view.dispose()
     })
   })
 })

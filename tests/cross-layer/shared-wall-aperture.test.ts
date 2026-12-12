@@ -9,7 +9,6 @@ import {
   encodeDocument,
   type Opening,
 } from '../../core'
-import { buildScene } from '../../engine'
 import {
   HEIGHT as WALL_HEIGHT,
   roleArea,
@@ -17,7 +16,7 @@ import {
   THICKNESS as WALL_THICKNESS,
   WALL_LENGTH,
 } from '../../engine/scene/wall-test-support'
-import { findByEntityId, Mesh, Raycaster } from '../../engine/testing'
+import { findByEntityId, Mesh, Raycaster, sceneOnce } from '../../engine/testing'
 
 const OWNER = 'owner'
 const COPY = 'copy'
@@ -156,7 +155,7 @@ it('cuts one aperture in the owner for saved doors that share space', () => {
         orientation,
       })),
     )
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     const owner = findByEntityId(root, `wall:${OWNER}`)
     if (!(owner instanceof Mesh)) throw new Error('Expected the wall mesh that owns the aperture')
     expect.soft(findByEntityId(root, `wall:${COPY}`), name).toBeNull()
@@ -207,7 +206,7 @@ it('keeps the exposed reveals where a saved round-top window meets a raised rect
     { id: 'opening:raised-window', hostWallId: COPY, center: { x: 2400, y: 0 } },
   ])
 
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   const owner = findByEntityId(root, `wall:${OWNER}`)
   if (!(owner instanceof Mesh)) throw new Error('Expected the wall mesh that owns the aperture')
   root.updateMatrixWorld(true)

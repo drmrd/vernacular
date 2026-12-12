@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, act } from '@testing-library/react'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
-import { buildScene } from '../../engine'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 import { commitSelectionAt } from '../../bridge/react/scene-selection'
 import { pickIn } from '../../bridge/react/scene-pick-test-support'
 import {
@@ -144,7 +143,7 @@ function mountShell() {
 
 function clickInShell(camera: PerspectiveCamera) {
   const shell = mountShell()
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   act(() =>
     commitSelectionAt(centreClick(), {

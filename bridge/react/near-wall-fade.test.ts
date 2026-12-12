@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Bounds3, Point, Vector3 } from '../../core'
-import { findByEntityId } from '../../engine/testing'
-import { buildFramedScene, type FramedScene } from '../../engine'
+import { findByEntityId, sceneOnce } from '../../engine/testing'
+import type { FramedScene } from '../../engine'
 import { fadeCameraOutside, nearWallFadeMode } from './near-wall-fade'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
@@ -81,10 +81,16 @@ function squareRoomWallOpacities(root: FramedScene['root']) {
   return { south: of('wall:s'), east: of('wall:e'), north: of('wall:n'), west: of('wall:w') }
 }
 
+/** The square room as one update of a fresh scene view draws it, root and extent together. */
+function framedSquareRoom(): FramedScene {
+  const { root, extent } = sceneOnce(squareRoomWithSouthWindow())
+  return { root, ...extent }
+}
+
 describe('NearWallFade', () => {
   it('fades by distance in the when-close state, with the diagonal of the framed box', () => {
     const framed = {
-      ...buildFramedScene(squareRoomWithSouthWindow()),
+      ...framedSquareRoom(),
       framingBounds: TEN_METER_DIAGONAL_BOX,
     }
     const fade = mountNearWallFade(frames, framed, 'when-close')
@@ -99,7 +105,7 @@ describe('NearWallFade', () => {
   })
 
   it('fades at any distance in the always state', () => {
-    const framed = buildFramedScene(squareRoomWithSouthWindow())
+    const framed = framedSquareRoom()
     const fade = mountNearWallFade(frames, framed, 'always')
 
     fade.frame(inFrontOfSouthWall(40000))
@@ -108,7 +114,7 @@ describe('NearWallFade', () => {
   })
 
   it('restores every wall in the off state', () => {
-    const framed = buildFramedScene(squareRoomWithSouthWindow())
+    const framed = framedSquareRoom()
     const fade = mountNearWallFade(frames, framed, 'always')
     fade.frame(OFF_SOUTH_EAST_CORNER)
     expect(squareRoomWallOpacities(framed.root)).toEqual(SOUTH_AND_EAST_FADED)
@@ -121,7 +127,7 @@ describe('NearWallFade', () => {
 
   it('restores every wall in walk mode in every state', () => {
     for (const state of STATES) {
-      const framed = buildFramedScene(squareRoomWithSouthWindow())
+      const framed = framedSquareRoom()
       const fade = mountNearWallFade(frames, framed, 'always')
       fade.frame(OFF_SOUTH_EAST_CORNER)
       expect(squareRoomWallOpacities(framed.root), state).toEqual(SOUTH_AND_EAST_FADED)

@@ -8,9 +8,7 @@ import {
   type WallSceneNode,
   type FurnitureSceneNode,
 } from '../../core'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { FURNITURE_OPACITY } from '../materials/role-appearance'
-import { buildScene } from './build-scene'
 import {
   updateNearWallTransparency,
   type ConditionalFillFadeTarget,
@@ -19,6 +17,7 @@ import {
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { FADED_OPACITY, roomWithDoorGraph } from './near-wall-transparency-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 const SCALE = { diagonal: 10000 }
 const EYE_HEIGHT = 1200
@@ -34,7 +33,7 @@ const opacityAt = (baseline: number, amount: number): number =>
   THREE.MathUtils.lerp(baseline, FADED_OPACITY, amount)
 
 function enrolled(graph: SceneGraph) {
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   const targets = enrollNearWallTargets(root, graph)
   return { root, targets }
 }

@@ -6,9 +6,7 @@ import {
   longNorthWallFloor,
   offCenterPartitionFloor,
 } from '../../core/scene/wall-runs-test-fixtures'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { findByEntityId } from '../testing'
-import { buildScene } from './build-scene'
+import { findByEntityId, sceneOnce } from '../testing'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import {
   fadedScene,
@@ -68,7 +66,7 @@ describe('the near-wall fade of a wall with several exterior runs', () => {
 describe('the near-wall targets of a block cut by an off-center partition', () => {
   it('number one per exterior wall plus one per junction fill beside an exterior wall', () => {
     const graph = floorSceneGraph(offCenterPartitionFloor())
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
 
     expect(enrollNearWallTargets(root, graph)).toHaveLength(
       EXTERIOR_WALL_COUNT + JUNCTION_FILL_COUNT,
