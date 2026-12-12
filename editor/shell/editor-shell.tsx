@@ -30,7 +30,6 @@ import { SettingsDialog } from './settings-dialog'
 import { SnapStatus } from './snap-status'
 import { StatusBar } from './status-bar'
 import { CoordsReadout } from './coords-readout'
-import { ThemeToggle } from './theme-toggle'
 import { ZoomControl } from './zoom-control'
 import {
   RecoveryPrompt,
@@ -164,7 +163,6 @@ function ShellHeader({ saveStatus, projectControls, onOpenSettings }: ShellHeade
         <IconButton aria-label="Redo" onClick={() => session.redo()}>
           <ArrowClockwise size={16} aria-hidden="true" />
         </IconButton>
-        <ThemeToggle />
         <IconButton aria-label="Settings" onClick={onOpenSettings}>
           <Gear size={16} aria-hidden="true" />
         </IconButton>
