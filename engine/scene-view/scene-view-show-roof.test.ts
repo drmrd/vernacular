@@ -7,6 +7,7 @@ import {
   createChimney,
   createEmptyProject,
   createFloor,
+  createSceneGraphDeriver,
   createWall,
   deriveSceneGraph,
   sceneGraphForFloor,
@@ -37,7 +38,6 @@ const STEEP_PITCH = 1
 
 interface HouseEdits {
   pitch?: number
-  wallThickness?: number
 }
 
 /**
@@ -54,9 +54,6 @@ function roofedHouse(edits: HouseEdits = {}): Project {
   const walls = corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length]!, {
       id: `w${index}`,
-      ...(index === 0 && edits.wallThickness !== undefined
-        ? { thickness: edits.wallThickness }
-        : {}),
     }),
   )
   const roof = sampleRoof({}, edits.pitch === undefined ? {} : { pitch: edits.pitch })
@@ -240,19 +237,42 @@ describe('a roof hidden across scope changes and edits', () => {
     expect(build).toHaveBeenCalledTimes(1)
   })
 
-  function editWhileHidden(edits: HouseEdits) {
+  /** Shows the house, hides the roof, edits the house while it is hidden, then shows the roof. */
+  function editWhileHidden(edit: (house: Project) => Project) {
     const { view, build } = countingRoofView()
-    view.update({ graph: HOUSE_GRAPH, edgeOverlay: false, showRoof: true })
-    view.frameDrawn()
+    const deriveGraph = createSceneGraphDeriver()
+    const house = roofedHouse()
+    const update = (project: Project, showRoof: boolean) => {
+      view.update({ graph: deriveGraph(project), edgeOverlay: false, showRoof })
+      view.frameDrawn()
+    }
+    update(house, true)
     const [before] = ofKind(view, ROOF_KIND_ID)
-    const edited = deriveSceneGraph(roofedHouse(edits))
+    const builds = build.mock.calls.length
+    update(house, false)
+    const edited = edit(house)
 
-    view.update({ graph: edited, edgeOverlay: false, showRoof: false })
-    view.frameDrawn()
-    view.update({ graph: edited, edgeOverlay: false, showRoof: true })
-    view.frameDrawn()
+    update(edited, false)
+    update(edited, true)
 
-    return { view, build, before, roof: expectRoofUnderGroundGroup(view) }
+    return { view, build, builds, before, roof: expectRoofUnderGroundGroup(view) }
+  }
+
+  /** The house with its first ground wall thickened, and the roof object left as it was. */
+  function withThickWall(house: Project): Project {
+    return {
+      ...house,
+      floors: house.floors.map((floor) =>
+        floor.id === GROUND_ID
+          ? {
+              ...floor,
+              walls: floor.walls.map((wall, index) =>
+                index === 0 ? { ...wall, thickness: THICK_WALL_MM } : wall,
+              ),
+            }
+          : floor,
+      ),
+    }
   }
 
   function expectNoStaleFloorGroup(view: SceneView): void {
@@ -261,16 +281,16 @@ describe('a roof hidden across scope changes and edits', () => {
     expect(new Set(names).size).toBe(2)
   }
 
-  it('shows the current roof under the current floor group after a wall edit on its floor', () => {
-    const { view, build, before, roof } = editWhileHidden({ wallThickness: THICK_WALL_MM })
+  it('keeps the hidden roof through a wall edit made while it is hidden', () => {
+    const { view, build, builds, before, roof } = editWhileHidden(withThickWall)
 
-    expect(roof).toBe(build.mock.results.at(-1)?.value)
-    expect(isUnder(before!, view.root)).toBe(false)
+    expect(roof).toBe(before)
+    expect(build).toHaveBeenCalledTimes(builds)
     expectNoStaleFloorGroup(view)
   })
 
-  it('shows the rebuilt roof, not the old one, after a pitch change', () => {
-    const { view, build, before, roof } = editWhileHidden({ pitch: STEEP_PITCH })
+  it('shows the rebuilt roof, not the old one, after a pitch change made while it is hidden', () => {
+    const { view, build, before, roof } = editWhileHidden(() => roofedHouse({ pitch: STEEP_PITCH }))
 
     expect(roof).not.toBe(before)
     expect(roof).toBe(build.mock.results.at(-1)?.value)
