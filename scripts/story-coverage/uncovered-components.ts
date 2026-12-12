@@ -162,6 +162,12 @@ export const UNCOVERED_COMPONENTS: {
       'mounts the R3F Canvas and WebGPU renderer directly; an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'SceneDisplayMenu',
+    file: 'bridge/react/scene-display-menu.tsx',
+    reason:
+      'the Display disclosure button and the panel it opens over the display-options and view-style groups, a component of its own that scene-nav-toolbar.tsx renders; it is only rendered inside SceneNavToolbar, which is itself recorded here, and its DOM is exercised through the scene-nav-toolbar tests, so a separate isolated story would duplicate that coverage (see ADR-0111).',
+  },
+  {
     component: 'SceneDisplayOptions',
     file: 'bridge/react/scene-display-options.tsx',
     reason:

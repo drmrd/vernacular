@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { CameraPreset } from '../../core'
 
 import type { RevealInteriorMode } from '../scene-session/scene-session-store'
+import { SceneDisplayMenu } from './scene-display-menu'
 import { SceneDisplayOptions } from './scene-display-options'
 import { ModeToggle, RevealInteriorToggle, ScopeToggle } from './scene-nav-segmented-toggles'
 import { SceneObjectControls } from './scene-object-controls'
@@ -51,7 +52,10 @@ interface SceneNavToolbarProps {
   onToggleEdgeOverlay?: () => void
   aimGuide?: boolean
   onToggleAimGuide?: () => void
-  /** The view-style switch, supplied by the view that owns the environment session. */
+  /**
+   * The view-style switch, supplied by the view that owns the environment session. It sits in
+   * the Display panel after the display options.
+   */
   viewStyleControl?: ReactNode
   /**
    * True when no interactive object (no door or window) is out of its default state; the
@@ -277,7 +281,10 @@ const TOOLBAR_DEFAULTS: DefaultedToolbarProps = {
 /** The toolbar props with every defaulted one resolved to a value. */
 type ResolvedToolbarProps = SceneNavToolbarProps & DefaultedToolbarProps
 
-/** The toolbar's five clusters, in reading order: primary, presets, scene objects, display, view style. */
+/**
+ * The toolbar's four clusters, in reading order: primary, presets, scene objects, and the Display
+ * button, whose panel holds the display options and then the view style.
+ */
 function ToolbarClusters(props: ResolvedToolbarProps) {
   return (
     <>
@@ -299,13 +306,15 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
         atDefault={props.interactiveObjectsAtDefault}
         onReset={props.onResetInteractiveObjects}
       />
-      <SceneDisplayOptions
-        edgeOverlay={props.edgeOverlay}
-        onToggleEdgeOverlay={props.onToggleEdgeOverlay}
-        aimGuide={props.aimGuide}
-        onToggleAimGuide={props.onToggleAimGuide}
-      />
-      {props.viewStyleControl}
+      <SceneDisplayMenu>
+        <SceneDisplayOptions
+          edgeOverlay={props.edgeOverlay}
+          onToggleEdgeOverlay={props.onToggleEdgeOverlay}
+          aimGuide={props.aimGuide}
+          onToggleAimGuide={props.onToggleAimGuide}
+        />
+        {props.viewStyleControl}
+      </SceneDisplayMenu>
     </>
   )
 }
@@ -317,8 +326,9 @@ function ToolbarClusters(props: ResolvedToolbarProps) {
  * camera modes, a control that returns the camera to its framed starting view, a
  * group of camera presets (a top-down view, the four elevations, and a view from a
  * doorway), a scene-objects group holding the control that closes every open door and
- * window in either camera mode, and a display-options group holding the surface-edge
- * overlay toggle. The caller can supply a view-style group, which goes last.
+ * window in either camera mode, and a Display button. The button opens a panel holding the
+ * display-options group (the surface-edge overlay and aim-guide toggles) and, when the caller
+ * supplies one, the view-style group, so those toggles take no toolbar row of their own.
  * Pressed states are reflected through `aria-pressed` so assistive technology
  * announces the active view and camera mode.
  */
