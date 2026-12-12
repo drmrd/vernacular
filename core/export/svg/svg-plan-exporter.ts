@@ -25,11 +25,10 @@ import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { renderChimneys } from './svg-chimneys'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText, WALL_INK } from './svg-document'
+import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
-/** Room fill color, mirroring the on-screen room fill (redeclared in core). */
-const ROOM_FILL = '#eef2f6'
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
 /** Opening jamb cap stroke, mirroring the wall ink. */
@@ -282,7 +281,7 @@ function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
   const polygons = graph.rooms.map((room) => {
     const projected = room.polygon.map((point) => context.view.project(point))
     // room.id already carries the `room:` scene-node prefix (see scene-graph).
-    return svgPolygon(projected, { fill: ROOM_FILL, 'data-node-id': room.id })
+    return svgPolygon(projected, { fill: SVG_PLAN_PALETTE.roomFill, 'data-node-id': room.id })
   })
   return svgGroup(polygons, { 'data-layer': 'rooms' })
   /* eslint-enable @typescript-eslint/naming-convention */
