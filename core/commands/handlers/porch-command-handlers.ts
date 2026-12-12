@@ -6,6 +6,7 @@ import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
 import {
   checkedPorch,
   porchWithOutline,
+  porchWithOutlineAndSteps,
   porchWithParameters,
   porchWithSteps,
 } from '../../porch/porch-rules'
@@ -106,7 +107,12 @@ function replacePorchOnFloor(
 // with the same id gets its paint back. Only removing the porch cleans them.
 const setPorchOutlineHandler: CommandHandler<Project, SetPorchOutlineParams> = {
   apply(state, params) {
-    replacePorchOnFloor(state, params, (porch) => porchWithOutline(porch, params.outline))
+    const { outline, steps } = params
+    replacePorchOnFloor(state, params, (porch) =>
+      steps === undefined
+        ? porchWithOutline(porch, outline)
+        : porchWithOutlineAndSteps(porch, outline, steps),
+    )
   },
 }
 

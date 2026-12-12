@@ -287,6 +287,7 @@ export {
   addPorch,
   removePorch,
   setPorchOutline,
+  setPorchOutlineAndSteps,
   setPorchParameters,
   setPorchSteps,
 } from './commands/handlers/porch-commands'

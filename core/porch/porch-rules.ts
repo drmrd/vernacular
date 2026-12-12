@@ -154,6 +154,22 @@ export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): P
 }
 
 /**
+ * The porch with a new outline and the flights fitted to it, checked as a whole. The flights are
+ * positioned along the new outline wound counterclockwise, so only the outline is wound.
+ */
+export function porchWithOutlineAndSteps(
+  porch: Porch,
+  outline: readonly PorchEdge[],
+  steps: readonly PorchSteps[],
+): Porch {
+  return checkedPorch({
+    ...porch,
+    outline: woundConvexLoop(outline, 'porch').edges,
+    steps: [...steps],
+  })
+}
+
+/**
  * The porch with its flights of steps replaced, checked against the stored outline once it is wound
  * counterclockwise.
  */
