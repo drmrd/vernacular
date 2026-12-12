@@ -125,7 +125,7 @@ record.
   the UI." A porch is one convex outline (ADR-0245), and its roof is a roof body on that
   outline. The tool draws a rectangle and the handles resize one. Two porches that touch keep
   their columns, railing, and eave along the edge between them, because only a wall attaches an
-  edge. Section 11.1 of the spec records this gap as deferred work with an issue to be filed.
+  edge. Section 11.1 of the spec records this gap as deferred work, tracked as #1336 (public-beta).
   This record does not settle whether a wrap-around becomes one porch with an outline that is
   not convex or a group of convex porches that the editor joins. The node, the builder, and the
   plan symbol draw the parts of one outline and can serve both.

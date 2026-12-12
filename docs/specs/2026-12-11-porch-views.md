@@ -471,7 +471,7 @@ The acceptance lines of section 14.2 of the roofs and porches spec map to this w
 
 ### 11.1 L-shaped and wrap-around porches
 
-This is deferred, with an issue to be filed.
+This is deferred to #1336, which the owner put in the public-beta milestone.
 
 With the ruling on decision 5 the owner said: "Keep in mind for both the porch roof and porch
 itself that L-shaped and all manner of other wrap-around porches are common and need to be

@@ -25,7 +25,7 @@ Three things follow from the rulings and are not cycles of this plan:
 - **Deck and step materials (#1334, milestone 1.0).** The owner wants wood and masonry decks,
   stoops, and stairs in any combination. Cycle 6 leaves the role of each part in one entry so
   that work changes the entry and no build function.
-- **L-shaped and wrap-around porches (spec section 11.1; issue to be filed).** With ruling 5 the
+- **L-shaped and wrap-around porches (spec section 11.1; #1336, public-beta).** With ruling 5 the
   owner said they "are common and need to be definable in the UI". This plan draws and resizes
   one rectangle. Two porches that touch keep columns, a railing, and an eave along the edge
   between them, and no control clears it. No cycle here changes that.
@@ -768,7 +768,7 @@ its inks (`surfaceFill` below), and `surfaceFill: string` on `PlanPalette`.
 - A drawing with no primitive that carries the surface fill is the same as before, on the
   canvas and in the SVG export.
 
-**GREEN:** first colors, for the owner to change at the baseline review: `#efe7d6` for the
+**GREEN:** first colors, which the owner accepted on 2026-12-11 as first guesses to tune at the baseline review: `#efe7d6` for the
 light canvas, `var(--ink-800)` for the dark canvas, `#e4e8ec` for the SVG export, and for the
 second design language a color of its own ramp between its room fill and its poche in each
 theme. No draw routine holds a color literal for the ink.
@@ -1229,7 +1229,7 @@ attach an edge to another porch.
 - Copy, paste, mirror, and rotation (element slice 13).
 - L-shaped and wrap-around porches: an outline that is not a rectangle in the tool or the
   handles, an edge joined to another porch, and roof form controls in the porch inspector
-  (spec section 11.1; issue to be filed).
+  (spec section 11.1; #1336, public-beta).
 - Period detail and handrails on the steps.
 - The roof of a lower porch in the plan of the floor above.
 - Stage two of the scene view.
