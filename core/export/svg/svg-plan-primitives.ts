@@ -88,3 +88,14 @@ export function withoutRoofLinesUnlessWanted(
   }
   return placed.filter(({ primitive }) => primitive.layer !== 'aboveWalls')
 }
+
+/** The primitives left once the annotation layer is dropped on request. */
+export function withoutAnnotationsUnlessWanted(
+  placed: readonly PlacedPlanPrimitive[],
+  annotations: boolean | undefined,
+): readonly PlacedPlanPrimitive[] {
+  if (annotations !== false) {
+    return placed
+  }
+  return placed.filter(({ primitive }) => primitive.layer !== 'annotation')
+}
