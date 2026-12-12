@@ -1,7 +1,7 @@
 import { clipConvexPolygon, type HalfPlane, halfPlaneLeftOf } from '../geometry/convex-clip'
 import { previousOf } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
-import { dot, leftPerp, shift } from '../geometry/vector'
+import { dot, leftPerp, shift, subtract } from '../geometry/vector'
 import type { RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import { nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
@@ -112,30 +112,31 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
   const outward = (...corners: [RoofPoint, RoofPoint, RoofPoint, RoofPoint]): RoofPoint[] =>
     corner.rakeFollows ? corners : corners.reverse()
   const roofId = body.roof.id
-  return [
-    {
-      roofId,
-      edgeId,
-      kind: 'end',
-      corners: outward(
-        at(eaveAtRake, bottom),
-        at(plateAtRake, bottom),
-        at(plateAtRake, plateHeight),
-        at(eaveAtRake, top),
-      ),
-    },
-    {
-      roofId,
-      edgeId,
-      kind: 'return',
-      corners: outward(
-        at(plateAtRake, bottom),
-        at(plate, bottom),
-        at(plate, plateHeight),
-        at(plateAtRake, plateHeight),
-      ),
-    },
-  ]
+  const offset = subtract(plate, plateAtRake)
+  const end: RoofEaveEnd = {
+    roofId,
+    edgeId,
+    kind: 'end',
+    corners: outward(
+      at(eaveAtRake, bottom),
+      at(plateAtRake, bottom),
+      at(plateAtRake, plateHeight),
+      at(eaveAtRake, top),
+    ),
+  }
+  if (Math.hypot(offset.x, offset.y) <= LENGTH_TOLERANCE_MM) return [end]
+  const returnFace: RoofEaveEnd = {
+    roofId,
+    edgeId,
+    kind: 'return',
+    corners: outward(
+      at(plateAtRake, bottom),
+      at(plate, bottom),
+      at(plate, plateHeight),
+      at(plateAtRake, plateHeight),
+    ),
+  }
+  return [end, returnFace]
 }
 
 /** A fascia on each edge of the face that lies on the eave edge's outset line, in face order. */
