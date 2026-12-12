@@ -56,6 +56,23 @@ describe('EditorShell Settings', () => {
     expect(service.get(OPEN_IN_DRAFTING_SETTING)).toBe(true)
   })
 
+  it('offers the theme control in the Settings dialog, and a choice there changes the theme', async () => {
+    const user = userEvent.setup()
+    const { container } = renderEditorShell({
+      settingsService: createSettingsService(new InMemorySettingsPort()),
+    })
+
+    expect(container.querySelector('[data-theme="dark"]')).toBeNull()
+
+    await user.click(settingsButton())
+    const dialog = screen.getByRole('dialog', { name: 'Settings' })
+    const themeGroup = within(dialog).getByRole('group', { name: /theme/i })
+    expect(within(themeGroup).getByRole('button', { name: /^system$/i })).toBeInTheDocument()
+    await user.click(within(themeGroup).getByRole('button', { name: /^dark$/i }))
+
+    expect(container.querySelector('[data-theme="dark"]')).not.toBeNull()
+  })
+
   it('closes the dialog on Escape', async () => {
     const user = userEvent.setup()
     renderShell(createSettingsService(new InMemorySettingsPort()))

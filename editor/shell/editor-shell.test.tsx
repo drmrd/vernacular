@@ -91,12 +91,12 @@ describe('EditorShell', () => {
     expect(screen.queryByRole('button', { name: /command palette/i })).toBeNull()
   })
 
-  it('renders a theme toggle in the toolbar', () => {
+  it('keeps the theme control out of the header', () => {
     renderShell()
 
-    const themeGroup = screen.getByRole('group', { name: /theme/i })
-    expect(themeGroup).toBeInTheDocument()
-    expect(within(themeGroup).getByRole('button', { name: /system/i })).toBeInTheDocument()
+    const banner = screen.getByRole('banner')
+    expect(within(banner).queryByRole('group', { name: /theme/i })).toBeNull()
+    expect(within(banner).queryByRole('button', { name: /^system$/i })).toBeNull()
   })
 
   it('renders Grid and Dimensions toggle buttons in the toolbar', () => {
