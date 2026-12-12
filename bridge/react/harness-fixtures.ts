@@ -11,8 +11,10 @@ import {
   type Point,
   type RoomSceneNode,
   type SceneGraph,
+  sceneGraphOf,
   type Wall,
   withRoomSide,
+  type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
 
@@ -27,10 +29,11 @@ const SHELL_DEPTH_Z = 3000
 // centerline rectangle by this much, meeting the inner faces of the walls.
 const SHELL_CLEAR_INSET = 60
 
-function shellWall(id: string, start: Point, end: Point) {
+function shellWall(name: string, start: Point, end: Point): WallSceneNode {
   return {
-    id,
-    kind: 'wall' as const,
+    id: `wall:${name}`,
+    kind: 'wall',
+    element: { kind: 'wall', id: name },
     floorId: 'demo',
     path: linePath(start, end),
     thickness: SHELL_THICKNESS,
@@ -45,6 +48,7 @@ function shellWall(id: string, start: Point, end: Point) {
 const SHELL_ROOM: RoomSceneNode = {
   id: 'room:demo',
   kind: 'room',
+  element: { kind: 'room', id: 'demo' },
   floorId: 'demo',
   polygon: [
     { x: 0, y: 0 },
@@ -86,6 +90,7 @@ const DOOR_HEIGHT = 2032
 const SHELL_DOOR: OpeningSceneNode = withShellRoomSide({
   id: 'opening:south-door',
   kind: 'opening',
+  element: { kind: 'opening', id: 'south-door' },
   floorId: 'demo',
   type: 'single-swing-door',
   hostWallId: 'south',
@@ -108,6 +113,7 @@ const WINDOW_SILL = 900
 const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
   id: 'opening:east-window',
   kind: 'opening',
+  element: { kind: 'opening', id: 'east-window' },
   floorId: 'demo',
   type: 'double-hung-window',
   hostWallId: 'east',
@@ -123,13 +129,13 @@ const EAST_WINDOW_WITHOUT_ROOM_SIDE: OpeningSceneNode = {
 // The room lies on the -x side of the east wall, so the window's room side is 'negative'.
 const SHELL_WINDOW: OpeningSceneNode = withShellRoomSide(EAST_WINDOW_WITHOUT_ROOM_SIDE)
 
-const SHELL_FIXTURE: SceneGraph = {
+const SHELL_FIXTURE: SceneGraph = sceneGraphOf({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
-    shellWall('wall:south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
-    shellWall('wall:east', { x: SHELL_WIDTH_X, y: 0 }, { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }),
-    shellWall('wall:north', { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }, { x: 0, y: SHELL_DEPTH_Z }),
-    shellWall('wall:west', { x: 0, y: SHELL_DEPTH_Z }, { x: 0, y: 0 }),
+    shellWall('south', { x: 0, y: 0 }, { x: SHELL_WIDTH_X, y: 0 }),
+    shellWall('east', { x: SHELL_WIDTH_X, y: 0 }, { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }),
+    shellWall('north', { x: SHELL_WIDTH_X, y: SHELL_DEPTH_Z }, { x: 0, y: SHELL_DEPTH_Z }),
+    shellWall('west', { x: 0, y: SHELL_DEPTH_Z }, { x: 0, y: 0 }),
   ],
   rooms: [SHELL_ROOM],
   underlays: [],
@@ -137,7 +143,7 @@ const SHELL_FIXTURE: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // The shell with one more double-hung window centered at plan x 800 in the south wall,
 // clear of the door (plan x 1550 to 2450), so a south-facing opening can admit daylight.
@@ -151,10 +157,10 @@ const SHELL_SOUTH_WINDOW: OpeningSceneNode = withShellRoomSide({
   along: { x: 1, y: 0 },
   normal: { x: 0, y: 1 },
 })
-const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = {
+const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   openings: [...SHELL_FIXTURE.openings, SHELL_SOUTH_WINDOW],
-}
+})
 
 // A second fixture that exercises the generalized junction geometry (ADR-0080): a
 // through-wall with a partition teeing into its middle (a T-junction, which
@@ -163,15 +169,15 @@ const SHELL_SOUTH_WINDOW_FIXTURE: SceneGraph = {
 // as one solid with opaque tops and no spikes, which the four-corner shell does not
 // cover. Walls only (no rooms or openings), so the frame is the junction geometry.
 const JUNCTION_APEX: Point = { x: 2000, y: 2000 }
-const JUNCTION_FIXTURE: SceneGraph = {
+const JUNCTION_FIXTURE: SceneGraph = sceneGraphOf({
   nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
   walls: [
     // Through-wall; the partition's foot at (2000, 0) splits it into a T-junction.
-    shellWall('wall:through', { x: 0, y: 0 }, { x: 4000, y: 0 }),
-    shellWall('wall:partition', { x: 2000, y: 0 }, JUNCTION_APEX),
+    shellWall('through', { x: 0, y: 0 }, { x: 4000, y: 0 }),
+    shellWall('partition', { x: 2000, y: 0 }, JUNCTION_APEX),
     // Two bay walls fan from the apex at an acute included angle: a three-way junction.
-    shellWall('wall:bay-left', JUNCTION_APEX, { x: 1500, y: 4000 }),
-    shellWall('wall:bay-right', JUNCTION_APEX, { x: 2500, y: 4000 }),
+    shellWall('bay-left', JUNCTION_APEX, { x: 1500, y: 4000 }),
+    shellWall('bay-right', JUNCTION_APEX, { x: 2500, y: 4000 }),
   ],
   rooms: [],
   underlays: [],
@@ -179,7 +185,7 @@ const JUNCTION_FIXTURE: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 // A third fixture that places one furniture massing box in the middle of the wall
 // shell, so the baseline confirms a placed piece renders as a solid neutral prism
@@ -194,6 +200,7 @@ const FURNITURE_CENTER: Point = { x: SHELL_WIDTH_X / 2, y: SHELL_DEPTH_Z / 2 }
 const SHELL_FURNITURE: FurnitureSceneNode = {
   id: 'furniture:demo-piece',
   kind: 'furniture',
+  element: { kind: 'furniture', id: 'demo-piece' },
   floorId: 'demo',
   footprintCorners: furnitureFootprintCorners(FURNITURE_CENTER, 0, {
     width: FURNITURE_WIDTH,
@@ -203,10 +210,10 @@ const SHELL_FURNITURE: FurnitureSceneNode = {
   height: FURNITURE_BOX_HEIGHT,
   assetRef: { scope: 'project', contentHash: 'harness-only' },
 }
-const FURNITURE_FIXTURE: SceneGraph = {
+const FURNITURE_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   furniture: [SHELL_FURNITURE],
-}
+})
 
 // A fixture that raises one furniture box 2700 mm off the ground over the open lawn
 // 4000 mm south of the south wall (plan y -4000), so the equinox-noon sun, about 25 degrees
@@ -230,10 +237,10 @@ const RAISED_FURNITURE: FurnitureSceneNode = {
   elevationZ: RAISED_FURNITURE_ELEVATION,
   height: RAISED_FURNITURE_HEIGHT,
 }
-const RAISED_FURNITURE_FIXTURE: SceneGraph = {
+const RAISED_FURNITURE_FIXTURE: SceneGraph = sceneGraphOf({
   ...SHELL_FIXTURE,
   furniture: [RAISED_FURNITURE],
-}
+})
 
 // One 6000 by 4000 mm room, built through the real derive pipeline, with the shell's wall
 // and floor ids so the harness paint reaches it. A floor-high 2100 mm door sits in the south

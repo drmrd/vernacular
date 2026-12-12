@@ -350,7 +350,7 @@ export const lintExceptions = [
     file: 'engine/scene/near-wall-transparency.test.ts',
     rule: 'max-lines',
     issue: 689,
-    max: 450,
+    max: 446,
   },
   {
     file: 'engine/scene/near-wall-transparency.test.ts',

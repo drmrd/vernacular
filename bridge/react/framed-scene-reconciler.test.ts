@@ -11,12 +11,17 @@ import {
   getEntry,
   solidTreatment,
   surfaceKey,
+  type FurnitureSceneNode,
+  type OpeningSceneNode,
+  type RoomSceneNode,
+  type WallSceneNode,
 } from '../../core'
 import type { Point, SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_LENGTH_MM = 2000
 const WALL_THICKNESS_MM = 120
@@ -82,7 +87,7 @@ describe('createFramedSceneReconciler', () => {
 
   it('builds an empty graph without throwing and returns a finite pose', () => {
     const reconciler = createFramedSceneReconciler()
-    const empty: SceneGraph = {
+    const empty: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
       rooms: [],
@@ -91,7 +96,7 @@ describe('createFramedSceneReconciler', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     const framed = reconciler.reconcile(empty, emptyPaint())
 
@@ -113,21 +118,21 @@ const upperFloorNode = (): SceneNode => ({
 })
 
 function floorWall(floorId: string, length: number): SceneGraph['walls'][number] {
-  return {
+  return sceneNode<WallSceneNode>({
     id: `wall:${floorId}1`,
     kind: 'wall',
     floorId,
     path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
     thickness: WALL_THICKNESS_MM,
     height: WALL_HEIGHT_MM,
-  }
+  })
 }
 
 // A two-floor whole-building graph (the projection sceneGraphForBuilding feeds the
 // reconciler in building scope): one node per floor, each seated at its own elevation,
 // with a wall on each floor so both floors' geometry is observable.
 function twoFloorBuildingGraph(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [groundFloorNode(), upperFloorNode()],
     walls: [floorWall('g', WALL_LENGTH_MM), floorWall('u', UPPER_WALL_LENGTH_MM)],
     rooms: [],
@@ -136,7 +141,7 @@ function twoFloorBuildingGraph(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const STACKED_TOP_LOWER_ELEVATION_MM = 0
@@ -155,7 +160,7 @@ function stackedTopRoom(floorId: string): SceneGraph['rooms'][number] {
     { x: span, y: span },
     { x: 0, y: span },
   ]
-  return {
+  return sceneNode<RoomSceneNode>({
     id: `room:${floorId}`,
     kind: 'room',
     floorId,
@@ -163,14 +168,14 @@ function stackedTopRoom(floorId: string): SceneGraph['rooms'][number] {
     clearPolygon: corners,
     area: span * span,
     ceilingHeight: STACKED_TOP_CEILING_MM,
-  }
+  })
 }
 
 // A two-floor whole-building graph with a room on each floor, so the building top can
 // be pinned to a floor's own elevation plus its own ceiling height, not just the
 // taller of the two floor elevations alone.
 function twoFloorGraphWithCeilings(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [
       {
         id: 'floor:g',
@@ -192,7 +197,7 @@ function twoFloorGraphWithCeilings(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('createFramedSceneReconciler whole building', () => {
@@ -256,14 +261,14 @@ const CHAIR_MAX_MM = 1500
 const CHAIR_HEIGHT_MM = 900
 
 function furnishedWall(id: string, start: Point, end: Point): SceneGraph['walls'][number] {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
     height: ROOM_CEILING_MM,
-  }
+  })
 }
 
 // A furnished one-room graph: four walls enclosing a room, a window hosted on the
@@ -277,7 +282,7 @@ function furnishedRoomGraph(): SceneGraph {
     { x: span, y: span },
     { x: 0, y: span },
   ]
-  return {
+  return sceneGraph({
     nodes: [groundFloorNode()],
     walls: [
       furnishedWall('wall:s', { x: 0, y: 0 }, { x: span, y: 0 }),
@@ -286,7 +291,7 @@ function furnishedRoomGraph(): SceneGraph {
       furnishedWall('wall:w', { x: 0, y: span }, { x: 0, y: 0 }),
     ],
     rooms: [
-      {
+      sceneNode<RoomSceneNode>({
         id: 'room:r',
         kind: 'room',
         floorId: 'g',
@@ -294,11 +299,11 @@ function furnishedRoomGraph(): SceneGraph {
         clearPolygon: corners,
         area: span * span,
         ceilingHeight: ROOM_CEILING_MM,
-      },
+      }),
     ],
     underlays: [],
     openings: [
-      {
+      sceneNode<OpeningSceneNode>({
         id: 'opening:window',
         kind: 'opening',
         floorId: 'g',
@@ -312,12 +317,12 @@ function furnishedRoomGraph(): SceneGraph {
         hostThickness: WALL_THICKNESS_MM,
         orientation: { hinge: 'start', facing: 'positive' },
         hostWallId: 's',
-      },
+      }),
     ],
     dimensions: [],
     stairs: [],
     furniture: [
-      {
+      sceneNode<FurnitureSceneNode>({
         id: 'furniture:chair',
         kind: 'furniture',
         floorId: 'g',
@@ -330,9 +335,9 @@ function furnishedRoomGraph(): SceneGraph {
         elevationZ: 0,
         height: CHAIR_HEIGHT_MM,
         assetRef: { scope: 'user', contentHash: 'c' },
-      },
+      }),
     ],
-  }
+  })
 }
 
 // Whether any edge-overlay line sits under the group, structurally so the bridge test

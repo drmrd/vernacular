@@ -26,6 +26,7 @@ import { ariaLabel } from './overlay-label'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
 import { ViewportProvider, useViewport, type ViewportValue } from './viewport-context'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -35,13 +36,13 @@ const ACCENT_HEX = '#b5894a'
 const DECIMALS = 6
 
 // A 3-4-5 slope: 5000 mm long, direction (0.6, 0.8).
-const SLOPED: WallSceneNode = {
+const SLOPED: WallSceneNode = sceneNode<WallSceneNode>({
   id: 'wall:a',
   kind: 'wall',
   floorId: 'g',
   path: linePath({ x: 100, y: 200 }, { x: 3100, y: 4200 }),
   thickness: 100,
-}
+})
 const POINT_WALL: WallSceneNode = {
   ...SLOPED,
   path: linePath(pathStart(SLOPED.path), pathStart(SLOPED.path)),
@@ -80,7 +81,7 @@ function paintStrokes(overrides: Partial<SurfacePaintLayer>, style: string): num
 const paintEveryFace = () => solidTreatment(colorFromHex(SAGE_HEX), 'matte')
 
 // Clears 1000 mm in the middle of the sloped wall, from 2000 mm to 3000 mm along it.
-const DOORWAY: OpeningSceneNode = {
+const DOORWAY: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:a',
   kind: 'opening',
   floorId: 'g',
@@ -94,7 +95,7 @@ const DOORWAY: OpeningSceneNode = {
   hostThickness: 100,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'a',
-}
+})
 
 describe('surface paint on a sloped wall', () => {
   it('offsets each painted face band square to the wall by half its thickness', () => {

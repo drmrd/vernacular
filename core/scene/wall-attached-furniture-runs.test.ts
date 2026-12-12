@@ -4,6 +4,7 @@ import { exteriorWalls } from './exterior-walls'
 import type { FurnitureSceneNode } from './scene-graph'
 import { withAttachedFurniture } from './wall-attached-furniture'
 import { centeredEllFloor, nodesOf } from './wall-runs-test-fixtures'
+import { sceneNode } from './scene-node-test-support'
 
 const WALL_FACE_MM = 57
 const PIECE_DEPTH_MM = 600
@@ -21,7 +22,7 @@ function pieceAt(id: string, fromX: number): FurnitureSceneNode {
     { x: east, y: north },
     { x: fromX, y: north },
   ]
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id,
     kind: 'furniture',
     floorId: 'g',
@@ -29,7 +30,7 @@ function pieceAt(id: string, fromX: number): FurnitureSceneNode {
     elevationZ: 0,
     height: PIECE_HEIGHT_MM,
     assetRef: { scope: 'project', contentHash: 'test' },
-  }
+  })
 }
 
 /** Positions, in the exterior runs of the centered ell floor, of the runs that hold the piece. */

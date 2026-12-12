@@ -12,6 +12,7 @@ import {
 import { entityAnchor } from './overlay-anchor'
 import { ariaLabel } from './overlay-label'
 import { overlayEntities } from './overlay-entities'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const FLOOR_ID = 'g'
 const WALL_ID = 'wall:w1'
@@ -33,28 +34,28 @@ const ROOM_POLYGON: Point[] = [
 ]
 
 function wall(): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: WALL_ID,
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function room(): RoomSceneNode {
-  return {
+  return sceneNode<RoomSceneNode>({
     id: ROOM_ID,
     kind: 'room',
     floorId: FLOOR_ID,
     polygon: ROOM_POLYGON,
     clearPolygon: ROOM_POLYGON,
     area: ROOM_AREA_MM2,
-  }
+  })
 }
 
 function opening(): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: OPENING_ID,
     kind: 'opening',
     floorId: FLOOR_ID,
@@ -67,11 +68,11 @@ function opening(): OpeningSceneNode {
     sillHeight: SILL_HEIGHT_MM,
     hostThickness: WALL_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 function dimension(): DimensionSceneNode {
-  return {
+  return sceneNode<DimensionSceneNode>({
     id: DIMENSION_ID,
     kind: 'dimension',
     floorId: FLOOR_ID,
@@ -79,11 +80,11 @@ function dimension(): DimensionSceneNode {
     end: { x: 100, y: 0 },
     offset: 10,
     length: 100,
-  }
+  })
 }
 
 function graphWithOneOfEach(): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls: [wall()],
     rooms: [room()],
@@ -92,7 +93,7 @@ function graphWithOneOfEach(): SceneGraph {
     dimensions: [dimension()],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const EMPTY_SELECTION: ReadonlySet<string> = new Set()
@@ -133,7 +134,7 @@ describe('overlayEntities', () => {
   })
 
   it('returns no entities for a graph with no selectable nodes', () => {
-    const empty: SceneGraph = {
+    const empty: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
       rooms: [],
@@ -142,7 +143,7 @@ describe('overlayEntities', () => {
       dimensions: [],
       stairs: [],
       furniture: [],
-    }
+    })
 
     expect(overlayEntities(empty, EMPTY_SELECTION, DEFAULT_METRIC_PREFERENCES)).toEqual([])
   })

@@ -11,6 +11,7 @@ import {
 } from '../../core'
 
 import { planClickTarget } from './plan-click-target'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
 
@@ -19,17 +20,24 @@ function wall(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId: 'g',
     path: linePath(start, end),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 function room(id: string, polygon: { x: number; y: number }[]): RoomSceneNode {
-  return { id, kind: 'room', floorId: 'g', polygon, area: 0, clearPolygon: polygon }
+  return sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: 'g',
+    polygon,
+    area: 0,
+    clearPolygon: polygon,
+  })
 }
 
 function dimension(
@@ -37,11 +45,19 @@ function dimension(
   start: { x: number; y: number },
   end: { x: number; y: number },
 ): DimensionSceneNode {
-  return { id, kind: 'dimension', floorId: 'g', start, end, offset: 0, length: 0 }
+  return sceneNode<DimensionSceneNode>({
+    id,
+    kind: 'dimension',
+    floorId: 'g',
+    start,
+    end,
+    offset: 0,
+    length: 0,
+  })
 }
 
 // Footprint spans x in [0, 2000] and y in [0, 2000] (offset is the top-left).
-const underlayNode: UnderlaySceneNode = {
+const underlayNode: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
   id: 'underlay:u1',
   kind: 'underlay',
   floorId: 'g',
@@ -51,10 +67,10 @@ const underlayNode: UnderlaySceneNode = {
   placement: { offset: { x: 0, y: 2000 }, millimetersPerPixel: 10, rotation: 0 },
   opacity: 1,
   visible: true,
-}
+})
 
 function graphWith(walls: WallSceneNode[]): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [],
     walls,
     rooms: [],
@@ -63,7 +79,7 @@ function graphWith(walls: WallSceneNode[]): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 const NO_FURNITURE: readonly FurnitureInstance[] = []
@@ -88,7 +104,7 @@ describe('planClickTarget', () => {
   })
 
   it('resolves to the room beneath a dimension when the dimensions overlay is hidden', () => {
-    const graph: SceneGraph = {
+    const graph: SceneGraph = sceneGraph({
       nodes: [],
       walls: [],
       rooms: [
@@ -104,7 +120,7 @@ describe('planClickTarget', () => {
       dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
       stairs: [],
       furniture: [],
-    }
+    })
 
     expect(
       planClickTarget(graph, NO_FURNITURE, { x: 2000, y: 2000 }, { dimensionsVisible: false }),

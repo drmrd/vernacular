@@ -1,3 +1,5 @@
+import { chimneyKind } from '../../scene/chimney-kind'
+import { nodesOf } from '../../scene/nodes-of'
 import type { SceneGraph } from '../../scene/scene-graph'
 import { svgGroup, svgPolygon, WALL_INK } from './svg-document'
 import type { SvgView } from './svg-view'
@@ -12,7 +14,7 @@ const CHIMNEY_OUTLINE_WIDTH_MM = 20
  * floors, in one group. Empty when there is no stack, so the plan text is unchanged.
  */
 export function renderChimneys(graph: SceneGraph, view: SvgView): string[] {
-  const nodes = graph.chimneys ?? []
+  const nodes = nodesOf(graph, chimneyKind)
   if (nodes.length === 0) {
     return []
   }

@@ -1,9 +1,10 @@
 import {
   DEFAULT_GRADE_ELEVATION_MM,
-  FLOOR_NODE_PREFIX,
+  floorIdOf,
   sceneGraphForFloor,
+  scopeSceneGraph,
   type SceneGraph,
-  type SceneNode,
+  type ScopedSceneGraph,
 } from '../../core'
 import type { SceneSessionState } from '../scene-session/scene-session-store'
 
@@ -15,10 +16,6 @@ export interface BuildingViewOptions {
   standingFloorId?: string | null
 }
 
-function floorModelId(node: SceneNode): string {
-  return node.id.slice(FLOOR_NODE_PREFIX.length)
-}
-
 // The model ids of the floors hidden in this projection: none when underground
 // levels are shown, otherwise every floor seated below the model grade datum.
 // Basements and sub-basements are placed at elevations under that datum. The standing
@@ -28,9 +25,7 @@ function hiddenFloorIds(graph: SceneGraph, options: BuildingViewOptions): Set<st
     return new Set()
   }
   const grade = graph.gradeElevation ?? DEFAULT_GRADE_ELEVATION_MM
-  const hidden = new Set(
-    graph.nodes.filter((node) => node.elevation < grade).map((node) => floorModelId(node)),
-  )
+  const hidden = new Set(graph.nodes.filter((node) => node.elevation < grade).map(floorIdOf))
   if (options.standingFloorId != null) {
     hidden.delete(options.standingFloorId)
   }
@@ -46,26 +41,7 @@ function hiddenFloorIds(graph: SceneGraph, options: BuildingViewOptions): Set<st
  */
 export function sceneGraphForBuilding(graph: SceneGraph, options: BuildingViewOptions): SceneGraph {
   const hidden = hiddenFloorIds(graph, options)
-  const onVisibleFloor = (entity: { floorId: string }): boolean => !hidden.has(entity.floorId)
-  return {
-    nodes: graph.nodes.filter((node) => !hidden.has(floorModelId(node))),
-    walls: graph.walls.filter(onVisibleFloor),
-    rooms: graph.rooms.filter(onVisibleFloor),
-    underlays: graph.underlays.filter(onVisibleFloor),
-    openings: graph.openings.filter(onVisibleFloor),
-    dimensions: graph.dimensions.filter(onVisibleFloor),
-    stairs: graph.stairs.filter(onVisibleFloor),
-    furniture: graph.furniture.filter(onVisibleFloor),
-    ...(graph.gradeElevation === undefined ? {} : { gradeElevation: graph.gradeElevation }),
-  }
-}
-
-/**
- * A scene graph scoped for the 3D view. framedFloorId is the model id of the floor the camera
- * frames; absent or null frames every floor drawn.
- */
-export interface ScopedSceneGraph extends SceneGraph {
-  framedFloorId?: string | null
+  return scopeSceneGraph(graph, (floorId) => !hidden.has(floorId))
 }
 
 /** Whether the 3D view shows a single active floor or the whole building stacked. */

@@ -4,6 +4,7 @@ import type { Point } from '../model/types'
 import { openingHeadArcs } from './opening-head'
 import type { OpeningSceneNode } from './scene-graph'
 import { openingVoidContour, rectangularVoidContour } from './opening-void'
+import { sceneNode } from './scene-node-test-support'
 
 /**
  * Builds a minimal valid OpeningSceneNode literal. Only `width`, `height`, and
@@ -13,7 +14,7 @@ import { openingVoidContour, rectangularVoidContour } from './opening-void'
 function openingNode(
   size: Pick<OpeningSceneNode, 'width' | 'height' | 'sillHeight'>,
 ): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening-1',
     kind: 'opening',
     floorId: 'floor-1',
@@ -26,7 +27,7 @@ function openingNode(
     sillHeight: size.sillHeight,
     hostThickness: 100,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 describe('rectangularVoidContour', () => {

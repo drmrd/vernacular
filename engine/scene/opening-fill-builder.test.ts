@@ -9,6 +9,7 @@ import {
   OPENING_FILL_ROLE_KEY,
   OPENING_FILL_SASH_KEY,
 } from './opening-fill-builder'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const PRECISION = 3
 
@@ -35,7 +36,7 @@ const UPPER_GLASS_MAX_Z = 28
 type OpeningNodeOverrides = Partial<OpeningSceneNode> & Pick<OpeningSceneNode, 'id' | 'type'>
 
 function openingNode(overrides: OpeningNodeOverrides): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     kind: 'opening',
     floorId: 'floor-1',
     center: { x: 1000, y: 0 },
@@ -48,7 +49,7 @@ function openingNode(overrides: OpeningNodeOverrides): OpeningSceneNode {
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
     ...overrides,
-  }
+  })
 }
 
 function singleSwingDoor(): OpeningSceneNode {

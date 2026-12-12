@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import type { UnderlaySceneNode } from '../../core'
 
 import { hitTestUnderlay } from './hit-test-underlay'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 function underlay(overrides: Partial<UnderlaySceneNode> = {}): UnderlaySceneNode {
-  return {
+  return sceneNode<UnderlaySceneNode>({
     id: 'underlay:u1',
     kind: 'underlay',
     floorId: 'f1',
@@ -16,7 +17,7 @@ function underlay(overrides: Partial<UnderlaySceneNode> = {}): UnderlaySceneNode
     opacity: 1,
     visible: true,
     ...overrides,
-  }
+  })
 }
 
 // The axis-aligned footprint spans x in [1000, 2000] and y in [1500, 2000].

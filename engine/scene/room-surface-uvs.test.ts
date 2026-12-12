@@ -11,6 +11,7 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, readPositions } from '../testing'
 
 import { buildRoomShell } from './room-builder'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const TILE = 600
 const CEILING_TILE = 400
@@ -35,15 +36,16 @@ const HOLE: Point[] = [
   { x: HOLE_MIN, y: HOLE_MAX },
 ]
 
-const roomWith = (holes?: Point[][]): RoomSceneNode => ({
-  id: 'room:r1',
-  kind: 'room',
-  floorId: 'g',
-  polygon: RECTANGLE,
-  clearPolygon: RECTANGLE,
-  area: ROOM_WIDTH * ROOM_DEPTH,
-  ...(holes === undefined ? {} : { holes }),
-})
+const roomWith = (holes?: Point[][]): RoomSceneNode =>
+  sceneNode<RoomSceneNode>({
+    id: 'room:r1',
+    kind: 'room',
+    floorId: 'g',
+    polygon: RECTANGLE,
+    clearPolygon: RECTANGLE,
+    area: ROOM_WIDTH * ROOM_DEPTH,
+    ...(holes === undefined ? {} : { holes }),
+  })
 
 const placementOf = (tile: number): SurfaceImagePlacement => ({
   tileSize: { width: tile, height: tile },

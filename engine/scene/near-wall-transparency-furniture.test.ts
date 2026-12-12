@@ -5,7 +5,16 @@ import { prepareNearWallTransparency, updateNearWallTransparency } from './near-
 import { findByEntityId } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { FURNITURE_OPACITY } from '../materials/role-appearance'
-import { linePath, exteriorWalls, withAttachedFurniture, type SceneGraph } from '../../core'
+import {
+  linePath,
+  exteriorWalls,
+  withAttachedFurniture,
+  type SceneGraph,
+  type FurnitureSceneNode,
+  type RoomSceneNode,
+  type WallSceneNode,
+} from '../../core'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ROOM_SIDE_MM = 4000
 const WALL_THICKNESS_MM = 200
@@ -26,41 +35,43 @@ const wall = (
   id: string,
   start: { x: number; y: number },
   end: { x: number; y: number },
-): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: 'g',
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS_MM,
-  height: WALL_HEIGHT_MM,
-})
+): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: 'g',
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS_MM,
+    height: WALL_HEIGHT_MM,
+  })
 
 /** A single rectangular room ringed by four exterior walls, all on one floor. */
-const rectangularRoomGraph = (): SceneGraph => ({
-  nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [
-    wall('wall:bottom', { x: 0, y: 0 }, { x: ROOM_SIDE_MM, y: 0 }),
-    wall('wall:right', { x: ROOM_SIDE_MM, y: 0 }, { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }),
-    wall('wall:top', { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }, { x: 0, y: ROOM_SIDE_MM }),
-    wall('wall:left', { x: 0, y: ROOM_SIDE_MM }, { x: 0, y: 0 }),
-  ],
-  rooms: [
-    {
-      id: 'room:r1',
-      kind: 'room',
-      floorId: 'g',
-      polygon: roomSquare,
-      clearPolygon: roomSquare,
-      area: ROOM_SIDE_MM * ROOM_SIDE_MM,
-      ceilingHeight: WALL_HEIGHT_MM,
-    },
-  ],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-})
+const rectangularRoomGraph = (): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: 'floor:g', kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [
+      wall('wall:bottom', { x: 0, y: 0 }, { x: ROOM_SIDE_MM, y: 0 }),
+      wall('wall:right', { x: ROOM_SIDE_MM, y: 0 }, { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }),
+      wall('wall:top', { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM }, { x: 0, y: ROOM_SIDE_MM }),
+      wall('wall:left', { x: 0, y: ROOM_SIDE_MM }, { x: 0, y: 0 }),
+    ],
+    rooms: [
+      sceneNode<RoomSceneNode>({
+        id: 'room:r1',
+        kind: 'room',
+        floorId: 'g',
+        polygon: roomSquare,
+        clearPolygon: roomSquare,
+        area: ROOM_SIDE_MM * ROOM_SIDE_MM,
+        ceilingHeight: WALL_HEIGHT_MM,
+      }),
+    ],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+  })
 
 /**
  * A furniture node whose axis-aligned footprint spans the given plan extents. The
@@ -71,20 +82,21 @@ const furnitureNode = (
   id: string,
   min: { x: number; y: number },
   max: { x: number; y: number },
-): SceneGraph['furniture'][number] => ({
-  id,
-  kind: 'furniture',
-  floorId: 'g',
-  footprintCorners: [
-    { x: min.x, y: min.y },
-    { x: max.x, y: min.y },
-    { x: max.x, y: max.y },
-    { x: min.x, y: max.y },
-  ],
-  elevationZ: 0,
-  height: 1800,
-  assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-})
+): SceneGraph['furniture'][number] =>
+  sceneNode<FurnitureSceneNode>({
+    id,
+    kind: 'furniture',
+    floorId: 'g',
+    footprintCorners: [
+      { x: min.x, y: min.y },
+      { x: max.x, y: min.y },
+      { x: max.x, y: max.y },
+      { x: min.x, y: max.y },
+    ],
+    elevationZ: 0,
+    height: 1800,
+    assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
+  })
 
 /** Every material of every mesh under the group carrying the raw furniture id. */
 const furnitureMaterials = (root: THREE.Group, rawId: string): THREE.Material[] => {

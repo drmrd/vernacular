@@ -26,8 +26,12 @@ import {
   deriveUnderlayNode,
   deriveUnderlayNodesForFloor,
   deriveWallNode,
+  type FurnitureSceneNode,
+  type UnderlaySceneNode,
+  type WallSceneNode,
 } from './scene-graph'
 import { linePath, wallPath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 function projectWithFloors(): Project {
   const project = createEmptyProject({
@@ -109,14 +113,16 @@ describe('deriveSceneGraph walls', () => {
     const graph = deriveSceneGraph(project)
 
     expect(graph.walls).toHaveLength(1)
-    expect(graph.walls[0]).toEqual({
-      id: 'wall:w1',
-      kind: 'wall',
-      floorId: 'g',
-      path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
-      thickness: wall.thickness,
-      height: DEFAULT_CEILING_HEIGHT_MM,
-    })
+    expect(graph.walls[0]).toEqual(
+      sceneNode<WallSceneNode>({
+        id: 'wall:w1',
+        kind: 'wall',
+        floorId: 'g',
+        path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
+        thickness: wall.thickness,
+        height: DEFAULT_CEILING_HEIGHT_MM,
+      }),
+    )
   })
 
   it('namespaces the wall node id under its source wall', () => {
@@ -335,17 +341,19 @@ describe('deriveUnderlayNode', () => {
 
     const node = deriveUnderlayNode(floor, underlay)
 
-    expect(node).toEqual({
-      id: 'underlay:u1',
-      kind: 'underlay',
-      floorId: 'g',
-      source: underlay.source,
-      width: underlay.width,
-      height: underlay.height,
-      placement: underlay.placement,
-      opacity: underlay.opacity,
-      visible: underlay.visible,
-    })
+    expect(node).toEqual(
+      sceneNode<UnderlaySceneNode>({
+        id: 'underlay:u1',
+        kind: 'underlay',
+        floorId: 'g',
+        source: underlay.source,
+        width: underlay.width,
+        height: underlay.height,
+        placement: underlay.placement,
+        opacity: underlay.opacity,
+        visible: underlay.visible,
+      }),
+    )
   })
 
   it('derives one node per underlay on a floor, each tagged with that floor id', () => {
@@ -372,17 +380,19 @@ describe('deriveSceneGraph underlays', () => {
     const graph = deriveSceneGraph(project)
 
     expect(graph.underlays).toHaveLength(1)
-    expect(graph.underlays[0]).toEqual({
-      id: 'underlay:u1',
-      kind: 'underlay',
-      floorId: 'g',
-      source: { kind: 'raster', image: UNDERLAY_IMAGE },
-      width: UNDERLAY_WIDTH,
-      height: UNDERLAY_HEIGHT,
-      placement: project.floors[0]?.underlays[0]?.placement,
-      opacity: 1,
-      visible: true,
-    })
+    expect(graph.underlays[0]).toEqual(
+      sceneNode<UnderlaySceneNode>({
+        id: 'underlay:u1',
+        kind: 'underlay',
+        floorId: 'g',
+        source: { kind: 'raster', image: UNDERLAY_IMAGE },
+        width: UNDERLAY_WIDTH,
+        height: UNDERLAY_HEIGHT,
+        placement: project.floors[0]!.underlays[0]!.placement,
+        opacity: 1,
+        visible: true,
+      }),
+    )
   })
 
   it('yields an empty underlays array and unchanged wall/room derivation when no floor has an underlay', () => {
@@ -428,19 +438,21 @@ describe('deriveSceneGraph furniture', () => {
     const graph = deriveSceneGraph(project)
 
     expect(graph.furniture).toHaveLength(1)
-    expect(graph.furniture[0]).toEqual({
-      id: FURNITURE_NODE_PREFIX + instance.id,
-      kind: 'furniture',
-      assetRef: instance.assetRef,
-      floorId: 'g',
-      footprintCorners: furnitureFootprintCorners(
-        instance.position,
-        instance.rotation,
-        instance.footprint,
-      ),
-      elevationZ: instance.elevationZ,
-      height: instance.height,
-    })
+    expect(graph.furniture[0]).toEqual(
+      sceneNode<FurnitureSceneNode>({
+        id: FURNITURE_NODE_PREFIX + instance.id,
+        kind: 'furniture',
+        assetRef: instance.assetRef,
+        floorId: 'g',
+        footprintCorners: furnitureFootprintCorners(
+          instance.position,
+          instance.rotation,
+          instance.footprint,
+        ),
+        elevationZ: instance.elevationZ,
+        height: instance.height,
+      }),
+    )
   })
 })
 

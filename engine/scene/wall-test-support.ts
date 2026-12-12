@@ -13,6 +13,7 @@ import { materialGroups, readIndex, readPositions } from '../testing'
 
 import { COMPONENTS_PER_VERTEX } from './geometry-utils'
 import { buildWalls } from './wall-builder'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 export const THICKNESS = 120
 export const HALF_THICKNESS = THICKNESS / 2
@@ -121,15 +122,16 @@ export const expectBoxSpan = (
 }
 
 // A horizontal wall along +x from the origin, hosting id `wall:w1`.
-export const horizontalWall = (over: Partial<WallSceneNode> = {}): WallSceneNode => ({
-  id: 'wall:w1',
-  kind: 'wall',
-  floorId: 'demo',
-  path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
-  thickness: THICKNESS,
-  height: HEIGHT,
-  ...over,
-})
+export const horizontalWall = (over: Partial<WallSceneNode> = {}): WallSceneNode =>
+  sceneNode<WallSceneNode>({
+    id: 'wall:w1',
+    kind: 'wall',
+    floorId: 'demo',
+    path: linePath({ x: 0, y: 0 }, { x: WALL_LENGTH, y: 0 }),
+    thickness: THICKNESS,
+    height: HEIGHT,
+    ...over,
+  })
 
 export const oneEdgeGraph = (): PlanarGraph => ({
   vertices: [
@@ -171,19 +173,20 @@ export const singleWallMesh = (openings: OpeningSceneNode[] = []): THREE.Mesh | 
 
 // A void centered on the host wall. The sill height sets door (0) versus
 // raised-sill window behavior; the defaults give a single-swing door.
-export const centeredOpening = (over: Partial<OpeningSceneNode> = {}): OpeningSceneNode => ({
-  id: 'opening:o1',
-  kind: 'opening',
-  floorId: 'demo',
-  type: 'single-swing-door',
-  hostWallId: 'w1',
-  center: { x: SPLIT_X, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: VOID_WIDTH,
-  height: VOID_HEIGHT,
-  sillHeight: 0,
-  hostThickness: THICKNESS,
-  orientation: { hinge: 'start', facing: 'positive' },
-  ...over,
-})
+export const centeredOpening = (over: Partial<OpeningSceneNode> = {}): OpeningSceneNode =>
+  sceneNode<OpeningSceneNode>({
+    id: 'opening:o1',
+    kind: 'opening',
+    floorId: 'demo',
+    type: 'single-swing-door',
+    hostWallId: 'w1',
+    center: { x: SPLIT_X, y: 0 },
+    along: { x: 1, y: 0 },
+    normal: { x: 0, y: 1 },
+    width: VOID_WIDTH,
+    height: VOID_HEIGHT,
+    sillHeight: 0,
+    hostThickness: THICKNESS,
+    orientation: { hinge: 'start', facing: 'positive' },
+    ...over,
+  })

@@ -8,6 +8,7 @@ import {
   previewUnderlayMoveDrag,
   updateUnderlayMoveDrag,
 } from './underlay-move-drag'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const ORIGIN = { x: 100, y: 100 }
 const UNDERLAY_ID = 'u1'
@@ -27,7 +28,7 @@ describe('beginUnderlayMoveDrag', () => {
 })
 
 function drawable(underlayId: string, offset: { x: number; y: number }): DrawableUnderlay {
-  const node: UnderlaySceneNode = {
+  const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
     id: `${UNDERLAY_NODE_PREFIX}${underlayId}`,
     kind: 'underlay',
     floorId: FLOOR_ID,
@@ -37,7 +38,7 @@ function drawable(underlayId: string, offset: { x: number; y: number }): Drawabl
     placement: { offset, millimetersPerPixel: 10, rotation: 0 },
     opacity: 0.6,
     visible: true,
-  }
+  })
   return { node, image: { width: node.width, height: node.height } }
 }
 

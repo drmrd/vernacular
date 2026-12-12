@@ -11,6 +11,8 @@ import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
 import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { sceneGraphOf } from '../../scene/scene-graph-of'
+import { scopeSceneGraph } from '../../scene/scene-scope'
 import type {
   DimensionSceneNode,
   OpeningSceneNode,
@@ -93,16 +95,14 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
  */
 function narrowGraph(graph: SceneGraph, options: SvgPlanExportOptions | undefined): SceneGraph {
   const floorIds = options?.floorIds
-  const onListedFloor = (node: { floorId: string }): boolean =>
-    floorIds === undefined || floorIds.includes(node.floorId)
-  return {
-    ...graph,
-    walls: graph.walls.filter(onListedFloor),
-    rooms: graph.rooms.filter(onListedFloor),
-    openings: graph.openings.filter(onListedFloor),
-    chimneys: (graph.chimneys ?? []).filter(onListedFloor),
-    dimensions: options?.annotations === false ? [] : graph.dimensions.filter(onListedFloor),
-  }
+  const scoped = scopeSceneGraph(
+    graph,
+    (floorId) => floorIds === undefined || floorIds.includes(floorId),
+  )
+  return sceneGraphOf({
+    ...scoped,
+    dimensions: options?.annotations === false ? [] : scoped.dimensions,
+  })
 }
 
 /** A wall node together with the centerline path built from it. */

@@ -20,6 +20,7 @@ import type {
   SurfaceTreatment,
   WallSceneNode,
 } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A muted sage finish; colorFromHex normalizes so its srgbHex round-trips to the
 // same lowercase hex, which is the value the painted band's stroke style carries.
@@ -349,12 +350,12 @@ describe('drawSurfacePaint at openings', () => {
   // of standing wall at each end. hostWallId is the RAW wall id: the scene node id
   // 'wall:a' with its 'wall:' prefix stripped.
   // prettier-ignore
-  const doorway: OpeningSceneNode = {
+  const doorway: OpeningSceneNode = sceneNode<OpeningSceneNode>({
     id: 'opening:a', kind: 'opening', floorId: 'g', type: 'cased-opening',
     center: { x: 500, y: 0 }, along: { x: 1, y: 0 }, normal: { x: 0, y: 1 },
     width: OPENING_TO_MM - OPENING_FROM_MM, height: 2032, sillHeight: 0, hostThickness: 114,
     orientation: { hinge: 'start', facing: 'positive' }, hostWallId: 'a',
-  }
+  })
 
   /** The sage bands `drawSurfacePaint` records for a wall painted on both faces with `doorway` in it. */
   function paintedBands(): { from: [number, number]; to: [number, number] }[] {

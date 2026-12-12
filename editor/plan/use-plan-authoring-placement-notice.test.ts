@@ -7,6 +7,7 @@ import { createSelectionStore } from '../../bridge'
 import type { EditorSession } from '../../bridge'
 import { OpeningToolProvider, useOpeningTool } from './opening-tool-context'
 import { useAuthoringWithWallRun } from './wall-drawing-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -23,14 +24,14 @@ function dispatchEnter(): void {
 }
 
 function graphWithOneWall(): SceneGraph {
-  const wall: WallSceneNode = {
+  const wall: WallSceneNode = sceneNode<WallSceneNode>({
     id: 'w1',
     kind: 'wall',
     floorId: FLOOR_ID,
     path: linePath({ x: -WALL_HALF_LENGTH_MM, y: 0 }, { x: WALL_HALF_LENGTH_MM, y: 0 }),
     thickness: WALL_THICKNESS_MM,
-  }
-  return {
+  })
+  return sceneGraph({
     nodes: [],
     walls: [wall],
     rooms: [],
@@ -39,7 +40,7 @@ function graphWithOneWall(): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 function doorAtWallMidpoint(): Opening {

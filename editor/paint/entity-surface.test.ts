@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { WALL_NODE_PREFIX, type RoomSceneNode, type SurfaceRef } from '../../core'
 import { isSurfaceOfEntity, paintTargetForSelection, wallFaceForSelection } from './entity-surface'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const wallNodeId = (id: string): string => `${WALL_NODE_PREFIX}${id}`
 
@@ -57,14 +58,14 @@ describe('isSurfaceOfEntity', () => {
 })
 
 describe('paintTargetForSelection', () => {
-  const room: RoomSceneNode = {
+  const room: RoomSceneNode = sceneNode<RoomSceneNode>({
     id: 'room:r1',
     kind: 'room',
     floorId: 'g',
     polygon: [],
     clearPolygon: [],
     area: 0,
-  }
+  })
   const rooms = [room]
   const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
   const rightOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'right' }

@@ -17,7 +17,9 @@ import {
   deriveOpeningNodesForFloor,
   deriveRoomNodesForFloor,
   deriveSceneGraph,
+  type OpeningSceneNode,
 } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
 
 const OPENING_HOST_WALL_LENGTH = 2000
 const OPENING_HOST_WALL_THICKNESS = 114
@@ -77,21 +79,23 @@ describe('deriveOpeningNodesForFloor', () => {
     const nodes = deriveOpeningNodesForFloor(floor, [])
 
     expect(nodes).toHaveLength(1)
-    expect(nodes[0]).toEqual({
-      id: `${OPENING_NODE_PREFIX}o1`,
-      kind: 'opening',
-      floorId: 'g',
-      type: 'single-swing-door',
-      center: { x: OPENING_POSITION, y: 0 },
-      along: { x: 1, y: 0 },
-      normal: { x: 0, y: 1 },
-      width: OPENING_WIDTH,
-      height: opening.height,
-      sillHeight: opening.sillHeight,
-      hostThickness: OPENING_HOST_WALL_THICKNESS,
-      orientation: opening.orientation,
-      hostWallId: 'w1',
-    })
+    expect(nodes[0]).toEqual(
+      sceneNode<OpeningSceneNode>({
+        id: `${OPENING_NODE_PREFIX}o1`,
+        kind: 'opening',
+        floorId: 'g',
+        type: 'single-swing-door',
+        center: { x: OPENING_POSITION, y: 0 },
+        along: { x: 1, y: 0 },
+        normal: { x: 0, y: 1 },
+        width: OPENING_WIDTH,
+        height: opening.height,
+        sillHeight: opening.sillHeight,
+        hostThickness: OPENING_HOST_WALL_THICKNESS,
+        orientation: opening.orientation,
+        hostWallId: 'w1',
+      }),
+    )
   })
 
   it('carries the host wall id so the opening can be resolved to a graph edge', () => {

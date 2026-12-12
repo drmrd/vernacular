@@ -1,5 +1,11 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
-import type { OpeningSceneNode, SceneGraph, UnitPreferences, WallSceneNode } from '../../core'
+import {
+  sceneGraphOf,
+  type OpeningSceneNode,
+  type SceneGraph,
+  type UnitPreferences,
+  type WallSceneNode,
+} from '../../core'
 import { useViewOverlay, type ViewOverlayValue } from '../viewport/view-overlay-context'
 import type { DrawableDimension } from './draw-dimension'
 import { drawPlan, type DrawPlanOptions, type PreviewSegment } from './draw-plan'
@@ -70,7 +76,7 @@ export function scopeSceneToShownAnnotations(
   graph: SceneGraph,
   overlay: OverlayVisibility,
 ): SceneGraph {
-  return overlay.showDimensions ? graph : { ...graph, dimensions: [] }
+  return overlay.showDimensions ? graph : sceneGraphOf({ ...graph, dimensions: [] })
 }
 
 /**

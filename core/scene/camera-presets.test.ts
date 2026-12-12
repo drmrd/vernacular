@@ -9,6 +9,7 @@ import {
   type CameraViewport,
 } from './camera-framing'
 import { cameraPresetPose, doorwayPose } from './camera-presets'
+import { sceneNode } from './scene-node-test-support'
 
 const houseBounds: Bounds3 = {
   min: { x: 0, y: 0, z: 0 },
@@ -140,7 +141,7 @@ const UPPER_FLOOR_ELEVATION_MM = 3000
 const STOREY_HEIGHT_MM = 3000
 
 function makeDoor(normal: { x: number; y: number }): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'door-north',
     kind: 'opening',
     floorId: 'floor-1',
@@ -153,7 +154,7 @@ function makeDoor(normal: { x: number; y: number }): OpeningSceneNode {
     sillHeight: 0,
     hostThickness: 150,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 }
 
 describe('doorwayPose', () => {

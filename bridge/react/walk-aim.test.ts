@@ -11,9 +11,10 @@ import {
 import { aimFromWalk, type WalkAim } from './walk-aim'
 import { interactFromWalk } from './walk-interaction'
 import { walkStateOnFloor } from './walk-session'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A door whose wall runs along world X at world Z = -2000 (plan y maps to world -z).
-const door: OpeningSceneNode = {
+const door: OpeningSceneNode = sceneNode<OpeningSceneNode>({
   id: 'opening:front-door',
   kind: 'opening',
   floorId: 'g',
@@ -27,7 +28,7 @@ const door: OpeningSceneNode = {
   hostThickness: 120,
   orientation: { hinge: 'start', facing: 'positive' },
   hostWallId: 'south',
-}
+})
 
 // The same place, a double-hung window whose meeting rail sits 630 above the sill (world y 1530).
 const hungWindow: OpeningSceneNode = {

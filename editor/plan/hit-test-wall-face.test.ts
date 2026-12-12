@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { linePath, effectiveWallThickness, type WallSceneNode } from '../../core'
 import { hitTestWallFace } from './hit-test-wall-face'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 200
 const HALF_THICKNESS_MM = WALL_THICKNESS_MM / 2
@@ -15,13 +16,13 @@ const MASONRY_HIT_TOLERANCE_MM = 5
 // Its direction is +x, so the perpendicular is +y: the `left` face sits above
 // (positive y) and the `right` face below (negative y), matching offsetBand.
 function horizontalWall(): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'w1',
     kind: 'wall',
     floorId: 'g',
     path: linePath({ x: 0, y: 0 }, { x: 1000, y: 0 }),
     thickness: WALL_THICKNESS_MM,
-  }
+  })
 }
 
 describe('hitTestWallFace', () => {

@@ -6,7 +6,7 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, type NearWallTarget } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
-import { fadedScene, piecesOf, sceneGraphOf } from './near-wall-transparency-test-support'
+import { fadedScene, piecesOf, floorSceneGraph } from './near-wall-transparency-test-support'
 import { WALL_SPAN_KEY } from './wall-span'
 
 const LONG_SOUTH = 'wall:long-south'
@@ -43,7 +43,7 @@ const meshesOfWall = (root: THREE.Object3D, entityId: string): THREE.Mesh[] => {
 
 /** The centered ell floor built with the long south wall's meshes stripped of their spans. */
 function centeredEllWithoutSpans() {
-  const graph = sceneGraphOf(centeredEllFloor())
+  const graph = floorSceneGraph(centeredEllFloor())
   const root = buildScene(graph, new NeutralMaterialProvider())
   for (const mesh of meshesOfWall(root, LONG_SOUTH)) delete mesh.userData[WALL_SPAN_KEY]
   return { graph, root, targets: enrollNearWallTargets(root, graph) }

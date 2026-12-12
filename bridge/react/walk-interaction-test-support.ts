@@ -7,6 +7,7 @@ import type {
 import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
 
 import { openPartsWith } from '../open-parts-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 export type HungWindowType = 'double-hung-window' | 'single-hung-window'
 
@@ -16,7 +17,7 @@ export const FULL_STEP = 1
 // A hung window on a wall that runs along world X at world Z = -2000 (plan y maps to world -z).
 // Its frame spans world y 900 to 2100.
 export function hungWindowNode(type: HungWindowType): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:hung-window',
     kind: 'opening',
     floorId: 'g',
@@ -30,11 +31,11 @@ export function hungWindowNode(type: HungWindowType): OpeningSceneNode {
     hostThickness: 120,
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'south',
-  }
+  })
 }
 
 export function graphWithOpening(node: OpeningSceneNode): SceneGraph {
-  return {
+  return sceneGraph({
     nodes: [{ id: 'floor:g', kind: 'floor', name: 'G', elevation: 0 }],
     walls: [],
     rooms: [],
@@ -43,7 +44,7 @@ export function graphWithOpening(node: OpeningSceneNode): SceneGraph {
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 export function sceneWithOpening(node: OpeningSceneNode): SceneRoot {

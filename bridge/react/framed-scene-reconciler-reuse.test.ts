@@ -18,6 +18,7 @@ import {
   type SceneNode,
   type SurfaceTreatment,
   type Wall,
+  type WallSceneNode,
 } from '../../core'
 import {
   FURNITURE_NODE_PREFIX,
@@ -35,6 +36,7 @@ import { parseFurnitureModel } from '../../engine'
 import { Mesh, findByEntityId } from '../../engine/testing'
 import type { Object3D } from '../../engine/testing'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const CUBE_GLB = resolve(dirname(fileURLToPath(import.meta.url)), '../../e2e/fixtures/cube.glb')
 
@@ -593,21 +595,21 @@ function buildingFloorNode(id: string, name: string, elevation: number): SceneNo
 }
 
 function buildingWall(floorId: string, id: string, length: number): SceneGraph['walls'][number] {
-  return {
+  return sceneNode<WallSceneNode>({
     id,
     kind: 'wall',
     floorId,
     path: linePath({ x: 0, y: 0 }, { x: length, y: 0 }),
     thickness: WHOLE_WALL_THICKNESS_MM,
     height: WHOLE_WALL_HEIGHT_MM,
-  }
+  })
 }
 
 // A whole-building scene graph from explicit floor nodes and walls, so a test owns every
 // reference and can hold one floor fixed while editing another (the projection
 // sceneGraphForBuilding hands the reconciler in building scope).
 function multiFloorGraph(nodes: SceneNode[], walls: SceneGraph['walls']): SceneGraph {
-  return {
+  return sceneGraph({
     nodes,
     walls,
     rooms: [],
@@ -616,7 +618,7 @@ function multiFloorGraph(nodes: SceneNode[], walls: SceneGraph['walls']): SceneG
     dimensions: [],
     stairs: [],
     furniture: [],
-  }
+  })
 }
 
 describe('createFramedSceneReconciler whole-building reuse', () => {

@@ -135,10 +135,10 @@ function indexWallsByModelId(walls: WallSceneNode[]): Map<string, WallSceneNode>
 }
 
 /**
- * Synthesizes the {@link WallSceneNode} for one graph edge: the edge's segment
- * carrying its host wall's id, thickness, height, and construction profile, so
- * {@link buildWallPrism} builds the prism from the edge's footprint. Returns null
- * when the host wall node or either endpoint is missing (guarding
+ * Synthesizes the {@link WallSceneNode} for one graph edge: the host wall node with
+ * the edge's segment as its path, so every edge keeps the host's id and element
+ * reference and {@link buildWallPrism} builds the prism from the edge's footprint.
+ * Returns null when the host wall node or either endpoint is missing (guarding
  * `noUncheckedIndexedAccess`).
  */
 function edgeWallNode(
@@ -149,17 +149,7 @@ function edgeWallNode(
   const a = vertices[edge.a]
   const b = vertices[edge.b]
   if (wall === undefined || a === undefined || b === undefined) return null
-  return {
-    id: wall.id,
-    kind: 'wall',
-    floorId: wall.floorId,
-    path: linePath(a, b),
-    thickness: wall.thickness,
-    ...(wall.height !== undefined ? { height: wall.height } : {}),
-    ...(wall.constructionProfile !== undefined
-      ? { constructionProfile: wall.constructionProfile }
-      : {}),
-  }
+  return { ...wall, path: linePath(a, b) }
 }
 
 /** Half the centerline thickness lands the face on either wall surface. */

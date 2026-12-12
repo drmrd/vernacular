@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { hitTestStairs, stairBounds } from './hit-test-stair'
 import type { Point, StairSceneNode } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A straight run 1000 mm across by 3000 mm long, anchored at its position and
 // unrotated, so the footprint spans x 0..1000 and y 0..3000.
@@ -12,7 +13,7 @@ const STAIR_LENGTH_MM = 3000
 const QUARTER_TURN = Math.PI / 2
 
 function stair(id: string, rotation = 0): StairSceneNode {
-  return {
+  return sceneNode<StairSceneNode>({
     id,
     kind: 'stair',
     floorId: 'f1',
@@ -22,7 +23,7 @@ function stair(id: string, rotation = 0): StairSceneNode {
     width: STAIR_WIDTH_MM,
     length: STAIR_LENGTH_MM,
     rotation,
-  }
+  })
 }
 
 describe('hitTestStairs', () => {

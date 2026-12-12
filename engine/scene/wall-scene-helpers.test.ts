@@ -3,17 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { linePath, type Point, type WallSceneNode } from '../../core'
 
 import { buildFloorWallGraph } from './wall-scene-helpers'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const THICKNESS = 114
 
 function wallNode(id: string, start: Point, end: Point): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: `wall:${id}`,
     kind: 'wall',
     floorId: 'floor:1',
     path: linePath(start, end),
     thickness: THICKNESS,
-  }
+  })
 }
 
 describe('buildFloorWallGraph', () => {

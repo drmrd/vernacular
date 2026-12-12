@@ -20,6 +20,7 @@ import {
   WINDOW_TYPE,
 } from './front-direction-test-support'
 import type { OpeningSceneNode, RoomSceneNode } from './scene-graph'
+import { sceneNode } from './scene-node-test-support'
 
 describe('frontDirection', () => {
   it('faces plan-down for a room whose only door is in its south wall', () => {
@@ -114,14 +115,14 @@ function gableFront(reaches: readonly [number, number], ids: readonly [string, s
   ]
   const right = wall('right', GROUND_FLOOR, [apex, rightFoot])
   const left = wall('left', GROUND_FLOOR, [leftFoot, apex])
-  const room: RoomSceneNode = {
+  const room: RoomSceneNode = sceneNode<RoomSceneNode>({
     id: 'room:gable',
     kind: 'room',
     floorId: GROUND_FLOOR,
     polygon: ring,
     clearPolygon: ring,
     area: 1,
-  }
+  })
   const openings = [openingOn(right, { id: ids[0] }), openingOn(left, { id: ids[1] })]
   return unitFrontDirection({ walls: [right, left], rooms: [room], openings })
 }

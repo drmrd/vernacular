@@ -5,6 +5,7 @@ import { PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 import type { OpeningSceneNode, VoidContourKind } from '../../core'
+import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A non-trivial scale and pan so the projection is observable rather than an
 // identity map, mirroring the underlay draw test.
@@ -21,7 +22,7 @@ const OPENING_SILL_HEIGHT_MM = 0
 const HOST_THICKNESS_MM = 114
 
 function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:a',
     kind: 'opening',
     floorId: 'f',
@@ -35,7 +36,7 @@ function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNod
     hostThickness: HOST_THICKNESS_MM,
     orientation: { hinge: 'start', facing: 'positive' },
     ...overrides,
-  }
+  })
 }
 
 function drawable(

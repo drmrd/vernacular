@@ -11,6 +11,7 @@ import {
 import type { DrawableUnderlay } from './draw-underlay'
 import type { ToolId } from '../tools/active-tool-context'
 import { useUnderlayMove } from './use-underlay-move'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
@@ -32,7 +33,7 @@ interface ScreenPoint {
   y: number
 }
 
-const node: UnderlaySceneNode = {
+const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
   id: `${UNDERLAY_NODE_PREFIX}${UNDERLAY_ID}`,
   kind: 'underlay',
   floorId: FLOOR_ID,
@@ -42,13 +43,13 @@ const node: UnderlaySceneNode = {
   placement: { offset: { x: 1000, y: 500 }, millimetersPerPixel: 10, rotation: 0 },
   opacity: 1,
   visible: true,
-}
+})
 
 const drawables: readonly DrawableUnderlay[] = [
   { node, image: { width: node.width, height: node.height } },
 ]
 
-const graph: SceneGraph = {
+const graph: SceneGraph = sceneGraph({
   nodes: [],
   walls: [],
   rooms: [],
@@ -57,7 +58,7 @@ const graph: SceneGraph = {
   dimensions: [],
   stairs: [],
   furniture: [],
-}
+})
 
 function buildCanvas(): HTMLCanvasElement {
   const canvas = document.createElement('canvas')

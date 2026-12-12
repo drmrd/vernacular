@@ -10,20 +10,21 @@ import {
   type WallSegment,
 } from './walk-collision'
 import { linePath } from '../geometry/wall-path'
+import { sceneNode } from './scene-node-test-support'
 
 function wallNode(overrides: Partial<WallSceneNode> = {}): WallSceneNode {
-  return {
+  return sceneNode<WallSceneNode>({
     id: 'wall:w1',
     kind: 'wall',
     floorId: 'f1',
     path: linePath({ x: 100, y: 200 }, { x: 100, y: 800 }),
     thickness: 100,
     ...overrides,
-  }
+  })
 }
 
 function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNode {
-  return {
+  return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: 'f1',
@@ -38,11 +39,11 @@ function openingNode(overrides: Partial<OpeningSceneNode> = {}): OpeningSceneNod
     orientation: { hinge: 'start', facing: 'positive' },
     hostWallId: 'w1',
     ...overrides,
-  }
+  })
 }
 
 function furnitureNode(overrides: Partial<FurnitureSceneNode> = {}): FurnitureSceneNode {
-  return {
+  return sceneNode<FurnitureSceneNode>({
     id: 'furniture:f1',
     kind: 'furniture',
     floorId: 'f1',
@@ -56,7 +57,7 @@ function furnitureNode(overrides: Partial<FurnitureSceneNode> = {}): FurnitureSc
     height: 750,
     assetRef: { scope: 'project', contentHash: 'abc123' },
     ...overrides,
-  }
+  })
 }
 
 // A wall lying along the world X axis at z = 0, long enough that its endpoints do

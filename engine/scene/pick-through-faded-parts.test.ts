@@ -8,6 +8,10 @@ import {
   withAttachedFurniture,
   type Point,
   type SceneGraph,
+  type OpeningSceneNode,
+  type FurnitureSceneNode,
+  type RoomSceneNode,
+  type WallSceneNode,
 } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
 import { findByEntityId } from '../testing'
@@ -23,6 +27,7 @@ import {
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { pickScene } from './pick-scene'
 import { worldAt } from './wall-winding-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 // A click goes through a wall that is faded and through whatever fades with it: furniture
 // that stands against the wall and a junction fill that fades with its walls. A junction
@@ -55,36 +60,39 @@ const square: Point[] = [
   { x: 0, y: ROOM_SIDE },
 ]
 
-const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] => ({
-  id,
-  kind: 'wall',
-  floorId: FLOOR_ID,
-  path: linePath(start, end),
-  thickness: WALL_THICKNESS,
-  height: WALL_HEIGHT,
-})
+const wallBetween = (id: string, start: Point, end: Point): SceneGraph['walls'][number] =>
+  sceneNode<WallSceneNode>({
+    id,
+    kind: 'wall',
+    floorId: FLOOR_ID,
+    path: linePath(start, end),
+    thickness: WALL_THICKNESS,
+    height: WALL_HEIGHT,
+  })
 
-const roomNode = (id: string, polygon: Point[]): SceneGraph['rooms'][number] => ({
-  id,
-  kind: 'room',
-  floorId: FLOOR_ID,
-  polygon,
-  clearPolygon: polygon,
-  area: 1,
-  ceilingHeight: WALL_HEIGHT,
-})
+const roomNode = (id: string, polygon: Point[]): SceneGraph['rooms'][number] =>
+  sceneNode<RoomSceneNode>({
+    id,
+    kind: 'room',
+    floorId: FLOOR_ID,
+    polygon,
+    clearPolygon: polygon,
+    area: 1,
+    ceilingHeight: WALL_HEIGHT,
+  })
 
-const graphOf = (parts: Partial<SceneGraph>): SceneGraph => ({
-  nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [],
-  ...parts,
-})
+const graphOf = (parts: Partial<SceneGraph>): SceneGraph =>
+  sceneGraph({
+    nodes: [{ id: `floor:${FLOOR_ID}`, kind: 'floor', name: 'Ground', elevation: 0 }],
+    walls: [],
+    rooms: [],
+    underlays: [],
+    openings: [],
+    dimensions: [],
+    stairs: [],
+    furniture: [],
+    ...parts,
+  })
 
 const squareWalls = [
   wallBetween(NEAR_WALL, { x: 0, y: 0 }, { x: ROOM_SIDE, y: 0 }),
@@ -108,7 +116,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
   // A closed room with a wardrobe flush against the inside of the near wall (plan y = 0).
   const wardrobeRoom = (furnitureFades = true) => {
     const furniture: SceneGraph['furniture'] = [
-      {
+      sceneNode<FurnitureSceneNode>({
         id: 'furniture:wardrobe',
         kind: 'furniture',
         floorId: FLOOR_ID,
@@ -121,7 +129,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
         elevationZ: 0,
         height: 1800,
         assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
-      },
+      }),
     ]
     const graph = graphOf({ walls: squareWalls, rooms: [roomNode('room:r1', square)], furniture })
     const root = buildScene(graph, new NeutralMaterialProvider())
@@ -162,7 +170,7 @@ describe('a click through an opening on the distance ramp', () => {
   const FADE_SCALE = { diagonal: 10000 }
   const JUST_PAST_HALFWAY_STANDOFF = 2735
   const WINDOW_AIM_HEIGHT = 1200
-  const windowInNearWall: SceneGraph['openings'][number] = {
+  const windowInNearWall: SceneGraph['openings'][number] = sceneNode<OpeningSceneNode>({
     id: 'opening:window',
     kind: 'opening',
     floorId: FLOOR_ID,
@@ -176,7 +184,7 @@ describe('a click through an opening on the distance ramp', () => {
     sillHeight: 900,
     hostThickness: WALL_THICKNESS,
     orientation: { hinge: 'start', facing: 'positive' },
-  }
+  })
 
   it('passes the click through an opening of a wall past the halfway point', () => {
     const graph = graphOf({

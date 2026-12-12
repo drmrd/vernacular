@@ -10,7 +10,12 @@ import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { findByEntityId } from '../testing'
 import { buildScene } from './build-scene'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
-import { fadedScene, isFaded, piecesOf, sceneGraphOf } from './near-wall-transparency-test-support'
+import {
+  fadedScene,
+  isFaded,
+  piecesOf,
+  floorSceneGraph,
+} from './near-wall-transparency-test-support'
 
 // The off-center partition floor is an 8000 x 4000 block of four exterior walls (south, east,
 // north, west) cut by an interior partition at x = 3000. The partition meets the south and the
@@ -62,7 +67,7 @@ describe('the near-wall fade of a wall with several exterior runs', () => {
 
 describe('the near-wall targets of a block cut by an off-center partition', () => {
   it('number one per exterior wall plus one per junction fill beside an exterior wall', () => {
-    const graph = sceneGraphOf(offCenterPartitionFloor())
+    const graph = floorSceneGraph(offCenterPartitionFloor())
     const root = buildScene(graph, new NeutralMaterialProvider())
 
     expect(enrollNearWallTargets(root, graph)).toHaveLength(
