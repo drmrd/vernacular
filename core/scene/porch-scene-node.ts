@@ -5,6 +5,7 @@ import type { SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Point } from '../model/types'
 import { derivePorchGeometry, type PorchGeometry } from '../porch/porch-geometry'
+import { porchRoofNode } from './porch-roof-node'
 import type { RoofSceneNode } from './roof-scene-node'
 
 export const PORCH_NODE_PREFIX = 'porch:'
@@ -85,6 +86,8 @@ function porchTop(geometry: PorchPartsGeometry): number {
 
 export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSceneNode {
   const geometry = withoutRoof(derivePorchGeometry(porch, context))
+  const roof = porchRoofNode(porch, context.floor)
+  const partsTop = porchTop(geometry)
   return {
     ...geometry,
     id: `${PORCH_NODE_PREFIX}${porch.id}`,
@@ -94,6 +97,7 @@ export function porchSceneNode(porch: Porch, context: PorchNodeContext): PorchSc
     ...(porch.name === undefined ? {} : { name: porch.name }),
     surfaces: porchSurfaces(porch.id),
     axis: porchAxis(porch),
-    top: porchTop(geometry),
+    ...(roof === undefined ? {} : { roof }),
+    top: roof === undefined ? partsTop : Math.max(roof.top, partsTop),
   }
 }
