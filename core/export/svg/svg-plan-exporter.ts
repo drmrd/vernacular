@@ -28,7 +28,11 @@ import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText, WALL_INK } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
-import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
+import {
+  collectDrawnPrimitives,
+  renderPlanPrimitiveLayer,
+  withoutRoofLinesUnlessWanted,
+} from './svg-plan-primitives'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
@@ -68,11 +72,10 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
 
   export(project: Project, options?: SvgPlanExportOptions): ExportResult {
     const wholeGraph = deriveSceneGraph(project, this.kinds)
-    const drawn = collectDrawnPrimitives(
-      wholeGraph,
-      this.kinds,
-      drawnFloorIds(project, options),
-    ).filter(({ primitive }) => options?.roofLines !== false || primitive.layer !== 'aboveWalls')
+    const drawn = withoutRoofLinesUnlessWanted(
+      collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
+      options?.roofLines,
+    )
     const graph = narrowGraph(wholeGraph, options)
     const bounds = planContentBounds(graph, drawn)
     const view = createSvgView(bounds, options)
