@@ -1,0 +1,38 @@
+import { nextOf } from '../geometry/convex-loop-rules'
+import { distance } from '../geometry/point'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { PorchEdge, PorchSteps } from '../model/porch'
+
+/** The length of an outline edge, from its start to the start of the next edge. */
+export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
+  return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
+}
+
+/** Where the flight starts along its edge. */
+export function startOf(flight: PorchSteps): number {
+  return flight.position - flight.width / 2
+}
+
+/** Where the flight ends along its edge. */
+export function endOf(flight: PorchSteps): number {
+  return flight.position + flight.width / 2
+}
+
+/** Whether `later` starts before `earlier` ends by more than the length tolerance. */
+export function startsBeforeEndOf(later: PorchSteps, earlier: PorchSteps): boolean {
+  return startOf(later) < endOf(earlier) - LENGTH_TOLERANCE_MM
+}
+
+/** Whether two flights on one edge overlap by more than the length tolerance. */
+export function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
+  return (
+    first.edgeId === second.edgeId &&
+    startsBeforeEndOf(first, second) &&
+    startsBeforeEndOf(second, first)
+  )
+}
+
+/** Whether the flight spans no farther than either end of an edge of this length. */
+export function flightLiesWithin(flight: PorchSteps, length: number): boolean {
+  return startOf(flight) >= -LENGTH_TOLERANCE_MM && endOf(flight) <= length + LENGTH_TOLERANCE_MM
+}

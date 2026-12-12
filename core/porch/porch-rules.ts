@@ -1,17 +1,5 @@
-import {
-  cornersOf,
-  nextOf,
-  previousOf,
-  woundByArea,
-  woundConvexLoop,
-  type WoundLoop,
-} from '../geometry/convex-loop-rules'
-import { distance } from '../geometry/point'
-import {
-  LENGTH_TOLERANCE_MM,
-  SUPPORTED_EXTENT_MM,
-  withinSupportedExtent,
-} from '../geometry/tolerance'
+import { cornersOf, nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
+import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import type { Porch, PorchEdge, PorchParameters, PorchSteps, PorchSupports } from '../model/porch'
@@ -19,7 +7,9 @@ import { checkNumber, requireRule } from '../model/require-rule'
 import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
+import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { porchRoof } from './porch-roof'
+import { porchOnWoundOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(porch: Porch): void {
@@ -60,10 +50,6 @@ function checkParameters(porch: Porch): void {
   }
 }
 
-function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): number {
-  return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
-}
-
 function checkFlightSizes(flight: PorchSteps): void {
   checkNumber(flight.width, aboveZero, `The width of steps ${flight.id} must be above 0`)
   checkNumber(flight.treadDepth, aboveZero, `The tread depth of steps ${flight.id} must be above 0`)
@@ -87,17 +73,10 @@ function checkFlight(flight: PorchSteps, outline: readonly PorchEdge[]): void {
     edge.kind === 'open',
     `Steps ${flight.id} must stand on an open edge, not the attached edge ${edge.id}`,
   )
-  const halfWidth = flight.width / 2
   requireRule(
-    flight.position - halfWidth >= -LENGTH_TOLERANCE_MM &&
-      flight.position + halfWidth <= edgeLength(outline, edge) + LENGTH_TOLERANCE_MM,
+    flightLiesWithin(flight, edgeLength(outline, edge)),
     `Steps ${flight.id} must lie within edge ${edge.id}`,
   )
-}
-
-function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
-  const reach = (first.width + second.width) / 2
-  return first.edgeId === second.edgeId && Math.abs(first.position - second.position) < reach
 }
 
 function checkSteps(steps: readonly PorchSteps[], outline: readonly PorchEdge[]): void {
@@ -143,23 +122,6 @@ function checkSupportedExtent(porch: Porch): void {
   )
 }
 
-/** A flight keeps its place in plan when its edge is reversed; a flight on no edge stays as it is. */
-function flightOnReversedEdge(flight: PorchSteps, outline: readonly PorchEdge[]): PorchSteps {
-  const edge = outline.find((candidate) => candidate.id === flight.edgeId)
-  if (edge === undefined) return flight
-  return { ...flight, position: edgeLength(outline, edge) - flight.position }
-}
-
-/** The porch on its wound outline, with each flight mirrored when the winding was reversed. */
-function porchOnWoundOutline(porch: Porch, wound: WoundLoop<PorchEdge>): Porch {
-  if (!wound.reversed) return porch
-  return {
-    ...porch,
-    outline: wound.edges,
-    steps: porch.steps.map((flight) => flightOnReversedEdge(flight, wound.edges)),
-  }
-}
-
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
@@ -180,15 +142,6 @@ export function checkedPorch(porch: Porch): Porch {
 }
 
 /**
- * The stored porch wound counterclockwise by its signed area alone, flights on stored edges moved
- * along. It checks no rule and never throws, so an outline edit can repair a stored loop that
- * breaks a rule, and an outline or steps edit can repair stored flights.
- */
-function woundStoredPorch(porch: Porch): Porch {
-  return porchOnWoundOutline(porch, woundByArea(porch.outline))
-}
-
-/**
  * The porch with a new outline, checked. Stored flight positions are measured along the stored
  * edges, which a file may store clockwise, so the stored porch is wound first and the new outline
  * is wound too. Either way the stored flights keep their place in plan.
@@ -197,6 +150,22 @@ export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): P
   return checkedPorch({
     ...woundStoredPorch(porch),
     outline: woundConvexLoop(outline, 'porch').edges,
+  })
+}
+
+/**
+ * The porch with a new outline and the flights fitted to it, checked as a whole. The flights are
+ * positioned along the new outline wound counterclockwise, so only the outline is wound.
+ */
+export function porchWithOutlineAndSteps(
+  porch: Porch,
+  outline: readonly PorchEdge[],
+  steps: readonly PorchSteps[],
+): Porch {
+  return checkedPorch({
+    ...porch,
+    outline: woundConvexLoop(outline, 'porch').edges,
+    steps: [...steps],
   })
 }
 

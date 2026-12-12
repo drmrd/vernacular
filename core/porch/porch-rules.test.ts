@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps, PorchSupports } from '../model/porch'
 import type { Point } from '../model/types'
 import { acceptedPorch, checkedPorch } from './porch-rules'
@@ -264,6 +264,30 @@ describe('checkedPorch steps and id refusals', () => {
     ['a steps id with a colon', withSteps({ id: 'steps:1' }), /Porch, edge, and steps ids/],
   ])('refuses %s', (_name, porch, rule) => {
     expect(() => checkedPorch(porch)).toThrow(rule)
+  })
+})
+
+describe('checkedPorch flights meeting within the length tolerance', () => {
+  const FIRST_END_MM = 3600
+  const WIDTH_MM = 1200
+  const secondPosition = (overlap: number): number => FIRST_END_MM - overlap + WIDTH_MM / 2
+
+  it('accepts two flights on one edge that overlap by less than the length tolerance', () => {
+    const porch = withSteps(
+      { position: 3000, width: WIDTH_MM },
+      { position: secondPosition(LENGTH_TOLERANCE_MM / 2), width: WIDTH_MM },
+    )
+
+    expect(() => checkedPorch(porch)).not.toThrow()
+  })
+
+  it('refuses two flights on one edge that overlap by more than the length tolerance', () => {
+    const porch = withSteps(
+      { position: 3000, width: WIDTH_MM },
+      { position: secondPosition(LENGTH_TOLERANCE_MM * 2), width: WIDTH_MM },
+    )
+
+    expect(() => checkedPorch(porch)).toThrow(/overlap/i)
   })
 })
 

@@ -287,6 +287,7 @@ export {
   addPorch,
   removePorch,
   setPorchOutline,
+  setPorchOutlineAndSteps,
   setPorchParameters,
   setPorchSteps,
 } from './commands/handlers/porch-commands'
@@ -1153,6 +1154,7 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export { withAttachedEdges } from './porch/porch-attachment'
 export type { PorchBeam, PorchCeiling } from './porch/porch-beam-ceiling'
 export { porchBeams, porchCeiling } from './porch/porch-beam-ceiling'
 export type { PorchApron, PorchDeck } from './porch/porch-deck'
@@ -1167,6 +1169,7 @@ export { porchRoof } from './porch/porch-roof'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
 export type { PorchFlight, PorchTread } from './porch/porch-steps'
 export { porchFlights } from './porch/porch-steps'
+export { stepsFittedTo } from './porch/porch-steps-fit'
 export type { PorchEdgeStations } from './porch/porch-stations'
 export { porchColumnPositions, porchEdgeStations } from './porch/porch-stations'
 export type { PorchColumn, PorchPier } from './porch/porch-supports'
@@ -1205,6 +1208,9 @@ export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
 export { elementPlanPrimitives } from './scene/element-plan-primitives'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
+export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
+export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
+export { PORCH_KIND_ID, porchKind } from './scene/porch-kind'
 export type {
   PlacedPlanPrimitive,
   PlanContext,
