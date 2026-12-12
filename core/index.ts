@@ -1129,7 +1129,13 @@ export { roofLines } from './roof/roof-lines'
 export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
 export { DEFAULT_ROOF_THICKNESS_MM, roofThickness } from './roof/roof-thickness'
-export type { RoofEaveEnd, RoofEaves, RoofFascia, RoofSoffit } from './roof/roof-eaves'
+export type {
+  RoofEaveEnd,
+  RoofEaveEndCorners,
+  RoofEaves,
+  RoofFascia,
+  RoofSoffit,
+} from './roof/roof-eaves'
 export { roofEaves } from './roof/roof-eaves'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'

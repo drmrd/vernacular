@@ -29,6 +29,9 @@ export interface RoofFascia {
   top: number
 }
 
+/** The four corners of an eave end, a planar convex quad. */
+export type RoofEaveEndCorners = readonly [RoofPoint, RoofPoint, RoofPoint, RoofPoint]
+
 /**
  * A vertical face that closes the side of an eave box where the eave meets a rake: an `end` on
  * the rake's outset line, from the eave line to the plate line, or a `return` along the plate
@@ -39,7 +42,7 @@ export interface RoofEaveEnd {
   roofId: string
   edgeId: string
   kind: 'end' | 'return'
-  corners: RoofPoint[]
+  corners: RoofEaveEndCorners
 }
 
 /** The boxed eave of a roof body: one soffit and fascia for each overhanging eave edge. */
@@ -112,8 +115,8 @@ function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEav
   const bottom = top - roofThickness()
   const { plate, plateAtRake, eaveAtRake } = corner
   const { plateHeight } = body
-  const outward = (...corners: [RoofPoint, RoofPoint, RoofPoint, RoofPoint]): RoofPoint[] =>
-    corner.rakeFollows ? corners : corners.reverse()
+  const outward = (...[a, b, c, d]: RoofEaveEndCorners): RoofEaveEndCorners =>
+    corner.rakeFollows ? [a, b, c, d] : [d, c, b, a]
   const roofId = body.roof.id
   const end: RoofEaveEnd = {
     roofId,

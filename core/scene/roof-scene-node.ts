@@ -58,13 +58,12 @@ function snappedFascia(fascia: RoofFascia): RoofFascia {
 }
 
 function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
-  return {
-    ...end,
-    corners: end.corners.map((corner) => ({
-      ...snapPointToDerivedGrid(corner),
-      height: snapToDerivedGrid(corner.height),
-    })),
-  }
+  const snapped = (corner: RoofPoint): RoofPoint => ({
+    ...snapPointToDerivedGrid(corner),
+    height: snapToDerivedGrid(corner.height),
+  })
+  const [first, second, third, fourth] = end.corners
+  return { ...end, corners: [snapped(first), snapped(second), snapped(third), snapped(fourth)] }
 }
 
 export function roofSceneNode(roof: Roof, floor: Floor): RoofSceneNode {
