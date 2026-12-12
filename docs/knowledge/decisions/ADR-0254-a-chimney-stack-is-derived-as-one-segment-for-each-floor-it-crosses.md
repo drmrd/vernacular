@@ -22,7 +22,7 @@ sourceFiles:
     core/scene/chimney-scene-node.ts,
     core/commands/handlers/chimney-commands.ts,
     core/commands/handlers/project-commands.ts,
-    core/export/svg/svg-chimneys.ts,
+    core/export/svg/svg-plan-primitives.ts,
   ]
 status: current
 updated: 2026-12-06
