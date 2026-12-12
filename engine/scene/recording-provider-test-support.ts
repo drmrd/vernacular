@@ -22,6 +22,14 @@ export const materialNameOf = (role: SurfaceRole, ref?: SurfaceRef): string =>
 export class RecordingProvider implements MaterialProvider {
   private readonly materials = new Map<string, THREE.Material>()
 
+  /** `placementOf` replaces the tile laid for a role and surface; the default lays one tile per role. */
+  constructor(
+    private readonly placementOf?: (
+      role: SurfaceRole,
+      ref?: SurfaceRef,
+    ) => SurfaceImagePlacement | undefined,
+  ) {}
+
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material {
     const name = materialNameOf(role, ref)
     const known = this.materials.get(name)
@@ -31,7 +39,8 @@ export class RecordingProvider implements MaterialProvider {
     return created
   }
 
-  placement(role: SurfaceRole): SurfaceImagePlacement | undefined {
+  placement(role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
+    if (this.placementOf !== undefined) return this.placementOf(role, ref)
     const tile = TILE_BY_ROLE[role]
     if (tile === undefined) return undefined
     return {
