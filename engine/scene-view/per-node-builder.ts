@@ -9,8 +9,9 @@ export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
   build(node: Node, context: FloorBuildContext): THREE.Object3D
   /**
    * Whether the object built for `previous` still stands for `next`, asked only
-   * when they are different node objects. It must compare every field that
-   * `build` and `top` read. Without it, only the same node object stands.
+   * when they are different node objects. It must compare every node field that
+   * `build` and `top` read. State outside the node, such as a model lookup,
+   * belongs in `stamp`. Without it, only the same node object stands.
    */
   same?(previous: Node, next: Node, context: FloorBuildContext): boolean
   /**
@@ -62,7 +63,7 @@ function matchNodes<Node extends ElementSceneNode>(
     const stamp = spec.stamp?.(node, context)
     const standsFor =
       earlier && (earlier.node === node || spec.same?.(earlier.node, node, context) === true)
-    if (earlier && standsFor && Object.is(earlier.stamp, stamp)) {
+    if (standsFor && Object.is(earlier.stamp, stamp)) {
       reused.add(earlier)
       return { node, object: earlier.object, stamp }
     }
