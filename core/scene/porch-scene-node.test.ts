@@ -4,6 +4,7 @@ import { createFloor } from '../model/factories'
 import type { Porch } from '../model/porch'
 import { derivePorchGeometry } from '../porch/porch-geometry'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import { porchRoofNode } from './porch-roof-node'
 import { PORCH_NODE_PREFIX, porchSceneNode, type PorchNodeContext } from './porch-scene-node'
 
 const FLOOR_ID = 'floor-1'
@@ -141,5 +142,31 @@ describe('the scene node of a porch', () => {
 
   it('reaches the deck top when the porch has no supports and no railing', () => {
     expect(porchSceneNode(rooflessWithoutSupportsOrRailing(), context).top).toBe(DECK_TOP)
+  })
+
+  it('carries the roof node of a roofed porch', () => {
+    const porch = samplePorch()
+
+    const node = porchSceneNode(porch, context)
+
+    expect(node.roof).toEqual(porchRoofNode(porch, context.floor))
+    expect(node.roof?.planes.length).toBeGreaterThan(0)
+  })
+
+  it('has no roof key when the porch has no roof', () => {
+    const node = porchSceneNode(roofless(), context)
+
+    expect('roof' in node).toBe(false)
+  })
+
+  it('reaches the top of the roof when the roof is higher than the other parts', () => {
+    const porch = samplePorch()
+    const roofTop = porchRoofNode(porch, context.floor)?.top ?? Number.NaN
+    const partsTop = porchSceneNode(roofless(), context).top
+
+    const node = porchSceneNode(porch, context)
+
+    expect(roofTop).toBeGreaterThan(partsTop)
+    expect(node.top).toBe(roofTop)
   })
 })
