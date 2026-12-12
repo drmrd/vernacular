@@ -166,19 +166,26 @@ function freeRetired(retired: RetiredResources): void {
   retired.providers.clear()
 }
 
+/** A floor build's own reach toward the building top, in world millimeters: the larger of its
+ *  wall or ceiling top (floorTopWorld) and its tallest kind build (ridges, chimney tops). */
+function floorBuildTopWorld(build: CachedFloorBuild): number {
+  const { elevation } = build.floorNode
+  return Math.max(
+    floorTopWorld(elevation, build.entities.rooms),
+    ...[...build.kinds.values()].map((kind) => elevation + kind.top),
+  )
+}
+
 /** Maps a cached floor build to the assembly input frameStackedScene stacks it from: its
  *  node, its kind groups in registry order, the entities its fade targets enroll from, the
- *  room outlines it contributes, and its own reach toward the building top (floorTopWorld). */
+ *  room outlines it contributes, and its reach toward the building top (floorBuildTopWorld). */
 function floorAssembly(build: CachedFloorBuild): FloorAssembly {
   return {
     node: build.floorNode,
     subgroups: buildGroups(build),
     entities: build.entities,
     roomPolygons: build.roomPolygons,
-    topWorld: Math.max(
-      floorTopWorld(build.floorNode.elevation, build.entities.rooms),
-      ...[...build.kinds.values()].map((kind) => build.floorNode.elevation + kind.top),
-    ),
+    topWorld: floorBuildTopWorld(build),
   }
 }
 
