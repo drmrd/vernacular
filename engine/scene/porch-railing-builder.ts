@@ -6,7 +6,6 @@ import {
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_WIDTH_MM,
   distance,
-  leftPerp,
   planToWorld,
   shift,
   subtract,
@@ -16,16 +15,11 @@ import {
   type PorchSceneNode,
   type SurfaceRef,
 } from '../../core'
-import type {
-  MaterialProvider,
-  SurfaceImagePlacement,
-  SurfaceRole,
-} from '../materials/material-provider'
+import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, reversedVertexOrder } from './geometry-utils'
+import { relativeTo } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
-import { levelFan, outlineSheets, type Sheet } from './upright-sheets'
+import { prismFaces, rectangleOutline, type PrismFaces } from './upright-sheets'
 
 const RAILING_ROLE: SurfaceRole = 'trim'
 
@@ -37,30 +31,6 @@ interface Box {
   across: number
   bottom: number
   top: number
-}
-
-/** The faces of a box: its four sides, its top, and its underside. */
-interface BoxFaces {
-  sheets: Sheet[]
-  cap: number[]
-  underside: number[]
-}
-
-function boxFaces({ center, direction, along, across, bottom, top }: Box): BoxFaces {
-  const side = leftPerp(direction)
-  const reach = (lengthwise: number, crosswise: number): Point =>
-    shift(shift(center, direction, lengthwise), side, crosswise)
-  const outline = [
-    reach(-along / 2, -across / 2),
-    reach(along / 2, -across / 2),
-    reach(along / 2, across / 2),
-    reach(-along / 2, across / 2),
-  ]
-  return {
-    sheets: outlineSheets(outline, bottom, top),
-    cap: levelFan(outline, top),
-    underside: reversedVertexOrder(levelFan(outline, bottom)),
-  }
 }
 
 /** The middle of a run at the deck top, the direction along it, and its length. */
@@ -105,22 +75,8 @@ function runBoxes(run: PorchRailingRun, { middle, direction, length }: RunFrame)
   return [topRail, bottomRail, ...balusters]
 }
 
-/** The positions with `origin` taken off each vertex, so the mesh keeps its precision near zero. */
-function relativeTo(positions: number[], origin: THREE.Vector3): number[] {
-  const components = [origin.x, origin.y, origin.z]
-  return positions.map((value, index) => value - components[index % COMPONENTS_PER_VERTEX]!)
-}
-
-function facePositions({ sheets, cap, underside }: BoxFaces): number[] {
-  return [...sheets.flatMap((sheet) => sheet.positions), ...cap, ...underside]
-}
-
-function faceUvs({ sheets, cap, underside }: BoxFaces, placement: SurfaceImagePlacement): number[] {
-  return [
-    ...sheets.flatMap((sheet) => wallFaceUvs(sheet.positions, sheet.outwardNormal, placement)),
-    ...planSurfaceUvs(cap, 'up', placement),
-    ...planSurfaceUvs(underside, 'down', placement),
-  ]
+function boxFaces({ center, direction, along, across, bottom, top }: Box): PrismFaces {
+  return prismFaces(rectangleOutline(center, direction, { along, across }), bottom, top)
 }
 
 function runMesh(run: PorchRailingRun, ref: SurfaceRef, materials: MaterialProvider): THREE.Mesh {
@@ -131,9 +87,12 @@ function runMesh(run: PorchRailingRun, ref: SurfaceRef, materials: MaterialProvi
   const mesh = singleSurfaceMesh(
     {
       role: RAILING_ROLE,
-      positions: relativeTo(faces.flatMap(facePositions), origin),
+      positions: relativeTo(
+        faces.flatMap((box) => box.positions),
+        origin,
+      ),
       ref,
-      uvsFor: (placement) => faces.flatMap((boxFacesOfRun) => faceUvs(boxFacesOfRun, placement)),
+      uvsFor: (placement) => faces.flatMap((box) => box.uvsFor(placement)),
     },
     materials,
   )
