@@ -12,7 +12,7 @@ import {
 } from '../../core'
 import type { MaterialProvider, SurfaceImagePlacement } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
+import { COMPONENTS_PER_UV, COMPONENTS_PER_VERTEX, type GeometrySection } from './geometry-utils'
 
 type WallSide = Extract<SurfaceRef, { kind: 'wall-face' }>['side']
 
@@ -103,12 +103,12 @@ export function frameSurfaceUvs(
   frame: SurfaceFrame,
   tiling: SurfaceTiling,
 ): Float32Array {
-  const uvs = new Float32Array((positions.length / COMPONENTS_PER_VERTEX) * 2)
+  const uvs = new Float32Array((positions.length / COMPONENTS_PER_VERTEX) * COMPONENTS_PER_UV)
   for (let vertex = 0; vertex * COMPONENTS_PER_VERTEX < positions.length; vertex += 1) {
     const index = vertex * COMPONENTS_PER_VERTEX
     const plan = worldToPlan({ x: positions[index]!, y: 0, z: positions[index + 2]! })
     const { u, v } = frameSurfaceUv({ ...plan, height: positions[index + 1]! }, frame, tiling)
-    uvs.set([u, v], vertex * 2)
+    uvs.set([u, v], vertex * COMPONENTS_PER_UV)
   }
   return uvs
 }

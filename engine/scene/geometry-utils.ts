@@ -38,7 +38,7 @@ export interface GeometrySection {
 }
 
 /** Two texture-coordinate numbers (u, v) per vertex. */
-const COMPONENTS_PER_UV = 2
+export const COMPONENTS_PER_UV = 2
 
 /** The section's texture coordinates, or zeros for a section that draws no image. */
 function sectionUvs(section: GeometrySection): number[] {
