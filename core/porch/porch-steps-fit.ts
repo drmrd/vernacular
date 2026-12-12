@@ -31,6 +31,7 @@ function directionOf(outline: readonly PorchEdge[], edge: PorchEdge): Point {
 function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineChange): number {
   const stored = change.before.find((candidate) => candidate.id === flight.edgeId)
   if (stored === undefined) return flight.position
+  if (edgeLength(change.before, stored) <= LENGTH_TOLERANCE_MM) return flight.position
   const storedDirection = directionOf(change.before, stored)
   const center = {
     x: stored.start.x + storedDirection.x * flight.position,
@@ -60,7 +61,8 @@ function flightAloneOnEdge(
   const length = edgeLength(change.after, edge)
   if (length <= LENGTH_TOLERANCE_MM) return []
   const position = positionCarriedTo(flight, edge, change)
-  const carried = position === flight.position ? flight : { ...flight, position }
+  const drifted = Math.abs(position - flight.position) > LENGTH_TOLERANCE_MM
+  const carried = drifted ? { ...flight, position } : flight
   return [{ flight: flightFittedTo(carried, length), length, order }]
 }
 
