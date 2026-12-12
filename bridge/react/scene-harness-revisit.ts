@@ -31,18 +31,32 @@ function memoryText(renderer: MemoryInfoRenderer): string {
   return `${geometries}/${textures}`
 }
 
+/** Reports a drawn ready frame; true once the harness has nothing left to draw. */
+export type ReadyFrameReport = (renderer: MemoryInfoRenderer) => boolean
+
 /** The fixture a revisit run draws now, its memory attributes, and the step after a ready frame. */
 export interface HarnessRevisitRun {
   shownScene: HarnessScene
   memoryProps: Record<string, string>
-  /** Moves the run on after a drawn ready frame; true once the run has nothing left to draw. */
-  advance: (renderer: MemoryInfoRenderer) => boolean
+  /** Moves the run on after a drawn ready frame. */
+  advance: ReadyFrameReport
+}
+
+// Without a revisit the run shows `scene`; with one it shows the revisit's own fixtures, so the
+// first and back steps cannot draw a fixture other than `revisit.first`.
+function shownSceneAt(
+  scene: HarnessScene,
+  revisit: HarnessRevisit | undefined,
+  step: RevisitStep,
+): HarnessScene {
+  if (revisit === undefined) return scene
+  return step === 'other' ? revisit.other : revisit.first
 }
 
 /**
  * Runs a revisit: the renderer's memory counters are read at the first fixture's ready frame,
  * then the other fixture is drawn, then the first again, and the counters are read once more.
- * Without a revisit the first ready frame ends the run.
+ * Without a revisit the run shows `scene` and its first ready frame ends the run.
  */
 export function useHarnessRevisitRun(
   scene: HarnessScene,
@@ -64,6 +78,5 @@ export function useHarnessRevisitRun(
     },
     [revisit, step],
   )
-  const shownScene = revisit !== undefined && step === 'other' ? revisit.other : scene
-  return { shownScene, memoryProps, advance }
+  return { shownScene: shownSceneAt(scene, revisit, step), memoryProps, advance }
 }

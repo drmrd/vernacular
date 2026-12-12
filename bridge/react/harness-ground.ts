@@ -23,6 +23,8 @@ export function useHarnessGround(
   const [applied, setApplied] = useState<AppliedGround | null>(null)
   const { appearance, status } = texture
   useLayoutEffect(() => {
+    // A scene view root already holds this plane, so the refresh returns early and disposes
+    // nothing; it stays so the gate holds for a root built without the ground.
     refreshGroundPlane(root, { gradeElevation, appearance })
     setApplied({ root, status, appearance, gradeElevation })
   }, [root, gradeElevation, appearance, status])
