@@ -30,8 +30,6 @@ import {
 import { roomSceneNodeEqual } from './room-scene-node-equal'
 import { sameRefs } from './same-refs'
 
-export type { FurnitureModelLookup }
-
 /** One entity's built sub-group, kept with the node it was built from for reuse. */
 interface SubgroupBuild<Node> {
   node: Node
