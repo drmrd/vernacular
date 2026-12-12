@@ -5,23 +5,33 @@
 > test author never reads implementation source and the implementer never reads test source.
 > Every cycle ends with a `refactor:` commit, empty when the review finds nothing.
 
-## Decisions that wait for the owner
+## Owner rulings
 
-Section 12 of the spec lists seven open decisions. The plan is written for the recommended option
-of each, and the cycles below wait for the ruling named beside them. A different ruling changes
-only those cycles.
+The owner ruled on the seven decisions of spec section 12 on 2026-12-11. No cycle waits for a
+ruling any more.
 
-| Decision                              | Recommended                                   | Cycles that wait |
-| ------------------------------------- | --------------------------------------------- | ---------------- |
-| 1. "Show roof" and the porch roof     | the porch roof and ceiling follow the toggle  | 14               |
-| 2. The neutral look before finishes   | a fourth role, `decking`, for deck and steps  | 6, and 7 and 10  |
-| 3. Details of the plan symbol         | no deck fill, arrow up, 16-sided round column | 15, 16           |
-| 4. The starting porch of each period  | the table of the spec as first guesses        | 22, 23           |
-| 5. How a drawn porch is resized       | corner and edge handles                       | 27               |
-| 6. How steps are added                | "Add steps" in the inspector                  | 21, 26           |
-| 7. What a move does to the edge marks | a move recomputes them                        | 18 (one bullet)  |
+| Decision                              | Ruling                                                                               | Cycles     |
+| ------------------------------------- | ------------------------------------------------------------------------------------ | ---------- |
+| 1. "Show roof" and the porch roof     | the porch roof and ceiling follow the toggle through a shared roof cover tag         | 14         |
+| 2. The neutral look before finishes   | a fourth role, `decking`, for deck and steps, picked through one entry for each part | 6, 7, 10   |
+| 3. Details of the plan symbol         | a light surface fill on the deck (a new ink), arrow up, 16-sided round column        | 28, 15, 16 |
+| 4. The starting porch of each period  | the table of the spec as first guesses                                               | 22, 23     |
+| 5. How a drawn porch is resized       | corner and edge handles, as the roof has                                             | 27         |
+| 6. How steps are added                | an "Add steps" button in the inspector that arms one click                           | 21, 26     |
+| 7. What a move does to the edge marks | a move marks them again, and an edge that holds a flight stays open                  | 18         |
 
-Cycles 1 to 5, 8, 9, 11 to 13, 17, 19, 20, 24, and 25 wait for no ruling.
+Three things follow from the rulings and are not cycles of this plan:
+
+- **Deck and step materials (#1334, milestone 1.0).** The owner wants wood and masonry decks,
+  stoops, and stairs in any combination. Cycle 6 leaves the role of each part in one entry so
+  that work changes the entry and no build function.
+- **L-shaped and wrap-around porches (spec section 11.1; issue to be filed).** With ruling 5 the
+  owner said they "are common and need to be definable in the UI". This plan draws and resizes
+  one rectangle. Two porches that touch keep columns, a railing, and an eave along the edge
+  between them, and no control clears it. No cycle here changes that.
+- **Cycle 28 is new.** Ruling 3 took the deck fill now, so a new ink lands in every output
+  palette. The cycle runs first in pull request 3. It has the last number so that the other
+  cycles keep theirs.
 
 ---
 
@@ -39,8 +49,9 @@ ADR-0257 (element kinds), ADR-0258 (the scene view), ADR-0245 (one parametric en
 
 **Architecture:** `core/scene/porch-*.ts` holds the porch node, its roof node, the kind, and the
 fields the later slices add to the kind. `engine/scene/porch-*-builder.ts` holds one pure build
-function for each part, and `engine/scene-view/porch-element-builder.ts` holds the registered
-builder. `editor/elements/porch/` holds the inspector and the tool. `core/porch/` gains three
+function for each part, `engine/scene/porch-part-roles.ts` holds the role of the deck and of the
+steps, and `engine/scene-view/porch-element-builder.ts` holds the registered
+builder. `editor/elements/porch/` holds the inspector and the tool. `core/porch/` gains four
 pure functions for the tool, and `core/registries/` gains the porch presets. The porch roof is
 drawn by the roof build functions of the element plan, from a roof node that rides on the porch
 node.
@@ -60,7 +71,8 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
 | Nothing: the porch node and two outline functions exist in core     | 1 to 5   |
 | A porch in a document shows in the 3D view and in the harness       | 6 to 13  |
 | "Show roof" and the one-floor view hide the porch roof and ceiling  | 14       |
-| A porch shows in the plan and in the SVG export, with a dashed eave | 15, 16   |
+| Nothing: every plan palette holds the surface fill ink              | 28       |
+| A porch shows in the plan and in the SVG export, with a filled deck | 15, 16   |
 | A porch can be selected, deleted, and moved, in the plan and in 3D  | 17, 18   |
 | The inspector edits the porch and its steps and shows the notice    | 19 to 21 |
 | The Porch tool draws a porch with the starting values of the period | 22 to 25 |
@@ -76,9 +88,10 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
 - The porch has no assembly path of its own. Outside the porch's own files, a pull request
   touches only registration lists: `BUILTIN_ELEMENT_KINDS`, `BUILTIN_ELEMENT_BUILDERS`, the
   editor's entry list, the built-in registries, the harness fixture list, the journey list, and
-  the export lines of `core/index.ts` and `engine/index.ts`. Cycles 6 and 14 each make one
-  addition that is not a list, and each waits for its ruling. Any other file outside the fence
-  of its lane stops the lane.
+  the export lines of `core/index.ts` and `engine/index.ts`. Cycles 6, 14, and 28 each make one
+  addition that is not a list (the `decking` role, the roof cover tag, the surface fill ink),
+  and the owner agreed to each on 2026-12-11. Any other file outside the fence of its lane
+  stops the lane.
 - The kind joins `BUILTIN_ELEMENT_KINDS` in cycle 13 and not before (ADR-0260). Tests of cycles
   1 to 12 build their own registry with `createElementKindRegistry([porchKind])`.
 - A node deriver reads the project and the derivation context only, never another kind's nodes.
@@ -114,6 +127,12 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
   reference. The memo then needs no wall in its key.
 - **The deck is two meshes.** The top face carries the `floor` reference and the rest carries
   `trim`, so the porch needs no surface table.
+- **The deck and the steps read their role from one entry each.** `PORCH_PART_ROLES` has the
+  keys `deck` and `steps`, and both hold `'decking'`. No build function names `'decking'`. A
+  later material field on a part (#1334) turns the entry into a lookup, wood to `decking` and
+  masonry to `masonry`.
+- **The deck fill is an ink.** The deck polygon carries the surface fill ink and no color. Each
+  output gives the ink a color in its own palette (cycle 28). The treads carry no fill.
 - **An apron is an upright sheet that faces out,** as a fascia is. It has no thickness.
 - **Steps are solid.** Each tread is a prism from the flight's bottom to the tread's top, so a
   flight has no open riser and needs no tread thickness.
@@ -135,6 +154,10 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
   rule that clears paint keys has one copy.
 - **The tool recomputes attached edges with every outline it sends.** A handle drag that brings
   an edge to a wall face attaches it, and one that takes it away opens it.
+- **The tool and the handles work on one rectangle.** The Porch tool draws a rectangle, and the
+  handles of cycle 27 resize one. The porch roof has no outline and no handle of its own: its
+  plate outline is the porch outline. Only a wall attaches an edge, so an edge on another porch
+  stays open. An L-shaped or wrap-around porch is outside this plan (spec section 11.1).
 
 ## Dependencies and gates outside this plan
 
@@ -144,16 +167,16 @@ The base is the local branch `feat/element-reference-and-kinds` at `81943c8bf`, 
 | Element plan pull request 3 (the scene view, the builder contract)     | not built         | cycles 7 to 14       |
 | Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | not built         | cycles 6, 11         |
 | Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | not built         | cycles 13, 14        |
-| Element slice 5 (plan primitives, both drawers, "Roof lines")          | outlined, no plan | cycles 15, 16        |
+| Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | outlined, no plan | cycles 28, 15, 16    |
 | Element slice 6 (hit fields, selection by element reference, proxies)  | outlined, no plan | cycle 17             |
 | Element slice 7 (`elements/remove`, `elements/translate`)              | outlined, no plan | cycle 18             |
 | Element slice 8 (`ElementEditor.Inspector`)                            | outlined, no plan | cycles 19 to 21      |
 | Element slice 9 (`ElementEditor.tool`, the Roof tool's corner snap)    | outlined, no plan | cycles 24 to 27      |
-| The seven open decisions of the spec                                   | open              | see the first table  |
+| The seven decisions of the spec                                        | ruled, 2026-12-11 | see the first table  |
 | Finishes for the porch references (#1272)                              | later             | nothing here         |
 | Linux scene baselines need a workflow run on GitHub, after hours       | at pull request 2 | the baseline commits |
 
-**Slices 5 to 9 have no plan yet.** Cycles 15 to 21 and 24 to 27 are written against sections
+**Slices 5 to 9 have no plan yet.** Cycles 15 to 21, 24 to 27, and 28 are written against sections
 5.3 to 5.7 of the element spec and the outline at the end of the element plan. Each of pull
 requests 3 to 5 starts with a check: read the contract that landed, list each difference from
 the interface a cycle names, and adjust the cycle before its RED. If a difference changes what
@@ -171,7 +194,8 @@ nested node cannot give, stop.
 | `scene-porch-webgl.png` (macOS and Linux)       | new             | pull request 2     |
 | `scene-porch-stoop-webgl.png` (macOS and Linux) | new             | pull request 2     |
 | Every other scene and live view baseline        | must not change | pull request 2     |
-| The plan symbol story                           | new             | pull request 3     |
+| The plan symbol story, light and dark theme     | new             | pull request 3     |
+| Every plan story and export sample with no deck | must not change | pull request 3     |
 | The SVG export sample, if it gains a porch      | changes         | pull request 3     |
 | The porch inspector stories                     | new             | pull request 4     |
 | The tools panel stories (the Porch tool)        | changes         | pull request 5     |
@@ -189,21 +213,22 @@ commits are `test(e2e):`. Read each diff before committing it.
 | ------------ | --------------------------------------- | ---------------------- | ------------------------------------------------ |
 | 1            | `feat/porch-kind-and-outline-functions` | 1 to 5                 | when element pull requests 1 and 2 are on `main` |
 | 2            | `feat/porches-in-3d`                    | 6 to 14, the baselines | after 1 and element pull requests 3 and 4        |
-| 3            | `feat/porch-in-the-plan`                | 15, 16, the pins       | after 1 and element slice 5                      |
+| 3            | `feat/porch-in-the-plan`                | 28, 15, 16, the pins   | after 1 and element slice 5                      |
 | 4            | `feat/select-move-and-edit-a-porch`     | 17 to 21               | after 2, 3, and element slices 6, 7, and 8       |
 | 5            | `feat/porch-tool`                       | 22 to 27, the journey  | after 4 and element slice 9                      |
 
-Cycle 22 is a registry file that depends on nothing in this plan. When the owner has ruled on
-decision 4, it can be built ahead in any lane.
+Cycle 22 is a registry file that depends on nothing in this plan. The owner has ruled on
+decision 4, so it can be built ahead in any lane.
 
 Pull requests 2 and 3 share no file except `core/scene/porch-kind.ts` and can run side by side.
-Cycle 15 adds one line to that file, and cycle 13 does not edit it.
+Cycle 15 adds one line to that file, and cycle 13 does not edit it. Cycle 28 is the one cycle of
+lane 3 that edits shared files (the ink list and the palettes), and no other lane touches them.
 
 | Lane | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | `core/scene/porch-*`, `core/porch/porch-attachment*`, `core/porch/porch-steps-fit*` (new files), `core/index.ts` (appends)                                                                                                                                                                                                                                                                                                                                                                                                             |
-| 2    | `engine/scene/porch-*` (new files), `engine/scene-view/porch-element-builder*`, `engine/scene-view/builtin-builders*`, `core/elements/builtin-kinds*`, `core/porch/porch-dimensions.ts`, `engine/materials/` (cycle 4), `engine/scene-view/element-builder.ts`, `scene-view.ts`, and `roof-element-builder.ts` (cycle 12), `tests/cross-layer/`, `bridge/react/porch-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts` (one line), `e2e/tests/scene-visual-regression.spec.ts`, `core/index.ts` and `engine/index.ts` (appends) |
-| 3    | `core/scene/porch-plan-primitives*` (new), `core/scene/porch-kind.ts` (one line), `tests/cross-layer/`, one story file beside the plan drawer                                                                                                                                                                                                                                                                                                                                                                                          |
+| 2    | `engine/scene/porch-*` (new files), `engine/scene-view/porch-element-builder*`, `engine/scene-view/builtin-builders*`, `core/elements/builtin-kinds*`, `core/porch/porch-dimensions.ts`, `engine/materials/` (cycle 6), `engine/scene-view/element-builder.ts`, `scene-view.ts`, and `roof-element-builder.ts` (cycle 14), `tests/cross-layer/`, `bridge/react/porch-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts` (one line), `e2e/tests/scene-visual-regression.spec.ts`, `core/index.ts` and `engine/index.ts` (appends) |
+| 3    | `core/scene/porch-plan-*` (new), `core/scene/porch-kind.ts` (one line), `tests/cross-layer/`, one story file beside the plan drawer, and for cycle 28 only: the ink list of slice 5 in `core/`, the ink table of each drawer, `editor/plan/plan-palette*`, `editor/design-system/tokens.css` and `tokens-arris.css` (one token in each theme block) with their tests, and the SVG writer's palette in `core/export/svg/`                                                                                                               |
 | 4    | `core/scene/porch-hit*`, `core/scene/porch-edits*` (new), `core/scene/porch-kind.ts`, `core/porch/` (the shared removal, `new-porch-steps*`), `core/commands/handlers/porch-command-handlers.ts`, `editor/elements/porch/`, the editor's entry list                                                                                                                                                                                                                                                                                    |
 | 5    | `core/porch/` (new files), `core/registries/porch-presets*`, `editor/elements/porch/`, the editor's entry list, `e2e/journey-coverage.json`, `e2e/tests/journeys/`, `core/index.ts` (appends)                                                                                                                                                                                                                                                                                                                                          |
 
@@ -409,11 +434,26 @@ export function stepsFittedTo(porch: Porch, outline: readonly PorchEdge[]): Porc
 
 Start with the check named under "Dependencies and gates outside this plan".
 
-### Cycle 6: the decking role (waits for decision 2)
+### Cycle 6: the decking role and the role of each porch part
 
-**Files:** test `engine/materials/role-appearance-porch.test.ts` (new); source
+The owner ruled for the role on 2026-12-11 (decision 2), on the condition that each part picks
+its role through its own entry.
+
+**Files:** test `engine/materials/role-appearance-porch.test.ts`,
+`engine/scene/porch-part-roles.test.ts` (both new); source
 `engine/materials/material-provider.ts` (`SurfaceRole`), `engine/materials/role-appearance.ts` or
-a new `engine/materials/porch-role-appearance.ts` if that file would pass 300 counted lines.
+a new `engine/materials/porch-role-appearance.ts` if that file would pass 300 counted lines,
+`engine/scene/porch-part-roles.ts` (new).
+
+**Interfaces produced:**
+
+```ts
+// engine/scene/porch-part-roles.ts
+/** The parts of a porch whose material a later field chooses. */
+export type PorchMaterialPart = 'deck' | 'steps'
+/** The neutral role each of those parts asks the material provider for. */
+export const PORCH_PART_ROLES: Readonly<Record<PorchMaterialPart, SurfaceRole>>
+```
 
 **RED:**
 
@@ -421,11 +461,14 @@ a new `engine/materials/porch-role-appearance.ts` if that file would pass 300 co
   `decking`.
 - It is drawn on the front side, is not transparent, and carries no polygon offset.
 - The provider returns the same material object for the same role and reference.
+- `PORCH_PART_ROLES` has exactly the keys `deck` and `steps`, and each holds `'decking'`.
 
-If the owner rules for no new role, drop this cycle and read `'trim'` for `'decking'` in cycles 7
-and 10.
+**GREEN:** the table is the only place under `engine/scene/porch-*` that names `'decking'`.
+Cycles 7 and 10 read their role from it. Do not add a material field, a parameter, or a second
+table: the end state (wood and masonry decks, stoops, and stairs in any combination) is #1334,
+and it replaces an entry with a lookup from the part's material.
 
-**Commits:** `test: specify the decking role`, `feat: add a neutral decking material`, `refactor: ...`.
+**Commits:** `test: specify the decking role and the role of each porch part`, `feat: add a neutral decking material for the deck and steps of a porch`, `refactor: ...`.
 
 ### Cycle 7: the deck and the aprons
 
@@ -443,7 +486,7 @@ export function buildPorchDeck(node: PorchSceneNode, materials: MaterialProvider
 - The deck is two meshes. The first is the top face: the deck outline at height -450, with
   every triangle normal pointing up. The second holds the sides and the underside of a prism
   between -600 and -450.
-- The top face asks `materials.material('decking', surfaces.floor)` and carries
+- The top face asks `materials.material(PORCH_PART_ROLES.deck, surfaces.floor)` and carries
   `userData.surface` equal to `surfaces.floor`. The second mesh asks
   `materials.material('trim', surfaces.trim)` and carries `surfaces.trim`.
 - The `uv` of the top face comes from `planSurfaceUvs` facing up, and the `uv` of the sides from
@@ -531,7 +574,8 @@ export function buildPorchSteps(node: PorchSceneNode, materials: MaterialProvide
 - There is one mesh for the flight. It holds one prism for each of the three treads, on the
   tread's `corners`, from the flight's `bottom` (-1200) to the tread's `top`.
 - The highest vertex is at the top of the highest tread, one riser below the deck top.
-- The mesh asks `materials.material('decking', surfaces.steps)` and carries `surfaces.steps`.
+- The mesh asks `materials.material(PORCH_PART_ROLES.steps, surfaces.steps)` and carries
+  `surfaces.steps`.
 - The `uv` of the tread tops comes from `planSurfaceUvs` and that of the upright faces from
   `wallFaceUvs`.
 - A flight with no tread builds no mesh, and a node with no flight builds an empty group.
@@ -623,10 +667,11 @@ export const porchBuilder: ElementBuilder<PorchSceneNode> // kind PORCH_KIND_ID
 
 **Commits:** `test: specify porches in the scene view`, `feat: register the porch kind and its builder`, `refactor: ...`.
 
-### Cycle 14: "Show roof" hides every roof cover (waits for decision 1)
+### Cycle 14: "Show roof" hides every roof cover
 
-If cycle 28 of the element plan is not built when the owner rules, fold the tag into that cycle
-and keep only the porch bullets here.
+The owner ruled for the shared tag on 2026-12-11 (decision 1). If cycle 28 of the element plan
+("Show roof") is not built yet, fold the tag into that cycle and keep only the porch bullets
+here.
 
 **Files:** test `engine/scene-view/scene-view-roof-cover.test.ts` (new); source
 `engine/scene-view/element-builder.ts`, `engine/scene-view/scene-view.ts`,
@@ -643,6 +688,8 @@ export const ROOF_COVER = 'roofCover'
 
 - With `showRoof` false, no plane, gable end, soffit, fascia, or ceiling of a porch is under
   `view.root`. Its deck, supports, railing, and steps stay.
+- The one-floor view needs no bullet of its own: the live view passes `showRoof` as false there
+  (element plan, cycle 28), so the cover of a porch hides with the house roofs.
 - House roofs hide as before: `engine/scene-view/scene-view-show-roof.test.ts` passes with no
   edit.
 - An object tagged `ROOF_COVER` by a builder the view does not know hides as well (a test
@@ -684,10 +731,51 @@ the porch builder tags its cover group. The view no longer names `ROOF_KIND_ID`.
 
 ## Pull request 3: the porch in the plan
 
-Start with the contract check: the landed `PlanPrimitive`, `PlanLayer`, `PlanInk`, and the
-signature of `planPrimitives`.
+Start with the contract check: the landed `PlanPrimitive`, `PlanLayer`, `PlanInk`, the
+signature of `planPrimitives`, and where each drawer turns an ink into a color.
 
-### Cycle 15: the deck, the piers, and the columns in the plan (details wait for decision 3)
+### Cycle 28: the surface fill ink in every output palette
+
+This cycle runs first in the pull request. The owner ruled on 2026-12-11 (decision 3) that the
+deck takes a light fill now and does not wait for #1272. Slice 5 has no plan yet, so the file
+names below follow the outline: use the files that landed, and list each difference in the
+contract check. "Output" means every drawer that resolves a `PlanInk`: the plan canvas and the
+SVG writer today. If slice 5 landed a third output, it gets the ink as well.
+
+**Files:** test: the test of the ink list in `core/`, the test of each drawer's ink table,
+`editor/plan/plan-palette.test.ts`, a test beside `editor/design-system/dark-canvas.test.ts` for
+the token; source: the `PlanInk` list in `core/`, the canvas drawer's ink table,
+`editor/plan/plan-palette.ts`, `editor/design-system/tokens.css`,
+`editor/design-system/tokens-arris.css`, the SVG writer's palette in `core/export/svg/`.
+
+**Interfaces produced:** one more member of `PlanInk`, the surface fill, named as slice 5 names
+its inks (`surfaceFill` below), and `surfaceFill: string` on `PlanPalette`.
+
+**RED:**
+
+- `PlanInk` has the surface fill, and the list has no other new member.
+- Every member of `PlanInk` has a color in the ink table of each output. The test walks the
+  list, so an ink with no entry in one palette fails it.
+- `PlanPalette.surfaceFill` is read from the token `--color-canvas-surface-fill`, and
+  `DEFAULT_PLAN_PALETTE.surfaceFill` is `#efe7d6`.
+- The token is set in each theme block that sets `--color-canvas-room-fill`: light and dark in
+  `tokens.css`, light and dark in `tokens-arris.css`. In each block the resolved color differs
+  from the room fill and from the poche, and it lies between the two in lightness.
+- The canvas drawer fills a polygon that carries the surface fill with `palette.surfaceFill`,
+  and it strokes the same polygon with the outline ink.
+- The SVG writer writes a polygon that carries the surface fill with its palette's color for
+  that ink, `#e4e8ec`, which differs from its room fill and from its cut fill.
+- A drawing with no primitive that carries the surface fill is the same as before, on the
+  canvas and in the SVG export.
+
+**GREEN:** first colors, for the owner to change at the baseline review: `#efe7d6` for the
+light canvas, `var(--ink-800)` for the dark canvas, `#e4e8ec` for the SVG export, and for the
+second design language a color of its own ramp between its room fill and its poche in each
+theme. No draw routine holds a color literal for the ink.
+
+**Commits:** `test: specify the surface fill ink of the plan`, `feat: add a surface fill ink to every plan palette`, `refactor: ...`.
+
+### Cycle 15: the deck, the piers, and the columns in the plan
 
 **Files:** test `core/scene/porch-plan-primitives.test.ts` (new); source
 `core/scene/porch-plan-primitives.ts` (new), `core/scene/porch-kind.ts` (the `planPrimitives`
@@ -704,7 +792,7 @@ export function porchPlanPrimitives(node: PorchSceneNode, context: PlanContext):
 **RED**, with the sample node:
 
 - The first primitive is a polygon on the deck outline, in the layer below the walls, with an
-  outline stroke and no fill.
+  outline stroke and the surface fill ink of cycle 28 (decision 3).
 - Each column is a polygon in the layer at the walls with the cut fill and an outline stroke: a
   square of 150 mm turned to `node.axis`, or, for a round column, a regular polygon of 16
   corners on a circle of radius 75.
@@ -727,9 +815,10 @@ export function porchPlanPrimitives(node: PorchSceneNode, context: PlanContext):
 - Each railing run is a polyline from its `from` to its `to`, in the layer below the walls,
   with an outline stroke.
 - Each tread is a polygon on its `corners` with an outline stroke and no fill.
-- Each flight with a tread has one arrow: a polyline along the middle of the flight from the
-  outer edge of the lowest tread to the deck edge, and a polyline for the arrowhead at the deck
-  end. The barbs follow two named fractions of the flight's width and length.
+- Each flight with a tread has one arrow, and it points up to the deck (decision 3): a
+  polyline along the middle of the flight from the outer edge of the lowest tread to the deck
+  edge, and a polyline for the arrowhead at the deck end. The barbs follow two named fractions
+  of the flight's width and length.
 - A flight with no tread has no arrow.
 - Each eave line of `node.roof.lines` is a polyline in the layer above the walls with the
   hidden-line ink and `dash: 'hidden'`. Lines of another kind (a hip, a ridge) give nothing.
@@ -743,10 +832,13 @@ No production code is expected here, because both drawers are generic. A failure
 slice 5 or in cycles 15 and 16.
 
 1. `tests/cross-layer/porch-in-the-plan.test.ts`: the canvas drawer draws every primitive of a
-   porch on its host floor; with "Roof lines" off the eave is not drawn and the rest is; the
-   SVG export holds the deck, the columns, and a dashed eave.
+   porch on its host floor and fills the deck with `palette.surfaceFill`; the treads are not
+   filled; with "Roof lines" off the eave is not drawn and the rest is; the SVG export holds
+   the deck with the surface fill color of its palette, the columns, and a dashed eave.
 2. A story of the plan symbol beside the plan drawer's stories, with the sample porch, a round
-   column on piers, and a stoop. Its baseline comes from `refresh-story-baselines.yml`.
+   column on piers, and a stoop, in the light and the dark theme. Its baselines come from
+   `refresh-story-baselines.yml`. Look at the deck fill in each: it reads apart from a room and
+   from the ground, and it is not taken for a cut element.
 
 **Commits:** `test: pin the porch in the plan drawing and the SVG export`, `test: add a story of the porch plan symbol`, `test(e2e): pin the porch plan symbol story to a baseline`.
 
@@ -792,11 +884,14 @@ Start with the contract check: the hit fields of slice 6, the two functions of s
 - Removing the last porch of a floor removes the floor's `porches` key.
 - `translate(project, ['porch-sample'], { x: 500, y: 0 })` moves the `start` of every outline
   edge by the delta. The steps, the parameters, and the paint entries are the same values.
-- (Waits for decision 7.) After a move the edge kinds are those of `withAttachedEdges` with the
-  floor's walls, except that an edge that holds a flight stays `open`. A porch moved along its
-  wall keeps its kinds, one moved away from every wall has four open edges, and one moved so
-  that another edge lies on a wall face has that edge attached. If the owner rules that a move
-  keeps the kinds, the bullet becomes "the edge kinds are the same values".
+- After a move the edge kinds are those of `withAttachedEdges` with the floor's walls, except
+  that an edge that holds a flight stays `open` (decision 7, ruled on 2026-12-11). A porch
+  moved along its wall keeps its kinds, one moved away from every wall has four open edges, and
+  one moved so that another edge lies on a wall face has that edge attached.
+- A porch moved so that the edge with its flight lies on a wall face keeps that edge `open` and
+  keeps the flight, and `checkedPorch` accepts the result.
+- A porch moved against another porch keeps the edge between them `open`: only a wall attaches
+  an edge (spec section 11.1).
 - An id that names no porch leaves the project object as it is, for both functions.
 - `elements/remove` with a porch and a wall is one undo step, and the undo restores the porch
   and its paint entries.
@@ -851,7 +946,9 @@ source `editor/elements/porch/porch-steps-list.tsx` (new),
 
 **Commits:** `test: specify the steps list and the notice of the porch inspector`, `feat: list and edit the steps of a porch in the inspector`, `refactor: ...`.
 
-### Cycle 21: "Add steps" (waits for decision 6)
+### Cycle 21: "Add steps"
+
+The owner ruled for the button on 2026-12-11 (decision 6).
 
 **Files:** test `core/porch/new-porch-steps.test.ts`,
 `editor/elements/porch/porch-add-steps.test.tsx` (both new); source
@@ -890,7 +987,10 @@ export function withNewPorchSteps(porch: Porch, at?: NewPorchStepsAt): PorchStep
 Cycles 22 and 23 are core only. Start cycles 24 to 27 with
 the contract check: `ElementToolEntry` of slice 9 and the corner snap of the Roof tool.
 
-### Cycle 22: the porch presets (waits for decision 4)
+### Cycle 22: the porch presets
+
+The owner took the table of decision 4 as first guesses on 2026-12-11. The values sit in this
+one registry file, so a correction from the period sources is one edit.
 
 **Files:** test `core/registries/porch-presets.test.ts` (new); source
 `core/registries/porch-presets.ts` (new), `core/index.ts`.
@@ -996,7 +1096,7 @@ new); source `editor/elements/porch/porch-tool.ts` (new), `editor/elements/porch
 
 **Commits:** `test: specify the Porch tool from the keyboard`, `feat: draw a porch from the keyboard`, `refactor: ...`.
 
-### Cycle 26: steps by a click on an open edge (waits for decision 6)
+### Cycle 26: steps by a click on an open edge
 
 **Files:** test `editor/elements/porch/porch-steps-placement.test.ts` (new); source
 `editor/elements/porch/porch-steps-placement.ts` (new),
@@ -1005,7 +1105,7 @@ new); source `editor/elements/porch/porch-tool.ts` (new), `editor/elements/porch
 **RED:**
 
 - Pressing "Add steps" with the pointer arms one placement, and the plan shows which edges are
-  open.
+  open. It arms one click: after a flight is added, the next click places nothing.
 - A click within the hit tolerance of an open edge of the selected porch dispatches
   `setPorchSteps` with the list of `withNewPorchSteps(porch, { edgeId, position })`, where the
   position is the foot of the click on the edge. The placement then ends.
@@ -1016,11 +1116,17 @@ new); source `editor/elements/porch/porch-tool.ts` (new), `editor/elements/porch
 
 **Commits:** `test: specify placing porch steps with a click`, `feat: place porch steps by clicking an open edge`, `refactor: ...`.
 
-### Cycle 27: handles on a selected porch (waits for decision 5)
+### Cycle 27: handles on a selected porch
 
-Before RED, read the Roof tool's handle code. If it cannot serve a second kind without an edit
-to roof files, stop and tell the orchestrating session, which files an issue and drops this
-cycle from the pull request.
+The owner ruled for the handles on 2026-12-11 (decision 5). Before RED, read the Roof tool's
+handle code. If it cannot serve a second kind without an edit to roof files, stop and tell the
+orchestrating session. The orchestrating session asks the owner before it moves the handles to
+an issue of their own, because the ruling asks for them.
+
+The handles resize one rectangle. With the ruling the owner said that L-shaped and wrap-around
+porches "are common and need to be definable in the UI". This cycle does not give that: see
+spec section 11.1. Do not add a handle that makes an outline that is not convex, and do not
+attach an edge to another porch.
 
 **Files:** test `editor/elements/porch/porch-handles.test.ts` (new); source
 `editor/elements/porch/porch-handles.ts` (new), `editor/elements/porch/porch-editor.ts`.
@@ -1035,6 +1141,10 @@ cycle from the pull request.
   `withAttachedEdges`.
 - A whole drag is one undo step, and the undo restores the outline and the steps.
 - An edge dragged onto a wall face becomes attached, and its flight is dropped.
+- The porch roof has no handle of its own. After a drag, the eave lines of the node follow the
+  new outline at the overhang.
+- For an outline that is not a rectangle (a document written outside the editor), the handles
+  do what the roof's handles do for such an outline. Read that in the contract check.
 - A drag the rules refuse (an outline with no area) leaves the porch at its last accepted shape.
 - The handles work from the keyboard as the roof's do.
 
@@ -1067,6 +1177,12 @@ cycle from the pull request.
   parameters the porch has.
 - **Draw calls.** One mesh for each railing run and each flight.
 - **The numbers of decision 4.** They are first guesses and sit in one registry file.
+- **The role entries.** No porch build function names `'decking'`. The deck and the steps read
+  `PORCH_PART_ROLES` (#1334 replaces the entries).
+- **The surface fill.** Every output palette has it, in every theme, and no draw routine holds
+  a color for it.
+- **One rectangle.** Nothing in the tool or the handles makes an outline that is not convex or
+  attaches an edge to another porch (spec section 11.1).
 
 ## Risks
 
@@ -1085,9 +1201,18 @@ cycle from the pull request.
 - **Two commands in one drag** (cycle 27). `setPorchSteps` and `setPorchOutline` each coalesce
   with their own type. Check how the command stack groups a gesture before RED; if a drag would
   leave two undo steps, stop for a ruling.
-- **The rule on the largest spacing.** The owner asked the porch rules to refuse a spacing below
-  the column or pier width (ADR-0259, rulings of 2026-12-11). It is not in this plan. Cycle 22
-  keeps the presets clear of it, and the inspector shows the rule's message when it lands.
+- **The rule on the largest spacing (#1330).** The owner asked the porch rules to refuse a
+  spacing below the column or pier width (ADR-0259, rulings of 2026-12-11). It is not in this
+  plan. Cycle 22 keeps the presets clear of it, and the inspector shows the rule's message when
+  it lands.
+- **The palettes of slice 5 differ from the outline** (cycle 28). The contract check lists the
+  outputs and where each keeps its colors. If an output has no palette to add to, stop for a
+  ruling.
+- **The roof's handle code does not serve a second kind** (cycle 27). The cycle stops, and the
+  owner decides whether the handles get their own issue.
+- **Wrap-around porches.** The owner called them common. A user who draws two rectangles gets a
+  railing, columns, and an eave between them (spec section 11.1). If a review asks for a fix
+  inside this plan, stop: the answer needs the issue's design.
 - **Negative heights.** The aprons, piers, and steps reach below the floor's finished floor.
   The ground plane sits at the grade, so they end on it. The baselines show a gap or a buried
   part.
@@ -1098,9 +1223,13 @@ cycle from the pull request.
 
 - Finishes, the finish section of the inspector, plan tints, and the texture frames (#1272).
 - The pass that hides overlapping roof parts.
-- Placing piers, columns, and flank stations by hand.
-- The rule on the largest spacing.
+- Wood and masonry decks, stoops, and stairs in any combination (#1334).
+- Placing piers, columns, and flank stations by hand (#1331).
+- The rule on the largest spacing (#1330).
 - Copy, paste, mirror, and rotation (element slice 13).
-- Outlines that are not rectangles in the tool, period detail, and handrails on the steps.
+- L-shaped and wrap-around porches: an outline that is not a rectangle in the tool or the
+  handles, an edge joined to another porch, and roof form controls in the porch inspector
+  (spec section 11.1; issue to be filed).
+- Period detail and handrails on the steps.
 - The roof of a lower porch in the plan of the floor above.
 - Stage two of the scene view.
