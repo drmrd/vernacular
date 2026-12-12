@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { createElement, type ComponentProps } from 'react'
 
 import type { Vector3 } from '../../core'
-import type { FramedScene } from './framed-scene'
+import type { FramedScene } from '../../engine'
 import { NearWallFade } from './near-wall-fade'
 
 export type FrameCallback = (state: { camera: { position: Vector3 } }) => void

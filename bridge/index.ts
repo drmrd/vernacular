@@ -41,6 +41,7 @@ export { ReasonDescription } from './react/reason-description'
 export { detectRenderBackend } from '../engine'
 export type { RenderBackend } from '../engine'
 export { SceneHarnessView, type HarnessScene } from './react/scene-harness-view'
+export { harnessRevisit, type HarnessRevisit } from './react/scene-harness-revisit'
 export type { SurfaceSelectionStore } from './selection/surface-selection-store'
 export { createSurfaceSelectionStore } from './selection/surface-selection-store'
 export type {

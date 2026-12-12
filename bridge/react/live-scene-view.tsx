@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { type Site } from '../../core'
-import { type EntityScreenPosition } from '../../engine'
+import { type EntityScreenPosition, type SceneView } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
-import type { FramedScene } from './framed-scene'
+import type { FramedScene } from '../../engine'
 import { FurnitureModelSignals } from './furniture-model-signals'
 import { LiveSceneFrameSignal, useDrawnRevision } from './live-scene-frame-signal'
 import { LiveSceneRoot } from './live-scene-root'
@@ -69,6 +69,7 @@ interface LiveSceneCanvasProps {
   onProxyPositions: (positions: EntityScreenPosition[]) => void
   doorway: DoorwayStand | null
   onSceneAttached: (scene: FramedScene) => () => void
+  pick: SceneView['pick']
   groundTexture: TextureStatus
   backdrop: string | undefined
 }
@@ -92,6 +93,7 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
       />
       <SceneSelection
         root={root}
+        pick={props.pick}
         enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
       />
       <SceneProxyProjector root={root} onPositions={onProxyPositions} />
@@ -198,6 +200,7 @@ export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
           onProxyPositions={setPositions}
           doorway={doorway}
           onSceneAttached={framedScene.onSceneAttached}
+          pick={framedScene.pick}
           groundTexture={framedScene.groundTexture}
           backdrop={backdrop}
         />

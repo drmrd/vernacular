@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEditorSession } from '../../session/testing'
-import { createFramedSceneReconciler } from '../../bridge/react/framed-scene-reconciler'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../engine'
 import {
   MAX_SHADOW_TEXEL_MM,
   boundsRadius,
@@ -41,14 +41,17 @@ interface Framing {
 /** The framed scene of the project, as the application builds it: its casters and its lawn. */
 function frame(project: Project): Framing {
   const session = createEditorSession(project)
-  const scene = createFramedSceneReconciler().reconcile(
-    session.getSceneGraph(),
-    project.paint ?? {},
-  )
-  const ground = groundExtent(scene.root)
+  const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+  view.update({
+    graph: session.getSceneGraph(),
+    paint: project.paint ?? {},
+    edgeOverlay: false,
+    showRoof: true,
+  })
+  const ground = groundExtent(view.root)
   expect(ground, 'the framed scene holds a ground plane').not.toBeNull()
-  expect(scene.bounds, 'the framed scene has casters').not.toBeNull()
-  return { casters: scene.bounds as Bounds3, ground: ground as Bounds3 }
+  expect(view.extent.bounds, 'the framed scene has casters').not.toBeNull()
+  return { casters: view.extent.bounds as Bounds3, ground: ground as Bounds3 }
 }
 
 function fit(framing: Framing, maxRadius: number): Bounds3 {

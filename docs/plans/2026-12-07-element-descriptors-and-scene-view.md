@@ -1157,6 +1157,17 @@ attributes are equal. No screenshot.
 
 **Commits:** `test: specify the harness over the scene view`, `feat: build the harness scene through the scene view`, `refactor: ...`, `test(e2e): check that a revisited harness scene holds no extra GPU memory`.
 
+**Shadow note found in cycle 17:** the ground plane casts a shadow in the harness today and
+not in the view. `buildFramedScene` (`engine/scene-view/framed-scene.ts` line 90) calls
+`markShadowCasters(root)` on the whole tree, ground plane included. The view calls
+`markShadowCasters` only on kind objects (`engine/scene-view/floor-build.ts` line 110), and
+`engine/scene/ground-plane.ts` sets only `receiveShadow`. When the harness moves to the view,
+scene baselines can change. Before GREEN, the orchestrating session decides which behavior is
+correct (a ground plane at grade casts no visible shadow, so the view's behavior is the
+likely keep) and, if baselines move, refreshes them in a `test(e2e):` commit and records the
+reason in the pull request description. This revises the "no baseline changes" gate below for
+this one cause only.
+
 ### Cycle 20: the second assembly is removed
 
 **Before RED**, the orchestrating session lists the test files that call `buildScene`,

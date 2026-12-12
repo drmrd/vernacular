@@ -9,7 +9,8 @@ import {
   createWall,
   type OpenParts,
 } from '../../core'
-import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
+import type { SceneRoot } from '../../engine'
+import { viewRootOnce } from './scene-view-once-test-support'
 import { createActiveFloorStore, type ActiveFloorStore } from '../active-floor/active-floor-store'
 import { createSceneSessionStore, SceneSessionProvider, type SceneSessionStore } from '../index'
 import { createEditorSession } from '../../session/testing'
@@ -87,7 +88,7 @@ export function twoFloorEnvironment(scope: SceneScope): TwoFloorEnvironment {
     )
   }
   const buildRoot = (): SceneRoot =>
-    buildScene(
+    viewRootOnce(
       viewSceneGraph({
         rawGraph: session.getSceneGraph(),
         scope: sceneSession.getSceneSession().scope,
@@ -95,7 +96,6 @@ export function twoFloorEnvironment(scope: SceneScope): TwoFloorEnvironment {
         includeUnderground: true,
         cameraMode: sceneSession.getSceneSession().cameraMode,
       }),
-      new NeutralMaterialProvider(),
     )
   return {
     doorAId: doorIdOn(session, FLOOR_A_ID),

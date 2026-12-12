@@ -4,9 +4,10 @@ import type {
   OpeningSceneNode,
   SceneGraph,
 } from '../../core'
-import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
+import type { SceneRoot } from '../../engine'
 
 import { openPartsWith } from '../open-parts-test-support'
+import { viewRootOnce } from './scene-view-once-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 export type HungWindowType = 'double-hung-window' | 'single-hung-window'
@@ -48,7 +49,7 @@ export function graphWithOpening(node: OpeningSceneNode): SceneGraph {
 }
 
 export function sceneWithOpening(node: OpeningSceneNode): SceneRoot {
-  return buildScene(graphWithOpening(node), new NeutralMaterialProvider())
+  return viewRootOnce(graphWithOpening(node))
 }
 
 // An interaction state that holds the named parts of one opening open.

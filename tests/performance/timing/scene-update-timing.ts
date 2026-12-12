@@ -1,5 +1,5 @@
-import type { FramedScene } from '../../../bridge/react/framed-scene'
-import { createFramedSceneReconciler } from '../../../bridge/react/framed-scene-reconciler'
+import type { FramedScene } from '../../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../../engine'
 import { viewSceneGraph } from '../../../bridge/react/view-scene-graph'
 import type { Command } from '../../../core'
 import { createReferenceSession } from './reference-session'
@@ -10,11 +10,11 @@ import type { SampleCounts } from './timing-record'
 export interface SceneUpdateBench {
   /** Dispatches the command on the session. */
   apply(command: Command): void
-  /** Derives the scene graph, scopes it to the whole building, and reconciles it. */
+  /** Derives the scene graph, scopes it to the whole building, and updates the view with it. */
   reconcile(): void
   /** Undoes the last command of the session. */
   undo(): void
-  /** The framed scene of the last reconcile, or undefined before the first one. */
+  /** The framed scene of the last update, or undefined before the first one. */
   lastScene(): FramedScene | undefined
 }
 
@@ -23,15 +23,15 @@ const ACTIVE_FLOOR_ID = 'floor-1'
 
 /**
  * A bench on the given session (a new reference session by default). It keeps the session and
- * one reconciler for its whole life, so the reconciler cache stays warm between samples. The
- * reconcile covers the whole building with the underground shown, not the live view's default
- * floor scope, because the budget of the design specification covers the whole project and the
- * count gate reconciles the building too.
+ * one scene view for its whole life, so the view's cache stays warm between samples. The update
+ * covers the whole building with the underground shown, not the live view's default floor
+ * scope, because the budget of the design specification covers the whole project and the count
+ * gate updates with the building too.
  */
 export function createSceneUpdateBench(
   session: EditorSession = createReferenceSession(),
 ): SceneUpdateBench {
-  const reconciler = createFramedSceneReconciler()
+  const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
   let scene: FramedScene | undefined
   return {
     apply: (command) => session.dispatch(command),
@@ -43,7 +43,13 @@ export function createSceneUpdateBench(
         includeUnderground: true,
         cameraMode: 'orbit',
       })
-      scene = reconciler.reconcile(viewGraph, session.getProject().paint ?? {})
+      view.update({
+        graph: viewGraph,
+        paint: session.getProject().paint ?? {},
+        edgeOverlay: false,
+        showRoof: true,
+      })
+      scene = { root: view.root, ...view.extent }
     },
     undo: () => {
       session.undo()

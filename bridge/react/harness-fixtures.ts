@@ -152,6 +152,7 @@ const SOUTH_WINDOW_CENTER_X = 800
 const SHELL_SOUTH_WINDOW: OpeningSceneNode = withShellRoomSide({
   ...EAST_WINDOW_WITHOUT_ROOM_SIDE,
   id: 'opening:south-window',
+  element: { kind: 'opening', id: 'south-window' },
   hostWallId: 'south',
   center: { x: SOUTH_WINDOW_CENTER_X, y: 0 },
   along: { x: 1, y: 0 },

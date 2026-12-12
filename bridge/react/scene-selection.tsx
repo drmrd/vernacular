@@ -6,6 +6,7 @@ import {
   pickSceneAt,
   reconcileSelectionOutline,
   type SceneRoot,
+  type SceneView,
 } from '../../engine'
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { isClick, type PointerPoint } from './pointer-click'
@@ -36,7 +37,7 @@ interface PointerSelectionDeps {
   domElement: HTMLCanvasElement
   camera: PickContext['camera']
   raycaster: PickContext['raycaster']
-  root: SceneRoot
+  pick: SceneView['pick']
   selection: ReturnType<typeof useSelection>
   surfaceSelection: ReturnType<typeof useSurfaceSelection>
   perceivedColor?: PerceivedColorStore | null
@@ -48,13 +49,13 @@ interface PointerSelectionDeps {
 // consistent across the 2D plan and the 3D model (ADR-0056). A pick with no surface
 // clears the perceived-color readout.
 export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDeps): void {
-  const { domElement, camera, raycaster, root, selection, surfaceSelection, perceivedColor } = deps
+  const { domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor } = deps
   const rect = domElement.getBoundingClientRect()
   const ndc = {
     x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
     y: -((event.clientY - rect.top) / rect.height) * 2 + 1,
   }
-  const { entityId: id, surface } = pickSceneAt({ raycaster, camera, root, ndc })
+  const { entityId: id, surface } = pick({ raycaster, camera, ndc })
   if (surface === null) {
     perceivedColor?.clear()
   } else {
@@ -102,7 +103,15 @@ function useScenePointerSelection(deps: PointerSelectionDeps, enabled: boolean):
   }, [domElement, deps, enabled])
 }
 
-export function SceneSelection({ root, enabled = true }: { root: SceneRoot; enabled?: boolean }) {
+interface SceneSelectionProps {
+  /** The drawn scene, which the outline reads; `pick` works in the view's latest root, which can
+   * be one update ahead of it. */
+  root: SceneRoot
+  pick: SceneView['pick']
+  enabled?: boolean
+}
+
+export function SceneSelection({ root, pick, enabled = true }: SceneSelectionProps) {
   const camera = useThree((state) => state.camera)
   const raycaster = useThree((state) => state.raycaster)
   const scene = useThree((state) => state.scene)
@@ -125,8 +134,8 @@ export function SceneSelection({ root, enabled = true }: { root: SceneRoot; enab
   }, [root, selectedIds, outlineGroup])
 
   const pointerDeps = useMemo<PointerSelectionDeps>(
-    () => ({ domElement, camera, raycaster, root, selection, surfaceSelection, perceivedColor }),
-    [domElement, camera, raycaster, root, selection, surfaceSelection, perceivedColor],
+    () => ({ domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor }),
+    [domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor],
   )
   useScenePointerSelection(pointerDeps, enabled)
 

@@ -14,7 +14,7 @@ describe('reminderMessages', () => {
   })
 
   it('reminds about both clean-code and the knowledge graph for any source layer', () => {
-    const joined = reminderMessages(['engine/scene/build-scene.ts']).join('\n')
+    const joined = reminderMessages(['engine/scene/wall-builder.ts']).join('\n')
 
     expect(joined.toLowerCase()).toContain('clean-code')
     expect(joined.toLowerCase()).toContain('knowledge')

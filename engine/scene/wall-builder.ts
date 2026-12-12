@@ -46,6 +46,7 @@ import {
 import { clipAtRunEnd, standingEndSegments } from './wall-opening-clip'
 import { openingsByEdge, type EdgeOpening } from './wall-opening-runs'
 import { markWallSpan } from './wall-span'
+import { buildFloorWallGraph, groupOpeningsByHostWall } from './wall-scene-helpers'
 
 /** Inputs for building a floor's walls from its planar graph. */
 export interface WallBuildInput {
@@ -92,6 +93,20 @@ export function buildWalls(input: WallBuildInput): THREE.Group {
     group.add(mesh)
   }
   return group
+}
+
+/** A floor's walls, the openings on that floor, and the materials its walls draw with. */
+export interface FloorWallsInput extends Pick<WallBuildInput, 'walls' | 'materials'> {
+  openings: OpeningSceneNode[]
+}
+
+/**
+ * Builds the wall meshes for one floor straight from its wall and opening nodes, deriving the
+ * planar graph and the openings by host wall that {@link buildWalls} reads.
+ */
+export function buildFloorWalls({ walls, openings, materials }: FloorWallsInput): THREE.Group {
+  const graph = buildFloorWallGraph(walls)
+  return buildWalls({ graph, walls, openingsByWall: groupOpeningsByHostWall(openings), materials })
 }
 
 /**

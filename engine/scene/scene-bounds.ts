@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 import type { Bounds3 } from '../../core'
 
-import type { SceneRoot } from './build-scene'
+import type { SceneRoot } from '../scene-view/scene-types'
 import { isGroundPlane } from './ground-plane'
 
 /**

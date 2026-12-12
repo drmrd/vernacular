@@ -1,16 +1,9 @@
-export type { BuildSceneOptions, SceneRoot } from './scene/build-scene'
-export { buildScene } from './scene/build-scene'
+export type { SceneRoot } from './scene-view/scene-types'
 export type { EdgeOverlayOptions } from './scene/edge-overlay'
 export { buildFurnitureMassing } from './scene/furniture-builder'
 export { buildFurnitureModelGroup, parseFurnitureModel } from './scene/furniture-model'
 export { disposeObject, markCacheHeld, releaseCachedObject } from './scene/dispose-object'
-export {
-  assembleFloorRoot,
-  buildFurnitureSubgroup,
-  buildOpeningSubgroup,
-  buildRoomSubgroup,
-  buildWallSubgroup,
-} from './scene/floor-subgroups'
+export { assembleFloorRoot } from './scene/floor-subgroups'
 export {
   addGroundPlane,
   groundExtent,
@@ -79,3 +72,20 @@ export {
   disposeImageTexture,
   ImageTextureDecodeError,
 } from './loaders/image-texture-loader'
+export type { FramedScene, FramingBoxes } from './scene-view/framed-scene'
+export { refreshGroundPlane } from './scene-view/framed-scene'
+export type { FurnitureModelLookup } from './scene-view/furniture-element-builder'
+export { buildFloorBuild } from './scene-view/floor-build'
+export type { SceneExtent, SceneView, SceneViewInput } from './scene-view/scene-view'
+export { createSceneView } from './scene-view/scene-view'
+export type { ElementBuilder, FloorBuildContext, KindBuild } from './scene-view/element-builder'
+export { SKIP_EDGE_OVERLAY } from './scene-view/element-builder'
+export { BUILTIN_ELEMENT_BUILDERS } from './scene-view/builtin-builders'
+export { furnitureBuilder } from './scene-view/furniture-element-builder'
+export { openingBuilder } from './scene-view/opening-element-builder'
+export { roomBuilder } from './scene-view/room-element-builder'
+export { wallBuilder } from './scene-view/wall-element-builder'
+export type { PerNodeBuilderSpec } from './scene-view/per-node-builder'
+export { perNodeBuilder } from './scene-view/per-node-builder'
+export type { ElementBuilderRegistry } from './scene-view/element-builder-registry'
+export { createElementBuilderRegistry } from './scene-view/element-builder-registry'

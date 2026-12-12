@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { buildFloorBuild, floorEntities } from './floor-build'
-import { buildFramedScene } from './framed-scene'
+import { BUILTIN_ELEMENT_BUILDERS, buildFloorBuild } from '../../engine'
 import { groundFloorGraph, groundFloorNode } from './one-wall-graph-test-support'
 import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
 import type { RoomSceneNode, SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../../engine/testing'
 
 const FLOOR_ID = 'g'
 const PAINT_HEX = '#aa5500'
@@ -64,18 +64,19 @@ describe('the material provider a scene build makes', () => {
       paint,
       images: {},
       readySignature: '',
-      entities: floorEntities(paintedGraph, floorNode),
+      graph: paintedGraph,
+      builders: BUILTIN_ELEMENT_BUILDERS,
       view: {},
       prev: undefined,
       models: { get: () => undefined },
     })
 
-    const group = build.rooms.get(room.id)?.group
+    const group = build.kinds.get('room')?.group
     expect(floorTopHexOf(group)).toBe('aa5500')
   })
 
   it('shows a painted floor in exactly its paint color when a framed scene is built', () => {
-    const { root } = buildFramedScene(paintedGraph, paint)
+    const { root } = sceneOnce(paintedGraph, { paint })
 
     expect(floorTopHexOf(root)).toBe('aa5500')
   })

@@ -16,13 +16,7 @@ import {
   sharedResources,
   trackResources,
 } from './dispose-tracking-test-support'
-import {
-  RIGHT_MM,
-  WIDENED_RIGHT_MM,
-  partitionedWalls,
-  widenedWalls,
-} from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
+import { RIGHT_MM, WIDENED_RIGHT_MM, partitionedWalls } from './partitioned-floor-test-support'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -32,12 +26,12 @@ import {
   groundNode,
   groundOf,
   projectWith,
-  rightmostRoom,
   upperNode,
-} from './framed-scene-reconciler-dispose-test-support'
-import type { FramedScene } from './framed-scene'
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
+import type { FramedScene } from '../../engine'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
-// Guards on the other side of the retirement rules: which resources releaseRetired() must leave
+// Guards on the other side of the retirement rules: which resources frameDrawn() must leave
 // alone, and which dropped scenes it must free exactly once. Like the sibling suite, these count
 // real 'dispose' events on real built scenes.
 
@@ -72,10 +66,10 @@ function activeFloorGraph(derive: (project: Project) => SceneGraph, floor: Floor
   return sceneGraphForFloor(derive(projectWith(floor)), FLOOR_ID)
 }
 
-describe('createFramedSceneReconciler releases only what a scene change dropped', () => {
+describe('the scene view releases only what a scene change dropped', () => {
   it('frees only the old furniture box when a move leaves every wall and room unchanged', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const view = builtinView()
     const paint = emptyPaint()
     const walls = partitionedWalls(RIGHT_MM)
     const floor: Floor = {
@@ -83,7 +77,7 @@ describe('createFramedSceneReconciler releases only what a scene change dropped'
       furniture: [chairAt(CHAIR_X_MM)],
     }
     const firstGraph = activeFloorGraph(derive, floor)
-    const first = reconciler.reconcile(firstGraph, paint)
+    const first = updateAndFrame(view, { graph: firstGraph, paint })
     const unchangedIds = [
       ...walls.map((wall) => `${WALL_NODE_PREFIX}${wall.id}`),
       ...firstGraph.rooms.map((room) => room.id),
@@ -94,7 +88,7 @@ describe('createFramedSceneReconciler releases only what a scene change dropped'
     const chairOld = trackResources(chairFirstGroup)
 
     const moved: Floor = { ...floor, furniture: [chairAt(CHAIR_MOVED_X_MM)] }
-    const second = reconciler.reconcile(activeFloorGraph(derive, moved), paint)
+    const second = updateAndFrame(view, { graph: activeFloorGraph(derive, moved), paint })
     const secondFloor = trackResources(groupOf(second, FLOOR_NODE_ID))
     // Only the chair was rebuilt: every wall and room group came through by reference.
     expect(groupOf(second, CHAIR_ID)).not.toBe(chairFirstGroup)
@@ -103,7 +97,7 @@ describe('createFramedSceneReconciler releases only what a scene change dropped'
     })
     expect(unchanged.length).toBeGreaterThan(walls.length)
 
-    reconciler.releaseRetired(second)
+    view.frameDrawn()
 
     expectEveryGeometryDisposedOnce(chairOld)
     unchanged.forEach(expectNoneDisposed)
@@ -111,24 +105,24 @@ describe('createFramedSceneReconciler releases only what a scene change dropped'
   })
 })
 
-describe('createFramedSceneReconciler frees a dropped scene ground plane and empty scene', () => {
+describe('the scene view frees a dropped scene ground plane and empty scene', () => {
   it('frees only the whole-building ground plane when one floor replaces the whole building', () => {
-    const reconciler = createFramedSceneReconciler()
+    const view = builtinView()
     const paint = emptyPaint()
 
-    const whole = reconciler.reconcile(
-      graphOf([groundNode(), upperNode()], [FLOOR_ID, UPPER_FLOOR_ID]),
+    const whole = updateAndFrame(view, {
+      graph: graphOf([groundNode(), upperNode()], [FLOOR_ID, UPPER_FLOOR_ID]),
       paint,
-    )
+    })
     const wholeGround = trackResources(groundOf(whole))
     const wholeUpper = trackResources(groupOf(whole, UPPER_FLOOR_NODE_ID))
 
-    const single = reconciler.reconcile(graphOf([groundNode()], [FLOOR_ID]), paint)
+    const single = updateAndFrame(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
     const singleGround = trackResources(groundOf(single))
     const singleFloor = trackResources(groupOf(single, FLOOR_NODE_ID))
     expect(sharedResources(wholeGround, singleGround)).toEqual([])
 
-    reconciler.releaseRetired(single)
+    view.frameDrawn()
 
     expectNoneDisposed(wholeUpper)
     expectNoneDisposed(singleGround)
@@ -138,68 +132,40 @@ describe('createFramedSceneReconciler frees a dropped scene ground plane and emp
 
   it('frees the first scene ground plane once when a room edit replaces it under the same key', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const view = builtinView()
     const paint = emptyPaint()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
 
-    const first = reconciler.reconcile(activeFloorGraph(derive, floor), paint)
+    const first = updateAndFrame(view, { graph: activeFloorGraph(derive, floor), paint })
     const firstGround = trackResources(groundOf(first))
     const edited: Floor = { ...floor, walls: partitionedWalls(WIDENED_RIGHT_MM) }
-    const second = reconciler.reconcile(activeFloorGraph(derive, edited), paint)
+    const second = updateAndFrame(view, { graph: activeFloorGraph(derive, edited), paint })
     const secondGround = trackResources(groundOf(second))
-    expect(second).not.toBe(first)
+    expect(second.root).not.toBe(first.root)
     expect(sharedResources(firstGround, secondGround)).toEqual([])
 
-    reconciler.releaseRetired(second)
-    reconciler.releaseRetired(second)
+    view.frameDrawn()
+    view.frameDrawn()
 
     expectEachDisposedOnce(firstGround)
     expectNoneDisposed(secondGround)
   })
 
   it('frees the empty-graph scene once when a one-floor scene replaces it', () => {
-    const reconciler = createFramedSceneReconciler()
+    const view = builtinView()
     const paint = emptyPaint()
 
-    const empty = reconciler.reconcile(graphOf([], []), paint)
+    const empty = updateAndFrame(view, { graph: graphOf([], []), paint })
     const emptyTree = trackResources(empty.root)
-    const floor = reconciler.reconcile(graphOf([groundNode()], [FLOOR_ID]), paint)
+    const floor = updateAndFrame(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
     const floorTree = trackResources(floor.root)
     expect(sharedResources(emptyTree, floorTree)).toEqual([])
     expectNoneDisposed(emptyTree)
 
-    reconciler.releaseRetired(floor)
-    reconciler.releaseRetired(floor)
+    view.frameDrawn()
+    view.frameDrawn()
 
     expectEachDisposedOnce(emptyTree)
     expectNoneDisposed(floorTree)
-  })
-})
-
-describe('createFramedSceneReconciler releases only for the scene the latest reconcile returned', () => {
-  it('frees nothing for the scene from before an edit and frees the old room once for the edit scene', () => {
-    const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
-    const paint = emptyPaint()
-    const walls = partitionedWalls(RIGHT_MM)
-    const floor = createFloor('Ground', { id: FLOOR_ID, walls })
-    const firstGraph = activeFloorGraph(derive, floor)
-    const first = reconciler.reconcile(firstGraph, paint)
-    const rebuiltRoomId = rightmostRoom(firstGraph).id
-    const oldRoom = trackResources(groupOf(first, rebuiltRoomId))
-    const edited: Floor = { ...floor, walls: widenedWalls(walls) }
-    const second = reconciler.reconcile(activeFloorGraph(derive, edited), paint)
-    const liveFloor = trackResources(groupOf(second, FLOOR_NODE_ID))
-    expect(groupOf(second, rebuiltRoomId)).not.toBe(groupOf(first, rebuiltRoomId))
-    expect(oldRoom.geometries().length).toBeGreaterThan(0)
-
-    reconciler.releaseRetired(first)
-
-    expectNoneDisposed(oldRoom)
-
-    reconciler.releaseRetired(second)
-
-    expectEveryGeometryDisposedOnce(oldRoom)
-    expectNoneDisposed(liveFloor)
   })
 })

@@ -70,7 +70,7 @@ function floorFillColor(project: Project, floor: Floor): string | undefined {
  * narrowed to the floor, nothing selected or hovered, no tool gesture in progress,
  * the default preferences for the project units, and the viewport that fits the floor.
  *
- * It mirrors `buildScene` in `editor/plan/plan-view.tsx`, which runs on the hooks of the
+ * It mirrors `buildPlanScene` in `editor/plan/plan-view.tsx`, which runs on the hooks of the
  * React component and so cannot be called here. The object satisfies `Required<PlanScene>`,
  * so a member that `PlanScene` gains, optional or not, fails the type check until it is set here.
  */

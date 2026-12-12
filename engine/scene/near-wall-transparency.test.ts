@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
-import { buildScene } from './build-scene'
+import { wallsBuiltWith } from './near-wall-transparency-test-support'
 import {
   cameraFacesWallOutside,
   prepareNearWallTransparency,
@@ -10,7 +10,7 @@ import {
   type NearWallTarget,
   type WallFadeTarget,
 } from './near-wall-transparency'
-import { findByEntityId } from '../testing'
+import { findByEntityId, sceneOnce } from '../testing'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { linePath, exteriorWalls, junctionFadeGroups, type SceneGraph } from '../../core'
 import { wallGraphOfNodes } from '../../core/scene/wall-node-test-support'
@@ -157,7 +157,7 @@ const tJunctionWalls = (): SceneGraph['walls'] => [
  * Two rooms north of an exterior "bar" wall, divided by an interior "leg" partition
  * that tees up from the bar's midpoint. `buildWallGraph` splits the bar at the tee
  * foot, so the vertex at the midpoint carries three incident edges: a 3+-way junction
- * whose fill `buildScene` draws and tags with a `userData.junctionKey`. The bar is
+ * whose fill the scene view draws and tags with a `userData.junctionKey`. The bar is
  * exterior (open air to the south); the leg bounds two interior rooms and never fades.
  */
 const tJunctionGraph = (): SceneGraph => {
@@ -236,7 +236,7 @@ describe('prepareNearWallTransparency', () => {
     const materials = new NeutralMaterialProvider()
     const sharedInteriorFace = materials.material('interiorFace')
 
-    const root = buildScene(graph, materials)
+    const root = wallsBuiltWith(graph, materials)
     prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     const bottomMaterials = wallMaterials(root, 'wall:bottom')
@@ -257,7 +257,7 @@ describe('prepareNearWallTransparency', () => {
     const materials = new NeutralMaterialProvider()
     const sharedJunctionFace = materials.material('junction')
 
-    const root = buildScene(graph, materials)
+    const root = wallsBuiltWith(graph, materials)
 
     // The tagged fill mesh draws its sides with the SHARED `junction` role material
     // before any privatization. Holding this shared instance opaque would pin every
@@ -299,7 +299,7 @@ describe('prepareNearWallTransparency', () => {
 describe('updateNearWallTransparency', () => {
   it('fades the wall whose outside faces the camera and leaves the opposite wall opaque', () => {
     const graph = rectangularRoomGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     // Camera well to the positive-Z side: outside the bottom wall (world z=0,
@@ -319,7 +319,7 @@ describe('updateNearWallTransparency', () => {
 
   it('restores a faded wall to its opaque baseline (walk-mode gate)', () => {
     const graph = rectangularRoomGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     // Camera well to the positive-Z side: outside the bottom wall (world z=0,
@@ -345,7 +345,7 @@ describe('updateNearWallTransparency', () => {
   it('fades a hosted opening with its wall and keeps the opening mesh material single', () => {
     const graph = rectangularRoomGraph()
     graph.openings = [door()]
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms, graph.openings),
@@ -362,7 +362,7 @@ describe('updateNearWallTransparency', () => {
   it('restores a window glass pane to translucent after its wall fades and returns', () => {
     const graph = rectangularRoomGraph()
     graph.openings = [windowOpening()]
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(
       root,
       exteriorWalls(graph.walls, graph.rooms, graph.openings),
@@ -380,7 +380,7 @@ describe('updateNearWallTransparency', () => {
 
   it('fades every segment mesh of a split exterior wall, not only the first', () => {
     const graph = tJunctionGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     // `buildWallGraph` splits the bar at the tee foot, so the one bar WallSceneNode
@@ -407,7 +407,7 @@ describe('updateNearWallTransparency', () => {
 
   it('holds a hold-opaque fill material at its solid baseline while its target fades the bar wall', () => {
     const graph = tJunctionGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
 
     // The same prefixed scene-node ids the live framed-scene path supplies, so the
     // prefix-robust selector join enrolls the tagged fill as a hold-opaque member.
@@ -465,7 +465,7 @@ describe('updateNearWallTransparency', () => {
     // The hold-opaque fill records, enrolled via the prefix-robust selector join.
     const fadeGroups = junctionFadeGroups(wallGraphOfNodes(graph.walls), graph.walls, graph.rooms)
     const prepared = prepareNearWallTransparency(
-      buildScene(graph, new NeutralMaterialProvider()),
+      sceneOnce(graph).root,
       exteriorWalls(graph.walls, graph.rooms),
       fadeGroups,
     )
@@ -525,7 +525,7 @@ describe('updateNearWallTransparency', () => {
 describe('restoreUnenrolledNearWallTargets', () => {
   it('restores a wall that leaves the enrollment set to its opaque baseline', () => {
     const graph = rectangularRoomGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     updateNearWallTransparency(targets, { x: 2000, z: 3000 })
@@ -551,7 +551,7 @@ describe('restoreUnenrolledNearWallTargets', () => {
 
   it('leaves a material still enrolled in the current set at its faded appearance', () => {
     const graph = rectangularRoomGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     updateNearWallTransparency(targets, { x: 2000, z: 3000 })
@@ -578,7 +578,7 @@ describe('restoreUnenrolledNearWallTargets', () => {
 
   it('does nothing when previous and current are the very same array', () => {
     const graph = rectangularRoomGraph()
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(root, exteriorWalls(graph.walls, graph.rooms))
 
     updateNearWallTransparency(targets, { x: 2000, z: 3000 })

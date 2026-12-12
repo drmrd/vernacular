@@ -20,17 +20,17 @@ import {
   without,
   type ResourceTracker,
 } from './dispose-tracking-test-support'
-import type { FurnitureModelLookup } from './floor-build'
+import type { FurnitureModelLookup } from '../../engine'
 import { RIGHT_MM, WIDENED_RIGHT_MM, partitionedWalls } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
   UPPER_FLOOR_ID,
   projectWith,
-} from './framed-scene-reconciler-dispose-test-support'
+} from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
-// dispose() ends a reconciler's life: it must free every geometry and material the reconciler
+// dispose() ends a view's life: it must free every geometry and material the view
 // still holds (cached scenes, builds, ground planes, and the retired queue) exactly once, and
 // leave alone what a long-lived owner holds, here a parsed model template shared by clones.
 
@@ -74,7 +74,7 @@ function groupOf(root: Object3D, entityId: string): Object3D {
   return group
 }
 
-describe('createFramedSceneReconciler dispose', () => {
+describe('the scene view dispose', () => {
   it('frees every resource it holds once, leaves a held model template alone, and is idempotent', async () => {
     const template = await parseFurnitureModel(new Uint8Array(readFileSync(CUBE_GLB)))
     const models: FurnitureModelLookup = {
@@ -82,36 +82,40 @@ describe('createFramedSceneReconciler dispose', () => {
     }
     const heldTemplate = trackResources(template)
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const view = builtinView()
     const paint = emptyPaint()
     const trackers: ResourceTracker[] = []
 
     // A whole-building scene, then a single-floor scene that evicts it, then a room edit whose
-    // replaced build waits in the retired queue: dispose runs before any releaseRetired.
-    const whole = reconciler.reconcile(
-      derive(projectWith(groundFloor(RIGHT_MM), upperFloor())),
+    // replaced build waits in the retired queue: dispose runs before any frameDrawn.
+    const whole = updateAndFrame(view, {
+      graph: derive(projectWith(groundFloor(RIGHT_MM), upperFloor())),
       paint,
       models,
-    )
+    })
     trackers.push(trackResources(whole.root))
     const graphOf = (floor: Floor): ReturnType<typeof sceneGraphForFloor> =>
       sceneGraphForFloor(derive(projectWith(floor, upperFloor())), FLOOR_ID)
-    const single = reconciler.reconcile(graphOf(groundFloor(RIGHT_MM)), paint, models)
+    const single = updateAndFrame(view, { graph: graphOf(groundFloor(RIGHT_MM)), paint, models })
     trackers.push(trackResources(single.root))
     const retiredFloor = trackResources(groupOf(single.root, FLOOR_NODE_ID))
-    const edited = reconciler.reconcile(graphOf(groundFloor(WIDENED_RIGHT_MM)), paint, models)
+    const edited = updateAndFrame(view, {
+      graph: graphOf(groundFloor(WIDENED_RIGHT_MM)),
+      paint,
+      models,
+    })
     trackers.push(trackResources(edited.root))
     expect(heldTemplate.all().length).toBeGreaterThan(0)
     expect(retiredFloor.all().length).toBeGreaterThan(0)
     expect(edited.root.children.some(isGroundPlane)).toBe(true)
 
-    reconciler.dispose()
+    view.dispose()
 
     const owned = without(mergedTrackers([...trackers, retiredFloor]), heldTemplate)
     expectEachDisposedOnce(owned)
     expectNoneDisposed(heldTemplate)
 
-    reconciler.dispose()
+    view.dispose()
 
     expectEachDisposedOnce(owned)
     expectNoneDisposed(heldTemplate)
