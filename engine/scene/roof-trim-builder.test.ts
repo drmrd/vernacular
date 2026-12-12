@@ -220,6 +220,25 @@ describe('buildRoofTrim eave ends', () => {
     }
   })
 
+  it('writes the texture coordinates of each eave end as those of a wall face', () => {
+    const node = sampleGableRoofNode()
+    const provider = new RecordingProvider()
+    const group = buildRoofTrim(node, provider)
+
+    for (const end of node.eaveEnds) {
+      const mesh = meshWithCorners(group, eaveEndCorners(end))
+      const outward = outwardNormalOf(end)
+      expectCloseTo(
+        mesh.geometry.getAttribute('uv').array,
+        wallFaceUvs(
+          positionsOf(mesh),
+          { x: outward.x, y: 0 - outward.z },
+          provider.placement('trim')!,
+        ),
+      )
+    }
+  })
+
   it('closes the open end of an eave box where a ray from outside the rake enters it', () => {
     const group = buildRoofTrim(sampleGableRoofNode(), new RecordingProvider())
     const rakeX = EAST_WALL_X + SAMPLE_RAKE_OVERHANG_MM
