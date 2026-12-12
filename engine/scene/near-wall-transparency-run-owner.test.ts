@@ -2,12 +2,11 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { exteriorWalls, type ExteriorWall } from '../../core'
 import { centeredEllFloor, flushEllFloor } from '../../core/scene/wall-runs-test-fixtures'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, type NearWallTarget } from './near-wall-transparency'
 import { enrollNearWallTargets } from './near-wall-transparency-enrollment'
 import { fadedScene, piecesOf, floorSceneGraph } from './near-wall-transparency-test-support'
 import { WALL_SPAN_KEY } from './wall-span'
+import { sceneOnce } from '../testing'
 
 const LONG_SOUTH = 'wall:long-south'
 // Plan y maps to world -z, so a camera at positive z stands south of the house, on the outside
@@ -44,7 +43,7 @@ const meshesOfWall = (root: THREE.Object3D, entityId: string): THREE.Mesh[] => {
 /** The centered ell floor built with the long south wall's meshes stripped of their spans. */
 function centeredEllWithoutSpans() {
   const graph = floorSceneGraph(centeredEllFloor())
-  const root = buildScene(graph, new NeutralMaterialProvider())
+  const root = sceneOnce(graph).root
   for (const mesh of meshesOfWall(root, LONG_SOUTH)) delete mesh.userData[WALL_SPAN_KEY]
   return { graph, root, targets: enrollNearWallTargets(root, graph) }
 }

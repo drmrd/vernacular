@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { EditorSession } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import type { FramedScene } from '../../bridge/react/framed-scene'
-import { createFramedSceneReconciler } from '../../bridge/react/framed-scene-reconciler'
+import type { FramedScene } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../engine'
 import { FURNITURE_NODE_PREFIX, type SceneGraph, type SurfaceTreatment } from '../../core'
 import {
   countChangedMessage,
@@ -132,25 +132,27 @@ function countChanges(before: GroupIdentities, after: GroupIdentities): EditChan
 
 type Reconcile = (session: EditorSession) => GroupIdentities
 
-/** One reconciler for the life of the measure, fed the session's graph and paint as live. */
-function reconcileWithOneReconciler(): Reconcile {
-  const reconciler = createFramedSceneReconciler()
+/** One scene view for the life of the measure, fed the session's graph and paint as live. */
+function updateOneView(): Reconcile {
+  const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
   return (session) => {
     const graph = session.getSceneGraph()
-    const scene = reconciler.reconcile(graph, session.getProject().paint ?? EMPTY_PAINT)
-    return identifyGroups(scene, graph)
+    const paint = session.getProject().paint ?? EMPTY_PAINT
+    view.update({ graph, paint, edgeOverlay: false, showRoof: true })
+    return identifyGroups({ root: view.root, ...view.extent }, graph)
   }
 }
 
 /**
- * Reads the identities before the edit reconciles again: a reused group moves to the new root.
+ * Reads the identities before the edit updates the view again: a reused group moves to the new
+ * root.
  * The session edits its document in place, so the command is built from a second, identical
  * reference project. The command then reads the document as it was before the edit and shares
  * no object with the document the session changes.
  */
 function measureEdit(edit: ReferenceEdit): EditChanges {
   const session = createEditorSession(createReferenceProject())
-  const reconcile = reconcileWithOneReconciler()
+  const reconcile = updateOneView()
   const before = reconcile(session)
   session.dispatch(edit.command(createReferenceProject()))
   return countChanges(before, reconcile(session))
@@ -176,7 +178,7 @@ describe('the 3D groups rebuilt by each reference edit', () => {
   it('reads an element id for every group of every kind in the framed scene', () => {
     const session = createEditorSession(createReferenceProject())
     const graph = session.getSceneGraph()
-    const tracked = countByKind(reconcileWithOneReconciler()(session))
+    const tracked = countByKind(updateOneView()(session))
 
     expect(tracked).toEqual({
       floor: graph.nodes.length,

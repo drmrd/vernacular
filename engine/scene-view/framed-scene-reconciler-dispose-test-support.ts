@@ -1,6 +1,6 @@
 import { linePath, FLOOR_NODE_PREFIX, createEmptyProject, type WallSceneNode } from '../../core'
 import type { Floor, Project, RoomSceneNode, SceneGraph, SceneNode } from '../../core'
-import { isGroundPlane } from '../../engine'
+import { isGroundPlane } from '../scene/ground-plane'
 import type { FramedScene } from './framed-scene'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 

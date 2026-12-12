@@ -1,0 +1,235 @@
+import * as THREE from 'three'
+import { describe, expect, it, vi } from 'vitest'
+
+import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
+import { markCacheHeld } from '../scene/dispose-object'
+import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
+import { createSceneView, type SceneView } from './scene-view'
+import {
+  NO_RESOURCES,
+  graphA,
+  graphB,
+  graphC,
+  groundFloor,
+  show,
+  updateAndLook,
+  watchGeometries,
+} from './scene-view-resources-test-support'
+import {
+  GROUND_FLOOR_ID,
+  graphOf,
+  inputOf,
+  markerBuilder,
+  markerNode,
+  viewWith,
+} from './scene-view-test-support'
+
+const SIDE_MM = 10
+const ONE_GEOMETRY_ONE_MATERIAL = { geometries: 1, materials: 1, textures: 0 }
+const ONE_TEXTURE = { geometries: 1, materials: 1, textures: 1 }
+
+const withMarker = () =>
+  inputOf(graphOf([groundFloor()], { elements: { marker: [markerNode('m')] } }))
+const withoutMarker = () => inputOf(graphOf([groundFloor()]))
+const box = () => new THREE.BoxGeometry(SIDE_MM, SIDE_MM, SIDE_MM)
+
+function countsMinus(view: SceneView, empty: SceneView) {
+  const [shown, base] = [view.resourceCounts(), empty.resourceCounts()]
+  return {
+    geometries: shown.geometries - base.geometries,
+    materials: shown.materials - base.materials,
+    textures: shown.textures - base.textures,
+  }
+}
+
+/** A view with the marker kind built by `make`, one showing the marker and one showing none. */
+function viewsOf(make: () => THREE.Object3D) {
+  const { builder } = markerBuilder(make)
+  const [shown, empty] = [viewWith(builder), viewWith(builder)]
+  show(shown, [withMarker()])
+  show(empty, [withoutMarker()])
+  return { shown, empty }
+}
+
+describe('what a scene view counts', () => {
+  it('counts what an update retired until the frame that frees it is drawn', () => {
+    const drawn = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    const waiting = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(drawn, [inputOf(graphA())])
+    show(waiting, [inputOf(graphA())])
+
+    show(drawn, [inputOf(graphB())])
+    waiting.update(inputOf(graphB()))
+
+    expect(waiting.resourceCounts().geometries).toBeGreaterThan(drawn.resourceCounts().geometries)
+  })
+
+  it('counts more for a view that never draws a frame than for one that draws each', () => {
+    const drawn = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    const never = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    const inputs = [inputOf(graphA()), inputOf(graphB()), inputOf(graphC()), inputOf(graphA())]
+
+    show(drawn, inputs)
+    for (const input of inputs) never.update(input)
+
+    expect(never.resourceCounts().geometries).toBeGreaterThan(drawn.resourceCounts().geometries)
+  })
+
+  it('counts a geometry and a material two meshes share once', () => {
+    const [geometry, material] = [box(), new THREE.MeshBasicMaterial()]
+    const { shown, empty } = viewsOf(() =>
+      new THREE.Group().add(new THREE.Mesh(geometry, material), new THREE.Mesh(geometry, material)),
+    )
+
+    expect(countsMinus(shown, empty)).toEqual(ONE_GEOMETRY_ONE_MATERIAL)
+  })
+
+  it('counts a texture a material carries, and frees it with the object', () => {
+    const texture = new THREE.Texture()
+    const dispose = vi.spyOn(texture, 'dispose')
+    const { shown, empty } = viewsOf(
+      () => new THREE.Mesh(box(), new THREE.MeshBasicMaterial({ map: texture })),
+    )
+    expect(countsMinus(shown, empty)).toEqual(ONE_TEXTURE)
+
+    show(shown, [withoutMarker()])
+
+    expect(dispose).toHaveBeenCalled()
+    expect(countsMinus(shown, empty)).toEqual(NO_RESOURCES)
+  })
+})
+
+describe('what a scene view leaves to the owner of a held resource', () => {
+  function heldMarker() {
+    const texture = new THREE.Texture()
+    const material = new THREE.MeshBasicMaterial({ map: texture })
+    const geometry = box()
+    for (const held of [texture, material, geometry]) markCacheHeld(held)
+    return { texture, material, geometry }
+  }
+
+  it('does not count a held geometry, material, or texture', () => {
+    const { geometry, material } = heldMarker()
+    const { shown, empty } = viewsOf(() => new THREE.Mesh(geometry, material))
+
+    expect(countsMinus(shown, empty)).toEqual(NO_RESOURCES)
+  })
+
+  it('does not free a held geometry, material, or texture, on a frame or on dispose', () => {
+    const { geometry, material, texture } = heldMarker()
+    const disposals = [geometry, material, texture].map((held) => vi.spyOn(held, 'dispose'))
+    const { shown } = viewsOf(() => new THREE.Mesh(geometry, material))
+
+    show(shown, [withoutMarker()])
+    shown.dispose()
+
+    for (const dispose of disposals) expect(dispose).not.toHaveBeenCalled()
+  })
+})
+
+describe('a scene view disposed after an edge overlay flip', () => {
+  it('frees the objects of both the old and the new builds and counts nothing', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    const watcher = watchGeometries(view)
+    updateAndLook(view, watcher, inputOf(graphA()))
+    updateAndLook(view, watcher, inputOf(graphA(), { edgeOverlay: true }))
+
+    view.dispose()
+
+    const seen = watcher.all()
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.map(watcher.disposalsOf).every((times) => times > 0)).toBe(true)
+    expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+  })
+})
+
+describe('a scene view with no scene', () => {
+  it('refuses to show one before its first update and after dispose', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    expect(() => view.root).toThrow(/no scene/)
+
+    show(view, [inputOf(graphA())])
+    view.dispose()
+
+    expect(() => view.root).toThrow(/no scene/)
+  })
+})
+
+const PAINT_HEXES = ['#aa5500', '#0055aa']
+const paintOf = (hex: string) => ({
+  [surfaceKey({ kind: 'floor', floorId: GROUND_FLOOR_ID })]: solidTreatment(
+    colorFromHex(hex),
+    'matte',
+  ),
+})
+const noFloors = () => inputOf(graphOf([]))
+
+describe('what a scene view counts for an empty scene', () => {
+  it('holds the resources of an empty scene until it is disposed', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(view, [noFloors()])
+    expect(view.resourceCounts().geometries).toBeGreaterThan(0)
+
+    view.dispose()
+
+    expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+  })
+})
+
+describe('a frame drawn with no scene to free', () => {
+  it('does nothing before the first update and after dispose', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+
+    expect(() => view.frameDrawn()).not.toThrow()
+    expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+
+    show(view, [inputOf(graphA())])
+    view.dispose()
+
+    expect(() => view.frameDrawn()).not.toThrow()
+    expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+  })
+})
+
+describe('what a scene view counts of the materials a floor build makes', () => {
+  it('counts the materials of the provider a floor build made', () => {
+    const walled = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    const bare = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+
+    show(walled, [inputOf(graphA())])
+    show(bare, [inputOf(graphOf([groundFloor()]))])
+
+    expect(walled.resourceCounts().materials).toBeGreaterThan(bare.resourceCounts().materials)
+  })
+
+  it('counts everything a replaced provider made until the frame that frees it is drawn', () => {
+    const [first, second] = PAINT_HEXES.map(paintOf)
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(view, [inputOf(graphC(), { paint: first })])
+    const held = view.resourceCounts().materials
+    const unpainted = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(unpainted, [inputOf(graphC())])
+    expect(held).toBeGreaterThan(unpainted.resourceCounts().materials)
+
+    view.update(inputOf(graphC(), { paint: second }))
+    const waiting = view.resourceCounts().materials
+    view.frameDrawn()
+
+    const freed = waiting - view.resourceCounts().materials
+    expect(freed).toBeGreaterThan(0)
+    expect(freed).toBe(held)
+  })
+})
+
+describe('what a scene view counts after an edge overlay flip', () => {
+  it('counts the objects of the old builds until the frame that frees them is drawn', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(view, [inputOf(graphC())])
+
+    view.update(inputOf(graphC(), { edgeOverlay: true }))
+    const waiting = view.resourceCounts()
+    view.frameDrawn()
+
+    expect(waiting.geometries).toBeGreaterThan(view.resourceCounts().geometries)
+  })
+})

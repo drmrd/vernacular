@@ -1,8 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, act } from '@testing-library/react'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
-import { buildScene } from '../../engine'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 import { commitSelectionAt } from '../../bridge/react/scene-selection'
+import { centerClick, pickIn, stubCanvas } from '../../bridge/react/scene-pick-test-support'
 import {
   ActiveFloorProvider,
   EditorSessionProvider,
@@ -46,8 +46,6 @@ const WALL_LENGTH = 4000
 const AIM_ALONG = 2000
 const AIM_HEIGHT = 1300
 const STANDOFF = 2000
-const CANVAS_SIZE = 200
-const CANVAS_CENTER = CANVAS_SIZE / 2
 
 const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: WALL_NODE_ID,
@@ -89,20 +87,6 @@ const cameraLooking = (from: Point, at: Point): PerspectiveCamera => {
 const faceOnCamera = (side: 'left' | 'right'): PerspectiveCamera =>
   cameraLooking({ x: AIM_ALONG, y: side === 'left' ? STANDOFF : -STANDOFF }, { x: AIM_ALONG, y: 0 })
 
-const stubCanvas = (): HTMLCanvasElement =>
-  ({
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: CANVAS_SIZE, height: CANVAS_SIZE }),
-  }) as unknown as HTMLCanvasElement
-
-const centreClick = (): PointerEvent =>
-  ({
-    clientX: CANVAS_CENTER,
-    clientY: CANVAS_CENTER,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
-  }) as unknown as PointerEvent
-
 /** Hands the shell's own surface selection store to the test. */
 function SurfaceSelectionProbe({ onStore }: { onStore: (store: SurfaceSelectionStore) => void }) {
   onStore(useSurfaceSelection())
@@ -143,14 +127,14 @@ function mountShell() {
 
 function clickInShell(camera: PerspectiveCamera) {
   const shell = mountShell()
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   act(() =>
-    commitSelectionAt(centreClick(), {
+    commitSelectionAt(centerClick(), {
       domElement: stubCanvas(),
       camera,
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: shell.selection,
       surfaceSelection: shell.surfaceSelection,
       perceivedColor: createPerceivedColorStore(),

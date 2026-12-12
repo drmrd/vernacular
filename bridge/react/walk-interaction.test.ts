@@ -9,7 +9,7 @@ import {
   type SceneGraph,
   type WalkState,
 } from '../../core'
-import { buildScene, NeutralMaterialProvider, type SceneRoot } from '../../engine'
+import type { SceneRoot } from '../../engine'
 
 import {
   followStoredOpenings,
@@ -19,6 +19,7 @@ import {
 } from './walk-interaction'
 import { openPartsWith } from '../open-parts-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../../engine/testing'
 
 const DOOR_ID = 'opening:front-door'
 const DOOR_REF = { openingId: DOOR_ID, part: 'primary' } as const
@@ -92,13 +93,13 @@ function fillGroupPose(root: SceneRoot, openingId: string) {
 }
 
 function sceneWith(door: OpeningSceneNode): SceneRoot {
-  return buildScene(graphWith(door), new NeutralMaterialProvider())
+  return sceneOnce(graphWith(door)).root
 }
 
 describe('walk interaction', () => {
   it('opens the looked-at opening, swings its fill group, then closes it on a second use', () => {
     const door = frontDoor()
-    const root = buildScene(graphWith(door), new NeutralMaterialProvider())
+    const root = sceneOnce(graphWith(door)).root
     const group = root.getObjectByName(DOOR_ID)
     expect(group).toBeDefined()
     if (group === undefined) return
@@ -136,7 +137,7 @@ describe('walk interaction', () => {
       height: 1200,
       sillHeight: 900,
     }
-    const root = buildScene(graphWith(window), new NeutralMaterialProvider())
+    const root = sceneOnce(graphWith(window)).root
     const group = root.getObjectByName(window.id)
     expect(group).toBeDefined()
     if (group === undefined) return

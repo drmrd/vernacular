@@ -1,9 +1,7 @@
 import * as THREE from 'three'
 import { describe, it, expect } from 'vitest'
-import { buildScene } from './build-scene'
 import { prepareNearWallTransparency, updateNearWallTransparency } from './near-wall-transparency'
-import { findByEntityId } from '../testing'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
+import { findByEntityId, sceneOnce } from '../testing'
 import { FURNITURE_OPACITY } from '../materials/role-appearance'
 import {
   linePath,
@@ -126,7 +124,7 @@ describe('updateNearWallTransparency with wall-attached furniture', () => {
     graph.furniture = [
       furnitureNode('furniture:wardrobe', { x: 1700, y: 100 }, { x: 2300, y: 700 }),
     ]
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(
       root,
       withAttachedFurniture(exteriorWalls(graph.walls, graph.rooms), graph.walls, graph.furniture),
@@ -153,7 +151,7 @@ describe('updateNearWallTransparency with wall-attached furniture', () => {
     const graph = rectangularRoomGraph()
     // A table in the middle of the room, standing against no wall.
     graph.furniture = [furnitureNode('furniture:table', { x: 1700, y: 1700 }, { x: 2300, y: 2300 })]
-    const root = buildScene(graph, new NeutralMaterialProvider())
+    const root = sceneOnce(graph).root
     const targets = prepareNearWallTransparency(
       root,
       withAttachedFurniture(exteriorWalls(graph.walls, graph.rooms), graph.walls, graph.furniture),

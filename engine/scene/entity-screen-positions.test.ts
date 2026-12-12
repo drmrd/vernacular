@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
-import { buildScene } from './build-scene'
 import { entityScreenPositions } from './entity-screen-positions'
 import { linePath, type SceneGraph, type WallSceneNode } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneOnce } from '../testing'
 
 const SIZE = 320
 
@@ -38,7 +38,7 @@ function aimedCamera(target: THREE.Vector3): THREE.PerspectiveCamera {
 
 describe('entityScreenPositions', () => {
   it('projects an entity centre to roughly the middle when the camera faces it', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const camera = aimedCamera(new THREE.Vector3(1000, 1200, 0))
 
@@ -51,7 +51,7 @@ describe('entityScreenPositions', () => {
   })
 
   it('omits an entity behind the camera', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const camera = aimedCamera(new THREE.Vector3(1000, 1200, 8000)) // looking away from the wall
 

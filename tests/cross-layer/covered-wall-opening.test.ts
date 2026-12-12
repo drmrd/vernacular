@@ -18,9 +18,8 @@ import { recordingContext } from '../../editor/plan/draw-plan-test-fixtures'
 import { toDrawableOpenings } from '../../editor/plan/drawable-openings'
 import { swingLeafGeometry } from '../../editor/plan/opening-geometry'
 import { DEFAULT_PLAN_PALETTE } from '../../editor/plan/plan-palette'
-import { buildScene } from '../../engine'
 import { maxAxisOfRole, roleArea } from '../../engine/scene/wall-test-support'
-import { findByEntityId, Mesh, Raycaster } from '../../engine/testing'
+import { findByEntityId, Mesh, Raycaster, sceneOnce } from '../../engine/testing'
 
 const OWNER = 'owner'
 const COPY = 'copy'
@@ -144,7 +143,7 @@ function expectPlanCut(graph: SceneGraph): void {
 }
 
 function expectWallMeshCut(graph: SceneGraph): void {
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   const ownerMeshes: Mesh[] = []
   root.traverse((object) => {
     if (object instanceof Mesh && object.userData.entityId === `wall:${OWNER}`) {
@@ -245,7 +244,7 @@ it('cuts a saved door into the wall that owns the overlap and preserves the auth
 it('keeps a saved doorway open through both walls where ownership changes', () => {
   const project = reopened(projectWith(floorWithDoor(WALL_LENGTH + DOOR_POSITION)))
   const graph = deriveSceneGraph(project)
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   const wallMeshes: Mesh[] = []
   root.traverse((object) => {
     if (

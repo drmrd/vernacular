@@ -64,6 +64,13 @@ Hard invariants:
 - `bridge/` is the only place that touches both React state and
   Three.js scene state. All mutations flow through `dispatch(command)`
   at this boundary.
+- One scene view builds the 3D scene. It lives in `engine/scene-view/`
+  with the builder registry, which lists one builder per element kind in
+  `engine/scene-view/builtin-builders.ts`. The live editor pane and the
+  scene harness both build their scene through it. `bridge/` holds only
+  the React wiring, `useOwnedSceneView` in
+  `bridge/react/use-owned-scene-view.ts`, which creates a view with the
+  built-in builders and disposes it on unmount (ADR-0258).
 - `storage/` exposes provider interfaces; multiple implementations
   exist (file system, OPFS, zip bundle, future cloud sync).
 - Browser storage APIs are used only in `storage/`. Lint enforces this
@@ -144,7 +151,7 @@ derivation in `core/`, through the durable project stores in `storage/`,
 the editor session (which holds the dispatcher) and autosave in `session/`,
 the Canvas plan renderer and accessible DOM overlay in `editor/`, and the
 React adapters over the session in `bridge/`. The `engine/` Three.js layer holds
-the scene-renderer skeleton. The remaining MVP work proceeds as the parallel
+the scene view, the element builders, and the renderer. The remaining MVP work proceeds as the parallel
 delivery tracks recorded in ADR-0044 and `docs/delivery-strategy.md`, beginning
 with the three-dimensional preview, the assets and furniture pipeline, and the
 user-experience foundation. Live per-item status is on the

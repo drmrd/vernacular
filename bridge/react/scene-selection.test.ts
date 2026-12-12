@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 
-import { buildScene } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../engine'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
+import { centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { RoomSceneNode, SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -36,39 +37,10 @@ const graph: SceneGraph = sceneGraph({
   furniture: [],
 })
 
-const CANVAS_SIZE = 200
-const CANVAS_CENTER = CANVAS_SIZE / 2
-
-// A canvas stub whose bounding rect maps a click at its centre to the NDC origin.
-function stubCanvas(): HTMLCanvasElement {
-  return {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: CANVAS_SIZE, height: CANVAS_SIZE }),
-  } as unknown as HTMLCanvasElement
-}
-
-// A plain pointer event at the canvas centre with no modifier keys held.
-function centreClick(): PointerEvent {
-  return {
-    clientX: CANVAS_CENTER,
-    clientY: CANVAS_CENTER,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
-  } as unknown as PointerEvent
-}
-
 // A pointer event at the canvas's top-left corner. The top-down camera's field of
 // view at this height spans well past the room's edges, so the ray this maps to
 // sails past the floor slab and strikes nothing.
-function cornerMissClick(): PointerEvent {
-  return {
-    clientX: 0,
-    clientY: 0,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
-  } as unknown as PointerEvent
-}
+const cornerMissClick = (): PointerEvent => clickAt(0, 0)
 
 // A camera above the room centre looking straight down at the floor slab top.
 // The room centre sits at world z = -1000 (plan y maps to world -z).
@@ -82,15 +54,15 @@ function topDownCamera(): PerspectiveCamera {
 
 describe('commitSelectionAt', () => {
   it("targets a room's floor surface when the click picks its slab in 3D", () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 
-    commitSelectionAt(centreClick(), {
+    commitSelectionAt(centerClick(), {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: createSelectionStore(),
       surfaceSelection,
     })
@@ -98,18 +70,38 @@ describe('commitSelectionAt', () => {
     expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
   })
 
+  it("selects the room and targets its floor surface through a scene view's pick", () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    view.update({ graph, edgeOverlay: false, showRoof: true })
+    view.root.updateMatrixWorld(true)
+    const selection = createSelectionStore()
+    const surfaceSelection = createSurfaceSelectionStore()
+
+    commitSelectionAt(centerClick(), {
+      domElement: stubCanvas(),
+      camera: topDownCamera(),
+      raycaster: new Raycaster(),
+      pick: view.pick,
+      selection,
+      surfaceSelection,
+    })
+
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
+    expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+  })
+
   it('requests a perceived-color sample at the same picked point when the click lands on a surface', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
     const selection = createSelectionStore()
     const perceivedColor = createPerceivedColorStore()
 
-    commitSelectionAt(centreClick(), {
+    commitSelectionAt(centerClick(), {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection,
       perceivedColor,
@@ -127,7 +119,7 @@ describe('commitSelectionAt', () => {
   })
 
   it('does not request a perceived-color sample when the click resolves no surface', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const perceivedColor = createPerceivedColorStore()
 
@@ -135,7 +127,7 @@ describe('commitSelectionAt', () => {
       domElement: stubCanvas(),
       camera: topDownCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection: createSelectionStore(),
       surfaceSelection: createSurfaceSelectionStore(),
       perceivedColor,
@@ -148,16 +140,16 @@ describe('commitSelectionAt', () => {
   // (walk mode, tests, or any host that has not wired one up) must still get the
   // existing selection behavior with no dependency on the readout feature at all.
   it('still selects the surface without throwing when perceivedColor is omitted from deps', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 
     expect(() =>
-      commitSelectionAt(centreClick(), {
+      commitSelectionAt(centerClick(), {
         domElement: stubCanvas(),
         camera: topDownCamera(),
         raycaster: new Raycaster(),
-        root,
+        pick: pickIn(root),
         selection: createSelectionStore(),
         surfaceSelection,
       }),
@@ -167,16 +159,16 @@ describe('commitSelectionAt', () => {
   })
 
   it('still selects the surface without throwing when perceivedColor is explicitly null', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const surfaceSelection = createSurfaceSelectionStore()
 
     expect(() =>
-      commitSelectionAt(centreClick(), {
+      commitSelectionAt(centerClick(), {
         domElement: stubCanvas(),
         camera: topDownCamera(),
         raycaster: new Raycaster(),
-        root,
+        pick: pickIn(root),
         selection: createSelectionStore(),
         surfaceSelection,
         perceivedColor: null,

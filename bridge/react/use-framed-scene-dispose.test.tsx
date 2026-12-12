@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { renderHook, act, cleanup } from '@testing-library/react'
 
 import { findByEntityId } from '../../engine/testing'
-import type { FramedScene } from './framed-scene'
+import type { FramedScene } from '../../engine'
 import {
   expectEachDisposedOnce,
   expectEveryGeometryDisposedOnce,

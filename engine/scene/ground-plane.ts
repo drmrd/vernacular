@@ -5,11 +5,11 @@ import type { TextureAppearance } from '../loaders/image-texture-loader'
 import { groundPlaneDepthBiasParameters } from '../materials/role-appearance'
 
 /**
- * Engine-side default grade datum in millimeters. Used when `addGroundPlane` is
- * called without an explicit elevation (the parameter default). In normal
- * `buildScene` use the grade flows from `Site.gradeElevation` through
- * `deriveSceneGraph` to `SceneGraph.gradeElevation` and is forwarded here, so
- * this constant acts only as the fallback for plans that predate the field or
+ * Engine-side default grade datum in millimeters. Used when a scene graph carries
+ * no grade, and when `addGroundPlane` is called without an explicit elevation. In
+ * normal use the grade flows from `Site.gradeElevation` through `deriveSceneGraph`
+ * to `SceneGraph.gradeElevation` and the scene view forwards it here, so this
+ * constant acts only as the fallback for plans that predate the field or
  * hand-built graphs that omit it. The zero datum treats a finished-floor
  * elevation of 0 as grade, with above-grade floors at positive elevations and
  * basements at negative ones. See ADR-0131 (original datum decision) and

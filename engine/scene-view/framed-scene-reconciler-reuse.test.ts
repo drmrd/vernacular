@@ -32,9 +32,10 @@ import {
   createWall,
   sceneGraphForFloor,
 } from '../../core'
-import { parseFurnitureModel } from '../../engine'
-import { Mesh, findByEntityId } from '../../engine/testing'
-import type { Object3D } from '../../engine/testing'
+import { parseFurnitureModel } from '../scene/furniture-model'
+import { Mesh, findByEntityId } from '../testing'
+import type { Object3D } from '../testing'
+import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -213,7 +214,7 @@ function maxPolygonX(room: RoomSceneNode): number {
 describe('createFramedSceneReconciler within-floor reuse', () => {
   it('reuses an unchanged room group when a wall edit reshapes only another room', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const walls = partitionedWalls(ENCLOSURE_RIGHT_MM)
@@ -255,7 +256,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
 
   it('reuses every room group when an opening edit keeps the walls', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const walls = singleRoomWalls()
@@ -290,7 +291,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
 
   it('reuses an unchanged opening group when another opening is edited', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const walls = singleRoomWalls()
@@ -333,7 +334,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
 
   it('reuses an unchanged furniture box group when another furniture piece is edited', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const walls = singleRoomWalls()
@@ -374,7 +375,7 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
 
   it('reuses the wall group and near-wall targets when an edit touches no wall or opening', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const walls = singleRoomWalls()
@@ -430,8 +431,15 @@ describe('createFramedSceneReconciler furniture model', () => {
         hash === node.assetRef.contentHash ? { status: 'ready' as const, template } : undefined,
     }
 
-    const meshBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint(), models)
-    const boxBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint())
+    const meshBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+      models,
+    )
+    const boxBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+    )
 
     const meshGroup = findByEntityId(meshBuild.root, chair.id)
     const boxGroup = findByEntityId(boxBuild.root, chair.id)
@@ -462,8 +470,15 @@ describe('createFramedSceneReconciler furniture model', () => {
         hash === node.assetRef.contentHash ? { status: 'failed' as const } : undefined,
     }
 
-    const failedBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint(), failedModels)
-    const plainBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint())
+    const failedBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+      failedModels,
+    )
+    const plainBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+    )
 
     const failedGroup = findByEntityId(failedBuild.root, chair.id)
     const plainGroup = findByEntityId(plainBuild.root, chair.id)
@@ -493,8 +508,15 @@ describe('createFramedSceneReconciler furniture model', () => {
         hash === node.assetRef.contentHash ? { status: 'loading' as const } : undefined,
     }
 
-    const loadingBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint(), loadingModels)
-    const plainBuild = createFramedSceneReconciler().reconcile(graph, emptyPaint())
+    const loadingBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+      loadingModels,
+    )
+    const plainBuild = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      graph,
+      emptyPaint(),
+    )
 
     const loadingGroup = findByEntityId(loadingBuild.root, chair.id)
     const plainGroup = findByEntityId(plainBuild.root, chair.id)
@@ -511,7 +533,7 @@ describe('createFramedSceneReconciler furniture model', () => {
 
   it('rebuilds only the piece whose model became ready', async () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const chairA = chairAt(EDITED_CHAIR_X_MM, 'chair-a', 'hash-a')
     const chairB = chairAt(PRESERVED_CHAIR_X_MM, 'chair-b', 'hash-b')
@@ -544,7 +566,7 @@ describe('createFramedSceneReconciler furniture model', () => {
 
   it('rebuilds only the piece whose model transitioned loading to failed', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const chairA = chairAt(EDITED_CHAIR_X_MM, 'chair-a', 'hash-a')
     const chairB = chairAt(PRESERVED_CHAIR_X_MM, 'chair-b', 'hash-b')
@@ -623,7 +645,7 @@ function multiFloorGraph(nodes: SceneNode[], walls: SceneGraph['walls']): SceneG
 
 describe('createFramedSceneReconciler whole-building reuse', () => {
   it('reuses an unchanged floor group when another floor of the building is edited', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const ground = buildingFloorNode('floor:g', 'Ground', 0)
     const upper = buildingFloorNode('floor:u', 'Upper', WHOLE_UPPER_ELEVATION_MM)
@@ -655,7 +677,7 @@ describe('createFramedSceneReconciler whole-building reuse', () => {
   })
 
   it('keeps every floor after a single-floor reconcile reused a shared build (no stranded geometry)', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const ground = buildingFloorNode('floor:g', 'Ground', 0)
     const upper = buildingFloorNode('floor:u', 'Upper', WHOLE_UPPER_ELEVATION_MM)

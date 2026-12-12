@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest'
 import type { SceneGraph } from '../../core'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { nodesOf, offCenterPartitionFloor } from '../../core/scene/wall-runs-test-fixtures'
-import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
-import { buildScene } from './build-scene'
 import { wallSpanOf, WALL_SPAN_KEY, type WallSpan } from './wall-span'
+import { sceneOnce } from '../testing'
 
 /** The block of two rooms, with the partition at x = 3000, as a scene graph of one floor. */
 function partitionedBlockGraph(): SceneGraph {
@@ -33,7 +32,7 @@ function meshesOf(root: THREE.Object3D, entityId: string): THREE.Mesh[] {
 const byStart = (a: WallSpan, b: WallSpan): number => a.fromMm - b.fromMm
 
 describe('the span a wall mesh records', () => {
-  const root = buildScene(partitionedBlockGraph(), new NeutralMaterialProvider())
+  const root = sceneOnce(partitionedBlockGraph()).root
 
   it('covers, for each piece of a wall split at a partition, the stretch from its start', () => {
     const meshes = meshesOf(root, 'wall:south')

@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { PerspectiveCamera, Raycaster } from '../../engine/testing'
+import { PerspectiveCamera, Raycaster, sceneOnce } from '../../engine/testing'
 
-import { buildScene } from '../../engine'
 import { linePath, colorFromHex, planToWorld } from '../../core'
 import { createPerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
+import { centerClick, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { Point, SceneGraph, SurfaceRef, WallSceneNode } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -23,9 +23,6 @@ const AIM_ALONG = 2000
 const AIM_HEIGHT = 1300
 const STANDOFF = 2000
 const CAMERA_HEIGHT_ABOVE_CAP = 3000
-const CANVAS_SIZE = 200
-const CANVAS_CENTER = CANVAS_SIZE / 2
-
 const wall: WallSceneNode = sceneNode<WallSceneNode>({
   id: `wall:${WALL_ID}`,
   kind: 'wall',
@@ -51,22 +48,6 @@ const faceRef = (side: 'left' | 'right'): SurfaceRef => ({
   wallId: WALL_ID,
   side,
 })
-
-function stubCanvas(): HTMLCanvasElement {
-  return {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: CANVAS_SIZE, height: CANVAS_SIZE }),
-  } as unknown as HTMLCanvasElement
-}
-
-function centreClick(): PointerEvent {
-  return {
-    clientX: CANVAS_CENTER,
-    clientY: CANVAS_CENTER,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
-  } as unknown as PointerEvent
-}
 
 /** A plan point and the height above the floor it stands at. */
 interface Spot {
@@ -104,17 +85,17 @@ interface ClickStores {
 }
 
 function clickWith(camera: PerspectiveCamera, beforeClick?: (stores: ClickStores) => void) {
-  const root = buildScene(graph)
+  const root = sceneOnce(graph).root
   root.updateMatrixWorld(true)
   const selection = createSelectionStore()
   const surfaceSelection = createSurfaceSelectionStore()
   const perceivedColor = createPerceivedColorStore()
   beforeClick?.({ surfaceSelection, perceivedColor })
-  commitSelectionAt(centreClick(), {
+  commitSelectionAt(centerClick(), {
     domElement: stubCanvas(),
     camera,
     raycaster: new Raycaster(),
-    root,
+    pick: pickIn(root),
     selection,
     surfaceSelection,
     perceivedColor,
@@ -182,15 +163,15 @@ describe('commitSelectionAt on a wall cap after a click on a face', () => {
   })
 
   it('selects the wall without a perceived-color store mounted', () => {
-    const root = buildScene(graph)
+    const root = sceneOnce(graph).root
     root.updateMatrixWorld(true)
     const selection = createSelectionStore()
 
-    commitSelectionAt(centreClick(), {
+    commitSelectionAt(centerClick(), {
       domElement: stubCanvas(),
       camera: overheadCamera(),
       raycaster: new Raycaster(),
-      root,
+      pick: pickIn(root),
       selection,
       surfaceSelection: createSurfaceSelectionStore(),
     })
