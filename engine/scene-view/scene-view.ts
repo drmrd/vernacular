@@ -34,6 +34,10 @@ export interface SceneView {
   readonly extent: SceneExtent
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
+  /**
+   * Call only after a frame of the view's current `root` was drawn: this frees the
+   * objects that earlier scenes retired (ADR-0226).
+   */
   frameDrawn(): void
   resourceCounts(): SceneResourceCounts
   dispose(): void
