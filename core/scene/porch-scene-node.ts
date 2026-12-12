@@ -51,12 +51,21 @@ function porchSurfaces(porchId: string): PorchSurfaces {
   }
 }
 
-/** The unit direction of the first attached edge, or of the first edge when none is attached. */
+/** The axis of a porch whose outline gives no edge direction to turn to. */
+const FALLBACK_PORCH_AXIS: Point = { x: 1, y: 0 }
+
+/**
+ * The unit direction of the first attached edge, or of the first edge when none is attached.
+ * An empty outline or a zero-length edge gives the fallback axis, so the axis stays finite.
+ */
 function porchAxis(porch: Porch): Point {
   const attachedIndex = porch.outline.findIndex((edge) => edge.kind === 'attached')
   const index = Math.max(attachedIndex, 0)
-  const edge = porch.outline[index]!
-  return unit(subtract(nextOf(porch.outline, index, edge).start, edge.start))
+  const edge = porch.outline[index]
+  if (edge === undefined) return FALLBACK_PORCH_AXIS
+  const direction = subtract(nextOf(porch.outline, index, edge).start, edge.start)
+  if (Math.hypot(direction.x, direction.y) === 0) return FALLBACK_PORCH_AXIS
+  return unit(direction)
 }
 
 /** The roof is carried as a roof node, not as roof geometry. */
