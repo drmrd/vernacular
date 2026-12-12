@@ -8,6 +8,7 @@ import {
 } from '../../core'
 import type { Bounds3, SceneGraph, SceneNode } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
+import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
 import { createFramedSceneReconciler } from './framed-scene-reconciler'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -73,9 +74,16 @@ function corners(box: Bounds3): Point3[] {
 
 describe('the framing box of a reconciled scene', () => {
   it.each(['u', 'g'])('frames floor %s alone in a scene that draws both floors', (id) => {
-    const framed = createFramedSceneReconciler().reconcile({ ...twoFloors(), framedFloorId: id })
-    const alone = createFramedSceneReconciler().reconcile(sceneGraphForFloor(twoFloors(), id))
-    const building = createFramedSceneReconciler().reconcile(twoFloors())
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
+      ...twoFloors(),
+      framedFloorId: id,
+    })
+    const alone = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      sceneGraphForFloor(twoFloors(), id),
+    )
+    const building = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      twoFloors(),
+    )
 
     expectBoxClose(framed.framingBounds, alone.bounds)
     expectBoxClose(framed.bounds, building.bounds)
@@ -86,15 +94,23 @@ describe('the framing box of a reconciled scene', () => {
   })
 
   it('still draws the floors below the framed floor', () => {
-    const framed = createFramedSceneReconciler().reconcile({ ...twoFloors(), framedFloorId: 'u' })
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
+      ...twoFloors(),
+      framedFloorId: 'u',
+    })
 
     expect(presentBox(framed.bounds).min.y).toBeLessThan(UPPER_FLOOR_ELEVATION_MM)
     expect(presentBox(framed.framingBounds).min.y).toBeGreaterThanOrEqual(UPPER_FLOOR_ELEVATION_MM)
   })
 
   it('reaches every corner of the drawn box with the far plane', () => {
-    const framed = createFramedSceneReconciler().reconcile({ ...twoFloors(), framedFloorId: 'u' })
-    const alone = createFramedSceneReconciler().reconcile(sceneGraphForFloor(twoFloors(), 'u'))
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
+      ...twoFloors(),
+      framedFloorId: 'u',
+    })
+    const alone = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      sceneGraphForFloor(twoFloors(), 'u'),
+    )
     const { position } = framed.pose
 
     for (const corner of corners(presentBox(framed.bounds))) {
@@ -109,7 +125,9 @@ describe('the framing box of a reconciled scene', () => {
   })
 
   it('frames every drawn floor when the graph names no floor', () => {
-    const building = createFramedSceneReconciler().reconcile(twoFloors())
+    const building = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+      twoFloors(),
+    )
 
     expect(building.framingBounds).toEqual(building.bounds)
     expect(building.pose).toEqual(frameSceneCamera(presentBox(building.bounds)))
@@ -121,20 +139,26 @@ describe('the framing box of a reconciled scene', () => {
       [floorWall('g', GROUND_WALL_LENGTH_MM)],
     )
 
-    const framed = createFramedSceneReconciler().reconcile({ ...graph, framedFloorId: 'u' })
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
+      ...graph,
+      framedFloorId: 'u',
+    })
 
     expect(framed.framingBounds).toEqual(framed.bounds)
     expect(framed.pose).toEqual(frameSceneCamera(presentBox(framed.bounds)))
   })
 
   it('frames every drawn floor when the framed floor is not in the graph', () => {
-    const framed = createFramedSceneReconciler().reconcile({ ...twoFloors(), framedFloorId: 'x' })
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
+      ...twoFloors(),
+      framedFloorId: 'x',
+    })
 
     expect(framed.framingBounds).toEqual(framed.bounds)
   })
 
   it('has no framing box for a graph with no floors', () => {
-    const framed = createFramedSceneReconciler().reconcile({
+    const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile({
       ...emptySceneGraph(),
       framedFloorId: 'g',
     })
@@ -146,7 +170,7 @@ describe('the framing box of a reconciled scene', () => {
 
 describe('the scene cache of a reconciler that is asked to frame different floors', () => {
   it('reframes when the same floors are reconciled without a framed floor', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = twoFloors()
 
     const first = reconciler.reconcile({ ...graph, framedFloorId: 'u' })
@@ -157,7 +181,7 @@ describe('the scene cache of a reconciler that is asked to frame different floor
   })
 
   it('reframes when the framed floor changes', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = twoFloors()
 
     const upper = reconciler.reconcile({ ...graph, framedFloorId: 'u' })
@@ -169,7 +193,7 @@ describe('the scene cache of a reconciler that is asked to frame different floor
   })
 
   it('returns the cached scene for the same floors and framed floor', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = twoFloors()
 
     const first = reconciler.reconcile({ ...graph, framedFloorId: 'u' })

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 
 import { entryPose, type Side } from '../../core'
 import { findByEntityId } from '../../engine/testing'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-test-support'
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
 
@@ -24,7 +24,10 @@ describe('the near-wall fade at the entry view', () => {
   it.each<Side>(['left', 'right'])(
     'keeps the front wall solid when the camera stands at the entry pose turned %s',
     (side) => {
-      const framed = createFramedSceneReconciler().reconcile(squareRoomWithSouthWindow(), {})
+      const framed = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
+        squareRoomWithSouthWindow(),
+        {},
+      )
       const southWall = findByEntityId(framed.root, 'wall:s')
       const solid = opacitiesOf(southWall)
       const { position } = entryPose(framed.framingBounds, SOUTH_FRONT, side, LANDSCAPE_VIEWPORT)

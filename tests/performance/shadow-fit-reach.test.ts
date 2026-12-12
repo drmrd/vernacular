@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEditorSession } from '../../session/testing'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import {
   MAX_SHADOW_TEXEL_MM,
   boundsRadius,
@@ -41,7 +41,7 @@ interface Framing {
 /** The framed scene of the project, as the application builds it: its casters and its lawn. */
 function frame(project: Project): Framing {
   const session = createEditorSession(project)
-  const scene = createFramedSceneReconciler().reconcile(
+  const scene = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(
     session.getSceneGraph(),
     project.paint ?? {},
   )

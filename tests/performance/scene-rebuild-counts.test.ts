@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { EditorSession } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import type { FramedScene } from '../../engine'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { FURNITURE_NODE_PREFIX, type SceneGraph, type SurfaceTreatment } from '../../core'
 import {
   countChangedMessage,
@@ -134,7 +134,7 @@ type Reconcile = (session: EditorSession) => GroupIdentities
 
 /** One reconciler for the life of the measure, fed the session's graph and paint as live. */
 function reconcileWithOneReconciler(): Reconcile {
-  const reconciler = createFramedSceneReconciler()
+  const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
   return (session) => {
     const graph = session.getSceneGraph()
     const scene = reconciler.reconcile(graph, session.getProject().paint ?? EMPTY_PAINT)

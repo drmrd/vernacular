@@ -22,7 +22,7 @@ import {
   partitionedWalls,
   widenedWalls,
 } from './partitioned-floor-test-support'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   FLOOR_NODE_ID,
@@ -75,7 +75,7 @@ function activeFloorGraph(derive: (project: Project) => SceneGraph, floor: Floor
 describe('createFramedSceneReconciler releases only what a scene change dropped', () => {
   it('frees only the old furniture box when a move leaves every wall and room unchanged', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const walls = partitionedWalls(RIGHT_MM)
     const floor: Floor = {
@@ -113,7 +113,7 @@ describe('createFramedSceneReconciler releases only what a scene change dropped'
 
 describe('createFramedSceneReconciler frees a dropped scene ground plane and empty scene', () => {
   it('frees only the whole-building ground plane when one floor replaces the whole building', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const whole = reconciler.reconcile(
@@ -138,7 +138,7 @@ describe('createFramedSceneReconciler frees a dropped scene ground plane and emp
 
   it('frees the first scene ground plane once when a room edit replaces it under the same key', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
 
@@ -158,7 +158,7 @@ describe('createFramedSceneReconciler frees a dropped scene ground plane and emp
   })
 
   it('frees the empty-graph scene once when a one-floor scene replaces it', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const empty = reconciler.reconcile(graphOf([], []), paint)
@@ -179,7 +179,7 @@ describe('createFramedSceneReconciler frees a dropped scene ground plane and emp
 describe('createFramedSceneReconciler releases only for the scene the latest reconcile returned', () => {
   it('frees nothing for the scene from before an edit and frees the old room once for the edit scene', () => {
     const derive = createSceneGraphDeriver()
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
     const walls = partitionedWalls(RIGHT_MM)
     const floor = createFloor('Ground', { id: FLOOR_ID, walls })

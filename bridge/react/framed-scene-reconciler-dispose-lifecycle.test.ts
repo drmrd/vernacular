@@ -5,7 +5,7 @@ import {
   sharedResources,
   trackResources,
 } from './dispose-tracking-test-support'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import {
   FLOOR_ID,
   graphOf,
@@ -23,7 +23,7 @@ const emptyPaint = (): Record<string, never> => ({})
 
 describe('createFramedSceneReconciler dispose edges', () => {
   it('frees a pending empty-graph scene once on dispose, and a second dispose frees nothing more', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const empty = reconciler.reconcile(graphOf([], []), emptyPaint())
     const emptyTree = trackResources(empty.root)
     expectNoneDisposed(emptyTree)
@@ -37,7 +37,7 @@ describe('createFramedSceneReconciler dispose edges', () => {
   })
 
   it('builds a fresh scene after dispose and frees each scene once over repeated cycles', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphOf([groundNode()], [FLOOR_ID])
     const paint = emptyPaint()
     const freed: ReturnType<typeof trackResources>[] = []
@@ -60,7 +60,7 @@ describe('createFramedSceneReconciler dispose edges', () => {
 
 describe('createFramedSceneReconciler reconciling the same inputs twice', () => {
   it('returns one scene for the same floor graph and paint and frees nothing', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphOf([groundNode()], [FLOOR_ID])
     const paint = emptyPaint()
 
@@ -74,7 +74,7 @@ describe('createFramedSceneReconciler reconciling the same inputs twice', () => 
   })
 
   it('returns one scene for the same empty graph and paint and frees nothing', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const graph = graphOf([], [])
     const paint = emptyPaint()
 
@@ -88,7 +88,7 @@ describe('createFramedSceneReconciler reconciling the same inputs twice', () => 
   })
 
   it('frees the first empty-graph scene once a different empty graph replaces it', () => {
-    const reconciler = createFramedSceneReconciler()
+    const reconciler = createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS)
     const paint = emptyPaint()
 
     const first = reconciler.reconcile(graphOf([], []), paint)

@@ -3,7 +3,7 @@ import { act, createRoot } from '@react-three/fiber'
 
 import type { SceneGraph } from '../../core'
 import type { FramedScene } from '../../engine'
-import { createFramedSceneReconciler } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createFramedSceneReconciler } from '../../engine'
 import { LiveSceneRoot } from './live-scene-root'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
@@ -41,7 +41,7 @@ const standInRenderer = {
 }
 
 function emptyScene(): FramedScene {
-  return createFramedSceneReconciler().reconcile(EMPTY_GRAPH, {})
+  return createFramedSceneReconciler({}, BUILTIN_ELEMENT_BUILDERS).reconcile(EMPTY_GRAPH, {})
 }
 
 function recorderFor(scenes: Record<string, FramedScene>) {
