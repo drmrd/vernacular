@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber'
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   frontDirection,
   type Bounds3,
@@ -13,7 +13,7 @@ import { ADJACENT_ROOMS_CAMERA_POSE } from './adjacent-rooms-fixture'
 import { useAssetRegistry } from './asset-registry-context'
 import { applyCameraPose, fitCameraToBounds } from './fit-camera'
 import { edgeOverlayDrawn, viewStyleFor } from './environment-session-context'
-import { buildFramedScene } from '../../engine'
+import { BUILTIN_ELEMENT_BUILDERS, createSceneView, type SceneView } from '../../engine'
 import { HARNESS_FIXTURES, type HarnessScene } from './harness-fixtures'
 import { useHarnessGround } from './harness-ground'
 import {
@@ -22,9 +22,11 @@ import {
   type HarnessReadyFrame,
   type HarnessRenderer,
 } from './scene-harness-ready-frame'
+import { useHarnessRevisitRun, type HarnessRevisit } from './scene-harness-revisit'
 import { harnessStateKey } from './scene-harness-state-key'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
+import type { MemoryInfoRenderer } from './renderer-memory-attributes'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
@@ -71,8 +73,11 @@ interface HarnessReadiness {
   drawnReadyFrame: HarnessReadyFrame | null
   handleLightingReady: () => void
   handleAmbientOcclusionSettled: () => void
-  handleReadyFrameDrawn: (frame: HarnessReadyFrame) => void
+  handleReadyFrameDrawn: (frame: HarnessReadyFrame, renderer: MemoryInfoRenderer) => void
 }
+
+// Reports a drawn ready frame to the stage; true when the harness has nothing left to draw.
+type ReadyFrameReport = (renderer: MemoryInfoRenderer) => boolean
 
 // The status of the ground grass applied to the drawn root, and of the surface textures.
 interface HarnessTextureStatuses {
@@ -107,11 +112,11 @@ function StaticFrame({
     else applyCameraPose(camera, cameraOverride)
     // gl is typed as the scene library's own renderer, which does not declare the
     // animation-loop accessors the WebGPU renderer has, hence the double cast.
-    const renderer = gl as unknown as HarnessRenderer
+    const renderer = gl as unknown as HarnessRenderer & MemoryInfoRenderer
     return drawHarnessFrame(
       renderer,
       () => renderFrame(gl, scene, camera),
-      harnessReady ? handleReadyFrameDrawn : undefined,
+      harnessReady ? (frame) => handleReadyFrameDrawn(frame, renderer) : undefined,
     )
   }, [
     renderFrame,
@@ -215,6 +220,9 @@ interface SceneHarnessViewProps {
   // The drafting paper color, handed to the lighting as its backdrop. The app supplies it because
   // the bridge does not read the editor's theme.
   backdrop?: string | undefined
+  // Draws the scene's fixture, then another, then the first again, and reads the renderer's
+  // memory counters before and after, before the harness reports ready.
+  revisit?: HarnessRevisit | undefined
 }
 
 // The framed pose as the Canvas camera props: the fitted position with the near and
@@ -257,14 +265,17 @@ function useHarnessAmbientOcclusionReadiness() {
 function useHarnessReadiness(
   ambientOcclusionActive: boolean,
   textures: HarnessTextureStatuses,
+  reportReadyFrame: ReadyFrameReport,
 ): HarnessReadiness {
   const { lightingReady, handleLightingReady } = useHarnessLightingReadiness()
   const { ambientOcclusionSettled, handleAmbientOcclusionSettled } =
     useHarnessAmbientOcclusionReadiness()
   const [drawnReadyFrame, setDrawnReadyFrame] = useState<HarnessReadyFrame | null>(null)
   const handleReadyFrameDrawn = useCallback(
-    (frame: HarnessReadyFrame) => setDrawnReadyFrame(frame),
-    [],
+    (frame: HarnessReadyFrame, renderer: MemoryInfoRenderer) => {
+      if (reportReadyFrame(renderer)) setDrawnReadyFrame(frame)
+    },
+    [reportReadyFrame],
   )
   const harnessReady =
     textures.ground !== 'loading' &&
@@ -286,10 +297,27 @@ function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefin
   return ambientOcclusionActiveFor(environment?.realistic ?? false)
 }
 
-// Builds and frames the selected fixture, memoized on the scene key, paint, edge overlay, and
-// surface images so the static frame reuses one derived scene graph across re-renders. It also
-// loads the ground grass and the textures of the paint's tiled-image finishes, and returns the
-// ground status applied to the drawn root and the surface texture status as textures.
+// One scene view for the stage's lifetime. A cleanup that no setup follows before the microtask
+// is an unmount, not a StrictMode remount, and disposes the view.
+function useHarnessSceneView(): SceneView {
+  const [view] = useState(() => createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS }))
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      queueMicrotask(() => {
+        if (!mounted.current) view.dispose()
+      })
+    }
+  }, [view])
+  return view
+}
+
+// Updates the scene view with the selected fixture, memoized on the scene key, paint, edge
+// overlay, surface images, and ground grass, and frames it from the view's extent. It also loads
+// the ground grass and the textures of the paint's tiled-image finishes, and returns the ground
+// status applied to the drawn root and the surface texture status as textures.
 function useFramedHarnessScene(
   scene: HarnessScene,
   paint: Record<string, SurfaceTreatment>,
@@ -300,20 +328,27 @@ function useFramedHarnessScene(
     paintAssignments(paint),
     useAssetRegistry(),
   )
-  const framed = useMemo(() => {
-    const fixture = HARNESS_FIXTURES[scene]
-    return {
-      ...buildFramedScene(fixture, paint, { edgeOverlay, images }),
-      front: frontDirection(fixture),
-    }
-  }, [scene, paint, edgeOverlay, images])
+  const view = useHarnessSceneView()
   const texture = useGroundGrass()
-  const groundTexture = useHarnessGround(
-    framed.root,
-    HARNESS_FIXTURES[scene].gradeElevation,
-    texture,
+  const fixture = HARNESS_FIXTURES[scene]
+  const ground = texture.appearance
+  const framed = useMemo(() => {
+    view.update({ graph: fixture, paint, images, ground, edgeOverlay, showRoof: true })
+    return { root: view.root, ...view.extent, front: frontDirection(fixture) }
+  }, [view, fixture, paint, images, ground, edgeOverlay])
+  const groundTexture = useHarnessGround(framed.root, fixture.gradeElevation, texture)
+  return { ...framed, view, textures: { ground: groundTexture, surface: surfaceTextures } }
+}
+
+// A ready frame was drawn: the view frees what it replaced, and the revisit run moves on.
+function useReadyFrameReport(view: SceneView, advance: ReadyFrameReport): ReadyFrameReport {
+  return useCallback(
+    (renderer: MemoryInfoRenderer) => {
+      view.frameDrawn()
+      return advance(renderer)
+    },
+    [view, advance],
   )
-  return { ...framed, textures: { ground: groundTexture, surface: surfaceTextures } }
 }
 
 // The stage owns the readiness flags, so the view gives it a key made from the whole harness
@@ -322,12 +357,23 @@ export function SceneHarnessView(props: SceneHarnessViewProps = {}) {
   return <HarnessStage key={harnessStateKey(props)} {...props} />
 }
 
+// The fixture the stage draws now, framed through the scene view, with the revisit run's memory
+// attributes and the report of a drawn ready frame.
+function useHarnessStageScene(props: SceneHarnessViewProps) {
+  const { paint = NO_PAINT, scene = 'shell', environment, revisit } = props
+  const { shownScene, memoryProps, advance } = useHarnessRevisitRun(scene, revisit)
+  const framed = useFramedHarnessScene(shownScene, paint, environment)
+  const reportReadyFrame = useReadyFrameReport(framed.view, advance)
+  return { ...framed, shownScene, memoryProps, reportReadyFrame }
+}
+
 function HarnessStage(props: SceneHarnessViewProps) {
-  const { paint = NO_PAINT, scene = 'shell', environment, backdrop } = props
-  const { root, pose, bounds, front, textures } = useFramedHarnessScene(scene, paint, environment)
-  const cameraOverride = resolveHarnessCameraPose(scene, environment)
+  const { environment, backdrop } = props
+  const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame } =
+    useHarnessStageScene(props)
+  const cameraOverride = resolveHarnessCameraPose(shownScene, environment)
   const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
-  const readiness = useHarnessReadiness(ambientOcclusionActive, textures)
+  const readiness = useHarnessReadiness(ambientOcclusionActive, textures, reportReadyFrame)
 
   // React Three Fiber overwrites gl.shadowMap.enabled with !!shadows, so the Canvas
   // `shadows` prop keeps create-renderer's shadowMap setup (and its PCFSoftShadowMap type) alive.
@@ -337,6 +383,7 @@ function HarnessStage(props: SceneHarnessViewProps) {
     <div
       data-testid="scene-harness"
       {...harnessReadyProps(readiness.drawnReadyFrame, textures.ground)}
+      {...memoryProps}
       data-surface-textures={textures.surface}
       style={{ width: HARNESS_WIDTH, height: HARNESS_HEIGHT }}
     >
@@ -347,7 +394,9 @@ function HarnessStage(props: SceneHarnessViewProps) {
         shadows
       >
         <color attach="background" args={[HARNESS_BACKGROUND]} />
-        <primitive object={root} />
+        {/* Keyed on the root, because React Three Fiber re-attaches a primitive only when it
+            remounts; an update that returns a new root then replaces the drawn one. */}
+        <primitive key={root.uuid} object={root} />
         <HarnessLighting
           bounds={bounds}
           front={front}
