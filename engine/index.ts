@@ -1,16 +1,9 @@
-export type { BuildSceneOptions, SceneRoot } from './scene/build-scene'
-export { buildScene } from './scene/build-scene'
+export type { BuildSceneOptions, SceneRoot } from './scene-view/scene-types'
 export type { EdgeOverlayOptions } from './scene/edge-overlay'
 export { buildFurnitureMassing } from './scene/furniture-builder'
 export { buildFurnitureModelGroup, parseFurnitureModel } from './scene/furniture-model'
 export { disposeObject, markCacheHeld, releaseCachedObject } from './scene/dispose-object'
-export {
-  assembleFloorRoot,
-  buildFurnitureSubgroup,
-  buildOpeningSubgroup,
-  buildRoomSubgroup,
-  buildWallSubgroup,
-} from './scene/floor-subgroups'
+export { assembleFloorRoot } from './scene/floor-subgroups'
 export {
   addGroundPlane,
   groundExtent,
@@ -80,9 +73,7 @@ export {
   ImageTextureDecodeError,
 } from './loaders/image-texture-loader'
 export type { FramedScene, FramingBoxes } from './scene-view/framed-scene'
-export { buildFramedScene, refreshGroundPlane } from './scene-view/framed-scene'
-export type { FramedSceneReconciler } from './scene-view/framed-scene-reconciler'
-export { createFramedSceneReconciler } from './scene-view/framed-scene-reconciler'
+export { refreshGroundPlane } from './scene-view/framed-scene'
 export type { FurnitureModelLookup } from './scene-view/furniture-element-builder'
 export { buildFloorBuild } from './scene-view/floor-build'
 export type { SceneExtent, SceneView, SceneViewInput } from './scene-view/scene-view'

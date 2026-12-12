@@ -126,7 +126,7 @@ interface PlanLayers {
  * the per-render hook-result objects. The endpoint drag and the wall tool
  * never preview at once, so a single resolved preview leaf covers both.
  */
-function buildScene(
+function buildPlanScene(
   inputs: PlanLayers,
   surfacePaint: PlanScene['surfacePaint'],
   roomFillColor: string | undefined,
@@ -433,7 +433,7 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
   const surfacePaint = useSurfacePaintLayer()
   const roomFillColor = useFloorFillColor()
   const palette = usePlanPalette(canvasRef)
-  usePlanRedraw(canvasRef, buildScene(layers, surfacePaint, roomFillColor), palette)
+  usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColor), palette)
   const { controls, wallEditing, interaction, dimensionTool, planSelection } = layers
   const { underlayLayer, openingLayer, selectionMove, underlayMove } = layers
   // The overlay readout pill draws from the move drag, the wall-endpoint drag, or
