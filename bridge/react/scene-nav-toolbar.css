@@ -181,6 +181,14 @@
   box-shadow: var(--elevation-overlay);
 }
 
+/* The panel is a surface the user opens and dismisses, so Arris gives it the same resting
+   border, chamfer, and raised elevation as the shared menu surface. */
+[data-design-language='arris'] .scene-nav-toolbar__display-panel {
+  border-width: var(--border-width-resting);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elevation-raised);
+}
+
 /* Stacked in the panel, the groups need no tier divider. */
 .scene-nav-toolbar__display-panel .scene-nav-toolbar__secondary {
   padding-left: 0;
