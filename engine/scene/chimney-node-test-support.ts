@@ -85,3 +85,28 @@ export function planCornersByHeight(meshes: THREE.Mesh[]): [number, string[]][] 
     .map(([height, corners]): [number, string[]] => [height, [...corners].sort()])
     .sort(([first], [second]) => first - second)
 }
+
+export type Vector = [number, number, number]
+
+const between = (from: DrawnVertex, to: DrawnVertex): Vector => [
+  to.position[0] - from.position[0],
+  to.position[1] - from.position[1],
+  to.position[2] - from.position[2],
+]
+
+/** The normal the winding gives the triangle (counterclockwise faces front), as long as twice its area. */
+export function triangleNormal([first, second, third]: DrawnVertex[]): Vector {
+  const [ux, uy, uz] = between(first!, second!)
+  const [vx, vy, vz] = between(first!, third!)
+  return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]
+}
+
+export const triangleArea = (triangle: DrawnVertex[]): number =>
+  Math.hypot(...triangleNormal(triangle)) / 2
+
+/** The mean of the three vertex positions. */
+export const triangleCenter = (triangle: DrawnVertex[]): Vector => {
+  const mean = (axis: 0 | 1 | 2): number =>
+    triangle.reduce((sum, vertex) => sum + vertex.position[axis], 0) / triangle.length
+  return [mean(0), mean(1), mean(2)]
+}
