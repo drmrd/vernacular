@@ -275,7 +275,7 @@ test.describe('A chord the editor binds is default-prevented in the browser', ()
   test('with no dialog open, the save chord is prevented and saves', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByLabel('Floor plan')).toBeVisible()
-    await expect(page.getByText('Ready')).toBeVisible()
+    await expect(page.getByText('Ready', { exact: true })).toBeVisible()
     await recordKeydowns(page)
 
     await page.keyboard.press(SAVE_CHORD)
@@ -291,14 +291,14 @@ test.describe('A chord the editor binds is default-prevented in the browser', ()
 
     test('the save chord is prevented and does not save', async ({ page }) => {
       const { prompt } = await openDiscardPrompt(page)
-      await expect(page.getByText('Ready')).toBeVisible()
+      await expect(page.getByText('Ready', { exact: true })).toBeVisible()
       await recordKeydowns(page)
 
       await page.keyboard.press(SAVE_CHORD)
 
       expect(await recordedKeydowns(page, 's')).toEqual([{ key: 's', defaultPrevented: true }])
       await expect(prompt).toBeVisible()
-      await expect(page.getByText('Ready')).toBeVisible()
+      await expect(page.getByText('Ready', { exact: true })).toBeVisible()
       await expect(page.getByText('All changes saved')).toHaveCount(0)
     })
 
