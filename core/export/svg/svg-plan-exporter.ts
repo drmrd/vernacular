@@ -31,6 +31,7 @@ import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import {
   collectDrawnPrimitives,
   renderPlanPrimitiveLayer,
+  withoutAnnotationsUnlessWanted,
   withoutRoofLinesUnlessWanted,
 } from './svg-plan-primitives'
 import { createSvgView, planContentBounds } from './svg-view'
@@ -72,9 +73,12 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
 
   export(project: Project, options?: SvgPlanExportOptions): ExportResult {
     const wholeGraph = deriveSceneGraph(project, this.kinds)
-    const drawn = withoutRoofLinesUnlessWanted(
-      collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
-      options?.roofLines,
+    const drawn = withoutAnnotationsUnlessWanted(
+      withoutRoofLinesUnlessWanted(
+        collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
+        options?.roofLines,
+      ),
+      options?.annotations,
     )
     const graph = narrowGraph(wholeGraph, options)
     const bounds = planContentBounds(graph, drawn)
