@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 // The Export plan button triggers a synthetic-anchor download of an `.svg`
@@ -26,5 +27,44 @@ test.describe('Export plan download', () => {
     const [download] = await Promise.all([page.waitForEvent('download'), exportItem.click()])
 
     expect(download.suggestedFilename()).toBe(EXPECTED_FILENAME)
+  })
+
+  test('exports the roof as dashed lines and the stack through it as one polygon', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(
+      browserName === 'webkit',
+      'Headless WebKit does not render the editor shell, so the button is unreachable',
+    )
+
+    // The project is planted through the storage hook, then the production page opens it.
+    await page.goto('/?e2e-storage')
+    await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
+    await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
+    await page.goto('/')
+    await expect(page.getByLabel('Floor plan')).toBeVisible()
+
+    await page.getByRole('button', { name: /^export$/i }).click()
+    const exportItem = page.getByRole('menuitem', { name: 'Plan (SVG)' })
+    const [download] = await Promise.all([page.waitForEvent('download'), exportItem.click()])
+    const exported = await readFile(await download.path(), 'utf8')
+
+    const layers = await page.evaluate((text) => {
+      const document = new DOMParser().parseFromString(text, 'image/svg+xml')
+      const childrenOf = (layer: string) =>
+        Array.from(document.querySelector(`[data-layer="${layer}"]`)?.children ?? [])
+      return {
+        roofShapes: childrenOf('elements-above-walls').map((shape) => ({
+          tag: shape.tagName,
+          dashed: shape.hasAttribute('stroke-dasharray'),
+        })),
+        stackShapes: childrenOf('elements-at-walls').map((shape) => shape.tagName),
+      }
+    }, exported)
+
+    expect(layers.roofShapes.length).toBeGreaterThan(0)
+    expect(layers.roofShapes).toContainEqual({ tag: 'polyline', dashed: true })
+    expect(layers.stackShapes).toEqual(['polygon'])
   })
 })
