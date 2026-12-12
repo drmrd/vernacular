@@ -3,6 +3,7 @@ import type { BuildingViewState } from './use-building-view-state'
 import type { DoorwayTarget } from './use-doorway-target'
 import { useInteractiveObjects } from './use-interactive-objects'
 import type { SceneNavigationState } from './use-scene-navigation'
+import { ViewStyleControl } from './view-style-control'
 
 export interface SceneViewToolbarProps {
   nav: SceneNavigationState
@@ -45,6 +46,7 @@ export function SceneViewToolbar({
       onToggleAimGuide={nav.toggleAimGuide}
       interactiveObjectsAtDefault={interactiveObjects.atDefault}
       onResetInteractiveObjects={interactiveObjects.reset}
+      viewStyleControl={<ViewStyleControl />}
     />
   )
 }

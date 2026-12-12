@@ -8,7 +8,12 @@ import {
   allowDaylightCaptureTimes,
   waitForLiveCanvasReady,
 } from '../live-pane-frames'
-import { navButton } from './close-openings-support'
+import {
+  closeDisplayPanel,
+  displayToggle,
+  flipDisplayToggle,
+  navButton,
+} from './close-openings-support'
 import {
   DRAG_DX,
   DRAG_DY,
@@ -149,10 +154,11 @@ test.describe('Live three-dimensional pane across a view switch', () => {
 
     // Flip the edge overlay away from its default. The toggle shows its state in the DOM, and the
     // overlay changes the frame, so a lost toggle shows in both readings.
-    const edges = navButton(page, 'Surface edges')
-    await expect(edges).toHaveAttribute('aria-pressed', 'false')
-    await edges.click()
-    await expect(edges).toHaveAttribute('aria-pressed', 'true')
+    await expect(await displayToggle(page, 'Surface edges')).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    await flipDisplayToggle(page, 'Surface edges', true)
     const withEdges = {
       name: 'the default camera with the edge overlay on',
       frame: await settledFrameAfterChange(page, defaultCamera, 'the edge overlay toggle'),
@@ -169,8 +175,12 @@ test.describe('Live three-dimensional pane across a view switch', () => {
 
     // The toggle reading is soft and comes first, so a switch that loses both states reports both.
     await expect
-      .soft(edges, 'the Surface edges toggle was reset by the view switch')
+      .soft(
+        await displayToggle(page, 'Surface edges'),
+        'the Surface edges toggle was reset by the view switch',
+      )
       .toHaveAttribute('aria-pressed', 'true')
+    await closeDisplayPanel(page)
     await expectKeptFrame(page, dragged, [defaultCamera, withEdges])
   })
 

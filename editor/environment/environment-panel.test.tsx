@@ -24,9 +24,13 @@ const SCHEMATIC_LIGHTING_NOTICE =
   'Schematic lighting uses a fixed rig, so the observation time and cloud cover change nothing. ' +
   'Switch to realistic lighting to scrub the sun.'
 
-// The observation and cloud controls only reach the render under realistic lighting, so the
-// cases that drive them start from a realistic environment on a located site.
-const REALISTIC_ENVIRONMENT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
+const DRAFTING_NOTICE =
+  'Drafting uses even light, so the time and cloud cover change nothing. ' +
+  'Switch to Daylight to move the sun.'
+
+// The observation and cloud controls only reach the render under daylight, so the
+// cases that drive them start from a daylight environment on a located site.
+const DAYLIGHT_ENVIRONMENT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
 
 // The sample notice is a status region whose whole text is the notice.
 function sampleDaylightNotices(): HTMLElement[] {
@@ -40,7 +44,7 @@ function renderPanel(site: Site | undefined, environment: EnvironmentState): voi
 afterEach(cleanup)
 
 describe('EnvironmentPanel', () => {
-  it('calls onEnvironmentChange with the realistic mode while preserving every other field when Realistic is pressed', async () => {
+  it('calls onEnvironmentChange with the daylight style while preserving every other field when Daylight is pressed', async () => {
     const environment: EnvironmentState = {
       ...DEFAULT_ENVIRONMENT_STATE,
       cloudCover: 0.4,
@@ -57,8 +61,8 @@ describe('EnvironmentPanel', () => {
       />,
     )
 
-    const modeGroup = screen.getByRole('group', { name: /lighting mode/i })
-    await user.click(within(modeGroup).getByRole('button', { name: 'Realistic' }))
+    const styleGroup = screen.getByRole('group', { name: 'View style' })
+    await user.click(within(styleGroup).getByRole('button', { name: 'Daylight' }))
 
     expect(onEnvironmentChange).toHaveBeenCalledWith({ ...environment, style: 'daylight' })
   })
@@ -84,34 +88,35 @@ describe('EnvironmentPanel', () => {
     ['a site with only a north bearing of 0.5', { northBearing: 0.5 }],
     ['a site with only a north bearing of pi', { northBearing: Math.PI }],
   ] satisfies [string, Site | undefined][])(
-    'shows the sample daylight notice as a status when realistic mode is selected and there is %s',
+    'shows the sample daylight notice as a status when daylight is selected and there is %s',
     (_label, site) => {
-      renderPanel(site, REALISTIC_ENVIRONMENT)
+      renderPanel(site, DAYLIGHT_ENVIRONMENT)
 
       expect(sampleDaylightNotices()).toHaveLength(1)
     },
   )
 
   it('shows no sample daylight notice when the site has a location and no north bearing', () => {
-    renderPanel(SITE_WITHOUT_TIMEZONE, REALISTIC_ENVIRONMENT)
+    renderPanel(SITE_WITHOUT_TIMEZONE, DAYLIGHT_ENVIRONMENT)
 
     expect(sampleDaylightNotices()).toHaveLength(0)
   })
 
-  it('does not show the sample daylight notice in schematic mode even when the site has no coordinates', () => {
+  it('explains drafting by its even-light notice, not the schematic one or the sample daylight notice, even with no coordinates', () => {
     renderPanel(undefined, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
     expect(sampleDaylightNotices()).toHaveLength(0)
-    expect(screen.getByText(SCHEMATIC_LIGHTING_NOTICE)).toBeInTheDocument()
+    expect(screen.queryByText(SCHEMATIC_LIGHTING_NOTICE)).toBeNull()
+    expect(screen.getByText(DRAFTING_NOTICE)).toBeInTheDocument()
   })
 
-  it('shows the missing-timezone notice when realistic mode is selected and the site has coordinates but no timezone', () => {
-    renderPanel(SITE_WITHOUT_TIMEZONE, REALISTIC_ENVIRONMENT)
+  it('shows the missing-timezone notice when daylight is selected and the site has coordinates but no timezone', () => {
+    renderPanel(SITE_WITHOUT_TIMEZONE, DAYLIGHT_ENVIRONMENT)
 
     expect(screen.getByText(MISSING_TIMEZONE_NOTICE)).toBeInTheDocument()
   })
 
-  it('does not show the missing-timezone notice in schematic mode even when the site has no timezone', () => {
+  it('does not show the missing-timezone notice in drafting even when the site has no timezone', () => {
     renderPanel(SITE_WITHOUT_TIMEZONE, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
     expect(screen.queryByText(MISSING_TIMEZONE_NOTICE)).toBeNull()
@@ -130,54 +135,63 @@ describe('EnvironmentPanel', () => {
   })
 })
 
-describe('EnvironmentPanel sun controls under schematic lighting', () => {
-  it('disables the observation and cloud controls in schematic mode, where scrubbing the sun changes nothing', () => {
-    render(
-      <EnvironmentPanel
-        site={SITE_WITH_TIMEZONE}
-        environment={DEFAULT_ENVIRONMENT_STATE}
-        onEnvironmentChange={vi.fn()}
-      />,
-    )
+describe('EnvironmentPanel view style', () => {
+  it('names the segmented control View style with Daylight and Drafting, pressing the current style', () => {
+    renderPanel(SITE_WITH_TIMEZONE, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
-    expect(screen.getByLabelText(/observation date and time/i)).toBeDisabled()
-    expect(screen.getByRole('slider', { name: /time of day/i })).toBeDisabled()
-    expect(screen.getByRole('slider', { name: /cloud cover/i })).toBeDisabled()
-    expect(screen.getByText(SCHEMATIC_LIGHTING_NOTICE)).toBeInTheDocument()
+    const styleGroup = screen.getByRole('group', { name: 'View style' })
+    expect(
+      within(styleGroup)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['Daylight', 'Drafting'])
+    expect(within(styleGroup).getByRole('button', { name: 'Drafting' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
+})
 
-  it('leaves the observation and cloud controls live under realistic lighting, with no schematic notice', () => {
-    render(
-      <EnvironmentPanel
-        site={SITE_WITH_TIMEZONE}
-        environment={REALISTIC_ENVIRONMENT}
-        onEnvironmentChange={vi.fn()}
-      />,
+describe('EnvironmentPanel sun controls under drafting', () => {
+  it.each([
+    ['observation date and time', () => screen.getByLabelText(/observation date and time/i)],
+    ['time of day', () => screen.getByRole('slider', { name: /time of day/i })],
+    ['cloud cover', () => screen.getByRole('slider', { name: /cloud cover/i })],
+  ])(
+    'keeps the %s control focusable but unavailable, naming the drafting notice as its reason',
+    (_name, find) => {
+      renderPanel(SITE_WITH_TIMEZONE, DEFAULT_ENVIRONMENT_STATE)
+
+      const control = find()
+      const reasonId = control.getAttribute('aria-describedby')
+
+      expect(control).toHaveAttribute('aria-disabled', 'true')
+      expect(control).toBeEnabled()
+      control.focus()
+      expect(control).toHaveFocus()
+      expect(reasonId).toBeTruthy()
+      expect(document.getElementById(reasonId ?? '')?.textContent).toBe(DRAFTING_NOTICE)
+    },
+  )
+
+  it('leaves the observation and cloud controls live under daylight, with no drafting notice', () => {
+    renderPanel(SITE_WITH_TIMEZONE, DAYLIGHT_ENVIRONMENT)
+
+    expect(screen.getByLabelText(/observation date and time/i)).not.toHaveAttribute('aria-disabled')
+    expect(screen.getByRole('slider', { name: /time of day/i })).not.toHaveAttribute(
+      'aria-disabled',
     )
-
-    expect(screen.getByLabelText(/observation date and time/i)).toBeEnabled()
-    expect(screen.getByRole('slider', { name: /time of day/i })).toBeEnabled()
-    expect(screen.getByRole('slider', { name: /cloud cover/i })).toBeEnabled()
-    expect(screen.queryByText(SCHEMATIC_LIGHTING_NOTICE)).toBeNull()
-  })
-
-  it('keeps the color check available in schematic mode', () => {
-    render(
-      <EnvironmentPanel
-        site={SITE_WITH_TIMEZONE}
-        environment={DEFAULT_ENVIRONMENT_STATE}
-        onEnvironmentChange={vi.fn()}
-      />,
+    expect(screen.getByRole('slider', { name: /cloud cover/i })).not.toHaveAttribute(
+      'aria-disabled',
     )
-
-    expect(screen.getByRole('button', { name: /color check/i })).toBeEnabled()
+    expect(screen.queryByText(DRAFTING_NOTICE)).toBeNull()
   })
 })
 
 describe('EnvironmentPanel observation date and time', () => {
   it('seeds the observation date-and-time input from observedAt and reports the parsed instant on change', () => {
     const environment: EnvironmentState = {
-      ...REALISTIC_ENVIRONMENT,
+      ...DAYLIGHT_ENVIRONMENT,
       observedAt: { date: '2026-06-21', minutesSinceMidnight: 720 },
     }
     const onEnvironmentChange = vi.fn()
@@ -202,7 +216,7 @@ describe('EnvironmentPanel observation date and time', () => {
 
   it('does not call onEnvironmentChange when the observation date-and-time input is cleared', () => {
     const environment: EnvironmentState = {
-      ...REALISTIC_ENVIRONMENT,
+      ...DAYLIGHT_ENVIRONMENT,
       observedAt: { date: '2026-06-21', minutesSinceMidnight: 720 },
     }
     const onEnvironmentChange = vi.fn()
@@ -223,7 +237,7 @@ describe('EnvironmentPanel observation date and time', () => {
 
   it('does not call onEnvironmentChange for a malformed observation datetime value', () => {
     const environment: EnvironmentState = {
-      ...REALISTIC_ENVIRONMENT,
+      ...DAYLIGHT_ENVIRONMENT,
       observedAt: { date: '2026-06-21', minutesSinceMidnight: 720 },
     }
     const onEnvironmentChange = vi.fn()
@@ -250,7 +264,7 @@ describe('EnvironmentPanel observation date and time', () => {
 
   it('seeds a time-of-day slider from minutesSinceMidnight and preserves the date when it changes', () => {
     const environment: EnvironmentState = {
-      ...REALISTIC_ENVIRONMENT,
+      ...DAYLIGHT_ENVIRONMENT,
       observedAt: { date: '2026-06-21', minutesSinceMidnight: 720 },
     }
     const onEnvironmentChange = vi.fn()
@@ -278,7 +292,7 @@ describe('EnvironmentPanel observation date and time', () => {
 
 describe('EnvironmentPanel cloud cover', () => {
   it('renders a cloud-cover dial seeded from cloudCover with a percentage readout', () => {
-    const environment: EnvironmentState = { ...REALISTIC_ENVIRONMENT, cloudCover: 0.6 }
+    const environment: EnvironmentState = { ...DAYLIGHT_ENVIRONMENT, cloudCover: 0.6 }
     render(
       <EnvironmentPanel
         site={SITE_WITH_TIMEZONE}
@@ -295,7 +309,7 @@ describe('EnvironmentPanel cloud cover', () => {
   })
 
   it('reports a cloud-cover change when the dial moves', () => {
-    const environment: EnvironmentState = { ...REALISTIC_ENVIRONMENT, cloudCover: 0.4 }
+    const environment: EnvironmentState = { ...DAYLIGHT_ENVIRONMENT, cloudCover: 0.4 }
     const onEnvironmentChange = vi.fn()
     render(
       <EnvironmentPanel
@@ -318,7 +332,7 @@ describe('EnvironmentPanel color check', () => {
     render(
       <EnvironmentPanel
         site={SITE_WITH_TIMEZONE}
-        environment={{ ...DEFAULT_ENVIRONMENT_STATE, colorCheck: true }}
+        environment={{ ...DAYLIGHT_ENVIRONMENT, colorCheck: true }}
         onEnvironmentChange={vi.fn()}
       />,
     )
@@ -331,7 +345,7 @@ describe('EnvironmentPanel color check', () => {
 
   it('reports the flipped colorCheck with every other field preserved when the color-check toggle is clicked', async () => {
     const environment: EnvironmentState = {
-      ...DEFAULT_ENVIRONMENT_STATE,
+      ...DAYLIGHT_ENVIRONMENT,
       cloudCover: 0.4,
       observedAt: { date: '2026-03-20', minutesSinceMidnight: 600 },
       colorCheck: false,

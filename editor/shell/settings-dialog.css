@@ -1,0 +1,26 @@
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 20rem;
+  max-width: 32rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-family: var(--font-family-ui);
+  font-size: var(--font-size-sm);
+}
+
+.settings-dialog__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+
+.settings-dialog__choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}

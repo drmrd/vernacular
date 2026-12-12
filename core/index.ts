@@ -860,6 +860,7 @@ export type {
 export {
   DEFAULT_ENVIRONMENT_STATE,
   openingEnvironmentFor,
+  openingStyleFor,
   captureEnvironmentScene,
   applyEnvironmentScene,
   viewingConditionsOf,

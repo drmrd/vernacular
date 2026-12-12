@@ -36,8 +36,8 @@ async function openRealisticProject(page: Page): Promise<void> {
   await expect(selectors.savedStatus(page)).toBeVisible()
   await expect(observationDateTime(page)).toHaveText(OPENING_TIME_NO_SITE)
   await environmentRegion(page)
-    .getByRole('group', { name: 'Lighting mode' })
-    .getByRole('button', { name: 'Realistic' })
+    .getByRole('group', { name: 'View style' })
+    .getByRole('button', { name: 'Daylight' })
     .click()
 }
 

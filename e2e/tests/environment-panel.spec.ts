@@ -27,18 +27,23 @@ test.describe('Journey: drive the environment panel', () => {
     const site = page.getByRole('region', { name: /site/i })
 
     // 1. A fresh project boots in schematic lighting.
-    await expect(environment.getByRole('button', { name: 'Schematic' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await expect(
+      environment
+        .getByRole('group', { name: 'View style' })
+        .getByRole('button', { name: 'Drafting' }),
+    ).toHaveAttribute('aria-pressed', 'true')
 
     // 2. Switching to realistic lighting before the site has a location lights the view at a
     //    sample place and surfaces the sample daylight notice.
-    await environment.getByRole('button', { name: 'Realistic' }).click()
-    await expect(environment.getByRole('button', { name: 'Realistic' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    await environment
+      .getByRole('group', { name: 'View style' })
+      .getByRole('button', { name: 'Daylight' })
+      .click()
+    await expect(
+      environment
+        .getByRole('group', { name: 'View style' })
+        .getByRole('button', { name: 'Daylight' }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await expect(
       environment.getByRole('status').filter({ hasText: SAMPLE_DAYLIGHT_NOTICE }),
     ).toBeVisible()

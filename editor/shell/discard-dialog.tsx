@@ -1,4 +1,4 @@
-import { Button, useFocusTrap } from '../design-system'
+import { answerOnEscape, Button, useFocusTrap } from '../design-system'
 import './discard-dialog.css'
 
 interface DiscardDialogProps {
@@ -47,18 +47,7 @@ function DiscardPrompt({
     // The trap and the Escape handler sit on the shade rather than the panel. The
     // trap makes the shade focusable, so a click on it keeps focus inside the
     // prompt and the handler still receives Escape.
-    <div
-      ref={promptRef}
-      className="discard-dialog__backdrop"
-      // Escape answers the prompt the safe way. The keystroke stops here so it does
-      // not also reach the editor behind the prompt, which reads Escape as deselect.
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          onCancel()
-        }
-      }}
-    >
+    <div ref={promptRef} className="discard-dialog__backdrop" onKeyDown={answerOnEscape(onCancel)}>
       <div
         role="alertdialog"
         aria-modal="true"

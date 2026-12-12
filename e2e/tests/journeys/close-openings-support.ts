@@ -46,6 +46,39 @@ export function navButton(page: Page, name: string): Locator {
     .getByRole('button', { name, exact: true })
 }
 
+// The toolbar button that opens the panel of the Surface edges, Aim guide, Daylight, and Drafting
+// toggles. Those toggles are not rendered while the panel is closed.
+const DISPLAY_BUTTON_NAME = 'Display'
+
+async function setDisplayPanel(page: Page, open: boolean): Promise<void> {
+  const display = navButton(page, DISPLAY_BUTTON_NAME)
+  const expanded = String(open)
+  if ((await display.getAttribute('aria-expanded')) !== expanded) await display.click()
+  await expect(display).toHaveAttribute('aria-expanded', expanded)
+}
+
+/**
+ * Opens the Display panel of the 3D toolbar when it is closed and returns the named toggle in it.
+ * The panel stays open, so call closeDisplayPanel before a frame reading it could cover.
+ */
+export async function displayToggle(page: Page, name: string): Promise<Locator> {
+  await setDisplayPanel(page, true)
+  return navButton(page, name)
+}
+
+/** Closes the Display panel of the 3D toolbar when it is open, so it covers none of the pane. */
+export async function closeDisplayPanel(page: Page): Promise<void> {
+  await setDisplayPanel(page, false)
+}
+
+/** Flips a Display panel toggle, waits until it shows the given pressed state, and closes the panel. */
+export async function flipDisplayToggle(page: Page, name: string, pressed: boolean): Promise<void> {
+  const toggle = await displayToggle(page, name)
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', String(pressed))
+  await closeDisplayPanel(page)
+}
+
 export function liveCanvas(page: Page): Locator {
   return page.getByRole('region', { name: /3d preview/i }).locator('canvas')
 }
@@ -217,7 +250,8 @@ export async function holdWalkKey(page: Page, canvas: Locator): Promise<Buffer> 
 // Switches the surface-edge overlay, which rebuilds the scene, and returns the settled frame
 // after the rebuild draws.
 export async function toggleEdges(page: Page, canvas: Locator, before: Buffer): Promise<Buffer> {
-  await navButton(page, 'Surface edges').click()
+  await (await displayToggle(page, 'Surface edges')).click()
+  await closeDisplayPanel(page)
   return frameAfterChange(canvas, before)
 }
 

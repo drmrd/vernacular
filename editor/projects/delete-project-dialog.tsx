@@ -1,6 +1,6 @@
 import { useId, type ReactElement } from 'react'
-import { Button, useFocusTrap } from '../design-system'
-import { answerOnEscape, DIALOG_SHADE_CLASS } from './dialog-shade'
+import { answerOnEscape, Button, DIALOG_SHADE_CLASS, useFocusTrap } from '../design-system'
+import './dialog-panel.css'
 
 export interface DeleteProjectDialogProps {
   readonly name: string
