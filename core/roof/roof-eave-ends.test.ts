@@ -37,7 +37,7 @@ const NORTH: SampleEave = { edgeId: 'north', plateY: 6000, eaveY: 6400 }
 const WEST: SampleRake = { wallX: 0, rakeX: -300 }
 const EAST: SampleRake = { wallX: 10000, rakeX: 10300 }
 
-type ExpectedEnd = Pick<RoofEaveEnd, 'edgeId' | 'kind' | 'corners'>
+type ExpectedEnd = Pick<RoofEaveEnd, 'edgeId' | 'kind'> & { corners: readonly RoofPoint[] }
 
 function eaveEndsOf(roof: Roof): RoofEaveEnd[] {
   return roofEaves(roofBody(roof, FLOOR)).eaveEnds
