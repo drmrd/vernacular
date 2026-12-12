@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import type { Porch } from '../model/porch'
 import { samplePorch } from './porch-samples-test-support'
 import { stepsFittedTo } from './porch-steps-fit'
-import { onlyFlight, rotatedPorchWithFlightAt } from './porch-steps-test-support'
+import {
+  onlyFlight,
+  outlineWithWestSideAt,
+  rotatedPorchWithFlightAt,
+} from './porch-steps-test-support'
 
 const STORED_POSITION_MM = 3000
 
@@ -18,6 +24,48 @@ describe('stepsFittedTo when the stored flight edge has no length', () => {
     const flight = onlyFlight(stepsFittedTo(stored, repaired.outline))
 
     expect(flight.position).toBe(STORED_POSITION_MM)
+  })
+})
+
+function porchStoredWithSouthEdgeRunningNorth(length: number): Porch {
+  const sample = samplePorch()
+  const outline = sample.outline.map((edge) =>
+    edge.id === 'east' ? { ...edge, start: { x: 0, y: length } } : edge,
+  )
+  return { ...sample, outline }
+}
+
+describe('stepsFittedTo when the stored flight edge is as short as the length tolerance', () => {
+  const cases = [
+    { name: 'shorter than', length: LENGTH_TOLERANCE_MM / 2 },
+    { name: 'exactly', length: LENGTH_TOLERANCE_MM },
+  ]
+
+  it.each(cases)(
+    'keeps the stored position when the stored edge is $name the tolerance and points elsewhere',
+    ({ length }) => {
+      const stored = porchStoredWithSouthEdgeRunningNorth(length)
+
+      const flight = onlyFlight(stepsFittedTo(stored, samplePorch().outline))
+
+      expect(flight.position).toBe(STORED_POSITION_MM)
+    },
+  )
+})
+
+describe('stepsFittedTo when the edge start moves by exactly the length tolerance', () => {
+  // A tiny flight near the edge start keeps the shifted position exactly representable.
+  const TINY_POSITION_MM = 0.0005
+
+  it('keeps the stored position, since only a larger drift counts', () => {
+    const sample = samplePorch()
+    const flight = { ...onlyFlight(sample.steps), position: TINY_POSITION_MM, width: 0.0005 }
+    const stored = { ...sample, steps: [flight] }
+    const outline = outlineWithWestSideAt(sample, -LENGTH_TOLERANCE_MM)
+
+    const fitted = onlyFlight(stepsFittedTo(stored, outline))
+
+    expect(fitted.position).toBe(TINY_POSITION_MM)
   })
 })
 
