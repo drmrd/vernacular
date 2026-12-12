@@ -139,7 +139,8 @@ function floorBuildContext(input: FloorBuildInput, materials: PhysicalMaterialPr
 /**
  * Builds a floor through each registered builder in order, handing it the kind's build in the
  * prior build to reuse from. A builder is skipped for a kind with no node on the floor and no
- * prior build. The build holds no assembled root or ground plane: reconcile stacks the kind
+ * prior build; a kind whose nodes are all gone is reconciled to retire its objects, then left
+ * out of the build. The build holds no assembled root or ground plane: reconcile stacks the kind
  * groups into the scene root and seats the shared ground plane per scene, after the cache lookup.
  */
 export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
@@ -152,9 +153,10 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   const retired: THREE.Object3D[] = []
   for (const builder of input.builders.builders) {
     const previous = prev?.kinds.get(builder.kind)
-    if (previous === undefined && context.nodesOf(builder.kind).length === 0) continue
+    const hasNodes = context.nodesOf(builder.kind).length > 0
+    if (previous === undefined && !hasNodes) continue
     const next = reconcileKind(builder, context, previous)
-    kinds.set(builder.kind, next)
+    if (hasNodes) kinds.set(builder.kind, next)
     if (next !== previous) retired.push(...next.retired)
   }
   const nodesOf = floorNodesOf(input.graph, floorNode)
