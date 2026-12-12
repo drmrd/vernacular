@@ -76,4 +76,6 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
 export const porchKind: ElementKind<PorchSceneNode> = {
   id: PORCH_KIND_ID,
   createNodeDeriver: createPorchNodeDeriver,
+  /** The porch plan drawing comes later. */
+  planPrimitives: () => [],
 }
