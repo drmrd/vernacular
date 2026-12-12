@@ -18,7 +18,8 @@ sourceFiles:
     editor/design-system/tokens.css,
     core/elements/element-kind.ts,
     core/export/svg/svg-plan-exporter.ts,
-    core/export/svg/svg-chimneys.ts,
+    core/export/svg/svg-plan-primitives.ts,
+    core/export/svg/svg-plan-palette.ts,
     editor/plan/draw-plan.ts,
     editor/plan/plan-palette.ts,
     editor/plan/plan-ink.ts,
@@ -34,8 +35,9 @@ updated: 2026-12-12
 
 Accepted. Proposed on 12 December 2026 with the plan
 `docs/plans/2026-12-12-element-plan-primitives-and-inks.md`, and accepted by the owner the same
-day (2026-12-12). The core vocabulary, the chimney and roof kind functions, and the collector are built. The
-remaining kinds, the inks in the two outputs, and the later cycles are not yet. It fills
+day (2026-12-12). The core vocabulary, the chimney and roof kind functions, the collector, and the inks in the
+SVG export are built. The remaining kinds, the inks on the plan canvas, and the later cycles are
+not yet. It fills
 in the section "A kind draws in the plan as data" of ADR-0257 and leaves that decision as it
 is. It also records a correction to section 9.2 of the element descriptor spec, made the same
 day.
