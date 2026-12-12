@@ -6,8 +6,10 @@ import {
   enterOrbit,
   enterWalkReady,
   expectSameView,
+  closeDisplayPanel,
+  displayToggle,
+  flipDisplayToggle,
   frameAfterChange,
-  navButton,
   strafe,
   walkToDoor,
 } from './close-openings-support'
@@ -56,10 +58,6 @@ const OUTLINE_SPAN_PX = 80
 const DOT_MARGIN_PX = 2
 const CENTER_TOLERANCE_PX = 1
 
-function toggle(page: Page): Locator {
-  return navButton(page, TOGGLE_NAME)
-}
-
 function dot(page: Page): Locator {
   return page.locator('.aim-reticle')
 }
@@ -76,11 +74,9 @@ async function guideOnAndOff(
   canvas: Locator,
 ): Promise<{ on: Buffer; off: Buffer; backOn: Buffer }> {
   const on = await stableFrame(canvas)
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await flipDisplayToggle(page, TOGGLE_NAME, false)
   const off = await frameAfterChange(canvas, on)
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await flipDisplayToggle(page, TOGGLE_NAME, true)
   const backOn = await frameAfterChange(canvas, off)
   return { on, off, backOn }
 }
@@ -91,7 +87,8 @@ test('shows the aim dot at the middle of the walk view and hides it with the aim
   const { canvas } = await startOnLiveRoom(page, SUBJECT)
 
   await expect(dot(page)).toHaveCount(0)
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await expect(await displayToggle(page, TOGGLE_NAME)).toHaveAttribute('aria-pressed', 'true')
+  await closeDisplayPanel(page)
 
   await enterWalkReady(page, canvas)
   await expect(dot(page)).toBeVisible()
@@ -104,12 +101,10 @@ test('shows the aim dot at the middle of the walk view and hides it with the aim
     CENTER_TOLERANCE_PX,
   )
 
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  await flipDisplayToggle(page, TOGGLE_NAME, false)
   await expect(dot(page)).toHaveCount(0)
 
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await flipDisplayToggle(page, TOGGLE_NAME, true)
   await expect(dot(page)).toBeVisible()
 
   await enterOrbit(page)

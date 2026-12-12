@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { gotoEditor } from './journeys/support'
-import { navButton } from './journeys/close-openings-support'
+import { flipDisplayToggle, navButton } from './journeys/close-openings-support'
 import {
   FIRST_ROOM,
   dragOrbitCamera,
@@ -114,15 +114,12 @@ test.describe('Live three-dimensional pane keeps its orbit pivot and its framing
 
     // The edge overlay is a new reconciler, so each toggle rebuilds the scene. The toggle shows its
     // state in the DOM, and the overlay changes the frame, so each reading waits for both.
-    const edges = navButton(page, 'Surface edges')
-    await edges.click()
-    await expect(edges).toHaveAttribute('aria-pressed', 'true')
+    await flipDisplayToggle(page, 'Surface edges', true)
     const withEdges = {
       name: 'the panned camera with the edge overlay on',
       frame: await settledFrameAfterChange(page, panned, 'the edge overlay toggle'),
     }
-    await edges.click()
-    await expect(edges).toHaveAttribute('aria-pressed', 'false')
+    await flipDisplayToggle(page, 'Surface edges', false)
     const edgesOff = await settledFrameAfterChange(page, withEdges, 'the edge overlay toggled off')
 
     expect(
