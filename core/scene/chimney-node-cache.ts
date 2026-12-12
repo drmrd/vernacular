@@ -1,11 +1,13 @@
-import { NO_ROOF_OVER } from '../chimney/chimney-extent'
+import { roofHeightQueryFor } from '../chimney/roof-height-query'
 import { resolveGradeElevation } from '../model/site'
-import type { Chimney, Project } from '../model/types'
+import type { Chimney, Floor, Project } from '../model/types'
 import { deriveChimneyNodes, type ChimneySceneNode } from './chimney-scene-node'
+import { sameItems } from './same-items'
 
 interface CachedChimneyNodes {
   chimneys: Chimney[] | undefined
   floorsKey: string
+  roofLists: readonly Floor['roofs'][]
   gradeElevation: number
   nodes: ChimneySceneNode[]
 }
@@ -19,23 +21,25 @@ function floorsKeyOf(project: Project): string {
 
 /**
  * Derives the chimney nodes again only when the stack list, a floor's id, elevation, or ceiling
- * height, or grade changes; any other edit returns the same array.
+ * height, a floor's roofs, or grade changes; any other edit returns the same array.
  */
 export function createChimneyNodeCache(): (project: Project) => ChimneySceneNode[] {
   let cached: CachedChimneyNodes | undefined
   return (project) => {
     const floorsKey = floorsKeyOf(project)
+    const roofLists = project.floors.map((floor) => floor.roofs)
     const gradeElevation = resolveGradeElevation(project.site)
     if (
       cached !== undefined &&
       cached.chimneys === project.chimneys &&
       cached.floorsKey === floorsKey &&
+      sameItems(cached.roofLists, roofLists) &&
       cached.gradeElevation === gradeElevation
     ) {
       return cached.nodes
     }
-    const nodes = deriveChimneyNodes(project, NO_ROOF_OVER)
-    cached = { chimneys: project.chimneys, floorsKey, gradeElevation, nodes }
+    const nodes = deriveChimneyNodes(project, roofHeightQueryFor(project))
+    cached = { chimneys: project.chimneys, floorsKey, roofLists, gradeElevation, nodes }
     return nodes
   }
 }

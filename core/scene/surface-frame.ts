@@ -1,3 +1,5 @@
+import { dot, subtract, unit } from '../geometry/vector'
+import type { Point } from '../model/types'
 import { tiledUv } from './surface-uv'
 import type { SurfaceTiling, Uv } from './surface-uv'
 
@@ -39,4 +41,21 @@ export function frameSurfaceUv(
     projectOffset(point, frame.origin, frame.vAxis),
     tiling,
   )
+}
+
+/**
+ * The origin and `uAxis` shared by every frame laid along an edge: `uAxis` runs from `start` toward
+ * `end`, and the origin is the foot of the plan origin on that edge line, at `height`.
+ */
+export function edgeLineFrameBase(
+  start: Point,
+  end: Point,
+  height: number,
+): Pick<SurfaceFrame, 'origin' | 'uAxis'> {
+  const along = unit(subtract(end, start))
+  const offset = dot(start, along)
+  return {
+    origin: { x: start.x - along.x * offset, y: start.y - along.y * offset, height },
+    uAxis: { x: along.x, y: along.y, height: 0 },
+  }
 }
