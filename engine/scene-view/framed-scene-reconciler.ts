@@ -20,8 +20,8 @@ import {
   sharesMaterialLineage,
   type CachedFloorBuild,
   type FloorRequest,
-  type FurnitureModelLookup,
 } from './floor-build'
+import type { FurnitureModelLookup } from './furniture-element-builder'
 import {
   buildFramedScene,
   floorTopWorld,
