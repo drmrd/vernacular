@@ -26,19 +26,27 @@ import {
 } from './element-builder'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import { furnitureBuildKind, type FurnitureModelLookup } from './furniture-element-builder'
+import { sameRefs } from './same-refs'
 
 /**
  * The identity a cached floor build is keyed on: the active floor node, the paint set, the
- * ready surface images, and the furniture readiness signature. A later reconcile that matches
- * all four reuses the cached build untouched (isCachedBuildFresh); any difference rebuilds. The site grade is
- * deliberately not part of the key: the ground plane is per-scene, refreshed on the
- * assembled root after the cache lookup, so a grade-only edit stays a cache hit.
+ * ready surface images, the furniture readiness signature, and the floor's element nodes. A
+ * later reconcile that matches all five reuses the cached build untouched (isCachedBuildFresh);
+ * any difference rebuilds. The site grade is deliberately not part of the key: the ground plane
+ * is per-scene, refreshed on the assembled root after the cache lookup, so a grade-only edit
+ * stays a cache hit.
  */
 export interface FloorRequest {
   floorNode: SceneNode
   paint: Record<string, SurfaceTreatment>
   images: SurfaceImages
   readySignature: string
+  /**
+   * The floor's nodes of every registered kind, in registry order (floorElementsOf). A kind
+   * such as a chimney segment can change while its floor node stays the same, so a cached build
+   * is reused only while these stay the same node objects.
+   */
+  elements: readonly ElementSceneNode[]
 }
 
 /**
@@ -51,8 +59,6 @@ export interface FloorRequest {
  */
 export interface CachedFloorBuild extends FloorRequest {
   kinds: ReadonlyMap<string, KindBuild>
-  /** The floor's nodes of every registered kind it was built from, in registry order. */
-  elements: readonly ElementSceneNode[]
   /** The objects this build dropped from the build it reused from. */
   retired: readonly THREE.Object3D[]
   entities: NearWallEnrollmentEntities
@@ -75,11 +81,7 @@ export function floorNodesOf(graph: SceneGraph, floorNode: SceneNode) {
     ((elements[kindId] ?? []) as readonly Node[]).filter((node) => node.floorId === floorId)
 }
 
-/**
- * The floor's nodes of every registered kind, in registry order. A kind such as a chimney
- * segment can change while its floor node stays the same, so a cached build is reused only
- * while these stay the same node objects.
- */
+/** The floor's nodes of every registered kind, in registry order. */
 export function floorElementsOf(
   graph: SceneGraph,
   floorNode: SceneNode,
@@ -129,7 +131,9 @@ function reconcileKind(
 }
 
 /** The inputs a single floor build is computed from, including the prior build to reuse. */
-interface FloorBuildInput extends FloorRequest {
+interface FloorBuildInput extends Omit<FloorRequest, 'elements'> {
+  /** The floor's element nodes when the caller already read them; read here when omitted. */
+  elements?: readonly ElementSceneNode[]
   graph: SceneGraph
   builders: ElementBuilderRegistry
   view: EdgeOverlayOptions
@@ -161,6 +165,7 @@ function floorBuildContext(input: FloorBuildInput, materials: PhysicalMaterialPr
  */
 export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
   const { floorNode, paint, images, prev, readySignature } = input
+  const elements = input.elements ?? floorElementsOf(input.graph, floorNode, input.builders)
   const materials =
     prev?.materials ??
     new PhysicalMaterialProvider({ paint, images, floorElevation: floorNode.elevation })
@@ -189,7 +194,7 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
     images,
     readySignature,
     kinds,
-    elements: floorElementsOf(input.graph, floorNode, input.builders),
+    elements,
     retired,
     entities,
     roomPolygons,
@@ -205,11 +210,12 @@ export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRe
   return cached.paint === request.paint && cached.images === request.images
 }
 
-/** Whether a cached build still matches the request in every keyed field, so it can be reused as-is. */
+/** Whether a cached build still matches the request in every keyed field, so it can be reused. */
 export function isCachedBuildFresh(cached: CachedFloorBuild, request: FloorRequest): boolean {
   return (
     cached.floorNode === request.floorNode &&
     sharesMaterialLineage(cached, request) &&
-    cached.readySignature === request.readySignature
+    cached.readySignature === request.readySignature &&
+    sameRefs(cached.elements, request.elements)
   )
 }
