@@ -34,7 +34,8 @@ updated: 2026-12-12
 
 Accepted. Proposed on 12 December 2026 with the plan
 `docs/plans/2026-12-12-element-plan-primitives-and-inks.md`, and accepted by the owner the same
-day (2026-12-12). None of it is built yet. It fills
+day (2026-12-12). The core vocabulary, the chimney and roof kind functions, and the collector are built. The
+remaining kinds, the inks in the two outputs, and the later cycles are not yet. It fills
 in the section "A kind draws in the plan as data" of ADR-0257 and leaves that decision as it
 is. It also records a correction to section 9.2 of the element descriptor spec, made the same
 day.
@@ -62,7 +63,7 @@ The code as it stands narrows the answers.
 - The two specs disagreed on the roof's creases. Section 10 of the roof spec says ridges, hips,
   and valleys are drawn dashed and lighter. Section 9.2 of the element spec drew them as
   outlines.
-- The porch plan was written first. It adds a fourth ink, a light fill for the deck, and needs
+- The porch plan was written first. It adds a fifth ink, a light fill for the deck, and needs
   somewhere in each output to put that ink's color.
 
 ## Decision
@@ -92,8 +93,8 @@ they are.
 
 ### A roof's ridges, hips, and valleys are dashed and lighter
 
-The roof spec is right, and section 9.2 of the element spec is corrected to match it. The eave
-takes the hidden-line ink. The ridges, hips, and valleys take the light hidden-line ink. Both
+The roof spec is right, and section 9.2 of the element spec is corrected to match it. The eave, rake,
+and abutment edges take the hidden-line ink. The ridges, hips, and valleys take the light hidden-line ink. Both
 are dashed and sit in the layer above the walls.
 
 The two lines share a layer, so they share a weight. Only the color can make the creases
