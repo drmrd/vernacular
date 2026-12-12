@@ -7,11 +7,12 @@ import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-p
 import { buildPorchDeck } from './porch-deck-builder'
 import { PORCH_PART_ROLES } from './porch-part-roles'
 import {
-  positionOfVertex,
+  expectWallFaceUvs,
+  planFacing,
   samplePorchNode,
   triangleCenters,
-  triangleIndicesOf,
   triangleNormals,
+  uvsOf,
 } from './porch-node-test-support'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { cornersOf, expectCloseTo, PRECISION } from './roof-node-test-support'
@@ -49,13 +50,8 @@ const tiledProvider = (): RecordingProvider =>
 const positionsOf = (mesh: THREE.Mesh): number[] =>
   Array.from(mesh.geometry.getAttribute('position').array)
 
-const uvsOf = (mesh: THREE.Mesh): ArrayLike<number> => mesh.geometry.getAttribute('uv').array
-
 const keysOf = (points: Point[], height: number): string[] =>
   points.map(({ x, y }) => `${x},${y},${height}`).sort()
-
-/** The plan direction a vertical face with this world normal looks toward. */
-const planFacing = (normal: THREE.Vector3): Point => ({ x: normal.x, y: 0 - normal.z })
 
 const deckOutlineOf = (node: PorchSceneNode): Point[] => node.deck!.outline
 
@@ -177,18 +173,7 @@ describe('buildPorchDeck', () => {
 
   it('writes the texture coordinates of each side as those of a wall face', () => {
     const [, sides] = meshesOf(buildPorchDeck(samplePorchNode(), tiledProvider()))
-    const normals = triangleNormals(sides!)
-    const uvs = uvsOf(sides!)
-
-    triangleIndicesOf(sides!).forEach((corners, triangle) => {
-      if (Math.abs(normals[triangle]!.y) > FLAT_TOLERANCE) return
-      for (const vertex of corners) {
-        const { x, y, z } = positionOfVertex(sides!, vertex)
-        const [u, v] = wallFaceUvs([x, y, z], planFacing(normals[triangle]!), TRIM_TILE)
-        expect(uvs[vertex * 2]).toBeCloseTo(u!, PRECISION)
-        expect(uvs[vertex * 2 + 1]).toBeCloseTo(v!, PRECISION)
-      }
-    })
+    expect(expectWallFaceUvs(sides!, TRIM_TILE, PRECISION)).toBeGreaterThan(0)
   })
 
   it('keeps the heights of the deck relative to its floor, whatever the floor elevation', () => {

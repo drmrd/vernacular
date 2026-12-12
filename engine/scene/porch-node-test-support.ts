@@ -1,11 +1,19 @@
 import * as THREE from 'three'
+import { expect } from 'vitest'
 
-import { createFloor, porchSceneNode, type PorchSceneNode } from '../../core'
+import { createFloor, porchSceneNode, type Point, type PorchSceneNode } from '../../core'
 import type { Porch } from '../../core/model/porch'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
+import type { SurfaceImagePlacement } from '../materials/material-provider'
+
+import { wallFaceUvs } from './surface-uvs'
 
 const FLOOR_ID = 'floor-1'
 const TRIANGLE_CORNERS = 3
+const UPRIGHT_TOLERANCE = 0.01
+
+/** Positions are single-precision floats, which hold about 0.001 mm at 6 m. */
+export const PORCH_PRECISION = 2
 
 /** The scene node of `samplePorch()` on a floor at `floorElevation`; a new object on every call. */
 export function samplePorchNode(
@@ -75,4 +83,55 @@ export const planVerticesOf = (mesh: THREE.Mesh): PlanVertex[] => {
 export const heightRangeOf = (mesh: THREE.Mesh): [number, number] => {
   const heights = planVerticesOf(mesh).map(({ height }) => height)
   return [Math.min(...heights), Math.max(...heights)]
+}
+
+const distanceBetween = (a: PlanVertex, b: PlanVertex): number =>
+  Math.hypot(a.x - b.x, a.y - b.y, a.height - b.height)
+
+const nearestDistance = (vertex: PlanVertex, among: PlanVertex[]): number =>
+  Math.min(...among.map((other) => distanceBetween(vertex, other)))
+
+/** Every vertex sits on a corner and every corner has a vertex: the mesh is the boxes of those corners. */
+export const expectMeshOnCorners = (mesh: THREE.Mesh, corners: PlanVertex[]): void => {
+  const vertices = planVerticesOf(mesh)
+  for (const vertex of vertices) {
+    expect(nearestDistance(vertex, corners)).toBeCloseTo(0, PORCH_PRECISION)
+  }
+  for (const corner of corners) {
+    expect(nearestDistance(corner, vertices)).toBeCloseTo(0, PORCH_PRECISION)
+  }
+}
+
+/** The texture coordinates of a mesh, two numbers for each vertex. */
+export const uvsOf = (mesh: THREE.Mesh): ArrayLike<number> => mesh.geometry.getAttribute('uv').array
+
+/** The plan direction a vertical face with this world normal looks toward. */
+export const planFacing = (normal: THREE.Vector3): Point => ({ x: normal.x, y: 0 - normal.z })
+
+/** The texture coordinates of one vertex of a mesh. */
+export const uvOfVertex = (mesh: THREE.Mesh, vertex: number): [number, number] => {
+  const uvs = uvsOf(mesh)
+  return [uvs[vertex * 2]!, uvs[vertex * 2 + 1]!]
+}
+
+/** Every vertex of an upright triangle carries the texture coordinates of a wall face; returns how many it checked. */
+export const expectWallFaceUvs = (
+  mesh: THREE.Mesh,
+  tile: SurfaceImagePlacement,
+  precision: number,
+): number => {
+  const normals = triangleNormals(mesh)
+  let checked = 0
+  triangleIndicesOf(mesh).forEach((corners, triangle) => {
+    if (Math.abs(normals[triangle]!.y) > UPRIGHT_TOLERANCE) return
+    for (const vertex of corners) {
+      const { x, y, z } = vertexOf(mesh, vertex)
+      const [u, v] = wallFaceUvs([x, y, z], planFacing(normals[triangle]!), tile)
+      const [actualU, actualV] = uvOfVertex(mesh, vertex)
+      expect(actualU).toBeCloseTo(u!, precision)
+      expect(actualV).toBeCloseTo(v!, precision)
+      checked += 1
+    }
+  })
+  return checked
 }

@@ -5,6 +5,7 @@ import type { Point, PorchSceneNode } from '../../core'
 
 import {
   type PlanVertex,
+  expectMeshOnCorners,
   heightRangeOf,
   planVerticesOf,
   samplePorchNode,
@@ -64,23 +65,6 @@ const boxCorners = (
   )
 }
 
-const distanceBetweenVertices = (a: PlanVertex, b: PlanVertex): number =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.height - b.height)
-
-const nearestDistance = (vertex: PlanVertex, among: PlanVertex[]): number =>
-  Math.min(...among.map((other) => distanceBetweenVertices(vertex, other)))
-
-/** Every vertex sits on a corner and every corner has a vertex: the mesh is that box. */
-const expectBoxAt = (mesh: THREE.Mesh, corners: PlanVertex[]): void => {
-  const vertices = planVerticesOf(mesh)
-  for (const vertex of vertices) {
-    expect(nearestDistance(vertex, corners)).toBeCloseTo(0, PRECISION)
-  }
-  for (const corner of corners) {
-    expect(nearestDistance(corner, vertices)).toBeCloseTo(0, PRECISION)
-  }
-}
-
 const meshesDrawnWith = (group: THREE.Group, name: string): THREE.Mesh[] =>
   meshesOf(group).filter((mesh) => (mesh.material as THREE.Material).name === name)
 
@@ -110,7 +94,7 @@ describe('buildPorchSupports columns', () => {
 
     for (const column of node.columns) {
       expect(column.width).toBe(COLUMN_WIDTH)
-      expectBoxAt(
+      expectMeshOnCorners(
         nearestMesh(meshes, column.position),
         boxCorners({ center: column.position, width: COLUMN_WIDTH, axis: node.axis }, [
           column.bottom,
@@ -126,7 +110,7 @@ describe('buildPorchSupports columns', () => {
     const meshes = columnMeshesOf(build(node), node)
 
     for (const column of node.columns) {
-      expectBoxAt(
+      expectMeshOnCorners(
         nearestMesh(meshes, column.position),
         boxCorners({ center: column.position, width: COLUMN_WIDTH, axis: TURNED_AXIS }, [
           column.bottom,
@@ -222,7 +206,7 @@ describe('buildPorchSupports piers', () => {
 
     for (const pier of node.piers) {
       expect([pier.bottom, pier.top]).toEqual([GRADE, DECK_BOTTOM])
-      expectBoxAt(
+      expectMeshOnCorners(
         nearestMesh(meshes, pier.position),
         boxCorners({ center: pier.position, width: PIER_WIDTH, axis: node.axis }, [
           GRADE,
@@ -238,7 +222,7 @@ describe('buildPorchSupports piers', () => {
     const meshes = pierMeshesOf(build(node), node)
 
     for (const pier of node.piers) {
-      expectBoxAt(
+      expectMeshOnCorners(
         nearestMesh(meshes, pier.position),
         boxCorners({ center: pier.position, width: PIER_WIDTH, axis: TURNED_AXIS }, [
           pier.bottom,

@@ -12,6 +12,8 @@ import {
 
 import {
   type PlanVertex,
+  PORCH_PRECISION,
+  expectMeshOnCorners,
   heightRangeOf,
   planVerticesOf,
   samplePorchNode,
@@ -25,8 +27,6 @@ type Run = PorchSceneNode['railings'][number]
 const SAMPLE_RUN_COUNT = 4
 const TRIANGLES_PER_BOX = 12
 const RAIL_COUNT = 2
-/** Positions are single-precision floats, which hold about 0.001 mm at 6 m. */
-const PRECISION = 2
 
 const triangleCountOf = (mesh: THREE.Mesh): number => {
   const index = mesh.geometry.getIndex()
@@ -102,23 +102,6 @@ const runCorners = (run: Run): PlanVertex[] => {
   return [...rail(topRail), ...rail(bottomRail), ...run.balusters.flatMap(baluster)]
 }
 
-const distanceBetweenVertices = (a: PlanVertex, b: PlanVertex): number =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.height - b.height)
-
-const nearestDistance = (vertex: PlanVertex, among: PlanVertex[]): number =>
-  Math.min(...among.map((other) => distanceBetweenVertices(vertex, other)))
-
-/** Every vertex sits on a corner and every corner has a vertex: the mesh is those boxes. */
-const expectBoxesAt = (mesh: THREE.Mesh, corners: PlanVertex[]): void => {
-  const vertices = planVerticesOf(mesh)
-  for (const vertex of vertices) {
-    expect(nearestDistance(vertex, corners)).toBeCloseTo(0, PRECISION)
-  }
-  for (const corner of corners) {
-    expect(nearestDistance(corner, vertices)).toBeCloseTo(0, PRECISION)
-  }
-}
-
 const build = (node: PorchSceneNode): THREE.Group =>
   buildPorchRailing(node, new RecordingProvider())
 
@@ -139,7 +122,7 @@ describe('buildPorchRailing', () => {
 
     for (const run of node.railings) {
       expect(run.balusters.length).toBeGreaterThan(0)
-      expectBoxesAt(meshOfRun(group, run), runCorners(run))
+      expectMeshOnCorners(meshOfRun(group, run), runCorners(run))
     }
   })
 
@@ -149,8 +132,8 @@ describe('buildPorchRailing', () => {
 
     for (const run of node.railings) {
       const [lowest, highest] = heightRangeOf(meshOfRun(group, run))
-      expect(lowest).toBeCloseTo(run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM, PRECISION)
-      expect(highest).toBeCloseTo(run.top, PRECISION)
+      expect(lowest).toBeCloseTo(run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM, PORCH_PRECISION)
+      expect(highest).toBeCloseTo(run.top, PORCH_PRECISION)
     }
   })
 
@@ -185,7 +168,7 @@ describe('buildPorchRailing', () => {
 
     const mesh = meshOfRun(build(node), bare!)
 
-    expectBoxesAt(mesh, runCorners(bare!))
+    expectMeshOnCorners(mesh, runCorners(bare!))
     expect(triangleCountOf(mesh)).toBe(TRIANGLES_PER_BOX * RAIL_COUNT)
   })
 
