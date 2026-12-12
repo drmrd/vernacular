@@ -13,6 +13,7 @@ import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { ROOF_KIND_ID, roofKind } from './roof-kind'
+import { roofPlanPrimitives } from './roof-plan-primitives'
 import type { RoofSceneNode } from './roof-scene-node'
 import { scopeSceneGraph } from './scene-scope'
 
@@ -129,6 +130,16 @@ describe('the roof element kind', () => {
     const nodes = nodesOf(deriveSceneGraph(project), roofKind)
 
     expect(nodes.map((node) => node.roofId)).toEqual(['roof-good'])
+  })
+
+  it('gives the plan primitives that the roof function gives for the same node and floor', () => {
+    const project = projectOf([floorOf(FIRST, [sampleRoof(HIP_KINDS)])])
+    const [node] = nodesOf(deriveSceneGraph(project), roofKind)
+    if (node === undefined) throw new Error('the roof has no node')
+    const context = { floorId: FIRST }
+
+    expect(roofKind.planPrimitives(node, context)).toEqual(roofPlanPrimitives(node, context))
+    expect(roofKind.planPrimitives(node, context)).not.toHaveLength(0)
   })
 
   it('leaves the roof kind out of a graph with no roof', () => {

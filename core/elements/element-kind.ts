@@ -1,6 +1,7 @@
 import type { Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementSceneNode } from './element-scene-node'
+import type { PlanContext, PlanPrimitive } from './plan-primitive'
 import { isValidKindId } from './element-ref'
 
 export interface DerivationContext {
@@ -19,6 +20,7 @@ export type NodeDeriver<Node extends ElementSceneNode> = (
 export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode> {
   readonly id: string
   createNodeDeriver(): NodeDeriver<Node>
+  planPrimitives(node: Node, context: PlanContext): readonly PlanPrimitive[]
 }
 
 export interface ElementKindRegistry {

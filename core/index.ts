@@ -1206,7 +1206,17 @@ export { sceneGraphOf } from './scene/scene-graph-of'
 export { nodesOf } from './scene/nodes-of'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
+export { elementPlanPrimitives } from './scene/element-plan-primitives'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
 export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
 export { PORCH_KIND_ID, porchKind } from './scene/porch-kind'
+export type {
+  PlacedPlanPrimitive,
+  PlanContext,
+  PlanInk,
+  PlanLayer,
+  PlanPrimitive,
+  PlanStyle,
+} from './elements/plan-primitive'
+export { PLAN_INKS, PLAN_LAYERS, planPrimitivesInLayer } from './elements/plan-primitive'
