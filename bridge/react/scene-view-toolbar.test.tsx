@@ -107,4 +107,23 @@ describe('SceneViewToolbar', () => {
       'true',
     )
   })
+
+  it('turns the roof off in the scene session when Show roof is clicked in the whole-building view', async () => {
+    const store = createSceneSessionStore({ scope: 'building' })
+    render(
+      <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
+        <SceneSessionProvider store={store}>
+          <ToolbarOverSession />
+        </SceneSessionProvider>
+      </EnvironmentSessionProvider>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show roof' }))
+
+    expect(store.getSceneSession().showRoof).toBe(false)
+    expect(screen.getByRole('button', { name: 'Show roof' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
 })
