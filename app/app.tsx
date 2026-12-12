@@ -3,6 +3,7 @@ import {
   ActiveFloorProvider,
   AssetRegistryProvider,
   EditorSessionProvider,
+  harnessRevisit,
   SceneHarnessView,
   SelectionProvider,
 } from '../bridge'
@@ -93,6 +94,10 @@ function SceneHarnessApp() {
   // shared keyspace and resolution precedence between the two.
   const sceneParam = searchParam('scene')
   const environment = harnessEnvironmentState(sceneParam)
+  const revisit = useMemo(
+    () => harnessRevisit(new URLSearchParams(globalThis.location.search)) ?? undefined,
+    [],
+  )
   return (
     <AssetRegistryProvider registry={registry}>
       <SceneHarnessView
@@ -100,6 +105,7 @@ function SceneHarnessApp() {
         scene={resolveHarnessScene(sceneParam ?? undefined)}
         environment={environment}
         backdrop={DEFAULT_DRAFTING_BACKDROP}
+        revisit={revisit}
       />
     </AssetRegistryProvider>
   )
