@@ -5,7 +5,7 @@ import type { SceneGraph } from '../../core'
 import type { FramedScene } from '../../engine'
 import { LiveSceneRoot } from './live-scene-root'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 // These tests run on the 3D library's own React root (not mocked), the root the live view
 // commits its scene into. The renderer is a stand-in object, the frame loop never runs, and the
@@ -41,7 +41,7 @@ const standInRenderer = {
 }
 
 function emptyScene(): FramedScene {
-  return updatedScene(builtinView(), { graph: EMPTY_GRAPH, paint: {} })
+  return updateAndFrame(builtinView(), { graph: EMPTY_GRAPH, paint: {} })
 }
 
 function recorderFor(scenes: Record<string, FramedScene>) {

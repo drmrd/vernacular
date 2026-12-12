@@ -149,7 +149,7 @@ describe('groundExtent', () => {
   })
 })
 
-describe('buildScene ground plane', () => {
+describe('the scene view ground plane', () => {
   it('seats the unified model on a ground plane with the basement foundation rising above grade', () => {
     const graph: SceneGraph = sceneGraph({
       nodes: [
@@ -246,7 +246,7 @@ const slabTopMaterial = (root: THREE.Object3D): THREE.MeshStandardMaterial | und
   return found
 }
 
-describe('buildScene ground plane depth bias', () => {
+describe('the scene view ground plane depth bias', () => {
   it('biases the ground plane farther back than the coincident floor slab top so the finished floor wins', () => {
     const root = sceneOnce(roomOnGroundGraph()).root
 

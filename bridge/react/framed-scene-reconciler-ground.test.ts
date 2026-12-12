@@ -6,7 +6,7 @@ import { groundPlaneDrawsWith, markCacheHeld } from '../../engine'
 import type { TextureAppearance } from '../../engine'
 import type { SceneGraph, SceneNode, SurfaceTreatment } from '../../core'
 import { emptySceneGraph } from '../../core/scene/scene-graph-test-fixtures'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const TILE_MM = 2000
 const MOVED_WALL_LENGTH_MM = 3000
@@ -31,10 +31,10 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const graph = graphWithWall(groundFloorNode())
     const paint = noPaint()
     const { appearance } = heldAppearance()
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
     const wallGroup = findByEntityId(first.root, WALL_ID)
 
-    const second = updatedScene(view, { graph, paint, ground: appearance })
+    const second = updateAndFrame(view, { graph, paint, ground: appearance })
 
     expect(second.root).toBe(first.root)
     expect(findByEntityId(second.root, WALL_ID)).toBe(wallGroup)
@@ -45,9 +45,9 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const view = builtinView()
     const paint = noPaint()
     const { appearance } = heldAppearance()
-    updatedScene(view, { graph: graphWithWall(groundFloorNode()), paint })
+    updateAndFrame(view, { graph: graphWithWall(groundFloorNode()), paint })
 
-    const moved = updatedScene(view, {
+    const moved = updateAndFrame(view, {
       graph: graphWithWall(groundFloorNode(), MOVED_WALL_LENGTH_MM),
       paint,
       ground: appearance,
@@ -60,11 +60,11 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const view = builtinView()
     const paint = noPaint()
     const { appearance, dispose } = heldAppearance()
-    updatedScene(view, { graph: graphWithWall(groundFloorNode()), paint, ground: appearance })
+    updateAndFrame(view, { graph: graphWithWall(groundFloorNode()), paint, ground: appearance })
     const moved = graphWithWall(groundFloorNode(), MOVED_WALL_LENGTH_MM)
-    updatedScene(view, { graph: moved, paint, ground: appearance })
+    updateAndFrame(view, { graph: moved, paint, ground: appearance })
 
-    const flat = updatedScene(view, { graph: moved, paint })
+    const flat = updateAndFrame(view, { graph: moved, paint })
     view.frameDrawn()
 
     expect(groundPlaneDrawsWith(onlyGroundPlane(flat.root), undefined)).toBe(true)
@@ -76,8 +76,8 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const graph = graphWithWall(groundFloorNode())
     const paint = noPaint()
     const { appearance, dispose } = heldAppearance()
-    updatedScene(view, { graph, paint })
-    const scene = updatedScene(view, { graph, paint, ground: appearance })
+    updateAndFrame(view, { graph, paint })
+    const scene = updateAndFrame(view, { graph, paint, ground: appearance })
     const plane = onlyGroundPlane(scene.root)
     if (!(plane instanceof Mesh) || Array.isArray(plane.material))
       throw new Error('expected a ground plane mesh with one material')
@@ -94,9 +94,9 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const graph = emptySceneGraph()
     const paint = noPaint()
     const { appearance } = heldAppearance()
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
 
-    const second = updatedScene(view, { graph, paint, ground: appearance })
+    const second = updateAndFrame(view, { graph, paint, ground: appearance })
 
     expect(second.root).toBe(first.root)
     expect(groundPlaneDrawsWith(onlyGroundPlane(second.root), appearance)).toBe(true)
@@ -106,7 +106,7 @@ describe('a ground appearance reaches the ground of a stacked scene', () => {
     const view = builtinView()
     const { appearance } = heldAppearance()
 
-    const scene = updatedScene(view, {
+    const scene = updateAndFrame(view, {
       graph: emptySceneGraph(),
       paint: noPaint(),
       ground: appearance,

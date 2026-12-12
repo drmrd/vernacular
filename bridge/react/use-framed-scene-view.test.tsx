@@ -13,6 +13,7 @@ import {
   trackResources,
 } from './dispose-tracking-test-support'
 import { HEIGHT_MM } from './partitioned-floor-test-support'
+import { centerClick, stubCanvas } from './scene-pick-test-support'
 import { commitSelectionAt } from './scene-selection'
 import { useFramedScene, type FramedSceneState } from './use-framed-scene'
 import { FLOOR_ID, framedSceneEnvironment } from './use-framed-scene-test-support'
@@ -31,9 +32,6 @@ const MOVED_PARTITION_X_MM = 4000
 const PARTITION_X_MM = 3000
 const LEFT_ROOM_CENTRE = { x: PARTITION_X_MM / 2, y: HEIGHT_MM / 2 }
 const BELOW_CEILING_MM = 1000
-const CANVAS_SIZE = 200
-const CANVAS_CENTER = CANVAS_SIZE / 2
-
 type HookResult = { current: FramedSceneState }
 type Detach = () => void
 
@@ -48,22 +46,6 @@ function attach(result: HookResult, scene: FramedScene = result.current.framed):
     detach = result.current.onSceneAttached(scene)
   })
   return detach
-}
-
-function stubCanvas(): HTMLCanvasElement {
-  return {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: CANVAS_SIZE, height: CANVAS_SIZE }),
-  } as unknown as HTMLCanvasElement
-}
-
-function centreClick(): PointerEvent {
-  return {
-    clientX: CANVAS_CENTER,
-    clientY: CANVAS_CENTER,
-    shiftKey: false,
-    metaKey: false,
-    ctrlKey: false,
-  } as unknown as PointerEvent
 }
 
 // A camera under the ceiling of the left room, looking straight down at its floor.
@@ -112,7 +94,7 @@ describe('useFramedScene over one scene view', () => {
     const selection = createSelectionStore()
     const surfaceSelection = createSurfaceSelectionStore()
 
-    commitSelectionAt(centreClick(), {
+    commitSelectionAt(centerClick(), {
       domElement: stubCanvas(),
       camera: cameraOverLeftRoomFloor(),
       raycaster: new Raycaster(),

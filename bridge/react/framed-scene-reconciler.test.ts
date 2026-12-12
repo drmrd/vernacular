@@ -21,7 +21,7 @@ import { isGroundPlane, type SceneRoot } from '../../engine'
 import { collectEntityIds, findByEntityId } from '../../engine/testing'
 import { groundFloorNode, oneWallGraph } from './one-wall-graph-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const WALL_LENGTH_MM = 2000
 const WALL_THICKNESS_MM = 120
@@ -36,9 +36,9 @@ describe('the scene view reuse of floor builds', () => {
     const node = groundFloorNode()
     const paint = emptyPaint()
 
-    const first = updatedScene(view, { graph: oneWallGraph(node), paint })
+    const first = updateAndFrame(view, { graph: oneWallGraph(node), paint })
     // A later render passes a fresh scoped-graph container with the same floor node.
-    const second = updatedScene(view, { graph: oneWallGraph(node), paint })
+    const second = updateAndFrame(view, { graph: oneWallGraph(node), paint })
 
     expect(second.root).toBe(first.root)
   })
@@ -47,9 +47,9 @@ describe('the scene view reuse of floor builds', () => {
     const view = builtinView()
     const paint = emptyPaint()
 
-    const first = updatedScene(view, { graph: oneWallGraph(groundFloorNode()), paint })
+    const first = updateAndFrame(view, { graph: oneWallGraph(groundFloorNode()), paint })
     // An edit replaces the floor with a new object carrying the same id.
-    const second = updatedScene(view, { graph: oneWallGraph(groundFloorNode()), paint })
+    const second = updateAndFrame(view, { graph: oneWallGraph(groundFloorNode()), paint })
 
     expect(second.root).not.toBe(first.root)
   })
@@ -58,9 +58,9 @@ describe('the scene view reuse of floor builds', () => {
     const view = builtinView()
     const node = groundFloorNode()
 
-    const first = updatedScene(view, { graph: oneWallGraph(node), paint: emptyPaint() })
+    const first = updateAndFrame(view, { graph: oneWallGraph(node), paint: emptyPaint() })
     // Same unchanged floor node, but a new paint set: materials may differ, so rebuild.
-    const second = updatedScene(view, { graph: oneWallGraph(node), paint: emptyPaint() })
+    const second = updateAndFrame(view, { graph: oneWallGraph(node), paint: emptyPaint() })
 
     expect(second.root).not.toBe(first.root)
   })
@@ -76,10 +76,10 @@ describe('the scene view reuse of floor builds', () => {
       elevation: UPPER_FLOOR_ELEVATION_MM,
     }
 
-    const groundFirst = updatedScene(view, { graph: oneWallGraph(ground), paint })
-    const upperBuild = updatedScene(view, { graph: oneWallGraph(upper), paint })
+    const groundFirst = updateAndFrame(view, { graph: oneWallGraph(ground), paint })
+    const upperBuild = updateAndFrame(view, { graph: oneWallGraph(upper), paint })
     // Switch back to the unchanged ground floor (same node reference).
-    const groundAgain = updatedScene(view, { graph: oneWallGraph(ground), paint })
+    const groundAgain = updateAndFrame(view, { graph: oneWallGraph(ground), paint })
 
     expect(upperBuild.root).not.toBe(groundFirst.root)
     expect(groundAgain.root).toBe(groundFirst.root)
@@ -98,7 +98,7 @@ describe('the scene view reuse of floor builds', () => {
       furniture: [],
     })
 
-    const framed = updatedScene(view, { graph: empty, paint: emptyPaint() })
+    const framed = updateAndFrame(view, { graph: empty, paint: emptyPaint() })
 
     expect(framed.root).toBeDefined()
     expect(Number.isFinite(framed.pose.near)).toBe(true)
@@ -202,7 +202,7 @@ function twoFloorGraphWithCeilings(): SceneGraph {
 
 describe('the scene view whole building', () => {
   it('stacks every floor at its elevation and frames the whole building', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: twoFloorBuildingGraph(),
       paint: emptyPaint(),
     })
@@ -221,7 +221,7 @@ describe('the scene view whole building', () => {
   })
 
   it('seats one shared ground plane sized to the whole-building footprint', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: twoFloorBuildingGraph(),
       paint: emptyPaint(),
     })
@@ -235,7 +235,7 @@ describe('the scene view whole building', () => {
   })
 
   it('renders a single-floor graph as exactly one floor group at its elevation (locks #206)', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: oneWallGraph(groundFloorNode()),
       paint: emptyPaint(),
     })
@@ -246,7 +246,7 @@ describe('the scene view whole building', () => {
   })
 
   it('carries the building top elevation from the floor whose own ceiling reaches highest', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: twoFloorGraphWithCeilings(),
       paint: emptyPaint(),
     })
@@ -375,7 +375,7 @@ describe('the scene view ground plane', () => {
     const view = builtinView()
     const graph: SceneGraph = { ...oneWallGraph(groundFloorNode()), gradeElevation: BELOW_GRADE_MM }
 
-    const framed = updatedScene(view, { graph, paint: emptyPaint() })
+    const framed = updateAndFrame(view, { graph, paint: emptyPaint() })
 
     const grounds = groundPlanesOf(framed.root)
     expect(grounds).toHaveLength(1)
@@ -389,7 +389,7 @@ describe('the scene view ground plane', () => {
     const node = groundFloorNode()
     const paint = emptyPaint()
 
-    const first = updatedScene(view, {
+    const first = updateAndFrame(view, {
       graph: { ...oneWallGraph(node), gradeElevation: BELOW_GRADE_MM },
       paint,
     })
@@ -400,7 +400,7 @@ describe('the scene view ground plane', () => {
     const wallFirstGroup = findByEntityId(first.root, 'wall:g1')
     expect(wallFirstGroup).not.toBeNull()
 
-    const second = updatedScene(view, {
+    const second = updateAndFrame(view, {
       graph: { ...oneWallGraph(node), gradeElevation: ABOVE_GRADE_MM },
       paint,
     })
@@ -416,13 +416,16 @@ describe('the scene view ground plane', () => {
 
 describe('the scene view edge overlay', () => {
   it('draws no surface edge overlay by default (an opt-in view toggle, ADR-0132)', () => {
-    const framed = updatedScene(builtinView(), { graph: furnishedRoomGraph(), paint: emptyPaint() })
+    const framed = updateAndFrame(builtinView(), {
+      graph: furnishedRoomGraph(),
+      paint: emptyPaint(),
+    })
 
     expect(containsEdgeLines(framed.root)).toBe(false)
   })
 
   it('draws the overlay on every sub-group kind when the view option turns it on', () => {
-    const framed = updatedScene(builtinView(), {
+    const framed = updateAndFrame(builtinView(), {
       graph: furnishedRoomGraph(),
       paint: emptyPaint(),
       edgeOverlay: true,
@@ -466,7 +469,7 @@ describe('the scene view paint', () => {
     const paint = { [surfaceKey(ref)]: solidTreatment(colorFromHex(hex), 'gloss') }
     const glossRoughness = getEntry(builtinFinishes, 'gloss')?.roughness
 
-    const framed = updatedScene(builtinView(), { graph: furnishedRoomGraph(), paint })
+    const framed = updateAndFrame(builtinView(), { graph: furnishedRoomGraph(), paint })
 
     expect(glossRoughness).toBeDefined()
     expect(topRoughnessOf(framed.root)).toBe(glossRoughness)

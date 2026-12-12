@@ -29,7 +29,7 @@ import {
   upperNode,
 } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
 import type { FramedScene } from '../../engine'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 // Guards on the other side of the retirement rules: which resources frameDrawn() must leave
 // alone, and which dropped scenes it must free exactly once. Like the sibling suite, these count
@@ -77,7 +77,7 @@ describe('the scene view releases only what a scene change dropped', () => {
       furniture: [chairAt(CHAIR_X_MM)],
     }
     const firstGraph = activeFloorGraph(derive, floor)
-    const first = updatedScene(view, { graph: firstGraph, paint })
+    const first = updateAndFrame(view, { graph: firstGraph, paint })
     const unchangedIds = [
       ...walls.map((wall) => `${WALL_NODE_PREFIX}${wall.id}`),
       ...firstGraph.rooms.map((room) => room.id),
@@ -88,7 +88,7 @@ describe('the scene view releases only what a scene change dropped', () => {
     const chairOld = trackResources(chairFirstGroup)
 
     const moved: Floor = { ...floor, furniture: [chairAt(CHAIR_MOVED_X_MM)] }
-    const second = updatedScene(view, { graph: activeFloorGraph(derive, moved), paint })
+    const second = updateAndFrame(view, { graph: activeFloorGraph(derive, moved), paint })
     const secondFloor = trackResources(groupOf(second, FLOOR_NODE_ID))
     // Only the chair was rebuilt: every wall and room group came through by reference.
     expect(groupOf(second, CHAIR_ID)).not.toBe(chairFirstGroup)
@@ -110,14 +110,14 @@ describe('the scene view frees a dropped scene ground plane and empty scene', ()
     const view = builtinView()
     const paint = emptyPaint()
 
-    const whole = updatedScene(view, {
+    const whole = updateAndFrame(view, {
       graph: graphOf([groundNode(), upperNode()], [FLOOR_ID, UPPER_FLOOR_ID]),
       paint,
     })
     const wholeGround = trackResources(groundOf(whole))
     const wholeUpper = trackResources(groupOf(whole, UPPER_FLOOR_NODE_ID))
 
-    const single = updatedScene(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
+    const single = updateAndFrame(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
     const singleGround = trackResources(groundOf(single))
     const singleFloor = trackResources(groupOf(single, FLOOR_NODE_ID))
     expect(sharedResources(wholeGround, singleGround)).toEqual([])
@@ -136,10 +136,10 @@ describe('the scene view frees a dropped scene ground plane and empty scene', ()
     const paint = emptyPaint()
     const floor = createFloor('Ground', { id: FLOOR_ID, walls: partitionedWalls(RIGHT_MM) })
 
-    const first = updatedScene(view, { graph: activeFloorGraph(derive, floor), paint })
+    const first = updateAndFrame(view, { graph: activeFloorGraph(derive, floor), paint })
     const firstGround = trackResources(groundOf(first))
     const edited: Floor = { ...floor, walls: partitionedWalls(WIDENED_RIGHT_MM) }
-    const second = updatedScene(view, { graph: activeFloorGraph(derive, edited), paint })
+    const second = updateAndFrame(view, { graph: activeFloorGraph(derive, edited), paint })
     const secondGround = trackResources(groundOf(second))
     expect(second.root).not.toBe(first.root)
     expect(sharedResources(firstGround, secondGround)).toEqual([])
@@ -155,9 +155,9 @@ describe('the scene view frees a dropped scene ground plane and empty scene', ()
     const view = builtinView()
     const paint = emptyPaint()
 
-    const empty = updatedScene(view, { graph: graphOf([], []), paint })
+    const empty = updateAndFrame(view, { graph: graphOf([], []), paint })
     const emptyTree = trackResources(empty.root)
-    const floor = updatedScene(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
+    const floor = updateAndFrame(view, { graph: graphOf([groundNode()], [FLOOR_ID]), paint })
     const floorTree = trackResources(floor.root)
     expect(sharedResources(emptyTree, floorTree)).toEqual([])
     expectNoneDisposed(emptyTree)

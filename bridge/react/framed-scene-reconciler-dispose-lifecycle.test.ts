@@ -10,7 +10,7 @@ import {
   graphOf,
   groundNode,
 } from '../../engine/scene-view/framed-scene-reconciler-dispose-test-support'
-import { builtinView, updatedScene } from './scene-view-once-test-support'
+import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 // The edges of a view's life: what dispose does with a pending empty-graph scene, what an
 // update after dispose builds, and what two updates with the same inputs may free. The last
@@ -24,7 +24,7 @@ const emptyPaint = (): Record<string, never> => ({})
 describe('the scene view dispose edges', () => {
   it('frees a pending empty-graph scene once on dispose, and a second dispose frees nothing more', () => {
     const view = builtinView()
-    const empty = updatedScene(view, { graph: graphOf([], []), paint: emptyPaint() })
+    const empty = updateAndFrame(view, { graph: graphOf([], []), paint: emptyPaint() })
     const emptyTree = trackResources(empty.root)
     expectNoneDisposed(emptyTree)
 
@@ -43,7 +43,7 @@ describe('the scene view dispose edges', () => {
     const freed: ReturnType<typeof trackResources>[] = []
 
     for (let cycle = 0; cycle < REBUILD_CYCLES; cycle += 1) {
-      const scene = updatedScene(view, { graph, paint })
+      const scene = updateAndFrame(view, { graph, paint })
       const tree = trackResources(scene.root)
       freed.forEach((earlier) => expect(sharedResources(earlier, tree)).toEqual([]))
       view.frameDrawn()
@@ -64,8 +64,8 @@ describe('the scene view updated with the same inputs twice', () => {
     const graph = graphOf([groundNode()], [FLOOR_ID])
     const paint = emptyPaint()
 
-    const first = updatedScene(view, { graph, paint })
-    const second = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
+    const second = updateAndFrame(view, { graph, paint })
     const tree = trackResources(first.root)
     view.frameDrawn()
 
@@ -78,9 +78,9 @@ describe('the scene view updated with the same inputs twice', () => {
     const graph = graphOf([], [])
     const paint = emptyPaint()
 
-    const first = updatedScene(view, { graph, paint })
+    const first = updateAndFrame(view, { graph, paint })
     const tree = trackResources(first.root)
-    const second = updatedScene(view, { graph, paint })
+    const second = updateAndFrame(view, { graph, paint })
     view.frameDrawn()
 
     expect(second.root).toBe(first.root)
@@ -91,9 +91,9 @@ describe('the scene view updated with the same inputs twice', () => {
     const view = builtinView()
     const paint = emptyPaint()
 
-    const first = updatedScene(view, { graph: graphOf([], []), paint })
+    const first = updateAndFrame(view, { graph: graphOf([], []), paint })
     const firstTree = trackResources(first.root)
-    const second = updatedScene(view, { graph: graphOf([], []), paint })
+    const second = updateAndFrame(view, { graph: graphOf([], []), paint })
     const secondTree = trackResources(second.root)
     view.frameDrawn()
 

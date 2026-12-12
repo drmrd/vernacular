@@ -17,25 +17,22 @@ const NAMES_BEHIND_THE_VIEW: readonly string[] = [
   'setSurfaceImages',
 ]
 
-const HARNESS_VIEW_PATH = 'bridge/react/scene-harness-view.tsx'
-
 // The scene view is the one assembly of the 3D scene: the second one, the scene builder with its
 // framed wrapper and per-element sub-groups, is gone, and tests draw through the view as well.
-const REMOVED_ASSEMBLY_PATTERNS: readonly RegExp[] = [
-  /\bbuildScene\(/,
-  /\bbuildFramedScene\b/,
-  /\bbuildRoomSubgroup\b/,
-  /\bbuildOpeningSubgroup\b/,
-  /\bbuildFurnitureSubgroup\b/,
-  /\bbuildWallSubgroup\b/,
-]
-const REMOVED_ENGINE_EXPORTS: readonly string[] = [
+const REMOVED_ASSEMBLY_NAMES: readonly string[] = [
   'buildScene',
   'buildFramedScene',
   'buildRoomSubgroup',
   'buildOpeningSubgroup',
   'buildFurnitureSubgroup',
   'buildWallSubgroup',
+]
+// The word "buildScene" also turns up in prose, so only a call of it counts as the removed assembly.
+const REMOVED_ASSEMBLY_PATTERNS: readonly RegExp[] = REMOVED_ASSEMBLY_NAMES.map(
+  (name) => new RegExp(name === 'buildScene' ? `\\b${name}\\(` : `\\b${name}\\b`),
+)
+const REMOVED_ENGINE_EXPORTS: readonly string[] = [
+  ...REMOVED_ASSEMBLY_NAMES,
   'createFramedSceneReconciler',
 ]
 const RECONCILER_PATTERN = /\bcreateFramedSceneReconciler\b/
@@ -101,7 +98,7 @@ describe('one scene assembly', () => {
   it('reports a bridge source that names the reconciler behind the view, and skips its tests', () => {
     const sources = new Map([
       ['bridge/react/sample.ts', 'const reconciler = createFramedSceneReconciler(options)\n'],
-      ['bridge/react/sample.test.ts', 'reconciler.releaseRetired(scene)\n'],
+      ['bridge/react/sample.test.ts', 'reconciler.releaseRetired()\n'],
       ['bridge/react/sample-test-support.ts', 'reconciler.setSurfaceImages(images)\n'],
     ])
 
@@ -114,14 +111,6 @@ describe('one scene assembly', () => {
     const sources = readLayerSources(repositoryRoot)
 
     expect(bridgeSourcesNaming(sources, NAMES_BEHIND_THE_VIEW)).toEqual([])
-  })
-
-  it('builds the harness scene through the scene view, not the framed scene function', () => {
-    const sources = readLayerSources(repositoryRoot)
-    const harnessSources = new Map([...sources].filter(([path]) => path === HARNESS_VIEW_PATH))
-
-    expect(harnessSources.size).toBe(1)
-    expect(bridgeSourcesNaming(harnessSources, ['buildFramedScene'])).toEqual([])
   })
 
   it('has no scene builder module beside the scene view', () => {

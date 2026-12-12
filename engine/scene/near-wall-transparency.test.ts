@@ -157,7 +157,7 @@ const tJunctionWalls = (): SceneGraph['walls'] => [
  * Two rooms north of an exterior "bar" wall, divided by an interior "leg" partition
  * that tees up from the bar's midpoint. `buildWallGraph` splits the bar at the tee
  * foot, so the vertex at the midpoint carries three incident edges: a 3+-way junction
- * whose fill `buildScene` draws and tags with a `userData.junctionKey`. The bar is
+ * whose fill the scene view draws and tags with a `userData.junctionKey`. The bar is
  * exterior (open air to the south); the leg bounds two interior rooms and never fades.
  */
 const tJunctionGraph = (): SceneGraph => {
