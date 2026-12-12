@@ -8,11 +8,13 @@ import { servePublicFiles } from './serve-public-files-test-support'
 
 const seenRegistries = vi.hoisted((): AssetService[] => [])
 const seenBackdrops = vi.hoisted((): Array<string | undefined> => [])
+const seenRevisits = vi.hoisted((): unknown[] => [])
 
 vi.mock('../bridge', async (importOriginal) => {
   const original = await importOriginal<typeof import('../bridge')>()
-  function RegistryProbe({ backdrop }: { backdrop?: string }) {
+  function RegistryProbe({ backdrop, revisit }: { backdrop?: string; revisit?: unknown }) {
     seenBackdrops.push(backdrop)
+    seenRevisits.push(revisit)
     seenRegistries.push(original.useAssetRegistry())
     return null
   }
@@ -39,6 +41,7 @@ describe('the scene harness in the application', () => {
     window.history.replaceState(null, '', `/${HARNESS_SEARCH}`)
     seenRegistries.length = 0
     seenBackdrops.length = 0
+    seenRevisits.length = 0
     fetchSpy = servePublicFiles()
     vi.stubGlobal('fetch', fetchSpy)
   })
@@ -77,5 +80,22 @@ describe('the scene harness in the application', () => {
     render(<App />)
 
     expect(seenBackdrops.at(-1)).toBe(DEFAULT_DRAFTING_BACKDROP)
+  })
+
+  it('hands the harness the revisit the address names', () => {
+    window.history.replaceState(null, '', `/${HARNESS_SEARCH}&scene=shell&revisit=furniture`)
+
+    render(<App />)
+
+    expect(seenRevisits.at(-1)).toEqual({ first: 'shell', other: 'furniture' })
+  })
+
+  it('hands the harness no revisit when the address names none', () => {
+    window.history.replaceState(null, '', `/${HARNESS_SEARCH}&scene=shell`)
+
+    render(<App />)
+
+    expect(seenRevisits.length).toBeGreaterThan(0)
+    expect(seenRevisits.at(-1)).toBeUndefined()
   })
 })
