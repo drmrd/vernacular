@@ -184,7 +184,7 @@ export function checkedPorch(porch: Porch): Porch {
  * along. It checks no rule and never throws, so an outline edit can repair a stored loop that
  * breaks a rule, and an outline or steps edit can repair stored flights.
  */
-function woundStoredPorch(porch: Porch): Porch {
+export function woundStoredPorch(porch: Porch): Porch {
   return porchOnWoundOutline(porch, woundByArea(porch.outline))
 }
 
