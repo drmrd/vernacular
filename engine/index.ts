@@ -1,4 +1,4 @@
-export type { BuildSceneOptions, SceneRoot } from './scene-view/scene-types'
+export type { SceneRoot } from './scene-view/scene-types'
 export type { EdgeOverlayOptions } from './scene/edge-overlay'
 export { buildFurnitureMassing } from './scene/furniture-builder'
 export { buildFurnitureModelGroup, parseFurnitureModel } from './scene/furniture-model'
