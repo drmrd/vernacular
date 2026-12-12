@@ -44,9 +44,8 @@ export function buildScene(
 }
 
 // Builds one floor's group from the primitive builders. The edge overlay is not applied
-// here: buildScene adds it once over the whole tree (above). The separate per-sub-group
-// applyEdgeOverlay calls in floor-subgroups.ts serve the reconciler's incremental path,
-// not this one.
+// here: buildScene adds it once over the whole tree (above). The scene view's registry loop
+// applies it per kind as it builds, which is the incremental path, not this one.
 function buildFloorGroup(
   node: SceneNode,
   graph: SceneGraph,

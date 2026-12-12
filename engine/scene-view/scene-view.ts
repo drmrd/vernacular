@@ -5,7 +5,11 @@ import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
 import type { ElementBuilderRegistry } from './element-builder-registry'
-import { createFramedSceneReconciler, type FramedSceneReconciler } from './framed-scene-reconciler'
+import {
+  createFramedSceneReconciler,
+  NO_IMAGES,
+  type FramedSceneReconciler,
+} from './framed-scene-reconciler'
 import type { FramedScene } from './framed-scene'
 import type { FurnitureModelLookup } from './furniture-element-builder'
 
@@ -27,10 +31,6 @@ export interface SceneView {
   update(input: SceneViewInput): void
   pick(request: Omit<ScenePickAt, 'root'>): ScenePick
 }
-
-// The images an update draws with when it passes none, shared so repeated updates keep one
-// reference and reuse their builds.
-const NO_IMAGES: SurfaceImages = {}
 
 /** The reconciler of one edge overlay setting, which every build it caches baked in. */
 interface OverlayReconciler {
