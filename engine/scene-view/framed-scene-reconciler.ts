@@ -80,6 +80,12 @@ export interface FramedSceneReconciler {
   /** The group of one element kind in each cached floor build that has one, in no set order. */
   kindGroups(kind: string): SceneRoot[]
   /**
+   * The building top, in world millimeters, of the cached builds of the floors named by node id,
+   * as if the given kind were not built: the highest floor reach left once that kind's tops are
+   * dropped. A name with no cached build is skipped.
+   */
+  buildingTopWithout(kind: string, floorNodeIds: readonly string[]): number
+  /**
    * Sets the appearance that later reconciles give the ground plane, or none for the flat ground.
    * It applies to a graph with floors and to an empty one. A cached scene's plane is swapped in
    * place when its appearance changed, and a rebuilt scene seats a plane with it.
@@ -175,12 +181,23 @@ function freeRetired(retired: RetiredResources): void {
 
 /** A floor build's own reach toward the building top, in world millimeters: the larger of its
  *  wall or ceiling top (floorTopWorld) and its tallest kind build (ridges, chimney tops). */
-function floorBuildTopWorld(build: CachedFloorBuild): number {
+function floorBuildTopWorld(build: CachedFloorBuild, leftOutKind?: string): number {
   const { elevation } = build.floorNode
+  const kinds = [...build.kinds].filter(([kindId]) => kindId !== leftOutKind)
   return Math.max(
     floorTopWorld(elevation, build.entities.rooms),
-    ...[...build.kinds.values()].map((kind) => elevation + kind.top),
+    ...kinds.map(([, kind]) => elevation + kind.top),
   )
+}
+
+/** The highest reach of the named floors' cached builds with one kind left out. */
+function buildingTopWithoutKind(
+  cache: Map<string, CachedFloorBuild>,
+  kind: string,
+  floorNodeIds: readonly string[],
+): number {
+  const builds = floorNodeIds.flatMap((id) => cache.get(id) ?? [])
+  return Math.max(...builds.map((build) => floorBuildTopWorld(build, kind)))
 }
 
 /** Maps a cached floor build to the assembly input frameStackedScene stacks it from: its
@@ -391,6 +408,8 @@ export function createFramedSceneReconciler(
     },
     heldResources: () => heldResourcesOf(state),
     kindGroups: (kind) => kindGroupsOf(state.cache, kind),
+    buildingTopWithout: (kind, floorNodeIds) =>
+      buildingTopWithoutKind(state.cache, kind, floorNodeIds),
     setGroundAppearance(next) {
       state.appearance = next
     },

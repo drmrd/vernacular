@@ -1,10 +1,18 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 
-import { ROOF_KIND_ID, type Project, type ScopedSceneGraph } from '../../core'
+import {
+  frameSceneCamera,
+  withDepthRangeOf,
+  FLOOR_NODE_PREFIX,
+  ROOF_KIND_ID,
+  type Project,
+  type ScopedSceneGraph,
+} from '../../core'
 import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { SurfaceImages } from '../materials/surface-image'
 import type { SceneRoot } from './scene-types'
 import { pickSceneAt, type ScenePick, type ScenePickAt } from '../scene/pick-scene'
+import { sceneBounds } from '../scene/scene-bounds'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
   createFramedSceneReconciler,
@@ -113,6 +121,26 @@ function detachRoofs(
   }
 }
 
+/** The extent of the one-floor view once its hidden roofs are off it: the camera frames the
+ *  framed floor's group, or everything drawn when that group is absent or empty, and the building
+ *  top leaves the roofs out. */
+function extentWithoutRoofs(
+  framed: FramedScene,
+  reconciler: FramedSceneReconciler,
+  framedFloorId: string,
+): SceneExtent {
+  const bounds = sceneBounds(framed.root)
+  const framedFloorName = `${FLOOR_NODE_PREFIX}${framedFloorId}`
+  const framedFloor = framed.root.children.find(
+    (child): child is SceneRoot => child instanceof THREE.Group && child.name === framedFloorName,
+  )
+  const framingBounds = (framedFloor && sceneBounds(framedFloor)) ?? bounds
+  const pose = withDepthRangeOf(frameSceneCamera(framingBounds), bounds)
+  const floorNodeIds = framed.root.children.map((child) => child.name)
+  const buildingTopWorld = reconciler.buildingTopWithout(ROOF_KIND_ID, floorNodeIds)
+  return { ...extentOf(framed), bounds, framingBounds, pose, buildingTopWorld }
+}
+
 function updateScene(state: SceneViewState, input: SceneViewInput): void {
   const reconciler = reconcilerFor(state, input.edgeOverlay)
   reconciler.setGroundAppearance(input.ground)
@@ -122,7 +150,12 @@ function updateScene(state: SceneViewState, input: SceneViewInput): void {
   if (!input.showRoof) {
     detachRoofs(framed.root, reconciler.kindGroups(ROOF_KIND_ID), state.detachedRoofs)
   }
-  state.shown = { framed, extent: extentOf(framed) }
+  const { framedFloorId } = input.graph
+  const extent =
+    state.detachedRoofs.size > 0 && framedFloorId != null
+      ? extentWithoutRoofs(framed, reconciler, framedFloorId)
+      : extentOf(framed)
+  state.shown = { framed, extent }
 }
 
 function disposeStale(state: SceneViewState): void {
