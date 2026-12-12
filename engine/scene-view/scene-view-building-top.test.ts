@@ -6,6 +6,7 @@ import {
   createFloor,
   createWall,
   deriveSceneGraph,
+  roomKey,
   DEFAULT_CEILING_HEIGHT_MM,
   type Project,
 } from '../../core'
@@ -18,6 +19,8 @@ const SAMPLE_RIDGE_HEIGHT_MM = 4200
 const STACK_HEIGHT_ABOVE_TOP_WALL_MM = 914
 const WALL_LENGTH_MM = 4000
 const STACK_POSITION = { x: 5000, y: 3000 }
+const TALL_CEILING_MM = 3600
+const ROOM_SIDE_MM = 4000
 
 interface House {
   roof: boolean
@@ -44,6 +47,32 @@ function houseProject({ roof, stack }: House): Project {
     chimneys: stack
       ? [createChimney({ id: 'stack', position: STACK_POSITION, baseFloorId: 'ground' })]
       : [],
+  }
+}
+
+/** One closed room on the ground floor whose ceiling override is taller than the default walls. */
+function tallCeilingRoomProject(): Project {
+  const corners = [
+    { x: 0, y: 0 },
+    { x: ROOM_SIDE_MM, y: 0 },
+    { x: ROOM_SIDE_MM, y: ROOM_SIDE_MM },
+    { x: 0, y: ROOM_SIDE_MM },
+  ]
+  const walls = corners.map((corner, index) =>
+    createWall(corner, corners[(index + 1) % corners.length]!, { id: `w${index}` }),
+  )
+  const project = createEmptyProject({
+    name: 'Tall room',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  return {
+    ...project,
+    floors: [createFloor('ground', { id: 'ground', elevation: 0, walls })],
+    roomOverrides: {
+      [roomKey({ wallIds: ['w0', 'w1', 'w2', 'w3'] })]: { ceilingHeight: TALL_CEILING_MM },
+    },
   }
 }
 
@@ -78,5 +107,16 @@ describe('the building top of the scene view', () => {
     expect(buildingTopOf({ roof: true, stack: false }, showRoof)).toBe(
       UPPER_ELEVATION_MM + SAMPLE_RIDGE_HEIGHT_MM,
     )
+  })
+
+  it('reaches the ceiling of a room taller than its walls when there is no roof or stack', () => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    view.update({
+      graph: deriveSceneGraph(tallCeilingRoomProject()),
+      edgeOverlay: false,
+      showRoof: true,
+    })
+
+    expect(view.extent.buildingTopWorld).toBe(TALL_CEILING_MM)
   })
 })
