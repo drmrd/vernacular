@@ -31,10 +31,11 @@ sourceFiles:
     bridge/react/live-scene-view.tsx,
     bridge/react/fit-camera.ts,
     bridge/react/scene-nav-toolbar.tsx,
+    bridge/react/scene-display-menu.tsx,
     bridge/scene-session/scene-session-store.ts,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-11
 ---
 
 # ADR-0220: An exterior wall fades by the camera's distance from it
@@ -250,3 +251,15 @@ The Entrance button joined the scene objects group of the 3D toolbar, and the se
 buttons are now compact (`padding: 0 var(--space-1)`). The toolbar stays at three rows at 1280x720
 and the 3D pane keeps 346 px. The top-down baseline did not move. The live entry baseline was
 re-recorded at 796x346.
+
+## Update (2026-12-11): the Display menu and the one-row header
+
+The three-row count above no longer holds. The View style group and the Surface edges, Aim guide,
+Daylight, and Drafting toggles now sit in one "Display" disclosure button, and its panel opens below
+the button (`bridge/react/scene-display-menu.tsx`). Escape closes the panel without reaching the
+editor's keybindings. A resize closes it, and so does a scroll that moves the button. The 3D toolbar
+is two rows.
+
+The Light, Dark, and System theme control moved from the editor header into the Settings dialog, so
+the header stays on one row at 1280x720. With both changes the 3D pane at that size is 796x384. The
+pane on `main` before this change measures 796x374.
