@@ -39,7 +39,7 @@ interface SubgroupBuild<Node> {
 }
 
 /** Which furniture appearance a sub-group was built as: a ready mesh, the failed box, the loading box, or the plain box. */
-type FurnitureBuildKind = 'mesh' | 'failedBox' | 'loadingBox' | 'box'
+export type FurnitureBuildKind = 'mesh' | 'failedBox' | 'loadingBox' | 'box'
 
 /**
  * A built furniture sub-group, kept with the node it was built from and which appearance it was
@@ -201,7 +201,7 @@ interface FurnitureBuildInput extends SubgroupBuildContext {
  * the furnitureBuildKind helper and the mesh-vs-box build branch both call it, and as a type
  * guard it narrows entry.template so the build can clone it without a separate undefined check.
  */
-function providesReadyModel(
+export function providesReadyModel(
   entry: ReturnType<FurnitureModelLookup['get']>,
 ): entry is { status: 'ready'; template: FurnitureModel } {
   return entry?.status === 'ready' && entry.template !== undefined
@@ -213,7 +213,9 @@ function providesReadyModel(
  * single decision feeds both the build branch and the reuse key, so a loading box, a failed box, and
  * a plain box carry distinct keys.
  */
-function furnitureBuildKind(entry: ReturnType<FurnitureModelLookup['get']>): FurnitureBuildKind {
+export function furnitureBuildKind(
+  entry: ReturnType<FurnitureModelLookup['get']>,
+): FurnitureBuildKind {
   if (providesReadyModel(entry)) return 'mesh'
   if (entry?.status === 'failed') return 'failedBox'
   if (entry?.status === 'loading') return 'loadingBox'

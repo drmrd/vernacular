@@ -8,8 +8,9 @@ export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
   kind: string
   build(node: Node, context: FloorBuildContext): THREE.Object3D
   /**
-   * Whether the object built for `previous` still stands for `next`. It must
-   * compare every field that `build` and `top` read.
+   * Whether the object built for `previous` still stands for `next`, asked
+   * even when both are the same node object. It must compare every field that
+   * `build` and `top` read. Without it, only the same node object stands.
    */
   same?(previous: Node, next: Node, context: FloorBuildContext): boolean
   top?(node: Node): number
@@ -23,6 +24,10 @@ interface BuiltNode<Node> {
 interface BuildRecord<Node> {
   materials: MaterialProvider
   entries: readonly BuiltNode<Node>[]
+}
+
+function sameNodeObject<Node>(previous: Node, next: Node): boolean {
+  return previous === next
 }
 
 function buildNode<Node extends ElementSceneNode>(
@@ -50,7 +55,7 @@ function matchNodes<Node extends ElementSceneNode>(
   const reused = new Set<BuiltNode<Node>>()
   const entries = nodes.map((node): BuiltNode<Node> => {
     const earlier = previousById.get(node.id)
-    if (earlier && (earlier.node === node || spec.same?.(earlier.node, node, context))) {
+    if (earlier && (spec.same ?? sameNodeObject)(earlier.node, node, context)) {
       reused.add(earlier)
       return { node, object: earlier.object }
     }
