@@ -1203,6 +1203,7 @@ export { sceneGraphOf } from './scene/scene-graph-of'
 export { nodesOf } from './scene/nodes-of'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
+export { elementPlanPrimitives } from './scene/element-plan-primitives'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type {
   PlacedPlanPrimitive,
