@@ -51,6 +51,8 @@ export interface FloorRequest {
  */
 export interface CachedFloorBuild extends FloorRequest {
   kinds: ReadonlyMap<string, KindBuild>
+  /** The floor's nodes of every registered kind it was built from, in registry order. */
+  elements: readonly ElementSceneNode[]
   /** The objects this build dropped from the build it reused from. */
   retired: readonly THREE.Object3D[]
   entities: NearWallEnrollmentEntities
@@ -71,6 +73,20 @@ export function floorNodesOf(graph: SceneGraph, floorNode: SceneNode) {
   const { elements } = sceneGraphOf(graph)
   return <Node extends ElementSceneNode>(kindId: string): Node[] =>
     ((elements[kindId] ?? []) as readonly Node[]).filter((node) => node.floorId === floorId)
+}
+
+/**
+ * The floor's nodes of every registered kind, in registry order. A kind such as a chimney
+ * segment can change while its floor node stays the same, so a cached build is reused only
+ * while these stay the same node objects.
+ */
+export function floorElementsOf(
+  graph: SceneGraph,
+  floorNode: SceneNode,
+  builders: ElementBuilderRegistry,
+): ElementSceneNode[] {
+  const nodesOf = floorNodesOf(graph, floorNode)
+  return builders.builders.flatMap((builder) => nodesOf(builder.kind))
 }
 
 /**
@@ -173,6 +189,7 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
     images,
     readySignature,
     kinds,
+    elements: floorElementsOf(input.graph, floorNode, input.builders),
     retired,
     entities,
     roomPolygons,

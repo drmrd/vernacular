@@ -13,6 +13,7 @@ import type { TextureAppearance } from '../loaders/image-texture-loader'
 import type { ElementBuilderRegistry } from './element-builder-registry'
 import {
   buildFloorBuild,
+  floorElementsOf,
   floorNodesOf,
   furnitureReadySignature,
   isCachedBuildFresh,
@@ -193,8 +194,8 @@ interface ReconcilePass {
 }
 
 /**
- * Returns the cached build for a floor when its node, paint, images, and furniture readiness
- * are all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
+ * Returns the cached build for a floor when its node, paint, images, furniture readiness, and
+ * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
  * build when its paint and images references are unchanged) and stores it under the floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
@@ -207,7 +208,12 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
     readySignature: furnitureReadySignature(furniture, models),
   }
   const cached = cache.get(node.id)
-  if (cached !== undefined && isCachedBuildFresh(cached, request)) {
+  const elements = floorElementsOf(graph, node, builders)
+  if (
+    cached !== undefined &&
+    isCachedBuildFresh(cached, request) &&
+    sameRefs(cached.elements, elements)
+  ) {
     return cached
   }
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
