@@ -8,10 +8,7 @@ import {
 import { createWall } from '../../model/factories'
 import type { Point, Project } from '../../model/types'
 import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
-import { sceneGraph } from '../../scene/scene-node-test-support'
 import { SvgPlanExporter } from './svg-plan-exporter'
-import { renderChimneys } from './svg-chimneys'
-import { createSvgView, planContentBounds } from './svg-view'
 
 const MARGIN_MM = 100
 const WALL_LENGTH_MM = 4000
@@ -105,7 +102,7 @@ describe('SVG export of chimney stacks', () => {
   it('adds no layer and no stray text to a plan with no stack', () => {
     const svg = groundPlan(houseWithWalls())
 
-    expect(svg).not.toContain('data-layer="chimneys"')
+    expect(svg).not.toContain('data-layer="elements-')
     expect(svg.replace(/<[^>]*>/g, '').trim()).toBe('')
   })
 
@@ -119,26 +116,16 @@ describe('SVG export of chimney stacks', () => {
     expect(Number(/stroke-width="([^"]*)"/.exec(shape)?.[1])).toBeGreaterThan(0)
   })
 
-  it('wraps the stack in a chimneys layer group that follows the walls layer', () => {
+  it('wraps the stack in an at-walls element layer group that follows the walls layer', () => {
     const svg = groundPlan(houseWithWalls([stack]))
-    const group = /<g [^>]*data-layer="chimneys"[^>]*>([\s\S]*?)<\/g>/.exec(svg)
+    const group = /<g [^>]*data-layer="elements-at-walls"[^>]*>([\s\S]*?)<\/g>/.exec(svg)
 
     expect(group?.[1]).toContain('data-node-id="chimney:')
-    expect(svg.indexOf('data-layer="chimneys"')).toBeGreaterThan(svg.indexOf('data-layer="walls"'))
-    expect(groundPlan(houseWithWalls([]))).not.toContain('data-layer="chimneys"')
-  })
-
-  it('draws the chimney nodes held at the chimney kind of a hand-built graph', () => {
-    const nodes = deriveChimneyNodes(chimneyProject([stack]), () => undefined)
-    const graph = sceneGraph({ elements: { chimney: nodes } })
-
-    const layers = renderChimneys(graph, createSvgView(planContentBounds(graph)))
-
-    expect(layers).toHaveLength(1)
-    expect(layers[0]).toContain('data-layer="chimneys"')
-    for (const node of nodes) {
-      expect(layers[0]).toContain(`data-node-id="${node.id}"`)
-    }
+    expect(svg.indexOf('data-layer="elements-at-walls"')).toBeGreaterThan(
+      svg.indexOf('data-layer="walls"'),
+    )
+    expect(svg).not.toContain('data-layer="chimneys"')
+    expect(groundPlan(houseWithWalls([]))).not.toContain('data-layer="elements-at-walls"')
   })
 
   it('keeps a stack past every wall inside the drawing', () => {
