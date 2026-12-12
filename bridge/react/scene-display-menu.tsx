@@ -28,7 +28,8 @@ function useDismissOnOutsidePointer(
   useEffect(() => {
     if (!active) return undefined
     const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node
+      const { target } = event
+      if (!(target instanceof Node)) return
       if (insideRefs.some((ref) => ref.current?.contains(target))) return
       onDismiss()
     }
@@ -37,17 +38,18 @@ function useDismissOnOutsidePointer(
   }, [active, insideRefs, onDismiss])
 }
 
-/** Closes the open panel when the window resizes or anything outside the panel scrolls. */
+/** Closes the open panel when the window resizes or a scroll can move the Display button. */
 function useDismissOnToolbarMove(
   active: boolean,
-  panelRef: RefObject<HTMLElement | null>,
+  buttonRef: RefObject<HTMLElement | null>,
   onDismiss: () => void,
 ) {
   useEffect(() => {
     if (!active) return undefined
     const handleScroll = (event: Event) => {
-      if (panelRef.current?.contains(event.target as Node)) return
-      onDismiss()
+      const { target } = event
+      if (!(target instanceof Node) || !buttonRef.current) return
+      if (target.contains(buttonRef.current)) onDismiss()
     }
     window.addEventListener('resize', onDismiss)
     document.addEventListener('scroll', handleScroll, true)
@@ -55,7 +57,7 @@ function useDismissOnToolbarMove(
       window.removeEventListener('resize', onDismiss)
       document.removeEventListener('scroll', handleScroll, true)
     }
-  }, [active, panelRef, onDismiss])
+  }, [active, buttonRef, onDismiss])
 }
 
 /** The Display menu's open state, its panel placement, and the handlers that open and close it. */
@@ -67,7 +69,7 @@ function useDisplayMenu() {
   const close = useCallback(() => setPlacement(null), [])
   const open = placement !== null
   useDismissOnOutsidePointer(open, insideRefs, close)
-  useDismissOnToolbarMove(open, panelRef, close)
+  useDismissOnToolbarMove(open, buttonRef, close)
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     setPlacement(open ? null : placementBelow(event.currentTarget))
