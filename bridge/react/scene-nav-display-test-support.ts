@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 /** The 3D navigation toolbar button that opens the panel of display and view style toggles. */
-export const DISPLAY_BUTTON_NAME = 'Display'
+const DISPLAY_BUTTON_NAME = 'Display'
 
 /** The Display button of the rendered 3D navigation toolbar. */
 export function displayButton(): HTMLElement {

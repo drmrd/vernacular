@@ -93,17 +93,15 @@ describe('the Display button of the 3D navigation toolbar', () => {
     expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
     const panelId = displayButton().getAttribute('aria-controls') ?? ''
     const panel = document.getElementById(panelId)
-    expect(panel).not.toBeNull()
+    if (!(panel instanceof HTMLElement)) throw new Error('the Display panel is not rendered')
     expect(toolbar()).toContainElement(panel)
-    const displayOptions = within(panel as HTMLElement).getByRole('group', {
-      name: 'Display options',
-    })
+    const displayOptions = within(panel).getByRole('group', { name: 'Display options' })
     expect(
       within(displayOptions)
         .getAllByRole('button')
         .map((b) => b.textContent),
     ).toEqual(['Surface edges', 'Aim guide'])
-    const viewStyle = within(panel as HTMLElement).getByRole('group', { name: 'View style' })
+    const viewStyle = within(panel).getByRole('group', { name: 'View style' })
     expect(within(viewStyle).getByRole('button', { name: 'Daylight' })).toBeInTheDocument()
     expect(within(viewStyle).getByRole('button', { name: 'Drafting' })).toBeInTheDocument()
   })
