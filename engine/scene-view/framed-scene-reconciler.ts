@@ -195,8 +195,9 @@ interface ReconcilePass {
 
 /**
  * Returns the cached build for a floor when its node, paint, images, furniture readiness, and
- * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of the prior
- * build when its paint and images references are unchanged) and stores it under the floor id.
+ * element nodes are all unchanged, else builds it afresh (reusing the unchanged sub-groups of
+ * the prior build when its paint and images references are unchanged) and stores it under the
+ * floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
   const { graph, paint, images, models, view, builders, cache, retired } = pass
@@ -206,16 +207,10 @@ function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBui
     paint,
     images,
     readySignature: furnitureReadySignature(furniture, models),
+    elements: floorElementsOf(graph, node, builders),
   }
   const cached = cache.get(node.id)
-  const elements = floorElementsOf(graph, node, builders)
-  if (
-    cached !== undefined &&
-    isCachedBuildFresh(cached, request) &&
-    sameRefs(cached.elements, elements)
-  ) {
-    return cached
-  }
+  if (cached !== undefined && isCachedBuildFresh(cached, request)) return cached
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
   // whole; otherwise each builder reuses what still stands of its prior build.
   const prev = cached !== undefined && sharesMaterialLineage(cached, request) ? cached : undefined
