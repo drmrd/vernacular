@@ -77,6 +77,8 @@ export interface FramedSceneReconciler {
    * The materials are those of each cached floor build's provider and each retired provider.
    */
   heldResources(): HeldResources
+  /** The group of one element kind in each cached floor build that has one, in no set order. */
+  kindGroups(kind: string): SceneRoot[]
   /**
    * Sets the appearance that later reconciles give the ground plane, or none for the flat ground.
    * It applies to a graph with floors and to an empty one. A cached scene's plane is swapped in
@@ -94,6 +96,11 @@ export interface FramedSceneReconciler {
 /** A floor build's kind groups in registry order. */
 function buildGroups(build: CachedFloorBuild): SceneRoot[] {
   return [...build.kinds.values()].map((kind) => kind.group)
+}
+
+/** The group of one kind in each cached floor build that built the kind. */
+function kindGroupsOf(cache: Map<string, CachedFloorBuild>, kind: string): SceneRoot[] {
+  return [...cache.values()].flatMap((build) => build.kinds.get(kind)?.group ?? [])
 }
 
 /**
@@ -383,6 +390,7 @@ export function createFramedSceneReconciler(
       freeRetired(state.retired)
     },
     heldResources: () => heldResourcesOf(state),
+    kindGroups: (kind) => kindGroupsOf(state.cache, kind),
     setGroundAppearance(next) {
       state.appearance = next
     },
