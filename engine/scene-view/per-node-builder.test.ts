@@ -115,6 +115,88 @@ describe('perNodeBuilder', () => {
   })
 })
 
+describe('perNodeBuilder stamp', () => {
+  function stamped(initial: string) {
+    const state = { stamp: initial }
+    const build = vi.fn((node: ThingNode) => namedObject(node.id))
+    const same = vi.fn(() => true)
+    const builder = perNodeBuilder<ThingNode>({
+      kind: 'thing',
+      build,
+      same,
+      stamp: () => state.stamp,
+    })
+    return { state, build, same, builder }
+  }
+
+  it('rebuilds the same node object when its stamp changed', () => {
+    const { state, builder } = stamped('loading')
+    const context = floorContext()
+    const node = thingNode('a')
+    const first = builder.reconcile([node], context, undefined)
+
+    state.stamp = 'ready'
+    const second = builder.reconcile([node], context, first)
+
+    expect(second.group.children[0]).not.toBe(first.group.children[0])
+    expect(second.retired).toEqual([...first.group.children])
+  })
+
+  it('rebuilds a new node object that the same function accepts when its stamp changed', () => {
+    const { state, build, builder } = stamped('loading')
+    const context = floorContext()
+    const first = builder.reconcile([thingNode('a')], context, undefined)
+
+    state.stamp = 'ready'
+    const second = builder.reconcile([thingNode('a')], context, first)
+
+    expect(build).toHaveBeenCalledTimes(2)
+    expect(second.group.children[0]).not.toBe(first.group.children[0])
+    expect(second.retired).toEqual([...first.group.children])
+  })
+
+  it('reuses the object of the same node object when its stamp is equal', () => {
+    const { build, builder } = stamped('loading')
+    const context = floorContext()
+    const node = thingNode('a')
+    const first = builder.reconcile([node], context, undefined)
+
+    const second = builder.reconcile([node], context, first)
+
+    expect(build).toHaveBeenCalledTimes(1)
+    expect(second.group.children[0]).toBe(first.group.children[0])
+    expect(second.retired).toEqual([])
+  })
+
+  it('does not ask the same function when the node is the same object', () => {
+    const { same, builder } = stamped('loading')
+    const context = floorContext()
+    const node = thingNode('a')
+    const first = builder.reconcile([node], context, undefined)
+
+    const second = builder.reconcile([node], context, first)
+
+    expect(same).not.toHaveBeenCalled()
+    expect(second.group.children[0]).toBe(first.group.children[0])
+  })
+
+  it('keeps the stamps of two independent chains on one node object apart', () => {
+    const { state, build, builder } = stamped('loading')
+    const context = floorContext()
+    const node = thingNode('a')
+    const chainA = builder.reconcile([node], context, undefined)
+    state.stamp = 'ready'
+    const chainB = builder.reconcile([node], context, undefined)
+
+    const nextA = builder.reconcile([node], context, chainA)
+    const nextB = builder.reconcile([node], context, chainB)
+
+    expect(build).toHaveBeenCalledTimes(3)
+    expect(nextA.group.children[0]).not.toBe(chainA.group.children[0])
+    expect(nextB).toBe(chainB)
+  })
+})
+
 describe('perNodeBuilder results', () => {
   it('reports the largest top among the nodes', () => {
     const builder = perNodeBuilder<ThingNode>({

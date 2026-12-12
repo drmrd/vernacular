@@ -5,8 +5,8 @@ import type { FurnitureSceneNode, SceneNode } from '../../core'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { chairNode, floorContext, onlyObject, structureOf } from './element-builder-test-support'
 import { SKIP_EDGE_OVERLAY, type FloorBuildContext } from './element-builder'
-import { buildFloorBuild, type FurnitureModelLookup } from './floor-build'
-import { furnitureBuilder } from './furniture-element-builder'
+import { buildFloorBuild } from './floor-build'
+import { furnitureBuilder, type FurnitureModelLookup } from './furniture-element-builder'
 
 type LookupEntry = ReturnType<FurnitureModelLookup['get']>
 
@@ -115,6 +115,39 @@ describe('furnitureBuilder', () => {
     expect(structureOf(onlyObject(next))).toEqual(
       structureOf(referenceObject(chairNode(), readyEntry())),
     )
+  })
+
+  it('keeps each chain its own appearance when two chains share one node object', () => {
+    const chair = chairNode()
+    const chainA = furnitureBuilder.reconcile(
+      [chair],
+      contextWith(lookupOf(loadingEntry())),
+      undefined,
+    )
+    furnitureBuilder.reconcile([chair], contextWith(lookupOf(readyEntry())), undefined)
+
+    const nextA = furnitureBuilder.reconcile([chair], contextWith(lookupOf(readyEntry())), chainA)
+
+    expect(onlyObject(nextA)).not.toBe(onlyObject(chainA))
+    expect(nextA.retired).toEqual([onlyObject(chainA)])
+    expect(structureOf(onlyObject(nextA))).toEqual(
+      structureOf(referenceObject(chairNode(), readyEntry())),
+    )
+  })
+
+  it('keeps the loading box of a chain that reconciles again with a loading lookup', () => {
+    const chair = chairNode()
+    const chainA = furnitureBuilder.reconcile(
+      [chair],
+      contextWith(lookupOf(loadingEntry())),
+      undefined,
+    )
+    furnitureBuilder.reconcile([chair], contextWith(lookupOf(readyEntry())), undefined)
+
+    const nextA = furnitureBuilder.reconcile([chair], contextWith(lookupOf(loadingEntry())), chainA)
+
+    expect(onlyObject(nextA)).toBe(onlyObject(chainA))
+    expect(nextA.retired).toEqual([])
   })
 
   it('rebuilds the object when its model fails to load', () => {
