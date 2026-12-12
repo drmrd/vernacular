@@ -5,12 +5,18 @@ import {
   worldToPlan,
   type RoofEaveEnd,
   type RoofFascia,
+  type RoofPoint,
   type RoofSceneNode,
   type RoofSoffit,
 } from '../../core'
 import type { MaterialProvider } from '../materials/material-provider'
 
-import { COMPONENTS_PER_VERTEX, fanPositions, quadPositions } from './geometry-utils'
+import {
+  COMPONENTS_PER_VERTEX,
+  type FaceCorner,
+  fanPositions,
+  quadPositions,
+} from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
@@ -79,11 +85,14 @@ function eaveEndMesh(
   node: RoofSceneNode,
   materials: MaterialProvider,
 ): THREE.Mesh {
-  const [first, second, third, fourth] = end.corners.map((corner) => ({
-    plan: corner,
-    height: corner.height,
-  }))
-  const positions = quadPositions([first!, second!, third!, fourth!])
+  const [first, second, third, fourth] = end.corners
+  const faceCorner = (point: RoofPoint): FaceCorner => ({ plan: point, height: point.height })
+  const positions = quadPositions([
+    faceCorner(first),
+    faceCorner(second),
+    faceCorner(third),
+    faceCorner(fourth),
+  ])
   const [a, b, c] = [0, 1, 2].map((vertex) =>
     new THREE.Vector3().fromArray(positions, vertex * COMPONENTS_PER_VERTEX),
   )
