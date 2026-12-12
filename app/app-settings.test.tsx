@@ -81,10 +81,14 @@ function shellTheme(shell: HTMLElement): string | null | undefined {
   return shell.closest('[data-theme]')?.getAttribute('data-theme')
 }
 
-/** Chooses Dark in the theme toggle of the shell. */
+/** Opens Settings from the header of the shell, chooses Dark there, and closes Settings. */
 async function chooseDark(): Promise<void> {
-  const toggle = screen.getByRole('group', { name: /theme/i })
+  const banner = screen.getByRole('banner')
+  await userEvent.click(within(banner).getByRole('button', { name: 'Settings' }))
+  const settings = screen.getByRole('dialog', { name: 'Settings' })
+  const toggle = within(settings).getByRole('group', { name: /theme/i })
   await userEvent.click(within(toggle).getByRole('button', { name: /^dark$/i }))
+  await userEvent.click(within(settings).getByRole('button', { name: 'Close' }))
 }
 
 describe('AppSettings', () => {

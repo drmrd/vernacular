@@ -11,11 +11,12 @@ import {
   SurfaceSelectionProvider,
   useActiveFloorId,
   useEditorSession,
+  useEnvironmentSessionStore,
   useSceneGraph,
   useSelection,
   useSettingsService,
 } from '../../bridge'
-import { openingEnvironmentFor, sceneGraphForFloor } from '../../core'
+import { openingEnvironmentFor, openingStyleFor, sceneGraphForFloor } from '../../core'
 import {
   CommandPalette,
   CommandPaletteProvider,
@@ -24,6 +25,7 @@ import {
   useKeybindings,
 } from '../commands'
 import { useEntitySurfaceBridge } from '../paint/use-entity-surface-bridge'
+import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { FurniturePlacementProvider } from '../plan/furniture-placement-context'
 import { OpeningToolProvider } from '../plan/opening-tool-context'
 import { PLAN_HEIGHT, PLAN_WIDTH } from '../plan/plan-scene'
@@ -40,9 +42,14 @@ import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
 
+interface ShellCommandHandlers {
+  onSave?: (() => void) | undefined
+  onOpenSettings?: (() => void) | undefined
+}
+
 // A render-nothing layer that assembles the command context from the editor
 // hooks and registers the global keybindings (undo/redo/delete/deselect/palette).
-function KeybindingLayer({ onSave }: { onSave?: (() => void) | undefined }) {
+function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
   const session = useEditorSession()
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
@@ -50,9 +57,10 @@ function KeybindingLayer({ onSave }: { onSave?: (() => void) | undefined }) {
   const palette = useCommandPalette()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
+  const environment = useEnvironmentSessionStore()
   const commands = useMemo(
-    () => createCommandSet({ view, snapStore, onSave }),
-    [view, snapStore, onSave],
+    () => createCommandSet({ view, snapStore, environment, onSave, onOpenSettings }),
+    [view, snapStore, environment, onSave, onOpenSettings],
   )
   useKeybindings(commands, { session, selection, graph, activeFloorId, openPalette: palette.open })
   return null
@@ -71,8 +79,7 @@ function useSnapPreferencesStoreOfSettings(): SnapPreferencesStore {
   return useMemo(() => createSnapPreferencesStore(settings), [settings])
 }
 
-interface ProviderLayerProps {
-  onSave?: (() => void) | undefined
+interface ProviderLayerProps extends ShellCommandHandlers {
   children: ReactNode
 }
 
@@ -84,33 +91,58 @@ interface ProviderLayerProps {
  * 3D viewport. The scene session joins the 3D viewport's session state to a store that
  * outlives the preview subtree's unmount on a view-mode switch (ADR-0170).
  */
-function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
+function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLayerProps) {
   const surfaceSelection = useMemo(() => createSurfaceSelectionStore(), [])
   const session = useEditorSession()
-  // Created one time for each opened project: a later edit of the site must not move the light.
+  const settings = useSettingsService()
+  // Created one time for each opened project: a later edit of the site must not move the light,
+  // and the open in drafting setting is read once at mount, so a later change of it leaves the open view's style alone.
   const [environmentSession] = useState(() => {
     const { site, openingLight } = session.getProject()
-    return createEnvironmentSessionStore(
-      openingEnvironmentFor(site, session.getSceneGraph(), openingLight),
-    )
+    return createEnvironmentSessionStore({
+      ...openingEnvironmentFor(site, session.getSceneGraph(), openingLight),
+      style: openingStyleFor(settings.get(OPEN_IN_DRAFTING_SETTING)),
+    })
   })
   const perceivedColor = useMemo(() => createPerceivedColorStore(), [])
   const sceneSession = useMemo(() => createSceneSessionStore(), [])
   return (
     <>
-      <KeybindingLayer onSave={onSave} />
-      <CommandPalette />
       <ToastRegion />
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
+            <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />
+            <CommandPalette />
             <SceneSessionProvider store={sceneSession}>{children}</SceneSessionProvider>
           </EnvironmentSessionProvider>
         </PerceivedColorProvider>
       </SurfaceSelectionProvider>
     </>
   )
+}
+
+// The viewport frames the content that is already drawn, read once at mount from the
+// non-reactive getters: a later edit of the scene must not re-render the provider pyramid.
+function useInitialViewportContent(): ViewportInitialContent {
+  const session = useEditorSession()
+  const activeFloorStore = useContext(ActiveFloorContext)
+  if (activeFloorStore === null) {
+    throw new Error('ShellProviders must be used within an ActiveFloorProvider')
+  }
+  const [initialContent] = useState<ViewportInitialContent>(() => {
+    const activeFloorGraph = sceneGraphForFloor(
+      session.getSceneGraph(),
+      activeFloorStore.getActiveFloorId(),
+    )
+    return {
+      walls: activeFloorGraph.walls,
+      rooms: activeFloorGraph.rooms,
+      size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
+    }
+  })
+  return initialContent
 }
 
 /**
@@ -130,24 +162,9 @@ function SessionStateProviders({ onSave, children }: ProviderLayerProps) {
  * must not re-render this whole provider pyramid just to recompute a value the
  * viewport only ever consumes on its first render.
  */
-export function ShellProviders({ onSave, children }: ProviderLayerProps) {
+export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLayerProps) {
   const snapPreferences = useSnapPreferencesStoreOfSettings()
-  const session = useEditorSession()
-  const activeFloorStore = useContext(ActiveFloorContext)
-  if (activeFloorStore === null) {
-    throw new Error('ShellProviders must be used within an ActiveFloorProvider')
-  }
-  const [initialContent] = useState<ViewportInitialContent>(() => {
-    const activeFloorGraph = sceneGraphForFloor(
-      session.getSceneGraph(),
-      activeFloorStore.getActiveFloorId(),
-    )
-    return {
-      walls: activeFloorGraph.walls,
-      rooms: activeFloorGraph.rooms,
-      size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
-    }
-  })
+  const initialContent = useInitialViewportContent()
   return (
     <CommandPaletteProvider>
       <SnapPreferencesProvider store={snapPreferences}>
@@ -158,7 +175,9 @@ export function ShellProviders({ onSave, children }: ProviderLayerProps) {
                 <UnderlayProvider>
                   <OpeningToolProvider>
                     <FurniturePlacementProvider>
-                      <SessionStateProviders onSave={onSave}>{children}</SessionStateProviders>
+                      <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                        {children}
+                      </SessionStateProviders>
                     </FurniturePlacementProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>

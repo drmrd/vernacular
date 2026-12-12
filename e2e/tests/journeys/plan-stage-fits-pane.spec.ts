@@ -286,3 +286,17 @@ test('gives the plan pane a narrower canvas in split view than in plan view at 1
   test.info().annotations.push({ type: 'measured stage size', description: measured })
   expect(plan.width).toBeGreaterThan(split.width)
 })
+
+// A header that wraps to a second row takes its height from the canvas below it, so the save
+// status sits on the same row as the header actions at the nominal window size.
+test('keeps the save status on the row of the header actions at 1280x720', async ({ page }) => {
+  await page.setViewportSize(WINDOW_NOMINAL)
+  await gotoEditor(page)
+  const banner = page.getByRole('banner')
+  const settings = await boxOf(banner.getByRole('button', { name: 'Settings', exact: true }))
+  const status = await boxOf(banner.getByText('Ready', { exact: true }))
+
+  const statusMiddle = status.y + status.height / 2
+  expect(statusMiddle).toBeGreaterThanOrEqual(settings.y)
+  expect(statusMiddle).toBeLessThanOrEqual(settings.y + settings.height)
+})

@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { ShellProviders } from './shell-providers'
 import {
   ActiveFloorProvider,
   EditorSessionProvider,
   SelectionProvider,
+  SettingsProvider,
   createActiveFloorStore,
   createSelectionStore,
 } from '../../bridge'
+import type { SettingsService } from '../../session'
 import { createEditorSession } from '../../session/testing'
 import { createEmptyProject, createFloor, type Project } from '../../core'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
@@ -20,7 +22,7 @@ import { SnapProbe } from './shell-snap-probe-test-support'
 /** The name that the snap preferences are kept under in the settings. */
 export const SETTING_NAME = 'snapPreferences'
 
-const FLOOR_ID = 'ground'
+export const FLOOR_ID = 'ground'
 
 function projectWithOneFloor(): Project {
   const project = createEmptyProject({
@@ -33,22 +35,24 @@ function projectWithOneFloor(): Project {
   return project
 }
 
-/** The editor's providers around the shell providers, as the application stacks them, with the probe inside. */
-export function shellWithProbe(): ReactNode {
-  const session = createEditorSession(projectWithOneFloor())
-  const selection = createSelectionStore()
-  const activeFloor = createActiveFloorStore(FLOOR_ID)
-  return (
+/**
+ * The editor's providers around the shell providers, as the application stacks them. With a
+ * settings service, the settings provider wraps the stack too.
+ */
+export function shellProvidersAround(
+  session: ReturnType<typeof createEditorSession>,
+  children: ReactNode,
+  settingsService?: SettingsService,
+): ReactElement {
+  const stack = (
     <NotificationProvider>
       <ThemeProvider>
         <EditorSessionProvider session={session}>
-          <SelectionProvider store={selection}>
-            <ActiveFloorProvider store={activeFloor}>
+          <SelectionProvider store={createSelectionStore()}>
+            <ActiveFloorProvider store={createActiveFloorStore(FLOOR_ID)}>
               <ActiveToolProvider>
                 <EditLayerProvider>
-                  <ShellProviders>
-                    <SnapProbe />
-                  </ShellProviders>
+                  <ShellProviders>{children}</ShellProviders>
                 </EditLayerProvider>
               </ActiveToolProvider>
             </ActiveFloorProvider>
@@ -57,4 +61,14 @@ export function shellWithProbe(): ReactNode {
       </ThemeProvider>
     </NotificationProvider>
   )
+  return settingsService === undefined ? (
+    stack
+  ) : (
+    <SettingsProvider service={settingsService}>{stack}</SettingsProvider>
+  )
+}
+
+/** The shell stack with the snap probe inside. */
+export function shellWithProbe(): ReactNode {
+  return shellProvidersAround(createEditorSession(projectWithOneFloor()), <SnapProbe />)
 }

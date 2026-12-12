@@ -4,8 +4,10 @@ export { CommandPaletteProvider, useCommandPalette } from './command-context'
 export { useKeybindings } from './use-keybindings'
 export { createEditorCommands } from './editor-commands'
 export { createViewCommands } from './view-commands'
+export { createViewStyleCommand } from './view-style-commands'
 export { createSnapCommands } from './snap-commands'
 export { createSaveCommand } from './save-command'
+export { createSettingsCommand } from './settings-commands'
 export { createEntranceCommands } from './entrance-commands'
 // The one place the editor's command set is assembled. Prefer this over the
 // per-area factories above, so the keys and the palette can never drift apart.

@@ -136,15 +136,63 @@
 }
 
 /* The secondary-tier groups each sit as one wrapping cluster of buttons: the camera
-   presets, then the scene objects (the close doors and windows control), then the
-   display options (the surface-edge overlay toggle). */
+   presets, then the scene objects (the close doors and windows control), then the Display
+   button. Its panel holds the display options (the surface-edge overlay and aim-guide
+   toggles) and the view style (daylight or drafting), which wrap the same way. */
 .scene-nav-toolbar__presets,
 .scene-nav-toolbar__objects,
-.scene-nav-toolbar__display {
+.scene-nav-toolbar__display,
+.scene-nav-toolbar__view-style {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+}
+
+.scene-nav-toolbar__display-menu {
+  display: inline-flex;
+}
+
+/* Muted disclosure caret on the Display button, flipped while its panel is open. */
+.scene-nav-toolbar__caret {
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  transition: transform var(--motion-duration) ease;
+}
+
+.scene-nav-toolbar__caret.is-open {
+  transform: rotate(180deg);
+}
+
+/* The toolbar scrolls its overflow, which would clip an absolutely positioned panel, so the
+   panel is fixed to the viewport; the menu sets its top and right from the button. */
+.scene-nav-toolbar__display-panel {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  background: var(--color-surface-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-overlay);
+}
+
+/* The panel is a surface the user opens and dismisses, so Arris gives it the same resting
+   border, chamfer, and raised elevation as the shared menu surface. */
+[data-design-language='arris'] .scene-nav-toolbar__display-panel {
+  border-width: var(--border-width-resting);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elevation-raised);
+}
+
+/* Stacked in the panel, the groups need no tier divider. */
+.scene-nav-toolbar__display-panel .scene-nav-toolbar__secondary {
+  padding-left: 0;
+  border-left: 0;
 }
 
 /* Reset and the camera presets share the shell's labeled icon-button styling:

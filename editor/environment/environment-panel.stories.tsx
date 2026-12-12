@@ -12,7 +12,7 @@ const SITE_WITHOUT_TIMEZONE: Site = {
   latLong: { latitude: 42.36, longitude: -71.06 },
 }
 
-const REALISTIC: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
+const DAYLIGHT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
 
 const meta: Meta<typeof EnvironmentPanel> = {
   title: 'Editor/EnvironmentPanel',
@@ -32,17 +32,21 @@ type Story = StoryObj<typeof EnvironmentPanel>
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
-    await userEvent.click(screen.getByRole('button', { name: 'Realistic' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Daylight' }))
     await expect(args.onEnvironmentChange).toHaveBeenCalledWith(
       expect.objectContaining({ style: 'daylight' }),
     )
   },
 }
 
+export const Drafting: Story = {
+  args: { environment: { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' } },
+}
+
 export const SampleDaylight: Story = {
-  args: { site: undefined, environment: REALISTIC },
+  args: { site: undefined, environment: DAYLIGHT },
 }
 
 export const MissingTimezone: Story = {
-  args: { site: SITE_WITHOUT_TIMEZONE, environment: REALISTIC },
+  args: { site: SITE_WITHOUT_TIMEZONE, environment: DAYLIGHT },
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { displayButton, renderWithDisplayOpen } from './scene-nav-display-test-support'
 import { SceneNavToolbar } from './scene-nav-toolbar'
 
 afterEach(cleanup)
@@ -354,36 +355,35 @@ describe('SceneNavToolbar reveal-interior toggle', () => {
 })
 
 describe('SceneNavToolbar surface-edges toggle', () => {
-  it('renders a surface-edges toggle in a display-options group, off by default', () => {
-    render(<SceneNavToolbar {...baseProps} />)
+  it('renders a surface-edges toggle in a display-options group, off by default', async () => {
+    await renderWithDisplayOpen(<SceneNavToolbar {...baseProps} />)
 
     const toggle = screen.getByRole('button', { name: 'Surface edges' })
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByRole('group', { name: /display options/i })).toContainElement(toggle)
   })
 
-  it('marks the surface-edges toggle pressed when the overlay is on', () => {
-    render(<SceneNavToolbar {...baseProps} edgeOverlay />)
+  it('marks the surface-edges toggle pressed when the overlay is on', async () => {
+    await renderWithDisplayOpen(<SceneNavToolbar {...baseProps} edgeOverlay />)
 
-    expect(screen.getByRole('button', { name: 'Surface edges' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    const toggle = screen.getByRole('button', { name: 'Surface edges' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('reports a toggle when clicked without flipping its own pressed state', async () => {
-    const onToggleEdgeOverlay = vi.fn()
-    render(<SceneNavToolbar {...baseProps} onToggleEdgeOverlay={onToggleEdgeOverlay} />)
+    const onToggle = vi.fn()
+    await renderWithDisplayOpen(<SceneNavToolbar {...baseProps} onToggleEdgeOverlay={onToggle} />)
 
     const toggle = screen.getByRole('button', { name: 'Surface edges' })
     await userEvent.click(toggle)
 
-    expect(onToggleEdgeOverlay).toHaveBeenCalledTimes(1)
+    expect(onToggle).toHaveBeenCalledTimes(1)
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(displayButton()).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('holds only the surface-edges and aim-guide toggles now that realistic lighting lives in the environment panel', () => {
-    render(<SceneNavToolbar {...baseProps} />)
+  it('holds only the surface-edges and aim-guide toggles now that realistic lighting lives in the environment panel', async () => {
+    await renderWithDisplayOpen(<SceneNavToolbar {...baseProps} />)
 
     const group = screen.getByRole('group', { name: /display options/i })
     expect(within(group).getAllByRole('button')).toHaveLength(2)

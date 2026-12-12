@@ -651,7 +651,7 @@ Architecturally covered in §4.8. Cross-cutting commitments:
 
 ### 7.7 Settings and theming
 
-User settings are stored through the settings port of `storage/`, an interface of its own with a browser implementation and one in memory. The session layer owns a settings service with typed keys, defaults, a check of each stored value, and change notification, and the editor reads it through an adapter in `bridge/`. The snap preferences and the theme choice have keys today. Each other entry of the list gets a key when it gets a control:
+User settings are stored through the settings port of `storage/`, an interface of its own with a browser implementation and one in memory. The session layer owns a settings service with typed keys, defaults, a check of each stored value, and change notification, and the editor reads it through an adapter in `bridge/`. The snap preferences, the theme choice, and the `openInDrafting` device setting have keys today. The Settings dialog (`editor/shell/settings-dialog.tsx`) sets `openInDrafting`, which opens the 3D view in the drafting style (ADR-0247). Each other entry of the list gets a key when it gets a control:
 
 - Default units (per category)
 - Locale override

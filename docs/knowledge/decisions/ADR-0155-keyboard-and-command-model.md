@@ -60,7 +60,7 @@ sourceFiles:
     editor/plan/compose-pointer-handlers.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-11
 ---
 
 # ADR-0155: Adopt the keyboard and command model as a target
@@ -477,3 +477,11 @@ above, Enter places nothing and sets the `no-floor-above` refusal. The notice "A
 place stairs" then shows and is announced, and a placement is announced as "Stair placed". Tests are in
 `editor/plan/use-plan-authoring-stair-keys.test.tsx`.
 The overlay in `editor/plan/plan-overlay.tsx` also paints the candidate marker under the stair tool now, since `'place-stair'` is in `CREATIVE_AUTHORING_TOOLS`, so the stair tool shows the candidate as the other tools do. A pointer down now clears the keyboard authoring announcement, as a pointer move already did, in `editor/plan/compose-pointer-handlers.ts`. A click with no move first can therefore no longer leave a stale "Candidate at ..." in the live region over a refusal from the stair or opening tool.
+
+## Update (2026-12-11): a shortcut needs every modifier to match
+
+A registry shortcut fires only when its modifier state matches the key press exactly. Holding Alt,
+or the control key that is not Mod (Ctrl on a Mac, Meta elsewhere), stops a binding that does not
+name it from firing, so Ctrl+Alt+Z does not undo. The match is
+`keystrokesMatch` in `editor/commands/keybinding.ts`, which compares `alt` and `nonModControl`
+along with the key, Mod, and Shift.
