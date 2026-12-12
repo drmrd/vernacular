@@ -1,7 +1,13 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
-import type { Point, RoofFascia, RoofSoffit, SurfaceRef } from '../../core'
+import type { Point, RoofFascia, RoofSceneNode, RoofSoffit, SurfaceRef } from '../../core'
+import {
+  SAMPLE_OVERHANG_MM,
+  SAMPLE_PITCH,
+  SAMPLE_PLATE_HEIGHT_MM,
+  SAMPLE_RAKE_OVERHANG_MM,
+} from '../../core/roof/roof-samples-test-support'
 
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { cornersOf, expectCloseTo, PRECISION, sampleGableRoofNode } from './roof-node-test-support'
@@ -10,7 +16,11 @@ import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 import { meshesOf } from './wall-test-support'
 
 const TRIANGLE_CORNERS = 3
-const TRIM_PIECES_ON_THE_SAMPLE = 4
+
+type RoofEaveEnd = RoofSceneNode['eaveEnds'][number]
+const SAMPLE_EAVE_END_COUNT = 8
+const SAMPLE_TRIM_PIECE_COUNT = 4 + SAMPLE_EAVE_END_COUNT
+const EAST_WALL_X = 10000
 
 const positionsOf = (mesh: THREE.Mesh): number[] =>
   Array.from(mesh.geometry.getAttribute('position').array)
@@ -34,6 +44,17 @@ const outwardOf = (fascia: RoofFascia): Point => {
   const dy = fascia.to.y - fascia.from.y
   const length = Math.hypot(dx, dy)
   return { x: dy / length, y: -dx / length }
+}
+
+const eaveEndCorners = (end: RoofEaveEnd): string[] =>
+  keysOf(end.corners.map(({ x, y, height }) => ({ plan: { x, y }, height })))
+
+/** The outward normal of an eave end: its corners run counterclockwise seen from outside. */
+const outwardNormalOf = (end: RoofEaveEnd): THREE.Vector3 => {
+  const [a, b, c] = end.corners
+    .slice(0, TRIANGLE_CORNERS)
+    .map(({ x, y, height }) => new THREE.Vector3(x, height, 0 - y))
+  return b!.clone().sub(a!).cross(c!.clone().sub(a!)).normalize()
 }
 
 const meshWithCorners = (group: THREE.Group, corners: string[]): THREE.Mesh => {
@@ -61,11 +82,11 @@ const triangleNormals = (mesh: THREE.Mesh): THREE.Vector3[] => {
 }
 
 describe('buildRoofTrim', () => {
-  it('builds one mesh for each soffit and each fascia', () => {
+  it('builds one mesh for each soffit, each fascia, and each eave end', () => {
     const group = buildRoofTrim(sampleGableRoofNode(), new RecordingProvider())
 
     expect(group).toBeInstanceOf(THREE.Group)
-    expect(meshesOf(group)).toHaveLength(TRIM_PIECES_ON_THE_SAMPLE)
+    expect(meshesOf(group)).toHaveLength(SAMPLE_TRIM_PIECE_COUNT)
   })
 
   it('builds each soffit flat at its height', () => {
@@ -133,7 +154,7 @@ describe('buildRoofTrim', () => {
       (mesh) => mesh.userData.surface as SurfaceRef,
     )
     expect(surfaces).toEqual(
-      Array.from({ length: TRIM_PIECES_ON_THE_SAMPLE }, () => node.trimSurface),
+      Array.from({ length: SAMPLE_TRIM_PIECE_COUNT }, () => node.trimSurface),
     )
   })
 
@@ -165,11 +186,53 @@ describe('buildRoofTrim', () => {
     }
   })
 
-  it('builds an empty group for a roof with no soffit and no fascia', () => {
-    const node = { ...sampleGableRoofNode(), soffits: [], fascias: [] }
+  it('builds an empty group for a roof with no soffit, no fascia, and no eave end', () => {
+    const node = { ...sampleGableRoofNode(), soffits: [], fascias: [], eaveEnds: [] }
 
     const group = buildRoofTrim(node, new RecordingProvider())
 
     expect(group.children).toHaveLength(0)
+  })
+})
+
+describe('buildRoofTrim eave ends', () => {
+  it('builds each eave end as a mesh on its corners with the trim surface of the roof', () => {
+    const node = sampleGableRoofNode()
+    const group = buildRoofTrim(node, new RecordingProvider())
+
+    expect(node.eaveEnds).toHaveLength(SAMPLE_EAVE_END_COUNT)
+    for (const end of node.eaveEnds) {
+      const mesh = meshWithCorners(group, eaveEndCorners(end))
+      expect(cornersOf(mesh)).toEqual(eaveEndCorners(end))
+      expect((mesh.material as THREE.Material).name).toBe(materialNameOf('trim', node.trimSurface))
+    }
+  })
+
+  it('faces every triangle of each eave end out of the eave box', () => {
+    const node = sampleGableRoofNode()
+    const group = buildRoofTrim(node, new RecordingProvider())
+
+    for (const end of node.eaveEnds) {
+      const outward = outwardNormalOf(end)
+      for (const normal of triangleNormals(meshWithCorners(group, eaveEndCorners(end)))) {
+        expect(normal.dot(outward)).toBeCloseTo(1, PRECISION)
+      }
+    }
+  })
+
+  it('closes the open end of an eave box where a ray from outside the rake enters it', () => {
+    const group = buildRoofTrim(sampleGableRoofNode(), new RecordingProvider())
+    const rakeX = EAST_WALL_X + SAMPLE_RAKE_OVERHANG_MM
+    const planY = 0 - SAMPLE_OVERHANG_MM / 2
+    const soffitHeight = SAMPLE_PLATE_HEIGHT_MM - SAMPLE_PITCH * SAMPLE_OVERHANG_MM - 200
+    const roofHeight = SAMPLE_PLATE_HEIGHT_MM + SAMPLE_PITCH * planY
+    const height = (soffitHeight + roofHeight) / 2
+    const direction = new THREE.Vector3(-1, 0, 0)
+    const origin = new THREE.Vector3(rakeX + SAMPLE_RAKE_OVERHANG_MM, height, 0 - planY)
+
+    const [hit] = new THREE.Raycaster(origin, direction).intersectObject(group, true)
+
+    expect(hit?.point.x).toBeCloseTo(rakeX, PRECISION)
+    expect(hit?.face?.normal.dot(direction)).toBeLessThan(0)
   })
 })

@@ -11,7 +11,6 @@ import { roofBuilder } from './roof-element-builder'
 
 const HIGHEST_POINT = 4200
 const GABLE_PIECES_ON_THE_SAMPLE = 4
-const TRIM_PIECES_ON_THE_SAMPLE = 4
 
 describe('roofBuilder', () => {
   it('has the roof kind', () => {
@@ -54,7 +53,7 @@ describe('roofBuilder', () => {
       GABLE_PIECES_ON_THE_SAMPLE,
     )
     expect(meshes.filter((mesh) => surfaceOf(mesh) === node.trimSurface)).toHaveLength(
-      TRIM_PIECES_ON_THE_SAMPLE,
+      node.soffits.length + node.fascias.length + node.eaveEnds.length,
     )
   })
 
