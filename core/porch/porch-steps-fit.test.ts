@@ -6,6 +6,7 @@ import {
   SAMPLE_STEPS_WIDTH_MM,
   samplePorch,
 } from './porch-samples-test-support'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { stepsFittedTo } from './porch-steps-fit'
 import { flightAt, onlyFlight, outlineWithSouthLength } from './porch-steps-test-support'
 
@@ -203,5 +204,19 @@ describe('stepsFittedTo outline winding and degenerate edges', () => {
     const outline = outlineWithSouthLength(porch, 0)
 
     expect(stepsFittedTo(porch, outline)).toEqual([])
+  })
+
+  it('drops a flight on an edge exactly as long as the length tolerance', () => {
+    const porch = samplePorch()
+    const outline = outlineWithSouthLength(porch, LENGTH_TOLERANCE_MM)
+
+    expect(stepsFittedTo(porch, outline)).toEqual([])
+  })
+
+  it('keeps a flight, narrowed, on an edge just longer than the length tolerance', () => {
+    const porch = samplePorch()
+    const outline = outlineWithSouthLength(porch, LENGTH_TOLERANCE_MM * 2)
+
+    expect(onlyFlight(stepsFittedTo(porch, outline)).width).toBeCloseTo(LENGTH_TOLERANCE_MM * 2)
   })
 })
