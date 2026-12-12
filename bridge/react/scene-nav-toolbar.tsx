@@ -142,6 +142,10 @@ interface CameraPresetButtonsProps {
   mode: NavMode
 }
 
+/**
+ * The camera preset group. It starts with the Reset view button, which sits here so the toolbar
+ * keeps two rows at 1280x720 (ADR-0220).
+ */
 function CameraPresetButtons({ onPreset, onReset, doorway, mode }: CameraPresetButtonsProps) {
   const inertInWalk = walkCameraDriving(mode)
   return (
