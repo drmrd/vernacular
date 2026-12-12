@@ -1204,3 +1204,12 @@ export { nodesOf } from './scene/nodes-of'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
+export type {
+  PlacedPlanPrimitive,
+  PlanContext,
+  PlanInk,
+  PlanLayer,
+  PlanPrimitive,
+  PlanStyle,
+} from './elements/plan-primitive'
+export { PLAN_INKS, PLAN_LAYERS, planPrimitivesInLayer } from './elements/plan-primitive'
