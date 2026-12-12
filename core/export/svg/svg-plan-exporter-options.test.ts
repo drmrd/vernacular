@@ -10,10 +10,15 @@ import {
   SHAPE_LAYERS,
   createTwoFloorProject,
 } from './svg-plan-exporter-test-fixtures'
+import { oneStoryHouseWithRoofAndStack, withoutRoofs } from './svg-plan-roof-test-support'
 
 function exportOf(project: Project, options?: SvgPlanExportOptions): Document {
   const content = new SvgPlanExporter().export(project, options).content
   return new DOMParser().parseFromString(content, 'image/svg+xml')
+}
+
+function contentOf(project: Project, options?: SvgPlanExportOptions): string {
+  return new SvgPlanExporter().export(project, options).content
 }
 
 function viewBoxOf(document: Document): string {
@@ -114,5 +119,29 @@ describe('SvgPlanExporter narrowed to one floor', () => {
     const drawnShapes = drawn.filter((id) => /^(wall|room|dimension):/.test(id))
     expect(idsOnFirstFloor.length).toBeGreaterThan(0)
     expect(drawnShapes.sort()).toEqual(idsOnFirstFloor.sort())
+  })
+})
+
+describe('SvgPlanExporter with the roof lines left out', () => {
+  it('draws no roof line, keeps the stack, and frames the house as if it had no roof', () => {
+    const project = oneStoryHouseWithRoofAndStack()
+    const plain = exportOf(project)
+
+    const document = exportOf(project, { roofLines: false })
+
+    expect(layersOf(plain)).toContain('elements-above-walls')
+    expect(viewBoxOf(plain)).not.toBe(viewBoxOf(exportOf(withoutRoofs(project))))
+    expect(layersOf(document)).not.toContain('elements-above-walls')
+    expect(nodeIdsOf(document, 'chimney:')).toHaveLength(1)
+    expect(viewBoxOf(document)).toBe(viewBoxOf(exportOf(withoutRoofs(project))))
+  })
+
+  it('exports the same text with the roof lines turned on or with no option at all', () => {
+    const project = oneStoryHouseWithRoofAndStack()
+    const plain = contentOf(project)
+
+    expect(plain).toContain('data-layer="elements-above-walls"')
+    expect(contentOf(project, { roofLines: true })).toBe(plain)
+    expect(contentOf(project, {})).toBe(plain)
   })
 })
