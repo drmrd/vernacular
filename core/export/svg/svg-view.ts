@@ -30,7 +30,7 @@ export interface SvgViewOptions {
 }
 
 /** Collect every world point the plan SVG draws, across all geometry sources. */
-function pointsFromGraph(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[]): Point[] {
+function drawnPlanPoints(graph: SceneGraph, drawn: readonly PlacedPlanPrimitive[]): Point[] {
   const points: Point[] = []
   for (const wall of graph.walls) {
     const path = wall.path
@@ -71,7 +71,7 @@ export function planContentBounds(
   graph: SceneGraph,
   drawn: readonly PlacedPlanPrimitive[],
 ): PlanBounds | null {
-  const points = pointsFromGraph(graph, drawn)
+  const points = drawnPlanPoints(graph, drawn)
   const first = points[0]
   if (first === undefined) {
     return null

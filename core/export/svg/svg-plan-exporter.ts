@@ -1,6 +1,6 @@
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../../elements/element-kind'
-import type { PlanLayer } from '../../elements/plan-primitive'
+import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
 import { polygonCentroid } from '../../geometry/polygon'
@@ -26,21 +26,18 @@ import type {
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
-import { svgDocument, svgGroup, svgLine, svgPolygon, svgText, WALL_INK } from './svg-document'
+import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import {
   collectDrawnPrimitives,
   renderPlanPrimitiveLayer,
-  withoutAnnotationsUnlessWanted,
-  withoutRoofLinesUnlessWanted,
+  withoutLayer,
 } from './svg-plan-primitives'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
 /** Room label ink, mirroring the on-screen label color (redeclared in core). */
 const LABEL_INK = '#37414d'
-/** Opening jamb cap stroke, mirroring the wall ink. */
-const OPENING_INK = '#222222'
 /** Room label font size in world millimeters. */
 const LABEL_FONT_SIZE = 280
 /** Vertical advance between the name and area label lines, in world millimeters. */
@@ -73,12 +70,9 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
 
   export(project: Project, options?: SvgPlanExportOptions): ExportResult {
     const wholeGraph = deriveSceneGraph(project, this.kinds)
-    const drawn = withoutAnnotationsUnlessWanted(
-      withoutRoofLinesUnlessWanted(
-        collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
-        options?.roofLines,
-      ),
-      options?.annotations,
+    const drawn = withoutSwitchedOffLayers(
+      collectDrawnPrimitives(wholeGraph, this.kinds, drawnFloorIds(project, options)),
+      options,
     )
     const graph = narrowGraph(wholeGraph, options)
     const bounds = planContentBounds(graph, drawn)
@@ -111,6 +105,15 @@ export class SvgPlanExporter implements Exporter<SvgPlanExportOptions> {
     )
     return { media: 'image/svg+xml', extension: 'svg', content: svgDocument(view, body) }
   }
+}
+
+/** The primitives left once each layer that `options` switches off is dropped whole. */
+function withoutSwitchedOffLayers(
+  placed: readonly PlacedPlanPrimitive[],
+  options: SvgPlanExportOptions | undefined,
+): readonly PlacedPlanPrimitive[] {
+  const withRoofLines = options?.roofLines === false ? withoutLayer(placed, 'aboveWalls') : placed
+  return options?.annotations === false ? withoutLayer(withRoofLines, 'annotation') : withRoofLines
 }
 
 /** The ids of the floors the plan draws, in project order. */
@@ -225,7 +228,7 @@ function wallStrokeLine(
     x2: end.x,
     y2: end.y,
     attributes: {
-      stroke: WALL_INK,
+      stroke: SVG_PLAN_PALETTE.wall,
       'stroke-width': effectiveWallThickness(node),
       'stroke-linecap': isUncutStretch(path, from, to) ? 'round' : 'butt',
       // node.id already carries the `wall:` scene-node prefix (see scene-graph).
@@ -298,7 +301,7 @@ function jambCap(jamb: Point, opening: OpeningSceneNode, { view }: SvgPlanContex
     y1: near.y,
     x2: far.x,
     y2: far.y,
-    attributes: { stroke: OPENING_INK },
+    attributes: { stroke: SVG_PLAN_PALETTE.wall },
   })
 }
 
