@@ -7,6 +7,7 @@ import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-sample
 import type { SurfaceImagePlacement } from '../materials/material-provider'
 
 import { wallFaceUvs } from './surface-uvs'
+import { meshesOf } from './wall-test-support'
 
 const FLOOR_ID = 'floor-1'
 const TRIANGLE_CORNERS = 3
@@ -135,3 +136,7 @@ export const expectWallFaceUvs = (
   })
   return checked
 }
+
+/** The meshes of `group` drawn with the material named `name`. */
+export const meshesDrawnWith = (group: THREE.Group, name: string): THREE.Mesh[] =>
+  meshesOf(group).filter((mesh) => (mesh.material as THREE.Material).name === name)

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Point, PorchSceneNode } from '../../core'
 
-import { samplePorchNode } from './porch-node-test-support'
+import { meshesDrawnWith, samplePorchNode } from './porch-node-test-support'
 import { buildPorchSupports } from './porch-support-builder'
 import { materialNameOf, RecordingProvider } from './recording-provider-test-support'
 import { PRECISION } from './roof-node-test-support'
@@ -43,9 +43,7 @@ const middleOf = (vertices: THREE.Vector3[]): THREE.Vector3 =>
   new THREE.Box3().setFromPoints(vertices).getCenter(new THREE.Vector3())
 
 const beamMeshesOf = (group: THREE.Group, node: PorchSceneNode): THREE.Mesh[] =>
-  meshesOf(group).filter(
-    (mesh) => (mesh.material as THREE.Material).name === materialNameOf('trim', node.surfaces.trim),
-  )
+  meshesDrawnWith(group, materialNameOf('trim', node.surfaces.trim))
 
 const meshOfBeam = (meshes: THREE.Mesh[], beam: Beam): THREE.Mesh => {
   const middle = middleOf(beamCorners(beam))
