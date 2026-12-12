@@ -3,12 +3,18 @@ import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react'
 
 /**
  * Where the open panel sits in the viewport: its top at the Display button's bottom edge and
- * its right edge under the button's, so it opens leftward over the 3D pane.
+ * its right edge under the button's, so it opens leftward over the 3D pane. It also keeps the
+ * button's own left and top edges, so a later scroll can tell whether the button moved.
  */
 interface PanelPlacement {
   top: number
   right: number
+  buttonLeft: number
+  buttonTop: number
 }
+
+/** Sub-pixel slack when comparing the button's position against where the panel was placed. */
+const BUTTON_MOVE_THRESHOLD_PX = 0.5
 
 /**
  * The toolbar scrolls its overflow, which would clip an absolutely positioned panel, so the
@@ -16,7 +22,12 @@ interface PanelPlacement {
  */
 function placementBelow(button: HTMLElement): PanelPlacement {
   const rect = button.getBoundingClientRect()
-  return { top: rect.bottom, right: document.documentElement.clientWidth - rect.right }
+  return {
+    top: rect.bottom,
+    right: document.documentElement.clientWidth - rect.right,
+    buttonLeft: rect.left,
+    buttonTop: rect.top,
+  }
 }
 
 /** Calls `onDismiss` on any pointer press that lands outside every one of the given elements. */
@@ -38,18 +49,26 @@ function useDismissOnOutsidePointer(
   }, [active, insideRefs, onDismiss])
 }
 
-/** Closes the open panel when the window resizes or a scroll can move the Display button. */
+/**
+ * Closes the open panel when the window resizes or a scroll moves the Display button away from
+ * where the panel was placed. A scroll that leaves the button in place keeps the panel open.
+ */
 function useDismissOnToolbarMove(
-  active: boolean,
+  placement: PanelPlacement | null,
   buttonRef: RefObject<HTMLElement | null>,
   onDismiss: () => void,
 ) {
   useEffect(() => {
-    if (!active) return undefined
+    if (!placement) return undefined
     const handleScroll = (event: Event) => {
       const { target } = event
-      if (!(target instanceof Node) || !buttonRef.current) return
-      if (target.contains(buttonRef.current)) onDismiss()
+      const button = buttonRef.current
+      if (!(target instanceof Node) || !button || !target.contains(button)) return
+      const rect = button.getBoundingClientRect()
+      const moved =
+        Math.abs(rect.left - placement.buttonLeft) > BUTTON_MOVE_THRESHOLD_PX ||
+        Math.abs(rect.top - placement.buttonTop) > BUTTON_MOVE_THRESHOLD_PX
+      if (moved) onDismiss()
     }
     window.addEventListener('resize', onDismiss)
     document.addEventListener('scroll', handleScroll, true)
@@ -57,7 +76,7 @@ function useDismissOnToolbarMove(
       window.removeEventListener('resize', onDismiss)
       document.removeEventListener('scroll', handleScroll, true)
     }
-  }, [active, buttonRef, onDismiss])
+  }, [placement, buttonRef, onDismiss])
 }
 
 /** The Display menu's open state, its panel placement, and the handlers that open and close it. */
@@ -69,7 +88,7 @@ function useDisplayMenu() {
   const close = useCallback(() => setPlacement(null), [])
   const open = placement !== null
   useDismissOnOutsidePointer(open, insideRefs, close)
-  useDismissOnToolbarMove(open, buttonRef, close)
+  useDismissOnToolbarMove(placement, buttonRef, close)
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
     setPlacement(open ? null : placementBelow(event.currentTarget))
