@@ -15,6 +15,7 @@ const sources = readLayerSources(repositoryRoot)
 
 const DRAWERS: readonly string[] = [
   'editor/plan/draw-plan-primitives.ts',
+  'editor/plan/draw-plan-primitive-emphasis.ts',
   'editor/plan/plan-primitive-inks.ts',
   'core/export/svg/svg-plan-primitives.ts',
   'core/export/svg/svg-plan-palette.ts',

@@ -9,6 +9,7 @@ export function emptyScene(): PlanScene {
     walls: [],
     rooms: [],
     selectedIds: new Set<string>(),
+    selectedNodeIds: new Set<string>(),
     hoveredId: undefined,
     preview: undefined,
     snap: null,

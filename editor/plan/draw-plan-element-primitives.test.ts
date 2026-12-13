@@ -15,6 +15,7 @@ import type { DrawableFurniture } from './draw-furniture'
 import type { DrawableOpening } from './draw-opening'
 import { drawPlan, type DrawPlanOptions } from './draw-plan'
 import { recordingContext, rectangleRoom, sampleWall } from './draw-plan-test-fixtures'
+import { PLAN_INK_EMPHASIS, PLAN_INK_WIDTH } from './plan-ink'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type ScreenPoint } from './viewport'
 
@@ -127,7 +128,10 @@ const DIMENSION: DrawableDimension = {
   selected: false,
 }
 
-function planOptions(elementPrimitives?: readonly PlacedPlanPrimitive[]): DrawPlanOptions {
+function planOptions(
+  elementPrimitives?: readonly PlacedPlanPrimitive[],
+  selectedNodeIds?: ReadonlySet<string>,
+): DrawPlanOptions {
   return {
     walls: [sampleWall],
     viewport: VIEWPORT,
@@ -142,12 +146,16 @@ function planOptions(elementPrimitives?: readonly PlacedPlanPrimitive[]): DrawPl
     dimensions: [DIMENSION],
     roomLabels: { preferences: DEFAULT_METRIC_PREFERENCES },
     ...(elementPrimitives === undefined ? {} : { elementPrimitives }),
+    ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
   }
 }
 
-function drawn(elementPrimitives?: readonly PlacedPlanPrimitive[]) {
+function drawn(
+  elementPrimitives?: readonly PlacedPlanPrimitive[],
+  selectedNodeIds?: ReadonlySet<string>,
+) {
   const recorder = recordingContext()
-  drawPlan(recorder.ctx, planOptions(elementPrimitives))
+  drawPlan(recorder.ctx, planOptions(elementPrimitives, selectedNodeIds))
   return recorder
 }
 
@@ -256,6 +264,40 @@ describe('drawPlan without element primitives', () => {
     expect(empty.fills).toEqual(absent.fills)
     expect(empty.texts).toEqual(absent.texts)
     expect(empty.arcs).toEqual(absent.arcs)
+    expect(empty.strokes).toEqual(absent.strokes)
+  })
+})
+
+describe('drawPlan with a selected element drawn by primitives', () => {
+  const recorder = drawn(ONE_MARKER_PER_LAYER, new Set(['marker:atWalls']))
+  const selectionStrokes = recorder.strokes.filter((stroke) => stroke.style === PALETTE.selection)
+
+  it('strokes the selected outline a second time in the selection color, one step heavier', () => {
+    expect(selectionStrokes).toEqual([
+      { style: PALETTE.selection, width: PLAN_INK_WIDTH.cut + PLAN_INK_EMPHASIS },
+    ])
+  })
+
+  it('strokes it after every layer of primitives and after the dimension', () => {
+    const events = timeline(recorder)
+    const strokeOps = events.flatMap((event, index) => (event.op === 'stroke' ? [index] : []))
+    const selectionStroke = strokeOps[recorder.strokes.indexOf(selectionStrokes[0]!)] ?? -1
+
+    expect(selectionStroke).toBeGreaterThan(lastIn(events, markerArea('annotation')))
+    expect(selectionStroke).toBeGreaterThan(lastIn(events, DIMENSION_AREA))
+  })
+
+  it('does not fill the selected outline again', () => {
+    expect(recorder.fills).toEqual(drawn(ONE_MARKER_PER_LAYER).fills)
+  })
+
+  it('records the same calls for an empty selection as for an absent one, call for call', () => {
+    const absent = drawn(ONE_MARKER_PER_LAYER)
+    const empty = drawn(ONE_MARKER_PER_LAYER, new Set<string>())
+
+    expect(empty.ops).toEqual(absent.ops)
+    expect(empty.segments).toEqual(absent.segments)
+    expect(empty.fills).toEqual(absent.fills)
     expect(empty.strokes).toEqual(absent.strokes)
   })
 })
