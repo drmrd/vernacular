@@ -20,7 +20,10 @@ export const MAXIMUM_BALUSTER_GAP_MM = 100
 export const PORCH_RAIL_DEPTH_MM = 50
 
 /** How tall a porch railing rail is. */
-export const PORCH_RAIL_WIDTH_MM = 50
+export const PORCH_RAIL_HEIGHT_MM = 50
+
+/** @deprecated The old name of {@link PORCH_RAIL_HEIGHT_MM}. */
+export const PORCH_RAIL_WIDTH_MM = PORCH_RAIL_HEIGHT_MM
 
 /** The gap between the deck top and the underside of the bottom rail of a porch railing. */
 export const PORCH_BOTTOM_RAIL_CLEARANCE_MM = 75

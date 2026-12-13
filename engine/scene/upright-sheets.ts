@@ -55,12 +55,13 @@ export function rectangleOutline(
   ]
 }
 
-/** The faces of a prism over a convex counterclockwise `outline`: its sides, its top, and its underside. */
+/** The vertex positions of a prism's faces, with a way to texture them. */
 export interface PrismFaces {
   positions: number[]
   uvsFor(placement: SurfaceImagePlacement): number[]
 }
 
+/** The faces of a prism over a convex counterclockwise `outline`: its sides, its top, and its underside. */
 export function prismFaces(outline: Point[], bottom: number, top: number): PrismFaces {
   const sheets = outlineSheets(outline, bottom, top)
   const cap = levelFan(outline, top)
