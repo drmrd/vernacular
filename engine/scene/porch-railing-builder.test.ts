@@ -5,7 +5,7 @@ import {
   BALUSTER_WIDTH_MM,
   PORCH_BOTTOM_RAIL_CLEARANCE_MM,
   PORCH_RAIL_DEPTH_MM,
-  PORCH_RAIL_WIDTH_MM,
+  PORCH_RAIL_HEIGHT_MM,
   type Point,
   type PorchSceneNode,
 } from '../../core'
@@ -84,10 +84,10 @@ const directionOf = ({ from, to }: Run): Point => {
 const runCorners = (run: Run): PlanVertex[] => {
   const direction = directionOf(run)
   const length = distanceBetween(run.from, run.to)
-  const topRail: [number, number] = [run.top - PORCH_RAIL_WIDTH_MM, run.top]
+  const topRail: [number, number] = [run.top - PORCH_RAIL_HEIGHT_MM, run.top]
   const bottomRail: [number, number] = [
     run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM,
-    run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM + PORCH_RAIL_WIDTH_MM,
+    run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM + PORCH_RAIL_HEIGHT_MM,
   ]
   const rail = (heights: [number, number]): PlanVertex[] =>
     boxCorners(
