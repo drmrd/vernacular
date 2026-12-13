@@ -1,4 +1,5 @@
 import type { PlanContext, PlanPrimitive } from '../elements/plan-primitive'
+import { distance, midpoint } from '../geometry/point'
 import { leftPerp, shift, subtract, unit } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PorchFlight } from '../porch/porch-steps'
@@ -9,10 +10,6 @@ import { roofPlanPrimitives } from './roof-plan-primitives'
 const ARROWHEAD_BACK_FRACTION = 0.2
 /** How far to each side of the shaft the arrowhead's barbs sit, as a fraction of the flight's width. */
 const ARROWHEAD_SIDE_FRACTION = 0.15
-
-function midpointOf(a: Point, b: Point): Point {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-}
 
 /** A polyline stroked as an outline below the walls. */
 function outlinePolyline(points: readonly Point[]): PlanPrimitive {
@@ -38,11 +35,8 @@ interface FlightSpan {
   tail: Point
   /** The middle of the deck edge. */
   tip: Point
+  /** The width of the flight at the deck edge. */
   width: number
-}
-
-function distanceBetween(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y)
 }
 
 function flightSpan(flight: PorchFlight): FlightSpan | undefined {
@@ -50,9 +44,9 @@ function flightSpan(flight: PorchFlight): FlightSpan | undefined {
   const [, outerLeft, outerRight] = flight.treads[flight.treads.length - 1]?.corners ?? []
   if (!deckLeft || !deckRight || !outerLeft || !outerRight) return undefined
   return {
-    tail: midpointOf(outerLeft, outerRight),
-    tip: midpointOf(deckLeft, deckRight),
-    width: distanceBetween(deckLeft, deckRight),
+    tail: midpoint(outerLeft, outerRight),
+    tip: midpoint(deckLeft, deckRight),
+    width: distance(deckLeft, deckRight),
   }
 }
 
@@ -62,12 +56,12 @@ function arrowPrimitives(flight: PorchFlight): PlanPrimitive[] {
   if (span === undefined) return []
   const { tail, tip } = span
   const toTip = unit(subtract(tip, tail))
-  const base = shift(tip, toTip, -ARROWHEAD_BACK_FRACTION * distanceBetween(tail, tip))
+  const barbBase = shift(tip, toTip, -ARROWHEAD_BACK_FRACTION * distance(tail, tip))
   const side = leftPerp(toTip)
   const sideOffset = ARROWHEAD_SIDE_FRACTION * span.width
   return [
     outlinePolyline([tail, tip]),
-    outlinePolyline([shift(base, side, sideOffset), tip, shift(base, side, -sideOffset)]),
+    outlinePolyline([shift(barbBase, side, sideOffset), tip, shift(barbBase, side, -sideOffset)]),
   ]
 }
 

@@ -1,4 +1,4 @@
-import { distance } from '../geometry/point'
+import { distance, midpoint } from '../geometry/point'
 import { polygonPerimeter } from '../geometry/polygon'
 import { lineIntersection } from '../geometry/segment'
 import { FILL_CORNER_MATCH_MM, isDegenerateFace } from '../geometry/tolerance'
@@ -157,11 +157,6 @@ function capCrossing(a: WallCap, b: WallCap): Point {
   const span = distance(a.ccwCorner, b.cwCorner)
   if (distance(crossing, fallback) > span * MAX_CROSSING_SPANS) return fallback
   return crossing
-}
-
-/** The midpoint of `p` and `q`. */
-function midpoint(p: Point, q: Point): Point {
-  return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }
 }
 
 /** Build one spoke: the edge's outgoing direction from the vertex and its global normal. */

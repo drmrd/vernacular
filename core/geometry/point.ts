@@ -5,6 +5,11 @@ export function distance(a: Point, b: Point): number {
   return Math.hypot(b.x - a.x, b.y - a.y)
 }
 
+/** The point halfway between `a` and `b`, in millimeters. */
+export function midpoint(a: Point, b: Point): Point {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+
 /** `point` shifted by `delta` (component-wise addition), in millimeters. */
 export function translatePoint(point: Point, delta: Point): Point {
   return { x: point.x + delta.x, y: point.y + delta.y }
