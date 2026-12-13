@@ -1251,3 +1251,5 @@ export {
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_HEIGHT_MM,
 } from './porch/porch-dimensions'
+export type { ElementHitFields } from './elements/element-hit'
+export { CHIMNEY_HIT_PRIORITY, chimneyHit } from './scene/chimney-hit'
