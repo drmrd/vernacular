@@ -10,10 +10,12 @@ type Outlined = NonNullable<Floor[FloorOutlineKey]>[number]
 /** The floor with `items` stored under `key`, or without the key when `items` is empty. */
 function withItems(floor: Floor, key: FloorOutlineKey, items: Outlined[]): Floor {
   // One cast: TypeScript cannot relate a union of item arrays to the generic floor key.
-  const stored = { ...floor, [key]: items.length > 0 ? items : undefined } as {
-    [K in keyof Floor]: Floor[K] | undefined
+  if (items.length > 0) {
+    return { ...floor, [key]: items } as Floor
   }
-  return items.length > 0 ? (stored as Floor) : withoutUnsetKeys<Floor>(stored)
+  return withoutUnsetKeys<Floor>({ ...floor, [key]: undefined } as {
+    [K in keyof Floor]: Floor[K] | undefined
+  })
 }
 
 function withoutNamed(floor: Floor, key: FloorOutlineKey, named: ReadonlySet<string>): Floor {
