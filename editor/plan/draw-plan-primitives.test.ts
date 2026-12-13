@@ -166,3 +166,87 @@ describe('drawPlanPrimitives of a polygon', () => {
     ])
   })
 })
+
+const HIDDEN_DASH = [6, 4]
+
+function polyline(
+  points: readonly Point[],
+  layer: PlanLayer,
+  style: PlanStyle,
+): PlacedPlanPrimitive {
+  return { nodeId: 'node:a', primitive: { shape: 'polyline', points, layer, style } }
+}
+
+describe('drawPlanPrimitives of a polyline', () => {
+  it('strokes one open path through its points and never fills it', () => {
+    const recorder = drawn(
+      [polyline(TRIANGLE, 'aboveWalls', { fill: 'cutFill', stroke: 'outline' })],
+      'aboveWalls',
+    )
+
+    expect(pathPoints(recorder)).toEqual(screenPoints(TRIANGLE))
+    expect(recorder.segments).toHaveLength(2)
+    expect(recorder.ops.filter((op) => op === 'beginPath')).toHaveLength(1)
+    expect(recorder.ops).not.toContain('closePath')
+    expect(recorder.fills).toEqual([])
+    expect(recorder.strokes).toEqual([
+      { style: PALETTE.wall, width: PLAN_INK_WIDTH[PLAN_LAYER_INK_ROLE.aboveWalls] },
+    ])
+  })
+
+  it('makes no line dash call for a polyline with no dash', () => {
+    const recorder = drawn([polyline(TRIANGLE, 'aboveWalls', { stroke: 'outline' })], 'aboveWalls')
+
+    expect(recorder.lineDashes).toEqual([])
+    expect(recorder.strokeDashes).toEqual([[]])
+  })
+
+  it('strokes a hidden polyline between setting the dash and clearing it', () => {
+    const recorder = drawn(
+      [polyline(TRIANGLE, 'aboveWalls', { stroke: 'hiddenLine', dash: 'hidden' })],
+      'aboveWalls',
+    )
+
+    expect(recorder.lineDashes).toEqual([HIDDEN_DASH, []])
+    expect(recorder.strokeDashes).toEqual([HIDDEN_DASH])
+    expect(recorder.ops.indexOf('setLineDash')).toBeLessThan(recorder.ops.indexOf('stroke'))
+    expect(recorder.ops.lastIndexOf('setLineDash')).toBeGreaterThan(recorder.ops.indexOf('stroke'))
+  })
+
+  it('draws a solid polyline after a dashed one with no dash', () => {
+    const recorder = drawn(
+      [
+        polyline(TRIANGLE, 'aboveWalls', { stroke: 'hiddenLine', dash: 'hidden' }),
+        polyline(OTHER_TRIANGLE, 'aboveWalls', { stroke: 'outline' }),
+      ],
+      'aboveWalls',
+    )
+
+    expect(recorder.strokeDashes).toEqual([HIDDEN_DASH, []])
+  })
+})
+
+describe('drawPlanPrimitives of a hidden polygon', () => {
+  it('dashes the outline and leaves the fill as it was', () => {
+    const recorder = drawn(
+      [polygon(TRIANGLE, 'atWalls', { fill: 'cutFill', stroke: 'outline', dash: 'hidden' })],
+      'atWalls',
+    )
+
+    expect(recorder.fills).toEqual([PALETTE.poche])
+    expect(recorder.lineDashes).toEqual([HIDDEN_DASH, []])
+    expect(recorder.strokeDashes).toEqual([HIDDEN_DASH])
+  })
+
+  it('draws a solid polygon after a dashed one with no dash', () => {
+    const recorder = drawn(
+      [
+        polygon(TRIANGLE, 'atWalls', { stroke: 'outline', dash: 'hidden' }),
+        polygon(OTHER_TRIANGLE, 'atWalls', { stroke: 'outline' }),
+      ],
+      'atWalls',
+    )
+
+    expect(recorder.strokeDashes).toEqual([HIDDEN_DASH, []])
+  })
+})
