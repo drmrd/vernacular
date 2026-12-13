@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, cleanup, renderHook } from '@testing-library/react'
-import type { PointerEvent } from 'react'
+import { cleanup, renderHook } from '@testing-library/react'
 
 import { createSelectionStore } from '../../bridge'
 import {
@@ -17,7 +16,7 @@ import {
 
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { usePlanSelection } from './use-plan-selection'
-import { VIEWPORT, buildCanvas, dragMarquee, type Selection } from './plan-selection-test-support'
+import { VIEWPORT, buildCanvas, clickAt, dragMarquee } from './plan-selection-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
@@ -131,9 +130,12 @@ const stack: ChimneySceneNode = {
   roofOver: false,
 }
 
+const NOTHING_HIDDEN: ReadonlySet<string> = new Set()
+const DIMENSION_HIDDEN: ReadonlySet<string> = new Set(['dimension:d1'])
+
 function selectionAfterClick(
   graph: SceneGraph,
-  options: { dimensionsVisible: boolean },
+  hiddenNodeIds: ReadonlySet<string>,
   at: { x: number; y: number } = { x: 2000, y: 2000 },
 ): ReadonlySet<string> {
   const selection = createSelectionStore()
@@ -144,33 +146,11 @@ function selectionAfterClick(
       tool: 'select',
       viewport: VIEWPORT,
       setViewport: () => {},
-      dimensionsVisible: options.dimensionsVisible,
+      hiddenNodeIds,
     }),
   )
   clickAt(plan, buildCanvas(), at)
   return selection.getSelectedIds()
-}
-
-// A primary-button press and release at the same screen point, with no drag
-// between them, which the gesture underneath resolves as a click.
-function clickAt(
-  plan: Selection,
-  canvas: HTMLCanvasElement,
-  { shiftKey = false, ...at }: { x: number; y: number; shiftKey?: boolean },
-): void {
-  const event = {
-    clientX: at.x,
-    clientY: at.y,
-    currentTarget: canvas,
-    button: 0,
-    shiftKey,
-  } as unknown as PointerEvent<HTMLCanvasElement>
-  act(() => {
-    plan.result.current.onPointerDown(event)
-  })
-  act(() => {
-    plan.result.current.onPointerUp(event)
-  })
 }
 
 describe('usePlanSelection', () => {
@@ -192,15 +172,13 @@ describe('usePlanSelection', () => {
     const base = graphWithDimensionOverRoom()
     const graph = sceneGraph({ rooms: base.rooms, dimensions: base.dimensions, furniture: [piece] })
 
-    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
-      new Set(['furniture:f1']),
-    )
+    expect(selectionAfterClick(graph, NOTHING_HIDDEN)).toEqual(new Set(['furniture:f1']))
   })
 
   it('selects a clicked porch under its element key', () => {
     const graph = sceneGraph({ elements: { porch: [porch] } })
 
-    expect(selectionAfterClick(graph, { dimensionsVisible: true }, PORCH_DECK_CLICK)).toEqual(
+    expect(selectionAfterClick(graph, NOTHING_HIDDEN, PORCH_DECK_CLICK)).toEqual(
       new Set([`porch:${porch.element.id}`]),
     )
   })
@@ -208,9 +186,7 @@ describe('usePlanSelection', () => {
   it('selects a clicked chimney stack under its element key', () => {
     const graph = sceneGraph({ elements: { chimney: [stack] } })
 
-    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
-      new Set(['chimney:stack']),
-    )
+    expect(selectionAfterClick(graph, NOTHING_HIDDEN)).toEqual(new Set(['chimney:stack']))
   })
 
   it('selects nothing at a dimension when the dimensions overlay is hidden', () => {
@@ -218,10 +194,8 @@ describe('usePlanSelection', () => {
       dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
     })
 
-    expect(selectionAfterClick(graph, { dimensionsVisible: false })).toEqual(new Set())
-    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
-      new Set(['dimension:d1']),
-    )
+    expect(selectionAfterClick(graph, DIMENSION_HIDDEN)).toEqual(new Set())
+    expect(selectionAfterClick(graph, NOTHING_HIDDEN)).toEqual(new Set(['dimension:d1']))
   })
 
   it('selects the room beneath a dimension when the dimensions overlay is hidden', () => {
@@ -236,7 +210,7 @@ describe('usePlanSelection', () => {
         tool: 'select',
         viewport: VIEWPORT,
         setViewport: () => {},
-        dimensionsVisible: false,
+        hiddenNodeIds: DIMENSION_HIDDEN,
       }),
     )
 
@@ -257,7 +231,7 @@ describe('usePlanSelection', () => {
         tool: 'select',
         viewport: VIEWPORT,
         setViewport: () => {},
-        dimensionsVisible: false,
+        hiddenNodeIds: DIMENSION_HIDDEN,
       }),
     )
 
@@ -277,7 +251,7 @@ describe('usePlanSelection', () => {
         tool: 'select',
         viewport: VIEWPORT,
         setViewport: () => {},
-        dimensionsVisible: true,
+        hiddenNodeIds: NOTHING_HIDDEN,
       }),
     )
     const canvas = buildCanvas()

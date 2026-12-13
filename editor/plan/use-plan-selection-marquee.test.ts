@@ -70,7 +70,7 @@ function selectionAfterMarquee(
       tool: 'select',
       viewport: VIEWPORT,
       setViewport: () => {},
-      dimensionsVisible: true,
+      hiddenNodeIds: new Set(),
     }),
   )
   dragMarquee(plan, buildCanvas(), sweep)

@@ -56,3 +56,25 @@ export function dragMarquee(
     plan.result.current.onPointerUp(up)
   })
 }
+
+// A primary-button press and release at the same screen point, with no drag
+// between them, which the gesture underneath resolves as a click.
+export function clickAt(
+  plan: Selection,
+  canvas: HTMLCanvasElement,
+  { shiftKey = false, ...at }: { x: number; y: number; shiftKey?: boolean },
+): void {
+  const event = {
+    clientX: at.x,
+    clientY: at.y,
+    currentTarget: canvas,
+    button: 0,
+    shiftKey,
+  } as unknown as PointerEvent<HTMLCanvasElement>
+  act(() => {
+    plan.result.current.onPointerDown(event)
+  })
+  act(() => {
+    plan.result.current.onPointerUp(event)
+  })
+}
