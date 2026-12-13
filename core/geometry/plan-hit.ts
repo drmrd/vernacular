@@ -70,15 +70,29 @@ function boundsCorners(rect: PlanBounds): Point[] {
   ]
 }
 
+function polygonEdgeCrossesBounds(polygon: readonly Point[], rect: PlanBounds): boolean {
+  return polygon.some((vertex, index) => {
+    const next = polygon[(index + 1) % polygon.length]
+    return next !== undefined && segmentCrossesBounds(vertex, next, rect)
+  })
+}
+
 /**
  * True when `polygon` shares any area with `rect`: an edge crosses it, or the
  * rectangle lies entirely within the polygon (no edge crosses, but a corner is
  * enclosed).
  */
 export function polygonCrossesBounds(polygon: readonly Point[], rect: PlanBounds): boolean {
-  const edgeCrosses = polygon.some((vertex, index) => {
-    const next = polygon[(index + 1) % polygon.length]
-    return next !== undefined && segmentCrossesBounds(vertex, next, rect)
-  })
-  return edgeCrosses || boundsCorners(rect).some((corner) => pointInPolygon(corner, polygon))
+  return (
+    polygonEdgeCrossesBounds(polygon, rect) ||
+    boundsCorners(rect).some((corner) => pointInPolygon(corner, polygon))
+  )
+}
+
+/**
+ * True when `rect` lies wholly inside `polygon`. When no edge meets the
+ * rectangle it is wholly inside or wholly outside, so one corner decides.
+ */
+export function boundsInsidePolygon(rect: PlanBounds, polygon: readonly Point[]): boolean {
+  return !polygonEdgeCrossesBounds(polygon, rect) && pointInPolygon(rect.min, polygon)
 }
