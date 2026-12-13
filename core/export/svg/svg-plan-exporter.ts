@@ -28,11 +28,8 @@ import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
-import {
-  collectDrawnPrimitives,
-  renderPlanPrimitiveLayer,
-  withoutLayer,
-} from './svg-plan-primitives'
+import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
+import { withoutLayer } from '../../elements/plan-primitive'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
