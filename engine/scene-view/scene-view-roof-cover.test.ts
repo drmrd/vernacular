@@ -8,6 +8,7 @@ import {
   createWall,
   deriveSceneGraph,
   sceneGraphForFloor,
+  type Porch,
   type Project,
   type SceneGraph,
 } from '../../core'
@@ -174,7 +175,7 @@ describe('the resources of a hidden porch cover', () => {
 const ROOM_SIDE_MM = 6000
 
 /** A closed room on the ground floor, framed as the one-floor view frames it, with or without a porch. */
-function roomTop(options: { porch: boolean; showRoof: boolean }): number | undefined {
+function roomTop(options: { porch: Porch | false; showRoof: boolean }): number | undefined {
   const corners = [
     { x: 0, y: 0 },
     { x: ROOM_SIDE_MM, y: 0 },
@@ -192,7 +193,7 @@ function roomTop(options: { porch: boolean; showRoof: boolean }): number | undef
       period: 'victorian',
       appVersion: '0.1.0',
     }),
-    floors: [options.porch ? { ...ground, porches: [samplePorch()] } : ground],
+    floors: [options.porch ? { ...ground, porches: [options.porch] } : ground],
   }
   const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
   view.update({
@@ -207,16 +208,23 @@ function roomTop(options: { porch: boolean; showRoof: boolean }): number | undef
   return view.extent.buildingTopWorld
 }
 
+function withoutCover(porch: Porch): Porch {
+  return Object.fromEntries(
+    Object.entries(porch).filter(([key]) => key !== 'roof'),
+  ) as unknown as Porch
+}
+
 describe('the building top of a house with a porch whose cover rises above every other part', () => {
   it('leaves the porch cover out while the roofs are hidden, as it leaves a house roof out', () => {
-    const withoutPorch = roomTop({ porch: false, showRoof: false })
+    const openPorch = withoutCover(samplePorch())
+    const roofsHidden = roomTop({ porch: openPorch, showRoof: false })
 
-    expect(roomTop({ porch: false, showRoof: true })).toBeDefined()
-    expect(roomTop({ porch: true, showRoof: false })).toBe(withoutPorch)
+    expect(roomTop({ porch: samplePorch(), showRoof: false })).toBe(roofsHidden)
+    expect(roofsHidden).toBeLessThan(roomTop({ porch: samplePorch(), showRoof: true })!)
   })
 
   it('reaches up to the porch cover while the roofs are shown', () => {
-    expect(roomTop({ porch: true, showRoof: true })).toBeGreaterThan(
+    expect(roomTop({ porch: samplePorch(), showRoof: true })).toBeGreaterThan(
       roomTop({ porch: false, showRoof: true })!,
     )
   })
