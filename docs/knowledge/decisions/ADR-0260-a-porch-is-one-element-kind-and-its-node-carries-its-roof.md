@@ -85,7 +85,8 @@ it with `roofSceneNode(porchRoof(porch), floor)` and then gives it the reference
 
 This roof node is not among the nodes of the roof kind. The porch builder passes it to the roof
 build functions of the engine (`buildRoofPlanes`, `buildGableWalls`, `buildRoofTrim`), and the
-plan symbol reads its eave lines. No file of the roof kind changes.
+plan symbol hands the roof to `roofPlanPrimitives`. A shed or gable porch otherwise draws as loose
+lines, and one rule keeps porch and house roofs alike on a sheet. No file of the roof kind changes.
 
 The roof node is derived without the walls of the floor. A porch gable end stands on the porch
 beam, so it does not take the thickness or the finish of a house wall. The porch node then
