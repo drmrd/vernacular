@@ -158,7 +158,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
     updateNearWallTransparency(targets, { x: outsideEye.x, z: outsideEye.z })
     expect(pickBoth(throughWardrobeOntoFarWall(), root)).toEqual({
       surface: null,
-      entityId: 'wardrobe',
+      entityId: 'furniture:wardrobe',
     })
   })
 })

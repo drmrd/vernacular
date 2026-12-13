@@ -171,7 +171,7 @@ describe('pickScene', () => {
       straightDownOnto(CHAIR_TOP_SPOT),
       sceneOf(closedRoom({ furniture: [chair] })),
     )
-    expect(picked).toEqual({ entityId: 'chair', surface: null })
+    expect(picked).toEqual({ entityId: 'furniture:chair', surface: null })
   })
 
   it("returns the opening's id when a ray strikes a door's leaf, not the host wall", () => {
@@ -236,7 +236,7 @@ describe('pickSceneAt', () => {
     raycaster.setFromCamera(new THREE.Vector2(centre.x, centre.y), camera)
     const viaPoint = pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root, ndc: centre })
     expect(viaPoint).toEqual(pickScene(raycaster, root))
-    expect(viaPoint.entityId).toBe('chair')
+    expect(viaPoint.entityId).toBe('furniture:chair')
   })
 })
 

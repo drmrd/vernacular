@@ -349,11 +349,11 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
     const firstGraph = activeFloorGraph(derive, projectWith(floor))
     const first = reconciler.reconcile(firstGraph, paint)
 
-    // The furniture box group carries the raw instance id (no prefix) on its
+    // The furniture box group carries the furniture element key on its
     // userData.entityId. Capture both groups before the second reconcile: a reused
     // group reparents into the new root, which removes it from this one.
-    const editedFirstGroup = findByEntityId(first.root, editedChair.id)
-    const preservedFirstGroup = findByEntityId(first.root, preservedChair.id)
+    const editedFirstGroup = findByEntityId(first.root, `furniture:${editedChair.id}`)
+    const preservedFirstGroup = findByEntityId(first.root, `furniture:${preservedChair.id}`)
     expect(editedFirstGroup).not.toBeNull()
     expect(preservedFirstGroup).not.toBeNull()
 
@@ -369,8 +369,8 @@ describe('createFramedSceneReconciler within-floor reuse', () => {
     const secondGraph = activeFloorGraph(derive, projectWith(editedFloor))
     const second = reconciler.reconcile(secondGraph, paint)
 
-    expect(findByEntityId(second.root, editedChair.id)).not.toBe(editedFirstGroup)
-    expect(findByEntityId(second.root, preservedChair.id)).toBe(preservedFirstGroup)
+    expect(findByEntityId(second.root, `furniture:${editedChair.id}`)).not.toBe(editedFirstGroup)
+    expect(findByEntityId(second.root, `furniture:${preservedChair.id}`)).toBe(preservedFirstGroup)
   })
 
   it('reuses the wall group and near-wall targets when an edit touches no wall or opening', () => {
@@ -441,8 +441,8 @@ describe('createFramedSceneReconciler furniture model', () => {
       emptyPaint(),
     )
 
-    const meshGroup = findByEntityId(meshBuild.root, chair.id)
-    const boxGroup = findByEntityId(boxBuild.root, chair.id)
+    const meshGroup = findByEntityId(meshBuild.root, `furniture:${chair.id}`)
+    const boxGroup = findByEntityId(boxBuild.root, `furniture:${chair.id}`)
     expect(meshGroup).not.toBeNull()
     expect(boxGroup).not.toBeNull()
     if (meshGroup === null || boxGroup === null) {
@@ -480,8 +480,8 @@ describe('createFramedSceneReconciler furniture model', () => {
       emptyPaint(),
     )
 
-    const failedGroup = findByEntityId(failedBuild.root, chair.id)
-    const plainGroup = findByEntityId(plainBuild.root, chair.id)
+    const failedGroup = findByEntityId(failedBuild.root, `furniture:${chair.id}`)
+    const plainGroup = findByEntityId(plainBuild.root, `furniture:${chair.id}`)
     expect(failedGroup).not.toBeNull()
     expect(plainGroup).not.toBeNull()
     // The failed box mesh carries the distinct furnitureFailed material; the box-only
@@ -518,8 +518,8 @@ describe('createFramedSceneReconciler furniture model', () => {
       emptyPaint(),
     )
 
-    const loadingGroup = findByEntityId(loadingBuild.root, chair.id)
-    const plainGroup = findByEntityId(plainBuild.root, chair.id)
+    const loadingGroup = findByEntityId(loadingBuild.root, `furniture:${chair.id}`)
+    const plainGroup = findByEntityId(plainBuild.root, `furniture:${chair.id}`)
     expect(loadingGroup).not.toBeNull()
     expect(plainGroup).not.toBeNull()
     // The loading box mesh carries the distinct furnitureLoading material; the box-only
@@ -554,14 +554,14 @@ describe('createFramedSceneReconciler furniture model', () => {
     }
 
     const first = reconciler.reconcile(graph, paint, noModels)
-    const aFirst = findByEntityId(first.root, chairA.id)
-    const bFirst = findByEntityId(first.root, chairB.id)
+    const aFirst = findByEntityId(first.root, `furniture:${chairA.id}`)
+    const bFirst = findByEntityId(first.root, `furniture:${chairB.id}`)
     expect(aFirst).not.toBeNull()
     expect(bFirst).not.toBeNull()
 
     const second = reconciler.reconcile(graph, paint, aReadyModels)
-    expect(findByEntityId(second.root, chairA.id)).not.toBe(aFirst) // A rebuilt as a mesh
-    expect(findByEntityId(second.root, chairB.id)).toBe(bFirst) // B reused by identity
+    expect(findByEntityId(second.root, `furniture:${chairA.id}`)).not.toBe(aFirst) // A rebuilt as a mesh
+    expect(findByEntityId(second.root, `furniture:${chairB.id}`)).toBe(bFirst) // B reused by identity
   })
 
   it('rebuilds only the piece whose model transitioned loading to failed', () => {
@@ -590,15 +590,15 @@ describe('createFramedSceneReconciler furniture model', () => {
     }
 
     const first = reconciler.reconcile(graph, paint, loadingModels)
-    const aFirst = findByEntityId(first.root, chairA.id)
-    const bFirst = findByEntityId(first.root, chairB.id)
+    const aFirst = findByEntityId(first.root, `furniture:${chairA.id}`)
+    const bFirst = findByEntityId(first.root, `furniture:${chairB.id}`)
     expect(aFirst).not.toBeNull()
     expect(bFirst).not.toBeNull()
 
     const second = reconciler.reconcile(graph, paint, aFailedModels)
-    const aSecond = findByEntityId(second.root, chairA.id)
+    const aSecond = findByEntityId(second.root, `furniture:${chairA.id}`)
     expect(aSecond).not.toBe(aFirst) // A rebuilt: the loading box is replaced by the failed box
-    expect(findByEntityId(second.root, chairB.id)).toBe(bFirst) // B reused by identity
+    expect(findByEntityId(second.root, `furniture:${chairB.id}`)).toBe(bFirst) // B reused by identity
     // The rebuilt A box carries the distinct failed material, not the plain loading box's.
     if (aSecond === null) throw new Error('expected chair A to rebuild a furniture box group')
     expect(firstMeshMaterialName(aSecond)).toBe('furnitureFailed')

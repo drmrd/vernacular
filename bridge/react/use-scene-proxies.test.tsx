@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 import type { FurnitureSceneNode, LibraryItem, SceneGraph } from '../../core'
 import type { AssetSource } from '../../session/testing'
 import { AssetRegistry } from '../../session/testing'
+import { entityScreenPositions } from '../../engine'
+import { PerspectiveCamera, sceneOnce } from '../../engine/testing'
 import { createSelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { SelectionProvider } from './selection-provider'
@@ -107,5 +109,84 @@ describe('useSceneProxies', () => {
         'Wingback Armchair 1',
       ),
     )
+  })
+})
+
+const PIECE_SIDE = 1000
+const PIECE_HEIGHT = 800
+const VIEWPORT = { width: 320, height: 320 }
+
+function pieceNode(id: string, name?: string): FurnitureSceneNode {
+  const piece = furnitureFromCatalog(id, 'hash-unknown')
+  return {
+    ...piece,
+    footprintCorners: [
+      { x: 0, y: 0 },
+      { x: PIECE_SIDE, y: 0 },
+      { x: PIECE_SIDE, y: PIECE_SIDE },
+      { x: 0, y: PIECE_SIDE },
+    ],
+    height: PIECE_HEIGHT,
+    ...(name !== undefined && { name }),
+  }
+}
+
+// The positions the engine itself reports for a piece the camera faces, the way the
+// projector feeds the proxies, so their ids are whatever the built scene calls the piece.
+function positionsOfScene(piece: FurnitureSceneNode) {
+  const pieceGraph: SceneGraph = { ...graph, furniture: [piece] }
+  const { root } = sceneOnce(pieceGraph)
+  const center = { x: PIECE_SIDE / 2, y: PIECE_HEIGHT / 2, z: -PIECE_SIDE / 2 }
+  const camera = new PerspectiveCamera(50, 1, 1, 100000)
+  camera.position.set(center.x, center.y + PIECE_SIDE, PIECE_SIDE * 3)
+  camera.lookAt(center.x, center.y, center.z)
+  camera.updateMatrixWorld(true)
+  camera.updateProjectionMatrix()
+  return { pieceGraph, positions: entityScreenPositions(root, camera, VIEWPORT) }
+}
+
+function ScenePositionsProbe({
+  scene,
+  onProxies,
+}: {
+  scene: ReturnType<typeof positionsOfScene>
+  onProxies: (proxies: { id: string; label: string }[]) => void
+}) {
+  const { proxies, setPositions } = useSceneProxies(scene.pieceGraph)
+  onProxies(proxies.map(({ id, label }) => ({ id, label })))
+  useEffect(() => {
+    setPositions(scene.positions)
+  }, [scene, setPositions])
+  return null
+}
+
+function proxiesOfScene(piece: FurnitureSceneNode): () => { id: string; label: string }[] {
+  let captured: { id: string; label: string }[] = []
+  render(
+    <SelectionProvider store={createSelectionStore()}>
+      <AssetRegistryProvider registry={new AssetRegistry([])}>
+        <ScenePositionsProbe
+          scene={positionsOfScene(piece)}
+          onProxies={(proxies) => {
+            captured = proxies
+          }}
+        />
+      </AssetRegistryProvider>
+    </SelectionProvider>,
+  )
+  return () => captured
+}
+
+describe('useSceneProxies for furniture the engine names by its element key', () => {
+  it('labels the 3D proxy of a named piece with its name', async () => {
+    const proxies = proxiesOfScene(pieceNode('furniture:f1', 'Reading chair'))
+
+    await waitFor(() => expect(proxies()).toEqual([{ id: 'furniture:f1', label: 'Reading chair' }]))
+  })
+
+  it('labels the 3D proxy of an unnamed piece by its position, not its id', async () => {
+    const proxies = proxiesOfScene(pieceNode('furniture:f1'))
+
+    await waitFor(() => expect(proxies()).toEqual([{ id: 'furniture:f1', label: 'Furniture 1' }]))
   })
 })
