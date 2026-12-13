@@ -350,7 +350,6 @@ export function planBoundsOf(points: readonly Point[]): PlanBounds | null
 export function requiredPlanBounds(points: readonly Point[]): PlanBounds
 export function unionOfPlanBounds(all: readonly PlanBounds[]): PlanBounds | null
 export function planBoundsContain(outer: PlanBounds, inner: PlanBounds): boolean
-export function planBoundsCenter(bounds: PlanBounds): Point
 
 // core/geometry/segment.ts
 export function distanceToSegment(point: Point, start: Point, end: Point): number
@@ -481,10 +480,28 @@ edited until cycle 12.
 - `crossesRect` is true for a rectangle that a ridge or an eave passes through; false for a
   rectangle that lies inside one plane and touches no line.
 
-**GREEN:** if the roof deriver can give a node with no lines, stop and report. `bounds` needs
-at least one point.
+**GREEN:** `bounds` uses `requiredPlanBounds` over both ends of every line. The second round of
+this cycle keeps a roof with no lines out of the graph.
 
 **Commits:** `test: specify where a roof is hit in the plan`, `feat: let a roof answer the plan hit test on its lines`, `refactor: ...`.
+
+**Second round (same pull request, after the BLUE step).** The empty-bounds ruling found that
+a roof which passes the roof rules can be too thin for `roofFaces` to give a face, so its node
+has no lines and `bounds` has no point. The rule is: a node always has a place in the plan, and
+a kind's deriver gives no node for an element with nothing to place. Files:
+`core/scene/roof-kind.test.ts`, `core/scene/roof-kind.ts`, and the doc line of `bounds` in
+`core/elements/element-hit.ts`.
+
+- RED: "gives no node for a roof that the rules accept but that is too thin to have a face, and
+  still derives the others". A thin roof (a triangle `(0,0)` gable, `(1000,0)` eave,
+  `(500,0.1)` eave, pitch 0.5, no overhang) beside a good hip roof. The test first asserts that
+  `acceptedRoof(thin)` is defined and that `roofSceneNode(thin, floor).lines` is empty, then
+  that the graph holds the good roof only.
+- GREEN: the roof deriver leaves out a node with no lines and keeps its cache entry, so a thin
+  roof is not derived again on every pass.
+- Commits: `test: specify that a roof with no lines has no node`,
+  `fix: give no node for a roof with no lines`, `refactor: ...`. It is `fix:` because the gable
+  wall that stood with no roof over it goes away in 3D.
 
 ### Cycle 5: the hit fields of a porch
 
@@ -560,8 +577,9 @@ source `core/scene/opening-hit.ts`, `core/scene/furniture-hit.ts` (new), `core/i
 
 - Test: `core/scene/stair-hit.test.ts`, `core/scene/underlay-hit.test.ts` (new).
 - Source: `core/scene/stair-footprint.ts` (new, from `editor/plan/draw-stair.ts:36-52` with
-  its `footprintPoint` helper), `core/scene/underlay-trace-points.ts` (new, the file
-  `editor/plan/underlay-trace-points.ts` moved), `core/scene/stair-hit.ts`,
+  its helper, exported as `stairFootprintPoint`), `core/scene/underlay-trace-points.ts` (new,
+  the file `editor/plan/underlay-trace-points.ts` moved; its test moved too, and the editor
+  copy is deleted, with no re-export left behind), `core/scene/stair-hit.ts`,
   `core/scene/underlay-hit.ts` (new), `core/index.ts` (appends), and the editor files that
   import the two moved functions (list them with
   `grep -rln 'stairFootprintCorners\|underlayTracePoints\|floorUnderlayTracePoints' editor`).
@@ -602,7 +620,9 @@ source `core/scene/opening-hit.ts`, `core/scene/furniture-hit.ts` (new), `core/i
 - `crossesRect` is false for a rectangle that lies wholly inside one of the room's holes. ADR-0262
   defines crossing as "shares any part", and the outer ring alone would take the outer room. No
   case of `editor/plan/marquee.test.ts` pins the opposite today (it never reads `holes`), so
-  nothing is kept as a known limit.
+  nothing is kept as a known limit. The check is `boundsInsidePolygon(rect, polygon)` in
+  `core/geometry/plan-hit.ts`: true when no polygon edge meets the rectangle and one
+  rectangle corner is inside. `roomHit.crossesRect` calls it for each hole.
 
 **Commits:** `test: specify where a room is hit in the plan`, `feat: let a room answer the plan hit test`, `refactor: ...`.
 
@@ -740,6 +760,13 @@ export const wallKind: ElementKind<WallSceneNode>
   house with a hip roof and a stack.
 - The registration test: every core kind has a builder, apart from `DRAWN_IN_THE_PLAN_ONLY`;
   `BUILT_AHEAD_OF_THEIR_DESCRIPTOR` is empty.
+- The registry-wide bounds pin, in `core/scene/older-kinds.test.ts`: for a project that holds
+  every built-in kind plus a rejected roof, the thin roof, and a rejected porch,
+  `kind.bounds(node)` is finite for every node of every kind in the built-in registry, and
+  every kind has at least one node. This is the one test that states the rule across kinds.
+  The `NodeDeriver` doc line ("it gives no node for an element with nothing to place in the
+  plan, so `bounds` always has a point to read") lands in `core/elements/element-kind.ts` in
+  the same cycle.
 
 **GREEN:** each kind file is about ten lines: the id, `createNodeDeriver`, `planPrimitives`,
 `...wallHit`, `label: wallLabel`. If `core/registries/opening-kind.ts` makes the name
@@ -1457,8 +1484,10 @@ element reference (spec, section 4).
 6. **Proxy counts in end-to-end specs.** Furniture, stairs, underlays, roofs, stacks, and
    porches gain plan proxies. A spec that counts every option in the plan changes. Cycle 24
    lists them.
-7. **A roof with no lines.** `bounds` needs a point. Cycle 4 stops if the deriver can make
-   such a node.
+7. **A roof with no lines.** A roof that passes the rules can be too thin to derive a face. The
+   second round of cycle 4 leaves it out of the graph, so `bounds` always has a point. The roof
+   stays in the document but cannot be seen or selected. Follow-up issue for milestone `1.0`:
+   the roof rules accept a roof too thin to have a face.
 8. **The name `openingKind`.** `core/registries/opening-kind.ts` exists. Cycle 12 stops if the
    export collides.
 9. **Hover over furniture.** The room under a piece no longer lights up when the pointer is

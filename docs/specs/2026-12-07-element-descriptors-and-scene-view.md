@@ -351,12 +351,18 @@ Duplicate, paste, and mirror are added the same way, with #428 and #429.
 | `bounds(node)`                    | spatial index, marquee, zoom to fit     | every kind with a node  | 6     |
 | `hitTest(node, point, tolerance)` | plan hit test                           | every kind with a node  | 6     |
 | `hitPriority`                     | plan hit test order                     | every kind with a node  | 6     |
+| `crossesRect(node, rect)`         | crossing marquee                        | every kind with a node  | 6     |
 | `label(node, index, context)`     | accessible labels in the plan and in 3D | every kind with a node  | 6     |
 | `remove(project, ids)`            | `elements/remove`                       | every stored kind       | 7     |
 | `translate(project, ids, delta)`  | `elements/translate`, drag, nudge       | walls, dimensions, more | 7     |
 | `copy` and `paste`                | clipboard, duplicate                    | walls, openings, more   | 13    |
 | `mirror(project, ids, axis)`      | mirror                                  | walls, furniture, more  | 13    |
 | `hostOf(stored)`                  | host relation                           | openings, then trim     | 14    |
+
+`hitTest` returns the distance from the point to the element in millimeters, 0 inside an area,
+and `null` for a miss. `crossesRect` is true when the element shares any part with the
+rectangle, which keeps the crossing marquee exact where `bounds` alone would take every element
+whose box overlaps. The window marquee reads `bounds` only. ADR-0262 is the record for both.
 
 `remove`, `translate`, `copy`, `paste`, and `mirror` are optional. A kind without `translate`
 cannot be moved by the shared operation, and the editor shows that by not offering the action. A
