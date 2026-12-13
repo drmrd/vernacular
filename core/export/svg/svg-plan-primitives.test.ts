@@ -138,6 +138,22 @@ describe('renderPlanPrimitiveLayer', () => {
     expect(renderPlanPrimitiveLayer([], 'atWalls', view)).toEqual([])
   })
 
+  it('writes the surface fill color for a polygon that carries the surface fill', () => {
+    const shape = soleShape(polygon({ fill: 'surfaceFill', stroke: 'outline' }))
+
+    expect(shape.getAttribute('fill')).toBe('#e4e8ec')
+    expect(shape.getAttribute('stroke')).toBe(SVG_PLAN_INK_COLOR.outline)
+  })
+
+  it('writes no surface fill color for primitives that carry other inks', () => {
+    const placed = [
+      place(polygon({ fill: 'cutFill', stroke: 'outline' })),
+      place(polyline({ stroke: 'lightHiddenLine' })),
+    ]
+
+    expect(renderPlanPrimitiveLayer(placed, 'atWalls', view).join('')).not.toContain('#e4e8ec')
+  })
+
   it.each(PLAN_INKS)('writes the color of the %s ink for both its stroke and its fill', (ink) => {
     const stroking = soleShape(polygon({ stroke: ink }))
     const filling = soleShape(polygon({ fill: ink }))

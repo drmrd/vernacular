@@ -90,6 +90,19 @@ describe('drawPlanPrimitives of a polygon', () => {
     expect(recorder.strokes.map((entry) => entry.width)).toEqual([PLAN_INK_WIDTH.cut])
   })
 
+  it('fills a surface fill polygon with the surface fill color and strokes it with the outline ink', () => {
+    const recorder = drawn(
+      [polygon(TRIANGLE, 'atWalls', { fill: 'surfaceFill', stroke: 'outline' })],
+      'atWalls',
+    )
+
+    expect(recorder.fills).toEqual([PALETTE.surfaceFill])
+    expect(recorder.strokes).toEqual([
+      { style: PALETTE.wall, width: PLAN_INK_WIDTH[PLAN_LAYER_INK_ROLE.atWalls] },
+    ])
+    expect(recorder.ops.indexOf('fill')).toBeLessThan(recorder.ops.indexOf('stroke'))
+  })
+
   it('does not fill a polygon that has only a stroke', () => {
     const recorder = drawn([polygon(TRIANGLE, 'atWalls', { stroke: 'outline' })], 'atWalls')
 

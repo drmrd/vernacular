@@ -26,8 +26,14 @@ describe('PLAN_LAYERS', () => {
 })
 
 describe('PLAN_INKS', () => {
-  it('lists the four inks a primitive can name', () => {
-    expect(PLAN_INKS).toEqual(['outline', 'cutFill', 'hiddenLine', 'lightHiddenLine'])
+  it('lists the five inks a primitive can name', () => {
+    expect(PLAN_INKS).toEqual([
+      'outline',
+      'cutFill',
+      'hiddenLine',
+      'lightHiddenLine',
+      'surfaceFill',
+    ])
   })
 })
 
