@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineIntersection, pointOnSegment, segmentIntersection } from './segment'
+import { distanceToSegment, lineIntersection, pointOnSegment, segmentIntersection } from './segment'
 import { ANGLE_TOLERANCE_RAD } from './tolerance'
 
 describe('segmentIntersection', () => {
@@ -82,5 +82,19 @@ describe('pointOnSegment', () => {
 
   it('reports a point beyond the segment end as not on the segment', () => {
     expect(pointOnSegment({ x: 5000, y: 0 }, { x: 0, y: 0 }, { x: 4000, y: 0 }, 1)).toBe(false)
+  })
+})
+
+describe('distanceToSegment', () => {
+  it('measures perpendicular to the segment for a point beside its middle', () => {
+    expect(distanceToSegment({ x: 2000, y: 300 }, { x: 0, y: 0 }, { x: 4000, y: 0 })).toBe(300)
+  })
+
+  it('measures to the nearest end for a point past an end', () => {
+    expect(distanceToSegment({ x: 4300, y: 400 }, { x: 0, y: 0 }, { x: 4000, y: 0 })).toBe(500)
+  })
+
+  it('measures to the point itself for a segment of no length', () => {
+    expect(distanceToSegment({ x: 300, y: 400 }, { x: 0, y: 0 }, { x: 0, y: 0 })).toBe(500)
   })
 })
