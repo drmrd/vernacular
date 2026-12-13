@@ -22,6 +22,11 @@ import {
 import { PROJECTS_ADDRESS, visit } from './history-navigation-test-support'
 import { leaveIsPrevented } from './leave-test-support'
 
+// A library whose catalog lists cleanly, so that the plan's furniture labels add no warning of their own.
+vi.mock('./create-asset-library-registry', async () =>
+  (await import('./asset-library-test-support')).assetLibraryModule(() => Promise.resolve([])),
+)
+
 const WARNING = 'The storage of this browser was not found. Projects stay in this tab.'
 const DISMISS = 'Dismiss notification'
 const TAB_ONLY_STATUS = 'In this tab only'
