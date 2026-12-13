@@ -10,9 +10,12 @@ import { registerAllProjectCommands } from './register-all-project-commands'
 
 export const ids = FIXTURE_IDS
 
+/** The fixture is built once: its porch outline ids are random, so two builds never deep-equal. */
+const BUILT_DOCUMENT: Project = schemaFixture()
+
 /** A document with every kind of element over two floors, a fresh object graph on each call. */
 export function elementDocument(): Project {
-  return schemaFixture()
+  return structuredClone(BUILT_DOCUMENT)
 }
 
 /** A dispatcher over `project` with every project command, the element commands over `kinds`. */
