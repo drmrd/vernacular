@@ -63,7 +63,7 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
         const entry = memoizedRoofNode(cache.get(roof.id), roof, floor)
         if (entry === undefined) return []
         seen.set(roof.id, entry)
-        return [entry.node]
+        return entry.node.lines.length === 0 ? [] : [entry.node]
       }),
     )
     cache = seen
@@ -72,7 +72,10 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   }
 }
 
-/** Roofs as an element kind: one node for each roof the rules accept, in floor order. */
+/**
+ * Roofs as an element kind: one node for each roof that the rules accept and that has a line to
+ * draw, in floor order.
+ */
 export const roofKind: ElementKind<RoofSceneNode> = {
   id: ROOF_KIND_ID,
   createNodeDeriver: createRoofNodeDeriver,
