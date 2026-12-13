@@ -1,7 +1,6 @@
-import type { Point, UnderlaySceneNode } from '../../core'
+import { underlayTracePoints, type Point, type UnderlaySceneNode } from '../../core'
 import type { PlanDrawingContext, PreviewSegment } from './draw-plan'
 import { PLAN_INK_OVERLAY_WIDTH } from './plan-ink'
-import { underlayTracePoints } from './underlay-trace-points'
 import { worldToScreen, type Viewport } from './viewport'
 
 /** The narrow structural slice of a decoded bitmap that drawImage needs (a real ImageBitmap satisfies it). */

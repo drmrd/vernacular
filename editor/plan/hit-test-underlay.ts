@@ -1,5 +1,4 @@
-import { pointInPolygon, type Point, type UnderlaySceneNode } from '../../core'
-import { underlayTracePoints } from './underlay-trace-points'
+import { pointInPolygon, underlayTracePoints, type Point, type UnderlaySceneNode } from '../../core'
 
 /**
  * The id of the topmost visible underlay whose rotated footprint contains the
