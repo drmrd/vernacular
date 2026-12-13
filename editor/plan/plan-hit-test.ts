@@ -43,6 +43,7 @@ function outranks(challenger: Hit, incumbent: Hit): boolean {
   return challenger.distance <= incumbent.distance
 }
 
+/** The hit with the higher kind priority wins, then the smaller distance; the later node wins a tie. */
 export function planHitTest(
   selectables: PlanSelectables,
   point: Point,
