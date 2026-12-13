@@ -58,19 +58,19 @@ describe('overlayEntities order and identity', () => {
       testElementKind({ id: 'beta' }),
       testElementKind({ id: 'alpha' }),
     ])
-    const graph = {
+    const graph = sceneGraph({
       elements: {
         alpha: [plainNode('alpha', 'a1')],
         beta: [plainNode('beta', 'b1'), plainNode('beta', 'b2')],
       },
-    }
+    })
     const labels = new Map([
       ['alpha:a1', 'Alpha 1'],
       ['beta:b1', 'Beta 1'],
       ['beta:b2', 'Beta 2'],
     ])
 
-    const result = overlayEntities(sourceOf(graph as SceneGraph, { kinds, labels }))
+    const result = overlayEntities(sourceOf(graph, { kinds, labels }))
 
     expect(result.map((entity) => entity.id)).toEqual(['beta:b1', 'beta:b2', 'alpha:a1'])
     expect(result.map((entity) => entity.element)).toEqual([
