@@ -3,6 +3,7 @@ import type { Porch } from '../model/porch'
 import { resolveGradeElevation } from '../model/site'
 import type { Project } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
+import { porchPlanPrimitives } from './porch-plan-primitives'
 import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
 import { sameItems } from './same-items'
 
@@ -76,6 +77,5 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
 export const porchKind: ElementKind<PorchSceneNode> = {
   id: PORCH_KIND_ID,
   createNodeDeriver: createPorchNodeDeriver,
-  /** The porch plan drawing comes later. */
-  planPrimitives: () => [],
+  planPrimitives: porchPlanPrimitives,
 }

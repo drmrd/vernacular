@@ -9,6 +9,7 @@ export const PLAN_INK_PALETTE_FIELD: Readonly<Record<PlanInk, keyof PlanPalette>
   cutFill: 'poche',
   hiddenLine: 'wall',
   lightHiddenLine: 'lightLine',
+  surfaceFill: 'surfaceFill',
 }
 
 export const PLAN_LAYER_INK_ROLE: Readonly<Record<PlanLayer, PlanInkRole>> = {

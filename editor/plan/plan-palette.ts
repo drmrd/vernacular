@@ -9,6 +9,8 @@ export interface PlanPalette {
   roomFill: string
   /** The solid neutral filling a wall's cut cavity between its two face lines. */
   poche: string
+  /** The light fill of a built surface such as a porch deck, between the room fill and the poche. */
+  surfaceFill: string
   rulerBand: string
   rulerTick: string
   rulerText: string
@@ -36,6 +38,7 @@ export const DEFAULT_PLAN_PALETTE: PlanPalette = {
   wall: '#2f2615',
   roomFill: '#fbf7ef',
   poche: '#d9cdb4',
+  surfaceFill: '#efe7d6',
   rulerBand: '#f4efe4',
   rulerTick: '#d9cdb4',
   rulerText: '#6e5a3c',
@@ -54,6 +57,7 @@ const CANVAS_TOKENS: Record<keyof PlanPalette, string> = {
   wall: '--color-canvas-wall',
   roomFill: '--color-canvas-room-fill',
   poche: '--color-canvas-poche',
+  surfaceFill: '--color-canvas-surface-fill',
   rulerBand: '--color-canvas-ruler-band',
   rulerTick: '--color-canvas-ruler-tick',
   rulerText: '--color-canvas-ruler-text',
@@ -82,6 +86,7 @@ export function resolvePlanPalette(readVar: (name: string) => string): PlanPalet
     wall: resolve('wall'),
     roomFill: resolve('roomFill'),
     poche: resolve('poche'),
+    surfaceFill: resolve('surfaceFill'),
     rulerBand: resolve('rulerBand'),
     rulerTick: resolve('rulerTick'),
     rulerText: resolve('rulerText'),

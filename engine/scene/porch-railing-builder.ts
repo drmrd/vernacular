@@ -7,6 +7,7 @@ import {
   PORCH_RAIL_HEIGHT_MM,
   distance,
   planToWorld,
+  rectangleOutline,
   shift,
   subtract,
   unit,
@@ -19,7 +20,7 @@ import type { MaterialProvider, SurfaceRole } from '../materials/material-provid
 
 import { relativeTo } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { prismFaces, rectangleOutline, type PrismFaces } from './upright-sheets'
+import { prismFaces, type PrismFaces } from './upright-sheets'
 
 const RAILING_ROLE: SurfaceRole = 'trim'
 
