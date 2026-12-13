@@ -815,7 +815,7 @@ export function porchPlanPrimitives(node: PorchSceneNode, context: PlanContext):
 
 **Commits:** `test: specify the deck, piers, and columns of a porch in the plan`, `feat: describe the deck, piers, and columns of a porch for the plan`, `refactor: ...`.
 
-### Cycle 16: the railing, the steps, and the eave in the plan
+### Cycle 16: the railing, the steps, and the roof lines in the plan
 
 **Files:** test `core/scene/porch-plan-lines.test.ts` (new); source
 `core/scene/porch-plan-lines.ts` (new), `core/scene/porch-plan-primitives.ts`.
@@ -830,11 +830,16 @@ export function porchPlanPrimitives(node: PorchSceneNode, context: PlanContext):
   edge, and a polyline for the arrowhead at the deck end. The barbs follow two named fractions
   of the flight's width and length.
 - A flight with no tread has no arrow.
-- Each eave line of `node.roof.lines` is a polyline in the layer above the walls with the
-  hidden-line ink and `dash: 'hidden'`. Lines of another kind (a hip, a ridge) give nothing.
-- A node with no roof gives no eave.
+- Sample node: one two-point polyline per node.roof.lines entry, in order, eight, aboveWalls, dash
+  'hidden', no fill. Three eaves + three abutment pieces stroke hiddenLine; hips (6300,-300)->(3600,2400)
+  and (2400,2400)->(-300,-300) stroke lightHiddenLine.
+- roofEdge 'gable' on east and west: four polylines (eave, two rakes, abutment), all hiddenLine,
+  closing the rectangle (-300,-300) to (6300,2400).
+- roofEdge 'gable' on south: ridge (3000,2400)->(3000,-300) lightHiddenLine.
+- For each node the roof part equals roofPlanPrimitives(node.roof, context).
+- A node with no roof gives no aboveWalls primitive.
 
-**Commits:** `test: specify the railing, steps, and eave of a porch in the plan`, `feat: describe the railing, steps, and eave of a porch for the plan`, `refactor: ...`.
+**Commits:** `test: specify the railing, steps, and roof lines of a porch in the plan`, `feat: describe the railing, steps, and roof lines of a porch for the plan`, `refactor: ...`.
 
 ### The pins of pull request 3 (the `test:` commits)
 
@@ -843,8 +848,8 @@ slice 5 or in cycles 15 and 16.
 
 1. `tests/cross-layer/porch-in-the-plan.test.ts`: the canvas drawer draws every primitive of a
    porch on its host floor and fills the deck with `palette.surfaceFill`; the treads are not
-   filled; with "Roof lines" off the eave is not drawn and the rest is; the SVG export holds
-   the deck with the surface fill color of its palette, the columns, and a dashed eave.
+   filled; with "Roof lines" off the roof lines are not drawn and the rest is; the SVG export holds
+   the deck with the surface fill color of its palette, the columns, and the dashed roof lines.
 2. A story of the plan symbol beside the plan drawer's stories, with the sample porch, a round
    column on piers, and a stoop, in the light and the dark theme. Its baselines come from
    `refresh-story-baselines.yml`. Look at the deck fill in each: it reads apart from a room and
@@ -866,10 +871,10 @@ Start with the contract check: the hit fields of slice 6, the two functions of s
 
 **RED**, with the sample node:
 
-- `bounds` is the box around the deck outline, the treads, and the eave lines (300 mm beyond
+- `bounds` is the box around the deck outline, the treads, and the roof lines (300 mm beyond
   the deck on the three open sides).
 - `hitTest` accepts a point inside the deck, a point on a tread, and a point outside the deck
-  edge within the tolerance. It rejects a point under the eave beyond the tolerance and a point
+  edge within the tolerance. It rejects a point under the roof beyond the tolerance and a point
   inside the house.
 - `hitPriority` is above the room's and below the furniture's and the opening's (the test reads
   the priorities of those kinds, or their constants if they have no descriptor yet).
