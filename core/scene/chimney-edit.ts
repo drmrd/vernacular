@@ -4,6 +4,12 @@ import { translatePoint } from '../geometry/point'
 import { surfaceKey, withoutPaintEntry } from '../model/paint'
 import type { Point, Project } from '../model/types'
 
+function withoutUnsetKeys(project: { [Key in keyof Project]: Project[Key] | undefined }): Project {
+  return Object.fromEntries(
+    Object.entries(project).filter(([, value]) => value !== undefined),
+  ) as unknown as Project
+}
+
 /** Removing and moving chimney stacks, which belong to no floor. */
 export const chimneyEdit: ElementEditFields = {
   remove(project: Project, ids: readonly string[]): Project {
@@ -18,16 +24,11 @@ export const chimneyEdit: ElementEditFields = {
         withoutPaintEntry(current, surfaceKey({ kind: 'chimney', chimneyId })),
       project.paint,
     )
-    const next: Project = { ...project }
-    delete next.chimneys
-    delete next.paint
-    if (remaining.length > 0) {
-      next.chimneys = remaining
-    }
-    if (paint !== undefined) {
-      next.paint = paint
-    }
-    return next
+    return withoutUnsetKeys({
+      ...project,
+      chimneys: remaining.length > 0 ? remaining : undefined,
+      paint,
+    })
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const chimneys = project.chimneys ?? []
