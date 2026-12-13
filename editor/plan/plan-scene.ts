@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react'
 import {
   sceneGraphOf,
   type OpeningSceneNode,
+  type PlacedPlanPrimitive,
   type SceneGraph,
   type UnitPreferences,
   type WallSceneNode,
@@ -61,6 +62,8 @@ export interface PlanScene {
   // The active floor's solid paint color, which tints the room fills, or undefined
   // when the floor is unpainted.
   roomFillColor: string | undefined
+  // What the element kinds draw on the active floor.
+  elementPrimitives: readonly PlacedPlanPrimitive[]
 }
 
 /** What the header's view toggles currently show, as the draw reads it. */
@@ -130,6 +133,7 @@ export function buildDrawOptions(
     dimensions: overlay.showDimensions ? scene.dimensions : [],
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
+    elementPrimitives: scene.elementPrimitives,
     ...optionalDrawOptions(scene),
   }
 }
@@ -175,6 +179,7 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
     scene.ghost,
     scene.surfacePaint,
     scene.roomFillColor,
+    scene.elementPrimitives,
     overlay.showGrid,
     overlay.showDimensions,
     palette,
