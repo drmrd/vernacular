@@ -8,6 +8,7 @@ import type { CommandContext } from '../commands/command'
 import { createEditorCommands } from '../commands/editor-commands'
 import { useKeybindings } from '../commands/use-keybindings'
 import { useSelectionKeyboard } from './use-selection-keyboard'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -28,7 +29,7 @@ function buildEditorWithSelectedWall(): Editor {
   session.dispatch(addWall(floorId, { x: 0, y: 0 }, { x: 500, y: 0 }))
   const wallId = session.getProject().floors[0]!.walls[0]!.id
   const selection = createSelectionStore()
-  selection.select(WALL_NODE_ID_PREFIX + wallId)
+  selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
   return { session, selection, floorId }
 }
 

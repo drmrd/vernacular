@@ -12,6 +12,7 @@ import {
   type LibraryItem,
 } from '../../core'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 const WALL_NODE_ID_PREFIX = 'wall:'
 
@@ -135,7 +136,7 @@ describe('createEditorCommands', () => {
 
     expect(deleteSelection.isEnabled(context)).toBe(false)
 
-    context.selection.select(WALL_NODE_ID_PREFIX + wallId)
+    context.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
     expect(deleteSelection.isEnabled(context)).toBe(true)
 
     deleteSelection.run(context)
@@ -152,7 +153,7 @@ describe('createEditorCommands', () => {
       footprint: { width: 800, depth: 900 },
     })
     context.session.dispatch(placeFurniture(floorId, furniture))
-    context.selection.select(`furniture:${furniture.id}`)
+    context.selection.select(elementRefOf(`furniture:${furniture.id}`))
 
     const deleteSelection = commandById('delete-selection')
     expect(deleteSelection.isEnabled(context)).toBe(true)
@@ -167,7 +168,7 @@ describe('createEditorCommands', () => {
     const { context, floorId, wallId } = buildContext()
     const furniture = sofaPiece('f1')
     context.session.dispatch(placeFurniture(floorId, furniture))
-    context.selection.setSelection(['furniture:f1', WALL_NODE_ID_PREFIX + wallId])
+    context.selection.setSelection(['furniture:f1', WALL_NODE_ID_PREFIX + wallId].map(elementRefOf))
 
     commandById('delete-selection').run(context)
 
@@ -176,11 +177,11 @@ describe('createEditorCommands', () => {
     expect(context.selection.getSelectedIds().size).toBe(0)
   })
 
-  it('keeps a furniture piece whose raw id is in the selection', () => {
+  it('keeps a furniture piece when the selected element is of another kind with the same id', () => {
     const { context, floorId } = buildContext()
     const furniture = sofaPiece('f1')
     context.session.dispatch(placeFurniture(floorId, furniture))
-    context.selection.select('f1')
+    context.selection.select(elementRefOf('sofa:f1'))
 
     commandById('delete-selection').run(context)
 
@@ -211,7 +212,7 @@ describe('createEditorCommands', () => {
     const { context, wallId } = buildContext()
     const deselect = commandById('deselect')
 
-    context.selection.select(WALL_NODE_ID_PREFIX + wallId)
+    context.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
     expect(context.selection.getSelectedIds().size).toBe(1)
 
     deselect.run(context)
@@ -232,7 +233,9 @@ describe('createEditorCommands', () => {
 describe('delete-selection with kinds that cannot be deleted yet', () => {
   it('dispatches nothing when the selection holds only kinds that cannot be deleted yet', () => {
     const { context } = buildContext()
-    context.selection.setSelection(['roof:r1', 'chimney:stack', 'porch:p1', 'stair:s1'])
+    context.selection.setSelection(
+      ['roof:r1', 'chimney:stack', 'porch:p1', 'stair:s1'].map(elementRefOf),
+    )
     const dispatch = vi.spyOn(context.session, 'dispatch')
 
     commandById('delete-selection').run(context)

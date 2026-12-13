@@ -17,6 +17,7 @@ import {
   unnamedArmchairNode,
 } from './overlay-element-fixtures-test-support'
 import type { Viewport } from './viewport'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
 const NOTHING_SELECTED: ReadonlySet<string> = new Set()
@@ -109,7 +110,7 @@ describe('PlanOverlay roof proxy keyboard selection', () => {
 
   it('toggles the roof into and out of the selection when Shift is held', () => {
     const selection = createSelectionStore()
-    selection.select('wall:w1')
+    selection.select(elementRefOf('wall:w1'))
     renderOverlay('all', selection)
 
     pressOnRoofProxy({ key: 'Enter', shiftKey: true })

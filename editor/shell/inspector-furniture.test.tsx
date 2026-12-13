@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { placeFurniture } from '../../core'
 import { buildFurniture } from '../plan/furniture-inspector-test-support'
 import { renderInspector } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -11,7 +12,7 @@ function renderWithSelectedPiece() {
   const { selection, session } = renderInspector()
   act(() => {
     session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
-    selection.select('furniture:piece')
+    selection.select(elementRefOf('furniture:piece'))
   })
   return session
 }

@@ -3,6 +3,7 @@ import { render, screen, cleanup, act } from '@testing-library/react'
 import { createWall, deriveRooms, ROOM_ID_PREFIX } from '../../core'
 import { PeriodTags } from './inspector'
 import { renderInspector } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -33,7 +34,7 @@ describe('Inspector', () => {
   it('shows a "1 selected" badge when one entity is selected', () => {
     const { selection } = renderInspector()
     act(() => {
-      selection.select('wall:w1')
+      selection.select(elementRefOf('wall:w1'))
     })
     expect(screen.getByText('1 selected')).toBeInTheDocument()
   })
@@ -41,7 +42,7 @@ describe('Inspector', () => {
   it('shows "2 selected" when two entities are selected', () => {
     const { selection } = renderInspector()
     act(() => {
-      selection.setSelection(['wall:w1', 'wall:w2'])
+      selection.setSelection(['wall:w1', 'wall:w2'].map(elementRefOf))
     })
     expect(screen.getByText('2 selected')).toBeInTheDocument()
   })
@@ -49,7 +50,7 @@ describe('Inspector', () => {
   it('shows no placeholder entity text when multiple entities are selected', () => {
     const { selection } = renderInspector()
     act(() => {
-      selection.setSelection(['wall:w1', 'wall:w2'])
+      selection.setSelection(['wall:w1', 'wall:w2'].map(elementRefOf))
     })
     expect(screen.queryByText(/wall selected/i)).toBeNull()
     expect(screen.queryByText(/nothing selected/i)).toBeNull()
@@ -58,7 +59,7 @@ describe('Inspector', () => {
   it('shows a Wall component title in EB Garamond when a wall is selected', () => {
     const { selection } = renderInspector()
     act(() => {
-      selection.select('wall:w1')
+      selection.select(elementRefOf('wall:w1'))
     })
     const title = screen.getByRole('heading', { level: 3 })
     expect(title).toHaveTextContent(/wall/i)
@@ -73,7 +74,7 @@ describe('Inspector', () => {
   it('shows no component title when two entities are selected', () => {
     const { selection } = renderInspector()
     act(() => {
-      selection.setSelection(['wall:w1', 'wall:w2'])
+      selection.setSelection(['wall:w1', 'wall:w2'].map(elementRefOf))
     })
     expect(screen.queryByRole('heading', { level: 3 })).toBeNull()
   })
@@ -94,7 +95,7 @@ describe('Inspector', () => {
     const [room] = deriveRooms(walls)
     if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
     act(() => {
-      selection.select(room.id)
+      selection.select(elementRefOf(room.id))
     })
     expect(screen.getByText('Character and period')).toBeInTheDocument()
   })
@@ -116,7 +117,7 @@ describe('Inspector', () => {
       },
     })
     act(() => {
-      selection.select(room.id)
+      selection.select(elementRefOf(room.id))
     })
     expect(
       screen.getByText('Craftsman', { selector: '.inspector__period-tag' }),
@@ -129,7 +130,7 @@ describe('Inspector', () => {
     const { selection } = renderInspector({ walls: [wall] })
     expect(screen.queryByText('Transform')).toBeNull()
     act(() => {
-      selection.select(`wall:${wall.id}`)
+      selection.select(elementRefOf(`wall:${wall.id}`))
     })
     expect(screen.getByText('Transform')).toBeInTheDocument()
   })
