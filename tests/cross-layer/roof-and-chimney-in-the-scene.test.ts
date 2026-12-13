@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import { createSceneGraphDeriver, scopeSceneGraph, type Project, type SceneGraph } from '../../core'
@@ -5,6 +6,7 @@ import {
   BUILTIN_ELEMENT_BUILDERS,
   createElementBuilderRegistry,
   createSceneView,
+  pickScene,
   furnitureBuilder,
   openingBuilder,
   roomBuilder,
@@ -37,6 +39,7 @@ import {
 
 const PRECISION = 5
 const SHELL = HARNESS_FIXTURES.shell
+const STANDOFF_MM = 3000
 
 function newView() {
   return createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
@@ -69,6 +72,23 @@ describe('a roof and a chimney stack in the scene view', () => {
 
     expect(lowerHeights.top).toBeCloseTo(UPPER_ELEVATION_MM, PRECISION)
     expect(upperHeights.bottom).toBeCloseTo(lowerHeights.top, PRECISION)
+  })
+
+  it('gives the one reference of the stack for a pick on either of its segments', () => {
+    view.root.updateMatrixWorld(true)
+    const segments = objectsOfKind(view.root, 'chimney')
+
+    const picked = segments.map((segment) => {
+      const middle = new THREE.Box3().setFromObject(segment).getCenter(new THREE.Vector3())
+      const eye = middle.clone().add(new THREE.Vector3(STANDOFF_MM, 0, 0))
+      return pickScene(new THREE.Raycaster(eye, new THREE.Vector3(-1, 0, 0)), segment).element
+    })
+
+    expect(segments).toHaveLength(2)
+    expect(picked).toEqual([
+      { kind: 'chimney', id: 'stack' },
+      { kind: 'chimney', id: 'stack' },
+    ])
   })
 
   it('casts and receives shadows on every roof and chimney mesh', () => {

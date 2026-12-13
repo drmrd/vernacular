@@ -134,8 +134,9 @@ describe('a scene view with the roof hidden', () => {
   it('lets a pick straight down through the place of the roof hit the room floor under it', () => {
     const view = shownView(false)
 
-    expect(pickStraightDown(view).entityId).toMatch(/^room:/)
-    expect(pickStraightDown(shownView(true)).entityId).toBe('roof:roof-sample')
+    expect(pickStraightDown(view).element).toMatchObject({ kind: 'room' })
+    expect(pickStraightDown(view).surface).toEqual({ kind: 'floor', floorId: GROUND_ID })
+    expect(pickStraightDown(shownView(true)).element).toEqual({ kind: 'roof', id: 'roof-sample' })
   })
 
   it('leaves the building top where the roof ridge put it', () => {

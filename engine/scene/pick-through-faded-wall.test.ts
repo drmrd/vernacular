@@ -46,6 +46,9 @@ const NEAR_WALL = 'wall:near'
 const FAR_WALL = 'wall:far'
 const WINDOW_ID = 'opening:window'
 const ROOM_ID = 'room:r1'
+const NEAR_WALL_ELEMENT = { kind: 'wall', id: 'near' }
+const FAR_WALL_ELEMENT = { kind: 'wall', id: 'far' }
+const WINDOW_ELEMENT = { kind: 'opening', id: 'window' }
 
 const square: Point[] = [
   { x: 0, y: 0 },
@@ -177,20 +180,26 @@ describe('a click through the faded near wall of a closed room', () => {
   it('lands on the far wall room-facing side, not the near wall', () => {
     const room = roomWith()
     fadeForOutsideCamera(room)
-    expect(pickBoth(onFarWallFace(), room)).toEqual({ surface: FAR_FACE, entityId: FAR_WALL })
+    expect(pickBoth(onFarWallFace(), room)).toEqual({
+      surface: FAR_FACE,
+      element: FAR_WALL_ELEMENT,
+    })
   })
 
   it('lands on the floor for the paint target and on the room for the selection', () => {
     const room = roomWith()
     fadeForOutsideCamera(room)
-    expect(pickBoth(onFloor(), room)).toEqual({ surface: FLOOR_REF, entityId: ROOM_ID })
+    expect(pickBoth(onFloor(), room)).toEqual({
+      surface: FLOOR_REF,
+      element: { kind: 'room', id: 'r1' },
+    })
   })
 
   it('goes through a window in the faded wall onto the far wall as well', () => {
     const room = roomWith([windowInNearWall])
     fadeForOutsideCamera(room)
     const throughWindow = throughNearWallOnto({ x: MIDDLE, y: FAR_FACE_PLAN_Y }, EYE_HEIGHT)
-    expect(pickBoth(throughWindow, room)).toEqual({ surface: FAR_FACE, entityId: FAR_WALL })
+    expect(pickBoth(throughWindow, room)).toEqual({ surface: FAR_FACE, element: FAR_WALL_ELEMENT })
   })
 })
 
@@ -199,13 +208,16 @@ describe('a click at a near wall that is not faded', () => {
     const room = roomWith()
     expect(pickBoth(onFarWallFace(), room)).toEqual({
       surface: NEAR_OUTER_FACE,
-      entityId: NEAR_WALL,
+      element: NEAR_WALL_ELEMENT,
     })
   })
 
   it('is taken by the near wall for a ray aimed at the floor', () => {
     const room = roomWith()
-    expect(pickBoth(onFloor(), room)).toEqual({ surface: NEAR_OUTER_FACE, entityId: NEAR_WALL })
+    expect(pickBoth(onFloor(), room)).toEqual({
+      surface: NEAR_OUTER_FACE,
+      element: NEAR_WALL_ELEMENT,
+    })
   })
 })
 
@@ -213,7 +225,7 @@ describe('a click at window glass in a near wall', () => {
   it('is taken by the window, with no paint target, while the wall is not faded', () => {
     const room = roomWith([windowInNearWall])
     expect(pickBoth(throughGlass(room, outsideEye), room)).toEqual({
-      entityId: WINDOW_ID,
+      element: WINDOW_ELEMENT,
       surface: null,
     })
   })
@@ -222,7 +234,7 @@ describe('a click at window glass in a near wall', () => {
     const room = roomWith([windowInNearWall])
     fadeForOutsideCamera(room)
     expect(pickBoth(throughGlass(room, outsideEye), room)).toEqual({
-      entityId: FAR_WALL,
+      element: FAR_WALL_ELEMENT,
       surface: FAR_FACE,
     })
   })
@@ -244,9 +256,12 @@ describe('a near wall whose fade is removed again', () => {
     remove(room)
     expect(pickBoth(onFarWallFace(), room)).toEqual({
       surface: NEAR_OUTER_FACE,
-      entityId: NEAR_WALL,
+      element: NEAR_WALL_ELEMENT,
     })
-    expect(pickBoth(onFloor(), room)).toEqual({ surface: NEAR_OUTER_FACE, entityId: NEAR_WALL })
+    expect(pickBoth(onFloor(), room)).toEqual({
+      surface: NEAR_OUTER_FACE,
+      element: NEAR_WALL_ELEMENT,
+    })
   })
 })
 
@@ -287,7 +302,7 @@ const clickFarWallOnRamp = (standoff: number, drawnOpacity: number) => {
 }
 
 describe('a click at a near wall part way along the distance ramp', () => {
-  const takenByNearWall = { surface: NEAR_OUTER_FACE, entityId: NEAR_WALL }
+  const takenByNearWall = { surface: NEAR_OUTER_FACE, element: NEAR_WALL_ELEMENT }
 
   it('takes the click on a wall at the halfway point of the ramp', () => {
     expect(clickFarWallOnRamp(HALFWAY_STANDOFF, 0.55)).toEqual(takenByNearWall)
@@ -296,7 +311,7 @@ describe('a click at a near wall part way along the distance ramp', () => {
   it('passes the click through a wall just past the halfway point', () => {
     expect(clickFarWallOnRamp(JUST_PAST_HALFWAY_STANDOFF, 0.541)).toEqual({
       surface: FAR_FACE,
-      entityId: FAR_WALL,
+      element: FAR_WALL_ELEMENT,
     })
   })
 

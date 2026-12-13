@@ -180,7 +180,7 @@ describe('what a scene view passes on to the scene', () => {
 
     const picked = view.pick(request)
 
-    expect(picked.entityId).toBe('wall:w1')
+    expect(picked.element).toEqual({ kind: 'wall', id: 'w1' })
     expect(picked).toEqual(pickSceneAt({ ...request, root: view.root }))
   })
 })

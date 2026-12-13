@@ -14,7 +14,7 @@ import { sceneOnce } from '../testing'
 // start -> end direction in plan, and 'right' is the face on the opposite side.
 
 const WALL_ID = 'w1'
-const WALL_ENTITY_ID = `wall:${WALL_ID}`
+const WALL_ELEMENT = { kind: 'wall', id: WALL_ID }
 const FLOOR_ID = 'g'
 const WALL_THICKNESS = 120
 const WALL_HEIGHT = 2600
@@ -123,7 +123,7 @@ describe('pickScene on a wall', () => {
     'picks the $side face when the ray hits it ($path path)',
     ({ path, side }) => {
       expect(pickScene(raycasterFor(squareOn(side)), sceneOf(path))).toEqual({
-        entityId: WALL_ENTITY_ID,
+        element: WALL_ELEMENT,
         surface: faceRef(side),
       })
     },
@@ -133,7 +133,7 @@ describe('pickScene on a wall', () => {
     const above = worldAt(planAt(AIM_ALONG, 0), RAY_START_HEIGHT)
     const onTop = worldAt(planAt(AIM_ALONG, 0), WALL_HEIGHT)
     expect(pickScene(raycasterFor({ from: above, to: onTop }), sceneOf(path))).toEqual({
-      entityId: WALL_ENTITY_ID,
+      element: WALL_ELEMENT,
       surface: null,
     })
   })
@@ -142,7 +142,7 @@ describe('pickScene on a wall', () => {
     const beyondStart = worldAt(planAt(-RAY_STANDOFF, 0), AIM_HEIGHT)
     const atStart = worldAt(planAt(0, 0), AIM_HEIGHT)
     expect(pickScene(raycasterFor({ from: beyondStart, to: atStart }), sceneOf(path))).toEqual({
-      entityId: WALL_ENTITY_ID,
+      element: WALL_ELEMENT,
       surface: null,
     })
   })
@@ -153,7 +153,7 @@ describe('pickScene on a wall', () => {
     const through = worldAt(planAt(WALL_LENGTH * HALF, RAY_STANDOFF), AIM_HEIGHT)
     const onJamb = worldAt(planAt(JAMB_ALONG, 0), AIM_HEIGHT)
     expect(pickScene(raycasterFor({ from: through, to: onJamb }), sceneOf('opening'))).toEqual({
-      entityId: WALL_ENTITY_ID,
+      element: WALL_ELEMENT,
       surface: null,
     })
   })
