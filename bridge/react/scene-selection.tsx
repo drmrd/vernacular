@@ -69,10 +69,13 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
   const additive = event.shiftKey || event.metaKey || event.ctrlKey
   if (element === null) {
     if (!additive) selection.clear()
-  } else if (additive) {
-    selection.toggle(elementKey(element))
+    return
+  }
+  const key = elementKey(element)
+  if (additive) {
+    selection.toggle(key)
   } else {
-    selection.select(elementKey(element))
+    selection.select(key)
   }
 }
 
