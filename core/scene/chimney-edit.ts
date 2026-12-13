@@ -1,14 +1,8 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapIds, withoutIds } from '../elements/project-slices'
+import { mapIds, withoutIds, withoutUnsetKeys } from '../elements/project-slices'
 import { translatePoint } from '../geometry/point'
 import { surfaceKey, withoutPaintEntry } from '../model/paint'
 import type { Point, Project } from '../model/types'
-
-function withoutUnsetKeys(project: { [Key in keyof Project]: Project[Key] | undefined }): Project {
-  return Object.fromEntries(
-    Object.entries(project).filter(([, value]) => value !== undefined),
-  ) as unknown as Project
-}
 
 /** Removing and moving chimney stacks, which belong to no floor. */
 export const chimneyEdit: ElementEditFields = {
@@ -24,7 +18,7 @@ export const chimneyEdit: ElementEditFields = {
         withoutPaintEntry(current, surfaceKey({ kind: 'chimney', chimneyId })),
       project.paint,
     )
-    return withoutUnsetKeys({
+    return withoutUnsetKeys<Project>({
       ...project,
       chimneys: remaining.length > 0 ? remaining : undefined,
       paint,
