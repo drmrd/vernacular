@@ -51,7 +51,7 @@ import {
 } from './use-wall-face-plan-highlight'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
-import { selectedNodeIds } from './selected-node-ids'
+import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
@@ -245,10 +245,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const kinds = useElementKinds()
   const elementPrimitives = useElementPrimitives(kinds)
   // Only nodes of the drawn floor's graph are marked: a lower-floor roof seen from above is not.
-  const planSelectedNodeIds = useMemo(
-    () => selectedNodeIds(graph, selectedIds),
-    [graph, selectedIds],
-  )
+  const planSelectedNodeIds = useMemo(() => nodeIdsOfKeys(graph, selectedIds), [graph, selectedIds])
   const hiddenNodeIds = useMemo(
     () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
     [graph, elementPrimitives, viewOverlay],
@@ -268,9 +265,10 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     hiddenNodeIds,
   })
+  // A local primitive gives the memo below a stable dependency.
   const hoveredId = planHover.hoveredId
   const planHoveredNodeIds = useMemo(
-    () => selectedNodeIds(graph, new Set(hoveredId === undefined ? [] : [hoveredId])),
+    () => nodeIdsOfKeys(graph, hoveredId === undefined ? [] : [hoveredId]),
     [graph, hoveredId],
   )
   const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
