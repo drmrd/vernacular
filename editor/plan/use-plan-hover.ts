@@ -11,6 +11,7 @@ interface PlanHoverDeps {
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
+  /** Nodes that are not drawn and so cannot be hit. */
   hiddenNodeIds: ReadonlySet<string>
 }
 
