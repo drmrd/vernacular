@@ -3,7 +3,12 @@ import type { ElementRef } from '../../elements/element-ref'
 import type { Point, Project } from '../../model/types'
 import { translateElements } from './element-commands'
 import { translateEntities } from './transform-commands'
-import { elementDispatcher, elementDocument, ids } from './element-commands-test-support'
+import {
+  elementDispatcher,
+  elementDocument,
+  expectCauseToMatch,
+  ids,
+} from './element-commands-test-support'
 
 const DELTA: Point = { x: 250, y: -125 }
 
@@ -138,7 +143,7 @@ describe('the elements/translate command', () => {
     const before = structuredClone(project)
     const command = translateElements(EIGHT_KINDS, delta)
 
-    expect(() => elementDispatcher(project).dispatch(command)).toThrow()
+    expectCauseToMatch(() => elementDispatcher(project).dispatch(command), /finite/)
 
     expect(project).toEqual(before)
   })
@@ -165,15 +170,17 @@ describe('the elements/translate command', () => {
       DELTA,
     )
 
-    let thrown: unknown
-    try {
-      elementDispatcher(project).dispatch(command)
-    } catch (error) {
-      thrown = error
-    }
+    expectCauseToMatch(() => elementDispatcher(project).dispatch(command), /unregistered/)
+    expect(project).toEqual(before)
+  })
 
-    expect(thrown).toBeInstanceOf(Error)
-    expect(((thrown as Error).cause as Error).message).toMatch(/unregistered/)
+  it('throws for an unregistered kind even when the delta is zero and leaves the document unchanged', () => {
+    const project = elementDocument()
+    const before = structuredClone(project)
+    const command = translateElements([{ kind: 'unregistered', id: 'x' }], { x: 0, y: 0 })
+
+    expectCauseToMatch(() => elementDispatcher(project).dispatch(command), /unregistered/)
+
     expect(project).toEqual(before)
   })
 

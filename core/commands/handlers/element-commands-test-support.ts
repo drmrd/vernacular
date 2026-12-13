@@ -1,3 +1,4 @@
+import { expect } from 'vitest'
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import { elementKey } from '../../elements/element-ref'
@@ -42,4 +43,17 @@ export function elementKeysOf(project: Project): string[] {
     ...(project.chimneys ?? []).map((item) => elementKey({ kind: 'chimney', id: item.id })),
   ]
   return [...perFloor, ...perProject]
+}
+
+/** Runs `run` and expects it to throw an error whose `cause` message matches `pattern`. */
+export function expectCauseToMatch(run: () => unknown, pattern: RegExp): void {
+  let thrown: unknown
+  try {
+    run()
+  } catch (error) {
+    thrown = error
+  }
+  expect(thrown).toBeInstanceOf(Error)
+  expect((thrown as Error).cause).toBeInstanceOf(Error)
+  expect(((thrown as Error).cause as Error).message).toMatch(pattern)
 }
