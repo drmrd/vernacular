@@ -17,6 +17,7 @@ sourceFiles:
     docs/plans/2026-12-13-element-selection-and-hit-test.md,
     docs/plans/2026-12-11-porch-views.md,
     core/elements/element-kind.ts,
+    core/scene/roof-kind.ts,
     core/elements/builtin-kinds.ts,
     core/elements/element-ref.ts,
     core/scene/scene-graph-of.ts,
@@ -37,10 +38,12 @@ updated: 2026-12-13
 ## Status
 
 Accepted on 13 December 2026 as a project decision. It was proposed the same day with the plan
-`docs/plans/2026-12-13-element-selection-and-hit-test.md`. No code for it has landed. It fills
-in the hit fields and the label that ADR-0257 gives a core descriptor, and leaves that decision
-as it is. The table in section 5.4 of the element descriptor spec gains one row and one result
-type, and this record is the reason for that change. The four behavior changes for existing
+`docs/plans/2026-12-13-element-selection-and-hit-test.md`. The core part is built: the hit
+fields, the labels, and the ten registered kinds. The editor, the engine, and the selection
+store follow in later pull requests. This record fills in the hit fields and the label that
+ADR-0257 gives a core descriptor, and leaves that decision as it is. The table in section 5.4 of
+the element descriptor spec gains a `crossesRect(node, rect)` row and a note on what `hitTest`
+returns, and this record is the reason for both changes. The four behavior changes for existing
 kinds are listed below for the owner's review.
 
 ## Context
@@ -107,6 +110,17 @@ element is inside when its `bounds` are inside the rectangle.
 
 The four hit fields form one object for each kind, and the kind file spreads it. A later slice
 then adds one line to a kind file.
+
+### Every node has a place in the plan
+
+`bounds` always returns a box. A kind's deriver gives no node for an element that has nothing to
+place in the plan, so no shared operation has to decide what an empty element means. The
+`NodeDeriver` doc in `core/elements/element-kind.ts` says so. The roof and porch derivers
+already left out an element that their rules reject. The roof deriver now also leaves out a
+roof that passes the rules but is too thin to derive a face, which used to give a node with no
+lines (`core/scene/roof-kind.ts`). One test over the built-in registry
+(`core/scene/older-kinds.test.ts`) checks that every node of every kind has a finite box, with
+a rejected roof, a thin roof, and a rejected porch in the project.
 
 ### A roof is hit on its lines
 
@@ -177,6 +191,9 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
   optional.
 - `label` could return the full plan phrase with the measure. A measure needs the unit
   preferences, which core labels should not carry, and the 3D view does not read it.
+- `bounds` could return `null` for a node with nothing in the plan. The hit test, both
+  marquees, the proxies, zoom to fit, the labels, and the 3D view would each need their own
+  answer, and "every point inside the rectangle" is true for no points.
 - The store could change first. Every producer and about seventy-five test calls would then
   change in one step, and nothing a user can see would change with them.
 
@@ -193,6 +210,8 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
   `/^Wall \d+,/` and the like, and eight unit test files under `editor/plan/`.
 - A marquee can select elements that the move and delete commands do not handle yet. They stay
   where they are until the shared commands of the next slice.
+- A roof with no lines has no node. It takes no number among the roof labels, has no proxy, and
+  builds nothing in 3D, where it could leave a gable wall with no roof before.
 - A roof is not selectable while "Roof lines" is off.
 - A click in a room that sits inside another room selects the inner room, and a crossing
   marquee that lies wholly inside the hole of a room does not take that room. Both are pinned
@@ -216,6 +235,9 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 - The roof of the floor below, drawn in the plan of the floor above (#1034), will need its own
   hit rule.
 - A stair has no 3D builder until #169, so it has no 3D proxy and no 3D pick.
+- The roof rules accept a roof too thin to have a face. After the guard that roof is stored but
+  cannot be seen, selected, or deleted, like a rejected roof in a loaded file. A stored-roof
+  rule for it needs its own decision record.
 
 ## References
 
