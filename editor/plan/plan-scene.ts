@@ -34,6 +34,8 @@ export interface PlanScene {
   selectedIds: ReadonlySet<string>
   // The ids of the scene nodes of the selected elements, whose primitives show the selection color.
   readonly selectedNodeIds: ReadonlySet<string>
+  // The ids of the scene nodes of the hovered element, whose primitives show the hover color.
+  readonly hoveredNodeIds: ReadonlySet<string>
   // The entity highlighted under the resting pointer in Select mode, or undefined
   // when nothing is hovered.
   hoveredId: string | undefined
@@ -137,6 +139,7 @@ export function buildDrawOptions(
     surfacePaint: scene.surfacePaint,
     elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
     selectedNodeIds: scene.selectedNodeIds,
+    hoveredNodeIds: scene.hoveredNodeIds,
     ...optionalDrawOptions(scene),
   }
 }
@@ -163,6 +166,7 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
     scene.rooms,
     scene.selectedIds,
     scene.selectedNodeIds,
+    scene.hoveredNodeIds,
     scene.hoveredId,
     scene.preview,
     scene.snap,
