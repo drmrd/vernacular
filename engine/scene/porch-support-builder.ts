@@ -3,6 +3,8 @@ import * as THREE from 'three'
 import {
   leftPerp,
   planToWorld,
+  rectangleOutline,
+  regularPolygonOutline,
   shift,
   subtract,
   unit,
@@ -16,13 +18,12 @@ import type { MaterialProvider, SurfaceRole } from '../materials/material-provid
 
 import { relativeTo } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
-import { prismFaces, rectangleOutline } from './upright-sheets'
+import { prismFaces } from './upright-sheets'
 
 const COLUMN_ROLE: SurfaceRole = 'trim'
 const PIER_ROLE: SurfaceRole = 'masonry'
 const BEAM_ROLE: SurfaceRole = 'trim'
 const ROUND_SIDES = 24
-const FULL_TURN = Math.PI * 2
 
 /** A convex counterclockwise plan outline lifted between two heights, drawn as one surface. */
 interface Prism {
@@ -44,10 +45,7 @@ function squareOutline(center: Point, width: number, axis: Point): Point[] {
 }
 
 function roundOutline(center: Point, width: number): Point[] {
-  return Array.from({ length: ROUND_SIDES }, (_, side) => {
-    const angle = (FULL_TURN * side) / ROUND_SIDES
-    return shift(center, { x: Math.cos(angle), y: Math.sin(angle) }, width / 2)
-  })
+  return regularPolygonOutline(center, width / 2, ROUND_SIDES)
 }
 
 /** The middle of the outline's corners, at the prism's bottom, as a point of the floor group. */
