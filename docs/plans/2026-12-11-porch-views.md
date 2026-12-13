@@ -137,7 +137,7 @@ merged on 2026-12-12).
 - **Steps are solid.** Each tread is a prism from the flight's bottom to the tread's top, so a
   flight has no open riser and needs no tread thickness.
 - **One mesh for a railing run and one for a flight.** Their boxes are merged into one geometry.
-- **Rail sizes are core constants.** `PORCH_RAIL_DEPTH_MM` (50), `PORCH_RAIL_WIDTH_MM` (50), and
+- **Rail sizes are core constants.** `PORCH_RAIL_DEPTH_MM` (50), `PORCH_RAIL_HEIGHT_MM` (50), and
   `PORCH_BOTTOM_RAIL_CLEARANCE_MM` (75) join `core/porch/porch-dimensions.ts`, the sizes decision
   10 of the porch core plan named.
 - **Texture coordinates are world-anchored for now.** Flat faces use `planSurfaceUvs` and
@@ -546,7 +546,7 @@ export function buildPorchSupports(node: PorchSceneNode, materials: MaterialProv
 ```ts
 // core/porch/porch-dimensions.ts
 export const PORCH_RAIL_DEPTH_MM = 50
-export const PORCH_RAIL_WIDTH_MM = 50
+export const PORCH_RAIL_HEIGHT_MM = 50
 export const PORCH_BOTTOM_RAIL_CLEARANCE_MM = 75
 
 // engine/scene/porch-railing-builder.ts
