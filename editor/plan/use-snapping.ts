@@ -4,8 +4,6 @@ import { snapPoint, type SnapResult } from './snap'
 import { buildSnapContext, type SnappingInputs } from './snap-context'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
 
-export { buildSnapContext } from './snap-context'
-
 export interface Snapping {
   // The current snap to paint as an indicator, or null when nothing snaps.
   snap: SnapResult | null
