@@ -8,6 +8,7 @@ import {
   createSelectionStore,
 } from '../../bridge'
 import { createChimney, createEmptyProject, createFloor } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { createEditorSession } from '../../session/testing'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
@@ -78,7 +79,7 @@ describe('the plan view with a chimney stack selected', () => {
     expect(recorder.fills).toContain(DEFAULT_PLAN_PALETTE.poche)
     expect(selectionStrokeCount(recorder)).toBe(0)
 
-    act(() => selection.select(STACK_KEY))
+    act(() => selection.select(elementRefOf(STACK_KEY)))
 
     expect(selectionStrokeCount(recorder)).toBe(1)
   })
