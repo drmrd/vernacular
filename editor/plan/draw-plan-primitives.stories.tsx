@@ -3,6 +3,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 import {
   BUILTIN_ELEMENT_KINDS,
+  CHIMNEY_NODE_PREFIX,
+  ROOF_NODE_PREFIX,
   deriveSceneGraph,
   elementPlanPrimitives,
   planPrimitivesWithoutLayer,
@@ -26,12 +28,22 @@ const ALL_PRIMITIVES = elementPlanPrimitives(GRAPH, BUILTIN_ELEMENT_KINDS, {
   floorId: HOST_FLOOR_ID,
 })
 
+const STACK_NODE_IDS: ReadonlySet<string> = new Set([`${CHIMNEY_NODE_PREFIX}stack`])
+const ROOF_NODE_IDS: ReadonlySet<string> = new Set([`${ROOF_NODE_PREFIX}roof`])
+
 interface PlanPrimitivesCanvasProps {
   showRoofLines?: boolean
+  selectedNodeIds?: ReadonlySet<string>
+  hoveredNodeIds?: ReadonlySet<string>
   theme?: 'light' | 'dark'
 }
 
-function PlanPrimitivesCanvas({ showRoofLines = true, theme }: PlanPrimitivesCanvasProps) {
+function PlanPrimitivesCanvas({
+  showRoofLines = true,
+  selectedNodeIds,
+  hoveredNodeIds,
+  theme,
+}: PlanPrimitivesCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -51,8 +63,10 @@ function PlanPrimitivesCanvas({ showRoofLines = true, theme }: PlanPrimitivesCan
       elementPrimitives: showRoofLines
         ? ALL_PRIMITIVES
         : planPrimitivesWithoutLayer(ALL_PRIMITIVES, 'aboveWalls'),
+      ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
+      ...(hoveredNodeIds === undefined ? {} : { hoveredNodeIds }),
     })
-  }, [showRoofLines])
+  }, [showRoofLines, selectedNodeIds, hoveredNodeIds])
   return (
     <div data-theme={theme} style={{ background: 'var(--color-surface)', display: 'inline-block' }}>
       <canvas
@@ -95,5 +109,17 @@ export const OnTheHostFloorInTheDarkTheme: Story = {
 // With the Roof lines toggle off the layer above the walls goes, and the stack stays.
 export const WithRoofLinesOff: Story = {
   render: () => <PlanPrimitivesCanvas showRoofLines={false} />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}
+
+// A selected stack is outlined again in the selection color over the walls and the roof lines.
+export const WithTheStackSelected: Story = {
+  render: () => <PlanPrimitivesCanvas selectedNodeIds={STACK_NODE_IDS} />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}
+
+// A hovered roof is outlined again in the hover color.
+export const WithTheRoofHovered: Story = {
+  render: () => <PlanPrimitivesCanvas hoveredNodeIds={ROOF_NODE_IDS} />,
   play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
 }
