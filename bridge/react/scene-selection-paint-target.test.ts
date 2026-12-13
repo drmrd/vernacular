@@ -196,7 +196,7 @@ describe('commitSelectionAt on an object with no paintable face', () => {
 
     session.run()
 
-    expect(session.selection.getSelectedIds()).toEqual(new Set(['chair']))
+    expect(session.selection.getSelectedIds()).toEqual(new Set(['furniture:chair']))
     expect(session.surfaceSelection.getActiveSurface()).toEqual(LEFT_FACE)
     expect(session.perceivedColor.getRequest()).toBeNull()
     expect(session.perceivedColor.getSample()).toBeNull()
@@ -217,7 +217,7 @@ describe('commitSelectionAt on an object with no paintable face', () => {
       surfaceSelection,
     })
 
-    expect(selection.getSelectedIds()).toEqual(new Set(['chair']))
+    expect(selection.getSelectedIds()).toEqual(new Set(['furniture:chair']))
     expect(surfaceSelection.getActiveSurface()).toBeNull()
   })
 

@@ -89,7 +89,10 @@ describe('what rides with an exterior run in the near-wall distance fade', () =>
 
     updateNearWallTransparency(targets, HALFWAY, SCALE)
 
-    expectOpacity(opacitiesOf(root, 'wardrobe'), opacityAt(FURNITURE_OPACITY, HALF_AMOUNT))
+    expectOpacity(
+      opacitiesOf(root, 'furniture:wardrobe'),
+      opacityAt(FURNITURE_OPACITY, HALF_AMOUNT),
+    )
   })
 })
 
