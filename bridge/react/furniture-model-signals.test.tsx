@@ -50,4 +50,19 @@ describe('FurnitureModelSignals', () => {
 
     expect(getByTestId('furniture-model-signals').getAttribute('data-model-loaded-f1')).toBe('true')
   })
+
+  it('does not report an object that looks like furniture but carries no element', () => {
+    const root = emptyScene()
+    const lookalike = new Mesh()
+    lookalike.name = 'furniture:f1'
+    lookalike.userData.entityId = 'furniture:f1'
+    lookalike.add(new Mesh())
+    root.add(lookalike)
+
+    const { getByTestId } = render(<FurnitureModelSignals root={root} version={0} />)
+
+    expect(getByTestId('furniture-model-signals').getAttributeNames()).not.toContain(
+      'data-model-loaded-f1',
+    )
+  })
 })

@@ -80,20 +80,20 @@ describe('a porch in the scene view', () => {
   })
 
   it('gives the reference of the porch and the surface of its deck for a pick on the deck', () => {
-    const open = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
-    open.update({
+    const roofless = newView()
+    roofless.update({
       graph: deriveSceneGraph(houseWithPorch()),
       edgeOverlay: false,
       showRoof: false,
     })
-    open.frameDrawn()
-    open.root.updateMatrixWorld(true)
+    roofless.frameDrawn()
+    roofless.root.updateMatrixWorld(true)
     const down = new THREE.Raycaster(
       worldAt(DECK_PLACE, EYE_HEIGHT_MM),
       new THREE.Vector3(0, -1, 0),
     )
 
-    expect(pickScene(down, open.root)).toEqual({
+    expect(pickScene(down, roofless.root)).toEqual({
       element: { kind: 'porch', id: 'porch-sample' },
       surface: { kind: 'porch-floor', porchId: 'porch-sample' },
     })

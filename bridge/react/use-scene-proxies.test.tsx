@@ -11,7 +11,7 @@ import type {
   WallSceneNode,
 } from '../../core'
 import { AssetRegistry } from '../../session/testing'
-import { entityScreenPositions } from '../../engine'
+import { entityScreenPositions, type EntityScreenPosition } from '../../engine'
 import { PerspectiveCamera, sceneOnce } from '../../engine/testing'
 import { createSelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
@@ -90,49 +90,20 @@ function positionsOfScene(piece: FurnitureSceneNode) {
   return { pieceGraph, positions: entityScreenPositions(root, camera, VIEWPORT) }
 }
 
-function ScenePositionsProbe({
-  scene,
-  onProxies,
-}: {
-  scene: ReturnType<typeof positionsOfScene>
-  onProxies: (proxies: { id: string; label: string }[]) => void
-}) {
-  const { proxies, setPositions } = useSceneProxies(scene.pieceGraph, BUILTIN_ELEMENT_KINDS)
-  onProxies(proxies.map(({ id, label }) => ({ id, label })))
-  useEffect(() => {
-    setPositions(scene.positions)
-  }, [scene, setPositions])
-  return null
-}
-
-function proxiesOfScene(piece: FurnitureSceneNode): () => { id: string; label: string }[] {
-  let captured: { id: string; label: string }[] = []
-  render(
-    <SelectionProvider store={createSelectionStore()}>
-      <AssetRegistryProvider registry={new AssetRegistry([])}>
-        <ScenePositionsProbe
-          scene={positionsOfScene(piece)}
-          onProxies={(proxies) => {
-            captured = proxies
-          }}
-        />
-      </AssetRegistryProvider>
-    </SelectionProvider>,
-  )
-  return () => captured
-}
-
 describe('useSceneProxies for furniture the engine names by its element key', () => {
   it('labels the 3D proxy of a named piece with its name', async () => {
-    const proxies = proxiesOfScene(pieceNode('furniture:f1', 'Reading chair'))
+    const piece = pieceNode('furniture:f1', 'Reading chair')
+    const { pieceGraph, positions } = positionsOfScene(piece)
+    const labels = labelsOf(pieceGraph, positions)
 
-    await waitFor(() => expect(proxies()).toEqual([{ id: 'furniture:f1', label: 'Reading chair' }]))
+    await waitFor(() => expect(labels()).toEqual(new Map([['furniture:f1', 'Reading chair']])))
   })
 
   it('labels the 3D proxy of an unnamed piece by its position, not its id', async () => {
-    const proxies = proxiesOfScene(pieceNode('furniture:f1'))
+    const { pieceGraph, positions } = positionsOfScene(pieceNode('furniture:f1'))
+    const labels = labelsOf(pieceGraph, positions)
 
-    await waitFor(() => expect(proxies()).toEqual([{ id: 'furniture:f1', label: 'Furniture 1' }]))
+    await waitFor(() => expect(labels()).toEqual(new Map([['furniture:f1', 'Furniture 1']])))
   })
 })
 
@@ -159,35 +130,35 @@ const HOUSE: SceneGraph = sceneGraph({
   },
 })
 
-function ElementLabelsProbe({
-  houseGraph,
-  ids,
+function LabelsProbe({
+  graph,
+  positions,
   onLabels,
 }: {
-  houseGraph: SceneGraph
-  ids: readonly string[]
+  graph: SceneGraph
+  positions: readonly EntityScreenPosition[]
   onLabels: (labels: ReadonlyMap<string, string>) => void
 }) {
-  const { proxies, setPositions } = useSceneProxies(houseGraph, BUILTIN_ELEMENT_KINDS)
+  const { proxies, setPositions } = useSceneProxies(graph, BUILTIN_ELEMENT_KINDS)
   onLabels(new Map(proxies.map(({ id, label }) => [id, label])))
   useEffect(() => {
-    setPositions(ids.map((id, index) => ({ id, x: index, y: index })))
-  }, [ids, setPositions])
+    setPositions([...positions])
+  }, [positions, setPositions])
   return null
 }
 
 function labelsOf(
-  houseGraph: SceneGraph,
-  ids: readonly string[],
+  graph: SceneGraph,
+  positions: readonly EntityScreenPosition[],
   registry: AssetRegistry = new AssetRegistry([]),
 ): () => ReadonlyMap<string, string> {
   let captured: ReadonlyMap<string, string> = new Map()
   render(
     <SelectionProvider store={createSelectionStore()}>
       <AssetRegistryProvider registry={registry}>
-        <ElementLabelsProbe
-          houseGraph={houseGraph}
-          ids={ids}
+        <LabelsProbe
+          graph={graph}
+          positions={positions}
           onLabels={(labels) => {
             captured = labels
           }}
@@ -198,9 +169,14 @@ function labelsOf(
   return () => captured
 }
 
+// Positions for the given ids, spread along the diagonal; labeling only reads the ids.
+function positionsOfIds(ids: readonly string[]): EntityScreenPosition[] {
+  return ids.map((id, index) => ({ id, x: index, y: index }))
+}
+
 describe('useSceneProxies labels from the element kinds', () => {
   it('labels the proxies of a stack, a roof, and a named porch by their kinds', async () => {
-    const labels = labelsOf(HOUSE, ['chimney:s1', 'roof:rf1', 'porch:p1'])
+    const labels = labelsOf(HOUSE, positionsOfIds(['chimney:s1', 'roof:rf1', 'porch:p1']))
 
     await waitFor(() =>
       expect(labels()).toEqual(
@@ -214,7 +190,7 @@ describe('useSceneProxies labels from the element kinds', () => {
   })
 
   it('labels a named room by its name and a wall by its number', async () => {
-    const labels = labelsOf(HOUSE, ['room:r1', 'wall:w1'])
+    const labels = labelsOf(HOUSE, positionsOfIds(['room:r1', 'wall:w1']))
 
     await waitFor(() =>
       expect(labels()).toEqual(
@@ -237,7 +213,7 @@ describe('useSceneProxies labels from the element kinds', () => {
         },
       },
     ])
-    const labels = labelsOf(HOUSE, ['furniture:f1'], registry)
+    const labels = labelsOf(HOUSE, positionsOfIds(['furniture:f1']), registry)
 
     // Before the registry's list() resolves, the label is the positional fallback.
     expect(labels()).toEqual(new Map([['furniture:f1', 'Furniture 1']]))
@@ -248,7 +224,7 @@ describe('useSceneProxies labels from the element kinds', () => {
   })
 
   it('keeps the id as the label of a position that no element carries', async () => {
-    const labels = labelsOf(HOUSE, ['mystery:m1'])
+    const labels = labelsOf(HOUSE, positionsOfIds(['mystery:m1']))
 
     await waitFor(() => expect(labels()).toEqual(new Map([['mystery:m1', 'mystery:m1']])))
   })
