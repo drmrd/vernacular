@@ -123,6 +123,7 @@ interface PlanLayers {
   authoring: PlanAuthoringResult
   elementPrimitives: PlanScene['elementPrimitives']
   selectedNodeIds: ReadonlySet<string>
+  hoveredNodeIds: ReadonlySet<string>
 }
 
 /**
@@ -145,6 +146,7 @@ function buildPlanScene(
     rooms: graph.rooms,
     selectedIds: inputs.selectedIds,
     selectedNodeIds: inputs.selectedNodeIds,
+    hoveredNodeIds: inputs.hoveredNodeIds,
     hoveredId: inputs.planHover.hoveredId,
     // The endpoint drag, the wall tool, and the dimension tool never preview at
     // once (each gated on its own tool), so one resolved preview leaf covers all.
@@ -266,6 +268,11 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     hiddenNodeIds,
   })
+  const hoveredId = planHover.hoveredId
+  const planHoveredNodeIds = useMemo(
+    () => selectedNodeIds(graph, new Set(hoveredId === undefined ? [] : [hoveredId])),
+    [graph, hoveredId],
+  )
   const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
   const selectionMove = useSelectionMove({
     session,
@@ -392,6 +399,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     authoring,
     elementPrimitives,
     selectedNodeIds: planSelectedNodeIds,
+    hoveredNodeIds: planHoveredNodeIds,
   }
 }
 

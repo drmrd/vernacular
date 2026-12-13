@@ -116,6 +116,8 @@ export interface DrawPlanOptions {
   elementPrimitives?: readonly PlacedPlanPrimitive[]
   /** The ids of the scene nodes whose primitives are outlined again in the selection color. */
   selectedNodeIds?: ReadonlySet<string>
+  /** The ids of the scene nodes whose primitives are outlined again in the hover color, unless selected. */
+  hoveredNodeIds?: ReadonlySet<string>
   dimensions?: readonly DrawableDimension[]
   calibration?: PreviewSegment
   ghost?: readonly PreviewSegment[]
@@ -247,6 +249,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawGhost(ctx, options.ghost, { viewport: options.viewport, palette: paletteOf(options) })
   // The hover cue paints on top of every entity layer but beneath the ruler chrome.
   drawHoverHighlight(ctx, options)
+  drawHoveredElementPrimitives(ctx, options)
   if (options.rulers) drawRulers(ctx, options)
 }
 
@@ -326,6 +329,19 @@ function drawSelectedElementPrimitives(ctx: PlanDrawingContext, options: DrawPla
       selectedNodeIds.has(nodeId),
     ),
     color: paletteOf(options).selection,
+    viewport: options.viewport,
+  })
+}
+
+/** Outline the primitives of the hovered nodes in the hover color, leaving the selected ones to the selection color. */
+function drawHoveredElementPrimitives(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const { hoveredNodeIds, selectedNodeIds } = options
+  if (hoveredNodeIds === undefined) return
+  drawPlanPrimitiveEmphasis(ctx, {
+    primitives: (options.elementPrimitives ?? []).filter(
+      ({ nodeId }) => hoveredNodeIds.has(nodeId) && !selectedNodeIds?.has(nodeId),
+    ),
+    color: paletteOf(options).hover,
     viewport: options.viewport,
   })
 }
