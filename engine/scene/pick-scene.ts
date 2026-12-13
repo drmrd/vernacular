@@ -44,7 +44,7 @@ function decidingHit(hits: THREE.Intersection[]): THREE.Intersection | undefined
  * triangle hit.
  */
 function surfaceRefOf(object: THREE.Object3D): SurfaceRef | null {
-  return (nearestUserData(object, 'surface') as SurfaceRef | null) ?? null
+  return nearestUserData(object, 'surface') as SurfaceRef | null
 }
 
 /** The value under `key` in the user data of an object or its nearest ancestor that has one. */
@@ -80,7 +80,7 @@ function surfaceOfHit(hit: THREE.Intersection): SurfaceRef | null {
  * for a mesh that belongs to no element (the floor level group, the ground, a junction fill).
  */
 function elementOfHit(hit: THREE.Intersection): ElementRef | null {
-  return (nearestUserData(hit.object, 'element') as ElementRef | null) ?? null
+  return nearestUserData(hit.object, 'element') as ElementRef | null
 }
 
 /** Whether a hit on this object can decide a pick: not a drawing-aid line, not faded out. */
