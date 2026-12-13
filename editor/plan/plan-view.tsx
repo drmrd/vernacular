@@ -96,6 +96,8 @@ interface PlanLayers {
   graph: SceneGraph
   // The graph the DOM overlay reads, with annotations the view toggles hide removed.
   overlayGraph: SceneGraph
+  // The whole building's graph, which numbers each element's overlay label.
+  buildingGraph: SceneGraph
   tool: ToolId
   layer: EditLayer
   selectedIds: ReadonlySet<string>
@@ -122,6 +124,7 @@ interface PlanLayers {
   stairEditing: StairEditing
   authoring: PlanAuthoringResult
   elementPrimitives: PlanScene['elementPrimitives']
+  hiddenNodeIds: ReadonlySet<string>
   selectedNodeIds: ReadonlySet<string>
   hoveredNodeIds: ReadonlySet<string>
 }
@@ -221,6 +224,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
+  const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()
   const { tool, setTool } = useActiveTool()
@@ -370,6 +374,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   return {
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
+    buildingGraph,
     tool,
     layer,
     selectedIds,
@@ -396,6 +401,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     stairEditing,
     authoring,
     elementPrimitives,
+    hiddenNodeIds,
     selectedNodeIds: planSelectedNodeIds,
     hoveredNodeIds: planHoveredNodeIds,
   }
@@ -438,6 +444,8 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
     // Narrowed by the view toggles, so the measurement chips and their focusable
     // proxies come and go with the dimension pass on the canvas beneath them.
     graph: layers.overlayGraph,
+    buildingGraph: layers.buildingGraph,
+    hiddenNodeIds: layers.hiddenNodeIds,
     selectedIds: layers.selectedIds,
     selection: layers.selection,
     preferences: layers.preferences,
