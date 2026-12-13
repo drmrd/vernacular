@@ -50,11 +50,26 @@ interface GestureHandle {
   setPanning: (panning: boolean) => void
 }
 
-function selectablesOf(deps: PlanSelectionDeps, kinds: ElementKindRegistry): PlanSelectables {
+function selectablesOver(
+  graph: SceneGraph,
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+): PlanSelectables {
   const hiddenNodeIds = new Set(
-    deps.dimensionsVisible ? [] : deps.graph.dimensions.map((dimension) => dimension.id),
+    deps.dimensionsVisible ? [] : graph.dimensions.map((dimension) => dimension.id),
   )
-  return { graph: deps.graph, kinds, hiddenNodeIds }
+  return { graph, kinds, hiddenNodeIds }
+}
+
+function selectablesOf(deps: PlanSelectionDeps, kinds: ElementKindRegistry): PlanSelectables {
+  return selectablesOver(deps.graph, deps, kinds)
+}
+
+function marqueeSelectablesOf(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+): PlanSelectables {
+  return selectablesOver(withoutBackdrop(deps.graph), deps, kinds)
 }
 
 /**
@@ -93,7 +108,7 @@ function applyEndEffect(
   if (effect.kind === 'click') {
     applyClick(deps, kinds, effect)
   } else if (effect.kind === 'marquee') {
-    const selectables = { ...selectablesOf(deps, kinds), graph: withoutBackdrop(deps.graph) }
+    const selectables = marqueeSelectablesOf(deps, kinds)
     deps.selection.setSelection(
       resolveMarqueeSelection(selectables, deps.selection.getSelectedIds(), effect).map(elementKey),
     )

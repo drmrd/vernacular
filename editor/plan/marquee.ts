@@ -1,7 +1,14 @@
-import { elementKey, planBoundsContain, type ElementRef, type PlanBounds } from '../../core'
-import type { ElementKind, ElementSceneNode } from '../../core'
+import {
+  elementKey,
+  planBoundsContain,
+  type ElementKind,
+  type ElementRef,
+  type ElementSceneNode,
+  type PlanBounds,
+} from '../../core'
 import type { PlanSelectables } from './plan-hit-test'
 
+/** Elements the predicate accepts, skipping hidden nodes, one reference per element key. */
 function takenElements(
   selectables: PlanSelectables,
   accepts: (kind: ElementKind, node: ElementSceneNode) => boolean,
