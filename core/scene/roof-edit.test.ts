@@ -159,6 +159,16 @@ describe('moving a roof as an element', () => {
     expect(result.floors[1]?.roofs?.[0]?.outline[0]?.start).toEqual({ x: 150, y: -50 })
   })
 
+  it('keeps a floor with no roofs key as the same object', () => {
+    const attic = floorWith('attic')
+    const ground = floorWith('ground', [roof('a')])
+
+    const result = translate(projectWith([attic, ground]), ['a'], delta)
+
+    expect(result.floors[0]).toBe(attic)
+    expect(result.floors[1]?.roofs?.[0]?.outline[0]?.start).toEqual({ x: 150, y: -50 })
+  })
+
   it('returns the project it received when the id names no roof', () => {
     const project = projectWith([floorWith('ground', [roof('a')])])
 
