@@ -7,6 +7,8 @@ import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
+import { roofHit } from './roof-hit'
+import { roofLabel } from './roof-label'
 
 export const ROOF_KIND_ID = 'roof'
 
@@ -80,4 +82,6 @@ export const roofKind: ElementKind<RoofSceneNode> = {
   id: ROOF_KIND_ID,
   createNodeDeriver: createRoofNodeDeriver,
   planPrimitives: roofPlanPrimitives,
+  ...roofHit,
+  label: roofLabel,
 }

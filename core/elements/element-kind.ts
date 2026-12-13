@@ -1,5 +1,7 @@
 import type { Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { ElementHitFields } from './element-hit'
+import type { LabelContext } from './element-label'
 import type { ElementSceneNode } from './element-scene-node'
 import type { PlanContext, PlanPrimitive } from './plan-primitive'
 import { isValidKindId } from './element-ref'
@@ -12,15 +14,22 @@ export interface DerivationContext {
   readonly planGeometry: readonly FloorPlanGeometry[]
 }
 
+/**
+ * Derives the nodes of one kind. It gives no node for an element with nothing to place in the
+ * plan, so `bounds` always has a point to read.
+ */
 export type NodeDeriver<Node extends ElementSceneNode> = (
   project: Project,
   context: DerivationContext,
 ) => readonly Node[]
 
-export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode> {
+export interface ElementKind<
+  Node extends ElementSceneNode = ElementSceneNode,
+> extends ElementHitFields<Node> {
   readonly id: string
   createNodeDeriver(): NodeDeriver<Node>
   planPrimitives(node: Node, context: PlanContext): readonly PlanPrimitive[]
+  label(node: Node, index: number, context: LabelContext<Node>): string
 }
 
 export interface ElementKindRegistry {
