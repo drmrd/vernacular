@@ -1,7 +1,12 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { createElement, useEffect, type ReactElement } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
-import { DEFAULT_METRIC_PREFERENCES, type DimensionSceneNode, type SceneGraph } from '../../core'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  type DimensionSceneNode,
+  type PlacedPlanPrimitive,
+  type SceneGraph,
+} from '../../core'
 import {
   ViewOverlayProvider,
   useViewOverlay,
@@ -48,6 +53,7 @@ function emptyScene(): PlanScene {
       activeSurface: null,
     },
     roomFillColor: undefined,
+    elementPrimitives: [],
   }
 }
 
@@ -304,5 +310,62 @@ describe('the plan redraw when the stage resizes', () => {
 
     // Setting a canvas width clears it, so a later draw would paint one blank frame.
     expect(probe.commitLog[0]).toBe('draw')
+  })
+})
+
+const STACK_OUTLINE: PlacedPlanPrimitive = {
+  nodeId: 'chimney:stack:ground',
+  primitive: {
+    shape: 'polygon',
+    points: [
+      { x: 0, y: 0 },
+      { x: 600, y: 0 },
+      { x: 600, y: 400 },
+      { x: 0, y: 400 },
+    ],
+    layer: 'atWalls',
+    style: { fill: 'cutFill', stroke: 'outline' },
+  },
+}
+
+describe('buildDrawOptions element primitives', () => {
+  it('hands the primitives of the scene to the plan drawing', () => {
+    const elementPrimitives = [STACK_OUTLINE]
+
+    const options = buildDrawOptions({ ...emptyScene(), elementPrimitives }, DEFAULT_PLAN_PALETTE, {
+      showGrid: true,
+      showDimensions: true,
+    })
+
+    expect(options.elementPrimitives).toBe(elementPrimitives)
+  })
+})
+
+describe('the plan redraw when the element primitives change', () => {
+  afterEach(cleanup)
+
+  it('redraws with the new primitives when only they change', () => {
+    const draws: Recorder[] = []
+    const canvasRef = {
+      current: {
+        getContext: () => {
+          const recorder = recordingContext()
+          draws.push(recorder)
+          return recorder.ctx
+        },
+      } as unknown as HTMLCanvasElement,
+    }
+    function Probe({ scene }: { scene: PlanScene }) {
+      usePlanRedraw(canvasRef, scene, PROBE_PALETTE)
+      return null
+    }
+    const tree = (scene: PlanScene): ReactElement =>
+      createElement(ViewOverlayProvider, null, createElement(Probe, { scene }))
+    const { rerender } = render(tree(emptyScene()))
+    const segmentsBefore = draws.at(-1)!.segments.length
+
+    rerender(tree({ ...emptyScene(), elementPrimitives: [STACK_OUTLINE] }))
+
+    expect(draws.at(-1)!.segments.length).toBeGreaterThan(segmentsBefore)
   })
 })

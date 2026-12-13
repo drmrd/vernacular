@@ -1,7 +1,9 @@
 import {
+  BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   deriveSceneGraph,
+  elementPlanPrimitives,
   sceneGraphForFloor,
   surfaceKey,
   surfaceTintHex,
@@ -75,7 +77,8 @@ function floorFillColor(project: Project, floor: Floor): string | undefined {
  * so a member that `PlanScene` gains, optional or not, fails the type check until it is set here.
  */
 export function referencePlanScene(project: Project, floor: Floor): PlanScene {
-  const graph = sceneGraphForFloor(deriveSceneGraph(project), floor.id)
+  const fullGraph = deriveSceneGraph(project)
+  const graph = sceneGraphForFloor(fullGraph, floor.id)
   const imperial = project.meta.units === 'imperial'
   return {
     walls: graph.walls,
@@ -99,6 +102,9 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     ghost: [],
     surfacePaint: surfacePaintOf(project),
     roomFillColor: floorFillColor(project, floor),
+    elementPrimitives: elementPlanPrimitives(fullGraph, BUILTIN_ELEMENT_KINDS, {
+      floorId: floor.id,
+    }),
   } satisfies Required<PlanScene>
 }
 
