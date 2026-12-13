@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { entitiesCrossingRect, entitiesInRect } from './marquee'
+import { elementsCrossingRect, elementsInRect } from './marquee'
 import type { Bounds } from './fit'
 import {
+  BUILTIN_ELEMENT_KINDS,
+  elementKey,
   linePath,
   type DimensionSceneNode,
   type OpeningSceneNode,
@@ -96,7 +98,27 @@ function scene(
 
 const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
 
-describe('entitiesInRect', () => {
+function windowKeys(
+  graph: SceneGraph,
+  window: Bounds = rect,
+  hiddenNodeIds: ReadonlySet<string> = new Set(),
+): string[] {
+  return elementsInRect({ graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds }, window).map(
+    elementKey,
+  )
+}
+
+function crossingKeys(
+  graph: SceneGraph,
+  window: Bounds = rect,
+  hiddenNodeIds: ReadonlySet<string> = new Set(),
+): string[] {
+  return elementsCrossingRect({ graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds }, window).map(
+    elementKey,
+  )
+}
+
+describe('elementsInRect', () => {
   it('returns walls and rooms fully contained and excludes partial overlaps', () => {
     const graph = scene(
       [
@@ -119,13 +141,13 @@ describe('entitiesInRect', () => {
       ],
     )
 
-    expect(new Set(entitiesInRect(graph, rect))).toEqual(new Set(['wall:inside', 'room:inside']))
+    expect(new Set(windowKeys(graph))).toEqual(new Set(['wall:inside', 'room:inside']))
   })
 
   it('counts an entity touching the rectangle edge as contained', () => {
     const graph = scene([wall('wall:onEdge', { x: 0, y: 0 }, { x: 1000, y: 1000 })], [])
 
-    expect(entitiesInRect(graph, rect)).toEqual(['wall:onEdge'])
+    expect(windowKeys(graph)).toEqual(['wall:onEdge'])
   })
 
   it('includes an opening whose footprint lies fully inside and excludes a partial one', () => {
@@ -136,7 +158,7 @@ describe('entitiesInRect', () => {
       ],
     })
 
-    expect(entitiesInRect(graph, rect)).toEqual(['opening:inside'])
+    expect(windowKeys(graph)).toEqual(['opening:inside'])
   })
 
   it('includes a dimension whose both endpoints lie inside and excludes a partial one', () => {
@@ -147,7 +169,7 @@ describe('entitiesInRect', () => {
       ],
     })
 
-    expect(entitiesInRect(graph, rect)).toEqual(['dimension:inside'])
+    expect(windowKeys(graph)).toEqual(['dimension:inside'])
   })
 
   it('excludes dimensions from the window result when the overlay is hidden, while keeping walls, rooms, and openings', () => {
@@ -167,13 +189,13 @@ describe('entitiesInRect', () => {
       },
     )
 
-    expect(new Set(entitiesInRect(graph, rect, { dimensionsVisible: false }))).toEqual(
+    expect(new Set(windowKeys(graph, rect, new Set(['dimension:inside'])))).toEqual(
       new Set(['wall:inside', 'room:inside', 'opening:inside']),
     )
   })
 })
 
-describe('entitiesCrossingRect', () => {
+describe('elementsCrossingRect', () => {
   it('includes walls and rooms that merely overlap and excludes ones fully outside', () => {
     const graph = scene(
       [
@@ -197,7 +219,7 @@ describe('entitiesCrossingRect', () => {
       ],
     )
 
-    expect(new Set(entitiesCrossingRect(graph, rect))).toEqual(
+    expect(new Set(crossingKeys(graph))).toEqual(
       new Set(['wall:inside', 'wall:straddling', 'room:overlapping']),
     )
   })
@@ -215,7 +237,7 @@ describe('entitiesCrossingRect', () => {
       ],
     )
 
-    expect(entitiesCrossingRect(graph, rect)).toEqual(['room:enclosing'])
+    expect(crossingKeys(graph)).toEqual(['room:enclosing'])
   })
 
   it('includes openings and dimensions that straddle the rectangle edge', () => {
@@ -224,7 +246,7 @@ describe('entitiesCrossingRect', () => {
       dimensions: [dimension('dimension:straddling', { x: 500, y: 500 }, { x: 1500, y: 500 })],
     })
 
-    expect(new Set(entitiesCrossingRect(graph, rect))).toEqual(
+    expect(new Set(crossingKeys(graph))).toEqual(
       new Set(['opening:straddling', 'dimension:straddling']),
     )
   })
@@ -246,7 +268,7 @@ describe('entitiesCrossingRect', () => {
       },
     )
 
-    expect(new Set(entitiesCrossingRect(graph, rect, { dimensionsVisible: false }))).toEqual(
+    expect(new Set(crossingKeys(graph, rect, new Set(['dimension:straddling'])))).toEqual(
       new Set(['wall:straddling', 'room:overlapping', 'opening:straddling']),
     )
   })
