@@ -70,6 +70,9 @@ Line numbers below are as of `main` at `01f7d51bb`.
 | Zoom to fit frames the eaves, a porch, and a stack outside the walls                          | 25       |
 | Nothing: the selection store and the engine tags change shape only                            | 26 to 30 |
 
+Pull request 1 changes one thing a user could meet: a roof too thin to have a face now gives
+no node, so it is no longer in the scene graph (#1352).
+
 Delete, nudge, and drag still act on the kinds they act on today. A selected roof, stack, or
 porch cannot be deleted or moved until slice 7.
 
@@ -145,8 +148,8 @@ on `main` forces a choice. ADR-0262 records the ones that add to a contract.
    rule of the element plan asks.
 8. **Area kinds are exact, except the porch.** An opening, a furniture piece, a stair, a
    stack, a room, and an underlay are hit only inside their outline, as openings, furniture,
-   stairs, and rooms are today. The porch also accepts a point outside the deck edge within
-   the tolerance, because cycle 17 of the porch plan says so.
+   stairs, and rooms are today. The porch is also hit when a point lies within the tolerance
+   outside the edge of the deck or of a tread, because cycle 17 of the porch plan says so.
 9. **A roof is hit on its lines.** A roof covers the whole house in the plan. If its area
    were hit, a roof would win over every room under it or never be reachable. So `hitTest`
    gives the distance to the nearest roof line (eave, ridge, hip, valley) within the tolerance,
@@ -298,7 +301,7 @@ because no existing story selects a stack, a roof, or a porch.
 
 | Pull request | Branch                              | Cycles                                  | Starts                                         |
 | ------------ | ----------------------------------- | --------------------------------------- | ---------------------------------------------- |
-| 1            | `feat/element-hit-fields`           | 1 to 13, the records of request 1       | ADR-0262 ruled                                 |
+| 1            | `feat/select-any-element`           | 1 to 13, the records of request 1       | ADR-0262 ruled                                 |
 | 2            | `feat/furniture-by-its-element-key` | 14 to 17                                | after request 1                                |
 | 3            | `feat/select-any-element`           | 18 to 26, the journey, stories, records | after request 2                                |
 | 4            | `feat/element-tag-in-the-engine`    | 27 to 30                                | last: after request 3 and after slices 7 and 8 |
@@ -306,12 +309,12 @@ because no existing story selects a stack, a roof, or a porch.
 This plan and ADR-0262 sit on `feat/select-any-element`. Pull requests 1 and 2 branch from
 `origin/main`, and `feat/select-any-element` is rebased onto `main` after each merges.
 
-| Lane                  | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1, the core lane      | `core/geometry/plan-bounds*`, `core/geometry/plan-hit*`, `core/geometry/segment*`, `core/elements/`, `core/scene/*-hit*`, `core/scene/*-label*`, `core/scene/*-kind*`, `core/scene/stair-footprint*`, `core/scene/underlay-trace-points*`, `core/scene/element-labels*`, `core/index.ts`, the tests with a fake kind, `tests/architecture/element-registrations.test.ts`, and in `editor/plan/` only `fit.ts`, `hit-test.ts`, `marquee.ts`, `draw-stair.ts`, `underlay-trace-points.ts` (imports) |
-| 2, the furniture lane | `editor/plan/hit-test-furniture*`, `selected-furniture*`, `drawable-furniture*`, `use-furniture-layer*`, `editor/shell/inspector*`, `editor/commands/editor-commands*`, `engine/scene/furniture-builder*`, `furniture-model*`, `near-wall-transparency*`, `pick-scene*`, `bridge/react/furniture-model-signals*`, `scene-selection*`, `scene-pick-test-support*`, `use-scene-proxies*`, `entity-labels*`, `tests/cross-layer/`                                                                    |
-| 3, the plan lane      | `editor/plan/`, `editor/shell/zoom-control*`, `bridge/selection/`, `bridge/react/selection-context*`, the call sites of the store, `tests/architecture/`, `e2e/`, `docs/`                                                                                                                                                                                                                                                                                                                         |
-| 4, the engine lane    | `engine/scene/`, `engine/scene-view/`, `engine/testing/`, the engine tests, `bridge/react/` files that read `entityId`, `tests/architecture/`                                                                                                                                                                                                                                                                                                                                                     |
+| Lane                  | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, the core lane      | `core/geometry/plan-bounds*`, `core/geometry/plan-hit*`, `core/geometry/segment*`, `core/elements/`, `core/scene/*-hit*`, `core/scene/*-label*`, `core/scene/*-kind*`, `core/scene/stair-footprint*`, `core/scene/underlay-trace-points*`, `core/scene/element-labels*`, `core/index.ts`, `core/export/svg/svg-view.ts`, `core/roof/roof-samples-test-support.ts`, `core/scene/scene-node-test-support.ts`, the `boundsInsidePolygon` export in `core/geometry/plan-hit.ts`, the tests with a fake kind, `tests/architecture/element-registrations.test.ts`, and in `editor/plan/` only `fit.ts`, `hit-test.ts`, `marquee.ts`, `draw-stair.ts`, `draw-underlay.ts`, `hit-test-stair.ts`, `hit-test-underlay.ts`, `plan-view.tsx`, `use-stair-editing.ts`, `underlay-trace-points.ts` (imports) |
+| 2, the furniture lane | `editor/plan/hit-test-furniture*`, `selected-furniture*`, `drawable-furniture*`, `use-furniture-layer*`, `editor/shell/inspector*`, `editor/commands/editor-commands*`, `engine/scene/furniture-builder*`, `furniture-model*`, `near-wall-transparency*`, `pick-scene*`, `bridge/react/furniture-model-signals*`, `scene-selection*`, `scene-pick-test-support*`, `use-scene-proxies*`, `entity-labels*`, `tests/cross-layer/`                                                                                                                                                                                                                                                                                                                                                                 |
+| 3, the plan lane      | `editor/plan/`, `editor/shell/zoom-control*`, `bridge/selection/`, `bridge/react/selection-context*`, the call sites of the store, `tests/architecture/`, `e2e/`, `docs/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 4, the engine lane    | `engine/scene/`, `engine/scene-view/`, `engine/testing/`, the engine tests, `bridge/react/` files that read `entityId`, `tests/architecture/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 A lane that needs a file outside its fence, or a shared config file (`eslint.config.js`,
 `package.json`, a workflow), stops and tells the orchestrating session. Name each worktree
@@ -367,7 +370,8 @@ export function distanceToSegment(point: Point, start: Point, end: Point): numbe
 
 **GREEN:** move the bodies of `contentBounds` and `requiredContentBounds` and the local
 `distanceToSegment`. `editor/plan/fit.ts` keeps `Bounds` as an alias of `PlanBounds` and its
-two functions call the core ones, so no editor caller changes.
+two functions call the core ones, so no editor caller changes. Cycle 25 removes the `Bounds`,
+`contentBounds`, and `requiredContentBounds` wrappers of `fit.ts`.
 
 **Commits:** `test: specify plan bounds and the distance to a segment in core`, `feat: give core the plan bounds and the distance to a segment`, `refactor: ...`.
 
@@ -808,6 +812,9 @@ export function elementLabels(
   entry of `entityLabels` is in the map with the same text, except a named room.
 
 **Commits:** `test: specify the labels of every element in a scene graph`, `feat: collect the label of every element`, `refactor: ...`.
+
+The polygon and segment hit fields are shared through `polygonHitFields` and
+`segmentHitFields` in `core/elements/element-hit.ts`.
 
 ### Records for pull request 1 (a `docs:` commit)
 
@@ -1266,7 +1273,9 @@ export function planFitBounds(
 - An empty floor gives `null`, and the three callers keep their behavior for it.
 - The size readout (`planExtent`) is unchanged for a floor with a roof.
 
-**GREEN:** the three callers pass `withoutBackdrop(graph)` and `useElementKinds()`.
+**GREEN:** the three callers pass `withoutBackdrop(graph)` and `useElementKinds()`. The
+`Bounds`, `contentBounds`, and `requiredContentBounds` wrappers of `editor/plan/fit.ts` go, and
+their callers import `PlanBounds`, `planBoundsOf`, and `requiredPlanBounds` from core.
 
 **Commits:** `test: specify that zoom to fit frames every element`, `feat: frame every element of the floor when zooming to fit`, `refactor: ...`.
 
@@ -1487,7 +1496,7 @@ element reference (spec, section 4).
 7. **A roof with no lines.** A roof that passes the rules can be too thin to derive a face. The
    second round of cycle 4 leaves it out of the graph, so `bounds` always has a point. The roof
    stays in the document but cannot be seen or selected. Follow-up issue for milestone `1.0`:
-   the roof rules accept a roof too thin to have a face.
+   the roof rules accept a roof too thin to have a face (#1352).
 8. **The name `openingKind`.** `core/registries/opening-kind.ts` exists. Cycle 12 stops if the
    export collides.
 9. **Hover over furniture.** The room under a piece no longer lights up when the pointer is
