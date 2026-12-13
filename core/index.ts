@@ -1219,4 +1219,9 @@ export type {
   PlanPrimitive,
   PlanStyle,
 } from './elements/plan-primitive'
-export { PLAN_INKS, PLAN_LAYERS, planPrimitivesInLayer } from './elements/plan-primitive'
+export {
+  PLAN_INKS,
+  PLAN_LAYERS,
+  planPrimitivesInLayer,
+  planPrimitivesWithoutLayer,
+} from './elements/plan-primitive'

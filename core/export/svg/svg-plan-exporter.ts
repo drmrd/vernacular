@@ -23,16 +23,13 @@ import type {
   SceneGraph,
   WallSceneNode,
 } from '../../scene/scene-graph'
+import { planPrimitivesWithoutLayer } from '../../elements/plan-primitive'
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
 import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
-import {
-  collectDrawnPrimitives,
-  renderPlanPrimitiveLayer,
-  withoutLayer,
-} from './svg-plan-primitives'
+import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
@@ -112,8 +109,11 @@ function withoutSwitchedOffLayers(
   placed: readonly PlacedPlanPrimitive[],
   options: SvgPlanExportOptions | undefined,
 ): readonly PlacedPlanPrimitive[] {
-  const withRoofLines = options?.roofLines === false ? withoutLayer(placed, 'aboveWalls') : placed
-  return options?.annotations === false ? withoutLayer(withRoofLines, 'annotation') : withRoofLines
+  const withRoofLines =
+    options?.roofLines === false ? planPrimitivesWithoutLayer(placed, 'aboveWalls') : placed
+  return options?.annotations === false
+    ? planPrimitivesWithoutLayer(withRoofLines, 'annotation')
+    : withRoofLines
 }
 
 /** The ids of the floors the plan draws, in project order. */

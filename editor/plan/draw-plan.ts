@@ -9,6 +9,8 @@ import {
   wallFaceGeometry,
   wallFootprints,
   type OpeningSceneNode,
+  type PlacedPlanPrimitive,
+  type PlanLayer,
   type Point,
   type RoomSceneNode,
   type StairSceneNode,
@@ -21,6 +23,7 @@ import { drawDimension, type DrawableDimension } from './draw-dimension'
 import { drawFurniture, type DrawableFurniture } from './draw-furniture'
 import { drawGhost } from './draw-ghost'
 import { drawOpening, type DrawableOpening, type JambThickness } from './draw-opening'
+import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
@@ -67,6 +70,7 @@ export interface PlanDrawingContext {
     counterclockwise?: boolean,
   ): void
   closePath(): void
+  setLineDash(segments: readonly number[]): void
   stroke(): void
   fill(): void
   fillText(text: string, x: number, y: number): void
@@ -107,6 +111,8 @@ export interface DrawPlanOptions {
   /** Placed furniture pieces drawn above the walls. */
   furniture?: readonly DrawableFurniture[]
   stairs?: readonly StairSceneNode[]
+  /** The primitives of the element kinds on the floor being drawn. Default: none. */
+  elementPrimitives?: readonly PlacedPlanPrimitive[]
   dimensions?: readonly DrawableDimension[]
   calibration?: PreviewSegment
   ghost?: readonly PreviewSegment[]
@@ -205,6 +211,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
   drawRooms(ctx, options)
+  drawElementLayer(ctx, options, 'belowWalls')
   // Stairs sit on top of the floor fills but below the wall strokes, like a room.
   drawStairs(ctx, options)
   // The wall pass straddles the surface-paint layer: the poche is the solid the
@@ -213,10 +220,13 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawWallPoche(ctx, wallEdges, options)
   drawSurfacePaintLayer(ctx, wallEdges, options)
   drawWallFaces(ctx, wallEdges, options)
+  // A chimney stack and its like draw with the walls, before the openings that break them.
+  drawElementLayer(ctx, options, 'atWalls')
   // Openings break the wall stroke, so they paint after the walls.
   drawOpenings(ctx, options, jambThickness)
   // Furniture sits above the wall/opening layer but below the interaction overlays.
   drawFurnitureLayer(ctx, options)
+  drawElementLayer(ctx, options, 'aboveWalls')
   if (options.endpointHandles) drawEndpointHandles(ctx, options.endpointHandles, options)
   if (options.openingResizeHandles)
     drawOpeningResizeHandles(ctx, options.openingResizeHandles, options.viewport)
@@ -226,6 +236,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawRoomLabels(ctx, options)
   // Dimensions are annotation overlays above the plan but below the ruler chrome.
   drawDimensions(ctx, options)
+  drawElementLayer(ctx, options, 'annotation')
   // Calibration sits above the plan but below the rulers.
   drawCalibration(ctx, options.calibration, options.viewport)
   // The move-drag ghost sits above the plan but below the rulers, like the preview.
@@ -286,6 +297,20 @@ function strokeHoverRing(ctx: PlanDrawingContext, ring: Point[], options: DrawPl
   ctx.beginPath()
   traceRingPath(ctx, ring, options.viewport)
   ctx.stroke()
+}
+
+/** Paint the element primitives of one layer at its place among the plan passes. */
+function drawElementLayer(
+  ctx: PlanDrawingContext,
+  options: DrawPlanOptions,
+  layer: PlanLayer,
+): void {
+  drawPlanPrimitives(ctx, {
+    primitives: options.elementPrimitives ?? [],
+    layer,
+    viewport: options.viewport,
+    palette: paletteOf(options),
+  })
 }
 
 /** Paint each opening's plan symbol over the wall stroke it breaks. */

@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { createElement, useEffect, type ReactElement } from 'react'
 import { act, cleanup, render } from '@testing-library/react'
-import { DEFAULT_METRIC_PREFERENCES, type DimensionSceneNode, type SceneGraph } from '../../core'
+import type { DimensionSceneNode, PlacedPlanPrimitive, SceneGraph } from '../../core'
 import {
   ViewOverlayProvider,
   useViewOverlay,
@@ -9,56 +9,23 @@ import {
 } from '../viewport/view-overlay-context'
 import { recordingContext } from './draw-plan-test-fixtures'
 import {
-  PLAN_HEIGHT,
-  PLAN_WIDTH,
   buildDrawOptions,
   scopeSceneToShownAnnotations,
   usePlanRedraw,
   type PlanScene,
 } from './plan-scene'
 import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
-import { DEFAULT_PLAN_SCALE, type ViewportSize } from './viewport'
+import { emptyScene } from './plan-scene-test-support'
+import type { ViewportSize } from './viewport'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
-// A scene with no entities, used to check the option assembly in isolation.
-function emptyScene(): PlanScene {
-  const viewport = { scale: DEFAULT_PLAN_SCALE }
-  return {
-    walls: [],
-    rooms: [],
-    selectedIds: new Set<string>(),
-    hoveredId: undefined,
-    preview: undefined,
-    snap: null,
-    marquee: undefined,
-    endpointHandles: null,
-    openingResizeHandles: null,
-    viewport,
-    size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
-    preferences: DEFAULT_METRIC_PREFERENCES,
-    underlays: [],
-    openings: [],
-    furniture: [],
-    dimensions: [],
-    stairs: [],
-    calibration: undefined,
-    ghost: [],
-    surfacePaint: {
-      treatmentForFace: () => undefined,
-      activeSurface: null,
-    },
-    roomFillColor: undefined,
-  }
-}
+const ALL_OVERLAYS_SHOWN = { showGrid: true, showDimensions: true, showRoofLines: true }
 
 describe('buildDrawOptions', () => {
   it('threads the resolved palette into the draw options', () => {
     const palette: PlanPalette = { ...DEFAULT_PLAN_PALETTE, grid: '#123456' }
 
-    const options = buildDrawOptions(emptyScene(), palette, {
-      showGrid: true,
-      showDimensions: true,
-    })
+    const options = buildDrawOptions(emptyScene(), palette, ALL_OVERLAYS_SHOWN)
 
     expect(options.palette).toBe(palette)
   })
@@ -182,7 +149,10 @@ describe('scopeSceneToShownAnnotations', () => {
   })
 
   it('empties the dimensions the Dimensions toggle hides', () => {
-    const scoped = scopeSceneToShownAnnotations(graph, { showGrid: true, showDimensions: false })
+    const scoped = scopeSceneToShownAnnotations(graph, {
+      ...ALL_OVERLAYS_SHOWN,
+      showDimensions: false,
+    })
 
     expect(scoped.dimensions).toEqual([])
   })
@@ -190,13 +160,16 @@ describe('scopeSceneToShownAnnotations', () => {
   it('holds no dimension kind in the map of element kinds once the dimensions are hidden', () => {
     expect(graph.elements.dimension).toHaveLength(1)
 
-    const scoped = scopeSceneToShownAnnotations(graph, { showGrid: true, showDimensions: false })
+    const scoped = scopeSceneToShownAnnotations(graph, {
+      ...ALL_OVERLAYS_SHOWN,
+      showDimensions: false,
+    })
 
     expect('dimension' in scoped.elements).toBe(false)
   })
 
   it('hands back the graph untouched while the dimensions show', () => {
-    const scoped = scopeSceneToShownAnnotations(graph, { showGrid: true, showDimensions: true })
+    const scoped = scopeSceneToShownAnnotations(graph, ALL_OVERLAYS_SHOWN)
 
     expect(scoped).toBe(graph)
   })
@@ -222,10 +195,11 @@ const LARGE_STAGE: ViewportSize = { width: 1024, height: 768 }
 
 describe('buildDrawOptions stage size', () => {
   it("draws at the scene's stage size, not the nominal size", () => {
-    const options = buildDrawOptions({ ...emptyScene(), size: LARGE_STAGE }, DEFAULT_PLAN_PALETTE, {
-      showGrid: true,
-      showDimensions: true,
-    })
+    const options = buildDrawOptions(
+      { ...emptyScene(), size: LARGE_STAGE },
+      DEFAULT_PLAN_PALETTE,
+      ALL_OVERLAYS_SHOWN,
+    )
 
     expect(options.width).toBe(LARGE_STAGE.width)
     expect(options.height).toBe(LARGE_STAGE.height)
@@ -304,5 +278,63 @@ describe('the plan redraw when the stage resizes', () => {
 
     // Setting a canvas width clears it, so a later draw would paint one blank frame.
     expect(probe.commitLog[0]).toBe('draw')
+  })
+})
+
+const STACK_OUTLINE: PlacedPlanPrimitive = {
+  nodeId: 'chimney:stack:ground',
+  primitive: {
+    shape: 'polygon',
+    points: [
+      { x: 0, y: 0 },
+      { x: 600, y: 0 },
+      { x: 600, y: 400 },
+      { x: 0, y: 400 },
+    ],
+    layer: 'atWalls',
+    style: { fill: 'cutFill', stroke: 'outline' },
+  },
+}
+
+describe('buildDrawOptions element primitives', () => {
+  it('hands the primitives of the scene to the plan drawing', () => {
+    const elementPrimitives = [STACK_OUTLINE]
+
+    const options = buildDrawOptions(
+      { ...emptyScene(), elementPrimitives },
+      DEFAULT_PLAN_PALETTE,
+      ALL_OVERLAYS_SHOWN,
+    )
+
+    expect(options.elementPrimitives).toBe(elementPrimitives)
+  })
+})
+
+describe('the plan redraw when the element primitives change', () => {
+  afterEach(cleanup)
+
+  it('redraws with the new primitives when only they change', () => {
+    const draws: Recorder[] = []
+    const canvasRef = {
+      current: {
+        getContext: () => {
+          const recorder = recordingContext()
+          draws.push(recorder)
+          return recorder.ctx
+        },
+      } as unknown as HTMLCanvasElement,
+    }
+    function Probe({ scene }: { scene: PlanScene }) {
+      usePlanRedraw(canvasRef, scene, PROBE_PALETTE)
+      return null
+    }
+    const tree = (scene: PlanScene): ReactElement =>
+      createElement(ViewOverlayProvider, null, createElement(Probe, { scene }))
+    const { rerender } = render(tree(emptyScene()))
+    const segmentsBefore = draws.at(-1)!.segments.length
+
+    rerender(tree({ ...emptyScene(), elementPrimitives: [STACK_OUTLINE] }))
+
+    expect(draws.at(-1)!.segments.length).toBeGreaterThan(segmentsBefore)
   })
 })
