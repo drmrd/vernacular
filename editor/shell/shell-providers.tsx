@@ -56,6 +56,7 @@ function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
   const graph = useSceneGraph()
+  const kinds = useElementKinds()
   const palette = useCommandPalette()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
@@ -64,7 +65,14 @@ function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
     () => createCommandSet({ view, snapStore, environment, onSave, onOpenSettings }),
     [view, snapStore, environment, onSave, onOpenSettings],
   )
-  useKeybindings(commands, { session, selection, graph, activeFloorId, openPalette: palette.open })
+  useKeybindings(commands, {
+    session,
+    selection,
+    graph,
+    kinds,
+    activeFloorId,
+    openPalette: palette.open,
+  })
   return null
 }
 
