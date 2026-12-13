@@ -1,9 +1,14 @@
 import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
-import { elementKey, type ElementKindRegistry, type Point, type SceneGraph } from '../../core'
+import {
+  elementKey,
+  type ElementKindRegistry,
+  type PlanBounds,
+  type Point,
+  type SceneGraph,
+} from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { useElementKinds } from './element-kinds-context'
-import type { Bounds } from './fit'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
 import { withoutBackdrop } from './plan-backdrop'
@@ -32,7 +37,7 @@ interface PlanSelectionDeps {
 }
 
 export interface PlanSelection {
-  marquee: Bounds | undefined
+  marquee: PlanBounds | undefined
   // True while a primary-button drag is panning the view, so the cursor can show the
   // closed hand. Middle-mouse and spacebar pans are tracked separately in the controls.
   panning: boolean
@@ -46,7 +51,7 @@ export interface PlanSelection {
 interface GestureHandle {
   kinds: ElementKindRegistry
   stateRef: { current: SelectGestureState | null }
-  setMarquee: (marquee: Bounds | undefined) => void
+  setMarquee: (marquee: PlanBounds | undefined) => void
   setPanning: (panning: boolean) => void
 }
 
@@ -194,7 +199,7 @@ function pointerUp(
  */
 export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
   const stateRef = useRef<SelectGestureState | null>(null)
-  const [marquee, setMarquee] = useState<Bounds | undefined>(undefined)
+  const [marquee, setMarquee] = useState<PlanBounds | undefined>(undefined)
   const [panning, setPanning] = useState(false)
   const kinds = useElementKinds()
   const handle: GestureHandle = { kinds, stateRef, setMarquee, setPanning }

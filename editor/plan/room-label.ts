@@ -1,12 +1,13 @@
 import {
   formatArea,
+  planBoundsOf,
   polygonCentroid,
+  type PlanBounds,
   type Point,
   type RoomSceneNode,
   type UnitPreferences,
 } from '../../core'
 
-import { contentBounds, type Bounds } from './fit'
 import { LABEL_FONT_SIZE_PX, LABEL_LINE_HEIGHT_PX } from './label-constants'
 import { worldToScreen, type Viewport } from './viewport'
 
@@ -43,7 +44,7 @@ const AVERAGE_GLYPH_ADVANCE_RATIO = 0.55
  * `text` and `font.sizePx` via an average-glyph-advance model, not from a canvas
  * `measureText`, so the box is a pure function of its inputs.
  */
-export function labelBox(text: string, anchor: Point, font: { sizePx: number }): Bounds {
+export function labelBox(text: string, anchor: Point, font: { sizePx: number }): PlanBounds {
   const width = AVERAGE_GLYPH_ADVANCE_RATIO * font.sizePx * text.length
   const height = font.sizePx
   const halfWidth = width / 2
@@ -85,7 +86,7 @@ function projectedFootprint(
   viewport: Viewport,
 ): { width: number; height: number } | null {
   const screenPoints = room.polygon.map((point) => worldToScreen(point, viewport))
-  const bounds = contentBounds(screenPoints)
+  const bounds = planBoundsOf(screenPoints)
   if (bounds === null) {
     return null
   }

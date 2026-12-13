@@ -5,7 +5,6 @@ import { useActiveFloorId, useSceneGraph } from '../../bridge'
 import { IconButton } from '../design-system'
 import { useElementKinds } from '../plan/element-kinds-context'
 import { computeFitViewport, planFitBounds } from '../plan/fit'
-import { withoutBackdrop } from '../plan/plan-backdrop'
 import { useViewport } from '../plan/viewport-context'
 import { DEFAULT_PLAN_SCALE, zoomAtCursor, zoomPercent, type ViewportSize } from '../plan/viewport'
 // Button zooms pivot about the stage center.
@@ -41,7 +40,7 @@ export function ZoomControl() {
     )
 
   const fitToContent = () => {
-    const bounds = planFitBounds(withoutBackdrop(graph), kinds)
+    const bounds = planFitBounds(graph, kinds)
     if (bounds) {
       setViewport(computeFitViewport(bounds, stageSize))
     }

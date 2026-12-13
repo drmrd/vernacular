@@ -1,27 +1,26 @@
-import type { Point } from '../../core'
-import type { Bounds } from './fit'
+import type { PlanBounds, Point } from '../../core'
 
 export interface IndexedEntity {
   id: string
-  bounds: Bounds
+  bounds: PlanBounds
 }
 
 export interface SpatialIndex {
   /** Ids whose stored bounds lie within `tolerance` of `point` (bounds expanded by tolerance, then point-in-bounds). */
   queryPoint(point: Point, tolerance: number): string[]
   /** Ids whose stored bounds intersect `region`. */
-  queryBounds(region: Bounds): string[]
+  queryBounds(region: PlanBounds): string[]
 }
 
 /** Grows `bounds` outward by `margin` on every side. */
-function expandBounds(bounds: Bounds, margin: number): Bounds {
+function expandBounds(bounds: PlanBounds, margin: number): PlanBounds {
   return {
     min: { x: bounds.min.x - margin, y: bounds.min.y - margin },
     max: { x: bounds.max.x + margin, y: bounds.max.y + margin },
   }
 }
 
-function pointInBounds(point: Point, bounds: Bounds): boolean {
+function pointInBounds(point: Point, bounds: PlanBounds): boolean {
   return (
     point.x >= bounds.min.x &&
     point.x <= bounds.max.x &&
@@ -31,7 +30,7 @@ function pointInBounds(point: Point, bounds: Bounds): boolean {
 }
 
 /** Two axis-aligned rectangles overlap; touching edges count as intersecting. */
-function boundsIntersect(a: Bounds, b: Bounds): boolean {
+function boundsIntersect(a: PlanBounds, b: PlanBounds): boolean {
   return a.min.x <= b.max.x && a.max.x >= b.min.x && a.min.y <= b.max.y && a.max.y >= b.min.y
 }
 

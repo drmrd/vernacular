@@ -10,7 +10,6 @@ import {
 } from 'react'
 import type { ElementKindRegistry, SceneGraph } from '../../core'
 import { computeFitViewport, planFitBounds } from './fit'
-import { withoutBackdrop } from './plan-backdrop'
 import {
   panBy,
   wheelZoomFactor,
@@ -197,7 +196,7 @@ export function useFitToContent(
       if (event.key !== FIT_TO_CONTENT_KEY || isEditableTarget(event.target)) {
         return
       }
-      const bounds = planFitBounds(withoutBackdrop(graph), kinds)
+      const bounds = planFitBounds(graph, kinds)
       if (bounds) {
         setViewport(computeFitViewport(bounds, size))
       }
