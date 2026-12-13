@@ -357,7 +357,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * renders a 6000 by 4000 mm room with a 900 mm return wall and a south door (the shell's wall
  * and floor ids, so the harness paint reaches it), for tiled-image finishes. The roof scenes
  * (`hip-roof`, `gable-roof`) and chimney scenes (`chimney`, `chimney-roof`) render a 6000 by 4000 mm
- * room under a roof, with a bare stack, or both.
+ * room under a roof, with a bare stack, or both. The porch scenes (`porch`, `porch-stoop`) stand a
+ * porch and a small stoop on the south wall of that room, with the site grade below the floor.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -368,6 +369,8 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'gable-roof',
   'chimney',
   'chimney-roof',
+  'porch',
+  'porch-stoop',
 ]
 
 /**

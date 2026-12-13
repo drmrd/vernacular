@@ -16,25 +16,13 @@ import {
   type FaceCorner,
   fanPositions,
   quadPositions,
+  reversedVertexOrder,
   uprightQuadPositions,
 } from './geometry-utils'
 import { singleSurfaceMesh } from './single-surface-mesh'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
 const TRIM_ROLE = 'trim'
-
-/** The vertices in reverse order, which reverses every triangle and so flips the side it faces. */
-function reversedVertexOrder(positions: number[]): number[] {
-  const reversed: number[] = []
-  for (
-    let start = positions.length - COMPONENTS_PER_VERTEX;
-    start >= 0;
-    start -= COMPONENTS_PER_VERTEX
-  ) {
-    reversed.push(...positions.slice(start, start + COMPONENTS_PER_VERTEX))
-  }
-  return reversed
-}
 
 function soffitMesh(
   soffit: RoofSoffit,

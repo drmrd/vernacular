@@ -1,7 +1,16 @@
 import * as THREE from 'three'
 import { expect } from 'vitest'
 
-import { createFloor, roofSceneNode, type RoofSceneNode } from '../../core'
+import {
+  colorFromHex,
+  createFloor,
+  roofSceneNode,
+  solidTreatment,
+  surfaceKey,
+  type Project,
+  type RoofSceneNode,
+  type SurfaceRef,
+} from '../../core'
 import { GABLE_KINDS, HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 
 const FLOOR_ID = 'f1'
@@ -45,3 +54,9 @@ export const cornersOf = (mesh: THREE.Mesh): string[] => {
   )
   return [...new Set(keys)].sort()
 }
+
+/** A paint map giving each of `refs` the same solid finish. */
+export const paintOf = (...refs: SurfaceRef[]): Project['paint'] =>
+  Object.fromEntries(
+    refs.map((ref) => [surfaceKey(ref), solidTreatment(colorFromHex('#aa5522'), 'finish')]),
+  )

@@ -28,6 +28,8 @@ export const ROOFING_COLOR = 0x5f5a55
 export const TRIM_COLOR = 0xece8df
 /** A muted brick red so chimney masonry reads as brick. */
 export const MASONRY_COLOR = 0x8f5a48
+/** A weathered gray-tan so a porch deck and its steps read as bare boards before a finish is chosen. */
+export const DECKING_COLOR = 0x9a8f80
 /**
  * The slab top and the wall base share the Y = 0 finished-floor datum and overlap in plan under
  * every wall (ADR-0076), so the two coplanar faces z-fight on camera orbit. Push the slab top back
@@ -176,6 +178,7 @@ const ROLE_MATERIAL_PARAMETERS: Partial<Record<SurfaceRole, THREE.MeshStandardMa
     roofing: { color: ROOFING_COLOR, name: 'roofing', side: THREE.DoubleSide },
     trim: { color: TRIM_COLOR, name: 'trim' },
     masonry: { color: MASONRY_COLOR, name: 'masonry' },
+    decking: { color: DECKING_COLOR, name: 'decking' },
     top: {
       color: NEUTRAL_COLOR,
       name: 'top',

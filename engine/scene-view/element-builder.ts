@@ -28,6 +28,9 @@ export interface KindBuild {
   readonly retired: readonly THREE.Object3D[]
   /** The highest point above the floor's elevation, in millimeters. */
   readonly top: number
+  /** The highest point with every ROOF_COVER object left out, in millimeters; absent when the
+   *  kind builds no cover, so it is `top`. */
+  readonly uncoveredTop?: number
 }
 
 export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode> {
@@ -46,3 +49,9 @@ export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode
 
 /** Set on an object the view's edge overlay pass must skip (ADR-0132). */
 export const SKIP_EDGE_OVERLAY = 'skipEdgeOverlay'
+
+/**
+ * Set on an object the view detaches while roofs are hidden. A builder that tags roof covers must
+ * also give `uncoveredTop`, or the one-floor building top still counts its cover.
+ */
+export const ROOF_COVER = 'roofCover'

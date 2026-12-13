@@ -22,6 +22,8 @@ export interface PerNodeBuilderSpec<Node extends ElementSceneNode> {
    */
   stamp?(node: Node, context: FloorBuildContext): unknown
   top?(node: Node): number
+  /** The node's highest point with its ROOF_COVER objects left out, for a kind that builds them. */
+  uncoveredTop?(node: Node): number
 }
 
 interface BuiltNode<Node> {
@@ -85,6 +87,16 @@ function isUnchanged<Node>(
   )
 }
 
+/** The kind build's cover-free top, for a spec that reports one. */
+function uncoveredTopOf<Node extends ElementSceneNode>(
+  spec: PerNodeBuilderSpec<Node>,
+  nodes: readonly Node[],
+): Pick<KindBuild, 'uncoveredTop'> {
+  const topOf = spec.uncoveredTop
+  if (topOf === undefined) return {}
+  return { uncoveredTop: nodes.reduce((highest, node) => Math.max(highest, topOf(node)), 0) }
+}
+
 export function perNodeBuilder<Node extends ElementSceneNode>(
   spec: PerNodeBuilderSpec<Node>,
 ): ElementBuilder<Node> {
@@ -104,7 +116,7 @@ export function perNodeBuilder<Node extends ElementSceneNode>(
       const group = new THREE.Group()
       for (const entry of matched.entries) group.add(entry.object)
       const top = nodes.reduce((highest, node) => Math.max(highest, spec.top?.(node) ?? 0), 0)
-      const result: KindBuild = { group, retired, top }
+      const result: KindBuild = { group, retired, top, ...uncoveredTopOf(spec, nodes) }
       records.set(result, { materials: context.materials, entries: matched.entries })
       return result
     },

@@ -8,6 +8,7 @@ import { chimneyBuilder } from './chimney-element-builder'
 import { chairNode, doorNode, floorContext, squareRoomNode } from './element-builder-test-support'
 import { furnitureBuilder } from './furniture-element-builder'
 import { openingBuilder } from './opening-element-builder'
+import { porchBuilder } from './porch-element-builder'
 import { roofBuilder } from './roof-element-builder'
 import { roomBuilder } from './room-element-builder'
 import { wallBuilder } from './wall-element-builder'
@@ -21,10 +22,11 @@ describe('BUILTIN_ELEMENT_BUILDERS', () => {
       'furniture',
       'roof',
       'chimney',
+      'porch',
     ])
   })
 
-  it('registers the exported wall, room, opening, furniture, roof, and chimney builders', () => {
+  it('registers the exported wall, room, opening, furniture, roof, chimney, and porch builders', () => {
     const expected = [
       wallBuilder,
       roomBuilder,
@@ -32,6 +34,7 @@ describe('BUILTIN_ELEMENT_BUILDERS', () => {
       furnitureBuilder,
       roofBuilder,
       chimneyBuilder,
+      porchBuilder,
     ]
 
     expect(BUILTIN_ELEMENT_BUILDERS.builders).toHaveLength(expected.length)
@@ -41,9 +44,10 @@ describe('BUILTIN_ELEMENT_BUILDERS', () => {
     expect(BUILTIN_ELEMENT_BUILDERS.builder('room')).toBe(roomBuilder)
     expect(BUILTIN_ELEMENT_BUILDERS.builder('roof')).toBe(roofBuilder)
     expect(BUILTIN_ELEMENT_BUILDERS.builder('chimney')).toBe(chimneyBuilder)
+    expect(BUILTIN_ELEMENT_BUILDERS.builder('porch')).toBe(porchBuilder)
   })
 
-  it('reports a top of 0 for every builder on a floor with no roof and no stack', () => {
+  it('reports a top of 0 for every builder on a floor with no roof, no stack, and no porch', () => {
     const nodesByKind: Record<string, readonly ElementSceneNode[]> = {
       wall: [horizontalWall()],
       room: [squareRoomNode()],

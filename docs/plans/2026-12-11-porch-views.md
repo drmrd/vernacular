@@ -137,7 +137,7 @@ merged on 2026-12-12).
 - **Steps are solid.** Each tread is a prism from the flight's bottom to the tread's top, so a
   flight has no open riser and needs no tread thickness.
 - **One mesh for a railing run and one for a flight.** Their boxes are merged into one geometry.
-- **Rail sizes are core constants.** `PORCH_RAIL_DEPTH_MM` (50), `PORCH_RAIL_WIDTH_MM` (50), and
+- **Rail sizes are core constants.** `PORCH_RAIL_DEPTH_MM` (50), `PORCH_RAIL_HEIGHT_MM` (50), and
   `PORCH_BOTTOM_RAIL_CLEARANCE_MM` (75) join `core/porch/porch-dimensions.ts`, the sizes decision
   10 of the porch core plan named.
 - **Texture coordinates are world-anchored for now.** Flat faces use `planSurfaceUvs` and
@@ -546,7 +546,7 @@ export function buildPorchSupports(node: PorchSceneNode, materials: MaterialProv
 ```ts
 // core/porch/porch-dimensions.ts
 export const PORCH_RAIL_DEPTH_MM = 50
-export const PORCH_RAIL_WIDTH_MM = 50
+export const PORCH_RAIL_HEIGHT_MM = 50
 export const PORCH_BOTTOM_RAIL_CLEARANCE_MM = 75
 
 // engine/scene/porch-railing-builder.ts
@@ -708,7 +708,8 @@ export const ROOF_COVER = 'roofCover'
 - Turning `showRoof` back on mounts the same objects under the same parents, and no `build` is
   called.
 - `resourceCounts()` is the same with the cover hidden as with it shown, `dispose` frees a
-  hidden cover, and `extent.buildingTopWorld` does not change with the toggle.
+  hidden cover, and `extent.buildingTopWorld` does not change with the toggle in the whole-building view. In the
+  one-floor view a hidden cover leaves it out.
 
 **GREEN:** the view detaches each object tagged `ROOF_COVER` from its parent while `showRoof` is
 false and attaches it again when it turns true. The roof builder tags the root of each roof, and
