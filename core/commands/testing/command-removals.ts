@@ -6,6 +6,7 @@
 
 import * as chimneys from '../handlers/chimney-commands'
 import * as dimensions from '../handlers/dimension-commands'
+import * as elements from '../handlers/element-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as lights from '../handlers/opening-light-commands'
 import * as openings from '../handlers/opening-commands'
@@ -34,6 +35,15 @@ export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   ],
   [underlays.REMOVE_UNDERLAY]: [`Underlay#${ids.spareUnderlay}`],
   [openings.REMOVE_OPENING]: [`Opening#${ids.sideOpening}`],
+  // Removing the side wall also removes the opening hosted by it.
+  [elements.REMOVE_ELEMENTS]: [
+    `Wall#${ids.sideWall}`,
+    `Opening#${ids.sideOpening}`,
+    `Stair#${ids.spareStair}`,
+    `Chimney#${ids.spareChimney}`,
+    `Roof#${ids.spareRoof}`,
+    `Porch#${ids.sparePorch}`,
+  ],
   // The opening light is a root key of the project, so its identity is its path.
   [lights.CLEAR_OPENING_LIGHT]: ['Project/openingLight'],
   [dimensions.REMOVE_DIMENSION]: [`Dimension#${ids.spareDimension}`],

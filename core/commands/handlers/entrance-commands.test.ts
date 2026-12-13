@@ -11,6 +11,7 @@ import {
   registerEntranceCommands,
 } from './entrance-commands'
 import { registerAllProjectCommands } from './register-all-project-commands'
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 
 const HOST_WALL_ID = 'wall-1'
 const GROUND_ID = 'g'
@@ -55,7 +56,10 @@ function projectWithTwoMarks(): Project {
 }
 
 function dispatcherFor(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerAllProjectCommands(new CommandRegistry<Project>()))
+  return new Dispatcher(
+    project,
+    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+  )
 }
 
 function allOpenings(project: Project): Opening[] {

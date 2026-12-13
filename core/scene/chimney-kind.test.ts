@@ -10,6 +10,7 @@ import { expectKindToCarry, testElementKind } from '../elements/element-kind-tes
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { createChimney, createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Project } from '../model/types'
+import { chimneyEdit } from './chimney-edit'
 import { chimneyHit } from './chimney-hit'
 import { CHIMNEY_KIND_ID, chimneyKind } from './chimney-kind'
 import { chimneyLabel } from './chimney-label'
@@ -96,7 +97,13 @@ describe('the chimney element kind', () => {
   it('carries the hit fields and the label of a stack', () => {
     const nodes = nodesOf(deriveSceneGraph(stackAcrossTwoFloors()), chimneyKind)
 
-    expectKindToCarry({ kind: chimneyKind, hit: chimneyHit, label: chimneyLabel, nodes })
+    expectKindToCarry({
+      kind: chimneyKind,
+      hit: chimneyHit,
+      label: chimneyLabel,
+      nodes,
+      edit: chimneyEdit,
+    })
   })
 
   it('leaves the chimney kind and the chimneys field out of a graph with no stack', () => {

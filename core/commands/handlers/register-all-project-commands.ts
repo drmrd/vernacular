@@ -1,7 +1,9 @@
+import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
 import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
+import { registerElementCommands } from './element-commands'
 import { registerEntranceCommands } from './entrance-commands'
 import { registerEnvironmentSceneCommands } from './environment-scene-commands'
 import { registerFurnitureCommands } from './furniture-commands'
@@ -22,6 +24,7 @@ import { registerWallCommands } from './wall-commands'
 
 export function registerAllProjectCommands(
   registry: CommandRegistry<Project>,
+  kinds: ElementKindRegistry,
 ): CommandRegistry<Project> {
   registerProjectCommands(registry)
   registerPaletteCommands(registry)
@@ -42,5 +45,6 @@ export function registerAllProjectCommands(
   registerEnvironmentSceneCommands(registry)
   registerEntranceCommands(registry)
   registerOpeningLightCommands(registry)
+  registerElementCommands(registry, kinds)
   return registry
 }

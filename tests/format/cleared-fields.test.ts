@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   Dispatcher,
   createEmptyProject,
@@ -26,7 +27,10 @@ const PROJECT_ID = 'house'
 const OPENING_LIGHT = { observedAt: '2026-06-21T08:00' }
 
 function dispatcherFor(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerAllProjectCommands(new CommandRegistry<Project>()))
+  return new Dispatcher(
+    project,
+    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+  )
 }
 
 /** A project in which every field under test is set, built with the commands that set them. */

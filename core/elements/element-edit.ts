@@ -1,0 +1,26 @@
+import type { Point, Project } from '../model/types'
+import type { ElementKindRegistry } from './element-kind'
+import type { ElementRef } from './element-ref'
+
+export interface ElementEditFields {
+  /** The project without the elements of this kind that `ids` name. Pure. */
+  remove?(project: Project, ids: readonly string[]): Project
+  /** The project with the elements of this kind that `ids` name moved by `delta`. Pure. */
+  translate?(project: Project, ids: readonly string[], delta: Point): Project
+}
+
+/** The references whose kind is registered and has `remove`, in their order. */
+export function removableElements(
+  kinds: ElementKindRegistry,
+  elements: readonly ElementRef[],
+): ElementRef[] {
+  return elements.filter((element) => kinds.kind(element.kind)?.remove !== undefined)
+}
+
+/** The references whose kind is registered and has `translate`, in their order. */
+export function translatableElements(
+  kinds: ElementKindRegistry,
+  elements: readonly ElementRef[],
+): ElementRef[] {
+  return elements.filter((element) => kinds.kind(element.kind)?.translate !== undefined)
+}
