@@ -11,6 +11,7 @@ export function emptyScene(): PlanScene {
     selectedIds: new Set<string>(),
     selectedNodeIds: new Set<string>(),
     hoveredId: undefined,
+    hoveredNodeIds: new Set<string>(),
     preview: undefined,
     snap: null,
     marquee: undefined,

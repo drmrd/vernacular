@@ -1,212 +1,29 @@
 import { describe, it, expect } from 'vitest'
 import {
-  createFurnitureInstance,
-  DEFAULT_METRIC_PREFERENCES,
-  type DimensionSceneNode,
-  type OpeningSceneNode,
-  type PlacedPlanPrimitive,
-  type PlanLayer,
-  type Point,
-  type StairSceneNode,
-} from '../../core'
-import { sceneNode } from '../../core/scene/scene-node-test-support'
-import type { DrawableDimension } from './draw-dimension'
-import type { DrawableFurniture } from './draw-furniture'
-import type { DrawableOpening } from './draw-opening'
-import { drawPlan, type DrawPlanOptions } from './draw-plan'
-import { recordingContext, rectangleRoom, sampleWall } from './draw-plan-test-fixtures'
+  ARMCHAIR,
+  DIMENSION,
+  DIMENSION_AREA,
+  DOOR_NODE,
+  ONE_MARKER_PER_LAYER,
+  PALETTE,
+  STAIR,
+  STAIR_AREA,
+  WALL_AREA,
+  FURNITURE_AREA,
+  drawn,
+  drawnWith,
+  drawnWithoutOpenings,
+  eventsIn,
+  expectSameCalls,
+  firstIn,
+  indexOfText,
+  lastIn,
+  markerArea,
+  strokesIn,
+  timeline,
+} from './draw-plan-element-primitives-test-support'
 import { PLAN_INK_EMPHASIS, PLAN_INK_WIDTH } from './plan-ink'
-import { DEFAULT_PLAN_PALETTE, type PlanPalette } from './plan-palette'
-import { DEFAULT_PLAN_SCALE, worldToScreen, type ScreenPoint } from './viewport'
-
-const VIEWPORT = { scale: DEFAULT_PLAN_SCALE }
-
-const PALETTE = Object.fromEntries(
-  Object.keys(DEFAULT_PLAN_PALETTE).map((field) => [field, `marker:${field}`]),
-) as unknown as PlanPalette
-
-/** One recorded call, with the screen point it touched when it touched one. */
-interface Event {
-  op: string
-  at?: ScreenPoint
-  style?: string
-}
-
-/** A rectangle of the world, in millimeters. */
-interface Area {
-  from: Point
-  to: Point
-}
-
-const STAIR_AREA: Area = { from: { x: 8000, y: 8000 }, to: { x: 14000, y: 16000 } }
-const WALL_AREA: Area = { from: { x: -500, y: -1500 }, to: { x: 1500, y: 1500 } }
-const FURNITURE_AREA: Area = { from: { x: 39000, y: -1000 }, to: { x: 41000, y: 1000 } }
-const DIMENSION_AREA: Area = { from: { x: 59000, y: -1000 }, to: { x: 62000, y: 1000 } }
-
-const MARKER_ORIGIN: Record<PlanLayer, Point> = {
-  belowWalls: { x: 70000, y: 0 },
-  atWalls: { x: 74000, y: 0 },
-  aboveWalls: { x: 78000, y: 0 },
-  annotation: { x: 82000, y: 0 },
-}
-
-function marker(layer: PlanLayer): PlacedPlanPrimitive {
-  const { x, y } = MARKER_ORIGIN[layer]
-  const points = [
-    { x, y },
-    { x: x + 1000, y },
-    { x: x + 500, y: y + 800 },
-  ]
-  return {
-    nodeId: `marker:${layer}`,
-    primitive: { shape: 'polygon', points, layer, style: { stroke: 'outline' } },
-  }
-}
-
-function markerArea(layer: PlanLayer): Area {
-  const { x, y } = MARKER_ORIGIN[layer]
-  return { from: { x: x - 100, y: y - 100 }, to: { x: x + 1100, y: y + 900 } }
-}
-
-const ONE_MARKER_PER_LAYER = (['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const).map(
-  marker,
-)
-
-const DOOR_NODE = sceneNode<OpeningSceneNode>({
-  id: 'opening:a',
-  kind: 'opening',
-  floorId: 'g',
-  type: 'single-swing-door',
-  center: { x: 500, y: 0 },
-  along: { x: 1, y: 0 },
-  normal: { x: 0, y: 1 },
-  width: 800,
-  height: 2032,
-  sillHeight: 0,
-  hostThickness: 114,
-  orientation: { hinge: 'start', facing: 'positive' },
-})
-const DOOR: DrawableOpening = {
-  node: DOOR_NODE,
-  symbol: 'door-swing',
-  double: false,
-  selected: false,
-}
-
-const STAIR = sceneNode<StairSceneNode>({
-  id: 'stair:s1',
-  kind: 'stair',
-  floorId: 'f',
-  wellFloorId: 'f2',
-  runType: 'straight',
-  position: { x: 10000, y: 10000 },
-  width: 1000,
-  length: 3000,
-  rotation: 0,
-})
-
-const ARMCHAIR: DrawableFurniture = {
-  instance: createFurnitureInstance({
-    assetRef: { scope: 'user', contentHash: 'h' },
-    position: { x: 40000, y: 0 },
-    footprint: { width: 600, depth: 600 },
-    name: 'Armchair',
-  }),
-  selected: false,
-}
-
-const DIMENSION: DrawableDimension = {
-  node: sceneNode<DimensionSceneNode>({
-    id: 'dimension:d1',
-    kind: 'dimension',
-    floorId: 'g',
-    start: { x: 60000, y: 0 },
-    end: { x: 61000, y: 0 },
-    offset: 200,
-    length: 1000,
-  }),
-  selected: false,
-}
-
-function planOptions(
-  elementPrimitives?: readonly PlacedPlanPrimitive[],
-  selectedNodeIds?: ReadonlySet<string>,
-): DrawPlanOptions {
-  return {
-    walls: [sampleWall],
-    viewport: VIEWPORT,
-    width: 800,
-    height: 600,
-    selectedIds: new Set<string>(),
-    palette: PALETTE,
-    rooms: [{ ...rectangleRoom('room:r', 20000), name: 'Parlor' }],
-    openings: [DOOR],
-    stairs: [STAIR],
-    furniture: [ARMCHAIR],
-    dimensions: [DIMENSION],
-    roomLabels: { preferences: DEFAULT_METRIC_PREFERENCES },
-    ...(elementPrimitives === undefined ? {} : { elementPrimitives }),
-    ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
-  }
-}
-
-function drawn(
-  elementPrimitives?: readonly PlacedPlanPrimitive[],
-  selectedNodeIds?: ReadonlySet<string>,
-) {
-  const recorder = recordingContext()
-  drawPlan(recorder.ctx, planOptions(elementPrimitives, selectedNodeIds))
-  return recorder
-}
-
-function drawnWithoutOpenings() {
-  const recorder = recordingContext()
-  drawPlan(recorder.ctx, { ...planOptions(), openings: [] })
-  return recorder
-}
-
-function timeline(recorder: ReturnType<typeof recordingContext>): Event[] {
-  const counts = { lineTo: 0, fillText: 0, arc: 0, fill: 0 }
-  return recorder.ops.map((op): Event => {
-    if (op === 'lineTo') {
-      const [x, y] = recorder.segments[counts.lineTo++]!.to
-      return { op, at: { x, y } }
-    }
-    if (op === 'fillText') return { op, at: recorder.texts[counts.fillText++]! }
-    if (op === 'arc') return { op, at: recorder.arcs[counts.arc++]! }
-    if (op === 'fill') return { op, style: recorder.fills[counts.fill++]! }
-    return { op }
-  })
-}
-
-function within(at: ScreenPoint | undefined, area: Area): boolean {
-  if (at === undefined) return false
-  const a = worldToScreen(area.from, VIEWPORT)
-  const b = worldToScreen(area.to, VIEWPORT)
-  return (
-    at.x >= Math.min(a.x, b.x) &&
-    at.x <= Math.max(a.x, b.x) &&
-    at.y >= Math.min(a.y, b.y) &&
-    at.y <= Math.max(a.y, b.y)
-  )
-}
-
-function eventsIn(events: readonly Event[], area: Area): number[] {
-  return events.flatMap((event, index) => (within(event.at, area) ? [index] : []))
-}
-
-function firstIn(events: readonly Event[], area: Area): number {
-  return eventsIn(events, area)[0] ?? -1
-}
-
-function lastIn(events: readonly Event[], area: Area): number {
-  return eventsIn(events, area).at(-1) ?? -1
-}
-
-function indexOfText(events: readonly Event[], recorder: ReturnType<typeof drawn>, text: string) {
-  const textIndex = recorder.texts.findIndex((entry) => entry.text === text)
-  return events.flatMap((event, index) => (event.op === 'fillText' ? [index] : []))[textIndex]!
-}
+import { sampleWall } from './draw-plan-test-fixtures'
 
 describe('drawPlan element primitives', () => {
   const recorder = drawn(ONE_MARKER_PER_LAYER)
@@ -299,5 +116,74 @@ describe('drawPlan with a selected element drawn by primitives', () => {
     expect(empty.segments).toEqual(absent.segments)
     expect(empty.fills).toEqual(absent.fills)
     expect(empty.strokes).toEqual(absent.strokes)
+  })
+})
+
+describe('drawPlan with a hovered element drawn by primitives', () => {
+  const hoveredNodeIds = new Set(['marker:atWalls'])
+  const recorder = drawnWith({ hoveredNodeIds })
+  const hoverStrokes = strokesIn(recorder, PALETTE.hover)
+
+  it('strokes the hovered outline a second time in the hover color, one step heavier', () => {
+    expect(hoverStrokes).toEqual([
+      { style: PALETTE.hover, width: PLAN_INK_WIDTH.cut + PLAN_INK_EMPHASIS },
+    ])
+  })
+
+  it('strokes it in the hover pass, after every layer, the dimension, and a selection mark', () => {
+    const withSelection = drawnWith({
+      hoveredNodeIds,
+      selectedNodeIds: new Set(['marker:aboveWalls']),
+    })
+    const events = timeline(withSelection)
+    const strokeOps = events.flatMap((event, index) => (event.op === 'stroke' ? [index] : []))
+    const strokeAt = (style: string) =>
+      strokeOps[withSelection.strokes.findIndex((stroke) => stroke.style === style)] ?? -1
+
+    expect(strokeAt(PALETTE.hover)).toBeGreaterThan(lastIn(events, markerArea('annotation')))
+    expect(strokeAt(PALETTE.hover)).toBeGreaterThan(lastIn(events, DIMENSION_AREA))
+    expect(strokeAt(PALETTE.hover)).toBeGreaterThan(strokeAt(PALETTE.selection))
+  })
+
+  it('does not fill the hovered outline again', () => {
+    expect(recorder.fills).toEqual(drawn(ONE_MARKER_PER_LAYER).fills)
+  })
+
+  it('records the same calls for no hovered node as for an absent one, call for call', () => {
+    expectSameCalls(drawnWith({ hoveredNodeIds: new Set<string>() }), drawnWith({}))
+  })
+
+  it('does not also draw an element hovered that is selected', () => {
+    const selected = drawnWith({ selectedNodeIds: hoveredNodeIds })
+    const both = drawnWith({ selectedNodeIds: hoveredNodeIds, hoveredNodeIds })
+
+    expect(strokesIn(both, PALETTE.hover)).toEqual([])
+    expectSameCalls(both, selected)
+  })
+})
+
+describe('drawPlan with a hovered element drawn by hand', () => {
+  const HAND_DRAWN: readonly (readonly [string, string])[] = [
+    ['wall', sampleWall.id],
+    ['opening', DOOR_NODE.id],
+    ['dimension', DIMENSION.node.id],
+    ['room', 'room:r'],
+  ]
+
+  it.each(HAND_DRAWN)('draws a hovered %s as today, one hover outline', (_kind, hoveredId) => {
+    const today = drawnWith({ hoveredId })
+    const withNodeIds = drawnWith({ hoveredId, hoveredNodeIds: new Set([hoveredId]) })
+
+    expect(strokesIn(today, PALETTE.hover)).toHaveLength(1)
+    expectSameCalls(withNodeIds, today)
+  })
+
+  it.each([
+    ['furniture piece', ARMCHAIR.instance.id],
+    ['stair', STAIR.id],
+  ])('draws nothing more for a hovered %s and does not highlight the room under it', (_k, id) => {
+    const hovered = drawnWith({ hoveredId: id, hoveredNodeIds: new Set([id]) })
+
+    expectSameCalls(hovered, drawnWith({}))
   })
 })
