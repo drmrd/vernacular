@@ -43,6 +43,13 @@ describe('the palette of the plan SVG export', () => {
     )
   })
 
+  it('fills a surface in a color that differs from the room fill and the cut fill', () => {
+    expect(SVG_PLAN_INK_COLOR.surfaceFill).toBe('#e4e8ec')
+    expect(SVG_PLAN_PALETTE.surfaceFill).toBe('#e4e8ec')
+    expect(SVG_PLAN_PALETTE.surfaceFill).not.toBe(SVG_PLAN_PALETTE.roomFill)
+    expect(SVG_PLAN_PALETTE.surfaceFill).not.toBe(SVG_PLAN_PALETTE.cutFill)
+  })
+
   it('gives every plan layer a positive stroke width', () => {
     for (const layer of PLAN_LAYERS) {
       expect(SVG_PLAN_LAYER_STROKE_WIDTH_MM[layer]).toBeGreaterThan(0)

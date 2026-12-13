@@ -19,6 +19,7 @@ describe('resolvePlanPalette', () => {
       ['--color-canvas-ghost', 'rgba(4, 5, 6, 0.5)'],
       ['--color-canvas-label', '#555eee'],
       ['--color-canvas-light-line', '#123abc'],
+      ['--color-canvas-surface-fill', '#789def'],
     ])
 
     const palette = resolvePlanPalette((name) => vars.get(name) ?? '')
@@ -39,6 +40,7 @@ describe('resolvePlanPalette', () => {
       ghost: 'rgba(4, 5, 6, 0.5)',
       label: '#555eee',
       lightLine: '#123abc',
+      surfaceFill: '#789def',
     })
   })
 
@@ -53,6 +55,16 @@ describe('resolvePlanPalette', () => {
 
     expect(DEFAULT_PLAN_PALETTE.lightLine).toMatch(/^#[0-9a-f]{6}$/i)
     expect(palette.lightLine).toBe(DEFAULT_PLAN_PALETTE.lightLine)
+    expect(palette.wall).toBe('#010203')
+  })
+
+  it('falls back to a light warm surface fill when its token reads empty', () => {
+    const palette = resolvePlanPalette((name) =>
+      name === '--color-canvas-surface-fill' ? '' : '#010203',
+    )
+
+    expect(DEFAULT_PLAN_PALETTE.surfaceFill).toBe('#efe7d6')
+    expect(palette.surfaceFill).toBe('#efe7d6')
     expect(palette.wall).toBe('#010203')
   })
 })
