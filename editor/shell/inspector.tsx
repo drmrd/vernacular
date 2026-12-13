@@ -136,10 +136,10 @@ interface SelectedFurniture {
 /**
  * The single selected furniture and its floor, or null. The selection holds a
  * furniture piece under its element key; a single key is matched against each
- * floor's furniture. Mutually exclusive with a
- * single selected wall, room, opening, or dimension (those ids are prefixed).
+ * floor's furniture. Mutually exclusive with a single selected wall, room,
+ * opening, or dimension (each kind's ids carry a different prefix).
  */
-function singleSelectedFurniture(
+function singleSelectedFurnitureOnAnyFloor(
   selectedIds: ReadonlySet<string>,
   project: Readonly<Project>,
 ): SelectedFurniture | null {
@@ -382,7 +382,7 @@ function SelectionInspector({ session, graph, selectedIds, dispatch }: Selection
       />
     )
   }
-  const selectedFurniture = singleSelectedFurniture(selectedIds, project)
+  const selectedFurniture = singleSelectedFurnitureOnAnyFloor(selectedIds, project)
   if (selectedFurniture !== null) {
     return (
       // Remount when a value that a field seeds only at mount changes (see the helper).
@@ -458,7 +458,7 @@ function componentTitleFor(
   if (id.startsWith(DIMENSION_NODE_PREFIX)) return 'Dimension'
   if (id.startsWith(OPENING_NODE_PREFIX)) return 'Opening'
   if (id.startsWith(STAIR_NODE_PREFIX)) return 'Stair'
-  if (singleSelectedFurniture(selectedIds, project) !== null) return 'Furniture'
+  if (singleSelectedFurnitureOnAnyFloor(selectedIds, project) !== null) return 'Furniture'
   return null
 }
 

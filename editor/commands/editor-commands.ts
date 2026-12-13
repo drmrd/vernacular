@@ -4,9 +4,9 @@ import { selectedEntityIds } from '../plan/selection-entities'
 import type { CommandContext, EditorCommand } from './command'
 
 // The generic deleteEntities only strips wall, opening, and dimension prefixes, and
-// a selected furniture piece is held under its element key, so that path never
-// sees it. The ids of the selected
-// pieces come from the active floor instead, matched against the selection directly.
+// a selected furniture piece is held under its element key, so that path never sees
+// it. The ids of the selected pieces come from the active floor instead, matched
+// through furnitureSelectionKey.
 function selectedFurnitureIds(context: CommandContext, floorId: string): string[] {
   const floor = context.session.getProject().floors.find((entry) => entry.id === floorId)
   const selected = context.selection.getSelectedIds()

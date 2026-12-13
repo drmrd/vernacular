@@ -7,9 +7,9 @@ import { OPENING_NODE_PREFIX, STAIR_NODE_PREFIX } from '../../core'
  * inspector without adding an undo step or disarming the placement tool.
  *
  * `selectionId` is the id the selection's consumers match: the prefixed scene
- * node id for an opening or a stair, and the raw instance id for furniture,
- * which is what a click on the plan selects and what the inspector, the plan
- * highlight, and Delete look up.
+ * node id for an opening or a stair, and the element key (`furniture:<id>`) for
+ * furniture, which is what a click on the plan selects and what the inspector, the
+ * plan highlight, and Delete look up.
  */
 export function selectPlacedEntity(selection: SelectionStore, selectionId: string): void {
   selection.select(selectionId)
