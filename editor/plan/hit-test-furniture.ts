@@ -11,11 +11,11 @@ export function hitTestFurniture(
   furniture: readonly FurnitureInstance[],
   point: Point,
 ): string | null {
-  let hitId: string | null = null
+  let hitKey: string | null = null
   for (const instance of furniture) {
     if (pointInPolygon(point, furnitureSymbol(instance).corners)) {
-      hitId = furnitureSelectionKey(instance.id)
+      hitKey = furnitureSelectionKey(instance.id)
     }
   }
-  return hitId
+  return hitKey
 }
