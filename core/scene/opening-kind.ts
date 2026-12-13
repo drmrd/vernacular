@@ -1,6 +1,7 @@
 import type { ElementKind } from '../elements/element-kind'
 import { derivedByTheSceneGraph } from './derived-by-the-scene-graph'
 import { openingHit } from './opening-hit'
+import { openingEdit } from './opening-edit'
 import { openingLabel } from './opening-label'
 import type { OpeningSceneNode } from './scene-graph'
 
@@ -15,5 +16,6 @@ export const openingKind: ElementKind<OpeningSceneNode> = {
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...openingHit,
+  ...openingEdit,
   label: openingLabel,
 }
