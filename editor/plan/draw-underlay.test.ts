@@ -2,9 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { drawUnderlay, drawCalibrationSegment, type UnderlayImage } from './draw-underlay'
 import { recordingContext } from './draw-plan-test-fixtures'
 import type { PreviewSegment } from './draw-plan'
-import { underlayTracePoints } from './underlay-trace-points'
 import { worldToScreen, type Viewport } from './viewport'
-import type { UnderlaySceneNode } from '../../core'
+import { underlayTracePoints, type UnderlaySceneNode } from '../../core'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 // The renderer now honors placement.rotation: a non-zero rotation paints the
