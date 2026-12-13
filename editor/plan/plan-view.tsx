@@ -251,7 +251,13 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     setViewport,
     hiddenNodeIds,
   })
-  const planHover = usePlanHover({ graph: selectableGraph, selectedIds, tool, viewport })
+  const planHover = usePlanHover({
+    graph: selectableGraph,
+    selectedIds,
+    tool,
+    viewport,
+    hiddenNodeIds,
+  })
   const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
   const selectionMove = useSelectionMove({
     session,
@@ -259,6 +265,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     tool,
     viewport,
+    hiddenNodeIds,
     preferences,
     activeFloorId,
   })

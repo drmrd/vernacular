@@ -36,6 +36,7 @@ interface SelectionMoveDeps {
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
+  hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
   // The floor a move commits to (the active floor); null before any floor is selected.
   activeFloorId: string | null
@@ -101,7 +102,10 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 // True when the pointer is over an entity that is already selected, so a press
 // begins a move rather than a fresh selection.
 function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  const hit = planClickTarget({ graph: deps.graph, kinds: handle.kinds }, world)
+  const hit = planClickTarget(
+    { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
+    world,
+  )
   // The underlay move owns a press on an underlay until slice 9.
   return hit !== null && hit.kind !== 'underlay' && deps.selectedIds.has(elementKey(hit))
 }
