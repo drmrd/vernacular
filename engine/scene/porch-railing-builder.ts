@@ -4,7 +4,7 @@ import {
   BALUSTER_WIDTH_MM,
   PORCH_BOTTOM_RAIL_CLEARANCE_MM,
   PORCH_RAIL_DEPTH_MM,
-  PORCH_RAIL_WIDTH_MM,
+  PORCH_RAIL_HEIGHT_MM,
   distance,
   planToWorld,
   shift,
@@ -53,14 +53,14 @@ function runBoxes(run: PorchRailingRun, { middle, direction, length }: RunFrame)
     direction,
     along: length,
     across: PORCH_RAIL_DEPTH_MM,
-    bottom: run.top - PORCH_RAIL_WIDTH_MM,
+    bottom: run.top - PORCH_RAIL_HEIGHT_MM,
     top: run.top,
   }
   const bottomRailBottom = run.deckTop + PORCH_BOTTOM_RAIL_CLEARANCE_MM
   const bottomRail: Box = {
     ...topRail,
     bottom: bottomRailBottom,
-    top: bottomRailBottom + PORCH_RAIL_WIDTH_MM,
+    top: bottomRailBottom + PORCH_RAIL_HEIGHT_MM,
   }
   const balusters = run.balusters.map(
     (center): Box => ({
