@@ -1265,3 +1265,8 @@ export { floorUnderlayTracePoints, underlayTracePoints } from './scene/underlay-
 export { STAIR_HIT_PRIORITY, stairHit } from './scene/stair-hit'
 export { UNDERLAY_HIT_PRIORITY, underlayHit } from './scene/underlay-hit'
 export { ROOM_HIT_PRIORITY, roomHit } from './scene/room-hit'
+export type { ElementLabel, LabelContext } from './elements/element-label'
+export { numberedLabel } from './elements/element-label'
+export { chimneyLabel } from './scene/chimney-label'
+export { roofLabel } from './scene/roof-label'
+export { porchLabel } from './scene/porch-label'
