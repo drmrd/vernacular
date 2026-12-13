@@ -8,7 +8,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { Bounds } from './fit'
-import { hitTest, hitTestWalls, wallBounds } from './hit-test'
+import { hitTestWalls } from './hit-test'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { entitiesCrossingRect, entitiesInRect } from './marquee'
 import { snapPoint, type SnapContext, type SnapKind } from './snap'
@@ -163,12 +163,7 @@ describe('hit testing slanted and zero-length walls', () => {
 
   it('hits a zero-length wall near its single point and not far from it', () => {
     expect(hitTestWalls([point], { x: 520, y: 500 }, TOLERANCE_MM)).toBe(point.id)
-    expect(hitTest(scene([point]), { x: 520, y: 500 }, TOLERANCE_MM)).toBe(point.id)
     expect(hitTestWalls([point], { x: 900, y: 500 }, TOLERANCE_MM)).toBeNull()
-  })
-
-  it('bounds a zero-length wall to its single point', () => {
-    expect(wallBounds(point)).toEqual({ min: pathStart(point.path), max: pathStart(point.path) })
   })
 })
 

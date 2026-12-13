@@ -1,0 +1,73 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, renderHook } from '@testing-library/react'
+import type { PointerEvent } from 'react'
+
+import type { EditorSession } from '../../bridge'
+import { DEFAULT_METRIC_PREFERENCES, linePath, type WallSceneNode } from '../../core'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+
+import { useSelectionMove } from './use-selection-move'
+import type { Viewport } from './viewport'
+
+afterEach(cleanup)
+
+const CANVAS_SIDE_PX = 5000
+const PRIMARY_BUTTON = 0
+const WALL_THICKNESS_MM = 114
+
+// scale 1 with a y offset of 4000 puts the world point (2000, 2000) at screen point (2000, 2000).
+const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 4000 } }
+const ON_THE_WALL = { x: 2000, y: 2000 }
+
+const wall = sceneNode<WallSceneNode>({
+  id: 'wall:a',
+  kind: 'wall',
+  floorId: 'g',
+  path: linePath({ x: 0, y: 2000 }, { x: 4000, y: 2000 }),
+  thickness: WALL_THICKNESS_MM,
+})
+
+function pressOnWall(selectedIds: ReadonlySet<string>) {
+  const canvas = document.createElement('canvas')
+  canvas.width = CANVAS_SIDE_PX
+  canvas.height = CANVAS_SIDE_PX
+  canvas.getBoundingClientRect = () => new DOMRect(0, 0, CANVAS_SIDE_PX, CANVAS_SIDE_PX)
+  const hook = renderHook(() =>
+    useSelectionMove({
+      session: { dispatch: vi.fn() } as unknown as EditorSession,
+      graph: sceneGraph({ walls: [wall] }),
+      selectedIds,
+      tool: 'select',
+      viewport: VIEWPORT,
+      preferences: DEFAULT_METRIC_PREFERENCES,
+      activeFloorId: 'g',
+    }),
+  )
+  const event = {
+    clientX: ON_THE_WALL.x,
+    clientY: ON_THE_WALL.y,
+    button: PRIMARY_BUTTON,
+    currentTarget: canvas,
+  } as unknown as PointerEvent<HTMLCanvasElement>
+  let consumed = false
+  act(() => {
+    consumed = hook.result.current.onPointerDown(event)
+  })
+  return { consumed, ghost: hook.result.current.ghost }
+}
+
+describe('useSelectionMove', () => {
+  it('starts a move when a press lands on a selected element', () => {
+    const press = pressOnWall(new Set(['wall:a']))
+
+    expect(press.consumed).toBe(true)
+    expect(press.ghost).toHaveLength(1)
+  })
+
+  it('leaves a press on an element that is not selected to the click selection', () => {
+    const press = pressOnWall(new Set())
+
+    expect(press.consumed).toBe(false)
+    expect(press.ghost).toEqual([])
+  })
+})

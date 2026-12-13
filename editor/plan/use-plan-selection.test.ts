@@ -4,15 +4,18 @@ import type { PointerEvent } from 'react'
 
 import { createSelectionStore } from '../../bridge'
 import {
-  createFurnitureInstance,
+  createFloor,
   linePath,
+  porchSceneNode,
+  type ChimneySceneNode,
   type DimensionSceneNode,
-  type FurnitureInstance,
+  type FurnitureSceneNode,
   type RoomSceneNode,
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
 
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import type { Viewport } from './viewport'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
@@ -98,8 +101,6 @@ function graphWithWallAndDimension(): SceneGraph {
   })
 }
 
-const NO_FURNITURE: readonly FurnitureInstance[] = []
-
 // scale 1 with a y offset of 4000 puts the shared world point (2000, 2000) at
 // screen point (2000, 2000), so the fixture below reads as one coordinate pair.
 const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 4000 } }
@@ -114,6 +115,56 @@ function buildCanvas(): HTMLCanvasElement {
   canvas.releasePointerCapture = () => {}
   canvas.hasPointerCapture = () => true
   return canvas
+}
+
+const porch = porchSceneNode(samplePorch(), {
+  floor: createFloor('Ground', {
+    id: 'floor-1',
+    elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+    defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
+  }),
+  gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+})
+// World (3000, 1200) is the middle of the sample porch deck; VIEWPORT flips y about 4000.
+const PORCH_DECK_CLICK = { x: 3000, y: 2800 }
+
+// A 200 mm square stack centered on the shared click point (2000, 2000).
+const stack: ChimneySceneNode = {
+  id: 'chimney:stack:g',
+  kind: 'chimney',
+  element: { kind: 'chimney', id: 'stack' },
+  chimneyId: 'stack',
+  floorId: 'g',
+  corners: [
+    { x: 1900, y: 1900 },
+    { x: 2100, y: 1900 },
+    { x: 2100, y: 2100 },
+    { x: 1900, y: 2100 },
+  ],
+  bottom: 0,
+  top: 6000,
+  surface: { kind: 'chimney', chimneyId: 'stack' },
+  roofOver: false,
+}
+
+function selectionAfterClick(
+  graph: SceneGraph,
+  options: { dimensionsVisible: boolean },
+  at: { x: number; y: number } = { x: 2000, y: 2000 },
+): ReadonlySet<string> {
+  const selection = createSelectionStore()
+  const plan = renderHook(() =>
+    usePlanSelection({
+      graph,
+      selection,
+      tool: 'select',
+      viewport: VIEWPORT,
+      setViewport: () => {},
+      dimensionsVisible: options.dimensionsVisible,
+    }),
+  )
+  clickAt(plan, buildCanvas(), at)
+  return selection.getSelectedIds()
 }
 
 type Selection = RenderHookResult<PlanSelection, unknown>
@@ -171,30 +222,53 @@ function dragMarquee(
 
 describe('usePlanSelection', () => {
   it('selects a clicked furniture piece under its element key', () => {
-    const piece = createFurnitureInstance({
-      id: 'f1',
+    const piece = sceneNode<FurnitureSceneNode>({
+      id: 'furniture:f1',
+      kind: 'furniture',
+      floorId: 'g',
+      footprintCorners: [
+        { x: 1700, y: 1700 },
+        { x: 2300, y: 1700 },
+        { x: 2300, y: 2300 },
+        { x: 1700, y: 2300 },
+      ],
+      elevationZ: 0,
+      height: 700,
       assetRef: { scope: 'user', contentHash: 'h' },
-      position: { x: 2000, y: 2000 },
-      footprint: { width: 600, depth: 600 },
     })
-    const selection = createSelectionStore()
-    const canvas = buildCanvas()
+    const base = graphWithDimensionOverRoom()
+    const graph = sceneGraph({ rooms: base.rooms, dimensions: base.dimensions, furniture: [piece] })
 
-    const plan = renderHook(() =>
-      usePlanSelection({
-        graph: graphWithDimensionOverRoom(),
-        furniture: [piece],
-        selection,
-        tool: 'select',
-        viewport: VIEWPORT,
-        setViewport: () => {},
-        dimensionsVisible: true,
-      }),
+    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
+      new Set(['furniture:f1']),
     )
+  })
 
-    clickAt(plan, canvas, { x: 2000, y: 2000 })
+  it('selects a clicked porch under its element key', () => {
+    const graph = sceneGraph({ elements: { porch: [porch] } })
 
-    expect(selection.getSelectedIds()).toEqual(new Set(['furniture:f1']))
+    expect(selectionAfterClick(graph, { dimensionsVisible: true }, PORCH_DECK_CLICK)).toEqual(
+      new Set([`porch:${porch.element.id}`]),
+    )
+  })
+
+  it('selects a clicked chimney stack under its element key', () => {
+    const graph = sceneGraph({ elements: { chimney: [stack] } })
+
+    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
+      new Set(['chimney:stack']),
+    )
+  })
+
+  it('selects nothing at a dimension when the dimensions overlay is hidden', () => {
+    const graph = sceneGraph({
+      dimensions: [dimension('dimension:d1', { x: 0, y: 2000 }, { x: 4000, y: 2000 })],
+    })
+
+    expect(selectionAfterClick(graph, { dimensionsVisible: false })).toEqual(new Set())
+    expect(selectionAfterClick(graph, { dimensionsVisible: true })).toEqual(
+      new Set(['dimension:d1']),
+    )
   })
 
   it('selects the room beneath a dimension when the dimensions overlay is hidden', () => {
@@ -205,7 +279,6 @@ describe('usePlanSelection', () => {
     const plan = renderHook(() =>
       usePlanSelection({
         graph,
-        furniture: NO_FURNITURE,
         selection,
         tool: 'select',
         viewport: VIEWPORT,
@@ -227,7 +300,6 @@ describe('usePlanSelection', () => {
     const plan = renderHook(() =>
       usePlanSelection({
         graph,
-        furniture: NO_FURNITURE,
         selection,
         tool: 'select',
         viewport: VIEWPORT,
