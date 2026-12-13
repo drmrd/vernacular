@@ -7,6 +7,16 @@ export function mapFloors(project: Project, update: (floor: Floor) => Floor): Pr
   return unchanged ? project : { ...project, floors }
 }
 
+/** The project with one list on each floor run through `update`. A floor whose list came back as the same array stays the same object. */
+export function mapFloorLists<
+  Key extends 'walls' | 'openings' | 'dimensions' | 'furniture' | 'underlays',
+>(project: Project, key: Key, update: (items: Floor[Key]) => Floor[Key]): Project {
+  return mapFloors(project, (floor) => {
+    const items = update(floor[key])
+    return items === floor[key] ? floor : { ...floor, [key]: items }
+  })
+}
+
 /** The items whose id is not in `ids`. The same array when none was removed. */
 export function withoutIds<Item extends { id: string }>(
   items: Item[],

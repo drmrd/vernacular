@@ -1,5 +1,5 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapFloors, mapIds, withoutIds } from '../elements/project-slices'
+import { mapFloorLists, mapIds, withoutIds } from '../elements/project-slices'
 import { translatePoint } from '../geometry/point'
 import type { Point, Project } from '../model/types'
 
@@ -7,20 +7,16 @@ import type { Point, Project } from '../model/types'
 export const dimensionEdit: ElementEditFields = {
   remove(project: Project, ids: readonly string[]): Project {
     const named = new Set(ids)
-    return mapFloors(project, (floor) => {
-      const dimensions = withoutIds(floor.dimensions, named)
-      return dimensions === floor.dimensions ? floor : { ...floor, dimensions }
-    })
+    return mapFloorLists(project, 'dimensions', (dimensions) => withoutIds(dimensions, named))
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const named = new Set(ids)
-    return mapFloors(project, (floor) => {
-      const dimensions = mapIds(floor.dimensions, named, (dimension) => ({
+    return mapFloorLists(project, 'dimensions', (dimensions) =>
+      mapIds(dimensions, named, (dimension) => ({
         ...dimension,
         start: translatePoint(dimension.start, delta),
         end: translatePoint(dimension.end, delta),
-      }))
-      return dimensions === floor.dimensions ? floor : { ...floor, dimensions }
-    })
+      })),
+    )
   },
 }
