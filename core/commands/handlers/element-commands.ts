@@ -19,7 +19,8 @@ export function removeElements(elements: readonly ElementRef[]): Command<RemoveE
   }
 }
 
-function idsByKind(
+/** Groups ids by kind, throwing for any kind missing from the registry. */
+function registeredIdsByKind(
   kinds: ElementKindRegistry,
   elements: readonly ElementRef[],
 ): Map<string, string[]> {
@@ -28,23 +29,27 @@ function idsByKind(
     if (kinds.kind(element.kind) === undefined) {
       throw new Error(`Element kind "${element.kind}" is not registered`)
     }
-    grouped.set(element.kind, [...(grouped.get(element.kind) ?? []), element.id])
+    const ids = grouped.get(element.kind)
+    if (ids === undefined) {
+      grouped.set(element.kind, [element.id])
+    } else {
+      ids.push(element.id)
+    }
   }
   return grouped
 }
 
 /** Writes the top-level slices that differ in `next` and deletes the keys `next` lacks. */
-function assignChangedSlices(state: Project, next: Project): void {
-  const target = state as unknown as Record<string, unknown>
-  const source = next as unknown as Record<string, unknown>
-  for (const key of Object.keys(source)) {
-    if (target[key] !== source[key]) {
-      target[key] = source[key]
+function assignChangedSlices<S extends object>(state: S, next: S): void {
+  const keys = Object.keys(next) as (keyof S)[]
+  for (const key of keys) {
+    if (state[key] !== next[key]) {
+      state[key] = next[key]
     }
   }
-  for (const key of Object.keys(target)) {
-    if (!(key in source)) {
-      delete target[key]
+  for (const key of Object.keys(state) as (keyof S)[]) {
+    if (!(key in next)) {
+      delete state[key]
     }
   }
 }
@@ -54,7 +59,7 @@ function removeElementsHandler(
 ): CommandHandler<Project, RemoveElementsParams> {
   return {
     apply(state, params) {
-      const grouped = idsByKind(kinds, params.elements)
+      const grouped = registeredIdsByKind(kinds, params.elements)
       let next = state
       for (const kind of kinds.kinds) {
         const ids = grouped.get(kind.id)
