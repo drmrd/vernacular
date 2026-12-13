@@ -67,6 +67,7 @@ export interface PlanDrawingContext {
     counterclockwise?: boolean,
   ): void
   closePath(): void
+  setLineDash(segments: readonly number[]): void
   stroke(): void
   fill(): void
   fillText(text: string, x: number, y: number): void
