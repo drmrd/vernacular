@@ -59,4 +59,23 @@ describe('buildSnapContext', () => {
     expect(withVertices.openVertices).toEqual(openVertices)
     expect('openVertices' in withNone).toBe(false)
   })
+
+  it('carries the trace points of an underlay and has no such key when there are none', () => {
+    const tracePoints = [{ x: 5, y: 6 }]
+
+    const withPoints = buildSnapContext({ ...baseInputs, tracePoints }, DEFAULT_SNAP_PREFERENCES)
+    const withNone = buildSnapContext({ ...baseInputs, tracePoints: [] }, DEFAULT_SNAP_PREFERENCES)
+
+    expect(withPoints.tracePoints).toEqual(tracePoints)
+    expect('tracePoints' in withNone).toBe(false)
+  })
+
+  it('carries the free angle when held and has no such key when released or absent', () => {
+    const held = buildSnapContext({ ...baseInputs, freeAngle: true }, DEFAULT_SNAP_PREFERENCES)
+    const released = buildSnapContext({ ...baseInputs, freeAngle: false }, DEFAULT_SNAP_PREFERENCES)
+
+    expect(held.freeAngle).toBe(true)
+    expect('freeAngle' in released).toBe(false)
+    expect('freeAngle' in buildSnapContext(baseInputs, DEFAULT_SNAP_PREFERENCES)).toBe(false)
+  })
 })
