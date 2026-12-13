@@ -228,3 +228,15 @@ describe('createEditorCommands', () => {
     expect(openPalette).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('delete-selection with kinds that cannot be deleted yet', () => {
+  it('dispatches nothing when the selection holds only kinds that cannot be deleted yet', () => {
+    const { context } = buildContext()
+    context.selection.setSelection(['roof:r1', 'chimney:stack', 'porch:p1', 'stair:s1'])
+    const dispatch = vi.spyOn(context.session, 'dispatch')
+
+    commandById('delete-selection').run(context)
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+})

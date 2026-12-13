@@ -7,13 +7,17 @@ import {
   createFloor,
   DEFAULT_METRIC_PREFERENCES,
   linePath,
+  porchSceneNode,
   roofSceneNode,
+  type ChimneySceneNode,
   type Point,
   type SceneGraph,
+  type StairSceneNode,
   type UnderlaySceneNode,
   type WallSceneNode,
 } from '../../core'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 import { useSelectionMove } from './use-selection-move'
@@ -54,6 +58,45 @@ const underlay = sceneNode<UnderlaySceneNode>({
 
 const hostFloor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 })
 const roof = roofSceneNode(sampleRoof(HIP_KINDS), hostFloor)
+
+const stack: ChimneySceneNode = {
+  id: 'chimney:stack:g',
+  kind: 'chimney',
+  element: { kind: 'chimney', id: 'stack' },
+  chimneyId: 'stack',
+  floorId: 'g',
+  corners: [
+    { x: 1900, y: 1900 },
+    { x: 2100, y: 1900 },
+    { x: 2100, y: 2100 },
+    { x: 1900, y: 2100 },
+  ],
+  bottom: 0,
+  top: 6000,
+  surface: { kind: 'chimney', chimneyId: 'stack' },
+  roofOver: false,
+}
+
+const stair = sceneNode<StairSceneNode>({
+  id: 'stair:s',
+  kind: 'stair',
+  floorId: 'g',
+  wellFloorId: 'upper',
+  runType: 'straight',
+  position: { x: 1000, y: 0 },
+  width: 1000,
+  length: 3000,
+  rotation: 0,
+})
+
+const porch = porchSceneNode(samplePorch(), {
+  floor: createFloor('Ground', {
+    id: 'floor-1',
+    elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+    defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
+  }),
+  gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+})
 
 function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<string>) {
   const screen = worldToScreen(world, VIEWPORT)
@@ -121,4 +164,33 @@ describe('useSelectionMove', () => {
     expect(press.consumed).toBe(false)
     expect(press.ghost).toEqual([])
   })
+
+  it.each<{ name: string; graph: SceneGraph; at: Point; key: string }>([
+    {
+      name: 'stack',
+      graph: sceneGraph({ elements: { chimney: [stack] } }),
+      at: { x: 2000, y: 2000 },
+      key: 'chimney:stack',
+    },
+    {
+      name: 'stair',
+      graph: sceneGraph({ stairs: [stair] }),
+      at: { x: 1500, y: 1500 },
+      key: 'stair:s',
+    },
+    {
+      name: 'porch',
+      graph: sceneGraph({ elements: { porch: [porch] } }),
+      at: { x: 3000, y: 1200 },
+      key: `porch:${porch.element.id}`,
+    },
+  ])(
+    'leaves a press on a selected $name to the click selection, since it cannot be moved',
+    ({ graph, at, key }) => {
+      const press = pressAt(at, graph, new Set([key]))
+
+      expect(press.consumed).toBe(false)
+      expect(press.ghost).toEqual([])
+    },
+  )
 })
