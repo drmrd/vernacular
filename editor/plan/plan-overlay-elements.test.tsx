@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { DEFAULT_METRIC_PREFERENCES, elementKey } from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, elementKey, type SceneGraph } from '../../core'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { createSelectionStore, type SelectionStore } from '../../bridge'
 import { PlanOverlay, type PlanOverlayProps } from './plan-overlay'
 import { graphOfEveryKind, hipRoofNode } from './overlay-element-fixtures-test-support'
@@ -13,12 +14,13 @@ const ROOF_KEY = elementKey(hipRoofNode().element)
 function renderOverlay(
   layer: PlanOverlayProps['layer'],
   selection: SelectionStore = createSelectionStore(),
+  graph: SceneGraph = graphOfEveryKind(),
 ): void {
   render(
     <PlanOverlay
       viewport={VIEWPORT}
-      graph={graphOfEveryKind()}
-      buildingGraph={graphOfEveryKind()}
+      graph={graph}
+      buildingGraph={graph}
       hiddenNodeIds={new Set()}
       selectedIds={NOTHING_SELECTED}
       selection={selection}
@@ -65,6 +67,14 @@ describe('PlanOverlay proxies for every element kind', () => {
       expect(screen.getByRole('option', { name })).toBeInTheDocument()
     }
     expect(screen.queryByRole('option', { name: 'Reading Nook Chair' })).not.toBeInTheDocument()
+  })
+})
+
+describe('PlanOverlay with nothing selectable on the floor', () => {
+  it('renders no entity list when the drawn floor has no elements', () => {
+    renderOverlay('all', createSelectionStore(), sceneGraph())
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   })
 })
 
