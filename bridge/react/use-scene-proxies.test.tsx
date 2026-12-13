@@ -10,7 +10,6 @@ import type {
   SceneGraph,
   WallSceneNode,
 } from '../../core'
-import type { AssetSource } from '../../session/testing'
 import { AssetRegistry } from '../../session/testing'
 import { entityScreenPositions } from '../../engine'
 import { PerspectiveCamera, sceneOnce } from '../../engine/testing'
@@ -22,11 +21,8 @@ import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 afterEach(cleanup)
 
-const FURNITURE_ID = 'furniture:unnamed-armchair'
-
-// A single unnamed furniture piece referencing a catalog asset by content hash, the same
-// minimal shape the entity-labels fixtures use since only `id` and `assetRef` drive
-// this test.
+// A furniture piece referencing a catalog asset by content hash, with the minimal shape
+// the label tests need since only `id` and `assetRef` drive them.
 function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNode {
   return sceneNode<FurnitureSceneNode>({
     id,
@@ -44,17 +40,6 @@ function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNo
   })
 }
 
-const graph: SceneGraph = sceneGraph({
-  nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
-  walls: [],
-  rooms: [],
-  underlays: [],
-  openings: [],
-  dimensions: [],
-  stairs: [],
-  furniture: [furnitureFromCatalog(FURNITURE_ID, 'hash-armchair')],
-})
-
 // A minimal library item for a stubbed asset source, the same shape the catalog names
 // hook tests use, keyed by the content hash the hook resolves against.
 function libraryItem(contentHash: string, name: string): LibraryItem {
@@ -68,57 +53,6 @@ function libraryItem(contentHash: string, name: string): LibraryItem {
     height: 900,
   }
 }
-
-// Reports the hook's proxies on every render and injects one fixed screen position, so
-// a test can observe the joined proxy label settle from its positional fallback to the
-// catalog name once the registry's list() resolves.
-function SceneProxiesProbe({
-  onProxies,
-}: {
-  onProxies: (proxies: { id: string; x: number; y: number; label: string }[]) => void
-}) {
-  const { proxies, setPositions } = useSceneProxies(graph, BUILTIN_ELEMENT_KINDS)
-  onProxies(proxies)
-  useEffect(() => {
-    setPositions([{ id: FURNITURE_ID, x: 5, y: 6 }])
-  }, [setPositions])
-  return null
-}
-
-describe('useSceneProxies', () => {
-  it('joins injected screen positions with catalog-resolved labels', async () => {
-    const stubSource: AssetSource = {
-      id: 'stub-source',
-      read: async () => undefined,
-      list: async () => [libraryItem('hash-armchair', 'Wingback Armchair')],
-    }
-    const registry = new AssetRegistry([{ kind: 'project', source: stubSource }])
-    const store = createSelectionStore()
-
-    let captured: { id: string; x: number; y: number; label: string }[] = []
-    render(
-      <SelectionProvider store={store}>
-        <AssetRegistryProvider registry={registry}>
-          <SceneProxiesProbe
-            onProxies={(proxies) => {
-              captured = proxies
-            }}
-          />
-        </AssetRegistryProvider>
-      </SelectionProvider>,
-    )
-
-    // Before the registry's list() resolves, the joined proxy still carries the
-    // positional fallback label.
-    expect(captured.find((proxy) => proxy.id === FURNITURE_ID)?.label).toBe('Furniture 1')
-
-    await waitFor(() =>
-      expect(captured.find((proxy) => proxy.id === FURNITURE_ID)?.label).toBe(
-        'Wingback Armchair 1',
-      ),
-    )
-  })
-})
 
 const PIECE_SIDE = 1000
 const PIECE_HEIGHT = 800
@@ -142,7 +76,10 @@ function pieceNode(id: string, name?: string): FurnitureSceneNode {
 // The positions the engine itself reports for a piece the camera faces, the way the
 // projector feeds the proxies, so their ids are whatever the built scene calls the piece.
 function positionsOfScene(piece: FurnitureSceneNode) {
-  const pieceGraph: SceneGraph = sceneGraph({ nodes: graph.nodes, furniture: [piece] })
+  const pieceGraph: SceneGraph = sceneGraph({
+    nodes: [{ id: 'floor:demo', kind: 'floor', name: 'Demo', elevation: 0 }],
+    furniture: [piece],
+  })
   const { root } = sceneOnce(pieceGraph)
   const center = { x: PIECE_SIDE / 2, y: PIECE_HEIGHT / 2, z: -PIECE_SIDE / 2 }
   const camera = new PerspectiveCamera(50, 1, 1, 100000)
@@ -242,11 +179,12 @@ function ElementLabelsProbe({
 function labelsOf(
   houseGraph: SceneGraph,
   ids: readonly string[],
+  registry: AssetRegistry = new AssetRegistry([]),
 ): () => ReadonlyMap<string, string> {
   let captured: ReadonlyMap<string, string> = new Map()
   render(
     <SelectionProvider store={createSelectionStore()}>
-      <AssetRegistryProvider registry={new AssetRegistry([])}>
+      <AssetRegistryProvider registry={registry}>
         <ElementLabelsProbe
           houseGraph={houseGraph}
           ids={ids}
@@ -299,23 +237,13 @@ describe('useSceneProxies labels from the element kinds', () => {
         },
       },
     ])
-    let captured: ReadonlyMap<string, string> = new Map()
-    render(
-      <SelectionProvider store={createSelectionStore()}>
-        <AssetRegistryProvider registry={registry}>
-          <ElementLabelsProbe
-            houseGraph={HOUSE}
-            ids={['furniture:f1']}
-            onLabels={(labels) => {
-              captured = labels
-            }}
-          />
-        </AssetRegistryProvider>
-      </SelectionProvider>,
-    )
+    const labels = labelsOf(HOUSE, ['furniture:f1'], registry)
+
+    // Before the registry's list() resolves, the label is the positional fallback.
+    expect(labels()).toEqual(new Map([['furniture:f1', 'Furniture 1']]))
 
     await waitFor(() =>
-      expect(captured).toEqual(new Map([['furniture:f1', 'Wingback Armchair 1']])),
+      expect(labels()).toEqual(new Map([['furniture:f1', 'Wingback Armchair 1']])),
     )
   })
 
