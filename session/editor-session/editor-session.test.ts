@@ -7,11 +7,13 @@ import {
   assignSurfacePaint,
   colorFromHex,
   createEmptyProject,
+  removeElements,
   resolveSurfacePaint,
   setSiteTimezone,
   solidTreatment,
   type EnvironmentScene,
   type Project,
+  WALL_KIND_ID,
 } from '../../core'
 
 function emptyProject(): Project {
@@ -148,5 +150,19 @@ describe('createEditorSession command wiring', () => {
     const scene: EnvironmentScene = { id: 's1', name: 'Noon', observedAt: '2026-06-21T12:00' }
     session.dispatch(addEnvironmentScene(scene))
     expect(session.getProject().environmentScenes).toEqual([scene])
+  })
+
+  it('removes elements with one command and brings them back with one undo', () => {
+    const session = newSession()
+    session.dispatch(addFloor('Ground'))
+    const floorId = session.getProject().floors[0]!.id
+    session.dispatch(addWall(floorId, { x: 0, y: 0 }, { x: 500, y: 0 }))
+    const wallId = session.getProject().floors[0]!.walls[0]!.id
+
+    session.dispatch(removeElements([{ kind: WALL_KIND_ID, id: wallId }]))
+    expect(session.getProject().floors[0]!.walls).toHaveLength(0)
+
+    session.undo()
+    expect(session.getProject().floors[0]!.walls.map((wall) => wall.id)).toEqual([wallId])
   })
 })
