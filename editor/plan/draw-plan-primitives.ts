@@ -78,6 +78,10 @@ export function drawPlanPrimitives(ctx: PlanDrawingContext, drawing: PlanPrimiti
       case 'polyline':
         drawPolyline(ctx, primitive, drawing)
         break
+      default: {
+        const unhandled: never = primitive
+        return unhandled
+      }
     }
   }
 }
