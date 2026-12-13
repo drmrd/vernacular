@@ -26,9 +26,9 @@ interface PlanSelectionDeps {
   tool: ToolId
   viewport: Viewport
   setViewport: Dispatch<SetStateAction<Viewport>>
-  // Whether the dimensions overlay is currently shown; a hidden dimension falls
-  // through to whatever else is beneath the click, matching what is visible.
-  dimensionsVisible: boolean
+  // The nodes the plan does not draw; a hidden node falls through to whatever else
+  // is beneath the click, matching what is visible.
+  hiddenNodeIds: ReadonlySet<string>
 }
 
 export interface PlanSelection {
@@ -55,10 +55,7 @@ function selectablesOver(
   deps: PlanSelectionDeps,
   kinds: ElementKindRegistry,
 ): PlanSelectables {
-  const hiddenNodeIds = new Set(
-    deps.dimensionsVisible ? [] : graph.dimensions.map((dimension) => dimension.id),
-  )
-  return { graph, kinds, hiddenNodeIds }
+  return { graph, kinds, hiddenNodeIds: deps.hiddenNodeIds }
 }
 
 function selectablesOf(deps: PlanSelectionDeps, kinds: ElementKindRegistry): PlanSelectables {
