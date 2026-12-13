@@ -1,11 +1,6 @@
 import * as THREE from 'three'
 
-import {
-  FURNITURE_NODE_PREFIX,
-  type ExteriorWall,
-  type JunctionFadeGroup,
-  type RunRectangle,
-} from '../../core'
+import { type ExteriorWall, type JunctionFadeGroup, type RunRectangle } from '../../core'
 
 import { markFadedForPicking } from './faded-for-picking'
 import { facingTargetFadeAmount, runRectangle, type FadeView } from './near-wall-distance-fade'
@@ -289,16 +284,6 @@ function wallFacingMap(
 }
 
 /**
- * The entity id a built furniture group carries: the raw instance id, with the
- * `furniture:` node prefix stripped (the furniture-builder convention, unlike walls
- * and openings whose groups carry the full node id). Furniture node ids always
- * carry the prefix, so the slice is unconditional, matching the builders.
- */
-function furnitureEntityId(nodeId: string): string {
-  return nodeId.slice(FURNITURE_NODE_PREFIX.length)
-}
-
-/**
  * Builds the one fade target of an exterior run: every mesh the run owns (see
  * {@link ownedMeshesByRunIndex}) plus the hosted openings and the furniture standing against it.
  * A split wall yields several sibling meshes sharing its entity id; each mesh the
@@ -317,7 +302,7 @@ function buildWallTarget(
   )
   materials.push(
     ...(wall.furnitureIds ?? []).flatMap((furnitureId) =>
-      privatizeEntityMaterials(root, furnitureEntityId(furnitureId)),
+      privatizeEntityMaterials(root, furnitureId),
     ),
   )
   return { kind: 'wall', materials, ...facing }
