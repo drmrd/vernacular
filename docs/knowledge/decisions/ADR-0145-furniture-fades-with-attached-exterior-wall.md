@@ -76,8 +76,8 @@ wall, its openings, and its furniture together. The restore-to-start rule from t
 opening fade applies unchanged: the neutral massing box is translucent by design, so
 after a fade it returns to its own translucent look rather than to blanket solid.
 One engine detail: furniture groups carry the element key `furniture:<id>` as their entity id
-(and `userData.element`), so the enrollment strips the `furniture:` prefix
-before the lookup.
+(and `userData.element`). That key equals the furniture node id in `furnitureIds`, so the
+enrollment looks each piece up by that id as it is.
 
 ## Alternatives considered
 

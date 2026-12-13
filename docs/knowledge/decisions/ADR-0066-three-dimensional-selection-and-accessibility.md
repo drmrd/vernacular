@@ -133,7 +133,9 @@ The proxies and the live region need names, and a bare kind-and-index name tells
 screen reader user very little. Label derivation is a pure function in
 `elementLabels` in `core/scene/element-labels.ts` (the overlay cannot import the editor layer;
 `useSceneProxies(graph, kinds)` in `bridge/react/use-scene-proxies.ts` feeds it), with
-one strategy per kind. Walls and rooms number by array position, "Wall 1", "Room 2".
+one strategy per kind. Walls number by array position, "Wall 1". A room does too, "Room 2", unless it is named, and
+then it reads "Room <name>". A chimney stack, a roof, and a porch are labeled from their kinds:
+"Chimney 1", "Roof 1", and "Porch 1" (a named porch reads as its name).
 Openings and stairs read as their humanized element type, and each type counts its
 own ordinal, so two swing doors and a hung window come out "Single Swing Door 1",
 "Double Hung Window 1", "Single Swing Door 2" instead of sharing one running count.

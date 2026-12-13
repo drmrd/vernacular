@@ -111,8 +111,8 @@ flyout, because placement is the next click after a pick.
 place-furniture tool; a click drops a `FurnitureInstance` centered on the cursor and
 stays armed for repeats, the R key turns the ghost by a coarse step, and the chosen
 asset's footprint follows the cursor as a ghost. Furniture is not in the scene graph
-(ADR-0092), so it carries a raw id in the selection set, which the graph paths ignore
-because it lacks their node prefix; the furniture select, footprint-drag move,
+(ADR-0092), so the selection holds its element key `furniture:<id>`, which the plan and 3D views
+share (ADR-0262); the furniture select, footprint-drag move,
 delete, and draw paths read the floor's array directly and resolve a selected id by
 matching it against that array. The inspector edits a selected piece's name, angle,
 and footprint through the same unit-aware length field the opening inspector uses.

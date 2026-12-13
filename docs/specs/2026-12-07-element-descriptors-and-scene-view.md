@@ -222,7 +222,7 @@ export function sameElement(a: ElementRef, b: ElementRef): boolean
 - Furniture changes: a selected piece becomes `{ kind: 'furniture', id }` with the key
   `furniture:<id>`. The raw id leaves the selection, the hit test, and the engine.
 - A floor is a container and has no element reference. The ground has none. A 3D pick on either
-  gives no element, as today (`engine/scene/pick-scene.ts:77`).
+  gives no element, as today.
 - A surface reference (`SurfaceRef`) stays what it is: a face of an element that takes a finish.
   A 3D pick returns `{ element, surface }`, either of which can be absent (ADR-0224).
 
