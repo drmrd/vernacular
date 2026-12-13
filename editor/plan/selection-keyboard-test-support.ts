@@ -2,7 +2,14 @@ import { vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { createClipboardStore, createSelectionStore, type ClipboardStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { addFloor, addWall, createEmptyProject, type Wall } from '../../core'
+import {
+  addDimension,
+  addFloor,
+  addWall,
+  createEmptyProject,
+  placeOpening,
+  type Wall,
+} from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
 import type { CommandContext } from '../commands/command'
 import { createEditorCommands } from '../commands/editor-commands'
@@ -34,6 +41,37 @@ export function buildEditorWithSelectedWall(): Editor {
   const wallId = session.getProject().floors[0]!.walls[0]!.id
   selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
   return { session, selection, floorId }
+}
+
+/** A wall with a door in it and a dimension, all three selected. */
+export function buildEditorWithSelectedDoorAndDimension(): Editor {
+  const editor = buildEditorWithSelectedWall()
+  const { session, selection, floorId } = editor
+  const wallId = firstWall(editor).id
+  session.dispatch(
+    placeOpening(floorId, {
+      id: 'door-1',
+      type: 'single-swing-door',
+      hostWallId: wallId,
+      position: 250,
+      width: 900,
+      height: 2100,
+      sillHeight: 0,
+      orientation: { hinge: 'start', facing: 'positive' },
+    }),
+  )
+  session.dispatch(
+    addDimension(floorId, {
+      id: 'dimension-1',
+      start: { x: 0, y: 0 },
+      end: { x: 500, y: 0 },
+      offset: 200,
+    }),
+  )
+  selection.setSelection(
+    ['wall:' + wallId, 'opening:door-1', 'dimension:dimension-1'].map(elementRefOf),
+  )
+  return editor
 }
 
 /** A project with no floor, and a selection that names a wall that cannot exist. */

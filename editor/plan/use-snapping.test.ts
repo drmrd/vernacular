@@ -6,7 +6,7 @@ import {
   setSnapPixelRadius,
   toggleSnapKind,
 } from './snap-preferences'
-import { buildSnapContext } from './use-snapping'
+import { buildSnapContext } from './snap-context'
 
 const baseInputs = { walls: [], viewport: { scale: 2 }, origin: undefined }
 
@@ -39,5 +39,24 @@ describe('buildSnapContext', () => {
     const context = buildSnapContext(baseInputs, toggleSnapKind(DEFAULT_SNAP_PREFERENCES, 'grid'))
     expect(context.disabledKinds?.has('grid')).toBe(true)
     expect(context.disabledKinds?.has('endpoint')).toBe(false)
+  })
+
+  it('carries the origin when drawing and has no origin key when idle', () => {
+    const origin = { x: 10, y: 20 }
+
+    expect(buildSnapContext({ ...baseInputs, origin }, DEFAULT_SNAP_PREFERENCES).origin).toEqual(
+      origin,
+    )
+    expect('origin' in buildSnapContext(baseInputs, DEFAULT_SNAP_PREFERENCES)).toBe(false)
+  })
+
+  it('carries the open vertices of a run and has no such key when there are none', () => {
+    const openVertices = [{ x: 0, y: 0 }]
+
+    const withVertices = buildSnapContext({ ...baseInputs, openVertices }, DEFAULT_SNAP_PREFERENCES)
+    const withNone = buildSnapContext({ ...baseInputs, openVertices: [] }, DEFAULT_SNAP_PREFERENCES)
+
+    expect(withVertices.openVertices).toEqual(openVertices)
+    expect('openVertices' in withNone).toBe(false)
   })
 })

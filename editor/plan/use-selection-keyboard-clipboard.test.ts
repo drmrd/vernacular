@@ -4,6 +4,7 @@ import { createClipboardStore } from '../../bridge'
 import { serializeClipboard, type ClipboardSnapshot } from '../../core'
 import {
   buildEditorWithoutFloor,
+  buildEditorWithSelectedDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
   mountSelectionKeyboard,
@@ -120,6 +121,25 @@ describe('pasting from the clipboard keys', () => {
     expect(copy.start).toEqual({ x: 300, y: 300 })
     expect(copy.end).toEqual({ x: 800, y: 300 })
     expect(editor.selection.getSelectedIds()).toEqual(new Set([WALL_NODE_ID_PREFIX + copy.id]))
+  })
+
+  it('selects the pasted opening and the pasted dimension, not the originals', async () => {
+    const editor = buildEditorWithSelectedDoorAndDimension()
+    mountSelectionKeyboard(editor)
+    pressKey('c', { ctrlKey: true })
+
+    pressKey('v', { ctrlKey: true })
+
+    const floor = () => editor.session.getProject().floors[0]!
+    await vi.waitFor(() => expect(floor().openings).toHaveLength(2))
+    const opening = floor().openings.find((item) => item.id !== 'door-1')!
+    const dimension = floor().dimensions.find((item) => item.id !== 'dimension-1')!
+    const copiedWall = wallsOf(editor).find((wall) => wall.id !== firstWall(editor).id)!
+    expect(editor.selection.getSelectedElements()).toEqual([
+      { kind: 'wall', id: copiedWall.id },
+      { kind: 'opening', id: opening.id },
+      { kind: 'dimension', id: dimension.id },
+    ])
   })
 
   it('dispatches nothing when the clipboard store is empty', async () => {
