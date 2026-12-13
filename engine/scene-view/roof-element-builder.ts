@@ -19,5 +19,6 @@ export const roofBuilder: ElementBuilder<RoofSceneNode> = perNodeBuilder<RoofSce
     return roof
   },
   top: (node) => node.top,
+  // The whole roof group is the cover, so nothing of it rises when the cover is detached.
   uncoveredTop: () => 0,
 })
