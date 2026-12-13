@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { linePath } from '../../core'
+import { planBoundsOf } from '../../core'
 import { DEFAULT_PLAN_SCALE, screenToWorld, worldToScreen, type ViewportSize } from './viewport'
 import {
   ViewportProvider,
@@ -66,15 +66,15 @@ describe('viewport-context', () => {
     // A document whose geometry sits in the positive quadrant, the convention
     // the format spec's sample plan uses, opens off-screen under the fixed
     // default viewport.
-    const walls = [
-      { path: linePath({ x: 610, y: 610 }, { x: 7275, y: 610 }) },
-      { path: linePath({ x: 7275, y: 610 }, { x: 7275, y: 16786 }) },
-    ]
+    const bounds = planBoundsOf([
+      { x: 610, y: 610 },
+      { x: 7275, y: 16786 },
+    ])
     const size = { width: 800, height: 600 }
 
     let captured: ViewportValue | undefined
     render(
-      <ViewportProvider initialContent={{ walls, rooms: [], size }}>
+      <ViewportProvider initialContent={{ bounds, size }}>
         <ViewportProbe onValue={(value) => (captured = value)} />
       </ViewportProvider>,
     )
@@ -98,14 +98,13 @@ describe('viewport-context', () => {
   })
 })
 
-const OPENING_WALLS = [
-  { path: linePath({ x: 610, y: 610 }, { x: 7275, y: 610 }) },
-  { path: linePath({ x: 7275, y: 610 }, { x: 7275, y: 16786 }) },
-]
+const OPENING_BOUNDS = planBoundsOf([
+  { x: 610, y: 610 },
+  { x: 7275, y: 16786 },
+])
 const NOMINAL_SIZE: ViewportSize = { width: 800, height: 600 }
 const OPENED_WITH_CONTENT: ViewportInitialContent = {
-  walls: OPENING_WALLS,
-  rooms: [],
+  bounds: OPENING_BOUNDS,
   size: NOMINAL_SIZE,
 }
 
@@ -139,7 +138,7 @@ describe('viewport-context stage size', () => {
     expect(withoutContent().stageSize).toEqual({ width: 800, height: 600 })
     cleanup()
 
-    const withContent = mountProvider({ walls: [], rooms: [], size: { width: 1000, height: 700 } })
+    const withContent = mountProvider({ bounds: null, size: { width: 1000, height: 700 } })
     expect(withContent().stageSize).toEqual({ width: 1000, height: 700 })
   })
 
@@ -246,12 +245,10 @@ describe('viewport-context stage size', () => {
 })
 
 describe('viewport-context initial fit bounds', () => {
-  it('frames the given fit bounds when they are wider than the walls', () => {
+  it('frames the given plan bounds', () => {
     const wide = { min: { x: -400, y: -400 }, max: { x: 10400, y: 6400 } }
     const current = mountProvider({
-      walls: [{ path: linePath({ x: 0, y: 0 }, { x: 10000, y: 0 }) }],
-      rooms: [],
-      fitBounds: wide,
+      bounds: wide,
       size: NOMINAL_SIZE,
     })
 
