@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import type { PlanBounds } from './plan-bounds'
 import {
+  boundsInsidePolygon,
   hitInsidePolygon,
   hitNearPolygon,
   hitNearSegments,
@@ -153,5 +154,37 @@ describe('polygonCrossesBounds', () => {
       { x: 3000, y: 4000 },
     ]
     expect(polygonCrossesBounds(apart, RECT)).toBe(false)
+  })
+})
+
+describe('boundsInsidePolygon', () => {
+  it('is true for a rectangle wholly inside the polygon', () => {
+    const inside: PlanBounds = { min: { x: 200, y: 200 }, max: { x: 800, y: 800 } }
+
+    expect(boundsInsidePolygon(inside, SQUARE)).toBe(true)
+  })
+
+  it('is false for a rectangle wholly outside the polygon with no edge meeting it', () => {
+    const apart: PlanBounds = { min: { x: 3000, y: 3000 }, max: { x: 4000, y: 4000 } }
+
+    expect(boundsInsidePolygon(apart, SQUARE)).toBe(false)
+  })
+
+  it('is false for a rectangle that meets only the closing edge from the last vertex to the first', () => {
+    const squareClosingOnTheRight: readonly Point[] = [
+      { x: 1000, y: 1000 },
+      { x: 0, y: 1000 },
+      { x: 0, y: 0 },
+      { x: 1000, y: 0 },
+    ]
+    const overTheClosingEdge: PlanBounds = { min: { x: 900, y: 400 }, max: { x: 1100, y: 600 } }
+
+    expect(boundsInsidePolygon(overTheClosingEdge, squareClosingOnTheRight)).toBe(false)
+  })
+
+  it('is false for a rectangle that contains the whole polygon', () => {
+    const around: PlanBounds = { min: { x: -500, y: -500 }, max: { x: 1500, y: 1500 } }
+
+    expect(boundsInsidePolygon(around, SQUARE)).toBe(false)
   })
 })

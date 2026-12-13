@@ -114,6 +114,10 @@ describe('roomHit', () => {
     expect(roomHit.crossesRect(lRoom, around({ x: 500, y: 3500 }, 100))).toBe(true)
   })
 
+  it('crosses a rectangle that lies inside a room with a hole, away from the hole', () => {
+    expect(roomHit.crossesRect(holedRoom, around({ x: 1000, y: 2000 }, 100))).toBe(true)
+  })
+
   it('crosses a rectangle that surrounds the room', () => {
     expect(roomHit.crossesRect(lRoom, around({ x: 2000, y: 2000 }, 5000))).toBe(true)
   })
