@@ -11,7 +11,7 @@ import {
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
-import { entityAnchor } from './overlay-anchor'
+import { ownAnchor } from './overlay-anchor'
 import { overlayEntities, type OverlayEntity, type OverlaySource } from './overlay-entities'
 import {
   PLAN_FLOOR_ID,
@@ -187,10 +187,10 @@ describe('overlayEntities anchors', () => {
   it('keeps the anchors of a wall, a room, an opening, and a dimension', () => {
     const result = overlayEntities(sourceOf(graphOfEveryKind()))
 
-    expect(entityOf(result, 'wall:w1').anchor).toEqual(entityAnchor(wallNode()))
-    expect(entityOf(result, 'room:r1').anchor).toEqual(entityAnchor(roomNode()))
-    expect(entityOf(result, 'opening:o1').anchor).toEqual(entityAnchor(windowNode()))
-    expect(entityOf(result, 'dimension:d1').anchor).toEqual(entityAnchor(dimensionNode()))
+    expect(entityOf(result, 'wall:w1').anchor).toEqual(ownAnchor(wallNode()))
+    expect(entityOf(result, 'room:r1').anchor).toEqual(ownAnchor(roomNode()))
+    expect(entityOf(result, 'opening:o1').anchor).toEqual(ownAnchor(windowNode()))
+    expect(entityOf(result, 'dimension:d1').anchor).toEqual(ownAnchor(dimensionNode()))
   })
 
   it('anchors every other element at the center of its bounds', () => {

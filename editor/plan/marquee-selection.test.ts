@@ -10,6 +10,7 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
@@ -77,7 +78,7 @@ const graph = scene([
 
 describe('resolveMarqueeSelection', () => {
   it('replaces the standing selection with the window result', () => {
-    const result = resolveMarqueeSelection(selectables(graph), new Set(['wall:other']), {
+    const result = resolveMarqueeSelection(selectables(graph), refsOf('wall:other'), {
       rect,
       mode: 'window',
       operation: 'replace',
@@ -89,7 +90,7 @@ describe('resolveMarqueeSelection', () => {
   it('adds the window result to the standing selection without duplicating', () => {
     const result = resolveMarqueeSelection(
       selectables(graph),
-      new Set(['wall:other', 'wall:inside']),
+      refsOf('wall:other', 'wall:inside'),
       {
         rect,
         mode: 'window',
@@ -104,7 +105,7 @@ describe('resolveMarqueeSelection', () => {
   it('subtracts the window result from the standing selection', () => {
     const result = resolveMarqueeSelection(
       selectables(graph),
-      new Set(['wall:other', 'wall:inside']),
+      refsOf('wall:other', 'wall:inside'),
       {
         rect,
         mode: 'window',
@@ -116,7 +117,7 @@ describe('resolveMarqueeSelection', () => {
   })
 
   it('grabs merely-crossing entities under the crossing mode', () => {
-    const result = resolveMarqueeSelection(selectables(graph), new Set(), {
+    const result = resolveMarqueeSelection(selectables(graph), [], {
       rect,
       mode: 'crossing',
       operation: 'replace',
@@ -128,7 +129,7 @@ describe('resolveMarqueeSelection', () => {
   it('takes a stack that stands on two floors once when it replaces the selection', () => {
     const stacks = sceneGraph({ elements: { chimney: [stackOn('g'), stackOn('u')] } })
 
-    const result = resolveMarqueeSelection(selectables(stacks), new Set(), {
+    const result = resolveMarqueeSelection(selectables(stacks), [], {
       rect,
       mode: 'window',
       operation: 'replace',
@@ -140,7 +141,7 @@ describe('resolveMarqueeSelection', () => {
   it('folds a stack into a selection that already holds it once, by key', () => {
     const stacks = sceneGraph({ elements: { chimney: [stackOn('g'), stackOn('u')] } })
 
-    const result = resolveMarqueeSelection(selectables(stacks), new Set(['chimney:stack']), {
+    const result = resolveMarqueeSelection(selectables(stacks), refsOf('chimney:stack'), {
       rect,
       mode: 'window',
       operation: 'add',
@@ -154,10 +155,14 @@ describe('resolveMarqueeSelection', () => {
 
     const result = resolveMarqueeSelection(
       selectables(stacks),
-      new Set(['chimney:stack', 'wall:other']),
+      refsOf('chimney:stack', 'wall:other'),
       { rect, mode: 'crossing', operation: 'subtract' },
     )
 
     expect(result).toEqual([{ kind: 'wall', id: 'other' }])
   })
 })
+
+function refsOf(...keys: string[]): ElementRef[] {
+  return keys.map(elementRefOf)
+}
