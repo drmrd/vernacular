@@ -1,55 +1,54 @@
 import { describe, expect, it } from 'vitest'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import { createElementKindRegistry } from '../elements/element-kind'
+import { createElementKindRegistry, type ElementKind } from '../elements/element-kind'
 import { expectKindToCarry } from '../elements/element-kind-test-support'
+import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
-import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
+import { HIP_KINDS, sampleRoof, sampleRoofTooThinForAFace } from '../roof/roof-samples-test-support'
 import { chimneyKind } from './chimney-kind'
 import { dimensionHit } from './dimension-hit'
-import { dimensionKind } from './dimension-kind'
+import { DIMENSION_KIND_ID, dimensionKind } from './dimension-kind'
 import { dimensionLabel } from './dimension-label'
 import { furnitureHit } from './furniture-hit'
-import { furnitureKind } from './furniture-kind'
+import { FURNITURE_KIND_ID, furnitureKind } from './furniture-kind'
 import { furnitureLabel } from './furniture-label'
 import { nodesOf } from './nodes-of'
 import { openingHit } from './opening-hit'
-import { openingKind } from './opening-kind'
+import { OPENING_KIND_ID, openingKind } from './opening-kind'
 import { openingLabel } from './opening-label'
 import { porchKind } from './porch-kind'
 import { roofKind } from './roof-kind'
 import { roomHit } from './room-hit'
-import { roomKind } from './room-kind'
+import { ROOM_KIND_ID, roomKind } from './room-kind'
 import { roomLabel } from './room-label'
 import { deriveSceneGraph } from './scene-graph'
 import { twoStoreyProject, withGround } from './scene-graph-parity-fixtures'
 import { stairHit } from './stair-hit'
-import { stairKind } from './stair-kind'
+import { STAIR_KIND_ID, stairKind } from './stair-kind'
 import { stairLabel } from './stair-label'
 import { underlayHit } from './underlay-hit'
-import { underlayKind } from './underlay-kind'
+import { UNDERLAY_KIND_ID, underlayKind } from './underlay-kind'
 import { underlayLabel } from './underlay-label'
 import { wallHit } from './wall-hit'
-import { wallKind } from './wall-kind'
+import { WALL_KIND_ID, wallKind } from './wall-kind'
 import { wallLabel } from './wall-label'
-
-const SLIVER_LENGTH_MM = 1000
-const SLIVER_HEIGHT_MM = 0.1
 
 const graph = deriveSceneGraph(twoStoreyProject())
 
-/** A roof that the rules accept but that is too thin to have a face. */
-function thinRoof() {
-  return sampleRoof(HIP_KINDS, {
-    id: 'roof-thin',
-    outline: [
-      { id: 'a', start: { x: 0, y: 0 }, kind: 'gable' },
-      { id: 'b', start: { x: SLIVER_LENGTH_MM, y: 0 }, kind: 'eave' },
-      { id: 'c', start: { x: SLIVER_LENGTH_MM / 2, y: SLIVER_HEIGHT_MM }, kind: 'eave' },
-    ],
-    overhang: 0,
-    rakeOverhang: 0,
-  })
+function expectIdAndNoPlanPrimitives<Node extends ElementSceneNode>(parts: {
+  kind: ElementKind<Node>
+  kindId: string
+  literal: string
+  nodes: readonly Node[]
+}): void {
+  const { kind, kindId, literal, nodes } = parts
+  expect(kind.id).toBe(kindId)
+  expect(kind.id).toBe(literal)
+  expect(nodes.length).toBeGreaterThan(0)
+  for (const node of nodes) {
+    expect(kind.planPrimitives(node, { floorId: node.floorId })).toEqual([])
+  }
 }
 
 /** Every kind once, a roof the rules reject, the thin roof, and a porch the rules reject. */
@@ -59,7 +58,7 @@ function projectWithEveryKindAndTheEdgeCases(): Project {
     roofs: [
       sampleRoof(HIP_KINDS, { id: 'roof-good' }),
       sampleRoof(HIP_KINDS, { id: 'roof-flat', pitch: 0 }),
-      thinRoof(),
+      sampleRoofTooThinForAFace(),
     ],
     porches: [
       samplePorch({ id: 'porch-good' }),
@@ -115,6 +114,83 @@ describe('the older element kinds', () => {
       label: underlayLabel,
       nodes: graph.underlays,
     })
+  })
+})
+
+describe('the id and the plan primitives of the older kinds', () => {
+  it.each([
+    [
+      'wall',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: wallKind,
+          kindId: WALL_KIND_ID,
+          literal: 'wall',
+          nodes: graph.walls,
+        }),
+    ],
+    [
+      'room',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: roomKind,
+          kindId: ROOM_KIND_ID,
+          literal: 'room',
+          nodes: graph.rooms,
+        }),
+    ],
+    [
+      'opening',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: openingKind,
+          kindId: OPENING_KIND_ID,
+          literal: 'opening',
+          nodes: graph.openings,
+        }),
+    ],
+    [
+      'dimension',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: dimensionKind,
+          kindId: DIMENSION_KIND_ID,
+          literal: 'dimension',
+          nodes: graph.dimensions,
+        }),
+    ],
+    [
+      'stair',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: stairKind,
+          kindId: STAIR_KIND_ID,
+          literal: 'stair',
+          nodes: graph.stairs,
+        }),
+    ],
+    [
+      'furniture',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: furnitureKind,
+          kindId: FURNITURE_KIND_ID,
+          literal: 'furniture',
+          nodes: graph.furniture,
+        }),
+    ],
+    [
+      'underlay',
+      () =>
+        expectIdAndNoPlanPrimitives({
+          kind: underlayKind,
+          kindId: UNDERLAY_KIND_ID,
+          literal: 'underlay',
+          nodes: graph.underlays,
+        }),
+    ],
+  ])('names the %s kind by its id and draws no plan primitives of its own', (_name, check) => {
+    check()
   })
 })
 
