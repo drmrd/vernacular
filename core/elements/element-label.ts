@@ -17,3 +17,13 @@ export type ElementLabel<Node extends ElementSceneNode = ElementSceneNode> = (
 export function numberedLabel(noun: string, index: number): string {
   return `${noun} ${index + 1}`
 }
+
+/** How many of `siblings[0..index]` share the key of `siblings[index]`: the number within a type. */
+export function ordinalWithinKey<Node>(
+  siblings: readonly Node[],
+  index: number,
+  keyOf: (node: Node) => string | undefined,
+): number {
+  const key = keyOf(siblings[index] as Node)
+  return siblings.slice(0, index + 1).filter((sibling) => keyOf(sibling) === key).length
+}
