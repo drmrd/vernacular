@@ -46,7 +46,7 @@ sourceFiles:
     editor/commands/editor-commands.ts,
   ]
 status: current
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # ADR-0257: Element kinds are described once per layer and named by one element reference

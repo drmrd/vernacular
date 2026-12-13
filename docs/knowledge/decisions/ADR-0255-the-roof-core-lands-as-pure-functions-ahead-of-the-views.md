@@ -26,7 +26,7 @@ sourceFiles:
     core/commands/handlers/roof-commands.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-12
 ---
 
 # ADR-0255: The roof core lands as pure functions ahead of the views
@@ -34,7 +34,7 @@ updated: 2026-12-06
 ## Status
 
 Accepted with the plan `docs/plans/2026-12-05-derived-roofs-core.md`. The core of slice 1 of the
-roof design has landed. No view draws a roof yet.
+roof design has landed. The plan view and the SVG export draw roof lines (ADR-0261), and the 3D view draws the roof.
 
 ## Context
 
