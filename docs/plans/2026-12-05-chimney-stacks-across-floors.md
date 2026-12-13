@@ -558,6 +558,10 @@ stay as named.
 
 ### Cycle 9: the plan draws the stack on every floor it crosses
 
+> Replaced: the plan draws the stack through `planPrimitives` on the chimney kind, as slice 5 of
+> `docs/plans/2026-12-12-element-plan-primitives-and-inks.md` describes. The files below are not
+> built.
+
 **Files:** test `editor/plan/draw-chimney.test.ts` (new); source `editor/plan/draw-chimney.ts`
 (new), `editor/plan/draw-plan.ts` (`DrawPlanOptions.chimneys?: readonly ChimneySceneNode[]` and one
 call), `editor/plan/plan-scene.ts`.
