@@ -14,6 +14,10 @@ import type { ElementSceneNode } from './element-scene-node'
 export interface ElementHitFields<Node extends ElementSceneNode = ElementSceneNode> {
   /** Higher wins. See the scale above. */
   readonly hitPriority: number
+  /**
+   * The box around everything the element has in the plan. A node always has at least one point
+   * there: a kind's deriver gives no node for an element with nothing to place.
+   */
   bounds(node: Node): PlanBounds
   /** Millimeters from the point to the element, 0 inside an area, `null` for a miss. */
   hitTest(node: Node, point: Point, tolerance: number): number | null
