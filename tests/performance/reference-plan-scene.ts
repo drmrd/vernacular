@@ -28,12 +28,13 @@ import type { Viewport } from '../../editor/plan/viewport'
 type OverlayVisibility = Parameters<typeof buildDrawOptions>[2]
 
 /**
- * Every view toggle on: the grid and the dimensions. The rulers and room labels have no toggle
+ * Every view toggle on: the grid, the dimensions, and the roof lines. The rulers and room labels have no toggle
  * and are always drawn. Every toggle must be stated as on, so a new toggle fails the type check.
  */
 export const ALL_OVERLAYS_SHOWN = {
   showGrid: true,
   showDimensions: true,
+  showRoofLines: true,
 } as const satisfies { [Toggle in keyof OverlayVisibility]-?: true }
 
 /** Every toggle on but the dimensions. */
