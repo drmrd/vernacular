@@ -32,7 +32,7 @@ function selectablesOf(graph: SceneGraph, hiddenNodeIds?: ReadonlySet<string>): 
   return {
     graph,
     kinds: BUILTIN_ELEMENT_KINDS,
-    ...(hiddenNodeIds === undefined ? {} : { hiddenNodeIds }),
+    hiddenNodeIds: hiddenNodeIds ?? new Set<string>(),
   }
 }
 

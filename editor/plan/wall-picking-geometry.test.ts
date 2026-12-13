@@ -209,11 +209,15 @@ describe('face hit testing slanted and zero-length walls', () => {
 describe('marquee selection of walls', () => {
   const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
   const windowKeys = (target: WallSceneNode) =>
-    elementsInRect({ graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS }, rect).map(elementKey)
+    elementsInRect(
+      { graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+      rect,
+    ).map(elementKey)
   const crossingKeys = (target: WallSceneNode) =>
-    elementsCrossingRect({ graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS }, rect).map(
-      elementKey,
-    )
+    elementsCrossingRect(
+      { graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+      rect,
+    ).map(elementKey)
   const keyOf = (target: WallSceneNode) => elementKey(target.element)
 
   it('excludes from the window a wall whose start alone lies outside', () => {

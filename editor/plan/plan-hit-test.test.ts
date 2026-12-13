@@ -64,7 +64,7 @@ function selectables(
   return {
     graph: { elements: nodesByKind },
     kinds: createElementKindRegistry(kinds),
-    ...(hiddenNodeIds === undefined ? {} : { hiddenNodeIds }),
+    hiddenNodeIds: hiddenNodeIds ?? new Set<string>(),
   }
 }
 
@@ -259,7 +259,11 @@ describe('planHitTest with the built-in element kinds', () => {
       rooms: names.includes('room') ? [nodeOf.room()] : [],
       furniture: names.includes('furniture') ? [nodeOf.furniture()] : [],
     })
-    return planHitTest({ graph, kinds: BUILTIN_ELEMENT_KINDS }, CLICK, TOLERANCE_MM)
+    return planHitTest(
+      { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+      CLICK,
+      TOLERANCE_MM,
+    )
   }
 
   it.each(Object.keys(nodeOf) as KindName[])('hits a lone %s at the click', (name) => {
