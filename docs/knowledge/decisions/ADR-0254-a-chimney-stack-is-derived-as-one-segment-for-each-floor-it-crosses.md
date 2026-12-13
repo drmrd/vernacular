@@ -35,8 +35,8 @@ updated: 2026-12-06
 Accepted. The plan is `docs/plans/2026-12-05-chimney-stacks-across-floors.md`, and the owner ruled
 on its six open decisions before pull request 1 was dispatched. This record lands with that pull
 request, which holds the model, the commands, the scene derivation, and the plan export. The plan
-view, the tool, and the 3D view come later and wait for #688 and #689, as ADR-0246 says, so this
-record does not amend ADR-0246. It does close one of the open points that ADR-0246 lists, chimneys
+view, the SVG export, and the 3D view now draw chimney stacks. The tool comes later and waits for
+#688 and #689, as ADR-0246 says, so this record does not amend ADR-0246. It does close one of the open points that ADR-0246 lists, chimneys
 and room area (decision 8), so five of those six questions remain open.
 
 ## Context

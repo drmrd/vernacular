@@ -1,0 +1,99 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
+import {
+  BUILTIN_ELEMENT_KINDS,
+  deriveSceneGraph,
+  elementPlanPrimitives,
+  planPrimitivesWithoutLayer,
+} from '../../core'
+import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
+import { drawPlan } from './draw-plan'
+import { resolvePlanPalette } from './plan-palette'
+
+// The room of the roof harness under its hip roof, with the stack through the south plane,
+// drawn the way the plan canvas draws it: the palette is read off the canvas element, so a
+// theme wrapper around the canvas decides the inks.
+
+const CANVAS_WIDTH = 560
+const CANVAS_HEIGHT = 400
+// The room is 6000 by 4000 mm; this offset leaves room for the eaves around it.
+const VIEWPORT = { scale: 0.08, offset: { x: 40, y: 360 } }
+const HOST_FLOOR_ID = 'demo'
+
+const GRAPH = deriveSceneGraph(buildChimneyRoofProject())
+const ALL_PRIMITIVES = elementPlanPrimitives(GRAPH, BUILTIN_ELEMENT_KINDS, {
+  floorId: HOST_FLOOR_ID,
+})
+
+interface PlanPrimitivesCanvasProps {
+  showRoofLines?: boolean
+  theme?: 'light' | 'dark'
+}
+
+function PlanPrimitivesCanvas({ showRoofLines = true, theme }: PlanPrimitivesCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const palette = resolvePlanPalette((name) =>
+      getComputedStyle(canvas).getPropertyValue(name).trim(),
+    )
+    drawPlan(ctx, {
+      walls: GRAPH.walls,
+      rooms: GRAPH.rooms,
+      viewport: VIEWPORT,
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      selectedIds: new Set(),
+      palette,
+      elementPrimitives: showRoofLines
+        ? ALL_PRIMITIVES
+        : planPrimitivesWithoutLayer(ALL_PRIMITIVES, 'aboveWalls'),
+    })
+  }, [showRoofLines])
+  return (
+    <div data-theme={theme} style={{ background: 'var(--color-surface)', display: 'inline-block' }}>
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        aria-label="Floor plan of a room under a hip roof with a chimney stack"
+        role="img"
+      />
+    </div>
+  )
+}
+
+const meta: Meta<typeof PlanPrimitivesCanvas> = {
+  title: 'Editor/PlanPrimitives',
+  component: PlanPrimitivesCanvas,
+}
+
+export default meta
+
+type Story = StoryObj<typeof PlanPrimitivesCanvas>
+
+async function expectCanvasShown(canvasElement: HTMLElement): Promise<void> {
+  const screen = within(canvasElement)
+  await expect(screen.getByRole('img', { name: /hip roof with a chimney stack/i })).toBeVisible()
+}
+
+// The stack draws with the walls and the roof lines above them, on the floor that hosts the stack.
+export const OnTheHostFloor: Story = {
+  render: () => <PlanPrimitivesCanvas />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}
+
+// The same plan inside a dark theme wrapper: the primitives take the dark palette.
+export const OnTheHostFloorInTheDarkTheme: Story = {
+  render: () => <PlanPrimitivesCanvas theme="dark" />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}
+
+// With the Roof lines toggle off the layer above the walls goes, and the stack stays.
+export const WithRoofLinesOff: Story = {
+  render: () => <PlanPrimitivesCanvas showRoofLines={false} />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}

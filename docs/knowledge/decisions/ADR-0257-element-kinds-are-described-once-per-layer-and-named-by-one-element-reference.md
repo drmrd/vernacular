@@ -46,7 +46,7 @@ sourceFiles:
     editor/commands/editor-commands.ts,
   ]
 status: current
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # ADR-0257: Element kinds are described once per layer and named by one element reference
@@ -63,7 +63,7 @@ day. Section 15 of that document records the rulings. Four of them bear on this 
 - After the first roof draws in 3D, the plan view, the inspector, and the tools for roofs and
   chimneys come first, then the porch, then the rest of the epic (decision 7).
 
-Core now has the element reference, the kind registry with the chimney and roof kinds, `SceneGraph.elements`, `nodesOf`, and `scopeSceneGraph`. The scene view and the engine builders are still to come. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
+Core now has the element reference, the kind registry with the chimney and roof kinds, `SceneGraph.elements`, `nodesOf`, and `scopeSceneGraph`. The kinds also carry `planPrimitives`, and the plan canvas and the SVG export both draw what it returns (ADR-0261). The scene view builds each kind through its element builder in `engine/scene-view/`, with builders for rooms, walls, openings, furniture, chimneys, and roofs, and a framed scene reconciler. The plan is `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`.
 
 ## Context
 

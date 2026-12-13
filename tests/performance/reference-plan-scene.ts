@@ -1,7 +1,9 @@
 import {
+  BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   deriveSceneGraph,
+  elementPlanPrimitives,
   sceneGraphForFloor,
   surfaceKey,
   surfaceTintHex,
@@ -26,12 +28,14 @@ import type { Viewport } from '../../editor/plan/viewport'
 type OverlayVisibility = Parameters<typeof buildDrawOptions>[2]
 
 /**
- * Every view toggle on: the grid and the dimensions. The rulers and room labels have no toggle
- * and are always drawn. Every toggle must be stated as on, so a new toggle fails the type check.
+ * Every view toggle on: the grid, the dimensions, and the roof lines. The rulers and room labels
+ * have no toggle and are always drawn. Every toggle must be stated as on, so a new toggle fails
+ * the type check.
  */
 export const ALL_OVERLAYS_SHOWN = {
   showGrid: true,
   showDimensions: true,
+  showRoofLines: true,
 } as const satisfies { [Toggle in keyof OverlayVisibility]-?: true }
 
 /** Every toggle on but the dimensions. */
@@ -75,7 +79,8 @@ function floorFillColor(project: Project, floor: Floor): string | undefined {
  * so a member that `PlanScene` gains, optional or not, fails the type check until it is set here.
  */
 export function referencePlanScene(project: Project, floor: Floor): PlanScene {
-  const graph = sceneGraphForFloor(deriveSceneGraph(project), floor.id)
+  const fullGraph = deriveSceneGraph(project)
+  const graph = sceneGraphForFloor(fullGraph, floor.id)
   const imperial = project.meta.units === 'imperial'
   return {
     walls: graph.walls,
@@ -99,6 +104,9 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     ghost: [],
     surfacePaint: surfacePaintOf(project),
     roomFillColor: floorFillColor(project, floor),
+    elementPrimitives: elementPlanPrimitives(fullGraph, BUILTIN_ELEMENT_KINDS, {
+      floorId: floor.id,
+    }),
   } satisfies Required<PlanScene>
 }
 

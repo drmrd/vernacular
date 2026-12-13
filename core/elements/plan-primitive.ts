@@ -34,3 +34,11 @@ export function planPrimitivesInLayer(
 ): readonly PlacedPlanPrimitive[] {
   return placed.filter((entry) => entry.primitive.layer === layer)
 }
+
+/** The primitives left once the whole of `layer` is dropped. */
+export function planPrimitivesWithoutLayer(
+  placed: readonly PlacedPlanPrimitive[],
+  layer: PlanLayer,
+): readonly PlacedPlanPrimitive[] {
+  return placed.filter(({ primitive }) => primitive.layer !== layer)
+}

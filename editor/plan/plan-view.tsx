@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- the cohesive plan-editing controller seam: it resolves every plan hook (pan/zoom, wall, opening, furniture, selection, underlay) and flattens them into the scene and pointer handlers in one place. Splitting the controller across files would scatter the single binding point this module defines. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   sceneGraphForFloor,
@@ -49,6 +50,7 @@ import {
   type WallFacePlanHighlight,
 } from './use-wall-face-plan-highlight'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
+import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { usePlanAuthoring, type PlanAuthoringResult } from './use-plan-authoring'
@@ -117,6 +119,7 @@ interface PlanLayers {
   stairPlacement: StairPlacement
   stairEditing: StairEditing
   authoring: PlanAuthoringResult
+  elementPrimitives: PlanScene['elementPrimitives']
 }
 
 /**
@@ -158,6 +161,7 @@ function buildPlanScene(
     ghost: interaction.ghost.length > 0 ? interaction.ghost : inputs.selectionMove.ghost,
     surfacePaint,
     roomFillColor,
+    elementPrimitives: inputs.elementPrimitives,
   }
 }
 
@@ -340,6 +344,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
   })
+  const elementPrimitives = useElementPrimitives(BUILTIN_ELEMENT_KINDS)
   return {
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
@@ -368,6 +373,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     stairPlacement,
     stairEditing,
     authoring,
+    elementPrimitives,
   }
 }
 
