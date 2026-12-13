@@ -1,5 +1,5 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapFloors, mapIds, withoutIds } from '../elements/project-slices'
+import { mapFloorLists, mapFloors, mapIds, withoutIds } from '../elements/project-slices'
 import { pathEnd, pathStart, translatePath, wallPath } from '../geometry/wall-path'
 import type { Floor, Point, Project, Wall } from '../model/types'
 
@@ -29,9 +29,8 @@ export const wallEdit: ElementEditFields = {
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const named = new Set(ids)
-    return mapFloors(project, (floor) => {
-      const walls = mapIds(floor.walls, named, (wall) => translatedWall(wall, delta))
-      return walls === floor.walls ? floor : { ...floor, walls }
-    })
+    return mapFloorLists(project, 'walls', (walls) =>
+      mapIds(walls, named, (wall) => translatedWall(wall, delta)),
+    )
   },
 }
