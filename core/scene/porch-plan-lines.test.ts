@@ -20,6 +20,9 @@ const EAVE_PIECE_COUNT = 6
 const HIP_COUNT = 2
 const GABLE_LINE_COUNT = 4
 const NEAR = 6
+const TREAD_DEPTH_MM = 280
+const SINGLE_TREAD_DROP_MM = 950
+const VISIBLE_FRACTION = 0.05
 
 const context = {
   floor: createFloor('Ground', {
@@ -58,6 +61,10 @@ function polyline(
   stroke: NonNullable<PlanPrimitive['style']['stroke']>,
 ): PlanPrimitive {
   return { shape: 'polyline', points, layer: 'belowWalls', style: { stroke } }
+}
+
+function stepsOnSouth(): PorchSteps {
+  return { id: 'front-steps', edgeId: 'south', position: 3000, width: 1200, treadDepth: 280 }
 }
 
 function stepsOnWest(): PorchSteps {
@@ -145,6 +152,38 @@ describe('the steps in the plan of a porch', () => {
       { x: -FLIGHT_LENGTH_MM, y: 1200 },
       { x: 0, y: 1200 },
     ])
+  })
+
+  it('runs the arrow of a one-tread flight from that tread to the deck edge, tipped at the deck', () => {
+    const node = nodeOf(samplePorch({ deckDrop: SINGLE_TREAD_DROP_MM, steps: [stepsOnSouth()] }))
+    const [flight] = node.flights
+
+    const primitives = porchStepPrimitives(node)
+
+    expect(node.flights).toHaveLength(1)
+    expect(flight?.treads).toHaveLength(1)
+    const [tread, shaft, head] = primitives as [PlanPrimitive, PlanPrimitive, PlanPrimitive]
+    expect(tread.points).toEqual(flight?.treads[0]?.corners)
+    expect(shaft).toEqual(
+      polyline(
+        [
+          { x: 3000, y: -TREAD_DEPTH_MM },
+          { x: 3000, y: 0 },
+        ],
+        'outline',
+      ),
+    )
+    expect(head.points[1]).toEqual({ x: 3000, y: 0 })
+  })
+
+  it('sets the barbs of the arrowhead visibly back and to the side of the shaft', () => {
+    const primitives = porchStepPrimitives(nodeOf(samplePorch()))
+
+    const [shaft, head] = primitives.slice(TREAD_COUNT) as [PlanPrimitive, PlanPrimitive]
+    for (const barb of barbsOf(head, shaft)) {
+      expect(barb.back).toBeGreaterThanOrEqual(FLIGHT_LENGTH_MM * VISIBLE_FRACTION)
+      expect(Math.abs(barb.side)).toBeGreaterThanOrEqual(FLIGHT_WIDTH_MM * VISIBLE_FRACTION)
+    }
   })
 
   it('draws no arrow for a flight with no tread', () => {
