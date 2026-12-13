@@ -88,6 +88,7 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     selectedIds: NOTHING_SELECTED,
     selectedNodeIds: NOTHING_SELECTED,
     hoveredId: undefined,
+    hoveredNodeIds: NOTHING_SELECTED,
     preview: undefined,
     snap: null,
     marquee: undefined,
