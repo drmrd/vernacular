@@ -6,7 +6,10 @@ import type { DimensionSceneNode } from './scene-graph'
 
 export const DIMENSION_KIND_ID = 'dimension'
 
-/** Dimensions as an element kind; the scene graph still derives their nodes. */
+/**
+ * Dimensions as an element kind; the scene graph still derives their nodes,
+ * and the plan view still draws them (#690).
+ */
 export const dimensionKind: ElementKind<DimensionSceneNode> = {
   id: DIMENSION_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,

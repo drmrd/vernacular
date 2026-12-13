@@ -6,7 +6,10 @@ import type { OpeningSceneNode } from './scene-graph'
 
 export const OPENING_KIND_ID = 'opening'
 
-/** Doors and windows as an element kind; the scene graph still derives their nodes. */
+/**
+ * Doors and windows as an element kind; the scene graph still derives their nodes,
+ * and the plan view still draws them (#690).
+ */
 export const openingKind: ElementKind<OpeningSceneNode> = {
   id: OPENING_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,

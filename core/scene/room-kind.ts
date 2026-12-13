@@ -6,7 +6,10 @@ import type { RoomSceneNode } from './scene-graph'
 
 export const ROOM_KIND_ID = 'room'
 
-/** Rooms as an element kind; the scene graph still derives their nodes. */
+/**
+ * Rooms as an element kind; the scene graph still derives their nodes,
+ * and the plan view still draws them (#690).
+ */
 export const roomKind: ElementKind<RoomSceneNode> = {
   id: ROOM_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,
