@@ -40,14 +40,15 @@ updated: 2026-12-13
 
 ## Status
 
-Accepted on 13 December 2026 as a project decision. It was proposed the same day with the plan
-`docs/plans/2026-12-13-remove-and-move-any-element.md`. Nothing in it is built yet. This record
-fills in the `remove` and `translate` fields that ADR-0257 and section 5.3 of the element
-descriptor spec give a core descriptor, and leaves ADR-0257 as it is. Section 5.3 of the spec
-gains a few sentences for the points decided here. The row of slice 7 in its slice table also
-changes: it gave `translate` to every kind that stores something, and an opening gets none. This
-record is the reason for both changes. The behavior changes for existing kinds are listed below
-for the owner's review.
+Accepted on 13 December 2026 as a project decision, together with the plan
+`docs/plans/2026-12-13-remove-and-move-any-element.md`. The first pull request of that plan builds
+the two functions on each kind and the two commands. The editor still dispatches the older floor
+commands until the second pull request. This record fills in the `remove` and `translate` fields
+that ADR-0257 and section 5.3 of the element descriptor spec give a core descriptor, and leaves
+ADR-0257 as it is. Section 5.3 of the spec gains a sentence for each point decided here. The row
+of slice 7 in the spec's slice table changes too: it gave `translate` to every kind that stores
+something, and an opening gets none. This record is the reason for both changes. The behavior
+changes for existing kinds are listed below for the owner's review.
 
 ## Context
 
@@ -65,8 +66,8 @@ The code after the selection slice (ADR-0262) narrows the answers.
   floor, and then one `floor/remove-furniture` for each selected piece. A delete of a wall and
   two chairs costs three undo steps.
 - The arrow keys and the drag of a selection dispatch `floor/translate-entities`, which moves
-  walls and dimensions. An opening in the list is ignored but the command still runs, so a
-  nudge of a lone opening leaves an undo step that restores nothing.
+  walls and dimensions. It ignores an opening in the list but still runs, so a nudge of a lone
+  opening leaves an undo step that restores nothing.
 - A roof, a chimney stack, and a porch can be selected in the plan. Delete, the arrow keys,
   and a drag do nothing for them. A stair and an underlay cannot be deleted with the Delete
   key either.
@@ -140,6 +141,10 @@ kind, walks the registry in order, and passes the project through each kind's fu
 assigns every top-level slice whose value changed and deletes every key that the result no longer
 has. One dispatch is one undo step, so a mixed delete or a mixed move is undone at once.
 
+Both handlers check every kind against the registry before they change anything. A move by a zero
+delta changes nothing, but it still throws for a kind that is not registered, so a caller's
+mistake does not depend on the size of the move.
+
 A reference whose kind has no such function is skipped. A selection of a wall, its room, and its
 opening is common, and a caller should not have to filter before it dispatches. A reference
 whose kind is not in the registry is an error: the handler throws and the dispatcher rolls back.
@@ -208,8 +213,8 @@ wall.
 **Stretching the walls joined to a moved wall.** It keeps corners closed, but it needs its own
 rules for a T junction and for a wall joined at both ends. It belongs with the wall tools.
 
-**Throwing for a kind without the function.** It would show a caller's mistake early. A mixed
-selection would then fail as a whole because it holds a room.
+**Throwing for a kind without the function.** It would show a caller's mistake early, but a mixed
+selection would fail as a whole whenever it holds a room.
 
 **One group of per-kind commands in a transaction.** The dispatcher has no transaction. One
 command with one captured inverse gives the same single undo step with no new machinery
@@ -219,8 +224,8 @@ command with one captured inverse gives the same single undo step with no new ma
 removal. It also passes the registry into every handler file, which is part of the command layer
 work in #686. Until then the parity test keeps the two writers equal.
 
-**Keeping the two older floor commands registered.** A registered command with no caller in the
-editor is a second writer that nothing exercises.
+**Keeping the two older floor commands registered.** A command with no caller in the editor is a
+second writer that nothing exercises.
 
 **A descriptor field for the drag ghost.** It would give a roof its outline during a drag. The
 live drag feedback is the job of #686, and a box from `bounds` needs no new field.
