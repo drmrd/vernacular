@@ -77,11 +77,3 @@ export function collectDrawnPrimitives(
 ): readonly PlacedPlanPrimitive[] {
   return floorIds.flatMap((floorId) => elementPlanPrimitives(graph, kinds, { floorId }))
 }
-
-/** The primitives left once the whole of `layer` is dropped. */
-export function withoutLayer(
-  placed: readonly PlacedPlanPrimitive[],
-  layer: PlanLayer,
-): readonly PlacedPlanPrimitive[] {
-  return placed.filter(({ primitive }) => primitive.layer !== layer)
-}
