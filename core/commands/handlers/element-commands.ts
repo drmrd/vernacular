@@ -120,7 +120,9 @@ function translateElementsHandler(
         'Translation delta must be finite',
       )
       const walk = walkKinds(kinds, params.elements)
-      if (delta.x === 0 && delta.y === 0) return
+      if (delta.x === 0 && delta.y === 0) {
+        return
+      }
       walk(state, (kind, project, ids) =>
         kind.translate === undefined ? project : kind.translate(project, ids, delta),
       )
