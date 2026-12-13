@@ -451,8 +451,8 @@ These are not exported from `core/index.ts`. The kind files of cycles 3 to 9 use
 - `remove` drops the named stack and keeps the others as the same objects.
 - Removing the last stack leaves a project with no `chimneys` key.
 - `remove` drops the paint entry of the stack (`surfaceKey({ kind: 'chimney', chimneyId })`)
-  and keeps every other entry; a paint map that empties becomes `undefined`, as
-  `project/remove-chimney` leaves it.
+  and keeps every other entry; a paint map that empties loses its `paint` key, as the built kind
+  functions leave it (`withoutUnsetKeys`). The per-kind handler leaves `paint: undefined`.
 - An id that names no stack returns the project it received.
 - `translate` adds the delta to `position` and changes nothing else on the stack
   (`baseFloorId`, the measures).
@@ -1192,8 +1192,17 @@ storage hook, as `select-a-roof-and-a-chimney-in-the-plan.spec.ts` does.
 
 ### Built notes
 
-Fill this in as the cycles land: names chosen where the plan named none, a case built only in
-part, and any commit subject that differs from the plan.
+- `core/scene/floor-outline-edit.ts` holds `floorOutlineEdit`, shared by the roof and the porch.
+- `core/elements/project-slices.ts` gained `mapFloorLists`, `withoutUnsetKeys`, and the derived
+  `FloorListKey`.
+- `core/elements/edit-test-support.ts` holds the helpers the edit tests share.
+- `element-commands.ts` gained `walkKinds`, which walks the kinds once for both commands.
+- A fix drops an emptied `paint` key when a roof is removed (`fix: drop an emptied paint map when
+removing a roof`).
+- A fix makes a zero move still reject an unregistered kind (`fix: reject an unregistered kind
+on a zero move`).
+- A shared floor-list remove helper was tried twice and left out, because it needs an unsafe
+  cast.
 
 ## Review focus
 
@@ -1213,9 +1222,11 @@ came. An extra spread here costs an undo entry that restores nothing and a redra
 that did not change.
 
 **Parity.** The document after `elements/remove` of one element equals the document after the
-per-kind command. A difference in the paint map (`undefined` against an absent key) or in the
-optional list key (an empty list against an absent key) fails the schema test or the parity
-test.
+per-kind command. The per-kind handlers leave `paint: undefined` on an emptied map and the kind functions drop
+the key. `toEqual` treats both the same and nothing reads key presence, so the parity test does
+not fail on it. The parity cases seed chimney, roof, and porch paint
+(`core/commands/handlers/element-remove-parity.test.ts`). A difference in the optional list key
+(an empty list against an absent key) still fails the schema test or the parity test.
 
 **One dispatch.** Delete, cut, a nudge, and a drag release each call `dispatch` once or not at
 all. No path dispatches a command that changes nothing.
