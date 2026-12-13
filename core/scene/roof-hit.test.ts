@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import { createFloor } from '../model/factories'
 import type { Point } from '../model/types'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
 import { ROOF_HIT_PRIORITY, roofHit } from './roof-hit'
 import { roofSceneNode } from './roof-scene-node'
+import { around } from './scene-node-test-support'
 
 const TOLERANCE = 50
 const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 })
@@ -15,13 +15,6 @@ const SOUTH_EAVE_MIDPOINT: Point = { x: 5000, y: -400 }
 const RIDGE_MIDPOINT: Point = { x: 5000, y: 3000 }
 const SOUTH_PLANE_MIDDLE: Point = { x: 5000, y: 1000 }
 const SQRT_HALF = Math.SQRT1_2
-
-function around(point: Point, reach: number): PlanBounds {
-  return {
-    min: { x: point.x - reach, y: point.y - reach },
-    max: { x: point.x + reach, y: point.y + reach },
-  }
-}
 
 describe('roofHit', () => {
   it('bounds the roof with the box around every end of every line, the eave rectangle', () => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import { CHIMNEY_HIT_PRIORITY, chimneyHit } from './chimney-hit'
 import type { ChimneySceneNode } from './chimney-scene-node'
+import { around } from './scene-node-test-support'
 
 const FIRST = 'floor-first'
 const SECOND = 'floor-second'
@@ -42,13 +42,6 @@ function stackNode(floorId: string): ChimneySceneNode {
     top: 6000,
     surface: { kind: 'chimney', chimneyId: 'stack' },
     roofOver: false,
-  }
-}
-
-function around(point: Point, reach: number): PlanBounds {
-  return {
-    min: { x: point.x - reach, y: point.y - reach },
-    max: { x: point.x + reach, y: point.y + reach },
   }
 }
 

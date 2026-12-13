@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import type { Point } from '../model/types'
 import { DIMENSION_HIT_PRIORITY, dimensionHit } from './dimension-hit'
 import type { DimensionSceneNode } from './scene-graph'
-import { sceneNode } from './scene-node-test-support'
+import { around, sceneNode } from './scene-node-test-support'
 
 const TOLERANCE = 50
 const OFFSET = 300
@@ -18,13 +17,6 @@ function dimension(start: Point, end: Point): DimensionSceneNode {
     offset: OFFSET,
     length: Math.hypot(end.x - start.x, end.y - start.y),
   })
-}
-
-function around(point: Point, reach: number): PlanBounds {
-  return {
-    min: { x: point.x - reach, y: point.y - reach },
-    max: { x: point.x + reach, y: point.y + reach },
-  }
 }
 
 // Runs from (1000, 1000) along the 3-4-5 direction (0.6, 0.8) for 5000 mm.
