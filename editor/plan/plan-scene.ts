@@ -6,9 +6,9 @@ import {
   type SceneGraph,
   type UnitPreferences,
   type WallSceneNode,
-  planPrimitivesWithoutLayer,
 } from '../../core'
 import { useViewOverlay, type ViewOverlayValue } from '../viewport/view-overlay-context'
+import { shownElementPrimitives } from './hidden-plan-nodes'
 import type { DrawableDimension } from './draw-dimension'
 import { drawPlan, type DrawPlanOptions, type PreviewSegment } from './draw-plan'
 import type { DrawableFurniture } from './draw-furniture'
@@ -137,10 +137,7 @@ export function buildDrawOptions(
     dimensions: overlay.showDimensions ? scene.dimensions : [],
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
-    // The roof lines are the whole layer above the walls, so hiding them drops it whole.
-    elementPrimitives: overlay.showRoofLines
-      ? scene.elementPrimitives
-      : planPrimitivesWithoutLayer(scene.elementPrimitives, 'aboveWalls'),
+    elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
     ...optionalDrawOptions(scene),
   }
 }

@@ -50,6 +50,7 @@ import {
   type WallFacePlanHighlight,
 } from './use-wall-face-plan-highlight'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
+import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
@@ -236,13 +237,19 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const deps = planInteractionDeps(base, graph, traceEnabled)
   const interaction = usePlanInteraction(deps)
   const dimensionTool = useDimensionTool({ session, tool, viewport, activeFloorId })
+  const kinds = useElementKinds()
+  const elementPrimitives = useElementPrimitives(kinds)
+  const hiddenNodeIds = useMemo(
+    () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
+    [graph, elementPrimitives, viewOverlay],
+  )
   const planSelection = usePlanSelection({
     graph: selectableGraph,
     selection,
     tool,
     viewport,
     setViewport,
-    dimensionsVisible: viewOverlay.showDimensions,
+    hiddenNodeIds,
   })
   const planHover = usePlanHover({ graph: selectableGraph, selectedIds, tool, viewport })
   const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
@@ -340,8 +347,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
   })
-  const kinds = useElementKinds()
-  const elementPrimitives = useElementPrimitives(kinds)
   return {
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
