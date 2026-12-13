@@ -1,11 +1,5 @@
 import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
-import {
-  elementKey,
-  type ElementKindRegistry,
-  type PlanBounds,
-  type Point,
-  type SceneGraph,
-} from '../../core'
+import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { useElementKinds } from './element-kinds-context'
@@ -92,9 +86,9 @@ function applyClick(
     return
   }
   if (click.shift) {
-    deps.selection.toggle(elementKey(hit))
+    deps.selection.toggle(hit)
   } else {
-    deps.selection.select(elementKey(hit))
+    deps.selection.select(hit)
   }
 }
 
@@ -112,7 +106,7 @@ function applyEndEffect(
   } else if (effect.kind === 'marquee') {
     const selectables = marqueeSelectablesOf(deps, kinds)
     deps.selection.setSelection(
-      resolveMarqueeSelection(selectables, deps.selection.getSelectedIds(), effect).map(elementKey),
+      resolveMarqueeSelection(selectables, deps.selection.getSelectedIds(), effect),
     )
   }
 }
