@@ -60,6 +60,12 @@ describe('porchHit', () => {
     expect(porchHit.hitTest(porch, outsideSouthEdge, TOLERANCE)).toBeCloseTo(30, 6)
   })
 
+  it('takes the nearer of the deck and a tread', () => {
+    const besideTheFirstTread = { x: 2380, y: -10 }
+
+    expect(porchHit.hitTest(porch, besideTheFirstTread, TOLERANCE)).toBeCloseTo(10, 6)
+  })
+
   it('misses under the roof beyond the tolerance of the deck and the treads', () => {
     expect(porchHit.hitTest(porch, UNDER_THE_EAVE, TOLERANCE)).toBeNull()
   })
