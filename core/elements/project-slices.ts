@@ -26,3 +26,8 @@ export function mapIds<Item extends { id: string }>(
     ? items.map((item) => (ids.has(item.id) ? update(item) : item))
     : items
 }
+
+/** The value without its own keys that hold `undefined`, so an optional field reads as absent. */
+export function withoutUnsetKeys<T extends object>(value: { [K in keyof T]: T[K] | undefined }): T {
+  return Object.fromEntries(Object.entries(value).filter(([, field]) => field !== undefined)) as T
+}

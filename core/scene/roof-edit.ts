@@ -1,5 +1,5 @@
 import type { ElementEditFields } from '../elements/element-edit'
-import { mapFloors, mapIds, withoutIds } from '../elements/project-slices'
+import { mapFloors, mapIds, withoutIds, withoutUnsetKeys } from '../elements/project-slices'
 import { translatePoint } from '../geometry/point'
 import { withoutPaintKeys } from '../model/paint'
 import type { Floor, Point, Project } from '../model/types'
@@ -16,9 +16,7 @@ function withoutRoofs(floor: Floor, named: ReadonlySet<string>): Floor {
   if (remaining.length > 0) {
     return { ...floor, roofs: remaining }
   }
-  const floorWithoutRoofs = { ...floor }
-  delete floorWithoutRoofs.roofs
-  return floorWithoutRoofs
+  return withoutUnsetKeys<Floor>({ ...floor, roofs: undefined })
 }
 
 /** Removing and moving roofs, which each floor stores. */
@@ -32,7 +30,7 @@ export const roofEdit: ElementEditFields = {
     const paint = withoutPaintKeys(project.paint, (key) =>
       ids.some((roofId) => isRoofPaintKey(key, roofId)),
     )
-    return paint === project.paint ? floored : { ...floored, paint }
+    return paint === project.paint ? floored : withoutUnsetKeys<Project>({ ...floored, paint })
   },
   translate(project: Project, ids: readonly string[], delta: Point): Project {
     const named = new Set(ids)
