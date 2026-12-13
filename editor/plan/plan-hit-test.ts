@@ -12,7 +12,7 @@ export interface PlanSelectables {
   readonly graph: Pick<SceneGraph, 'elements'>
   readonly kinds: ElementKindRegistry
   /** Nodes that are not drawn and so cannot be hit. */
-  readonly hiddenNodeIds?: ReadonlySet<string>
+  readonly hiddenNodeIds: ReadonlySet<string>
 }
 
 interface Candidate {
@@ -30,7 +30,7 @@ function visibleCandidates(selectables: PlanSelectables): Candidate[] {
   const { graph, kinds, hiddenNodeIds } = selectables
   return kinds.kinds.flatMap((kind) =>
     (graph.elements[kind.id] ?? [])
-      .filter((node) => !hiddenNodeIds?.has(node.id))
+      .filter((node) => !hiddenNodeIds.has(node.id))
       .map((node) => ({ kind, node })),
   )
 }

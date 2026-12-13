@@ -16,7 +16,7 @@ function takenElements(
   const { graph, kinds, hiddenNodeIds } = selectables
   const taken = kinds.kinds.flatMap((kind) =>
     (graph.elements[kind.id] ?? [])
-      .filter((node) => !hiddenNodeIds?.has(node.id) && accepts(kind, node))
+      .filter((node) => !hiddenNodeIds.has(node.id) && accepts(kind, node))
       .map((node) => node.element),
   )
   return [...new Map(taken.map((element) => [elementKey(element), element])).values()]

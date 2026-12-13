@@ -36,6 +36,7 @@ interface SelectionMoveDeps {
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
+  /** Nodes that are not drawn and so cannot be hit. */
   hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
   // The floor a move commits to (the active floor); null before any floor is selected.
