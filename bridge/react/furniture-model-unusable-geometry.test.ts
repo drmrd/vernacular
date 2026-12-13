@@ -113,7 +113,7 @@ async function loadThroughRealParser(bytes: Uint8Array) {
 /** Reconciles the placed chair against the cache and names the material of its first mesh. */
 function builtMaterialName(cache: Awaited<ReturnType<typeof loadThroughRealParser>>): string {
   const build = updateAndFrame(builtinView(), { graph: chairGraph(), paint: {}, models: cache })
-  const group = findByEntityId(build.root, CHAIR_ID)
+  const group = findByEntityId(build.root, `furniture:${CHAIR_ID}`)
   if (group === null) throw new Error('expected the placed piece to build a group')
   return firstMeshMaterialName(group)
 }

@@ -260,12 +260,13 @@ describe('parseFurnitureModel', () => {
 })
 
 describe('buildFurnitureModelGroup', () => {
-  it('builds a selectable furniture model group that mirrors the box ids', () => {
+  it('builds a selectable furniture model group named by the furniture element key', () => {
     const model = new THREE.Mesh(new THREE.BoxGeometry(500, 500, 500))
     const node = nodeFor({ width: 1000, depth: 1000, height: 1000 })
     const group = buildFurnitureModelGroup(model, node)
     expect(group.name).toBe(node.id)
-    expect(group.userData.entityId).toBe('x') // raw id, the 'furniture:' prefix stripped
+    expect(group.userData.entityId).toBe('furniture:x')
+    expect(group.userData.element).toEqual(node.element)
     expect(group.getObjectByProperty('isMesh', true)).toBeInstanceOf(THREE.Mesh)
     expect(group.getObjectByProperty('isLineSegments', true)).toBeUndefined() // no box edge overlay on the real mesh
   })

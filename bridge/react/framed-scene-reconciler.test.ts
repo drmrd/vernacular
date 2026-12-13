@@ -448,7 +448,7 @@ describe('the scene view edge overlay', () => {
     expect(containsEdgeLines(findByEntityId(framed.root, 'wall:s'))).toBe(true)
     expect(containsEdgeLines(findByEntityId(framed.root, 'room:r'))).toBe(true)
     expect(containsEdgeLines(findByEntityId(framed.root, 'opening:window'))).toBe(true)
-    expect(containsEdgeLines(findByEntityId(framed.root, 'chair'))).toBe(true)
+    expect(containsEdgeLines(findByEntityId(framed.root, 'furniture:chair'))).toBe(true)
   })
 })
 
