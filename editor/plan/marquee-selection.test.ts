@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolveMarqueeSelection } from './marquee-selection'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 import {
   BUILTIN_ELEMENT_KINDS,
   elementKey,
@@ -65,7 +65,7 @@ function keysOf(elements: readonly ElementRef[]): string[] {
   return elements.map(elementKey)
 }
 
-const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
+const rect: PlanBounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
 function selectables(scene: SceneGraph) {
   return { graph: scene, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set<string>() }
 }

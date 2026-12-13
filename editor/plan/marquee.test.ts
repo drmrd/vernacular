@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { elementsCrossingRect, elementsInRect } from './marquee'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 import {
   BUILTIN_ELEMENT_KINDS,
   elementKey,
@@ -96,11 +96,11 @@ function scene(
   })
 }
 
-const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
+const rect: PlanBounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
 
 function windowKeys(
   graph: SceneGraph,
-  window: Bounds = rect,
+  window: PlanBounds = rect,
   hiddenNodeIds: ReadonlySet<string> = new Set(),
 ): string[] {
   return elementsInRect({ graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds }, window).map(
@@ -110,7 +110,7 @@ function windowKeys(
 
 function crossingKeys(
   graph: SceneGraph,
-  window: Bounds = rect,
+  window: PlanBounds = rect,
   hiddenNodeIds: ReadonlySet<string> = new Set(),
 ): string[] {
   return elementsCrossingRect({ graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds }, window).map(

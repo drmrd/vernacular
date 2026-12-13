@@ -5,6 +5,7 @@ import {
   linePath,
   porchSceneNode,
   roofSceneNode,
+  planBoundsOf,
   type ChimneySceneNode,
   type PlanBounds,
   type Point,
@@ -15,14 +16,7 @@ import {
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import {
-  contentBounds,
-  computeFitViewport,
-  planContentPoints,
-  planExtent,
-  planFitBounds,
-  requiredContentBounds,
-} from './fit'
+import { computeFitViewport, planContentPoints, planExtent, planFitBounds } from './fit'
 import { withoutBackdrop } from './plan-backdrop'
 import { worldToScreen } from './viewport'
 
@@ -86,23 +80,6 @@ const ROOM_A = room('room:a', [
   { x: 0, y: 3000 },
 ])
 
-describe('contentBounds', () => {
-  it('returns the axis-aligned bounds of the points', () => {
-    expect(
-      contentBounds([
-        { x: 0, y: 0 },
-        { x: 4000, y: 0 },
-        { x: 4000, y: 3000 },
-        { x: 1000, y: -500 },
-      ]),
-    ).toEqual({ min: { x: 0, y: -500 }, max: { x: 4000, y: 3000 } })
-  })
-
-  it('returns null when there are no points', () => {
-    expect(contentBounds([])).toBeNull()
-  })
-})
-
 describe('computeFitViewport', () => {
   it('fits the bounds within the padded canvas on the tighter axis and centers them', () => {
     const bounds = { min: { x: 0, y: 0 }, max: { x: 4000, y: 3000 } }
@@ -162,24 +139,12 @@ describe('planExtent', () => {
   })
 })
 
-describe('requiredContentBounds', () => {
-  it('returns the axis-aligned bounds of a point set that is never empty', () => {
-    expect(
-      requiredContentBounds([
-        { x: 200, y: 900 },
-        { x: -300, y: 100 },
-        { x: 50, y: 1400 },
-      ]),
-    ).toEqual({ min: { x: -300, y: 100 }, max: { x: 200, y: 1400 } })
-  })
-})
-
 describe('planFitBounds', () => {
   it('boxes the walls and rooms of a floor that has nothing else as the wall and room points do', () => {
     const graph = sceneGraph({ walls: [WALL_A, WALL_B], rooms: [ROOM_A] })
 
     expect(planFitBounds(graph, BUILTIN_ELEMENT_KINDS)).toEqual(
-      contentBounds(planContentPoints(graph.walls, graph.rooms)),
+      planBoundsOf(planContentPoints(graph.walls, graph.rooms)),
     )
   })
 
@@ -241,7 +206,7 @@ describe('planFitBounds', () => {
     const graph = sceneGraph({ walls: [WALL_A, WALL_B], underlays: [underlay] })
 
     expect(planFitBounds(withoutBackdrop(graph), BUILTIN_ELEMENT_KINDS)).toEqual(
-      contentBounds(planContentPoints([WALL_A, WALL_B], [])),
+      planBoundsOf(planContentPoints([WALL_A, WALL_B], [])),
     )
   })
 
