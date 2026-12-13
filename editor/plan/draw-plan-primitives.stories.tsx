@@ -3,14 +3,14 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 import {
   BUILTIN_ELEMENT_KINDS,
-  CHIMNEY_NODE_PREFIX,
-  ROOF_NODE_PREFIX,
   deriveSceneGraph,
+  elementKey,
   elementPlanPrimitives,
   planPrimitivesWithoutLayer,
 } from '../../core'
 import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
 import { drawPlan } from './draw-plan'
+import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { resolvePlanPalette } from './plan-palette'
 
 // The room of the roof harness under its hip roof, with the stack through the south plane,
@@ -28,8 +28,12 @@ const ALL_PRIMITIVES = elementPlanPrimitives(GRAPH, BUILTIN_ELEMENT_KINDS, {
   floorId: HOST_FLOOR_ID,
 })
 
-const STACK_NODE_IDS: ReadonlySet<string> = new Set([`${CHIMNEY_NODE_PREFIX}stack`])
-const ROOF_NODE_IDS: ReadonlySet<string> = new Set([`${ROOF_NODE_PREFIX}roof`])
+const STACK_NODE_IDS: ReadonlySet<string> = nodeIdsOfKeys(GRAPH, [
+  elementKey({ kind: 'chimney', id: 'stack' }),
+])
+const ROOF_NODE_IDS: ReadonlySet<string> = nodeIdsOfKeys(GRAPH, [
+  elementKey({ kind: 'roof', id: 'roof' }),
+])
 
 interface PlanPrimitivesCanvasProps {
   showRoofLines?: boolean
