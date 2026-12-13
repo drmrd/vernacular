@@ -5,6 +5,7 @@ import {
   type ElementKind,
   type ElementKindRegistry,
 } from '../../elements/element-kind'
+import { testElementKind } from '../../elements/element-kind-test-support'
 import type { ElementSceneNode } from '../../elements/element-scene-node'
 import type { PlanContext, PlanLayer, PlanPrimitive } from '../../elements/plan-primitive'
 import type { Point, Project } from '../../model/types'
@@ -74,23 +75,23 @@ function markerKind(
     context.floorId === drawnFloorId
       ? [{ shape: 'polygon', points: MARKER_SQUARE, layer, style: { stroke: 'outline' } }]
       : []
-  return {
+  return testElementKind({
     id: MARKER_KIND_ID,
     createNodeDeriver: () => () => [markerNode(nodeFloorId)],
     planPrimitives: (_node, context) => square(context),
-  }
+  })
 }
 
 /** A kind that draws one annotation square far outside the walls of any floor. */
 function farAnnotationKind(): ElementKind {
   const farSquare = MARKER_SQUARE.map((point) => ({ x: point.x + FAR_OFFSET_MM, y: point.y }))
-  return {
+  return testElementKind({
     id: MARKER_KIND_ID,
     createNodeDeriver: () => () => [markerNode(FIRST_FLOOR_ID)],
     planPrimitives: () => [
       { shape: 'polygon', points: farSquare, layer: 'annotation', style: { stroke: 'outline' } },
     ],
-  }
+  })
 }
 
 function viewBoxOf(svg: string): string | null {
