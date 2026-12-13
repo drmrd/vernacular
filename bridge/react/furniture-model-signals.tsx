@@ -4,7 +4,7 @@ import { FURNITURE_NODE_PREFIX } from '../../core'
 import type { SceneRoot } from '../../engine'
 import { e2eRuntimeFlagSet } from './e2e-runtime-flag'
 
-// The raw entity ids of furniture groups now showing their real model: a furniture-named group
+// The raw element ids of furniture groups now showing their real model: a furniture-named group
 // whose subtree has a mesh and is not flagged as a placeholder massing box. The massing box sets
 // userData.furnitureMassing (buildFurnitureMassing); the swapped-in model group never does. (The
 // box edge overlay used to mark the box, but it is now an opt-in view toggle, off by default per
@@ -15,7 +15,7 @@ function loadedFurnitureEntityIds(root: SceneRoot): string[] {
     if (!object.name.startsWith(FURNITURE_NODE_PREFIX)) return
     const hasMesh = object.getObjectByProperty('isMesh', true) !== undefined
     const isMassingBox = object.userData.furnitureMassing === true
-    if (hasMesh && !isMassingBox) ids.push(String(object.userData.entityId))
+    if (hasMesh && !isMassingBox) ids.push(String(object.userData.element.id))
   })
   return ids
 }
