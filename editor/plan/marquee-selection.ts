@@ -1,11 +1,10 @@
-import { elementKey, parseElementKey, type ElementRef } from '../../core'
-import type { Bounds } from './fit'
+import { elementKey, parseElementKey, type ElementRef, type PlanBounds } from '../../core'
 import { elementsCrossingRect, elementsInRect } from './marquee'
 import type { PlanSelectables } from './plan-hit-test'
 import type { MarqueeMode, SelectOperation } from './select-gesture'
 
 export interface MarqueeResolution {
-  rect: Bounds
+  rect: PlanBounds
   mode: MarqueeMode
   operation: SelectOperation
 }
