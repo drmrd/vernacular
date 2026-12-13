@@ -1,8 +1,9 @@
 import { pointInPolygon, type FurnitureInstance, type Point } from '../../core'
 import { furnitureSymbol } from './draw-furniture'
+import { furnitureSelectionKey } from './selected-furniture'
 
 /**
- * The id of the topmost placed furniture whose rotated footprint contains the
+ * The selection key of the topmost placed furniture whose rotated footprint contains the
  * point, or null. Mirrors `hitTestOpenings`: forward iteration so a later
  * (drawn-on-top) item wins, with exact footprint containment and no tolerance band.
  */
@@ -13,7 +14,7 @@ export function hitTestFurniture(
   let hitId: string | null = null
   for (const instance of furniture) {
     if (pointInPolygon(point, furnitureSymbol(instance).corners)) {
-      hitId = instance.id
+      hitId = furnitureSelectionKey(instance.id)
     }
   }
   return hitId
