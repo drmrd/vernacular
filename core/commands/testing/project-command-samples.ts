@@ -172,6 +172,8 @@ const OPENING_LIGHT_SAMPLES: CommandSamples = {
   [lights.CLEAR_OPENING_LIGHT]: () => lights.clearOpeningLight().params,
 }
 
+const MOVED_BY = { x: 250, y: -125 }
+
 const ELEMENT_SAMPLES: CommandSamples = {
   [elements.REMOVE_ELEMENTS]: () =>
     elements.removeElements([
@@ -181,6 +183,16 @@ const ELEMENT_SAMPLES: CommandSamples = {
       { kind: 'roof', id: ids.spareRoof },
       { kind: 'porch', id: ids.sparePorch },
     ]).params,
+  [elements.TRANSLATE_ELEMENTS]: () =>
+    elements.translateElements(
+      [
+        { kind: 'wall', id: ids.mainWall },
+        { kind: 'furniture', id: ids.furniture },
+        { kind: 'chimney', id: ids.mainChimney },
+        { kind: 'roof', id: ids.mainRoof },
+      ],
+      MOVED_BY,
+    ).params,
 }
 
 /** Sample parameters for every project-wide command type, keyed by command type. */
