@@ -51,6 +51,7 @@ import {
 } from './use-wall-face-plan-highlight'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
+import { selectedNodeIds } from './selected-node-ids'
 import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
@@ -121,6 +122,7 @@ interface PlanLayers {
   stairEditing: StairEditing
   authoring: PlanAuthoringResult
   elementPrimitives: PlanScene['elementPrimitives']
+  selectedNodeIds: ReadonlySet<string>
 }
 
 /**
@@ -142,6 +144,7 @@ function buildPlanScene(
     walls: graph.walls,
     rooms: graph.rooms,
     selectedIds: inputs.selectedIds,
+    selectedNodeIds: inputs.selectedNodeIds,
     hoveredId: inputs.planHover.hoveredId,
     // The endpoint drag, the wall tool, and the dimension tool never preview at
     // once (each gated on its own tool), so one resolved preview leaf covers all.
@@ -383,6 +386,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     stairEditing,
     authoring,
     elementPrimitives,
+    selectedNodeIds: selectedNodeIds(graph, selectedIds),
   }
 }
 
