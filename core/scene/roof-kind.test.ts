@@ -7,7 +7,14 @@ import {
 } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Floor, Project, Wall } from '../model/types'
-import { GABLE_KINDS, HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
+import { acceptedRoof } from '../roof/roof-rules'
+import {
+  GABLE_KINDS,
+  HIP_KINDS,
+  SAMPLE_PITCH,
+  SAMPLE_PLATE_HEIGHT_MM,
+  sampleRoof,
+} from '../roof/roof-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
@@ -15,6 +22,7 @@ import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { ROOF_KIND_ID, roofKind } from './roof-kind'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import type { RoofSceneNode } from './roof-scene-node'
+import { roofSceneNode } from './roof-scene-node'
 import { scopeSceneGraph } from './scene-scope'
 
 const FIRST = 'f1'
@@ -29,6 +37,8 @@ const THICK_MM = 230
 const STEEPER_PITCH = 0.75
 const STEEPER_TOP_MM = 4950
 const TALLER_CEILING_STEP_MM = 300
+const SLIVER_LENGTH_MM = 1000
+const SLIVER_HEIGHT_MM = 0.1
 
 function projectOf(floors: Floor[]): Project {
   const project = createEmptyProject({
@@ -76,6 +86,21 @@ function withFloor(project: Project, floorId: string, change: Partial<Floor>): P
   return {
     ...project,
     floors: project.floors.map((floor) => (floor.id === floorId ? { ...floor, ...change } : floor)),
+  }
+}
+
+function thinRoof(): Roof {
+  return {
+    id: 'roof-thin',
+    outline: [
+      { id: 'a', start: { x: 0, y: 0 }, kind: 'gable' },
+      { id: 'b', start: { x: SLIVER_LENGTH_MM, y: 0 }, kind: 'eave' },
+      { id: 'c', start: { x: SLIVER_LENGTH_MM / 2, y: SLIVER_HEIGHT_MM }, kind: 'eave' },
+    ],
+    pitch: SAMPLE_PITCH,
+    overhang: 0,
+    rakeOverhang: 0,
+    plateHeight: SAMPLE_PLATE_HEIGHT_MM,
   }
 }
 
@@ -128,6 +153,17 @@ describe('the roof element kind', () => {
     ])
 
     const nodes = nodesOf(deriveSceneGraph(project), roofKind)
+
+    expect(nodes.map((node) => node.roofId)).toEqual(['roof-good'])
+  })
+
+  it('gives no node for a roof that the rules accept but that is too thin to have a face, and still derives the others', () => {
+    const thin = thinRoof()
+    const floor = floorOf(FIRST, [thin, sampleRoof(HIP_KINDS, { id: 'roof-good' })])
+
+    expect(acceptedRoof(thin)).toBeDefined()
+    expect(roofSceneNode(thin, floor).lines).toHaveLength(0)
+    const nodes = nodesOf(deriveSceneGraph(projectOf([floor])), roofKind)
 
     expect(nodes.map((node) => node.roofId)).toEqual(['roof-good'])
   })
