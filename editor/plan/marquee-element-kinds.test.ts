@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { elementsCrossingRect, elementsInRect } from './marquee'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 import {
   BUILTIN_ELEMENT_KINDS,
   createFloor,
@@ -34,14 +34,14 @@ function wall(
   })
 }
 
-function windowKeys(graph: SceneGraph, window: Bounds): string[] {
+function windowKeys(graph: SceneGraph, window: PlanBounds): string[] {
   return elementsInRect(
     { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
     window,
   ).map(elementKey)
 }
 
-function crossingKeys(graph: SceneGraph, window: Bounds): string[] {
+function crossingKeys(graph: SceneGraph, window: PlanBounds): string[] {
   return elementsCrossingRect(
     { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
     window,
@@ -114,7 +114,7 @@ const HUGE = 20000
 describe('a window marquee over the element kinds', () => {
   it('takes the elements whose bounds lie inside and leaves one that sticks out', () => {
     const graph = sceneGraph({ stairs: [stair], furniture: [furniture] })
-    const aroundTheFurniture: Bounds = { min: { x: 1100, y: -400 }, max: { x: 1900, y: 400 } }
+    const aroundTheFurniture: PlanBounds = { min: { x: 1100, y: -400 }, max: { x: 1900, y: 400 } }
 
     expect(windowKeys(graph, aroundTheFurniture)).toEqual(['furniture:f'])
   })
@@ -141,19 +141,19 @@ describe('a window marquee over the element kinds', () => {
 describe('a crossing marquee over the element kinds', () => {
   it('leaves a diagonal wall whose bounding box alone overlaps the rectangle', () => {
     const diagonal = wall('wall:diagonal', { x: 0, y: 2000 }, { x: 2000, y: 0 })
-    const clear: Bounds = { min: { x: 1200, y: 1200 }, max: { x: 1800, y: 1800 } }
+    const clear: PlanBounds = { min: { x: 1200, y: 1200 }, max: { x: 1800, y: 1800 } }
 
     expect(crossingKeys(sceneGraph({ walls: [diagonal] }), clear)).toEqual([])
   })
 
   it('takes a diagonal wall whose line the rectangle touches', () => {
     const diagonal = wall('wall:diagonal', { x: 0, y: 2000 }, { x: 2000, y: 0 })
-    const touching: Bounds = { min: { x: 900, y: 900 }, max: { x: 1100, y: 1100 } }
+    const touching: PlanBounds = { min: { x: 900, y: 900 }, max: { x: 1100, y: 1100 } }
 
     expect(crossingKeys(sceneGraph({ walls: [diagonal] }), touching)).toEqual(['wall:diagonal'])
   })
 
-  it.each<{ name: string; graph: SceneGraph; crossing: Bounds; key: string }>([
+  it.each<{ name: string; graph: SceneGraph; crossing: PlanBounds; key: string }>([
     {
       name: 'stair',
       graph: sceneGraph({ stairs: [stair] }),

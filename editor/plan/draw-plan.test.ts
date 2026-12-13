@@ -1,5 +1,6 @@
 /* eslint-disable max-lines -- one describe block per drawPlan layer; the suite grows as the plan gains layers (openings here) */
 import { describe, it, expect } from 'vitest'
+import { planBoundsOf, type PlanBounds } from '../../core'
 import {
   drawEndpointHandles,
   drawGrid,
@@ -19,7 +20,7 @@ import type { DrawableOpening } from './draw-opening'
 import type { DrawableDimension } from './draw-dimension'
 import type { DrawableFurniture } from './draw-furniture'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type ScreenPoint } from './viewport'
-import { computeFitViewport, contentBounds, planContentPoints, type Bounds } from './fit'
+import { computeFitViewport, planContentPoints } from './fit'
 import {
   linePath,
   pathEnd,
@@ -796,7 +797,7 @@ describe('drawPlan selection overlays', () => {
   })
 
   it('paints the marquee when the option is set and omits it otherwise', () => {
-    const marquee: Bounds = { min: { x: 1000, y: 1000 }, max: { x: 5000, y: 5000 } }
+    const marquee: PlanBounds = { min: { x: 1000, y: 1000 }, max: { x: 5000, y: 5000 } }
     const base = { walls: [wall], viewport, width: 800, height: 600 }
 
     const without = recordingContext()
@@ -956,7 +957,7 @@ describe('plan canvas line weights outside the ink roles', () => {
 
   it('strokes the drag-select marquee outline at one pixel', () => {
     const recorder = recordingContext()
-    const rect: Bounds = { min: { x: 1000, y: 2000 }, max: { x: 5000, y: 6000 } }
+    const rect: PlanBounds = { min: { x: 1000, y: 2000 }, max: { x: 5000, y: 6000 } }
 
     drawMarquee(recorder.ctx, rect, planOptions())
 
@@ -1084,7 +1085,7 @@ describe('drawMarquee', () => {
   it('fills a rectangle covering the marquee projected to screen space', () => {
     const recorder = recordingContext()
     const viewport = { scale: DEFAULT_PLAN_SCALE, offset: { x: 10, y: 20 } }
-    const rect: Bounds = { min: { x: 1000, y: 2000 }, max: { x: 5000, y: 6000 } }
+    const rect: PlanBounds = { min: { x: 1000, y: 2000 }, max: { x: 5000, y: 6000 } }
 
     drawMarquee(recorder.ctx, rect, planOptions({ viewport }))
 
@@ -1315,7 +1316,7 @@ describe('drawPlan palette', () => {
 
   it('strokes the marquee in the selection color and fills it in the marquee-fill color', () => {
     const recorder = recordingContext()
-    const marquee: Bounds = { min: { x: 1000, y: 1000 }, max: { x: 5000, y: 5000 } }
+    const marquee: PlanBounds = { min: { x: 1000, y: 1000 }, max: { x: 5000, y: 5000 } }
 
     drawPlan(recorder.ctx, planOptions({ palette, marquee }))
 
@@ -1494,7 +1495,7 @@ function horizontalDimension(id: string, offset: number): DrawableDimension {
 }
 
 /** The de-conflicted box a recorded label occupies, read back from its fillText position. */
-function paintedLabelBox(entry: { text: string; x: number; y: number }): Bounds {
+function paintedLabelBox(entry: { text: string; x: number; y: number }): PlanBounds {
   return labelBox(entry.text, { x: entry.x, y: entry.y }, DECLUTTER_LABEL_FONT)
 }
 
@@ -1626,7 +1627,7 @@ describe('drawPlan y-up orientation (regression guard for vertical mirroring)', 
 
   it('paints geometry at high +y (north) in the upper half of the canvas, not the lower half', () => {
     const walls = [baseWall, northFeature]
-    const bounds = contentBounds(planContentPoints(walls, []))!
+    const bounds = planBoundsOf(planContentPoints(walls, []))!
     const viewport = computeFitViewport(bounds, { width: CANVAS_WIDTH, height: CANVAS_HEIGHT })
 
     const recorder = recordingContext()

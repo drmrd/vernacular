@@ -9,7 +9,7 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 import { hitTestWalls } from './hit-test'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { elementsCrossingRect, elementsInRect } from './marquee'
@@ -207,7 +207,7 @@ describe('face hit testing slanted and zero-length walls', () => {
 })
 
 describe('marquee selection of walls', () => {
-  const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
+  const rect: PlanBounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
   const windowKeys = (target: WallSceneNode) =>
     elementsInRect(
       { graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
