@@ -171,12 +171,17 @@ type Selection = RenderHookResult<PlanSelection, unknown>
 
 // A primary-button press and release at the same screen point, with no drag
 // between them, which the gesture underneath resolves as a click.
-function clickAt(plan: Selection, canvas: HTMLCanvasElement, at: { x: number; y: number }): void {
+function clickAt(
+  plan: Selection,
+  canvas: HTMLCanvasElement,
+  { shiftKey = false, ...at }: { x: number; y: number; shiftKey?: boolean },
+): void {
   const event = {
     clientX: at.x,
     clientY: at.y,
     currentTarget: canvas,
     button: 0,
+    shiftKey,
   } as unknown as PointerEvent<HTMLCanvasElement>
   act(() => {
     plan.result.current.onPointerDown(event)
@@ -313,5 +318,26 @@ describe('usePlanSelection', () => {
     dragMarquee(plan, canvas, { from: { x: 0, y: 4000 }, to: { x: 1000, y: 3000 } })
 
     expect(selection.getSelectedIds()).toEqual(new Set(['wall:a']))
+  })
+  it('toggles a chimney stack in and out of the selection on repeated shift-clicks', () => {
+    const selection = createSelectionStore()
+    selection.select('room:a')
+    const plan = renderHook(() =>
+      usePlanSelection({
+        graph: sceneGraph({ elements: { chimney: [stack] } }),
+        selection,
+        tool: 'select',
+        viewport: VIEWPORT,
+        setViewport: () => {},
+        dimensionsVisible: true,
+      }),
+    )
+    const canvas = buildCanvas()
+
+    clickAt(plan, canvas, { x: 2000, y: 2000, shiftKey: true })
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:a', 'chimney:stack']))
+
+    clickAt(plan, canvas, { x: 2000, y: 2000, shiftKey: true })
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:a']))
   })
 })
