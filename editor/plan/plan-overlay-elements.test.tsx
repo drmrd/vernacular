@@ -1,22 +1,33 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { DEFAULT_METRIC_PREFERENCES, elementKey, type SceneGraph } from '../../core'
+import type { ReactElement } from 'react'
+import {
+  DEFAULT_METRIC_PREFERENCES,
+  elementKey,
+  type LibraryItem,
+  type SceneGraph,
+} from '../../core'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
-import { createSelectionStore, type SelectionStore } from '../../bridge'
+import { AssetRegistry } from '../../session/testing'
+import { AssetRegistryProvider, createSelectionStore, type SelectionStore } from '../../bridge'
 import { PlanOverlay, type PlanOverlayProps } from './plan-overlay'
-import { graphOfEveryKind, hipRoofNode } from './overlay-element-fixtures-test-support'
+import {
+  graphOfEveryKind,
+  hipRoofNode,
+  unnamedArmchairNode,
+} from './overlay-element-fixtures-test-support'
 import type { Viewport } from './viewport'
 
 const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 0 } }
 const NOTHING_SELECTED: ReadonlySet<string> = new Set()
 const ROOF_KEY = elementKey(hipRoofNode().element)
 
-function renderOverlay(
+function overlayOf(
   layer: PlanOverlayProps['layer'],
-  selection: SelectionStore = createSelectionStore(),
-  graph: SceneGraph = graphOfEveryKind(),
-): void {
-  render(
+  selection: SelectionStore,
+  graph: SceneGraph,
+): ReactElement {
+  return (
     <PlanOverlay
       viewport={VIEWPORT}
       graph={graph}
@@ -28,8 +39,16 @@ function renderOverlay(
       snap={null}
       tool="select"
       layer={layer}
-    />,
+    />
   )
+}
+
+function renderOverlay(
+  layer: PlanOverlayProps['layer'],
+  selection: SelectionStore = createSelectionStore(),
+  graph: SceneGraph = graphOfEveryKind(),
+): void {
+  render(overlayOf(layer, selection, graph))
 }
 
 function pressOnRoofProxy(init: { key: string; shiftKey?: boolean }): void {
@@ -98,5 +117,35 @@ describe('PlanOverlay roof proxy keyboard selection', () => {
 
     pressOnRoofProxy({ key: 'Enter', shiftKey: true })
     expect([...selection.getSelectedIds()]).toEqual(['wall:w1'])
+  })
+})
+
+describe('PlanOverlay proxy for an unnamed catalog furniture piece', () => {
+  it('names the proxy by its catalog name, as the 3D view does', async () => {
+    const unnamed = unnamedArmchairNode()
+    const catalogItem: LibraryItem = {
+      reference: unnamed.assetRef,
+      name: 'Wingback Armchair',
+      kind: 'furniture',
+      categories: [],
+      eras: [],
+      footprint: { width: 600, depth: 600 },
+      height: 900,
+    }
+    const registry = new AssetRegistry([
+      {
+        kind: 'user',
+        source: { id: 'stub-source', read: async () => undefined, list: async () => [catalogItem] },
+      },
+    ])
+    const graph = sceneGraph({ furniture: [unnamed] })
+
+    render(
+      <AssetRegistryProvider registry={registry}>
+        {overlayOf('all', createSelectionStore(), graph)}
+      </AssetRegistryProvider>,
+    )
+
+    expect(await screen.findByRole('option', { name: /^Wingback Armchair/ })).toBeInTheDocument()
   })
 })

@@ -142,6 +142,24 @@ export function straightStairNode(): StairSceneNode {
   })
 }
 
+/** An armchair that carries no name of its own, so its label comes from the catalog. */
+export function unnamedArmchairNode(): FurnitureSceneNode {
+  return sceneNode<FurnitureSceneNode>({
+    id: 'furniture:f2',
+    kind: 'furniture',
+    floorId: PLAN_FLOOR_ID,
+    footprintCorners: [
+      { x: 800, y: 500 },
+      { x: 1000, y: 500 },
+      { x: 1000, y: 700 },
+      { x: 800, y: 700 },
+    ],
+    elevationZ: 0,
+    height: 700,
+    assetRef: { scope: 'user', contentHash: 'catalog-armchair' },
+  })
+}
+
 export function namedArmchairNode(): FurnitureSceneNode {
   return sceneNode<FurnitureSceneNode>({
     id: 'furniture:f1',
