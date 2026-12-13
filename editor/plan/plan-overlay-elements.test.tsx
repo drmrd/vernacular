@@ -18,6 +18,8 @@ function renderOverlay(
     <PlanOverlay
       viewport={VIEWPORT}
       graph={graphOfEveryKind()}
+      buildingGraph={graphOfEveryKind()}
+      hiddenNodeIds={new Set()}
       selectedIds={NOTHING_SELECTED}
       selection={selection}
       preferences={DEFAULT_METRIC_PREFERENCES}

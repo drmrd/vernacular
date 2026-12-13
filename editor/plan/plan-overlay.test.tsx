@@ -102,6 +102,8 @@ function renderOverlay(layer: PlanOverlayProps['layer']) {
     <PlanOverlay
       viewport={VIEWPORT}
       graph={graphWithOneOfEach()}
+      buildingGraph={graphWithOneOfEach()}
+      hiddenNodeIds={new Set()}
       selectedIds={EMPTY_SELECTION}
       selection={createSelectionStore()}
       preferences={DEFAULT_METRIC_PREFERENCES}
@@ -159,6 +161,8 @@ describe('PlanOverlay north arrow', () => {
       <PlanOverlay
         viewport={VIEWPORT}
         graph={graphWithOneOfEach()}
+        buildingGraph={graphWithOneOfEach()}
+        hiddenNodeIds={new Set()}
         selectedIds={EMPTY_SELECTION}
         selection={createSelectionStore()}
         preferences={DEFAULT_METRIC_PREFERENCES}
@@ -191,6 +195,8 @@ function overlayTree(tool: PlanOverlayProps['tool'], refusal: PlacementRefusal) 
       <PlanOverlay
         viewport={VIEWPORT}
         graph={graphWithOneOfEach()}
+        buildingGraph={graphWithOneOfEach()}
+        hiddenNodeIds={new Set()}
         selectedIds={EMPTY_SELECTION}
         selection={createSelectionStore()}
         preferences={DEFAULT_METRIC_PREFERENCES}
@@ -258,6 +264,8 @@ describe('PlanOverlay keyboard candidate marker', () => {
         <PlanOverlay
           viewport={VIEWPORT}
           graph={graphWithOneOfEach()}
+          buildingGraph={graphWithOneOfEach()}
+          hiddenNodeIds={new Set()}
           selectedIds={EMPTY_SELECTION}
           selection={createSelectionStore()}
           preferences={DEFAULT_METRIC_PREFERENCES}
