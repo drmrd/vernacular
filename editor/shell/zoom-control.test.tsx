@@ -3,7 +3,8 @@ import { render, screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ActiveFloorProvider, EditorSessionProvider, createActiveFloorStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor, createWall } from '../../core'
+import { createEmptyProject, createFloor, createWall, type Project } from '../../core'
+import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { ViewportProvider, useViewport, type ViewportValue } from '../plan/viewport-context'
 import {
   DEFAULT_PLAN_SCALE,
@@ -49,9 +50,19 @@ function Probe({ onValue }: { onValue: (value: ViewportValue) => void }) {
   return null
 }
 
-function renderControl() {
+function projectWithWallsAndHipRoof(): Project {
+  const project = projectWithWalls()
+  const [ground] = project.floors
+  return { ...project, floors: [{ ...ground!, roofs: [sampleRoof(HIP_KINDS)] }] }
+}
+
+function emptyProject(): Project {
+  return { ...projectWithWalls(), floors: [createFloor('Ground', { id: FLOOR_ID })] }
+}
+
+function renderControl(project: Project = projectWithWalls()) {
   let latest: ViewportValue | null = null
-  const session = createEditorSession(projectWithWalls())
+  const session = createEditorSession(project)
   const activeFloor = createActiveFloorStore(FLOOR_ID)
   render(
     <EditorSessionProvider session={session}>
@@ -128,6 +139,37 @@ describe('ZoomControl around the measured stage', () => {
     const middle = worldToScreen(CONTENT_CENTER, viewport)
     expect(middle.x).toBeCloseTo(MEASURED_CENTER.x)
     expect(middle.y).toBeCloseTo(MEASURED_CENTER.y)
+  })
+
+  it('frames the eaves of a roof that reaches beyond the walls', async () => {
+    const user = userEvent.setup()
+    const current = renderControl(projectWithWallsAndHipRoof())
+    act(() => current().reportStageSize(MEASURED))
+
+    await user.click(screen.getByRole('button', { name: 'Fit to content' }))
+
+    // The sample hip roof spans 0..10000 by 0..6000 millimeters before its overhang.
+    for (const corner of [
+      { x: 0, y: 0 },
+      { x: 10000, y: 6000 },
+    ]) {
+      const onScreen = worldToScreen(corner, current().viewport)
+      expect(onScreen.x).toBeGreaterThanOrEqual(0)
+      expect(onScreen.x).toBeLessThanOrEqual(MEASURED.width)
+      expect(onScreen.y).toBeGreaterThanOrEqual(0)
+      expect(onScreen.y).toBeLessThanOrEqual(MEASURED.height)
+    }
+  })
+
+  it('leaves the viewport as it is when the floor has nothing to frame', async () => {
+    const user = userEvent.setup()
+    const current = renderControl(emptyProject())
+    act(() => current().reportStageSize(MEASURED))
+    act(() => current().setViewport(PANNED))
+
+    await user.click(screen.getByRole('button', { name: 'Fit to content' }))
+
+    expect(current().viewport).toEqual(PANNED)
   })
 
   it('uses the nominal stage before any measurement and still reads 100%', async () => {
