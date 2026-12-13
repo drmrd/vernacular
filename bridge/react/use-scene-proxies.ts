@@ -1,11 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
-import {
-  elementLabels,
-  parseElementKey,
-  type ElementKindRegistry,
-  type SceneGraph,
-} from '../../core'
+import { elementLabels, type ElementKindRegistry, type SceneGraph } from '../../core'
 import { type EntityScreenPosition } from '../../engine'
+import { pickByKey } from '../selection/pick-by-key'
 import { useSelection, useSelectionIds } from './selection-context'
 import { useCatalogNames } from './use-catalog-names'
 
@@ -27,13 +23,7 @@ export function useSceneProxies(graph: SceneGraph, kinds: ElementKindRegistry) {
   )
   const onSelect = useCallback(
     (id: string, additive: boolean) => {
-      const element = parseElementKey(id)
-      if (element === null) return
-      if (additive) {
-        selection.toggle(element)
-      } else {
-        selection.select(element)
-      }
+      pickByKey(selection, id, additive)
     },
     [selection],
   )
