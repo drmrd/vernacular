@@ -3,7 +3,12 @@
 import { posix } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { anyModuleSpecifiers, readLayerSources, resolveSpecifier } from './import-graph'
+import {
+  anyModuleSpecifiers,
+  filesImportingNames,
+  readLayerSources,
+  resolveSpecifier,
+} from './import-graph'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 const sources = readLayerSources(repositoryRoot)
@@ -14,6 +19,15 @@ const DRAWERS: readonly string[] = [
   'core/export/svg/svg-plan-primitives.ts',
   'core/export/svg/svg-plan-palette.ts',
 ]
+
+const CORE_INDEX = 'core/index.ts'
+const KIND_NAME_PATTERN = /\b(\w+Kind|BUILTIN_ELEMENT_KINDS)\b/g
+// Each of these is an element kind value or a type of the kind vocabulary; the vocabulary may be named.
+const KIND_VOCABULARY_NAMES: ReadonlySet<string> = new Set([
+  'ElementKind',
+  'ElementKindRegistry',
+  'createElementKindRegistry',
+])
 
 const SVG_DIRECTORY = 'core/export/svg/'
 const KIND_MODULE_PATTERN = /^(.*)-kind\.ts$/
@@ -33,6 +47,20 @@ function kindFilesImportedBy(path: string, forbidden: ReadonlySet<string>): stri
   return anyModuleSpecifiers(path, sources.get(path) ?? '')
     .map((specifier) => resolveSpecifier(path, specifier, sources))
     .filter((target): target is string => target !== undefined && forbidden.has(target))
+}
+
+/** The kind values `core/index.ts` exports by name, which the editor reaches through `../../core`. */
+function kindNamesExportedByCore(): string[] {
+  const exportedKinds = (sources.get(CORE_INDEX) ?? '')
+    .split('\n')
+    .filter(
+      (line) => /^export\s*\{[^}]*\b\w+Kind\b/.test(line) || /BUILTIN_ELEMENT_KINDS/.test(line),
+    )
+    .flatMap((line) => line.match(KIND_NAME_PATTERN) ?? [])
+  return [...new Set(exportedKinds)].filter(
+    (name) =>
+      /^[a-z]\w*Kind$|^BUILTIN_ELEMENT_KINDS$/.test(name) && !KIND_VOCABULARY_NAMES.has(name),
+  )
 }
 
 function productionFilesUnder(directory: string): string[] {
@@ -62,6 +90,25 @@ describe('the two plan drawers', () => {
 
     expect(kindFilesImportedBy(drawer, forbidden)).toEqual([])
   })
+
+  it('names every built-in kind value exported by core to keep out', () => {
+    expect(kindNamesExportedByCore()).toEqual(
+      expect.arrayContaining(['chimneyKind', 'roofKind', 'porchKind', 'BUILTIN_ELEMENT_KINDS']),
+    )
+  })
+
+  it.each(DRAWERS.filter((path) => path.startsWith('editor/')))(
+    '%s imports no kind by name through the core index',
+    (drawer) => {
+      const importers = filesImportingNames(sources, {
+        layer: 'editor',
+        names: kindNamesExportedByCore(),
+        exempt: [...sources.keys()].filter((path) => path !== drawer),
+      })
+
+      expect(importers).toEqual([])
+    },
+  )
 
   it('has no production file under core/export/svg/ that imports a kind', () => {
     const files = productionFilesUnder(SVG_DIRECTORY)

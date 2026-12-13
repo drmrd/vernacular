@@ -104,6 +104,20 @@ describe('drawPlanPrimitives of a polygon', () => {
     expect(recorder.fills).toEqual([PALETTE.poche])
   })
 
+  it('neither fills nor strokes a polygon that has neither', () => {
+    const recorder = drawn([polygon(TRIANGLE, 'atWalls', {})], 'atWalls')
+
+    expect(recorder.fills).toEqual([])
+    expect(recorder.strokes).toEqual([])
+  })
+
+  it('neither fills nor strokes a polyline that has no stroke', () => {
+    const recorder = drawn([polyline(TRIANGLE, 'atWalls', {})], 'atWalls')
+
+    expect(recorder.fills).toEqual([])
+    expect(recorder.strokes).toEqual([])
+  })
+
   it('keeps all sixteen points of a sixteen-point polygon', () => {
     const circle = Array.from({ length: 16 }, (_, index) => ({
       x: Math.round(1000 * Math.cos((index * Math.PI) / 8)),
