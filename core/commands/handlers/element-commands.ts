@@ -1,4 +1,4 @@
-import type { ElementKindRegistry } from '../../elements/element-kind'
+import type { ElementKind, ElementKindRegistry } from '../../elements/element-kind'
 import type { ElementRef } from '../../elements/element-ref'
 import { requireRule } from '../../model/require-rule'
 import type { Point, Project } from '../../model/types'
@@ -74,20 +74,37 @@ function assignChangedSlices<S extends object>(state: S, next: S): void {
   }
 }
 
+type KindStep = (kind: ElementKind, project: Project, ids: string[]) => Project
+
+/**
+ * Groups the elements by kind (throwing for an unregistered kind) and returns a walk that applies
+ * a step to each kind with ids, in registry order, then writes the result into the given state.
+ */
+function walkKinds(
+  kinds: ElementKindRegistry,
+  elements: readonly ElementRef[],
+): (state: Project, step: KindStep) => void {
+  const grouped = registeredIdsByKind(kinds, elements)
+  return (state, step) => {
+    let next = state
+    for (const kind of kinds.kinds) {
+      const ids = grouped.get(kind.id)
+      if (ids !== undefined) {
+        next = step(kind, next, ids)
+      }
+    }
+    assignChangedSlices(state, next)
+  }
+}
+
 function removeElementsHandler(
   kinds: ElementKindRegistry,
 ): CommandHandler<Project, RemoveElementsParams> {
   return {
     apply(state, params) {
-      const grouped = registeredIdsByKind(kinds, params.elements)
-      let next = state
-      for (const kind of kinds.kinds) {
-        const ids = grouped.get(kind.id)
-        if (ids !== undefined && kind.remove !== undefined) {
-          next = kind.remove(next, ids)
-        }
-      }
-      assignChangedSlices(state, next)
+      walkKinds(kinds, params.elements)(state, (kind, project, ids) =>
+        kind.remove === undefined ? project : kind.remove(project, ids),
+      )
     },
   }
 }
@@ -102,16 +119,11 @@ function translateElementsHandler(
         Number.isFinite(delta.x) && Number.isFinite(delta.y),
         'Translation delta must be finite',
       )
-      const grouped = registeredIdsByKind(kinds, params.elements)
+      const walk = walkKinds(kinds, params.elements)
       if (delta.x === 0 && delta.y === 0) return
-      let next = state
-      for (const kind of kinds.kinds) {
-        const ids = grouped.get(kind.id)
-        if (ids !== undefined && kind.translate !== undefined) {
-          next = kind.translate(next, ids, delta)
-        }
-      }
-      assignChangedSlices(state, next)
+      walk(state, (kind, project, ids) =>
+        kind.translate === undefined ? project : kind.translate(project, ids, delta),
+      )
     },
   }
 }
