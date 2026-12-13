@@ -6,7 +6,10 @@ import type { FurnitureSceneNode } from './scene-graph'
 
 export const FURNITURE_KIND_ID = 'furniture'
 
-/** Furniture as an element kind; the scene graph still derives their nodes. */
+/**
+ * Furniture as an element kind; the scene graph still derives its nodes,
+ * and the plan view still draws it (#690).
+ */
 export const furnitureKind: ElementKind<FurnitureSceneNode> = {
   id: FURNITURE_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,

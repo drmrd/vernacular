@@ -6,7 +6,10 @@ import type { WallSceneNode } from './scene-graph'
 
 export const WALL_KIND_ID = 'wall'
 
-/** Walls as an element kind; the scene graph still derives their nodes. */
+/**
+ * Walls as an element kind; the scene graph still derives their nodes,
+ * and the plan view still draws them (#690).
+ */
 export const wallKind: ElementKind<WallSceneNode> = {
   id: WALL_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,

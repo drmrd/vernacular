@@ -6,7 +6,10 @@ import type { StairSceneNode } from './scene-graph'
 
 export const STAIR_KIND_ID = 'stair'
 
-/** Stairs as an element kind; the scene graph still derives their nodes. */
+/**
+ * Stairs as an element kind; the scene graph still derives their nodes,
+ * and the plan view still draws them (#690).
+ */
 export const stairKind: ElementKind<StairSceneNode> = {
   id: STAIR_KIND_ID,
   createNodeDeriver: derivedByTheSceneGraph,
