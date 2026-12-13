@@ -17,7 +17,8 @@ afterEach(cleanup)
 
 const FLOOR_ID = 'g'
 const WALL_ID = 'w1'
-const WALL_LABEL = 'Wall, 1000 mm'
+const WALL_KEY = `wall:${WALL_ID}`
+const WALL_LABEL = 'Wall 1, 1000 mm'
 const DOOR_TYPE = 'single-swing-door'
 // A wall straddling the seeded origin candidate of the keyboard run, so a drop
 // under the opening tool lands a door on it.
@@ -87,7 +88,8 @@ function Plan({ session, tool, onSelect }: PlanProps) {
       <div role="listbox" ref={keyboard.containerRef} onKeyDown={keyboard.onKeyDown}>
         <EntityProxy
           entity={{
-            id: WALL_ID,
+            element: { kind: 'wall', id: WALL_ID },
+            id: WALL_KEY,
             kind: 'wall',
             label: WALL_LABEL,
             anchor: { x: 0, y: 0 },
@@ -141,7 +143,7 @@ describe('a key press that a plan entity already handled', () => {
 
     pressOnFocusedProxy(ENTER)
 
-    expect(onSelect).toHaveBeenCalledWith(WALL_ID, false)
+    expect(onSelect).toHaveBeenCalledWith(WALL_KEY, false)
     expect(session.getProject().floors[0]!.openings).toHaveLength(0)
     expect(dispatch).not.toHaveBeenCalled()
     expect(refusal()).toBe(NO_REFUSAL)
@@ -152,7 +154,7 @@ describe('a key press that a plan entity already handled', () => {
 
     pressOnFocusedProxy(SPACE)
 
-    expect(onSelect).toHaveBeenCalledWith(WALL_ID, false)
+    expect(onSelect).toHaveBeenCalledWith(WALL_KEY, false)
     expect(session.getProject().floors[0]!.openings).toHaveLength(0)
     expect(dispatch).not.toHaveBeenCalled()
     expect(refusal()).toBe(NO_REFUSAL)
@@ -163,7 +165,7 @@ describe('a key press that a plan entity already handled', () => {
 
     pressOnFocusedProxy(ENTER)
 
-    expect(onSelect).toHaveBeenCalledWith(WALL_ID, false)
+    expect(onSelect).toHaveBeenCalledWith(WALL_KEY, false)
     expect(dispatch).not.toHaveBeenCalled()
     expect(announcement()).toBe('')
   })
@@ -172,7 +174,7 @@ describe('a key press that a plan entity already handled', () => {
     const { dispatch, onSelect } = renderPlan('dimension')
 
     pressOnFocusedProxy(ENTER)
-    expect(onSelect).toHaveBeenCalledWith(WALL_ID, false)
+    expect(onSelect).toHaveBeenCalledWith(WALL_KEY, false)
 
     // Had the proxy's Enter anchored a start, this next unhandled Enter would
     // drop the end point and author a dimension. It only anchors the start.
@@ -187,7 +189,7 @@ describe('a key press that a plan entity already handled', () => {
 
     pressOnFocusedProxy(ENTER)
 
-    expect(onSelect).toHaveBeenCalledWith(WALL_ID, false)
+    expect(onSelect).toHaveBeenCalledWith(WALL_KEY, false)
     expect(session.getProject().floors[0]!.furniture).toHaveLength(0)
     expect(dispatch).not.toHaveBeenCalled()
     expect(announcement()).toBe('')

@@ -9,13 +9,13 @@ import {
 } from '../../core'
 import type {
   DimensionSceneNode,
+  ElementSceneNode,
   OpeningSceneNode,
   Point,
   RoomSceneNode,
   WallSceneNode,
 } from '../../core'
-import type { SelectableSceneNode } from './overlay-anchor'
-import { ariaLabel } from './overlay-label'
+import { measureClause } from './overlay-label'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
@@ -71,12 +71,12 @@ const TWO_HOLES: Point[][] = [
   ],
 ]
 
-function opening(type: string, width: number): OpeningSceneNode {
+function opening(width: number): OpeningSceneNode {
   return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
     kind: 'opening',
     floorId: 'g',
-    type,
+    type: 'single-swing-door',
     center: { x: 0, y: 0 },
     along: { x: 1, y: 0 },
     normal: { x: 0, y: 1 },
@@ -100,66 +100,69 @@ function dimension(length: number): DimensionSceneNode {
   })
 }
 
-describe('ariaLabel', () => {
-  it('labels a wall with its metric length', () => {
-    const node: SelectableSceneNode = wall(WALL_START, WALL_END)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Wall, 3.00 m')
+describe('measureClause', () => {
+  it('reads a wall by its metric length', () => {
+    expect(measureClause(wall(WALL_START, WALL_END), DEFAULT_METRIC_PREFERENCES)).toBe(', 3.00 m')
   })
 
-  it('labels a named room with its metric area in square meters', () => {
-    const node: SelectableSceneNode = room(ROOM_AREA_SQ_MM, 'Kitchen')
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Room Kitchen, 12 m²')
+  it('reads a room by its area in square meters, whether or not it has a name', () => {
+    expect(measureClause(room(ROOM_AREA_SQ_MM, 'Kitchen'), DEFAULT_METRIC_PREFERENCES)).toBe(
+      ', 12 m²',
+    )
+    expect(measureClause(room(ROOM_AREA_SQ_MM), DEFAULT_METRIC_PREFERENCES)).toBe(', 12 m²')
   })
 
-  it('labels an unnamed room without a name segment', () => {
-    const node: SelectableSceneNode = room(ROOM_AREA_SQ_MM)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Room, 12 m²')
-  })
-
-  it('announces a single interior void on an unnamed room', () => {
-    const node: SelectableSceneNode = room(ROOM_AREA_SQ_MM, undefined, ONE_HOLE)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Room, 12 m², with an interior void')
+  it('announces a single interior void after the area', () => {
+    const node = room(ROOM_AREA_SQ_MM, undefined, ONE_HOLE)
+    expect(measureClause(node, DEFAULT_METRIC_PREFERENCES)).toBe(', 12 m², with an interior void')
   })
 
   it('pluralizes the clause when a room has more than one interior void', () => {
-    const node: SelectableSceneNode = room(ROOM_AREA_SQ_MM, undefined, TWO_HOLES)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Room, 12 m², with 2 interior voids')
+    const node = room(ROOM_AREA_SQ_MM, undefined, TWO_HOLES)
+    expect(measureClause(node, DEFAULT_METRIC_PREFERENCES)).toBe(', 12 m², with 2 interior voids')
   })
 
-  it('omits the void clause for a room with no holes', () => {
-    const node: SelectableSceneNode = room(ROOM_AREA_SQ_MM)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Room, 12 m²')
+  it('reads an opening by its width', () => {
+    expect(measureClause(opening(OPENING_WIDTH_MM), DEFAULT_METRIC_PREFERENCES)).toBe(
+      ', 90.0 cm wide',
+    )
   })
 
-  it('labels an opening with a title-cased type and its width', () => {
-    const node: SelectableSceneNode = opening('single-swing-door', OPENING_WIDTH_MM)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Single Swing Door, 90.0 cm wide')
-  })
-
-  it('labels a dimension with its metric length', () => {
-    const node: SelectableSceneNode = dimension(DIMENSION_LENGTH_MM)
-    expect(ariaLabel(node, DEFAULT_METRIC_PREFERENCES)).toBe('Dimension, 2.50 m')
+  it('reads a dimension by its metric length', () => {
+    expect(measureClause(dimension(DIMENSION_LENGTH_MM), DEFAULT_METRIC_PREFERENCES)).toBe(
+      ', 2.50 m',
+    )
   })
 
   it('re-formats the wall measurement under imperial preferences', () => {
-    const node: SelectableSceneNode = wall(WALL_START, WALL_END)
     const imperialLength = formatLength(
       distance(WALL_START, WALL_END),
       lengthFormatOptions(DEFAULT_IMPERIAL_PREFERENCES),
     )
-    const imperialLabel = ariaLabel(node, DEFAULT_IMPERIAL_PREFERENCES)
-    expect(imperialLabel).toBe(`Wall, ${imperialLength}`)
-    expect(imperialLabel).not.toBe(ariaLabel(node, DEFAULT_METRIC_PREFERENCES))
+    const clause = measureClause(wall(WALL_START, WALL_END), DEFAULT_IMPERIAL_PREFERENCES)
+    expect(clause).toBe(`, ${imperialLength}`)
+    expect(clause).not.toBe(measureClause(wall(WALL_START, WALL_END), DEFAULT_METRIC_PREFERENCES))
   })
 
   it('re-formats the dimension measurement under imperial preferences', () => {
-    const node: SelectableSceneNode = dimension(DIMENSION_LENGTH_MM)
     const imperialLength = formatLength(
       DIMENSION_LENGTH_MM,
       lengthFormatOptions(DEFAULT_IMPERIAL_PREFERENCES),
     )
-    const imperialLabel = ariaLabel(node, DEFAULT_IMPERIAL_PREFERENCES)
-    expect(imperialLabel).toBe(`Dimension, ${imperialLength}`)
-    expect(imperialLabel).not.toBe(ariaLabel(node, DEFAULT_METRIC_PREFERENCES))
+    const clause = measureClause(dimension(DIMENSION_LENGTH_MM), DEFAULT_IMPERIAL_PREFERENCES)
+    expect(clause).toBe(`, ${imperialLength}`)
   })
+
+  it.each(['roof', 'chimney', 'porch', 'stair', 'furniture', 'underlay'])(
+    'gives no clause for a %s, which has no measure to read',
+    (kind) => {
+      const node: ElementSceneNode = {
+        id: `${kind}:x`,
+        kind,
+        element: { kind, id: 'x' },
+        floorId: 'g',
+      }
+      expect(measureClause(node, DEFAULT_METRIC_PREFERENCES)).toBeNull()
+    },
+  )
 })
