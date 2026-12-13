@@ -81,8 +81,8 @@ The symbol follows section 10 of the roofs and porches spec:
 - each tread as an outline, so a flight reads as a row of tread lines, with one arrow along its
   middle that points up to the deck;
 - each railing run as a thin line;
-- the roof eave as a dashed line, which the "Roof lines" toggle shows and hides with the eaves
-  of house roofs.
+- the roof lines, drawn as a house roof's lines are, which the "Roof lines" toggle shows and
+  hides with those of house roofs.
 
 The same symbol goes into the SVG export, because both drawers read the same primitives.
 
@@ -308,11 +308,12 @@ the SVG writer draw them without knowing the kind.
 | Railing run | polyline from end to end                               | below the walls | outline               |
 | Tread       | polygon on the corners of the tread, with no fill      | below the walls | outline               |
 | Flight      | polyline along the middle, arrowhead at the deck end   | below the walls | outline               |
-| Eave        | polyline for each eave line of `node.roof.lines`       | above the walls | hidden line           |
+| Roof lines  | `roofPlanPrimitives(node.roof, context)`               | above the walls | hidden line, lighter  |
 
-The eave carries `dash: 'hidden'` and sits in the layer the "Roof lines" toggle filters, so it
-follows that toggle with no code of its own. A pier that ends under the deck is hidden by it and
-gives no primitive.
+The roof lines are the primitives a house roof draws: the eave, the rakes, and the abutments in
+the hidden-line ink, and the ridge and the hips in the lighter one, all dashed. They sit in the
+layer the "Roof lines" toggle filters, so they follow that toggle with no code of its own. A pier
+that ends under the deck is hidden by it and gives no primitive.
 
 The owner ruled on three details (decision 3):
 
@@ -335,7 +336,7 @@ added when a second kind needs it.
 
 The porch brings the fields of element slices 6 and 7:
 
-- `bounds` is the box around the deck outline, the flights, and the eave lines.
+- `bounds` is the box around the deck outline, the flights, and the roof lines.
 - `hitTest` accepts a point inside the deck outline or inside a tread, within the tolerance.
 - `hitPriority` puts a porch above a room and below furniture and openings, so a chair on the
   porch is picked before the porch.
@@ -456,15 +457,15 @@ steps" button is unavailable with a reason.
 
 The acceptance lines of section 14.2 of the roofs and porches spec map to this work as follows:
 
-| Line                                                           | Covered by                               |
-| -------------------------------------------------------------- | ---------------------------------------- |
-| 1. A drawn rectangle becomes a porch with an attached edge     | 9.1, 9.2, the tool, the journey          |
-| 2. Column count follows the spacing; columns flank the steps   | core (landed); the harness baseline      |
-| 3. A pier height above 0 puts the columns on piers             | core (landed); the builder, the baseline |
-| 4. The number of risers follows the deck height above grade    | core (landed); the steps builder         |
-| 5. Each part takes a finish on its own                         | the surface references here; then #1272  |
-| 6. The plan shows deck, columns, piers, treads, railing, eave  | section 6                                |
-| 7. Removing the porch and undoing restores it and its finishes | section 7                                |
+| Line                                                                | Covered by                               |
+| ------------------------------------------------------------------- | ---------------------------------------- |
+| 1. A drawn rectangle becomes a porch with an attached edge          | 9.1, 9.2, the tool, the journey          |
+| 2. Column count follows the spacing; columns flank the steps        | core (landed); the harness baseline      |
+| 3. A pier height above 0 puts the columns on piers                  | core (landed); the builder, the baseline |
+| 4. The number of risers follows the deck height above grade         | core (landed); the steps builder         |
+| 5. Each part takes a finish on its own                              | the surface references here; then #1272  |
+| 6. The plan shows deck, columns, piers, treads, railing, roof lines | section 6                                |
+| 7. Removing the porch and undoing restores it and its finishes      | section 7                                |
 
 ## 11. What waits
 

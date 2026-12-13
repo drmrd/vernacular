@@ -695,6 +695,7 @@ export { woundConvexLoop } from './geometry/convex-loop-rules'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
 export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
+export { rectangleOutline, regularPolygonOutline, squareOutline } from './geometry/turned-outlines'
 export {
   ANGLE_TOLERANCE_RAD,
   CAP_AREA_LIMIT_MM2,

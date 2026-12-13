@@ -33,6 +33,11 @@ describe('planInkColor', () => {
   it('draws light hidden lines in the light line color', () => {
     expect(planInkColor('lightHiddenLine', markerPalette)).toBe(markerPalette.lightLine)
   })
+
+  it('fills a surface in the surface fill color', () => {
+    expect(PLAN_INK_PALETTE_FIELD.surfaceFill).toBe('surfaceFill')
+    expect(planInkColor('surfaceFill', markerPalette)).toBe(markerPalette.surfaceFill)
+  })
 })
 
 describe('PLAN_LAYER_INK_ROLE', () => {

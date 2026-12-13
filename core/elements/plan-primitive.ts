@@ -4,7 +4,13 @@ import type { Point } from '../model/types'
 export const PLAN_LAYERS = ['belowWalls', 'atWalls', 'aboveWalls', 'annotation'] as const
 export type PlanLayer = (typeof PLAN_LAYERS)[number]
 
-export const PLAN_INKS = ['outline', 'cutFill', 'hiddenLine', 'lightHiddenLine'] as const
+export const PLAN_INKS = [
+  'outline',
+  'cutFill',
+  'hiddenLine',
+  'lightHiddenLine',
+  'surfaceFill',
+] as const
 export type PlanInk = (typeof PLAN_INKS)[number]
 
 export interface PlanStyle {

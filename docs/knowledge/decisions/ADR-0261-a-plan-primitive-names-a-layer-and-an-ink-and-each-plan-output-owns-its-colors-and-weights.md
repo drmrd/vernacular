@@ -75,8 +75,8 @@ A primitive has a shape, its points, one of four layers, and a style: a fill ink
 and a dash, each optional. It has no color, no line width, and no kind id.
 
 The layers are an ordered list in core: below the walls, at the walls, above the walls,
-annotation. The inks are a list in core too: outline, cut fill, hidden line, and light hidden
-line. Both are arrays that code can walk, and the types are derived from them.
+annotation. The inks are a list in core too: outline, cut fill, hidden line, light hidden
+line, and surface fill (`--color-canvas-surface-fill` on the canvas, added by ADR-0260). Both are arrays that code can walk, and the types are derived from them.
 
 ### Each output owns a color for every ink and a weight for every layer
 

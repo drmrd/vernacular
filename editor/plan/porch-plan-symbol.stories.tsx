@@ -1,0 +1,144 @@
+import { useLayoutEffect, useRef } from 'react'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
+import {
+  BUILTIN_ELEMENT_KINDS,
+  createEmptyProject,
+  createFloor,
+  deriveSceneGraph,
+  elementPlanPrimitives,
+  type PorchSceneNode,
+  type SceneGraph,
+} from '../../core'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
+import { PORCH_HARNESS_FIXTURES } from '../../bridge/react/porch-harness-fixtures'
+import { drawPlan } from './draw-plan'
+import { resolvePlanPalette } from './plan-palette'
+
+// The plan symbol of a porch, drawn the way the plan canvas draws it: the palette is read off
+// the canvas element, so a theme wrapper around the canvas decides the inks. The deck takes the
+// surface fill, which reads apart from a room and from the ground and is not a cut element.
+
+const CANVAS_WIDTH = 560
+const CANVAS_HEIGHT = 540
+const SCALE = 0.07
+
+function samplePorchScene(): SceneGraph {
+  const floor = createFloor('Sample porch', { elevation: 0 })
+  const project = {
+    ...createEmptyProject({
+      name: 'Sample porch',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: 'stories',
+    }),
+    site: { gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation },
+    floors: [{ ...floor, porches: [samplePorch()] }],
+  }
+  return deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)
+}
+
+/** The floor a porch stands on, read off the scene so a fixture's floor id is never repeated here. */
+function hostFloorId(scene: SceneGraph): string {
+  const [porch] = scene.elements.porch as PorchSceneNode[]
+  if (porch === undefined) throw new Error('the scene has a porch')
+  return porch.floorId
+}
+
+interface PorchPlan {
+  scene: SceneGraph
+  /** Where the world origin lies on the canvas, in pixels. */
+  offset: { x: number; y: number }
+  label: string
+}
+
+// The harness porches stand against the south wall of a room that runs north from the origin,
+// so the origin sits low on the canvas; the sample porch has no room and sits higher.
+const SAMPLE: PorchPlan = {
+  scene: samplePorchScene(),
+  offset: { x: 50, y: 400 },
+  label: 'Floor plan of a porch with square columns and a flight of steps',
+}
+const ROUND_COLUMNS_ON_PIERS: PorchPlan = {
+  scene: PORCH_HARNESS_FIXTURES.porch,
+  offset: { x: 50, y: 300 },
+  label: 'Floor plan of a porch with round columns on piers beside a room',
+}
+const STOOP: PorchPlan = {
+  scene: PORCH_HARNESS_FIXTURES['porch-stoop'],
+  offset: { x: 50, y: 300 },
+  label: 'Floor plan of a stoop with one flight of steps beside a room',
+}
+
+interface PorchPlanCanvasProps {
+  plan: PorchPlan
+  theme?: 'light' | 'dark' | undefined
+}
+
+function PorchPlanCanvas({ plan, theme }: PorchPlanCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const palette = resolvePlanPalette((name) =>
+      getComputedStyle(canvas).getPropertyValue(name).trim(),
+    )
+    drawPlan(ctx, {
+      walls: plan.scene.walls,
+      rooms: plan.scene.rooms,
+      viewport: { scale: SCALE, offset: plan.offset },
+      width: CANVAS_WIDTH,
+      height: CANVAS_HEIGHT,
+      selectedIds: new Set(),
+      palette,
+      elementPrimitives: elementPlanPrimitives(plan.scene, BUILTIN_ELEMENT_KINDS, {
+        floorId: hostFloorId(plan.scene),
+      }),
+    })
+  }, [plan])
+  return (
+    <div data-theme={theme} style={{ background: 'var(--color-surface)', display: 'inline-block' }}>
+      <canvas
+        ref={canvasRef}
+        width={CANVAS_WIDTH}
+        height={CANVAS_HEIGHT}
+        aria-label={plan.label}
+        role="img"
+      />
+    </div>
+  )
+}
+
+const meta: Meta<typeof PorchPlanCanvas> = {
+  title: 'Editor/PorchPlanSymbol',
+  component: PorchPlanCanvas,
+}
+
+export default meta
+
+type Story = StoryObj<typeof PorchPlanCanvas>
+
+function shownStory(plan: PorchPlan, theme?: 'light' | 'dark'): Story {
+  return {
+    render: () => <PorchPlanCanvas plan={plan} theme={theme} />,
+    play: async ({ canvasElement }) => {
+      await expect(within(canvasElement).getByRole('img', { name: plan.label })).toBeVisible()
+    },
+  }
+}
+
+// The deck, the columns, the railing, the flight with its arrow, and the roof lines.
+export const SamplePorch: Story = shownStory(SAMPLE)
+
+export const SamplePorchInTheDarkTheme: Story = shownStory(SAMPLE, 'dark')
+
+// Round columns stand on piers, drawn as squares below the deck's columns.
+export const RoundColumnsOnPiers: Story = shownStory(ROUND_COLUMNS_ON_PIERS)
+
+export const RoundColumnsOnPiersInTheDarkTheme: Story = shownStory(ROUND_COLUMNS_ON_PIERS, 'dark')
+
+// A small deck with one flight and nothing above it.
+export const Stoop: Story = shownStory(STOOP)
+
+export const StoopInTheDarkTheme: Story = shownStory(STOOP, 'dark')

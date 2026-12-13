@@ -1,5 +1,5 @@
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
-import type { Point } from '../model/types'
+import { midpoint } from '../geometry/point'
 import { dot } from '../geometry/vector'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { type RoofFace, roofFaces } from './roof-faces'
@@ -18,10 +18,6 @@ const FOOTPRINT_LINE_KIND = {
   abutting: 'abutment',
 } as const
 
-function midpointOf(from: RoofPoint, to: RoofPoint): Point {
-  return { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }
-}
-
 function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
   return Math.abs(from.height - to.height) <= LENGTH_TOLERANCE_MM ? 'ridge' : 'hip'
 }
@@ -38,10 +34,10 @@ function lineKindOfFor(body: RoofBody): LineKindOf {
     ...outsetHalfPlane(body.roof, edge, index),
   }))
   return (from, to) => {
-    const midpoint = midpointOf(from, to)
+    const middle = midpoint(from, to)
     const candidates = outsetLines.map(({ kind, normal, offset }) => ({
       kind,
-      distance: Math.abs(dot(midpoint, normal) - offset),
+      distance: Math.abs(dot(middle, normal) - offset),
     }))
     const nearest = candidates.reduce((best, next) => (next.distance < best.distance ? next : best))
     if (nearest.distance <= LENGTH_TOLERANCE_MM) return FOOTPRINT_LINE_KIND[nearest.kind]
