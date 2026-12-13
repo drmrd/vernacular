@@ -1,6 +1,4 @@
-import type { Point } from '../../core'
-
-import type { Bounds } from './fit'
+import type { PlanBounds, Point } from '../../core'
 import type { ScreenPoint } from './viewport'
 
 /**
@@ -25,7 +23,7 @@ export interface SelectMoveSample {
 export interface SelectMoveResult {
   state: SelectGestureState
   panDelta?: ScreenPoint
-  marquee?: Bounds
+  marquee?: PlanBounds
 }
 
 export interface SelectEndSample {
@@ -44,20 +42,20 @@ export type MarqueeMode = 'window' | 'crossing'
 
 export type SelectEndEffect =
   | { kind: 'click'; world: Point; shift: boolean }
-  | { kind: 'marquee'; rect: Bounds; mode: MarqueeMode; operation: SelectOperation }
+  | { kind: 'marquee'; rect: PlanBounds; mode: MarqueeMode; operation: SelectOperation }
   | { kind: 'none' }
 
 /** A drag must travel this far in world millimeters before it locks into pan or marquee. */
 const MARQUEE_DRAG_THRESHOLD_MM = 50
 
-function normalizedBounds(a: Point, b: Point): Bounds {
+function normalizedBounds(a: Point, b: Point): PlanBounds {
   return {
     min: { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y) },
     max: { x: Math.max(a.x, b.x), y: Math.max(a.y, b.y) },
   }
 }
 
-function reachedDragThreshold(rect: Bounds): boolean {
+function reachedDragThreshold(rect: PlanBounds): boolean {
   const width = rect.max.x - rect.min.x
   const height = rect.max.y - rect.min.y
   return width >= MARQUEE_DRAG_THRESHOLD_MM || height >= MARQUEE_DRAG_THRESHOLD_MM

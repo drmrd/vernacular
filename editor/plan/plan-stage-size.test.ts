@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { computeFitViewport, type Bounds } from './fit'
+import type { PlanBounds } from '../../core'
+import { computeFitViewport } from './fit'
 import { MIN_PLAN_STAGE_HEIGHT, MIN_PLAN_STAGE_WIDTH, resolveStageSize } from './plan-stage-size'
 import { MAX_PLAN_SCALE, MIN_PLAN_SCALE, worldToScreen, type ViewportSize } from './viewport'
 
@@ -53,7 +54,7 @@ describe('fitting content into the minimum stage', () => {
     height: MIN_PLAN_STAGE_HEIGHT,
   }
 
-  it.each<[string, Bounds]>([
+  it.each<[string, PlanBounds]>([
     ['a typical room', { min: { x: 0, y: 0 }, max: { x: 4000, y: 3000 } }],
     ['a long thin hall', { min: { x: -9000, y: 100 }, max: { x: 21000, y: 1100 } }],
     ['a tiny footprint', { min: { x: 10, y: 10 }, max: { x: 60, y: 40 } }],

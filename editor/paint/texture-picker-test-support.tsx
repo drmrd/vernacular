@@ -15,7 +15,7 @@ import {
   createWall,
   Dispatcher,
   registerPaintCommands,
-  WALL_NODE_PREFIX,
+  WALL_KIND_ID,
   type Project,
   type SurfaceRef,
 } from '../../core'
@@ -100,7 +100,7 @@ export function newPaintSession(selected: SurfaceRef | null = null): {
   if (selected !== null) {
     selection.select(selected)
     if (selected.kind === 'wall-face') {
-      entities.select(`${WALL_NODE_PREFIX}${selected.wallId}`)
+      entities.select({ kind: WALL_KIND_ID, id: selected.wallId })
     }
   }
   const wrap = (ui: ReactNode): ReactElement => (

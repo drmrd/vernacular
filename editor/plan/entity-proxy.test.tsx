@@ -7,11 +7,12 @@ import type { ScreenPoint } from './viewport'
 
 // A deterministic overlay entity. Tests vary only `selected` via the override
 // so the accessible name, id, and kind stay fixed across assertions.
-const ENTITY_ID = 'wall-1'
-const ENTITY_LABEL = 'Wall, 3000 mm'
+const ENTITY_ID = 'wall:w1'
+const ENTITY_LABEL = 'Wall 1, 3000 mm'
 
 function makeEntity(overrides: Partial<OverlayEntity> = {}): OverlayEntity {
   return {
+    element: { kind: 'wall', id: 'w1' },
     id: ENTITY_ID,
     kind: 'wall',
     label: ENTITY_LABEL,

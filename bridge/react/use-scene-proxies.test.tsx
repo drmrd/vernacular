@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor, act } from '@testing-library/react'
 import { useEffect } from 'react'
 import { BUILTIN_ELEMENT_KINDS } from '../../core'
 import type {
@@ -13,7 +13,7 @@ import type {
 import { AssetRegistry } from '../../session/testing'
 import { entityScreenPositions, type EntityScreenPosition } from '../../engine'
 import { PerspectiveCamera, sceneOnce } from '../../engine/testing'
-import { createSelectionStore } from '../selection/selection-store'
+import { createSelectionStore, type SelectionStore } from '../selection/selection-store'
 import { AssetRegistryProvider } from './asset-registry-context'
 import { SelectionProvider } from './selection-provider'
 import { useSceneProxies } from './use-scene-proxies'
@@ -227,5 +227,59 @@ describe('useSceneProxies labels from the element kinds', () => {
     const labels = labelsOf(HOUSE, positionsOfIds(['mystery:m1']))
 
     await waitFor(() => expect(labels()).toEqual(new Map([['mystery:m1', 'mystery:m1']])))
+  })
+})
+
+function selectorOf(store: SelectionStore) {
+  let onSelect: (id: string, additive: boolean) => void = () => {}
+  function Probe() {
+    onSelect = useSceneProxies(HOUSE, BUILTIN_ELEMENT_KINDS).onSelect
+    return null
+  }
+  render(
+    <SelectionProvider store={store}>
+      <AssetRegistryProvider registry={new AssetRegistry([])}>
+        <Probe />
+      </AssetRegistryProvider>
+    </SelectionProvider>,
+  )
+  return (id: string, additive: boolean) => act(() => onSelect(id, additive))
+}
+
+describe('useSceneProxies picks a proxy by element reference', () => {
+  const chimney = { kind: 'chimney', id: 's1' }
+  const roof = { kind: 'roof', id: 'rf1' }
+
+  it('selects only the picked element on a plain select', () => {
+    const store = createSelectionStore()
+    const select = selectorOf(store)
+
+    select('chimney:s1', false)
+    select('roof:rf1', false)
+
+    expect(store.getSelectedElements()).toEqual([roof])
+  })
+
+  it('adds an element on an additive select and removes it on a second one', () => {
+    const store = createSelectionStore()
+    const select = selectorOf(store)
+
+    select('chimney:s1', false)
+    select('roof:rf1', true)
+    expect(store.isSelected(chimney) && store.isSelected(roof)).toBe(true)
+
+    select('roof:rf1', true)
+    expect(store.getSelectedElements()).toEqual([chimney])
+  })
+
+  it('leaves the selection unchanged for an id that is not an element key', () => {
+    const store = createSelectionStore()
+    const select = selectorOf(store)
+    select('chimney:s1', false)
+
+    select('not-an-element-key', false)
+    select('not-an-element-key', true)
+
+    expect(store.getSelectedElements()).toEqual([chimney])
   })
 })

@@ -2,6 +2,7 @@ import {
   createFurnitureInstance,
   createOpening,
   distance,
+  FURNITURE_KIND_ID,
   placeFurniture,
   placeOpening,
   type Point,
@@ -15,7 +16,6 @@ import type { PlacementRefusal } from './overlay-announce'
 import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
 import { stairPlacementCommand } from './place-stair'
 import { selectPlacedEntity, selectPlacedOpening, selectPlacedStair } from './select-placed-entity'
-import { furnitureSelectionKey } from './selected-furniture'
 import {
   advanceDimensionTool,
   cancelDimensionTool,
@@ -234,7 +234,7 @@ function dropFurniture(ctx: FurnitureKeyContext): void {
     ...(ctx.armed.name !== '' ? { name: ctx.armed.name } : {}),
   })
   ctx.session.dispatch(placeFurniture(floorId, furniture))
-  selectPlacedEntity(ctx.selection, furnitureSelectionKey(furniture.id))
+  selectPlacedEntity(ctx.selection, { kind: FURNITURE_KIND_ID, id: furniture.id })
   ctx.setAnnouncement(`Placed ${ctx.armed.name}`)
 }
 

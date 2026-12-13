@@ -3,12 +3,12 @@ import {
   formatAdaptiveLength,
   polygonCentroid,
   type DimensionSceneNode,
+  type PlanBounds,
   type Point,
   type RoomSceneNode,
   type UnitPreferences,
 } from '../../core'
 
-import type { Bounds } from './fit'
 import { midpoint } from './geometry'
 import { LABEL_FONT_SIZE_PX, LABEL_LINE_HEIGHT_PX } from './label-constants'
 import {
@@ -32,7 +32,7 @@ export { labelBox }
  * whose inclusive `<=`/`>=` comparisons count edge-touch as intersection for
  * broad-phase query correctness; here a strict positive-area policy is required.
  */
-export function labelsOverlap(a: Bounds, b: Bounds): boolean {
+export function labelsOverlap(a: PlanBounds, b: PlanBounds): boolean {
   return a.min.x < b.max.x && b.min.x < a.max.x && a.min.y < b.max.y && b.min.y < a.max.y
 }
 
@@ -65,7 +65,7 @@ const MAX_NUDGE_STEPS = 1000
 export interface RoomLabelLayout {
   roomId: string
   kind: RoomLabelPlacement['kind']
-  box: Bounds
+  box: PlanBounds
 }
 
 /**
@@ -95,7 +95,7 @@ function widestLine(lines: string[]): string {
 }
 
 /** The box `lines` occupy when painted centered on `anchor`, before de-confliction. */
-function projectedLabelBox(lines: string[], anchor: Point): Bounds {
+function projectedLabelBox(lines: string[], anchor: Point): PlanBounds {
   const box = labelBox(widestLine(lines), anchor, { sizePx: LABEL_FONT_SIZE_PX })
   // A two-line block is taller than a single font line, so grow the box by one
   // line-height for the area line. The growth is symmetric about the anchor so
@@ -112,12 +112,12 @@ function projectedLabelBox(lines: string[], anchor: Point): Bounds {
 }
 
 /** The center point of a box. */
-export function centerOf(box: Bounds): Point {
+export function centerOf(box: PlanBounds): Point {
   return { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 }
 }
 
 /** Translate a box by a screen-pixel delta. */
-function translateBox(box: Bounds, delta: Point): Bounds {
+function translateBox(box: PlanBounds, delta: Point): PlanBounds {
   return {
     min: { x: box.min.x + delta.x, y: box.min.y + delta.y },
     max: { x: box.max.x + delta.x, y: box.max.y + delta.y },
@@ -136,7 +136,7 @@ function separationDirection(from: Point, to: Point): Point {
 }
 
 /** Push two colliding boxes symmetrically apart along the vector between their centers until disjoint. */
-function separate(a: Bounds, b: Bounds): { a: Bounds; b: Bounds } {
+function separate(a: PlanBounds, b: PlanBounds): { a: PlanBounds; b: PlanBounds } {
   let resolvedA = a
   let resolvedB = b
   for (let step = 0; step < MAX_NUDGE_STEPS && labelsOverlap(resolvedA, resolvedB); step += 1) {
@@ -160,7 +160,7 @@ function separate(a: Bounds, b: Bounds): { a: Bounds; b: Bounds } {
  * default predicate skips nothing. Shared by the room and dimension passes, whose
  * only difference is the room pass's hidden-label skip.
  */
-function deconflictBoxes<T extends { box: Bounds }>(
+function deconflictBoxes<T extends { box: PlanBounds }>(
   items: T[],
   isSkipped: (item: T) => boolean = () => false,
 ): void {
@@ -221,7 +221,7 @@ export function layoutRoomLabels(
  */
 export interface DimensionLabelLayout {
   dimensionId: string
-  box: Bounds
+  box: PlanBounds
 }
 
 /** Options the dimension layout pass needs to format each measured length. */

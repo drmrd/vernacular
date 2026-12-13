@@ -10,6 +10,7 @@ import {
   wallFootprints,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
+  type PlanBounds,
   type PlanLayer,
   type Point,
   type RoomSceneNode,
@@ -23,6 +24,7 @@ import { drawDimension, type DrawableDimension } from './draw-dimension'
 import { drawFurniture, type DrawableFurniture } from './draw-furniture'
 import { drawGhost } from './draw-ghost'
 import { drawOpening, type DrawableOpening, type JambThickness } from './draw-opening'
+import { drawPlanPrimitiveEmphasis } from './draw-plan-primitive-emphasis'
 import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
@@ -30,7 +32,6 @@ import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-un
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
-import type { Bounds } from './fit'
 import { visibleGridLines } from './grid'
 import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
 import { roomLabelContent, type RoomLabelOptions } from './room-label'
@@ -99,7 +100,7 @@ export interface DrawPlanOptions {
   grid?: boolean
   rulers?: boolean
   snap?: SnapResult
-  marquee?: Bounds
+  marquee?: PlanBounds
   endpointHandles?: WallSceneNode
   /** The opening whose two jamb resize handles paint over the wall, or absent for none. */
   openingResizeHandles?: OpeningSceneNode
@@ -113,6 +114,10 @@ export interface DrawPlanOptions {
   stairs?: readonly StairSceneNode[]
   /** The primitives of the element kinds on the floor being drawn. Default: none. */
   elementPrimitives?: readonly PlacedPlanPrimitive[]
+  /** The ids of the scene nodes whose primitives are outlined again in the selection color. */
+  selectedNodeIds?: ReadonlySet<string>
+  /** The ids of the scene nodes whose primitives are outlined again in the hover color, unless selected. */
+  hoveredNodeIds?: ReadonlySet<string>
   dimensions?: readonly DrawableDimension[]
   calibration?: PreviewSegment
   ghost?: readonly PreviewSegment[]
@@ -182,7 +187,11 @@ export function drawGrid(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
 }
 
 /** Paints the rubber-band marquee at its screen position so it tracks pan and zoom. */
-export function drawMarquee(ctx: PlanDrawingContext, rect: Bounds, options: DrawPlanOptions): void {
+export function drawMarquee(
+  ctx: PlanDrawingContext,
+  rect: PlanBounds,
+  options: DrawPlanOptions,
+): void {
   const palette = paletteOf(options)
   const min = worldToScreen(rect.min, options.viewport)
   const max = worldToScreen(rect.max, options.viewport)
@@ -237,12 +246,14 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // Dimensions are annotation overlays above the plan but below the ruler chrome.
   drawDimensions(ctx, options)
   drawElementLayer(ctx, options, 'annotation')
+  drawSelectedElementPrimitives(ctx, options)
   // Calibration sits above the plan but below the rulers.
   drawCalibration(ctx, options.calibration, options.viewport)
   // The move-drag ghost sits above the plan but below the rulers, like the preview.
   drawGhost(ctx, options.ghost, { viewport: options.viewport, palette: paletteOf(options) })
   // The hover cue paints on top of every entity layer but beneath the ruler chrome.
   drawHoverHighlight(ctx, options)
+  drawHoveredElementPrimitives(ctx, options)
   if (options.rulers) drawRulers(ctx, options)
 }
 
@@ -310,6 +321,32 @@ function drawElementLayer(
     layer,
     viewport: options.viewport,
     palette: paletteOf(options),
+  })
+}
+
+/** Outline the primitives of the selected nodes again, over every layer drawn so far. */
+function drawSelectedElementPrimitives(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const selectedNodeIds = options.selectedNodeIds
+  if (selectedNodeIds === undefined) return
+  drawPlanPrimitiveEmphasis(ctx, {
+    primitives: (options.elementPrimitives ?? []).filter(({ nodeId }) =>
+      selectedNodeIds.has(nodeId),
+    ),
+    color: paletteOf(options).selection,
+    viewport: options.viewport,
+  })
+}
+
+/** Outline the primitives of the hovered nodes in the hover color, leaving the selected ones to the selection color. */
+function drawHoveredElementPrimitives(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const { hoveredNodeIds, selectedNodeIds } = options
+  if (hoveredNodeIds === undefined) return
+  drawPlanPrimitiveEmphasis(ctx, {
+    primitives: (options.elementPrimitives ?? []).filter(
+      ({ nodeId }) => hoveredNodeIds.has(nodeId) && !selectedNodeIds?.has(nodeId),
+    ),
+    color: paletteOf(options).hover,
+    viewport: options.viewport,
   })
 }
 

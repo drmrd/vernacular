@@ -6,9 +6,9 @@ import {
   type SceneGraph,
   type UnitPreferences,
   type WallSceneNode,
-  planPrimitivesWithoutLayer,
 } from '../../core'
-import { useViewOverlay, type ViewOverlayValue } from '../viewport/view-overlay-context'
+import { useViewOverlay } from '../viewport/view-overlay-context'
+import { shownElementPrimitives, type OverlayVisibility } from './hidden-plan-nodes'
 import type { DrawableDimension } from './draw-dimension'
 import { drawPlan, type DrawPlanOptions, type PreviewSegment } from './draw-plan'
 import type { DrawableFurniture } from './draw-furniture'
@@ -18,6 +18,8 @@ import { createPlanWallGraphMemo } from './plan-wall-graph'
 import type { DrawableUnderlay } from './draw-underlay'
 import type { SnapResult } from './snap'
 import type { Viewport, ViewportSize } from './viewport'
+
+export type { OverlayVisibility }
 
 export const PLAN_WIDTH = 800
 export const PLAN_HEIGHT = 600
@@ -30,6 +32,10 @@ export interface PlanScene {
   // though drawPlan accepts rooms as an optional overlay.
   rooms: NonNullable<DrawPlanOptions['rooms']>
   selectedIds: ReadonlySet<string>
+  // The ids of the scene nodes of the selected elements, whose primitives show the selection color.
+  readonly selectedNodeIds: ReadonlySet<string>
+  // The ids of the scene nodes of the hovered element, whose primitives show the hover color.
+  readonly hoveredNodeIds: ReadonlySet<string>
   // The entity highlighted under the resting pointer in Select mode, or undefined
   // when nothing is hovered.
   hoveredId: string | undefined
@@ -66,12 +72,6 @@ export interface PlanScene {
   // What the element kinds draw on the active floor.
   elementPrimitives: readonly PlacedPlanPrimitive[]
 }
-
-/** What the header's view toggles currently show, as the draw reads it. */
-export type OverlayVisibility = Pick<
-  ViewOverlayValue,
-  'showGrid' | 'showDimensions' | 'showRoofLines'
->
 
 /**
  * The scene graph as the plan's DOM overlay should read it. The overlay lays out a
@@ -137,10 +137,9 @@ export function buildDrawOptions(
     dimensions: overlay.showDimensions ? scene.dimensions : [],
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
-    // The roof lines are the whole layer above the walls, so hiding them drops it whole.
-    elementPrimitives: overlay.showRoofLines
-      ? scene.elementPrimitives
-      : planPrimitivesWithoutLayer(scene.elementPrimitives, 'aboveWalls'),
+    elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
+    selectedNodeIds: scene.selectedNodeIds,
+    hoveredNodeIds: scene.hoveredNodeIds,
     ...optionalDrawOptions(scene),
   }
 }
@@ -159,15 +158,15 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
   const options = { ...buildDrawOptions(scene, palette, overlay), wallGraphFor }
   useLayoutEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) {
-      drawPlan(ctx, options)
-    }
+    if (ctx) drawPlan(ctx, options)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- leaf deps, not `options`/`scene`
   }, [
     canvasRef,
     scene.walls,
     scene.rooms,
     scene.selectedIds,
+    scene.selectedNodeIds,
+    scene.hoveredNodeIds,
     scene.hoveredId,
     scene.preview,
     scene.snap,

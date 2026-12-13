@@ -16,6 +16,7 @@ import {
 } from '../../core'
 import type { ViewControls } from '../viewport/view-mode'
 import { createSnapPreferencesStore } from '../plan/snap-preferences-store'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 const GROUND_ID = 'ground'
 const UPPER_ID = 'upper'
@@ -105,7 +106,7 @@ describe('the mark-main-entrance palette command', () => {
   it('marks the selected door on the active floor and removes the mark on one undo', () => {
     const { session, selection, contextNow } = buildContext()
     const command = markCommand()
-    selection.select(doorNode(SHARED_DOOR_ID))
+    selection.select(elementRefOf(doorNode(SHARED_DOOR_ID)))
 
     expect(command.label).toBe('Mark as main entrance')
     expect(command.isEnabled(contextNow())).toBe(true)
@@ -127,21 +128,21 @@ describe('the mark-main-entrance palette command', () => {
 
   it('is disabled with two items selected', () => {
     const { selection, contextNow } = buildContext()
-    selection.setSelection([doorNode(SHARED_DOOR_ID), doorNode(OTHER_DOOR_ID)])
+    selection.setSelection([doorNode(SHARED_DOOR_ID), doorNode(OTHER_DOOR_ID)].map(elementRefOf))
 
     expect(markCommand().isEnabled(contextNow())).toBe(false)
   })
 
   it('is disabled with a window selected', () => {
     const { selection, contextNow } = buildContext()
-    selection.select(doorNode(WINDOW_ID))
+    selection.select(elementRefOf(doorNode(WINDOW_ID)))
 
     expect(markCommand().isEnabled(contextNow())).toBe(false)
   })
 
   it('is disabled with a wall selected', () => {
     const { selection, contextNow } = buildContext()
-    selection.select(`${WALL_NODE_PREFIX}${wallIdOn(UPPER_ID)}`)
+    selection.select(elementRefOf(`${WALL_NODE_PREFIX}${wallIdOn(UPPER_ID)}`))
 
     expect(markCommand().isEnabled(contextNow())).toBe(false)
   })
@@ -149,7 +150,7 @@ describe('the mark-main-entrance palette command', () => {
   it('is disabled with the marked door itself selected', () => {
     const { session, selection, contextNow } = buildContext()
     session.dispatch(markMainEntrance(UPPER_ID, SHARED_DOOR_ID))
-    selection.select(doorNode(SHARED_DOOR_ID))
+    selection.select(elementRefOf(doorNode(SHARED_DOOR_ID)))
 
     expect(markCommand().isEnabled(contextNow())).toBe(false)
   })

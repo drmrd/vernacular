@@ -30,12 +30,12 @@ test.describe('Wall-drawing proof of life', () => {
     await page.keyboard.press('Enter')
 
     await expect(page.getByText('All changes saved')).toBeVisible()
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     await page.reload()
 
     await webFontsSettled(page)
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     await page.getByRole('radio', { name: 'Select' }).click()
     // The restored document opens framed on its drawn content, so the wall's midpoint

@@ -10,14 +10,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import type { Point } from '../../core'
-import {
-  computeFitViewport,
-  contentBounds,
-  planContentPoints,
-  type Bounds,
-  type FramedWall,
-} from './fit'
+import type { PlanBounds } from '../../core'
+import { computeFitViewport } from './fit'
 import { PLAN_HEIGHT, PLAN_WIDTH } from './plan-scene'
 import { isMeasurableSize, resolveStageSize } from './plan-stage-size'
 import { DEFAULT_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
@@ -41,10 +35,10 @@ export function useViewport(): ViewportValue {
   return value
 }
 
-/** The already-drawn content a floor opens with, so the initial viewport can frame it. */
+/** What a floor opens with, so the initial viewport can frame it. */
 export interface ViewportInitialContent {
-  walls: readonly FramedWall[]
-  rooms: readonly { polygon: readonly Point[] }[]
+  /** The box around every element on the floor; `null` is an empty floor, which keeps the default viewport. */
+  bounds: PlanBounds | null
   /** The pane size the initial viewport fits to. Also the stage size until the first measurement. */
   size: ViewportSize
 }
@@ -62,7 +56,7 @@ const NOMINAL_STAGE_SIZE: ViewportSize = { width: PLAN_WIDTH, height: PLAN_HEIGH
 interface OpeningState {
   viewport: Viewport
   /** Bounds of the content the floor opened with, or null when it opened empty. */
-  bounds: Bounds | null
+  bounds: PlanBounds | null
   stageSize: ViewportSize
 }
 
@@ -70,10 +64,9 @@ function computeOpeningState(initialContent: ViewportInitialContent | undefined)
   if (initialContent === undefined) {
     return { viewport: DEFAULT_VIEWPORT, bounds: null, stageSize: NOMINAL_STAGE_SIZE }
   }
-  const bounds = contentBounds(planContentPoints(initialContent.walls, initialContent.rooms))
-  const viewport =
-    bounds === null ? DEFAULT_VIEWPORT : computeFitViewport(bounds, initialContent.size)
-  return { viewport, bounds, stageSize: initialContent.size }
+  const { bounds, size } = initialContent
+  const viewport = bounds === null ? DEFAULT_VIEWPORT : computeFitViewport(bounds, size)
+  return { viewport, bounds, stageSize: size }
 }
 
 /**

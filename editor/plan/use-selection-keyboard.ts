@@ -2,12 +2,13 @@ import { useEffect } from 'react'
 import {
   buildClipboardSnapshot,
   deleteEntities,
-  DIMENSION_NODE_PREFIX,
+  DIMENSION_KIND_ID,
   instantiateClipboard,
-  OPENING_NODE_PREFIX,
+  OPENING_KIND_ID,
   pasteEntities,
   translateEntities,
-  WALL_NODE_PREFIX,
+  WALL_KIND_ID,
+  type ElementRef,
   type Floor,
   type FurnitureInstance,
   type InstantiatedEntities,
@@ -62,12 +63,12 @@ function nudgeDelta(key: string, step: number): Point | null {
   }
 }
 
-// The namespaced scene-node ids of the pasted entities, so the paste selects its copies.
-function pastedSelection(entities: InstantiatedEntities): string[] {
+// The element references of the pasted entities, so the paste selects its copies.
+function pastedSelection(entities: InstantiatedEntities): ElementRef[] {
   return [
-    ...entities.walls.map((wall) => `${WALL_NODE_PREFIX}${wall.id}`),
-    ...entities.openings.map((opening) => `${OPENING_NODE_PREFIX}${opening.id}`),
-    ...entities.dimensions.map((dimension) => `${DIMENSION_NODE_PREFIX}${dimension.id}`),
+    ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
+    ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
+    ...entities.dimensions.map((dimension) => ({ kind: DIMENSION_KIND_ID, id: dimension.id })),
   ]
 }
 

@@ -1,7 +1,6 @@
 /* eslint-disable max-lines -- the cohesive plan-editing controller seam: it resolves every plan hook (pan/zoom, wall, opening, furniture, selection, underlay) and flattens them into the scene and pointer handlers in one place. Splitting the controller across files would scatter the single binding point this module defines. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   floorUnderlayTracePoints,
@@ -24,7 +23,8 @@ import {
 import { useNotifications, useTheme } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { useActiveEditLayer, type EditLayer } from '../tools/edit-layer-context'
-import { scopeFurnitureToLayer, scopeSceneToLayer } from './edit-layer-scope'
+import { scopeSceneToLayer } from './edit-layer-scope'
+import { useElementKinds } from './element-kinds-context'
 import { planCursor } from './plan-cursor'
 import { DEFAULT_PLAN_PALETTE, resolvePlanPalette, type PlanPalette } from './plan-palette'
 import type { DrawableDimension } from './draw-dimension'
@@ -50,6 +50,8 @@ import {
   type WallFacePlanHighlight,
 } from './use-wall-face-plan-highlight'
 import { usePlanSelection, type PlanSelection } from './use-plan-selection'
+import { hiddenPlanNodeIds } from './hidden-plan-nodes'
+import { nodeIdsOfKeys } from './node-ids-of-keys'
 import { useElementPrimitives } from './use-element-primitives'
 import { useFloorFillColor, useSurfacePaintLayer } from './use-surface-paint-layer'
 import { useSelectionKeyboard } from './use-selection-keyboard'
@@ -94,6 +96,8 @@ interface PlanLayers {
   graph: SceneGraph
   // The graph the DOM overlay reads, with annotations the view toggles hide removed.
   overlayGraph: SceneGraph
+  // The whole building's graph, which numbers each element's overlay label.
+  buildingGraph: SceneGraph
   tool: ToolId
   layer: EditLayer
   selectedIds: ReadonlySet<string>
@@ -120,6 +124,9 @@ interface PlanLayers {
   stairEditing: StairEditing
   authoring: PlanAuthoringResult
   elementPrimitives: PlanScene['elementPrimitives']
+  hiddenNodeIds: ReadonlySet<string>
+  selectedNodeIds: ReadonlySet<string>
+  hoveredNodeIds: ReadonlySet<string>
 }
 
 /**
@@ -141,6 +148,8 @@ function buildPlanScene(
     walls: graph.walls,
     rooms: graph.rooms,
     selectedIds: inputs.selectedIds,
+    selectedNodeIds: inputs.selectedNodeIds,
+    hoveredNodeIds: inputs.hoveredNodeIds,
     hoveredId: inputs.planHover.hoveredId,
     // The endpoint drag, the wall tool, and the dimension tool never preview at
     // once (each gated on its own tool), so one resolved preview leaf covers all.
@@ -215,6 +224,7 @@ function useActiveFloorGraph(): SceneGraph {
 function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers {
   const session = useEditorSession()
   const graph = useActiveFloorGraph()
+  const buildingGraph = useSceneGraph()
   const activeFloorId = useActiveFloorId()
   const selection = useSelection()
   const { tool, setTool } = useActiveTool()
@@ -231,24 +241,40 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   // a copy narrowed to the active edit layer so off-layer elements stay visible but
   // inert. The 'all' layer returns the graph unchanged, preserving today's behavior.
   const selectableGraph = useMemo(() => scopeSceneToLayer(graph, layer), [graph, layer])
-  // furniture is rebuilt each render (a fresh array from the project lookup), so
-  // narrowing it inline matches how its other consumers already read it; no useMemo.
-  const selectableFurniture = scopeFurnitureToLayer(furniture, layer)
   const wallRun = useWallRun({ session, tool, activeFloorId })
   const base = { session, tool, viewport, activeFloorId, wallRun }
   const deps = planInteractionDeps(base, graph, traceEnabled)
   const interaction = usePlanInteraction(deps)
   const dimensionTool = useDimensionTool({ session, tool, viewport, activeFloorId })
+  const kinds = useElementKinds()
+  const elementPrimitives = useElementPrimitives(kinds)
+  // Only nodes of the drawn floor's graph are marked: a lower-floor roof seen from above is not.
+  const planSelectedNodeIds = useMemo(() => nodeIdsOfKeys(graph, selectedIds), [graph, selectedIds])
+  const hiddenNodeIds = useMemo(
+    () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
+    [graph, elementPrimitives, viewOverlay],
+  )
   const planSelection = usePlanSelection({
     graph: selectableGraph,
-    furniture: selectableFurniture,
     selection,
     tool,
     viewport,
     setViewport,
-    dimensionsVisible: viewOverlay.showDimensions,
+    hiddenNodeIds,
   })
-  const planHover = usePlanHover({ graph: selectableGraph, selectedIds, tool, viewport })
+  const planHover = usePlanHover({
+    graph: selectableGraph,
+    selectedIds,
+    tool,
+    viewport,
+    hiddenNodeIds,
+  })
+  // A local primitive gives the memo below a stable dependency.
+  const hoveredId = planHover.hoveredId
+  const planHoveredNodeIds = useMemo(
+    () => nodeIdsOfKeys(graph, hoveredId === undefined ? [] : [hoveredId]),
+    [graph, hoveredId],
+  )
   const wallFaceHighlight = useWallFacePlanHighlight({ selectedWall, tool, viewport })
   const selectionMove = useSelectionMove({
     session,
@@ -256,6 +282,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     tool,
     viewport,
+    hiddenNodeIds,
     preferences,
     activeFloorId,
   })
@@ -308,7 +335,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     preferences,
   })
   const controls = useViewportControls(canvasRef, setViewport)
-  useFitToContent({ walls: graph.walls, rooms: graph.rooms, size: stageSize }, setViewport)
+  useFitToContent({ graph, kinds, size: stageSize }, setViewport)
   // A calibration that cannot commit reports through the shell's notifications rather
   // than dropping the second click in silence.
   const { error } = useNotifications()
@@ -344,10 +371,10 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
   })
-  const elementPrimitives = useElementPrimitives(BUILTIN_ELEMENT_KINDS)
   return {
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
+    buildingGraph,
     tool,
     layer,
     selectedIds,
@@ -374,6 +401,9 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     stairEditing,
     authoring,
     elementPrimitives,
+    hiddenNodeIds,
+    selectedNodeIds: planSelectedNodeIds,
+    hoveredNodeIds: planHoveredNodeIds,
   }
 }
 
@@ -414,6 +444,8 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
     // Narrowed by the view toggles, so the measurement chips and their focusable
     // proxies come and go with the dimension pass on the canvas beneath them.
     graph: layers.overlayGraph,
+    buildingGraph: layers.buildingGraph,
+    hiddenNodeIds: layers.hiddenNodeIds,
     selectedIds: layers.selectedIds,
     selection: layers.selection,
     preferences: layers.preferences,

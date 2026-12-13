@@ -161,20 +161,20 @@ merged on 2026-12-12).
 
 ## Dependencies and gates outside this plan
 
-| Gate                                                                   | State             | Affects              |
-| ---------------------------------------------------------------------- | ----------------- | -------------------- |
-| Element plan pull requests 1 and 2 (kinds, the roof node)              | on `main`         | cycles 1 to 5        |
-| Element plan pull request 3 (the scene view, the builder contract)     | on `main`         | cycles 7 to 14       |
-| Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | on `main` (#1343) | cycles 6, 11         |
-| Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | on `main` (#1343) | cycles 13, 14        |
-| Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | outlined, no plan | cycles 28, 15, 16    |
-| Element slice 6 (hit fields, selection by element reference, proxies)  | outlined, no plan | cycle 17             |
-| Element slice 7 (`elements/remove`, `elements/translate`)              | outlined, no plan | cycle 18             |
-| Element slice 8 (`ElementEditor.Inspector`)                            | outlined, no plan | cycles 19 to 21      |
-| Element slice 9 (`ElementEditor.tool`, the Roof tool's corner snap)    | outlined, no plan | cycles 24 to 27      |
-| The seven decisions of the spec                                        | ruled, 2026-12-11 | see the first table  |
-| Finishes for the porch references (#1272)                              | later             | nothing here         |
-| Linux scene baselines need a workflow run on GitHub, after hours       | at pull request 2 | the baseline commits |
+| Gate                                                                   | State                                                                       | Affects              |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------- |
+| Element plan pull requests 1 and 2 (kinds, the roof node)              | on `main`                                                                   | cycles 1 to 5        |
+| Element plan pull request 3 (the scene view, the builder contract)     | on `main`                                                                   | cycles 7 to 14       |
+| Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | on `main` (#1343)                                                           | cycles 6, 11         |
+| Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | on `main` (#1343)                                                           | cycles 13, 14        |
+| Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | outlined, no plan                                                           | cycles 28, 15, 16    |
+| Element slice 6 (hit fields, selection by element reference, proxies)  | planned in `docs/plans/2026-12-13-element-selection-and-hit-test.md`, built | cycle 17             |
+| Element slice 7 (`elements/remove`, `elements/translate`)              | outlined, no plan                                                           | cycle 18             |
+| Element slice 8 (`ElementEditor.Inspector`)                            | outlined, no plan                                                           | cycles 19 to 21      |
+| Element slice 9 (`ElementEditor.tool`, the Roof tool's corner snap)    | outlined, no plan                                                           | cycles 24 to 27      |
+| The seven decisions of the spec                                        | ruled, 2026-12-11                                                           | see the first table  |
+| Finishes for the porch references (#1272)                              | later                                                                       | nothing here         |
+| Linux scene baselines need a workflow run on GitHub, after hours       | at pull request 2                                                           | the baseline commits |
 
 **Slices 5 to 9 have no plan yet.** Cycles 15 to 21, 24 to 27, and 28 are written against sections
 5.3 to 5.7 of the element spec and the outline at the end of the element plan. Each of pull
@@ -865,6 +865,8 @@ Start with the contract check: the hit fields of slice 6, the two functions of s
 `ElementInspectorProps` of slice 8. Cycle 18 uses `withAttachedEdges` of cycle 4.
 
 ### Cycle 17: bounds, hit test, priority, and label
+
+The hit fields of slice 6 were built in `docs/plans/2026-12-13-element-selection-and-hit-test.md`.
 
 **Files:** test `core/scene/porch-hit.test.ts` (new); source `core/scene/porch-hit.ts` (new),
 `core/scene/porch-kind.ts`.

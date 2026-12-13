@@ -11,7 +11,7 @@ import {
   createSurfaceSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor, createWall, type Wall } from '../../core'
+import { createEmptyProject, createFloor, createWall, parseElementKey, type Wall } from '../../core'
 import { Inspector } from './inspector'
 
 const meta: Meta<typeof Inspector> = {
@@ -59,7 +59,8 @@ function InspectorHarness({ walls = [], selectId }: InspectorHarnessProps) {
 
   useEffect(() => {
     if (selectId !== undefined) {
-      selection.select(selectId)
+      const element = parseElementKey(selectId)
+      if (element !== null) selection.select(element)
     }
   }, [selection, selectId])
 

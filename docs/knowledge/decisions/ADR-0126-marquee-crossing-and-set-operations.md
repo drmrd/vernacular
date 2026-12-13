@@ -99,6 +99,15 @@ reads `getSelectedIds()` and writes `setSelection(...)`, so selection stays
 bridge-owned and outside undo exactly as ADR-0020 and ADR-0032 require. No bridge
 or core change was needed.
 
+Note (2026-12-13): the helpers named above no longer exist. `entitiesInRect` and
+`entitiesCrossingRect` became `elementsInRect` and `elementsCrossingRect` in
+`editor/plan/marquee.ts`. They return element references and read the element
+kinds through the element hit test (`editor/plan/plan-hit-test.ts`) instead of
+walking the wall, room, opening, and dimension lists. `resolveMarqueeSelection`
+now folds element references, not entity ids, into the selection. The selection
+holds element references; see ADR-0262. The window and crossing rules and the
+three set operations are unchanged.
+
 ## Consequences
 
 - The marquee covers both selection rules a vector editor expects, chosen by drag

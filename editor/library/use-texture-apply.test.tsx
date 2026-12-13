@@ -29,6 +29,7 @@ import {
 import { createEditorSession } from '../../session/testing'
 import { BRICK, GRASS } from '../paint/texture-picker-test-support'
 import { useTextureApply, type TextureApply } from './use-texture-apply'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -80,7 +81,7 @@ function mountHook(
   const entities = createSelectionStore()
   if (selected !== null) {
     selection.select(selected)
-    entities.select(entityOwning(selected, session))
+    entities.select(elementRefOf(entityOwning(selected, session)))
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <EditorSessionProvider session={session}>
@@ -215,7 +216,7 @@ describe('useTextureApply', () => {
 
     act(() => {
       selection.select(FLOOR)
-      entities.select(entityOwning(FLOOR, session))
+      entities.select(elementRefOf(entityOwning(FLOOR, session)))
     })
     expect(hook.result.current.activeTexture).toBeNull()
 
@@ -281,7 +282,7 @@ describe('useTextureApply once the wall or room that owns the active surface is 
     const wallId = harness.session.getProject().floors[0]?.walls.at(-1)?.id ?? ''
     act(() => {
       harness.selection.select({ kind: 'wall-face', wallId, side: 'left' })
-      harness.entities.select(wallEntityId(wallId))
+      harness.entities.select(elementRefOf(wallEntityId(wallId)))
     })
     expect(harness.hook.result.current.canApply).toBe(true)
 
@@ -305,7 +306,9 @@ describe('useTextureApply once the wall or room that owns the active surface is 
   it('cannot apply while several entities are selected', () => {
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
-    act(() => harness.entities.setSelection([wallEntityId('w1'), wallEntityId('w2')]))
+    act(() =>
+      harness.entities.setSelection([wallEntityId('w1'), wallEntityId('w2')].map(elementRefOf)),
+    )
 
     expectInert(harness)
   })
@@ -313,7 +316,7 @@ describe('useTextureApply once the wall or room that owns the active surface is 
   it('cannot apply to a wall face while a room is the one selected entity', () => {
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
-    act(() => harness.entities.select(entityOwning(FLOOR, harness.session)))
+    act(() => harness.entities.select(elementRefOf(entityOwning(FLOOR, harness.session))))
 
     expectInert(harness)
   })

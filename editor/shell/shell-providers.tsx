@@ -36,6 +36,8 @@ import {
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
 import { UnderlayProvider } from '../plan/use-underlay'
+import { useElementKinds } from '../plan/element-kinds-context'
+import { planFitBounds } from '../plan/fit'
 import { ViewportProvider, type ViewportInitialContent } from '../plan/viewport-context'
 import { PointerReadoutProvider } from '../plan/pointer-readout'
 import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
@@ -128,6 +130,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
 function useInitialViewportContent(): ViewportInitialContent {
   const session = useEditorSession()
   const activeFloorStore = useContext(ActiveFloorContext)
+  const kinds = useElementKinds()
   if (activeFloorStore === null) {
     throw new Error('ShellProviders must be used within an ActiveFloorProvider')
   }
@@ -137,8 +140,7 @@ function useInitialViewportContent(): ViewportInitialContent {
       activeFloorStore.getActiveFloorId(),
     )
     return {
-      walls: activeFloorGraph.walls,
-      rooms: activeFloorGraph.rooms,
+      bounds: planFitBounds(activeFloorGraph, kinds),
       size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
     }
   })

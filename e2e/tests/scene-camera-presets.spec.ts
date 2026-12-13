@@ -115,7 +115,7 @@ async function drawWalls(page: Page, points: readonly PlanPoint[], rooms: number
   await expect(plan).toBeVisible()
   await page.getByRole('radio', { name: 'Wall', exact: true }).click()
   for (const position of points) await plan.click({ position })
-  await expect(page.getByRole('option', { name: /^Room,/ })).toHaveCount(rooms)
+  await expect(page.getByRole('option', { name: /^Room \d+,/ })).toHaveCount(rooms)
 }
 
 // Picks the door tool, clicks once on a wall, and waits until the plan lists the given number of

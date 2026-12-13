@@ -1,10 +1,18 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
-import type { Point, SceneGraph, UnitPreferences } from '../../core'
+import {
+  elementKey,
+  UNDERLAY_KIND_ID,
+  type ElementKindRegistry,
+  type Point,
+  type SceneGraph,
+  type UnitPreferences,
+} from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
-import { DEFAULT_HIT_TOLERANCE_MM, hitTest } from './hit-test'
+import { useElementKinds } from './element-kinds-context'
+import { planClickTarget } from './plan-click-target'
 import {
   beginMoveDrag,
   endMoveDrag,
@@ -29,6 +37,8 @@ interface SelectionMoveDeps {
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
+  /** Nodes that are not drawn and so cannot be hit. */
+  hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
   // The floor a move commits to (the active floor); null before any floor is selected.
   activeFloorId: string | null
@@ -53,7 +63,8 @@ export interface SelectionMove {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
 }
 
-// The mutable drag state, the ghost setter, and the readout setter, bundled so the
+// The mutable drag state, the ghost and readout setters, the snap resolver, and the
+// element kind registry, bundled so the
 // handlers stay a single parameter object beside their deps.
 interface MoveHandle {
   stateRef: { current: MoveDragState }
@@ -62,6 +73,7 @@ interface MoveHandle {
   // Resolves a proposed world point to the nearest snap target, so the move-drag
   // anchors the whole group on a snapped representative point.
   snap: (point: Point) => Point
+  kinds: ElementKindRegistry
 }
 
 function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
@@ -91,13 +103,17 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 // True when the pointer is over an entity that is already selected, so a press
 // begins a move rather than a fresh selection.
-function grabsSelection(deps: SelectionMoveDeps, world: Point): boolean {
-  const hit = hitTest(deps.graph, world, DEFAULT_HIT_TOLERANCE_MM)
-  return hit !== null && deps.selectedIds.has(hit)
+function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
+  const hit = planClickTarget(
+    { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
+    world,
+  )
+  // A press on an underlay is left to the underlay's own move, so it never grabs the selection.
+  return hit !== null && hit.kind !== UNDERLAY_KIND_ID && deps.selectedIds.has(elementKey(hit))
 }
 
 function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  if (!grabsSelection(deps, world)) {
+  if (!grabsSelection(deps, handle, world)) {
     return false
   }
   const segments = selectionGhostSegments(deps.graph, deps.selectedIds)
@@ -178,7 +194,8 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const [ghost, setGhost] = useState<readonly PreviewSegment[]>([])
   const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
   const snap = useMoveSnapResolver(deps)
-  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap }
+  const kinds = useElementKinds()
+  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds }
   return {
     ghost,
     readout,

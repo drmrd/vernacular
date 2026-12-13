@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildSpatialIndex, type IndexedEntity } from './spatial-index'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 
 function entity(
   id: string,
   min: { x: number; y: number },
   max: { x: number; y: number },
 ): IndexedEntity {
-  return { id, bounds: { min, max } satisfies Bounds }
+  return { id, bounds: { min, max } satisfies PlanBounds }
 }
 
 describe('buildSpatialIndex queryPoint', () => {
@@ -36,7 +36,7 @@ describe('buildSpatialIndex queryBounds', () => {
       entity('disjoint', { x: 500, y: 500 }, { x: 600, y: 600 }),
     ])
 
-    const region: Bounds = { min: { x: 50, y: 50 }, max: { x: 150, y: 150 } }
+    const region: PlanBounds = { min: { x: 50, y: 50 }, max: { x: 150, y: 150 } }
 
     expect(new Set(index.queryBounds(region))).toEqual(new Set(['overlapping', 'touching']))
   })

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { elementKey, parseElementKey, sameElement } from './element-ref'
 import type { ElementRef } from './element-ref'
+import { elementRefOf } from './element-ref-test-support'
 
 describe('elementKey', () => {
   it('joins the kind and the id with a colon', () => {
@@ -39,5 +40,15 @@ describe('sameElement', () => {
 
   it('is false when the id differs', () => {
     expect(sameElement(wall, { kind: 'wall', id: 'w2' })).toBe(false)
+  })
+})
+
+describe('elementRefOf', () => {
+  it('reads the kind and the id from a key', () => {
+    expect(elementRefOf('room:floor-1:3')).toEqual({ kind: 'room', id: 'floor-1:3' })
+  })
+
+  it.each(['wall', ':w1', 'wall:', ''])('throws for the text %j, which is not a key', (text) => {
+    expect(() => elementRefOf(text)).toThrow(/not an element key/i)
   })
 })

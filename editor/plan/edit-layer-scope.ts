@@ -1,4 +1,4 @@
-import { sceneGraphOf, type FurnitureInstance, type SceneGraph } from '../../core'
+import { sceneGraphOf, type SceneGraph } from '../../core'
 import type { EditLayer } from '../tools/edit-layer-context'
 
 /**
@@ -8,9 +8,9 @@ import type { EditLayer } from '../tools/edit-layer-context'
  * the scene graph, so emptying a collection makes its elements inert: they
  * remain visible elsewhere (this projection is not what gets rendered) but
  * cannot be selected while another layer is active. Only the selectable
- * collections are gated; `nodes`, `underlays`, and `stairs` always pass through
- * unchanged. The `'all'` layer preserves today's behavior by returning the
- * scene unchanged.
+ * collections are gated; `nodes`, `underlays`, and `stairs`, and the stacks,
+ * roofs, and porches in the `elements` map, always pass through unchanged. The
+ * `'all'` layer preserves today's behavior by returning the scene unchanged.
  */
 export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGraph {
   switch (layer) {
@@ -27,18 +27,4 @@ export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGra
     case 'annotations':
       return sceneGraphOf({ ...scene, walls: [], rooms: [], openings: [], furniture: [] })
   }
-}
-
-/**
- * Narrow a furniture list to only what the active edit layer leaves selectable.
- *
- * Furniture stays selectable on the `'all'` and `'furniture'` layers; every
- * other layer empties the list so furniture becomes inert (visible but not a
- * selection candidate) while that layer is active.
- */
-export function scopeFurnitureToLayer(
-  furniture: readonly FurnitureInstance[],
-  layer: EditLayer,
-): readonly FurnitureInstance[] {
-  return layer === 'all' || layer === 'furniture' ? furniture : []
 }

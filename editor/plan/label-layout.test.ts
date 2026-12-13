@@ -6,13 +6,13 @@ import {
   formatAdaptiveLength,
   polygonCentroid,
 } from '../../core'
-import type { Bounds } from './fit'
+import type { PlanBounds } from '../../core'
 import { midpoint } from './geometry'
 import { labelBox, labelsOverlap, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
 import { worldToScreen, type Viewport } from './viewport'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
-function bounds(min: Point, max: Point): Bounds {
+function bounds(min: Point, max: Point): PlanBounds {
   return { min: { x: min.x, y: min.y }, max: { x: max.x, y: max.y } }
 }
 
@@ -223,7 +223,7 @@ function horizontalDimension(spec: HorizontalDimensionSpec): DimensionSceneNode 
 // The raw, pre-declutter label box of a dimension: the formatted length text
 // placed (center/middle) at the screen midpoint of its offset line, exactly the
 // placement the draw path uses today. The layout pass de-conflicts these.
-function rawDimensionBox(node: DimensionSceneNode, viewport: Viewport): Bounds {
+function rawDimensionBox(node: DimensionSceneNode, viewport: Viewport): PlanBounds {
   const geom = dimensionGeometry(node.start, node.end, node.offset)
   const anchor = worldToScreen(midpoint(geom.lineStart, geom.lineEnd), viewport)
   const text = formatAdaptiveLength(node.length, DEFAULT_METRIC_PREFERENCES)

@@ -16,6 +16,7 @@ import { commitSelectionAt } from './scene-selection'
 import { CANVAS_CENTER, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { OpeningSceneNode, Point, SceneGraph, SurfaceRef } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 // One pick decides both what a click selects and what it paints (ADR-0056, ADR-0224): the
 // nearest object that is not faded takes the click, and an object with no paintable face
@@ -252,7 +253,7 @@ describe('commitSelectionAt on a ceiling', () => {
 describe('commitSelectionAt on a junction fill and on empty space', () => {
   it('clears the selection and keeps the paint target when the click lands on a junction fill', () => {
     const session = click(teeJunction(), lookingDownAt(TEE))
-    session.selection.select('wall:bar')
+    session.selection.select(elementRefOf('wall:bar'))
     session.earlier()
 
     session.run()
@@ -264,7 +265,7 @@ describe('commitSelectionAt on a junction fill and on empty space', () => {
   it('leaves the selection as it was when a modifier click lands on a junction fill', () => {
     const event = clickAt(CANVAS_CENTER, CANVAS_CENTER, true)
     const session = click(teeJunction(), lookingDownAt(TEE), event)
-    session.selection.select('wall:bar')
+    session.selection.select(elementRefOf('wall:bar'))
 
     session.run()
 
@@ -278,7 +279,7 @@ describe('commitSelectionAt on a junction fill and on empty space', () => {
       [{ x: MIDDLE, y: -2 * STANDOFF }, EYE_HEIGHT],
     )
     const session = click(closedRoom(), away)
-    session.selection.select('room:r1')
+    session.selection.select(elementRefOf('room:r1'))
     session.earlier()
 
     session.run()
