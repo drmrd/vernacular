@@ -9,7 +9,8 @@ import {
   createSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { addWall, createEmptyProject, createFloor, type Project } from '../../core'
+import { addRoofs, addWall, createEmptyProject, createFloor, type Project } from '../../core'
+import { sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { ThemeProvider } from '../design-system'
@@ -44,10 +45,14 @@ function ViewportProbe({ onValue }: { onValue: (value: ViewportValue) => void })
   return null
 }
 
-function renderShellProvidersWithDrawnWalls(onValue: (value: ViewportValue) => void) {
+function renderShellProvidersWithDrawnWalls(
+  onValue: (value: ViewportValue) => void,
+  drawRoof = false,
+) {
   const session = createEditorSession(projectWithDrawnWalls())
   session.dispatch(addWall(FLOOR_ID, { x: 610, y: 610 }, { x: 7275, y: 610 }))
   session.dispatch(addWall(FLOOR_ID, { x: 7275, y: 610 }, FAR_CORNER))
+  if (drawRoof) session.dispatch(addRoofs(FLOOR_ID, [sampleRoof()]))
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(FLOOR_ID)
 
@@ -92,5 +97,19 @@ describe('ShellProviders', () => {
     expect(maxCorner.x).toBeLessThanOrEqual(PLAN_WIDTH)
     expect(maxCorner.y).toBeGreaterThanOrEqual(0)
     expect(maxCorner.y).toBeLessThanOrEqual(PLAN_HEIGHT)
+  })
+
+  it('opens the plan viewport framing the eaves of a roof that overhang the walls', () => {
+    let captured: ViewportValue | undefined
+    renderShellProvidersWithDrawnWalls((value) => (captured = value), true)
+
+    const { viewport } = captured as ViewportValue
+    // The sample roof's eave corner lies at (-400, -400), outside every wall.
+    const eaveCorner = worldToScreen({ x: -400, y: -400 }, viewport)
+
+    expect(eaveCorner.x).toBeGreaterThanOrEqual(0)
+    expect(eaveCorner.x).toBeLessThanOrEqual(PLAN_WIDTH)
+    expect(eaveCorner.y).toBeGreaterThanOrEqual(0)
+    expect(eaveCorner.y).toBeLessThanOrEqual(PLAN_HEIGHT)
   })
 })

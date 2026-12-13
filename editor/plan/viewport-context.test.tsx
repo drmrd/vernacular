@@ -245,6 +245,26 @@ describe('viewport-context stage size', () => {
   })
 })
 
+describe('viewport-context initial fit bounds', () => {
+  it('frames the given fit bounds when they are wider than the walls', () => {
+    const wide = { min: { x: -400, y: -400 }, max: { x: 10400, y: 6400 } }
+    const current = mountProvider({
+      walls: [{ path: linePath({ x: 0, y: 0 }, { x: 10000, y: 0 }) }],
+      rooms: [],
+      fitBounds: wide,
+      size: NOMINAL_SIZE,
+    })
+
+    for (const corner of [wide.min, wide.max]) {
+      const onScreen = worldToScreen(corner, current().viewport)
+      expect(onScreen.x).toBeGreaterThanOrEqual(0)
+      expect(onScreen.x).toBeLessThanOrEqual(NOMINAL_SIZE.width)
+      expect(onScreen.y).toBeGreaterThanOrEqual(0)
+      expect(onScreen.y).toBeLessThanOrEqual(NOMINAL_SIZE.height)
+    }
+  })
+})
+
 function probeValue(seen: readonly ViewportValue[], index: number): ViewportValue {
   const value = seen[index]
   if (value === undefined) throw new Error(`viewport probe ${index} did not render`)
