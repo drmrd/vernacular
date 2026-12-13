@@ -5,7 +5,7 @@ import {
   BUILTIN_ELEMENT_KINDS,
   deriveSceneGraph,
   elementPlanPrimitives,
-  withoutLayer,
+  planPrimitivesWithoutLayer,
 } from '../../core'
 import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
 import { drawPlan } from './draw-plan'
@@ -50,7 +50,7 @@ function PlanPrimitivesCanvas({ showRoofLines = true, theme }: PlanPrimitivesCan
       palette,
       elementPrimitives: showRoofLines
         ? ALL_PRIMITIVES
-        : withoutLayer(ALL_PRIMITIVES, 'aboveWalls'),
+        : planPrimitivesWithoutLayer(ALL_PRIMITIVES, 'aboveWalls'),
     })
   }, [showRoofLines])
   return (

@@ -1223,5 +1223,5 @@ export {
   PLAN_INKS,
   PLAN_LAYERS,
   planPrimitivesInLayer,
-  withoutLayer,
+  planPrimitivesWithoutLayer,
 } from './elements/plan-primitive'

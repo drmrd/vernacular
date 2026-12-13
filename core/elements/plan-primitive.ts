@@ -36,7 +36,7 @@ export function planPrimitivesInLayer(
 }
 
 /** The primitives left once the whole of `layer` is dropped. */
-export function withoutLayer(
+export function planPrimitivesWithoutLayer(
   placed: readonly PlacedPlanPrimitive[],
   layer: PlanLayer,
 ): readonly PlacedPlanPrimitive[] {
