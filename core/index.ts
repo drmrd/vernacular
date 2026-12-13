@@ -700,6 +700,7 @@ export {
   segmentIntersection,
 } from './geometry/segment'
 export {
+  boundsInsidePolygon,
   hitInsidePolygon,
   hitNearPolygon,
   hitNearSegments,
