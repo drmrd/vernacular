@@ -64,6 +64,8 @@ function overlayTree(selectedIds: ReadonlySet<string>) {
       <PlanOverlay
         viewport={VIEWPORT}
         graph={GRAPH}
+        buildingGraph={GRAPH}
+        hiddenNodeIds={new Set()}
         selectedIds={selectedIds}
         selection={createSelectionStore()}
         preferences={DEFAULT_METRIC_PREFERENCES}
