@@ -699,6 +699,13 @@ export {
   pointOnSegment,
   segmentIntersection,
 } from './geometry/segment'
+export {
+  hitInsidePolygon,
+  hitNearPolygon,
+  hitNearSegments,
+  polygonCrossesBounds,
+  segmentCrossesBounds,
+} from './geometry/plan-hit'
 export type { PlanBounds } from './geometry/plan-bounds'
 export {
   planBoundsContain,
