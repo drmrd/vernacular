@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   PORCH_KIND_ID,
@@ -56,8 +56,15 @@ function porchGraph(): SceneGraph {
 
 const PORCH_GRAPH = porchGraph()
 
+const porchViews: SceneView[] = []
+
+afterEach(() => {
+  porchViews.splice(0).forEach((view) => view.dispose())
+})
+
 function porchView(showRoof: boolean): SceneView {
   const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+  porchViews.push(view)
   showPorchRoof(view, showRoof)
   return view
 }

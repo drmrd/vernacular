@@ -158,7 +158,7 @@ describe('an edit of a house with two porches', () => {
 })
 
 describe('a project with a porch only', () => {
-  it('reports geometry', () => {
+  it('has scene geometry from the porch alone', () => {
     expect(sceneGraphHasGeometry(deriveSceneGraph(porchOnlyProject()))).toBe(true)
   })
 
