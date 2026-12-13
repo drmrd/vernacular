@@ -11,6 +11,7 @@ interface PlanHoverDeps {
   selectedIds: ReadonlySet<string>
   tool: ToolId
   viewport: Viewport
+  hiddenNodeIds: ReadonlySet<string>
 }
 
 export interface PlanHover {
@@ -39,7 +40,11 @@ export function usePlanHover(deps: PlanHoverDeps): PlanHover {
       }
       const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
       // hoverTarget returns an element or null; its key is the id the renderer highlights.
-      const hover = hoverTarget({ graph: deps.graph, kinds }, world, deps.selectedIds)
+      const hover = hoverTarget(
+        { graph: deps.graph, kinds, hiddenNodeIds: deps.hiddenNodeIds },
+        world,
+        deps.selectedIds,
+      )
       setHoveredId(hover === null ? undefined : elementKey(hover))
     },
     onPointerLeave: () => setHoveredId(undefined),
