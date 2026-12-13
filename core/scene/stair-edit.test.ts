@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createStair } from '../model/factories'
 import type { Point, Project, Stair } from '../model/types'
-import { deepFreeze, floorWith } from './edit-test-support'
+import { deepFreeze, floorWith } from '../elements/edit-test-support'
 import { stairEdit } from './stair-edit'
 
 function stair(id: string, position: Point = { x: 0, y: 0 }): Stair {

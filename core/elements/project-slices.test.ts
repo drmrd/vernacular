@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createEmptyProject, createFloor, createWall } from '../model/factories'
-import type { Floor, Project } from '../model/types'
+import { createWall } from '../model/factories'
+import type { Floor } from '../model/types'
+import { deepFreeze, floorWith, projectWith } from './edit-test-support'
 import { mapFloors, mapIds, withoutIds } from './project-slices'
 
 interface Item {
@@ -12,32 +13,8 @@ function item(id: string): Item {
   return { id, label: `item ${id}` }
 }
 
-function deepFreeze<Value>(value: Value): Value {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value)
-    Object.values(value).forEach(deepFreeze)
-  }
-  return value
-}
-
 function ids(...values: string[]): ReadonlySet<string> {
   return new Set(values)
-}
-
-function projectWithFloors(...floors: Floor[]): Project {
-  return {
-    ...createEmptyProject({
-      name: 'House',
-      units: 'metric',
-      period: 'victorian',
-      appVersion: '0.1.0',
-    }),
-    floors,
-  }
-}
-
-function floor(id: string): Floor {
-  return createFloor(`Floor ${id}`, { id })
 }
 
 describe('withoutIds', () => {
@@ -100,23 +77,23 @@ describe('mapFloors', () => {
       target.id === floorId ? { ...target, name: 'Renamed' } : target
 
   it('returns the given project when every floor comes back unchanged', () => {
-    const project = projectWithFloors(floor('one'), floor('two'))
+    const project = projectWith([floorWith('one'), floorWith('two')])
 
     expect(mapFloors(project, (each) => each)).toBe(project)
   })
 
   it('returns a project with a new floors array when one floor changed', () => {
-    const project = projectWithFloors(floor('one'), floor('two'))
+    const project = projectWith([floorWith('one'), floorWith('two')])
 
     const result = mapFloors(project, renameFloor('two'))
 
     expect(result).not.toBe(project)
     expect(result.floors).not.toBe(project.floors)
-    expect(result.floors.map((each) => each.name)).toEqual(['Floor one', 'Renamed'])
+    expect(result.floors.map((each) => each.name)).toEqual(['one', 'Renamed'])
   })
 
   it('keeps the floors that did not change and every other slice as the same objects', () => {
-    const project = projectWithFloors(floor('one'), floor('two'))
+    const project = projectWith([floorWith('one'), floorWith('two')])
 
     const result = mapFloors(project, renameFloor('two'))
 
@@ -128,9 +105,7 @@ describe('mapFloors', () => {
 
   it('does not write to the given project', () => {
     const wall = createWall({ x: 0, y: 0 }, { x: 1000, y: 0 }, { id: 'wall' })
-    const project = deepFreeze(
-      projectWithFloors(createFloor('Ground', { id: 'one', walls: [wall] }), floor('two')),
-    )
+    const project = deepFreeze(projectWith([floorWith('one', { walls: [wall] }), floorWith('two')]))
 
     expect(() => mapFloors(project, renameFloor('one'))).not.toThrow()
   })

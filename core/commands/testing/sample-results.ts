@@ -1,11 +1,11 @@
 // Helpers for the tests that run the sample parameters of every registered
 // command type against a fixture document.
 
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
+import type { Project } from '../../model/types'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
-import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
-import type { Project } from '../../model/types'
 import { COMMAND_SAMPLES } from './command-samples'
 import { schemaFixture } from './schema-fixture'
 

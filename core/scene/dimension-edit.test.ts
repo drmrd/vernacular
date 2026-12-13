@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createDimension } from '../model/factories'
 import type { Dimension, Point, Project } from '../model/types'
 import { dimensionEdit } from './dimension-edit'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 
 function dimension(id: string, offset = 0): Dimension {
   return createDimension({ id, start: { x: 100, y: 200 }, end: { x: 4100, y: 200 }, offset })
