@@ -44,8 +44,10 @@ Accepted on 13 December 2026 as a project decision. It was proposed the same day
 `docs/plans/2026-12-13-remove-and-move-any-element.md`. Nothing in it is built yet. This record
 fills in the `remove` and `translate` fields that ADR-0257 and section 5.3 of the element
 descriptor spec give a core descriptor, and leaves ADR-0257 as it is. Section 5.3 of the spec
-gains a few sentences for the points decided here, and this record is the reason for them. The
-behavior changes for existing kinds are listed below for the owner's review.
+gains a few sentences for the points decided here. The row of slice 7 in its slice table also
+changes: it gave `translate` to every kind that stores something, and an opening gets none. This
+record is the reason for both changes. The behavior changes for existing kinds are listed below
+for the owner's review.
 
 ## Context
 
@@ -232,9 +234,11 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
 - The copy, paste, and mirror work can build on the same two fields and the same handler shape.
 - For a while there are two writers of each removal: the per-kind handler and the kind function.
 - An arrow key now moves a selected underlay, roof, or stack by 100 mm. One undo returns it.
-- Ten call sites of `registerAllProjectCommands` pass the registry.
-- ADR-0040, ADR-0050, and ADR-0136 name the two removed commands and need a note when the
-  removal lands.
+- Nine call sites of `registerAllProjectCommands` pass the registry: eight in test code and one
+  in the session.
+- ADR-0040, ADR-0050, and ADR-0136 name the two removed commands, and
+  `docs/specs/2026-06-08-clipboard-and-transforms.md` lists their constants. Each of the four
+  gets a dated note that points here, in the pull request that removes the commands.
 
 ## Known limits and follow-ups
 
@@ -242,6 +246,9 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
   behavior of `floor/delete-entities` today and is not changed here. An issue tracks it.
 - A roof or a porch moved by the shared move is not checked against the walls under it. A porch
   that leaves its wall keeps its attached edge.
+- The reverse also holds. A roof and a porch refer to no wall by id, so a wall moved by the
+  shared move leaves the roof over it and a porch attached to it where they were, unless they
+  are selected too. `floor/translate-entities` behaves the same way today.
 - Wall, opening, furniture, and stair ids are unique because they are random. Only roofs,
   porches, and chimney stacks are checked across floors. A file edited by hand with one wall id
   on two floors would lose both walls to one delete.

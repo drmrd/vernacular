@@ -99,7 +99,8 @@ Line numbers below are as of `feat/select-any-element` at `6f62021f5`.
   (`tests/architecture/wall-ends-through-the-path.test.ts`).
 - Functions stay under 40 lines, files under 300 lines, and parameter lists at 3 or fewer. No
   magic numbers. A file on the ratchet list of `eslint.config.js` does not grow past its `max`.
-  `editor/plan/plan-view.tsx` gains no line.
+  `editor/plan/plan-view.tsx` gains no line. The 300-line limit holds for test files too.
+  "Test files and the line limit" names the file each cycle writes to.
 - Method syntax for the descriptor fields (`remove?(project, ids): Project`), as the other
   fields have.
 - Commit rules of `pnpm rgb:audit`: a `test:` commit changes only test assets (`*.test.*`,
@@ -194,8 +195,9 @@ change the descriptor, the commands, or what a user sees.
    Option (c) removes commands that panels use with a floor in hand. The parity test of cycle
    11 states that `elements/remove` of one element leaves the document that the per-kind
    command leaves.
-8. **`floor/delete-entities` and `floor/translate-entities` go.** After cycles 13 to 18 no
-   editor code dispatches them. Options: (a) remove them in the last cycle; (b) keep them
+8. **`floor/delete-entities` and `floor/translate-entities` go.** Section 5.3 of the spec says
+   that the two element commands replace the lists in the transform handlers, and after
+   cycles 13 to 18 no editor code dispatches the older two. Options: (a) remove them in the last cycle; (b) keep them
    registered. Choice: (a). A registered command with no caller is a second writer nobody
    tests through the editor. `floor/rotate-entities` and `floor/paste-entities` stay until the
    slice for copy, paste, and mirror (#428, #429). The command history is not stored, so no
@@ -235,8 +237,10 @@ change the descriptor, the commands, or what a user sees.
     subscribes comes with the first reader at render time, which is the inspector of slice 8.
 17. **`registerAllProjectCommands(registry, kinds)`.** Options: (a) a required second
     parameter; (b) a default of the built-in registry. Choice: (a). A default would make
-    `core/commands/` import the built-in list and hide the registry from the callers. Ten call
-    sites change, nine of them test assets.
+    `core/commands/` import the built-in list and hide the registry from the callers. Nine call
+    sites change: eight in test assets (seven files, since
+    `register-all-project-commands.test.ts` calls it twice) and one in
+    `session/editor-session/editor-session.ts` (line 79).
 
 ## Dependencies and gates outside this plan
 
@@ -278,6 +282,38 @@ orchestrating session may land them as one pull request; the cycle order does no
 
 The drag ghost shows only during a drag, and no story holds a drag. This plan adds no story.
 
+## Test files and the line limit
+
+The 300-line limit of `max-lines` holds for test files. It skips blank lines and comment
+lines. The counts below are the lines that are not blank today. A cycle that would take a file
+past the limit writes to the file named here, and no cycle adds a file to the ratchet list.
+
+| Test file                                                  | Lines today | Cycles     | What happens                                                        |
+| ---------------------------------------------------------- | ----------- | ---------- | ------------------------------------------------------------------- |
+| `core/scene/older-kinds.test.ts`                           | 226         | 10         | six calls gain `edit`, about 10 lines                               |
+| `core/scene/roof-kind.test.ts`                             | 268         | 10         | one call gains `edit`; no case is added                             |
+| `core/scene/porch-kind.test.ts`                            | 213         | 10         | one call gains `edit`; no case is added                             |
+| `core/commands/handlers/element-remove-command.test.ts`    | new         | 11         | the cases of `elements/remove` but the parity cases                 |
+| `core/commands/handlers/element-remove-parity.test.ts`     | new         | 11, 19     | the nine parity cases; cycle 19 removes the wall case               |
+| `core/commands/handlers/element-translate-command.test.ts` | new         | 12, 19     | the cases of `elements/translate`; cycle 19 removes the parity case |
+| `core/commands/handlers/element-commands-test-support.ts`  | new         | 11, 12     | the shared document and the dispatcher                              |
+| `editor/commands/editor-commands.test.ts`                  | 200         | 13         | its Delete cases and its helpers move out                           |
+| `editor/commands/delete-selection-command.test.ts`         | new         | 13         | every Delete case                                                   |
+| `editor/commands/editor-commands-test-support.ts`          | new         | 13         | `buildContext`, `sofaPiece`, `commandById`                          |
+| `editor/plan/use-selection-keyboard.test.ts`               | 122         | 13, 14, 15 | gains the six cut cases; its nudge cases and its helpers move out   |
+| `editor/plan/use-selection-keyboard-nudge.test.ts`         | new         | 15         | every nudge case                                                    |
+| `editor/plan/selection-keyboard-test-support.ts`           | new         | 15         | the editor and the mount helpers                                    |
+| `editor/plan/move-drag.test.ts`                            | 126         | 16         | three calls change; one case is added                               |
+| `editor/plan/use-selection-move.test.ts`                   | 226         | 16, 18     | its nodes and press helpers move out; one case goes; none is added  |
+| `editor/plan/use-selection-move-commit.test.ts`            | new         | 16         | the release cases of the hook                                       |
+| `editor/plan/use-selection-move-grab.test.ts`              | new         | 18         | the press cases for the kinds that now move                         |
+| `editor/plan/selection-move-test-support.ts`               | new         | 16         | the sample nodes, `pressAmong`, `pressAt`                           |
+| `editor/plan/move-ghost.test.ts`                           | new         | 17         | the ghost cases                                                     |
+
+A support file is a test asset for `pnpm rgb:audit` (`*-test-support.*`), so each move of a
+helper rides in the `test:` commit of its cycle. If a new file still passes the limit, split it
+by behavior and record the names under "Built notes".
+
 ## Order
 
 | Pull request | Branch                                   | Cycles                              | Starts                    |
@@ -285,10 +321,10 @@ The drag ghost shows only during a drag, and no story holds a drag. This plan ad
 | 1            | `feat/remove-and-move-any-element`       | 1 to 12, the records of request 1   | ADR-0263 accepted         |
 | 2            | `feat/delete-nudge-and-drag-any-element` | 13 to 19, the journeys, the records | after request 1 and #1359 |
 
-| Lane               | May edit                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1, the core lane   | `core/elements/`, `core/scene/*-edit*`, `core/scene/*-kind*`, `core/model/paint*`, `core/commands/handlers/element-commands*`, `register-all-project-commands*`, `remove-paint-keys*`, `core/commands/testing/`, `core/index.ts`, `core/index.test.ts`, `session/editor-session/editor-session.ts` (line 79), the test callers of `registerAllProjectCommands`, `tests/architecture/selection-knows-no-kind.test.ts` |
-| 2, the editor lane | `editor/commands/`, `editor/shell/shell-providers.tsx`, `editor/plan/use-selection-keyboard*`, `use-selection-move*`, `move-drag*`, `move-ghost*`, `selection-entities*`, `plan-view.tsx` (one removed line), `core/commands/handlers/transform-commands*`, `core/commands/testing/`, `core/index.ts`, the tests that dispatch the two older commands, `tests/architecture/`, `e2e/`, `docs/`                        |
+| Lane               | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1, the core lane   | `core/elements/`, `core/scene/*-edit*`, `core/scene/*-kind*` (with `older-kinds.test.ts`), `core/model/paint*`, `core/commands/handlers/element-*`, `register-all-project-commands*`, `remove-paint-keys*`, `core/commands/testing/`, `core/index.ts`, `core/index.test.ts`, `session/editor-session/editor-session.ts` (line 79), the test callers of `registerAllProjectCommands`, `tests/architecture/selection-knows-no-kind.test.ts`  |
+| 2, the editor lane | `editor/commands/`, `editor/shell/shell-providers.tsx`, `editor/plan/use-selection-keyboard*`, `use-selection-move*`, `move-drag*`, `move-ghost*`, `selection-move-test-support*`, `selection-keyboard-test-support*`, `plan-view.tsx` (one removed line), `core/commands/handlers/transform-commands*`, `core/commands/testing/`, `core/index.ts`, the tests that dispatch the two older commands, `tests/architecture/`, `e2e/`, `docs/` |
 
 A lane that needs a file outside its fence, or a shared config file (`eslint.config.js`,
 `package.json`, a workflow), stops and tells the orchestrating session. Name each worktree
@@ -459,7 +495,9 @@ export function withoutPaintKeys(
   walls, and trim.
 - `translate` adds the delta to the `start` of every outline edge and keeps each edge's `id`
   and `kind`, the pitch, and the overhangs.
-- The moved roof still passes the roof rules (use the checker the roof commands export).
+- The moved roof still passes the roof rules: `checkedRoof` of `core/roof/roof-rules.ts`
+  (line 73) does not throw for it and returns the roof it received, since a move keeps the
+  winding.
 - An id that names no roof returns the project it received, for both functions.
 
 **GREEN:** `mapFloors`, `withoutIds`, `mapIds`, `withoutPaintKeys`. `removePaintKeys` in
@@ -511,14 +549,25 @@ share the rule.
 - `translate` adds the delta to both ends of the named wall. A wall that shares an end with
   it and is not named is the same object.
 - An opening on the moved wall is the same object: it rides the wall.
-- A curved or multi-point wall path moves whole, if the wall type has one (read the ends
-  through `wallPath`, `pathStart`, and `pathEnd`).
 - The test states the expected floors directly. The comparison with `floor/delete-entities`
   and `floor/translate-entities` is a case of cycles 11 and 12.
 - An id that names no wall returns the project it received, for both functions.
 
 **GREEN:** `mapFloors` over a floor function that returns the floor it received when it holds
-none of the ids.
+none of the ids. Read the wall ends through `wallPath`, `pathStart`, and `pathEnd`. `WallPath`
+is a `LinePath` only (`core/geometry/wall-path.ts`, line 11), so there is no curved case to
+state.
+
+**The arc wall lane.** Section 12.2 and risk 3 of the spec say that the arc wall work edits the
+wall builder and the wall hit test, that the wall kind therefore moves last, and that its
+descriptor wraps the wall functions without changing them. This cycle keeps to that.
+`wall-edit.ts` is a new file, and this plan edits neither the wall builder nor the wall hit
+test. The one wall file under `core/scene/` that it changes is `wall-kind.ts`, by one spread
+line (cycle 10). By the owner's ruling the arc wall work waits for the element work (decision 6
+of the element plan). The order of cycles 3 to 9 is
+free: if that lane has started anyway, build this cycle last of the seven and agree the line in
+`wall-kind.ts` with it first. When arc walls land, `translate` must move the whole path, and
+that lane adds the case.
 
 **Commits:** `test: specify removing and moving a wall as an element`,
 `feat: remove and move a wall as an element`, `refactor: ...`.
@@ -593,8 +642,9 @@ none of the ids.
 **Files:**
 
 - Test: `core/elements/element-kind-test-support.ts` (`expectKindToCarry` gains `edit`),
-  `core/elements/builtin-kinds.test.ts`, `core/scene/chimney-kind.test.ts`,
-  `core/scene/roof-kind.test.ts`, `core/scene/porch-kind.test.ts`.
+  `core/elements/builtin-kinds.test.ts`, `core/scene/older-kinds.test.ts` (lines 72 to 111),
+  `core/scene/chimney-kind.test.ts`, `core/scene/roof-kind.test.ts`,
+  `core/scene/porch-kind.test.ts`.
 - Source: nine `core/scene/*-kind.ts` files, each with one spread line. `room-kind.ts` gains
   nothing.
 
@@ -620,6 +670,13 @@ export function expectKindToCarry<Node extends ElementSceneNode>(parts: {
   roof, and porch have both functions; opening has `remove` and no `translate`; room has
   neither. The table is the only place that lists them.
 - The chimney, roof, and porch kind tests pass their edit object to `expectKindToCarry`.
+- `core/scene/older-kinds.test.ts` calls `expectKindToCarry` with no `edit` for wall, room,
+  opening, dimension, stair, furniture, and underlay. In this `test:` commit six of those calls
+  gain it: `edit: wallEdit`, `edit: openingEdit` (which has `remove` only), `edit: dimensionEdit`,
+  `edit: stairEdit`, `edit: furnitureEdit`, and `edit: underlayEdit`. The room call stays
+  without `edit`. Without this retrofit the six cases would break at GREEN, since an absent
+  `edit` means that the kind carries neither function. With it they fail now and pass at GREEN,
+  and the room case passes throughout.
 
 **GREEN:** each kind file spreads its edit object: `...wallEdit`.
 
@@ -630,9 +687,13 @@ export function expectKindToCarry<Node extends ElementSceneNode>(parts: {
 
 **Files:**
 
-- Test: `core/commands/handlers/element-commands.test.ts` (new),
-  `core/commands/handlers/register-all-project-commands.test.ts`
-  (`REGISTERED_COMMAND_COUNT` 87 to 88, a row `['element-commands', REMOVE_ELEMENTS]`),
+- Test: `core/commands/handlers/element-remove-command.test.ts` (new, every case below but the
+  parity cases), `core/commands/handlers/element-remove-parity.test.ts` (new, the nine parity
+  cases), `core/commands/handlers/element-commands-test-support.ts` (new: a document with one
+  element of each kind over two floors, and a dispatcher over a registry with the built-in
+  kinds), `core/commands/handlers/register-all-project-commands.test.ts` (both calls pass
+  `BUILTIN_ELEMENT_KINDS`; `REGISTERED_COMMAND_COUNT` 87 to 88, a row
+  `['element-commands', REMOVE_ELEMENTS]`),
   `core/commands/testing/project-command-samples.ts` (a sample that removes
   `wall:wall-side`, `stair:<spareStair>`, `chimney:<spareChimney>`, `roof:<spareRoof>`, and
   `porch:<sparePorch>`), `core/commands/testing/command-removals.ts` (the objects that sample
@@ -687,7 +748,8 @@ export function registerAllProjectCommands(
 - Removing the last chimney stack leaves no `chimneys` key, and undo brings the key back.
 - Parity, one case for each of opening, dimension, furniture, underlay, stair, chimney, roof,
   and porch: `elements/remove` of one element leaves a document deep equal to the one the
-  per-kind remove command leaves. For a wall, the same against `floor/delete-entities`.
+  per-kind remove command leaves. For a wall, the same against `floor/delete-entities`. These
+  nine cases are the whole of `element-remove-parity.test.ts`.
 - A fake kind (`testElementKind({ id: 'thing', remove })`) receives exactly its own ids, in
   the order of the references, and the project.
 - `registerAllProjectCommands` registers 88 commands, none twice.
@@ -712,7 +774,8 @@ beside the failing cases of this cycle, as the selection plan did in its cycle 2
 
 **Files:**
 
-- Test: `core/commands/handlers/element-commands.test.ts`,
+- Test: `core/commands/handlers/element-translate-command.test.ts` (new; it reads the document
+  and the dispatcher of `element-commands-test-support.ts`),
   `register-all-project-commands.test.ts` (count 88 to 89),
   `core/commands/testing/project-command-samples.ts` (a sample that moves `wall:wall-main`,
   `furniture:furniture-main`, `chimney:<mainChimney>`, and `roof:<mainRoof>` by a named
@@ -766,6 +829,10 @@ export function translateElements(
   each for the three points of decision 1, the absent floor id, and the opening without
   `translate`, each with a pointer to ADR-0263. The ADR is the record that allows the spec
   change.
+- The same spec, the slice table, the row of slice 7 (line 813). It reads "with `remove` and
+  `translate` on every kind that stores something". Change it to give `remove` to every kind
+  that stores something and `translate` to each of them but the opening, with "(ADR-0263)".
+  It lands in this pull request, with the kinds, so the spec and the code agree on `main`.
 - `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`: the outline row of slice 7
   points to this plan and gives the real cycle count.
 - `docs/plans/2026-12-13-element-selection-and-hit-test.md`: the gate table row for slice 7
@@ -777,7 +844,12 @@ export function translateElements(
 
 **Files:**
 
-- Test: `editor/commands/editor-commands.test.ts`, and the tests that build a
+- Test: `editor/commands/delete-selection-command.test.ts` (new, every Delete case),
+  `editor/commands/editor-commands-test-support.ts` (new: `buildContext`, `sofaPiece`, and
+  `commandById` move here from `editor-commands.test.ts`, and the context gains `kinds`),
+  `editor/commands/editor-commands.test.ts` (keeps the undo, redo, deselect, and palette
+  cases; its Delete cases, lines 133 to 209 and the second `describe` at line 233, move to the
+  new file in this commit), and the tests that build a
   `CommandContext` (`editor/plan/use-selection-keyboard.test.ts`,
   `editor/commands/entrance-commands.test.ts`,
   `editor/commands/command-palette-registered-commands.test.tsx`): each context gains
@@ -803,6 +875,9 @@ export function translateElements(
 - The case "dispatches nothing when the selection holds only kinds that cannot be deleted
   yet" is replaced by the first case. The case "removes a selected furniture piece and a
   selected wall together" now expects one command.
+- The other Delete cases of today move to the new file and hold: a lone wall, a lone furniture
+  piece, a furniture piece beside a selected element of another kind with the same id, and the
+  piece the furniture tool just placed.
 - A context whose registry is a fake with one kind without `remove`: no dispatch. This shows
   that the command reads the registry and names no kind.
 
@@ -850,7 +925,10 @@ kinds for the clipboard and stays off the list of shared files.
 
 **Files:**
 
-- Test: `editor/plan/use-selection-keyboard.test.ts`.
+- Test: `editor/plan/use-selection-keyboard-nudge.test.ts` (new; the two nudge cases of
+  `use-selection-keyboard.test.ts`, lines 103 to 127, move here),
+  `editor/plan/selection-keyboard-test-support.ts` (new: `buildEditorWithSelectedWall`,
+  `mountKeyboardOwners`, and `mountSelectionKeyboard` move here, for both test files).
 - Source: `editor/plan/use-selection-keyboard.ts` (the context gains `kinds` from
   `useElementKinds()`).
 
@@ -864,10 +942,11 @@ kinds for the clipboard and stays off the list of shared files.
   empty undo step).
 - Two presses are two dispatches.
 - A focused button or field keeps its arrow keys, as today (`ownsKeystroke`).
-- The nudge works with no active floor.
 
 **GREEN:** `translatableElements(ctx.kinds, ctx.selection.getSelectedElements())`; dispatch
-when it is not empty. The floor lookup stays for the clipboard keys only.
+when it is not empty. The floor lookup stays for the clipboard keys only. A nudge with no
+active floor is no case of this cycle: it works today, since `activeFloor` falls back to the
+first floor, so a test of it would pass before the code changes.
 
 **Commits:** `test: specify that the arrow keys move every selected element that can move`,
 `feat: nudge every selected element that can move`, `refactor: ...`.
@@ -876,7 +955,12 @@ when it is not empty. The floor lookup stays for the clipboard keys only.
 
 **Files:**
 
-- Test: `editor/plan/move-drag.test.ts`, `editor/plan/use-selection-move.test.ts`.
+- Test: `editor/plan/move-drag.test.ts` (the three `endMoveDrag` calls, at lines 104, 125, and
+  135, pass `elements` in place of `floorId` and `entityIds`),
+  `editor/plan/use-selection-move-commit.test.ts` (new, the hook cases below),
+  `editor/plan/selection-move-test-support.ts` (new: the sample nodes, `pressAmong`, and
+  `pressAt` move here from `use-selection-move.test.ts`, and the harness stops passing
+  `activeFloorId`). `use-selection-move.test.ts` gains no case.
 - Source: `editor/plan/move-drag.ts`, `editor/plan/use-selection-move.ts`,
   `editor/plan/plan-view.tsx` (the `activeFloorId` line of the hook call goes).
 
@@ -887,7 +971,8 @@ when it is not empty. The floor lookup stays for the clipboard keys only.
 export interface MoveDragCommit {
   /** The references the release moves. Empty gives no command. */
   elements: readonly ElementRef[]
-  snap: (point: Point) => Point
+  /** Optional, as today. The case at line 125 of the test passes none. */
+  snap?: (point: Point) => Point
 }
 ```
 
@@ -904,7 +989,8 @@ export interface MoveDragCommit {
 
 **GREEN:** the hook reads `useSelection()` and, at the release,
 `translatableElements(kinds, selection.getSelectedElements())`. `moveFloorId` and the
-`activeFloorId` dependency go.
+`activeFloorId` dependency go. The JSDoc of `useSelectionMove` (line 188) names
+`translateElements` and no longer says "walls and dimensions".
 
 **The architecture test.** The `test:` commit adds `editor/plan/move-drag.ts` to
 `SHARED_FILES`.
@@ -928,13 +1014,23 @@ export interface MoveDragCommit {
  * sides of the bounds of every other drawn, selected node whose kind has `translate`.
  */
 export function moveGhostSegments(
-  scene: PlanSelectables,
+  scene: MoveGhostScene,
   selectedIds: ReadonlySet<string>,
 ): readonly PreviewSegment[]
+
+/** What the ghost reads: the selectables of the hit test, with the whole graph. */
+export interface MoveGhostScene extends PlanSelectables {
+  readonly graph: SceneGraph
+}
 ```
 
 `PlanSelectables` is the `{ graph, kinds, hiddenNodeIds }` object of
-`editor/plan/plan-hit-test.ts`, and `drawnNodes` from the same file gives the nodes.
+`editor/plan/plan-hit-test.ts`. Its `graph` is `Pick<SceneGraph, 'elements'>` (line 12), which
+is enough for `drawnNodes` and too little for `selectionGhostSegments`, which reads
+`graph.walls` and `graph.dimensions` (`selection-entities.ts`, lines 45 to 48). `MoveGhostScene`
+narrows `graph` to the whole `SceneGraph`, so `scene` goes to `drawnNodes` as it is and
+`scene.graph` goes to `selectionGhostSegments`. The hook already holds the whole graph
+(`deps.graph` in `use-selection-move.ts`). `PlanSelectables` does not change.
 
 **RED:**
 
@@ -947,12 +1043,12 @@ export function moveGhostSegments(
 - A selected roof, a porch, a stair, a furniture piece, and an underlay each give four
   segments.
 - A selected opening and a selected room give none (their kinds have no `translate`).
-- A hidden node gives none.
+- A hidden node of a kind drawn as a box gives none.
 - A stack that crosses two floors gives one box, for the node the plan draws.
 - A fake kind with `translate` and a node gives a box; the same kind without `translate`
   gives none.
 
-**GREEN:** `selectionGhostSegments(graph, selectedIds)` followed by the boxes. The two kinds
+**GREEN:** `selectionGhostSegments(scene.graph, selectedIds)` followed by the boxes. The two kinds
 drawn as segments are one named list in this file (`DRAWN_AS_SEGMENTS`). The file is not on
 the list of shared files, and the built notes say that it goes with the editor registry.
 
@@ -963,7 +1059,9 @@ the list of shared files, and the built notes say that it goes with the editor r
 
 **Files:**
 
-- Test: `editor/plan/use-selection-move.test.ts`.
+- Test: `editor/plan/use-selection-move-grab.test.ts` (new, the cases below; it reads
+  `selection-move-test-support.ts`), `editor/plan/use-selection-move.test.ts` (the roof case
+  at line 162 goes; no case is added).
 - Source: `editor/plan/use-selection-move.ts`.
 
 **RED:**
@@ -982,7 +1080,8 @@ the list of shared files, and the built notes say that it goes with the editor r
   selection drag and the command names both.
 - The ghost of a wall drag is unchanged for a selection of walls and dimensions only.
 
-**GREEN:** `beginDrag` calls `moveGhostSegments` in place of `selectionGhostSegments`.
+**GREEN:** `beginDrag` calls `moveGhostSegments` in place of `selectionGhostSegments`, with
+`{ graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds }`.
 
 **Commits:** `test: specify that a selected stack, roof, or porch can be dragged`,
 `feat: drag a selected stack, roof, or porch`, `refactor: ...`.
@@ -995,16 +1094,22 @@ the list of shared files, and the built notes say that it goes with the editor r
   go; the rotate and paste cases stay), `register-all-project-commands.test.ts` (count 89 to
   87; the row for `transform-commands` names `ROTATE_ENTITIES`),
   `core/commands/testing/floor-command-samples.ts` and `command-removals.ts` (the two
-  entries go), `core/commands/handlers/element-commands.test.ts` (the two parity cases
-  against the older commands go; cycle 6 states the wall values directly),
-  `tests/architecture/wall-end-reads-output.test.ts` and
-  `editor/library/use-texture-apply.test.tsx` (each dispatches `translateElements` or
-  `removeElements` in place of the older command), `core/index.test.ts` if it names them.
+  entries go), `core/commands/handlers/element-remove-parity.test.ts` (the wall case against
+  `floor/delete-entities` goes), `core/commands/handlers/element-translate-command.test.ts`
+  (the parity case against `floor/translate-entities` goes; cycle 6 states the wall values
+  directly), `core/commands/handlers/wall-end-reads-output.test.ts` (the import at line 13 and
+  the dispatch at line 68 become `translateElements` with wall references),
+  `editor/library/use-texture-apply.test.tsx` (the dispatches at lines 271 and 300 become
+  `removeElements`), `core/index.test.ts` if it names them.
 - Source: `core/commands/handlers/transform-commands.ts` (`TRANSLATE_ENTITIES`,
   `DELETE_ENTITIES`, their params, creators, handlers, and `deleteFloorEntities` go;
   `transformFloorEntities` stays for rotate), `core/index.ts`,
-  `editor/plan/selection-entities.ts` (a function with no caller left goes;
-  `selectedEntityIds` stays for the clipboard and `transformableEntityIds` for rotate).
+  `editor/plan/use-selection-move.ts` (only if the JSDoc at line 188 still names
+  `translateEntities` after cycle 16).
+- Not changed: `editor/plan/selection-entities.ts`. No function there loses every caller.
+  `selectedEntityIds` stays for the clipboard keys (`use-selection-keyboard.ts`, line 143),
+  `transformableEntityIds` for the rotate control (`editor/shell/inspector.tsx`, line 431),
+  and `selectionGhostSegments` for `move-ghost.ts`.
 
 **RED:** the `test:` commit removes the samples of the two commands, so "give sample
 parameters to every registered command" fails while they are still registered, and the count
@@ -1012,7 +1117,9 @@ test fails at 87.
 
 **GREEN:** remove the two commands. After this cycle
 `grep -rn "delete-entities\|translate-entities\|deleteEntities\|translateEntities" core session bridge editor app tests e2e`
-gives nothing.
+gives nothing. The grep reads comments too. Two comments name an older command today: line 6
+of `editor/commands/editor-commands.ts`, which goes with the import in cycle 13, and the JSDoc
+at line 188 of `editor/plan/use-selection-move.ts`, which cycle 16 rewrites.
 
 **Commits:** `test: specify the command set without the floor delete and translate commands`,
 `feat: remove the floor delete and translate commands that the element commands replace`,
@@ -1055,8 +1162,23 @@ storage hook, as `select-a-roof-and-a-chimney-in-the-plan.spec.ts` does.
   with the next slice) gets a note that this slice closed it.
 - `docs/plans/2026-12-13-element-selection-and-hit-test.md`: Risk 2 and the gate table row
   for slice 7 read "built".
-- ADR-0040, ADR-0050, and ADR-0136 name the two removed commands. Run the knowledge curation
-  step for this unit and let it refresh those records.
+- Dated notes on the three records that name the removed commands. They are written in this
+  pull request and not left to a later curation pass. Each note goes under "Status", gives the
+  date the removal lands, says that `floor/delete-entities` and `floor/translate-entities` are
+  gone and that Delete, cut, the nudge, and the selection drag dispatch `elements/remove` and
+  `elements/translate`, and points to ADR-0263. Each record's `updated` field takes that date,
+  and `pnpm knowledge:index` must exit 0.
+  - ADR-0040 (lines 76 to 77 and 113 name `translateEntities` and `deleteEntities`). The note
+    also says that `rotateEntities` and the paste command stay.
+  - ADR-0050 (lines 57 and 60 name `deleteEntities` as the dispatch of the Delete command).
+  - ADR-0136 (line 126 names `translateEntities` as the commit of the drag). The note also
+    says that the anchor rule holds and that an element drawn as a box gives its low corner.
+- `docs/specs/2026-06-08-clipboard-and-transforms.md`: a dated note at the head of the section
+  that holds lines 155 to 157, where the constants `TRANSLATE_ENTITIES` and `DELETE_ENTITIES`
+  are. The note says that the two constants, their creators (lines 175 and 186), and the
+  dispatches named at lines 314 and 322 to 323 were replaced by the element commands under
+  ADR-0263, and that `ROTATE_ENTITIES` stays. The rest of the section stays as the record of
+  the first design. ADR-0263 is the record that allows this spec change.
 - Issues to file, each with milestone `1.0` unless the owner says it blocks the beta:
   1. A removed wall leaves its paint entries and the overrides of its rooms.
   2. A roof or a porch moved by the shared move is not checked against the walls it sat on (an
@@ -1064,6 +1186,9 @@ storage hook, as `select-a-roof-and-a-chimney-in-the-plan.spec.ts` does.
   3. The per-kind remove handlers and the kind `remove` functions are two writers of one rule
      (add this to #686 as a comment if that issue already covers it).
   4. A run of nudges is one undo step for each key press.
+  5. A wall moved by the shared move leaves the roof over it and a porch attached to it where
+     they were, unless they are selected too. This is the reverse of issue 2, and
+     `floor/translate-entities` does the same today.
 
 ### Built notes
 
@@ -1134,6 +1259,10 @@ the first.
 10. **Removing two exported commands.** Nothing outside the repository can call them: the
     command history is not stored and there is no extension API for commands yet. The
     changelog of the next release lists the removal through the `feat:` subject.
+11. **A moved wall leaves its roof and its porch behind.** A roof and a porch refer to no wall
+    by id, so a nudge or a drag of a wall moves neither, and an attached porch edge then lies
+    off the wall. A selection that holds all of them moves together. The older command
+    behaves the same way, so nothing gets worse. Issue 5 of the records tracks it.
 
 ## Not in this plan
 
@@ -1156,7 +1285,7 @@ the first.
    it.
 2. **The spec gives `translate` to "every kind that stores something", and an opening stores
    something.** This plan gives the opening no `translate` (decision 5). ADR-0263 records the
-   reason.
+   reason, and the records of pull request 1 change the slice table row of the spec to match.
 3. **The older commands took a floor id; the spec's parameters have none.** This plan follows
    the spec, and one behavior changes (decision 2, risk 1).
 4. **The outline said about 4 cycles; this plan has 19** (risk 9).
@@ -1167,8 +1296,5 @@ the first.
 6. **Cut.** The task of the slice names delete, nudge, and drag. Cut also dispatched
    `floor/delete-entities`, so it moves too, and it removes only what it copied
    (decision 11).
-7. **Removing the two older commands in this slice** is a choice of this plan, not a line of
-   the spec (decision 8). If the owner prefers to keep them until the copy and paste slice,
-   drop cycle 19; nothing else depends on it.
-8. **A required registry parameter on `registerAllProjectCommands`** changes ten call sites
+7. **A required registry parameter on `registerAllProjectCommands`** changes nine call sites
    (decision 17). A default would change one.
