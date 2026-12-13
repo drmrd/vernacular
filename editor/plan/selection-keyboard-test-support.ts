@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react'
 import { createClipboardStore, createSelectionStore, type ClipboardStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
+  BUILTIN_ELEMENT_KINDS,
   addDimension,
   addFloor,
   addWall,
@@ -93,6 +94,7 @@ export function mountKeyboardOwners({ session, selection, floorId }: Editor): vo
     session,
     selection,
     graph: session.getSceneGraph(),
+    kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: floorId,
     openPalette: vi.fn(),
   }

@@ -5,6 +5,7 @@ import type { CommandContext } from './command'
 import { createEnvironmentSessionStore, createSelectionStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import {
+  BUILTIN_ELEMENT_KINDS,
   OPENING_NODE_PREFIX,
   WALL_NODE_PREFIX,
   addFloor,
@@ -78,6 +79,7 @@ function buildContext() {
     session,
     selection,
     graph: session.getSceneGraph(),
+    kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId: UPPER_ID,
     openPalette: vi.fn(),
   })
