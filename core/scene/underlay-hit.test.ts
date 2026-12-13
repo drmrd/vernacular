@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import type { Point } from '../model/types'
 import type { UnderlaySceneNode } from './scene-graph'
-import { around, sceneNode } from './scene-node-test-support'
+import { around, expectBoundsCloseTo, sceneNode } from './scene-node-test-support'
 import { UNDERLAY_HIT_PRIORITY, underlayHit } from './underlay-hit'
 
 const TOLERANCE = 50
-const TURN_PRECISION = 6
 
 function underlayTurned(rotation: number, visible = true): UnderlaySceneNode {
   return sceneNode<UnderlaySceneNode>({
@@ -39,13 +37,6 @@ const diagonal = underlayTurned(Math.PI / 4)
 const hidden = underlayTurned(0, false)
 
 const INSIDE_DIAGONAL: Point = { x: 1136.4, y: 2070.7 }
-
-function expectBoundsCloseTo(actual: PlanBounds, expected: PlanBounds): void {
-  expect(actual.min.x).toBeCloseTo(expected.min.x, TURN_PRECISION)
-  expect(actual.min.y).toBeCloseTo(expected.min.y, TURN_PRECISION)
-  expect(actual.max.x).toBeCloseTo(expected.max.x, TURN_PRECISION)
-  expect(actual.max.y).toBeCloseTo(expected.max.y, TURN_PRECISION)
-}
 
 describe('underlayHit', () => {
   it('bounds an upright underlay with the box around its trace points', () => {
