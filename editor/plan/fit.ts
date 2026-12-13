@@ -3,7 +3,6 @@ import {
   pathEnd,
   pathStart,
   planBoundsOf,
-  requiredPlanBounds,
   unionOfPlanBounds,
   type ElementKindRegistry,
   type PlanBounds,
@@ -13,8 +12,7 @@ import {
 } from '../../core'
 
 import { clampScale, MAX_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
-
-export type Bounds = PlanBounds
+import { withoutBackdrop } from './plan-backdrop'
 
 const DEFAULT_FIT_PADDING_PX = 24
 
@@ -24,7 +22,7 @@ function scaleForAxis(worldExtent: number, availablePx: number): number {
 }
 
 export function computeFitViewport(
-  bounds: Bounds,
+  bounds: PlanBounds,
   size: ViewportSize,
   paddingPx: number = DEFAULT_FIT_PADDING_PX,
 ): Viewport {
@@ -71,7 +69,7 @@ export function planExtent(
   walls: readonly FramedWall[],
   rooms: readonly { polygon: readonly Point[] }[],
 ): PlanExtent | null {
-  const bounds = contentBounds(planContentPoints(walls, rooms))
+  const bounds = planBoundsOf(planContentPoints(walls, rooms))
   if (bounds === null) {
     return null
   }
@@ -79,20 +77,9 @@ export function planExtent(
 }
 
 /** The box around every element of the floor, the backdrop left out; `null` for an empty floor. */
-export function planFitBounds(
-  graph: Pick<SceneGraph, 'elements'>,
-  kinds: ElementKindRegistry,
-): Bounds | null {
+export function planFitBounds(graph: SceneGraph, kinds: ElementKindRegistry): PlanBounds | null {
+  const floor = withoutBackdrop(graph)
   return unionOfPlanBounds(
-    kinds.kinds.flatMap((kind) => nodesOf(graph, kind).map((node) => kind.bounds(node))),
+    kinds.kinds.flatMap((kind) => nodesOf(floor, kind).map((node) => kind.bounds(node))),
   )
-}
-
-export function contentBounds(points: readonly Point[]): Bounds | null {
-  return planBoundsOf(points)
-}
-
-/** Delegates to `requiredPlanBounds`. */
-export function requiredContentBounds(points: readonly Point[]): Bounds {
-  return requiredPlanBounds(points)
 }

@@ -10,14 +10,8 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react'
-import type { Point } from '../../core'
-import {
-  computeFitViewport,
-  contentBounds,
-  planContentPoints,
-  type Bounds,
-  type FramedWall,
-} from './fit'
+import { planBoundsOf, type PlanBounds, type Point } from '../../core'
+import { computeFitViewport, planContentPoints, type FramedWall } from './fit'
 import { PLAN_HEIGHT, PLAN_WIDTH } from './plan-scene'
 import { isMeasurableSize, resolveStageSize } from './plan-stage-size'
 import { DEFAULT_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
@@ -46,7 +40,7 @@ export interface ViewportInitialContent {
   walls: readonly FramedWall[]
   rooms: readonly { polygon: readonly Point[] }[]
   /** The box around every element, which roofs, porches, and stacks widen past the walls and rooms. It replaces the box of the walls and rooms when given; `null` is an empty floor. */
-  fitBounds?: Bounds | null
+  fitBounds?: PlanBounds | null
   /** The pane size the initial viewport fits to. Also the stage size until the first measurement. */
   size: ViewportSize
 }
@@ -63,8 +57,8 @@ const NOMINAL_STAGE_SIZE: ViewportSize = { width: PLAN_WIDTH, height: PLAN_HEIGH
 
 interface OpeningState {
   viewport: Viewport
-  /** Bounds of the content the floor opened with, or null when it opened empty. */
-  bounds: Bounds | null
+  /** PlanBounds of the content the floor opened with, or null when it opened empty. */
+  bounds: PlanBounds | null
   stageSize: ViewportSize
 }
 
@@ -74,7 +68,7 @@ function computeOpeningState(initialContent: ViewportInitialContent | undefined)
   }
   const bounds =
     initialContent.fitBounds === undefined
-      ? contentBounds(planContentPoints(initialContent.walls, initialContent.rooms))
+      ? planBoundsOf(planContentPoints(initialContent.walls, initialContent.rooms))
       : initialContent.fitBounds
   const viewport =
     bounds === null ? DEFAULT_VIEWPORT : computeFitViewport(bounds, initialContent.size)

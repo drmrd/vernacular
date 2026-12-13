@@ -10,6 +10,7 @@ import {
   wallFootprints,
   type OpeningSceneNode,
   type PlacedPlanPrimitive,
+  type PlanBounds,
   type PlanLayer,
   type Point,
   type RoomSceneNode,
@@ -31,7 +32,6 @@ import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-un
 import { jambThicknessFor } from './opening-jamb-thickness'
 import { openingCorners, openingJambs } from './opening-geometry'
 import { openingSpansAlong, type HostWallRun } from './opening-spans'
-import type { Bounds } from './fit'
 import { visibleGridLines } from './grid'
 import { centerOf, layoutDimensionLabels, layoutRoomLabels } from './label-layout'
 import { roomLabelContent, type RoomLabelOptions } from './room-label'
@@ -100,7 +100,7 @@ export interface DrawPlanOptions {
   grid?: boolean
   rulers?: boolean
   snap?: SnapResult
-  marquee?: Bounds
+  marquee?: PlanBounds
   endpointHandles?: WallSceneNode
   /** The opening whose two jamb resize handles paint over the wall, or absent for none. */
   openingResizeHandles?: OpeningSceneNode
@@ -187,7 +187,11 @@ export function drawGrid(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
 }
 
 /** Paints the rubber-band marquee at its screen position so it tracks pan and zoom. */
-export function drawMarquee(ctx: PlanDrawingContext, rect: Bounds, options: DrawPlanOptions): void {
+export function drawMarquee(
+  ctx: PlanDrawingContext,
+  rect: PlanBounds,
+  options: DrawPlanOptions,
+): void {
   const palette = paletteOf(options)
   const min = worldToScreen(rect.min, options.viewport)
   const max = worldToScreen(rect.max, options.viewport)
