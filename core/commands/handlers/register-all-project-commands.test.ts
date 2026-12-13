@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { CommandRegistry } from '../command-registry'
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { Project } from '../../model/types'
 import { registerAllProjectCommands } from './register-all-project-commands'
 import { ADD_CHIMNEY } from './chimney-commands'
 import { ADD_DIMENSION } from './dimension-commands'
+import { REMOVE_ELEMENTS } from './element-commands'
 import { ADD_ENVIRONMENT_SCENE } from './environment-scene-commands'
 import { MARK_MAIN_ENTRANCE } from './entrance-commands'
 import { PLACE_FURNITURE } from './furniture-commands'
@@ -22,11 +24,12 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 87
+const REGISTERED_COMMAND_COUNT = 88
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],
   ['dimension-commands', ADD_DIMENSION],
+  ['element-commands', REMOVE_ELEMENTS],
   ['environment-scene-commands', ADD_ENVIRONMENT_SCENE],
   ['entrance-commands', MARK_MAIN_ENTRANCE],
   ['furniture-commands', PLACE_FURNITURE],
@@ -48,14 +51,20 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
 
 describe('registerAllProjectCommands', () => {
   it('registers every project command, none twice', () => {
-    const registry = registerAllProjectCommands(new CommandRegistry<Project>())
+    const registry = registerAllProjectCommands(
+      new CommandRegistry<Project>(),
+      BUILTIN_ELEMENT_KINDS,
+    )
 
     expect(registry.types()).toHaveLength(REGISTERED_COMMAND_COUNT)
     expect(new Set(registry.types()).size).toBe(REGISTERED_COMMAND_COUNT)
   })
 
   it.each(ONE_COMMAND_PER_HANDLER_FILE)('has a handler for a command from %s', (_file, type) => {
-    const registry = registerAllProjectCommands(new CommandRegistry<Project>())
+    const registry = registerAllProjectCommands(
+      new CommandRegistry<Project>(),
+      BUILTIN_ELEMENT_KINDS,
+    )
 
     expect(registry.handlerFor(type)).toBeDefined()
   })
