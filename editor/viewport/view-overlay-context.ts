@@ -3,8 +3,10 @@ import { createContext, createElement, useContext, useMemo, useState, type React
 export interface ViewOverlayValue {
   showGrid: boolean
   showDimensions: boolean
+  showRoofLines: boolean
   toggleGrid: () => void
   toggleDimensions: () => void
+  toggleRoofLines: () => void
 }
 
 const ViewOverlayContext = createContext<ViewOverlayValue | null>(null)
@@ -24,14 +26,17 @@ export interface ViewOverlayProviderProps {
 export function ViewOverlayProvider({ children }: ViewOverlayProviderProps) {
   const [showGrid, setShowGrid] = useState(true)
   const [showDimensions, setShowDimensions] = useState(true)
+  const [showRoofLines, setShowRoofLines] = useState(true)
   const value = useMemo<ViewOverlayValue>(
     () => ({
       showGrid,
       showDimensions,
+      showRoofLines,
       toggleGrid: () => setShowGrid((prev) => !prev),
       toggleDimensions: () => setShowDimensions((prev) => !prev),
+      toggleRoofLines: () => setShowRoofLines((prev) => !prev),
     }),
-    [showGrid, showDimensions],
+    [showGrid, showDimensions, showRoofLines],
   )
   return createElement(ViewOverlayContext.Provider, { value }, children)
 }

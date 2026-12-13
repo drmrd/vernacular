@@ -67,7 +67,10 @@ export interface PlanScene {
 }
 
 /** What the header's view toggles currently show, as the draw reads it. */
-export type OverlayVisibility = Pick<ViewOverlayValue, 'showGrid' | 'showDimensions'>
+export type OverlayVisibility = Pick<
+  ViewOverlayValue,
+  'showGrid' | 'showDimensions' | 'showRoofLines'
+>
 
 /**
  * The scene graph as the plan's DOM overlay should read it. The overlay lays out a
@@ -133,7 +136,10 @@ export function buildDrawOptions(
     dimensions: overlay.showDimensions ? scene.dimensions : [],
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
-    elementPrimitives: scene.elementPrimitives,
+    // The roof lines are the whole layer above the walls, so hiding them drops it whole.
+    elementPrimitives: overlay.showRoofLines
+      ? scene.elementPrimitives
+      : scene.elementPrimitives.filter(({ primitive }) => primitive.layer !== 'aboveWalls'),
     ...optionalDrawOptions(scene),
   }
 }
@@ -182,6 +188,7 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
     scene.elementPrimitives,
     overlay.showGrid,
     overlay.showDimensions,
+    overlay.showRoofLines,
     palette,
     wallGraphFor,
   ])
