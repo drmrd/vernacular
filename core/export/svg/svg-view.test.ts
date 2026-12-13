@@ -7,7 +7,7 @@ import { deriveChimneyNodes } from '../../scene/chimney-scene-node'
 import { deriveSceneGraph } from '../../scene/scene-graph'
 import { sceneGraph } from '../../scene/scene-node-test-support'
 import { createSvgView, planContentBounds } from './svg-view'
-import type { PlanBounds } from './svg-view'
+import type { PlanBounds } from '../../geometry/plan-bounds'
 
 function emptyHouse(): Project {
   return createEmptyProject({
