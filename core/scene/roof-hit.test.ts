@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import type { PlanBounds } from '../geometry/plan-bounds'
+import { createFloor } from '../model/factories'
+import type { Point } from '../model/types'
+import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
+import { ROOF_HIT_PRIORITY, roofHit } from './roof-hit'
+import { roofSceneNode } from './roof-scene-node'
+
+const TOLERANCE = 50
+const floor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 })
+/** A 10 m by 6 m hip roof whose eave rectangle runs from -400 to 10400 and from -400 to 6400. */
+const hipRoof = roofSceneNode(sampleRoof(HIP_KINDS), floor)
+
+const SOUTH_EAVE_MIDPOINT: Point = { x: 5000, y: -400 }
+const RIDGE_MIDPOINT: Point = { x: 5000, y: 3000 }
+const SOUTH_PLANE_MIDDLE: Point = { x: 5000, y: 1000 }
+const SQRT_HALF = Math.SQRT1_2
+
+function around(point: Point, reach: number): PlanBounds {
+  return {
+    min: { x: point.x - reach, y: point.y - reach },
+    max: { x: point.x + reach, y: point.y + reach },
+  }
+}
+
+describe('roofHit', () => {
+  it('bounds the roof with the box around every end of every line, the eave rectangle', () => {
+    expect(roofHit.bounds(hipRoof)).toEqual({
+      min: { x: -400, y: -400 },
+      max: { x: 10400, y: 6400 },
+    })
+  })
+
+  it('hits at distance 0 on the eave', () => {
+    expect(roofHit.hitTest(hipRoof, SOUTH_EAVE_MIDPOINT, TOLERANCE)).toBe(0)
+  })
+
+  it('hits at the distance beside a hip, within the tolerance', () => {
+    const offset = 30
+    const besideHip = { x: 1500 - offset * SQRT_HALF, y: 1500 + offset * SQRT_HALF }
+
+    expect(roofHit.hitTest(hipRoof, besideHip, TOLERANCE)).toBeCloseTo(offset, 6)
+  })
+
+  it('hits at the smaller distance where two lines are near', () => {
+    const ridgeDistance = 10
+    const nearTheRidgeEndAndTheHips = { x: 3000 + ridgeDistance, y: 3000 - ridgeDistance }
+
+    expect(roofHit.hitTest(hipRoof, nearTheRidgeEndAndTheHips, TOLERANCE)).toBeCloseTo(
+      ridgeDistance,
+      6,
+    )
+  })
+
+  it('misses in the middle of a roof plane, beyond the tolerance of every line', () => {
+    expect(roofHit.hitTest(hipRoof, SOUTH_PLANE_MIDDLE, TOLERANCE)).toBeNull()
+  })
+
+  it('misses outside the eave, beyond the tolerance', () => {
+    const outsideEave = { x: SOUTH_EAVE_MIDPOINT.x, y: SOUTH_EAVE_MIDPOINT.y - 200 }
+
+    expect(roofHit.hitTest(hipRoof, outsideEave, TOLERANCE)).toBeNull()
+  })
+
+  it('crosses a rectangle that the ridge passes through', () => {
+    expect(roofHit.crossesRect(hipRoof, around(RIDGE_MIDPOINT, 100))).toBe(true)
+  })
+
+  it('crosses a rectangle that the eave passes through', () => {
+    expect(roofHit.crossesRect(hipRoof, around(SOUTH_EAVE_MIDPOINT, 100))).toBe(true)
+  })
+
+  it('does not cross a rectangle inside one plane that touches no line', () => {
+    expect(roofHit.crossesRect(hipRoof, around(SOUTH_PLANE_MIDDLE, 100))).toBe(false)
+  })
+
+  it('has the roof hit priority', () => {
+    expect(roofHit.hitPriority).toBe(ROOF_HIT_PRIORITY)
+  })
+})
