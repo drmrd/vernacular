@@ -9,8 +9,8 @@ import type { EditLayer } from '../tools/edit-layer-context'
  * remain visible elsewhere (this projection is not what gets rendered) but
  * cannot be selected while another layer is active. Only the selectable
  * collections are gated; `nodes`, `underlays`, and `stairs`, and the stacks,
- * roofs, and porches in the `elements` map, always pass through unchanged. The `'all'` layer preserves today's behavior by returning the
- * scene unchanged.
+ * roofs, and porches in the `elements` map, always pass through unchanged. The
+ * `'all'` layer preserves today's behavior by returning the scene unchanged.
  */
 export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGraph {
   switch (layer) {

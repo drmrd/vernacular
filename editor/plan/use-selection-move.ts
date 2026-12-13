@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
 import {
   elementKey,
+  UNDERLAY_KIND_ID,
   type ElementKindRegistry,
   type Point,
   type SceneGraph,
@@ -107,8 +108,8 @@ function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Poin
     { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
     world,
   )
-  // The underlay move owns a press on an underlay until slice 9.
-  return hit !== null && hit.kind !== 'underlay' && deps.selectedIds.has(elementKey(hit))
+  // A press on an underlay is left to the underlay's own move, so it never grabs the selection.
+  return hit !== null && hit.kind !== UNDERLAY_KIND_ID && deps.selectedIds.has(elementKey(hit))
 }
 
 function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {

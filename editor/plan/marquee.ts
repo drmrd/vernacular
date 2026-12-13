@@ -1,25 +1,22 @@
 import {
-  elementKey,
+  onePerElement,
   planBoundsContain,
   type ElementKind,
   type ElementRef,
   type ElementSceneNode,
   type PlanBounds,
 } from '../../core'
-import type { PlanSelectables } from './plan-hit-test'
+import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
 /** Elements the predicate accepts, skipping hidden nodes, one reference per element key. */
 function takenElements(
   selectables: PlanSelectables,
   accepts: (kind: ElementKind, node: ElementSceneNode) => boolean,
 ): ElementRef[] {
-  const { graph, kinds, hiddenNodeIds } = selectables
-  const taken = kinds.kinds.flatMap((kind) =>
-    (graph.elements[kind.id] ?? [])
-      .filter((node) => !hiddenNodeIds.has(node.id) && accepts(kind, node))
-      .map((node) => node.element),
+  const taken = selectables.kinds.kinds.flatMap((kind) =>
+    drawnNodes(selectables, kind).filter((node) => accepts(kind, node)),
   )
-  return [...new Map(taken.map((element) => [elementKey(element), element])).values()]
+  return onePerElement(taken).map((node) => node.element)
 }
 
 /** Window (contained) selection: every element whose bounds lie inside `rect`. */

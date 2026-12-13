@@ -55,7 +55,7 @@ const NOMINAL_STAGE_SIZE: ViewportSize = { width: PLAN_WIDTH, height: PLAN_HEIGH
 
 interface OpeningState {
   viewport: Viewport
-  /** PlanBounds of the content the floor opened with, or null when it opened empty. */
+  /** Bounds of the content the floor opened with, or null when it opened empty. */
   bounds: PlanBounds | null
   stageSize: ViewportSize
 }

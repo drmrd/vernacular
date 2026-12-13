@@ -10,21 +10,21 @@ import type {
 } from '../../core'
 import { midpoint } from './geometry'
 
-export type SelectableSceneNode =
+export type MeasuredSceneNode =
   | WallSceneNode
   | RoomSceneNode
   | OpeningSceneNode
   | DimensionSceneNode
 
-const SELECTABLE_KINDS: ReadonlySet<string> = new Set(['wall', 'room', 'opening', 'dimension'])
+const MEASURED_KINDS: ReadonlySet<string> = new Set(['wall', 'room', 'opening', 'dimension'])
 
 /** True for the kinds whose anchor and measure the overlay reads from their own geometry. */
-export function isSelectableSceneNode(node: ElementSceneNode): node is SelectableSceneNode {
-  return SELECTABLE_KINDS.has(node.kind)
+export function isMeasuredSceneNode(node: ElementSceneNode): node is MeasuredSceneNode {
+  return MEASURED_KINDS.has(node.kind)
 }
 
 /** The world-space point the overlay proxy and tooltip anchor to. */
-export function entityAnchor(node: SelectableSceneNode): Point {
+export function entityAnchor(node: MeasuredSceneNode): Point {
   switch (node.kind) {
     case 'wall': {
       const path = node.path
@@ -43,7 +43,7 @@ export function entityAnchor(node: SelectableSceneNode): Point {
 
 /** A wall, room, opening, or dimension keeps its own anchor; every other element anchors at the center of its bounds. */
 export function elementAnchor(node: ElementSceneNode, kind: ElementKind): Point {
-  if (isSelectableSceneNode(node)) {
+  if (isMeasuredSceneNode(node)) {
     return entityAnchor(node)
   }
   const { min, max } = kind.bounds(node)

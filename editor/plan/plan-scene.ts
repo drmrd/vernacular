@@ -9,8 +9,6 @@ import {
 } from '../../core'
 import { useViewOverlay } from '../viewport/view-overlay-context'
 import { shownElementPrimitives, type OverlayVisibility } from './hidden-plan-nodes'
-
-export type { OverlayVisibility }
 import type { DrawableDimension } from './draw-dimension'
 import { drawPlan, type DrawPlanOptions, type PreviewSegment } from './draw-plan'
 import type { DrawableFurniture } from './draw-furniture'
@@ -20,6 +18,8 @@ import { createPlanWallGraphMemo } from './plan-wall-graph'
 import type { DrawableUnderlay } from './draw-underlay'
 import type { SnapResult } from './snap'
 import type { Viewport, ViewportSize } from './viewport'
+
+export type { OverlayVisibility }
 
 export const PLAN_WIDTH = 800
 export const PLAN_HEIGHT = 600

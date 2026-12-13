@@ -1,6 +1,6 @@
 import { distance, formatAdaptiveLength, formatArea, pathEnd, pathStart } from '../../core'
 import type { ElementSceneNode, Point, UnitPreferences } from '../../core'
-import { isSelectableSceneNode } from './overlay-anchor'
+import { isMeasuredSceneNode } from './overlay-anchor'
 
 /** A trailing clause naming a room's interior voids, empty when it has none. */
 function interiorVoidClause(holes: Point[][] | undefined): string {
@@ -13,7 +13,7 @@ function interiorVoidClause(holes: Point[][] | undefined): string {
 
 /** ", 3000 mm" for a wall; `null` for a node with no measure to read. */
 export function measureClause(node: ElementSceneNode, preferences: UnitPreferences): string | null {
-  if (!isSelectableSceneNode(node)) {
+  if (!isMeasuredSceneNode(node)) {
     return null
   }
   switch (node.kind) {
