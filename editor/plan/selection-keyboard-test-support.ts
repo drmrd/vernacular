@@ -1,0 +1,126 @@
+import { vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { createClipboardStore, createSelectionStore, type ClipboardStore } from '../../bridge'
+import { createEditorSession } from '../../session/testing'
+import { addFloor, addWall, createEmptyProject, type Wall } from '../../core'
+import type { ToolId } from '../tools/active-tool-context'
+import type { CommandContext } from '../commands/command'
+import { createEditorCommands } from '../commands/editor-commands'
+import { useKeybindings } from '../commands/use-keybindings'
+import { useSelectionKeyboard } from './use-selection-keyboard'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
+
+export const WALL_NODE_ID_PREFIX = 'wall:'
+
+export interface Editor {
+  session: ReturnType<typeof createEditorSession>
+  selection: ReturnType<typeof createSelectionStore>
+  floorId: string
+}
+
+function buildEmptyEditor(): Editor {
+  const session = createEditorSession(
+    createEmptyProject({ name: 'Test', units: 'metric', period: 'modern', appVersion: '0.0.0' }),
+  )
+  return { session, selection: createSelectionStore(), floorId: '' }
+}
+
+export function buildEditorWithSelectedWall(): Editor {
+  const editor = buildEmptyEditor()
+  const { session, selection } = editor
+  session.dispatch(addFloor('Ground'))
+  const floorId = session.getProject().floors[0]!.id
+  session.dispatch(addWall(floorId, { x: 0, y: 0 }, { x: 500, y: 0 }))
+  const wallId = session.getProject().floors[0]!.walls[0]!.id
+  selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
+  return { session, selection, floorId }
+}
+
+/** A project with no floor, and a selection that names a wall that cannot exist. */
+export function buildEditorWithoutFloor(): Editor {
+  const editor = buildEmptyEditor()
+  editor.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + 'missing'))
+  return editor
+}
+
+/** The first wall of the first floor, as the document holds it now. */
+export function firstWall(editor: Editor): Wall {
+  return editor.session.getProject().floors[0]!.walls[0]!
+}
+
+// Mounts the two window listeners that both used to claim Delete: the global
+// keybinding layer the shell installs and the plan's selection keyboard.
+export function mountKeyboardOwners({ session, selection, floorId }: Editor): void {
+  const context: CommandContext = {
+    session,
+    selection,
+    graph: session.getSceneGraph(),
+    activeFloorId: floorId,
+    openPalette: vi.fn(),
+  }
+  const commands = createEditorCommands()
+  const clipboard = createClipboardStore()
+  renderHook(() => {
+    useKeybindings(commands, context)
+    useSelectionKeyboard({
+      session,
+      selection,
+      clipboard,
+      selectedIds: selection.getSelectedIds(),
+      tool: 'select',
+      activeFloorId: floorId,
+      furniture: [],
+    })
+  })
+}
+
+export interface KeyboardMountOptions {
+  tool?: ToolId
+  /** `null` mounts the hook before any floor is active; left out, the editor's floor is active. */
+  activeFloorId?: string | null
+  clipboard?: ClipboardStore
+}
+
+interface KeyboardProps {
+  tool: ToolId
+}
+
+// Mounts only the plan's selection keyboard, the owner of the arrow-key nudge
+// and the clipboard keys.
+export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOptions = {}) {
+  const { session, selection } = editor
+  const clipboard = options.clipboard ?? createClipboardStore()
+  const activeFloorId = options.activeFloorId === undefined ? editor.floorId : options.activeFloorId
+  const mounted = renderHook(
+    ({ tool }: KeyboardProps) =>
+      useSelectionKeyboard({
+        session,
+        selection,
+        clipboard,
+        selectedIds: selection.getSelectedIds(),
+        tool,
+        activeFloorId,
+        furniture: [],
+      }),
+    { initialProps: { tool: options.tool ?? 'select' } },
+  )
+  return { clipboard, rerender: mounted.rerender, unmount: mounted.unmount }
+}
+
+export interface KeyModifiers {
+  ctrlKey?: boolean
+  metaKey?: boolean
+  shiftKey?: boolean
+}
+
+/** Dispatches a cancelable keydown on the window and returns it, so a case can read `defaultPrevented`. */
+export function pressKey(key: string, modifiers: KeyModifiers = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, cancelable: true, ...modifiers })
+  window.dispatchEvent(event)
+  return event
+}
+
+/** Lets the asynchronous clipboard read of a paste settle, for a case that expects nothing to happen. */
+export async function settlePendingPaste(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0))
+}
