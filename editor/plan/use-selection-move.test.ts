@@ -10,6 +10,7 @@ import {
   porchSceneNode,
   roofSceneNode,
   type ChimneySceneNode,
+  type DimensionSceneNode,
   type Point,
   type SceneGraph,
   type StairSceneNode,
@@ -98,7 +99,13 @@ const porch = porchSceneNode(samplePorch(), {
   gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
 })
 
-function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<string>) {
+interface PressScene {
+  graph: SceneGraph
+  selectedIds: ReadonlySet<string>
+  hiddenNodeIds?: ReadonlySet<string>
+}
+
+function pressAmong(world: Point, { graph, selectedIds, hiddenNodeIds = new Set() }: PressScene) {
   const screen = worldToScreen(world, VIEWPORT)
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_SIDE_PX
@@ -113,6 +120,7 @@ function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<strin
       viewport: VIEWPORT,
       preferences: DEFAULT_METRIC_PREFERENCES,
       activeFloorId: 'g',
+      hiddenNodeIds,
     }),
   )
   const event = {
@@ -126,6 +134,10 @@ function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<strin
     consumed = hook.result.current.onPointerDown(event)
   })
   return { consumed, ghost: hook.result.current.ghost }
+}
+
+function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<string>) {
+  return pressAmong(world, { graph, selectedIds })
 }
 
 function pressOnWall(selectedIds: ReadonlySet<string>) {
@@ -193,4 +205,63 @@ describe('useSelectionMove', () => {
       expect(press.ghost).toEqual([])
     },
   )
+
+  describe('with nodes the plan does not draw', () => {
+    const ROOF_HIDDEN: ReadonlySet<string> = new Set([roof.id])
+    const roofAndWall = new Set([roof.id, wall.id])
+
+    const dimension = sceneNode<DimensionSceneNode>({
+      id: 'dimension:d1',
+      kind: 'dimension',
+      floorId: 'g',
+      start: { x: 0, y: 500 },
+      end: { x: 4000, y: 500 },
+      offset: 0,
+      length: 4000,
+    })
+    const ON_THE_DIMENSION = { x: 2000, y: 500 }
+
+    it('starts a move from a press on a selected roof while its lines are drawn and a wall is selected with it', () => {
+      const graph = sceneGraph({ walls: [wall], elements: { roof: [roof] } })
+
+      const press = pressAt(SOUTH_EAVE_MIDPOINT, graph, roofAndWall)
+
+      expect(press.consumed).toBe(true)
+      expect(press.ghost).toHaveLength(1)
+    })
+
+    it('leaves a press on the eave of a selected roof whose lines are hidden to the click selection', () => {
+      const graph = sceneGraph({ walls: [wall], elements: { roof: [roof] } })
+
+      const press = pressAmong(SOUTH_EAVE_MIDPOINT, {
+        graph,
+        selectedIds: roofAndWall,
+        hiddenNodeIds: ROOF_HIDDEN,
+      })
+
+      expect(press.consumed).toBe(false)
+      expect(press.ghost).toEqual([])
+    })
+
+    it('leaves a press on a selected dimension that is hidden to the click selection', () => {
+      const graph = sceneGraph({ walls: [wall], dimensions: [dimension] })
+
+      const press = pressAmong(ON_THE_DIMENSION, {
+        graph,
+        selectedIds: new Set([wall.id, dimension.id]),
+        hiddenNodeIds: new Set([dimension.id]),
+      })
+
+      expect(press.consumed).toBe(false)
+      expect(press.ghost).toEqual([])
+    })
+
+    it('starts a move from a press on a selected dimension while the dimensions are drawn', () => {
+      const graph = sceneGraph({ walls: [wall], dimensions: [dimension] })
+
+      const press = pressAt(ON_THE_DIMENSION, graph, new Set([wall.id, dimension.id]))
+
+      expect(press.consumed).toBe(true)
+    })
+  })
 })
