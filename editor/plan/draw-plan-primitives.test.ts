@@ -38,22 +38,15 @@ function polygon(
   return { nodeId: 'node:a', primitive: { shape: 'polygon', points, layer, style } }
 }
 
-/** Records the stroke color and weight at the moment of each `stroke()` call. */
 function drawn(primitives: readonly PlacedPlanPrimitive[], layer: PlanLayer, palette = PALETTE) {
   const recorder = recordingContext()
-  const strokes: { style: string; width: number }[] = []
-  const stroke = recorder.ctx.stroke
-  recorder.ctx.stroke = () => {
-    strokes.push({ style: String(recorder.ctx.strokeStyle), width: recorder.ctx.lineWidth })
-    stroke()
-  }
   drawPlanPrimitives(recorder.ctx, { primitives, layer, viewport: VIEWPORT, palette })
-  return { ...recorder, strokes }
+  return recorder
 }
 
 function pathPoints(recorder: ReturnType<typeof drawn>) {
   const { segments } = recorder
-  return [segments[0].from, ...segments.map((segment) => segment.to)]
+  return [segments[0]!.from, ...segments.map((segment) => segment.to)]
 }
 
 function screenPoints(points: readonly Point[]) {
@@ -90,6 +83,12 @@ describe('drawPlanPrimitives of a polygon', () => {
       ])
     },
   )
+
+  it('strokes a wall-layer polygon at the cut weight', () => {
+    const recorder = drawn([polygon(TRIANGLE, 'atWalls', { stroke: 'outline' })], 'atWalls')
+
+    expect(recorder.strokes.map((entry) => entry.width)).toEqual([PLAN_INK_WIDTH.cut])
+  })
 
   it('does not fill a polygon that has only a stroke', () => {
     const recorder = drawn([polygon(TRIANGLE, 'atWalls', { stroke: 'outline' })], 'atWalls')
@@ -147,9 +146,9 @@ describe('drawPlanPrimitives of a polygon', () => {
     const second = drawn([polygon(TRIANGLE, 'atWalls', style)], 'atWalls', other)
 
     expect(first.fills).toEqual([PALETTE.poche])
-    expect(first.strokes[0].style).toBe(PALETTE.wall)
+    expect(first.strokes.map((s) => s.style)).toEqual([PALETTE.wall])
     expect(second.fills).toEqual([other.poche])
-    expect(second.strokes[0].style).toBe(other.wall)
+    expect(second.strokes.map((s) => s.style)).toEqual([other.wall])
   })
 
   it('draws two polygons in the order given', () => {
@@ -161,8 +160,9 @@ describe('drawPlanPrimitives of a polygon', () => {
       'atWalls',
     )
 
-    // The recorder's pen only moves on moveTo, so each segment's origin is its path's start.
-    const starts = [...new Set(recorder.segments.map((segment) => segment.from))]
-    expect(starts).toEqual(screenPoints([OTHER_TRIANGLE[0], TRIANGLE[0]]))
+    expect(recorder.segments.map((segment) => segment.to)).toEqual([
+      ...screenPoints(OTHER_TRIANGLE.slice(1)),
+      ...screenPoints(TRIANGLE.slice(1)),
+    ])
   })
 })

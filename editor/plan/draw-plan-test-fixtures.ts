@@ -44,6 +44,7 @@ interface RecorderState {
   fillRects: { x: number; y: number; w: number; h: number; style: string }[]
   images: DrawnImage[]
   fills: string[]
+  strokes: { style: string; width: number }[]
   ops: string[]
   clears: number
   pen: [number, number]
@@ -61,6 +62,7 @@ function emptyState(): RecorderState {
     fillRects: [],
     images: [],
     fills: [],
+    strokes: [],
     ops: [],
     clears: 0,
     pen: [0, 0],
@@ -94,7 +96,10 @@ function recordingCtx(state: RecorderState): PlanDrawingContext {
       state.segments.push({ from: state.pen, to: [x, y], style: String(ctx.strokeStyle) })
     },
     closePath: () => state.ops.push('closePath'),
-    stroke: () => state.ops.push('stroke'),
+    stroke: () => {
+      state.ops.push('stroke')
+      state.strokes.push({ style: String(ctx.strokeStyle), width: ctx.lineWidth })
+    },
     // eslint-disable-next-line max-params -- mirrors the CanvasRenderingContext2D.arc signature including the counterclockwise sweep flag the fake records
     arc: (x, y, radius, startAngle, endAngle, counterclockwise) => {
       state.ops.push('arc')
@@ -190,6 +195,7 @@ export function recordingContext() {
     fillRects: state.fillRects,
     images: state.images,
     fills: state.fills,
+    strokes: state.strokes,
     ops: state.ops,
     clearCount: () => state.clears,
   }
