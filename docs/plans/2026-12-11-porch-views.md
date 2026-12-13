@@ -708,7 +708,8 @@ export const ROOF_COVER = 'roofCover'
 - Turning `showRoof` back on mounts the same objects under the same parents, and no `build` is
   called.
 - `resourceCounts()` is the same with the cover hidden as with it shown, `dispose` frees a
-  hidden cover, and `extent.buildingTopWorld` does not change with the toggle.
+  hidden cover, and `extent.buildingTopWorld` does not change with the toggle in the whole-building view. In the
+  one-floor view a hidden cover leaves it out.
 
 **GREEN:** the view detaches each object tagged `ROOF_COVER` from its parent while `showRoof` is
 false and attaches it again when it turns true. The roof builder tags the root of each roof, and

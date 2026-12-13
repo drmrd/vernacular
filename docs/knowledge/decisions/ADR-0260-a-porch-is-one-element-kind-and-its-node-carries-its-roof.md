@@ -110,7 +110,10 @@ record.
   contract of ADR-0258 gains one tag, `ROOF_COVER`, which a builder sets on an object that
   covers the building from above. The scene view detaches every tagged object while roofs are
   hidden, and it does not name the roof kind. The roof builder tags the group of each roof,
-  and the porch builder tags the group that holds its ceiling and its roof.
+  and the porch builder tags the group that holds its ceiling and its roof. In the one-floor
+  view a hidden cover counts toward neither the scene framing nor the building top, and in the
+  whole-building view it still counts. A builder that tags a cover must give `uncoveredTop`, the
+  top with the cover left out. A porch node carries `partsTop` for it.
 - **A fourth neutral role, `decking`.** The deck top and the steps take it until finishes land.
   Their build functions do not name the role. Each reads it from its own entry in one table,
   `PORCH_PART_ROLES`. The owner wants wood and masonry decks, stoops, and stairs in any
