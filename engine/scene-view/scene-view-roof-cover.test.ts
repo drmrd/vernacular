@@ -205,13 +205,15 @@ function roomTop(options: { porch: Porch | false; showRoof: boolean }): number |
     edgeOverlay: false,
     showRoof: options.showRoof,
   })
-  return view.extent.buildingTopWorld
+  const top = view.extent.buildingTopWorld
+  view.dispose()
+  return top
 }
 
 function withoutCover(porch: Porch): Porch {
-  return Object.fromEntries(
-    Object.entries(porch).filter(([key]) => key !== 'roof'),
-  ) as unknown as Porch
+  const open = { ...porch }
+  delete open.roof
+  return open
 }
 
 describe('the building top of a house with a porch whose cover rises above every other part', () => {
