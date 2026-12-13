@@ -1,5 +1,6 @@
 import type { ElementKind } from '../elements/element-kind'
 import { chimneyHit } from './chimney-hit'
+import { chimneyEdit } from './chimney-edit'
 import { chimneyLabel } from './chimney-label'
 import { createChimneyNodeCache } from './chimney-node-cache'
 import { chimneyPlanPrimitives } from './chimney-plan-primitives'
@@ -13,5 +14,6 @@ export const chimneyKind: ElementKind<ChimneySceneNode> = {
   createNodeDeriver: createChimneyNodeCache,
   planPrimitives: chimneyPlanPrimitives,
   ...chimneyHit,
+  ...chimneyEdit,
   label: chimneyLabel,
 }

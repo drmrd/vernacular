@@ -4,6 +4,7 @@ import { resolveGradeElevation } from '../model/site'
 import type { Project } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
 import { porchHit } from './porch-hit'
+import { porchEdit } from './porch-edit'
 import { porchLabel } from './porch-label'
 import { porchPlanPrimitives } from './porch-plan-primitives'
 import { porchSceneNodeOf, type PorchNodeContext, type PorchSceneNode } from './porch-scene-node'
@@ -81,5 +82,6 @@ export const porchKind: ElementKind<PorchSceneNode> = {
   createNodeDeriver: createPorchNodeDeriver,
   planPrimitives: porchPlanPrimitives,
   ...porchHit,
+  ...porchEdit,
   label: porchLabel,
 }

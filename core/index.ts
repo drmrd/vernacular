@@ -293,6 +293,17 @@ export {
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
 export type {
+  RemoveElementsParams,
+  TranslateElementsParams,
+} from './commands/handlers/element-commands'
+export {
+  REMOVE_ELEMENTS,
+  TRANSLATE_ELEMENTS,
+  registerElementCommands,
+  removeElements,
+  translateElements,
+} from './commands/handlers/element-commands'
+export type {
   AddStairParams,
   MoveStairParams,
   RemoveStairParams,
@@ -1214,6 +1225,8 @@ export {
 } from './scene/chimney-scene-node'
 export type { ElementRef } from './elements/element-ref'
 export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
+export type { ElementEditFields } from './elements/element-edit'
+export { removableElements, translatableElements } from './elements/element-edit'
 export type { ElementSceneNode } from './elements/element-scene-node'
 export type {
   DerivationContext,

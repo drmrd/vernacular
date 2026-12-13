@@ -7,13 +7,16 @@ import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { HIP_KINDS, sampleRoof, sampleRoofTooThinForAFace } from '../roof/roof-samples-test-support'
 import { chimneyKind } from './chimney-kind'
+import { dimensionEdit } from './dimension-edit'
 import { dimensionHit } from './dimension-hit'
 import { DIMENSION_KIND_ID, dimensionKind } from './dimension-kind'
 import { dimensionLabel } from './dimension-label'
+import { furnitureEdit } from './furniture-edit'
 import { furnitureHit } from './furniture-hit'
 import { FURNITURE_KIND_ID, furnitureKind } from './furniture-kind'
 import { furnitureLabel } from './furniture-label'
 import { nodesOf } from './nodes-of'
+import { openingEdit } from './opening-edit'
 import { openingHit } from './opening-hit'
 import { OPENING_KIND_ID, openingKind } from './opening-kind'
 import { openingLabel } from './opening-label'
@@ -24,12 +27,15 @@ import { ROOM_KIND_ID, roomKind } from './room-kind'
 import { roomLabel } from './room-label'
 import { deriveSceneGraph } from './scene-graph'
 import { twoStoreyProject, withGround } from './scene-graph-parity-fixtures'
+import { stairEdit } from './stair-edit'
 import { stairHit } from './stair-hit'
 import { STAIR_KIND_ID, stairKind } from './stair-kind'
 import { stairLabel } from './stair-label'
+import { underlayEdit } from './underlay-edit'
 import { underlayHit } from './underlay-hit'
 import { UNDERLAY_KIND_ID, underlayKind } from './underlay-kind'
 import { underlayLabel } from './underlay-label'
+import { wallEdit } from './wall-edit'
 import { wallHit } from './wall-hit'
 import { WALL_KIND_ID, wallKind } from './wall-kind'
 import { wallLabel } from './wall-label'
@@ -69,7 +75,13 @@ function projectWithEveryKindAndTheEdgeCases(): Project {
 
 describe('the older element kinds', () => {
   it('carries the hit fields and the label of a wall', () => {
-    expectKindToCarry({ kind: wallKind, hit: wallHit, label: wallLabel, nodes: graph.walls })
+    expectKindToCarry({
+      kind: wallKind,
+      hit: wallHit,
+      label: wallLabel,
+      nodes: graph.walls,
+      edit: wallEdit,
+    })
   })
 
   it('carries the hit fields and the label of a room', () => {
@@ -82,6 +94,7 @@ describe('the older element kinds', () => {
       hit: openingHit,
       label: openingLabel,
       nodes: graph.openings,
+      edit: openingEdit,
     })
   })
 
@@ -91,11 +104,18 @@ describe('the older element kinds', () => {
       hit: dimensionHit,
       label: dimensionLabel,
       nodes: graph.dimensions,
+      edit: dimensionEdit,
     })
   })
 
   it('carries the hit fields and the label of a stair', () => {
-    expectKindToCarry({ kind: stairKind, hit: stairHit, label: stairLabel, nodes: graph.stairs })
+    expectKindToCarry({
+      kind: stairKind,
+      hit: stairHit,
+      label: stairLabel,
+      nodes: graph.stairs,
+      edit: stairEdit,
+    })
   })
 
   it('carries the hit fields and the label of a piece of furniture', () => {
@@ -104,6 +124,7 @@ describe('the older element kinds', () => {
       hit: furnitureHit,
       label: furnitureLabel,
       nodes: graph.furniture,
+      edit: furnitureEdit,
     })
   })
 
@@ -113,6 +134,7 @@ describe('the older element kinds', () => {
       hit: underlayHit,
       label: underlayLabel,
       nodes: graph.underlays,
+      edit: underlayEdit,
     })
   })
 })

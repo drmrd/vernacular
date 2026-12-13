@@ -14,8 +14,11 @@ const sources = readLayerSources(repositoryRoot)
 
 // The shared operations of selection and hit testing: each one works on any element kind.
 const SHARED_FILES: readonly string[] = [
+  'core/elements/element-edit.ts',
   'core/elements/element-hit.ts',
   'core/elements/element-label.ts',
+  'core/elements/project-slices.ts',
+  'core/commands/handlers/element-commands.ts',
   'core/scene/element-labels.ts',
   'editor/plan/plan-hit-test.ts',
   'editor/plan/plan-click-target.ts',

@@ -1,5 +1,6 @@
 import type { Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
+import type { ElementEditFields } from './element-edit'
 import type { ElementHitFields } from './element-hit'
 import type { LabelContext } from './element-label'
 import type { ElementSceneNode } from './element-scene-node'
@@ -23,9 +24,8 @@ export type NodeDeriver<Node extends ElementSceneNode> = (
   context: DerivationContext,
 ) => readonly Node[]
 
-export interface ElementKind<
-  Node extends ElementSceneNode = ElementSceneNode,
-> extends ElementHitFields<Node> {
+export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
+  extends ElementHitFields<Node>, ElementEditFields {
   readonly id: string
   createNodeDeriver(): NodeDeriver<Node>
   planPrimitives(node: Node, context: PlanContext): readonly PlanPrimitive[]

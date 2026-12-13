@@ -1,4 +1,5 @@
 import {
+  BUILTIN_ELEMENT_KINDS,
   CURRENT_SCHEMA_VERSION,
   CommandRegistry,
   Dispatcher,
@@ -82,7 +83,10 @@ export function documentWithExtensions(): Uint8Array {
 const STYLE = { styleId: 'italianate' }
 
 function dispatcherFor(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerAllProjectCommands(new CommandRegistry<Project>()))
+  return new Dispatcher(
+    project,
+    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+  )
 }
 
 /** The document of the current version in which the optional project style is set. */

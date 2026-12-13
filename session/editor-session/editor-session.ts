@@ -76,7 +76,7 @@ export function createEditorSession(project: Project): EditorSession {
 }
 
 function createCommandRegistry(): CommandRegistry<Project> {
-  return registerAllProjectCommands(new CommandRegistry<Project>())
+  return registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
 }
 
 interface ChangeNotifier {

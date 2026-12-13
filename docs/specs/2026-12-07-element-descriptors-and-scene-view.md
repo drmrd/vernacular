@@ -336,6 +336,14 @@ project and returns a project with new top-level slices. The handler assigns the
 changed. This keeps the two things that depend on whole-slice assignment: inverse capture and
 memoization by reference (ADR-0005).
 
+A function skips an id that names nothing, so a wall and one of its openings in the same
+selection give the same result in any order of kinds (ADR-0263). A function that changes nothing
+returns the project it received (ADR-0263). A function keeps the reference of every element it
+leaves alone, so dirty tracking stays keyed by element (ADR-0263). The commands carry no floor
+id: a stair and a chimney stack are not stored on a floor, so a kind that is stored on a floor
+looks for its ids on every floor (ADR-0263). An opening has `remove` but no `translate`, because
+its position is a distance along its host wall and it moves with the wall (ADR-0263).
+
 A mixed selection is then removed in one command and one undo step. Today each furniture piece
 costs its own undo step. The cascade from a wall to its openings stays inside the wall kind's
 remove function until the host relation exists (section 10.2).
@@ -810,7 +818,7 @@ entry of slice 9 (decision 5). Slice 9 needs only slice 2, so it can be built be
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------- |
 | 5     | Plan primitives in core, the generic pass in the canvas drawer with `setLineDash`, the generic pass in the SVG export, the "Roof lines" toggle.                                                                 | 2     | roofs and chimneys in the plan view and the SVG                   |
 | 6     | The element reference in the selection store, the plan hit test, the marquee, and the 3D pick. `bounds`, `hitTest`, `crossesRect`, `hitPriority`, and `label` for every kind. Furniture takes its prefixed key. | 1     | roofs and chimneys selectable in the plan; furniture labels fixed |
-| 7     | `elements/remove` and `elements/translate`, with `remove` and `translate` on every kind that stores something. Delete, nudge, and drag-move go through them.                                                    | 6     | a mixed delete is one undo step; stairs and underlays delete      |
+| 7     | `elements/remove` and `elements/translate`, with `remove` on every kind that stores something and `translate` on each of them but the opening (ADR-0263). Delete, nudge, and drag-move go through them.         | 6     | a mixed delete is one undo step; stairs and underlays delete      |
 | 8     | The editor registry. The inspector branches become entries. Roof and chimney inspector sections.                                                                                                                | 6     | roof and chimney fields in the inspector                          |
 | 9     | Tool entries in the editor registry, with the Roof and Chimney tools as the first two.                                                                                                                          | 2     | roofs and chimneys can be drawn                                   |
 

@@ -251,17 +251,17 @@ merges. The record commit of pull request 3 updates the porch plan's gate table.
 
 ## Dependencies and gates outside this plan
 
-| Gate                                                                            | State             | Affects                    |
-| ------------------------------------------------------------------------------- | ----------------- | -------------------------- |
-| Element kinds, `SceneGraph.elements`, `nodesOf`, the element reference          | on `main`         | everything                 |
-| Plan primitives and the "Roof lines" control (slice 5, ADR-0261)                | on `main`         | cycles 21 to 23            |
-| The porch kind, its node, and its plan symbol (#1350)                           | on `main`         | cycles 5, 10, 12           |
-| `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`         | the journey of request 3   |
-| ADR-0262                                                                        | accepted          | pull request 1 starts      |
-| Slice 7 (`elements/remove`, `elements/translate`)                               | no plan yet       | reads cycle 26             |
-| Slice 8 (the editor registry)                                                   | no plan yet       | takes over cycle 24's rest |
-| The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8 | reads the table above      |
-| Linux story baselines need a workflow run on GitHub, after hours                | at pull request 3 | the baseline commits       |
+| Gate                                                                            | State                                                  | Affects                    |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------- |
+| Element kinds, `SceneGraph.elements`, `nodesOf`, the element reference          | on `main`                                              | everything                 |
+| Plan primitives and the "Roof lines" control (slice 5, ADR-0261)                | on `main`                                              | cycles 21 to 23            |
+| The porch kind, its node, and its plan symbol (#1350)                           | on `main`                                              | cycles 5, 10, 12           |
+| `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`                                              | the journey of request 3   |
+| ADR-0262                                                                        | accepted                                               | pull request 1 starts      |
+| Slice 7 (`elements/remove`, `elements/translate`)                               | planned in `2026-12-13-remove-and-move-any-element.md` | reads cycle 26             |
+| Slice 8 (the editor registry)                                                   | no plan yet                                            | takes over cycle 24's rest |
+| The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8                                      | reads the table above      |
+| Linux story baselines need a workflow run on GitHub, after hours                | at pull request 3                                      | the baseline commits       |
 
 **Fake kinds in tests.** A required field breaks every test that builds an `ElementKind`. List
 them with `grep -rln 'createNodeDeriver' --include='*.ts*' core engine bridge editor tests`.

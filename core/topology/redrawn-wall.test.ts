@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   addWall,
+  BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   createEmptyProject,
   createFloor,
@@ -23,7 +24,7 @@ function emptyFloor() {
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('Ground', { id: 'ground' })]
-  const registry = registerAllProjectCommands(new CommandRegistry<Project>())
+  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
   const dispatcher = new Dispatcher(project, registry)
   return {
     draw: ({ start, end }: WallPart) => dispatcher.dispatch(addWall('ground', start, end)),

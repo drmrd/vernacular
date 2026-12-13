@@ -6,6 +6,7 @@ import {
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
+  withoutPaintKeys,
   type SurfaceRef,
 } from './paint'
 import type { AssetReference } from './asset-reference'
@@ -207,5 +208,34 @@ describe('surfaceTint', () => {
     const [red, green, blue] = [channel(1), channel(3), channel(5)] as const
     expect(Math.max(red, green, blue) - Math.min(red, green, blue)).toBeLessThanOrEqual(16)
     expect(Math.min(red, green, blue)).toBeGreaterThan(128)
+  })
+})
+
+describe('withoutPaintKeys', () => {
+  const brick = solidTreatment(colorFromHex('#8a3b2a'), 'brick')
+  const slate = solidTreatment(colorFromHex('#4a4f55'), 'slate')
+  const planeKey = surfaceKey({ kind: 'roof-plane', roofId: 'a' })
+  const trimKey = surfaceKey({ kind: 'roof-trim', roofId: 'a' })
+  const floorKey = surfaceKey({ kind: 'floor', floorId: 'f' })
+  const isRoofKey = (key: string): boolean => key !== floorKey
+
+  it('drops the keys the predicate matches and keeps the rest', () => {
+    const paint = { [planeKey]: slate, [trimKey]: slate, [floorKey]: brick }
+
+    expect(withoutPaintKeys(paint, isRoofKey)).toEqual({ [floorKey]: brick })
+  })
+
+  it('returns the map it received when no key matches', () => {
+    const paint = { [floorKey]: brick }
+
+    expect(withoutPaintKeys(paint, isRoofKey)).toBe(paint)
+  })
+
+  it('returns undefined when every key goes', () => {
+    expect(withoutPaintKeys({ [trimKey]: slate }, isRoofKey)).toBeUndefined()
+  })
+
+  it('returns undefined for an absent map', () => {
+    expect(withoutPaintKeys(undefined, isRoofKey)).toBeUndefined()
   })
 })

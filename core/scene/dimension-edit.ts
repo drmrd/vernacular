@@ -1,0 +1,22 @@
+import type { ElementEditFields } from '../elements/element-edit'
+import { mapFloorLists, mapIds, withoutIds } from '../elements/project-slices'
+import { translatePoint } from '../geometry/point'
+import type { Point, Project } from '../model/types'
+
+/** Removing and moving dimensions. A move shifts both measured points and keeps the offset. */
+export const dimensionEdit: ElementEditFields = {
+  remove(project: Project, ids: readonly string[]): Project {
+    const named = new Set(ids)
+    return mapFloorLists(project, 'dimensions', (dimensions) => withoutIds(dimensions, named))
+  },
+  translate(project: Project, ids: readonly string[], delta: Point): Project {
+    const named = new Set(ids)
+    return mapFloorLists(project, 'dimensions', (dimensions) =>
+      mapIds(dimensions, named, (dimension) => ({
+        ...dimension,
+        start: translatePoint(dimension.start, delta),
+        end: translatePoint(dimension.end, delta),
+      })),
+    )
+  },
+}
