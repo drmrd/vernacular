@@ -4,6 +4,7 @@ import type { Floor, Project } from '../model/types'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
+import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
@@ -83,5 +84,6 @@ export const roofKind: ElementKind<RoofSceneNode> = {
   createNodeDeriver: createRoofNodeDeriver,
   planPrimitives: roofPlanPrimitives,
   ...roofHit,
+  ...roofEdit,
   label: roofLabel,
 }
