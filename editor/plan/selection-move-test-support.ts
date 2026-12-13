@@ -25,7 +25,7 @@ import { useSelectionMove } from './use-selection-move'
 import { worldToScreen, type Viewport } from './viewport'
 
 const CANVAS_SIDE_PX = 5000
-export const PRIMARY_BUTTON = 0
+const PRIMARY_BUTTON = 0
 const WALL_THICKNESS_MM = 114
 
 // scale 1 with a y offset of 4000 puts the world point (2000, 2000) at screen point (2000, 2000).
