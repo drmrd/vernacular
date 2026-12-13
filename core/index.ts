@@ -693,7 +693,19 @@ export { convexHull } from './geometry/convex-hull'
 export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
 export { woundConvexLoop } from './geometry/convex-loop-rules'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
-export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
+export {
+  distanceToSegment,
+  lineIntersection,
+  pointOnSegment,
+  segmentIntersection,
+} from './geometry/segment'
+export type { PlanBounds } from './geometry/plan-bounds'
+export {
+  planBoundsContain,
+  planBoundsOf,
+  requiredPlanBounds,
+  unionOfPlanBounds,
+} from './geometry/plan-bounds'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
 export { rectangleOutline, regularPolygonOutline, squareOutline } from './geometry/turned-outlines'
 export {
@@ -777,7 +789,7 @@ export {
   serializeClipboard,
 } from './clipboard/clipboard'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
-export type { PlanBounds, SvgView, SvgViewOptions } from './export/svg/svg-view'
+export type { SvgView, SvgViewOptions } from './export/svg/svg-view'
 export { createSvgView, planContentBounds } from './export/svg/svg-view'
 export type { SvgPlanExportOptions } from './export/svg/svg-plan-exporter'
 export { SvgPlanExporter } from './export/svg/svg-plan-exporter'
