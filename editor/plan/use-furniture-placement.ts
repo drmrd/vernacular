@@ -3,6 +3,7 @@ import { createFurnitureInstance, placeFurniture, type LibraryItem, type Point }
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { selectPlacedEntity } from './select-placed-entity'
+import { furnitureSelectionKey } from './selected-furniture'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 
@@ -52,7 +53,7 @@ export function usePlaceFurniture(deps: FurniturePlacementDeps): FurniturePlacem
         ...(armed.name !== '' ? { name: armed.name } : {}),
       })
       session.dispatch(placeFurniture(activeFloorId, furniture))
-      selectPlacedEntity(selection, furniture.id)
+      selectPlacedEntity(selection, furnitureSelectionKey(furniture.id))
     },
     [session, tool, viewport, activeFloorId, armed, rotation, selection],
   )
