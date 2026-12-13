@@ -9,6 +9,7 @@ import {
 } from '../../bridge'
 import { useViewMode } from '../viewport/view-mode'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
+import { useElementKinds } from '../plan/element-kinds-context'
 import type { CommandContext, EditorCommand } from './command'
 import { createCommandSet } from './command-set'
 import { OPEN_PALETTE_COMMAND_ID } from './editor-commands'
@@ -180,6 +181,7 @@ function useUnboundCommandSet(): CommandRegistration {
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
   const graph = useSceneGraph()
+  const kinds = useElementKinds()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
   const environment = useEnvironmentSessionStore()
@@ -189,7 +191,7 @@ function useUnboundCommandSet(): CommandRegistration {
   )
   return {
     commands,
-    context: { session, selection, graph, activeFloorId, openPalette: () => {} },
+    context: { session, selection, graph, kinds, activeFloorId, openPalette: () => {} },
   }
 }
 

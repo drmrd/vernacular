@@ -1,4 +1,4 @@
-import type { SceneGraph } from '../../core'
+import type { ElementKindRegistry, SceneGraph } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import { parseKeybinding, eventToKeystroke, keystrokesMatch, type KeyEventLike } from './keybinding'
 
@@ -6,6 +6,7 @@ export interface CommandContext {
   session: EditorSession
   selection: SelectionStore
   graph: SceneGraph
+  kinds: ElementKindRegistry
   activeFloorId: string | null
   openPalette: () => void
 }

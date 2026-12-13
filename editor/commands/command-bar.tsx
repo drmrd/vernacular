@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useEditorSession, useSelection, useActiveFloorId, useSceneGraph } from '../../bridge'
 import { Button } from '../design-system'
+import { useElementKinds } from '../plan/element-kinds-context'
 import type { CommandContext, EditorCommand } from './command'
 import { createEditorCommands } from './editor-commands'
 import { useCommandPalette } from './command-context'
@@ -18,12 +19,14 @@ export function CommandBar() {
   const selection = useSelection()
   const activeFloorId = useActiveFloorId()
   const graph = useSceneGraph()
+  const kinds = useElementKinds()
   const palette = useCommandPalette()
   const commands = useMemo(() => createEditorCommands(), [])
   const context: CommandContext = {
     session,
     selection,
     graph,
+    kinds,
     activeFloorId,
     openPalette: palette.open,
   }
