@@ -1,18 +1,15 @@
 import type { PlacedPlanPrimitive } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
+import type { PlanBounds } from '../../geometry/plan-bounds'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
 import type { SceneGraph } from '../../scene/scene-graph'
 
+export type { PlanBounds }
+
 /** Default margin around the plan content, in world millimeters. */
 const MARGIN_MM_DEFAULT = 100
-
-/** Axis-aligned world-space bounds in millimeters. */
-export interface PlanBounds {
-  min: Point
-  max: Point
-}
 
 /** A world-millimeter (y-up) to SVG-user-unit (y-down) mapping with a margin. */
 export interface SvgView {

@@ -1,11 +1,16 @@
-import { pathEnd, pathStart, type Point, type WallSceneNode } from '../../core'
+import {
+  pathEnd,
+  pathStart,
+  planBoundsOf,
+  requiredPlanBounds,
+  type PlanBounds,
+  type Point,
+  type WallSceneNode,
+} from '../../core'
 
 import { clampScale, MAX_PLAN_SCALE, type Viewport, type ViewportSize } from './viewport'
 
-export interface Bounds {
-  min: Point
-  max: Point
-}
+export type Bounds = PlanBounds
 
 const DEFAULT_FIT_PADDING_PX = 24
 
@@ -70,21 +75,7 @@ export function planExtent(
 }
 
 export function contentBounds(points: readonly Point[]): Bounds | null {
-  const [first, ...rest] = points
-  if (first === undefined) {
-    return null
-  }
-  let minX = first.x
-  let minY = first.y
-  let maxX = first.x
-  let maxY = first.y
-  for (const point of rest) {
-    minX = Math.min(minX, point.x)
-    minY = Math.min(minY, point.y)
-    maxX = Math.max(maxX, point.x)
-    maxY = Math.max(maxY, point.y)
-  }
-  return { min: { x: minX, y: minY }, max: { x: maxX, y: maxY } }
+  return planBoundsOf(points)
 }
 
 /**
@@ -93,9 +84,5 @@ export function contentBounds(points: readonly Point[]): Bounds | null {
  * up front and can never be empty.
  */
 export function requiredContentBounds(points: readonly Point[]): Bounds {
-  const bounds = contentBounds(points)
-  if (bounds === null) {
-    throw new Error('cannot compute bounds of an empty point set')
-  }
-  return bounds
+  return requiredPlanBounds(points)
 }

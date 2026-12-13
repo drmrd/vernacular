@@ -80,3 +80,18 @@ export function pointOnSegment(p: Point, a: Point, b: Point, tolerance: number):
 
   return Math.hypot(p.x - closestX, p.y - closestY) <= tolerance
 }
+
+/** The distance from `point` to the nearest point of the segment [start, end]. */
+export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const lengthSquared = dx * dx + dy * dy
+  if (lengthSquared === 0) {
+    return Math.hypot(point.x - start.x, point.y - start.y)
+  }
+  const t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
+  const clamped = Math.max(0, Math.min(1, t))
+  const projX = start.x + clamped * dx
+  const projY = start.y + clamped * dy
+  return Math.hypot(point.x - projX, point.y - projY)
+}
