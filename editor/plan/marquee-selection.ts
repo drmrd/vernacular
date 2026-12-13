@@ -1,4 +1,4 @@
-import { elementKey, parseElementKey, type ElementRef, type PlanBounds } from '../../core'
+import { elementKey, type ElementRef, type PlanBounds } from '../../core'
 import { elementsCrossingRect, elementsInRect } from './marquee'
 import type { PlanSelectables } from './plan-hit-test'
 import type { MarqueeMode, SelectOperation } from './select-gesture'
@@ -18,20 +18,19 @@ function elementsForMode(
     : elementsInRect(selectables, marquee.rect)
 }
 
-function keptElements(keys: Iterable<string>): ElementRef[] {
-  return [...keys].flatMap((key) => parseElementKey(key) ?? [])
+function uniqueByKey(elements: readonly ElementRef[]): ElementRef[] {
+  return [...new Map(elements.map((element) => [elementKey(element), element])).values()]
 }
 
 function fold(
-  current: ReadonlySet<string>,
+  current: readonly ElementRef[],
   hits: readonly ElementRef[],
   operation: SelectOperation,
 ): ElementRef[] {
   if (operation === 'replace') return [...hits]
-  const hitKeys = hits.map(elementKey)
-  if (operation === 'add') return keptElements(new Set([...current, ...hitKeys]))
-  const removed = new Set(hitKeys)
-  return keptElements([...current].filter((key) => !removed.has(key)))
+  if (operation === 'add') return uniqueByKey([...current, ...hits])
+  const removed = new Set(hits.map(elementKey))
+  return current.filter((element) => !removed.has(elementKey(element)))
 }
 
 /**
@@ -44,7 +43,7 @@ function fold(
  */
 export function resolveMarqueeSelection(
   selectables: PlanSelectables,
-  current: ReadonlySet<string>,
+  current: readonly ElementRef[],
   marquee: MarqueeResolution,
 ): ElementRef[] {
   return fold(current, elementsForMode(selectables, marquee), marquee.operation)
