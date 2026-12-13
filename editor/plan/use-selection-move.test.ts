@@ -3,11 +3,21 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import type { PointerEvent } from 'react'
 
 import type { EditorSession } from '../../bridge'
-import { DEFAULT_METRIC_PREFERENCES, linePath, type WallSceneNode } from '../../core'
+import {
+  createFloor,
+  DEFAULT_METRIC_PREFERENCES,
+  linePath,
+  roofSceneNode,
+  type Point,
+  type SceneGraph,
+  type UnderlaySceneNode,
+  type WallSceneNode,
+} from '../../core'
+import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
 import { useSelectionMove } from './use-selection-move'
-import type { Viewport } from './viewport'
+import { worldToScreen, type Viewport } from './viewport'
 
 afterEach(cleanup)
 
@@ -18,6 +28,9 @@ const WALL_THICKNESS_MM = 114
 // scale 1 with a y offset of 4000 puts the world point (2000, 2000) at screen point (2000, 2000).
 const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 4000 } }
 const ON_THE_WALL = { x: 2000, y: 2000 }
+// The image spans 1000 mm toward +x and 800 mm toward -y from its top-left corner (500, 2000).
+const ON_THE_UNDERLAY = { x: 1000, y: 1500 }
+const SOUTH_EAVE_MIDPOINT = { x: 5000, y: -400 }
 
 const wall = sceneNode<WallSceneNode>({
   id: 'wall:a',
@@ -27,7 +40,23 @@ const wall = sceneNode<WallSceneNode>({
   thickness: WALL_THICKNESS_MM,
 })
 
-function pressOnWall(selectedIds: ReadonlySet<string>) {
+const underlay = sceneNode<UnderlaySceneNode>({
+  id: 'underlay:u',
+  kind: 'underlay',
+  floorId: 'g',
+  source: { kind: 'raster', image: { scope: 'project', contentHash: 'deadbeef' } },
+  width: 100,
+  height: 80,
+  placement: { offset: { x: 500, y: 2000 }, millimetersPerPixel: 10, rotation: 0 },
+  opacity: 1,
+  visible: true,
+})
+
+const hostFloor = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 })
+const roof = roofSceneNode(sampleRoof(HIP_KINDS), hostFloor)
+
+function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySet<string>) {
+  const screen = worldToScreen(world, VIEWPORT)
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_SIDE_PX
   canvas.height = CANVAS_SIDE_PX
@@ -35,7 +64,7 @@ function pressOnWall(selectedIds: ReadonlySet<string>) {
   const hook = renderHook(() =>
     useSelectionMove({
       session: { dispatch: vi.fn() } as unknown as EditorSession,
-      graph: sceneGraph({ walls: [wall] }),
+      graph,
       selectedIds,
       tool: 'select',
       viewport: VIEWPORT,
@@ -44,8 +73,8 @@ function pressOnWall(selectedIds: ReadonlySet<string>) {
     }),
   )
   const event = {
-    clientX: ON_THE_WALL.x,
-    clientY: ON_THE_WALL.y,
+    clientX: screen.x,
+    clientY: screen.y,
     button: PRIMARY_BUTTON,
     currentTarget: canvas,
   } as unknown as PointerEvent<HTMLCanvasElement>
@@ -54,6 +83,10 @@ function pressOnWall(selectedIds: ReadonlySet<string>) {
     consumed = hook.result.current.onPointerDown(event)
   })
   return { consumed, ghost: hook.result.current.ghost }
+}
+
+function pressOnWall(selectedIds: ReadonlySet<string>) {
+  return pressAt(ON_THE_WALL, sceneGraph({ walls: [wall] }), selectedIds)
 }
 
 describe('useSelectionMove', () => {
@@ -66,6 +99,24 @@ describe('useSelectionMove', () => {
 
   it('leaves a press on an element that is not selected to the click selection', () => {
     const press = pressOnWall(new Set())
+
+    expect(press.consumed).toBe(false)
+    expect(press.ghost).toEqual([])
+  })
+
+  it('leaves a press on a selected roof to the click selection, since a roof cannot be moved', () => {
+    const graph = sceneGraph({ elements: { roof: [roof] } })
+
+    const press = pressAt(SOUTH_EAVE_MIDPOINT, graph, new Set([roof.id]))
+
+    expect(press.consumed).toBe(false)
+    expect(press.ghost).toEqual([])
+  })
+
+  it('leaves a press on a selected underlay to the underlay move, even beside a selected wall', () => {
+    const graph = sceneGraph({ walls: [wall], underlays: [underlay] })
+
+    const press = pressAt(ON_THE_UNDERLAY, graph, new Set([wall.id, underlay.id]))
 
     expect(press.consumed).toBe(false)
     expect(press.ghost).toEqual([])
