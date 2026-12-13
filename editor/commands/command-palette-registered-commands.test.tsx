@@ -16,7 +16,7 @@ import {
   useSelection,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor } from '../../core'
+import { BUILTIN_ELEMENT_KINDS, createEmptyProject, createFloor } from '../../core'
 import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
 import { createSnapPreferencesStore } from '../plan/snap-preferences-store'
@@ -45,6 +45,7 @@ function PaletteHarness({ onSave }: { onSave?: (() => void) | undefined }) {
     session,
     selection,
     graph,
+    kinds: BUILTIN_ELEMENT_KINDS,
     activeFloorId,
     openPalette: palette.open,
   })
