@@ -102,8 +102,8 @@ function translateElementsHandler(
         Number.isFinite(delta.x) && Number.isFinite(delta.y),
         'Translation delta must be finite',
       )
-      if (delta.x === 0 && delta.y === 0) return
       const grouped = registeredIdsByKind(kinds, params.elements)
+      if (delta.x === 0 && delta.y === 0) return
       let next = state
       for (const kind of kinds.kinds) {
         const ids = grouped.get(kind.id)
