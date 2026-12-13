@@ -1,7 +1,6 @@
 /* eslint-disable max-lines -- the cohesive plan-editing controller seam: it resolves every plan hook (pan/zoom, wall, opening, furniture, selection, underlay) and flattens them into the scene and pointer handlers in one place. Splitting the controller across files would scatter the single binding point this module defines. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   floorUnderlayTracePoints,
@@ -24,7 +23,8 @@ import {
 import { useNotifications, useTheme } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { useActiveEditLayer, type EditLayer } from '../tools/edit-layer-context'
-import { scopeFurnitureToLayer, scopeSceneToLayer } from './edit-layer-scope'
+import { scopeSceneToLayer } from './edit-layer-scope'
+import { useElementKinds } from './element-kinds-context'
 import { planCursor } from './plan-cursor'
 import { DEFAULT_PLAN_PALETTE, resolvePlanPalette, type PlanPalette } from './plan-palette'
 import type { DrawableDimension } from './draw-dimension'
@@ -231,9 +231,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   // a copy narrowed to the active edit layer so off-layer elements stay visible but
   // inert. The 'all' layer returns the graph unchanged, preserving today's behavior.
   const selectableGraph = useMemo(() => scopeSceneToLayer(graph, layer), [graph, layer])
-  // furniture is rebuilt each render (a fresh array from the project lookup), so
-  // narrowing it inline matches how its other consumers already read it; no useMemo.
-  const selectableFurniture = scopeFurnitureToLayer(furniture, layer)
   const wallRun = useWallRun({ session, tool, activeFloorId })
   const base = { session, tool, viewport, activeFloorId, wallRun }
   const deps = planInteractionDeps(base, graph, traceEnabled)
@@ -241,7 +238,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const dimensionTool = useDimensionTool({ session, tool, viewport, activeFloorId })
   const planSelection = usePlanSelection({
     graph: selectableGraph,
-    furniture: selectableFurniture,
     selection,
     tool,
     viewport,
@@ -344,7 +340,8 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedStair: singleSelectedStair(tool, selectedIds, graph.stairs),
     viewport,
   })
-  const elementPrimitives = useElementPrimitives(BUILTIN_ELEMENT_KINDS)
+  const kinds = useElementKinds()
+  const elementPrimitives = useElementPrimitives(kinds)
   return {
     graph,
     overlayGraph: scopeSceneToShownAnnotations(graph, viewOverlay),
