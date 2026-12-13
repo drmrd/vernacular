@@ -9,6 +9,7 @@ import { commitSelectionAt } from './scene-selection'
 import { CANVAS_CENTER, centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { RoomSceneNode, SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 const SQUARE = [
   { x: 0, y: 0 },
@@ -92,7 +93,7 @@ describe('commitSelectionAt', () => {
 
   it('toggles a picked furniture piece into and out of the selection on a shift-click', () => {
     const selection = createSelectionStore()
-    selection.select('room:r1')
+    selection.select(elementRefOf('room:r1'))
     const deps = {
       domElement: stubCanvas(),
       camera: topDownCamera(),

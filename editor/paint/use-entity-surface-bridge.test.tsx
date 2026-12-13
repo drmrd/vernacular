@@ -17,6 +17,7 @@ import {
 } from '../../core'
 import { createEditorSession } from '../../session/testing'
 import { useEntitySurfaceBridge } from './use-entity-surface-bridge'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -75,7 +76,7 @@ describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
-    act(() => selection.select(wallNodeId('w1')))
+    act(() => selection.select(elementRefOf(wallNodeId('w1'))))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'right'))
   })
@@ -84,7 +85,7 @@ describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'left'))
 
-    act(() => selection.select(wallNodeId('w1')))
+    act(() => selection.select(elementRefOf(wallNodeId('w1'))))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'left'))
   })
@@ -93,7 +94,7 @@ describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w2', 'right'))
 
-    act(() => selection.select(wallNodeId('w1')))
+    act(() => selection.select(elementRefOf(wallNodeId('w1'))))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'left'))
   })
@@ -101,7 +102,7 @@ describe('useEntitySurfaceBridge when a wall becomes the selection', () => {
   it('sets the left face when there is no active surface', () => {
     const { selection, surfaceSelection } = mountBridge()
 
-    act(() => selection.select(wallNodeId('w1')))
+    act(() => selection.select(elementRefOf(wallNodeId('w1'))))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'left'))
   })
@@ -114,7 +115,7 @@ describe('useEntitySurfaceBridge when a floor surface is active', () => {
     const { selection, surfaceSelection, roomId } = mountBridge()
     surfaceSelection.select(floorSurface)
 
-    act(() => selection.select(roomId))
+    act(() => selection.select(elementRefOf(roomId)))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(floorSurface)
   })
@@ -123,7 +124,7 @@ describe('useEntitySurfaceBridge when a floor surface is active', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(floorSurface)
 
-    act(() => selection.select(wallNodeId('w1')))
+    act(() => selection.select(elementRefOf(wallNodeId('w1'))))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'left'))
   })
@@ -133,7 +134,7 @@ describe('useEntitySurfaceBridge when a room becomes the selection', () => {
   it('makes the floor of that room the active surface when there is none', () => {
     const { selection, surfaceSelection, roomId } = mountBridge()
 
-    act(() => selection.select(roomId))
+    act(() => selection.select(elementRefOf(roomId)))
 
     expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: FLOOR_ID })
   })
@@ -143,7 +144,7 @@ describe('useEntitySurfaceBridge when a room becomes the selection', () => {
     const ceiling: SurfaceRef = { kind: 'ceiling', floorId: FLOOR_ID }
     surfaceSelection.select(ceiling)
 
-    act(() => selection.select(roomId))
+    act(() => selection.select(elementRefOf(roomId)))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(ceiling)
   })
@@ -152,7 +153,7 @@ describe('useEntitySurfaceBridge when a room becomes the selection', () => {
     const { selection, surfaceSelection, roomId } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
-    act(() => selection.select(roomId))
+    act(() => selection.select(elementRefOf(roomId)))
 
     expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: FLOOR_ID })
   })
@@ -161,20 +162,20 @@ describe('useEntitySurfaceBridge when a room becomes the selection', () => {
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
-    act(() => selection.select('room:missing'))
+    act(() => selection.select(elementRefOf('room:missing')))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'right'))
   })
 })
 
 describe('useEntitySurfaceBridge when the selection has no paintable face', () => {
-  it.each(['chair-1', 'opening:o1', 'stair:s1'])(
+  it.each(['furniture:chair-1', 'opening:o1', 'stair:s1'])(
     'clears the active surface when %s becomes the selection',
     (entityId) => {
       const { selection, surfaceSelection } = mountBridge()
       surfaceSelection.select({ kind: 'floor', floorId: FLOOR_ID })
 
-      act(() => selection.select(entityId))
+      act(() => selection.select(elementRefOf(entityId)))
 
       expect(surfaceSelection.getActiveSurface()).toBeNull()
     },
@@ -182,7 +183,7 @@ describe('useEntitySurfaceBridge when the selection has no paintable face', () =
 
   it('keeps the active surface when the selection becomes empty', () => {
     const { selection, surfaceSelection } = mountBridge()
-    act(() => selection.select('chair-1'))
+    act(() => selection.select(elementRefOf('furniture:chair-1')))
     surfaceSelection.select(wallFace('w1', 'right'))
 
     act(() => selection.clear())
@@ -194,14 +195,14 @@ describe('useEntitySurfaceBridge when the selection has no paintable face', () =
     const { selection, surfaceSelection } = mountBridge()
     surfaceSelection.select(wallFace('w1', 'right'))
 
-    act(() => selection.setSelection(['chair-1', wallNodeId('w2')]))
+    act(() => selection.setSelection(['furniture:chair-1', wallNodeId('w2')].map(elementRefOf)))
 
     expect(surfaceSelection.getActiveSurface()).toEqual(wallFace('w1', 'right'))
   })
 
   it('does not override a surface chosen after the selection when the scene graph changes', () => {
     const { selection, surfaceSelection, session } = mountBridge()
-    act(() => selection.select('chair-1'))
+    act(() => selection.select(elementRefOf('furniture:chair-1')))
     surfaceSelection.select(wallFace('w9', 'left'))
 
     act(() => session.dispatch(addWall(FLOOR_ID, { x: 0, y: 0 }, { x: 1000, y: 1000 })))

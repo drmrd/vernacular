@@ -18,6 +18,7 @@ import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-sample
 import { usePlanSelection } from './use-plan-selection'
 import { VIEWPORT, buildCanvas, clickAt, dragMarquee } from './plan-selection-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -243,7 +244,7 @@ describe('usePlanSelection', () => {
   })
   it('toggles a chimney stack in and out of the selection on repeated shift-clicks', () => {
     const selection = createSelectionStore()
-    selection.select('room:a')
+    selection.select(elementRefOf('room:a'))
     const plan = renderHook(() =>
       usePlanSelection({
         graph: sceneGraph({ elements: { chimney: [stack] } }),

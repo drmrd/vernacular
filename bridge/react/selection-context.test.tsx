@@ -3,6 +3,7 @@ import { render, screen, act, cleanup } from '@testing-library/react'
 import { createSelectionStore } from '../selection/selection-store'
 import { SelectionProvider } from './selection-provider'
 import { useSelection, useSelectionIds } from './selection-context'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -10,7 +11,7 @@ function SelectionReadout() {
   const selection = useSelection()
   const ids = useSelectionIds()
   return (
-    <button type="button" onClick={() => selection.select('wall:a')}>
+    <button type="button" onClick={() => selection.select(elementRefOf('wall:a'))}>
       {ids.size === 0 ? 'none' : [...ids].join(',')}
     </button>
   )
@@ -27,7 +28,7 @@ describe('SelectionProvider', () => {
 
     expect(screen.getByRole('button')).toHaveTextContent('none')
     act(() => {
-      store.select('wall:a')
+      store.select(elementRefOf('wall:a'))
     })
     expect(screen.getByRole('button')).toHaveTextContent('wall:a')
   })

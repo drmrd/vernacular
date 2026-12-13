@@ -17,6 +17,7 @@ import {
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
 import { buildFurniture } from '../plan/furniture-inspector-test-support'
 import { renderInspector } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -37,7 +38,7 @@ describe('Inspector with an opening selected', () => {
   it('shows no Transform section when only an opening is selected, since an opening rides its host wall and cannot be moved or rotated directly', () => {
     const { selection } = renderInspector({ walls: [wall], openings: [opening] })
     act(() => {
-      selection.select(`${OPENING_NODE_PREFIX}${opening.id}`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}${opening.id}`))
     })
     expect(screen.queryByText('Transform')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Rotate clockwise' })).toBeNull()
@@ -47,7 +48,9 @@ describe('Inspector with an opening selected', () => {
   it('shows the Transform section when a wall and an opening are selected together, since the wall is still transformable', () => {
     const { selection } = renderInspector({ walls: [wall], openings: [opening] })
     act(() => {
-      selection.setSelection([`wall:${wall.id}`, `${OPENING_NODE_PREFIX}${opening.id}`])
+      selection.setSelection(
+        [`wall:${wall.id}`, `${OPENING_NODE_PREFIX}${opening.id}`].map(elementRefOf),
+      )
     })
     expect(screen.getByText('Transform')).toBeInTheDocument()
   })
@@ -67,7 +70,7 @@ describe('Inspector after an opening resize is undone', () => {
     })
     const { selection, session } = renderInspector({ walls: [wall], openings: [opening] })
     act(() => {
-      selection.select(`${OPENING_NODE_PREFIX}${opening.id}`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}${opening.id}`))
     })
 
     const widthInput = screen.getByLabelText('Width')
@@ -100,7 +103,7 @@ describe('Inspector with a room selected', () => {
     if (room === undefined) throw new Error('expected the split wall loop to derive two rooms')
     const { selection } = renderInspector({ walls })
     act(() => {
-      selection.select(room.id)
+      selection.select(elementRefOf(room.id))
     })
 
     expect(
@@ -120,7 +123,7 @@ describe('Inspector with a stair selected', () => {
     })
     const { selection } = renderInspector({ stairs: [stair] })
     act(() => {
-      selection.select(`${STAIR_NODE_PREFIX}${stair.id}`)
+      selection.select(elementRefOf(`${STAIR_NODE_PREFIX}${stair.id}`))
     })
     expect(screen.getByLabelText('Angle (deg)')).toBeInTheDocument()
   })
@@ -132,7 +135,7 @@ describe('Inspector with a stair selected', () => {
     })
     const { selection } = renderInspector({ stairs: [stair] })
     act(() => {
-      selection.select(`${STAIR_NODE_PREFIX}${stair.id}`)
+      selection.select(elementRefOf(`${STAIR_NODE_PREFIX}${stair.id}`))
     })
     const title = screen.getByRole('heading', { level: 3 })
     expect(title).toHaveTextContent(/stair/i)
@@ -144,7 +147,7 @@ describe('Inspector with a furniture piece selected by its element key', () => {
     const rendered = renderInspector()
     act(() => {
       rendered.session.dispatch(placeFurniture('g', buildFurniture({ id: 'f1' })))
-      rendered.selection.select(selectedKey)
+      rendered.selection.select(elementRefOf(selectedKey))
     })
   }
 
@@ -155,8 +158,8 @@ describe('Inspector with a furniture piece selected by its element key', () => {
     expect(screen.getByLabelText('Elevation')).toBeInTheDocument()
   })
 
-  it('shows no furniture section for the raw id f1', () => {
-    renderWithPlacedPiece('f1')
+  it('shows no furniture section for another kind with the same id as the piece', () => {
+    renderWithPlacedPiece('sofa:f1')
 
     expect(screen.queryByLabelText('Elevation')).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Furniture' })).toBeNull()
@@ -200,13 +203,13 @@ describe('Inspector with a dimension selected', () => {
     const { selection } = renderInspector({ dimensions: [dimensionA, dimensionB] })
 
     act(() => {
-      selection.select(`${DIMENSION_NODE_PREFIX}${dimensionA.id}`)
+      selection.select(elementRefOf(`${DIMENSION_NODE_PREFIX}${dimensionA.id}`))
     })
     await user.click(screen.getByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('button', { name: 'Confirm remove' })).toBeInTheDocument()
 
     act(() => {
-      selection.select(`${DIMENSION_NODE_PREFIX}${dimensionB.id}`)
+      selection.select(elementRefOf(`${DIMENSION_NODE_PREFIX}${dimensionB.id}`))
     })
 
     expect(screen.getByRole('button', { name: 'Remove' })).toBeInTheDocument()
@@ -231,7 +234,7 @@ describe('Inspector with a hung window in an exterior wall selected', () => {
     })
     const { selection } = renderInspector({ walls, openings: [window] })
     act(() => {
-      selection.select(`${OPENING_NODE_PREFIX}${window.id}`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}${window.id}`))
     })
 
     const button = screen.getByRole('button', { name: 'Swap sash sides' })
@@ -251,7 +254,7 @@ describe('Inspector with a hung window on a wall without one room side', () => {
     })
     const { selection, session } = renderInspector({ walls, openings: [window] })
     act(() => {
-      selection.select(`${OPENING_NODE_PREFIX}${window.id}`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}${window.id}`))
     })
     const facing = () => session.getProject().floors[0]?.openings[0]?.orientation.facing
     return { button: screen.getByRole('button', { name: 'Swap sash sides' }), facing }

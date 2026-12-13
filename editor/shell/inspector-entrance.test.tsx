@@ -3,6 +3,7 @@ import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createOpening, createWall, OPENING_NODE_PREFIX, type Opening, type Wall } from '../../core'
 import { renderInspector } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -50,13 +51,13 @@ describe('Inspector main entrance role', () => {
     const { selection } = renderTwoDoors()
 
     act(() => {
-      selection.select(nodeId('wide'))
+      selection.select(elementRefOf(nodeId('wide')))
     })
     expect(screen.getByText(GUESS_NOTE)).toBeInTheDocument()
     expect(mainEntrance()).not.toBeChecked()
 
     act(() => {
-      selection.select(nodeId('narrow'))
+      selection.select(elementRefOf(nodeId('narrow')))
     })
     expect(screen.queryByText(GUESS_NOTE)).toBeNull()
     expect(mainEntrance()).not.toBeChecked()
@@ -66,14 +67,14 @@ describe('Inspector main entrance role', () => {
     const user = userEvent.setup()
     const { selection } = renderTwoDoors()
     act(() => {
-      selection.select(nodeId('narrow'))
+      selection.select(elementRefOf(nodeId('narrow')))
     })
 
     await user.click(mainEntrance())
     expect(mainEntrance()).toBeChecked()
 
     act(() => {
-      selection.select(nodeId('wide'))
+      selection.select(elementRefOf(nodeId('wide')))
     })
     expect(mainEntrance()).not.toBeChecked()
     expect(screen.queryByText(GUESS_NOTE)).toBeNull()
@@ -90,7 +91,7 @@ describe('Inspector main entrance role', () => {
       },
     })
     act(() => {
-      selection.select(nodeId('copied-door'))
+      selection.select(elementRefOf(nodeId('copied-door')))
     })
     await user.click(mainEntrance())
     expect(mainEntrance()).toBeChecked()
