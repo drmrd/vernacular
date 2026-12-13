@@ -10,7 +10,7 @@ afterEach(cleanup)
 
 const VIEWPORT = { scale: 1 }
 const ENTER = 'Enter'
-const PROXY_LABEL = 'Wall, 1000 mm'
+const PROXY_LABEL = 'Wall 1, 1000 mm'
 const CANVAS_WIDTH_PX = 800
 const CANVAS_HEIGHT_PX = 600
 const FIRST_CORNER = { x: 100, y: 100 }
@@ -67,7 +67,8 @@ function renderProxy(onSelect: () => void): void {
   render(
     <EntityProxy
       entity={{
-        id: 'w1',
+        element: { kind: 'wall', id: 'w1' },
+        id: 'wall:w1',
         kind: 'wall',
         label: PROXY_LABEL,
         anchor: { x: 0, y: 0 },

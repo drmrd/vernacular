@@ -4,6 +4,7 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   deriveSceneGraph,
   elementPlanPrimitives,
+  planBoundsOf,
   sceneGraphForFloor,
   surfaceKey,
   surfaceTintHex,
@@ -14,7 +15,7 @@ import type { DrawPlanOptions } from '../../editor/plan/draw-plan'
 import { toDrawableDimensions } from '../../editor/plan/drawable-dimensions'
 import { toDrawableFurniture } from '../../editor/plan/drawable-furniture'
 import { toDrawableOpenings } from '../../editor/plan/drawable-openings'
-import { computeFitViewport, contentBounds, planContentPoints } from '../../editor/plan/fit'
+import { computeFitViewport, planContentPoints } from '../../editor/plan/fit'
 import { DEFAULT_PLAN_PALETTE } from '../../editor/plan/plan-palette'
 import {
   PLAN_HEIGHT,
@@ -48,7 +49,7 @@ const NOTHING_SELECTED: ReadonlySet<string> = new Set()
 
 /** The viewport that the fit action gives for the walls and rooms of a floor, on the plan canvas. */
 function fitWholeFloor(walls: PlanScene['walls'], rooms: PlanScene['rooms']): Viewport {
-  const bounds = contentBounds(planContentPoints(walls, rooms))
+  const bounds = planBoundsOf(planContentPoints(walls, rooms))
   if (bounds === null) {
     throw new Error('A reference floor has nothing to fit')
   }
@@ -86,7 +87,9 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     walls: graph.walls,
     rooms: graph.rooms,
     selectedIds: NOTHING_SELECTED,
+    selectedNodeIds: NOTHING_SELECTED,
     hoveredId: undefined,
+    hoveredNodeIds: NOTHING_SELECTED,
     preview: undefined,
     snap: null,
     marquee: undefined,

@@ -1,50 +1,50 @@
-import type { SceneGraph } from '../../core'
-import type { Bounds } from './fit'
-import { entitiesCrossingRect, entitiesInRect } from './marquee'
+import { elementKey, type ElementRef, type PlanBounds } from '../../core'
+import { elementsCrossingRect, elementsInRect } from './marquee'
+import type { PlanSelectables } from './plan-hit-test'
 import type { MarqueeMode, SelectOperation } from './select-gesture'
 
 export interface MarqueeResolution {
-  rect: Bounds
+  rect: PlanBounds
   mode: MarqueeMode
   operation: SelectOperation
 }
 
-function entitiesForMode(
-  scene: SceneGraph,
+function elementsForMode(
+  selectables: PlanSelectables,
   marquee: Pick<MarqueeResolution, 'rect' | 'mode'>,
-  options: { dimensionsVisible?: boolean },
-): string[] {
+): ElementRef[] {
   return marquee.mode === 'crossing'
-    ? entitiesCrossingRect(scene, marquee.rect, options)
-    : entitiesInRect(scene, marquee.rect, options)
+    ? elementsCrossingRect(selectables, marquee.rect)
+    : elementsInRect(selectables, marquee.rect)
+}
+
+function uniqueByKey(elements: readonly ElementRef[]): ElementRef[] {
+  return [...new Map(elements.map((element) => [elementKey(element), element])).values()]
 }
 
 function fold(
-  current: ReadonlySet<string>,
-  hits: readonly string[],
+  current: readonly ElementRef[],
+  hits: readonly ElementRef[],
   operation: SelectOperation,
-): string[] {
+): ElementRef[] {
   if (operation === 'replace') return [...hits]
-  if (operation === 'add') return [...new Set([...current, ...hits])]
-  const removed = new Set(hits)
-  return [...current].filter((id) => !removed.has(id))
+  if (operation === 'add') return uniqueByKey([...current, ...hits])
+  const removed = new Set(hits.map(elementKey))
+  return current.filter((element) => !removed.has(elementKey(element)))
 }
 
 /**
- * The next selection after a marquee release: the entities the rectangle picks
+ * The next selection after a marquee release: the elements the rectangle picks
  * under its `mode`, folded into `current` by its `operation`. The operation is
  * locked in at the pending-to-marquee transition, from the modifiers held on the
  * sample that triggers it: Shift alone replaces the set, Alt alone subtracts,
- * and Shift+Alt together add. Modifiers held at release play no part. When
- * `options.dimensionsVisible` is `false`, every dimension is excluded from the
- * picked entities, matching what is visible.
+ * and Shift+Alt together add. Modifiers held at release play no part. A node
+ * the selectables name as hidden is not picked, matching what is drawn.
  */
-// eslint-disable-next-line max-params -- options carries the overlay-visibility flag, mirroring hitTest and planClickTarget; folding it into scene/current/marquee would blur the fold-then-filter contract
 export function resolveMarqueeSelection(
-  scene: SceneGraph,
-  current: ReadonlySet<string>,
+  selectables: PlanSelectables,
+  current: readonly ElementRef[],
   marquee: MarqueeResolution,
-  options: { dimensionsVisible?: boolean } = {},
-): string[] {
-  return fold(current, entitiesForMode(scene, marquee, options), marquee.operation)
+): ElementRef[] {
+  return fold(current, elementsForMode(selectables, marquee), marquee.operation)
 }

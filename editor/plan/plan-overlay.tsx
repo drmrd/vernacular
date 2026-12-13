@@ -1,5 +1,5 @@
 import './plan-overlay.css'
-import { useState, type FocusEvent, type ReactElement } from 'react'
+import { useState, type ReactElement } from 'react'
 import type { Point, SceneGraph, UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
@@ -8,10 +8,9 @@ import { dimensionChips, type DimensionChip } from './dimension-chip'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { formatReadout, segmentReadout } from './draw-readout'
-import { scopeSceneToLayer } from './edit-layer-scope'
-import { EntityProxy } from './entity-proxy'
+import { ProxyListbox } from './proxy-listbox'
 import { useOpeningTool } from './opening-tool-context'
-import { overlayEntities, type OverlayEntity } from './overlay-entities'
+import type { OverlayEntity } from './overlay-entities'
 import {
   angleLockAnnouncement,
   refusalText,
@@ -23,7 +22,8 @@ import type { SnapResult } from './snap'
 import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
 import type { WallDrawNotice } from './use-plan-authoring'
-import { useOverlayKeyboard, type OverlayKeyboard } from './use-overlay-keyboard'
+import { useOverlayEntities } from './use-overlay-entities'
+import { useOverlayKeyboard } from './use-overlay-keyboard'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
 // The width the scale bar reaches toward before rounding down to a nice round
@@ -33,6 +33,11 @@ const SCALE_BAR_TARGET_PX = 80
 export interface PlanOverlayProps {
   viewport: Viewport
   graph: SceneGraph
+  // The whole building's graph, which numbers each element so a label does not change
+  // from floor to floor.
+  buildingGraph: SceneGraph
+  // The nodes the plan does not draw, which have no proxy.
+  hiddenNodeIds: ReadonlySet<string>
   selectedIds: ReadonlySet<string>
   selection: SelectionStore
   preferences: UnitPreferences
@@ -95,31 +100,6 @@ function PositionedPill({ className, screen, text }: PillProps): ReactElement {
   )
 }
 
-interface ProxyLayerProps {
-  entities: readonly OverlayEntity[]
-  viewport: Viewport
-  focusIndex: number
-  onSelect: (id: string, additive: boolean) => void
-}
-
-// One keyboard/AT proxy per selectable entity, positioned in screen space, with the
-// roving tabindex landing on the focused entry.
-function ProxyLayer({ entities, viewport, focusIndex, onSelect }: ProxyLayerProps): ReactElement {
-  return (
-    <>
-      {entities.map((entity, index) => (
-        <EntityProxy
-          key={entity.id}
-          entity={entity}
-          screen={worldToScreen(entity.anchor, viewport)}
-          tabIndex={index === focusIndex ? 0 : -1}
-          onSelect={onSelect}
-        />
-      ))}
-    </>
-  )
-}
-
 function ChipLayer({ chips }: { chips: readonly DimensionChip[] }): ReactElement {
   return (
     <>
@@ -176,52 +156,6 @@ function CandidateMarker({ candidate, tool, viewport }: CandidateMarkerProps): R
       data-testid="plan-authoring-candidate"
       style={{ position: 'absolute', left: screen.x, top: screen.y }}
     />
-  )
-}
-
-// Ignore focus moving between the overlay's own proxies; only a move outside the
-// container hides the tooltip.
-function focusLeftContainer(event: FocusEvent<HTMLDivElement>): boolean {
-  return !event.currentTarget.contains(event.relatedTarget)
-}
-
-interface ProxyListboxProps {
-  entities: readonly OverlayEntity[]
-  viewport: Viewport
-  keyboard: OverlayKeyboard
-  onFocusChange: (focused: boolean) => void
-}
-
-// The listbox wrapping the entity proxies. It renders only when there are entities
-// so an empty listbox (which has no option children) never reaches the accessibility
-// tree, and it holds the roving-focus container ref and keyboard handler.
-function ProxyListbox({
-  entities,
-  viewport,
-  keyboard,
-  onFocusChange,
-}: ProxyListboxProps): ReactElement | null {
-  if (entities.length === 0) {
-    return null
-  }
-  return (
-    <div
-      ref={keyboard.containerRef}
-      role="listbox"
-      aria-label="Plan entities"
-      aria-multiselectable="true"
-      tabIndex={-1}
-      onKeyDown={keyboard.onKeyDown}
-      onFocus={() => onFocusChange(true)}
-      onBlur={(event) => focusLeftContainer(event) && onFocusChange(false)}
-    >
-      <ProxyLayer
-        entities={entities}
-        viewport={viewport}
-        focusIndex={keyboard.focusIndex}
-        onSelect={keyboard.onSelect}
-      />
-    </div>
   )
 }
 
@@ -357,9 +291,9 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
  * end-to-end specs.
  */
 export function PlanOverlay(props: PlanOverlayProps): ReactElement {
-  const { viewport, graph, selectedIds, selection, preferences, preview, readout } = props
-  const { tool, authoringCandidate, layer } = props
-  const entities = overlayEntities(scopeSceneToLayer(graph, layer), selectedIds, preferences)
+  const { viewport, graph, selection, preferences, preview, readout } = props
+  const { tool, authoringCandidate } = props
+  const entities = useOverlayEntities(props)
   const keyboard = useOverlayKeyboard(entities.length, selection)
   const [focused, setFocused] = useState(false)
   const focusedEntity = entities[keyboard.focusIndex]

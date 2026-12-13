@@ -22,13 +22,13 @@ test.describe('Crash recovery', () => {
     // The write-ahead cycle reports "saved" only after writeSnapshot, the canonical
     // save, and the prune all complete, so this waits out the prune.
     await expect(page.getByText('All changes saved')).toBeVisible()
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     await page.reload()
 
     await expect(page.getByLabel('Floor plan')).toBeVisible()
     // The wall comes back from the canonical store, restored silently.
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
     // The snapshot was pruned on the successful save, so no recovery prompt appears.
     await expect(selectors.recoveryPrompt(page)).toHaveCount(0)
   })

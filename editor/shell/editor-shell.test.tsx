@@ -5,6 +5,7 @@ import type { EditorShellProps } from './editor-shell'
 import { renderEditorShell } from './editor-shell-test-support'
 import { SceneSessionProvider } from '../../bridge'
 import { PAINT_PICKER_SLOT, PAINT_INSPECTOR_SLOT } from './shell-panel-slots'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 // Every bridge export stays real; the scene session provider is wrapped in a
 // passthrough spy so this file can read the props the shell hands it.
@@ -201,9 +202,7 @@ describe('EditorShell', () => {
 
   it('shows the selected state in the inspector', () => {
     const { selection } = renderShell()
-    act(() => {
-      selection.select('wall:a')
-    })
+    act(() => selection.select(elementRefOf('wall:a')))
 
     // The selection surfaces as the Wall component title and the count badge, not a
     // placeholder body string.

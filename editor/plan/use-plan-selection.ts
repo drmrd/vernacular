@@ -1,10 +1,12 @@
 import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
-import type { FurnitureInstance, Point, SceneGraph } from '../../core'
+import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import type { Bounds } from './fit'
+import { useElementKinds } from './element-kinds-context'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
+import { withoutBackdrop } from './plan-backdrop'
+import type { PlanSelectables } from './plan-hit-test'
 import {
   advanceSelectGesture,
   beginSelectGesture,
@@ -19,19 +21,17 @@ const PRIMARY_BUTTON = 0
 
 interface PlanSelectionDeps {
   graph: SceneGraph
-  // The active floor's placed furniture, hit-tested above the graph entities.
-  furniture: readonly FurnitureInstance[]
   selection: SelectionStore
   tool: ToolId
   viewport: Viewport
   setViewport: Dispatch<SetStateAction<Viewport>>
-  // Whether the dimensions overlay is currently shown; a hidden dimension falls
-  // through to whatever else is beneath the click, matching what is visible.
-  dimensionsVisible: boolean
+  // The nodes the plan does not draw; a hidden node falls through to whatever else
+  // is beneath the click, matching what is visible.
+  hiddenNodeIds: ReadonlySet<string>
 }
 
 export interface PlanSelection {
-  marquee: Bounds | undefined
+  marquee: PlanBounds | undefined
   // True while a primary-button drag is panning the view, so the cursor can show the
   // closed hand. Middle-mouse and spacebar pans are tracked separately in the controls.
   panning: boolean
@@ -40,30 +40,52 @@ export interface PlanSelection {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
-// The mutable gesture state and the marquee/panning setters, bundled so the handlers
+// The element kind registry, the mutable gesture state, and the marquee/panning setters, bundled so the handlers
 // stay a single parameter object beside their deps (mirrors use-selection-move).
 interface GestureHandle {
+  kinds: ElementKindRegistry
   stateRef: { current: SelectGestureState | null }
-  setMarquee: (marquee: Bounds | undefined) => void
+  setMarquee: (marquee: PlanBounds | undefined) => void
   setPanning: (panning: boolean) => void
+}
+
+function selectablesOver(
+  graph: SceneGraph,
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+): PlanSelectables {
+  return { graph, kinds, hiddenNodeIds: deps.hiddenNodeIds }
+}
+
+function selectablesOf(deps: PlanSelectionDeps, kinds: ElementKindRegistry): PlanSelectables {
+  return selectablesOver(deps.graph, deps, kinds)
+}
+
+function marqueeSelectablesOf(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+): PlanSelectables {
+  return selectablesOver(withoutBackdrop(deps.graph), deps, kinds)
 }
 
 /**
  * A bare click selects, toggles (with shift), or clears the selection. The click
- * target resolves in paint order (furniture, then graph entities, then a loaded
- * underlay), so a piece or wall over the underlay selects rather than the image.
+ * target is the hit of the highest kind priority, so a piece or wall over the
+ * underlay selects rather than the image.
  */
-function applyClick(deps: PlanSelectionDeps, world: Point, shift: boolean): void {
-  const hit = planClickTarget(deps.graph, deps.furniture, world, {
-    dimensionsVisible: deps.dimensionsVisible,
-  })
+function applyClick(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+  click: { world: Point; shift: boolean },
+): void {
+  const hit = planClickTarget(selectablesOf(deps, kinds), click.world)
   if (hit === null) {
-    if (!shift) {
+    if (!click.shift) {
       deps.selection.clear()
     }
     return
   }
-  if (shift) {
+  if (click.shift) {
     deps.selection.toggle(hit)
   } else {
     deps.selection.select(hit)
@@ -74,14 +96,17 @@ function applyClick(deps: PlanSelectionDeps, world: Point, shift: boolean): void
  * Applies the release outcome: a click selects, a marquee folds its window or
  * crossing result into the selection (replace, add, or subtract), a pan does nothing.
  */
-function applyEndEffect(deps: PlanSelectionDeps, effect: SelectEndEffect): void {
+function applyEndEffect(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+  effect: SelectEndEffect,
+): void {
   if (effect.kind === 'click') {
-    applyClick(deps, effect.world, effect.shift)
+    applyClick(deps, kinds, effect)
   } else if (effect.kind === 'marquee') {
+    const selectables = marqueeSelectablesOf(deps, kinds)
     deps.selection.setSelection(
-      resolveMarqueeSelection(deps.graph, deps.selection.getSelectedIds(), effect, {
-        dimensionsVisible: deps.dimensionsVisible,
-      }),
+      resolveMarqueeSelection(selectables, deps.selection.getSelectedElements(), effect),
     )
   }
 }
@@ -149,6 +174,7 @@ function pointerUp(
   const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
   applyEndEffect(
     deps,
+    handle.kinds,
     endSelectGesture(gesture, { world, shift: event.shiftKey, alt: event.altKey }),
   )
 }
@@ -167,9 +193,10 @@ function pointerUp(
  */
 export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
   const stateRef = useRef<SelectGestureState | null>(null)
-  const [marquee, setMarquee] = useState<Bounds | undefined>(undefined)
+  const [marquee, setMarquee] = useState<PlanBounds | undefined>(undefined)
   const [panning, setPanning] = useState(false)
-  const handle: GestureHandle = { stateRef, setMarquee, setPanning }
+  const kinds = useElementKinds()
+  const handle: GestureHandle = { kinds, stateRef, setMarquee, setPanning }
   return {
     marquee,
     panning,

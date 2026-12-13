@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { eventToCanvas } from './use-viewport-controls'
+import { describe, it, expect, vi } from 'vitest'
+import { renderHook } from '@testing-library/react'
+import { BUILTIN_ELEMENT_KINDS, createFloor, linePath, roofSceneNode } from '../../core'
+import type { WallSceneNode } from '../../core'
+import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { eventToCanvas, useFitToContent } from './use-viewport-controls'
+import { worldToScreen, type Viewport } from './viewport'
 
 interface FakeCanvasRect {
   left: number
@@ -64,5 +70,50 @@ describe('eventToCanvas', () => {
     // Scaling must follow the offset subtraction: (560, 420) / 1.4 -> the backing-store
     // center, not the unscaled { x: 560, y: 420 }.
     expect(point).toEqual({ x: BACKING_WIDTH / 2, y: BACKING_HEIGHT / 2 })
+  })
+})
+
+describe('useFitToContent', () => {
+  it('frames the eaves of a roof that overhang the walls when the fit key is pressed', () => {
+    const roof = roofSceneNode(
+      sampleRoof(HIP_KINDS),
+      createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 }),
+    )
+    const walls = [
+      sceneNode<WallSceneNode>({
+        id: 'wall:south',
+        kind: 'wall',
+        floorId: 'g',
+        path: linePath({ x: 0, y: 0 }, { x: 10000, y: 0 }),
+        thickness: 114,
+      }),
+      sceneNode<WallSceneNode>({
+        id: 'wall:north',
+        kind: 'wall',
+        floorId: 'g',
+        path: linePath({ x: 0, y: 6000 }, { x: 10000, y: 6000 }),
+        thickness: 114,
+      }),
+    ]
+    const graph = sceneGraph({ walls, elements: { roof: [roof] } })
+    const size = { width: 800, height: 600 }
+    const setViewport = vi.fn<(viewport: Viewport) => void>()
+    renderHook(() =>
+      useFitToContent({ graph, kinds: BUILTIN_ELEMENT_KINDS, size }, setViewport as never),
+    )
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f' }))
+
+    const fitted = setViewport.mock.calls[0]?.[0] as Viewport
+    for (const eaveCorner of [
+      { x: -400, y: -400 },
+      { x: 10400, y: 6400 },
+    ]) {
+      const onScreen = worldToScreen(eaveCorner, fitted)
+      expect(onScreen.x).toBeGreaterThanOrEqual(0)
+      expect(onScreen.x).toBeLessThanOrEqual(size.width)
+      expect(onScreen.y).toBeGreaterThanOrEqual(0)
+      expect(onScreen.y).toBeLessThanOrEqual(size.height)
+    }
   })
 })

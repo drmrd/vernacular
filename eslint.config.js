@@ -333,7 +333,6 @@ export const lintExceptions = [
   { file: 'editor/shell/inspector.tsx', rule: 'max-lines', issue: 688, max: 403 },
   { file: 'editor/shell/inspector.tsx', rule: 'max-lines-per-function', issue: 688, max: 85 },
   { file: 'editor/shell/inspector.tsx', rule: 'complexity', issue: 688, max: 11 },
-  { file: 'editor/plan/hit-test.test.ts', rule: 'max-lines', issue: 688, max: 307 },
   {
     file: 'bridge/react/framed-scene.test.ts',
     rule: 'max-lines-per-function',
@@ -371,12 +370,12 @@ export const lintExceptions = [
     issue: 691,
     max: 185,
   },
-  { file: 'editor/shell/editor-shell.test.tsx', rule: 'max-lines', issue: 691, max: 332 },
+  { file: 'editor/shell/editor-shell.test.tsx', rule: 'max-lines', issue: 691, max: 331 },
   {
     file: 'editor/shell/editor-shell.test.tsx',
     rule: 'max-lines-per-function',
     issue: 691,
-    max: 315,
+    max: 313,
   },
   {
     file: 'editor/design-system/notifications/use-notifications.tsx',

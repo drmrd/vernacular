@@ -186,7 +186,7 @@ async function drawWall(page: Page, segment: { from: Point; to: Point }): Promis
   await plan.click({ position: segment.from })
   await plan.click({ position: segment.to })
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 }
 
 // Draws one wall and requires the live pane's drawn pixels to leave the empty-floor frame.

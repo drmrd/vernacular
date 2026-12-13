@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BUILTIN_ELEMENT_KINDS,
+  elementKey,
   linePath,
   pathEnd,
   pathStart,
@@ -7,10 +9,10 @@ import {
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
-import type { Bounds } from './fit'
-import { hitTest, hitTestWalls, wallBounds } from './hit-test'
+import type { PlanBounds } from '../../core'
+import { hitTestWalls } from './hit-test'
 import { hitTestWallFace } from './hit-test-wall-face'
-import { entitiesCrossingRect, entitiesInRect } from './marquee'
+import { elementsCrossingRect, elementsInRect } from './marquee'
 import { snapPoint, type SnapContext, type SnapKind } from './snap'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -163,12 +165,7 @@ describe('hit testing slanted and zero-length walls', () => {
 
   it('hits a zero-length wall near its single point and not far from it', () => {
     expect(hitTestWalls([point], { x: 520, y: 500 }, TOLERANCE_MM)).toBe(point.id)
-    expect(hitTest(scene([point]), { x: 520, y: 500 }, TOLERANCE_MM)).toBe(point.id)
     expect(hitTestWalls([point], { x: 900, y: 500 }, TOLERANCE_MM)).toBeNull()
-  })
-
-  it('bounds a zero-length wall to its single point', () => {
-    expect(wallBounds(point)).toEqual({ min: pathStart(point.path), max: pathStart(point.path) })
   })
 })
 
@@ -210,38 +207,48 @@ describe('face hit testing slanted and zero-length walls', () => {
 })
 
 describe('marquee selection of walls', () => {
-  const rect: Bounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
-  const graph = (target: WallSceneNode) => scene([target])
+  const rect: PlanBounds = { min: { x: 0, y: 0 }, max: { x: 1000, y: 1000 } }
+  const windowKeys = (target: WallSceneNode) =>
+    elementsInRect(
+      { graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+      rect,
+    ).map(elementKey)
+  const crossingKeys = (target: WallSceneNode) =>
+    elementsCrossingRect(
+      { graph: scene([target]), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+      rect,
+    ).map(elementKey)
+  const keyOf = (target: WallSceneNode) => elementKey(target.element)
 
   it('excludes from the window a wall whose start alone lies outside', () => {
     const target = wall('wall:a', { x: 1500, y: 500 }, { x: 500, y: 500 })
 
-    expect(entitiesInRect(graph(target), rect)).toEqual([])
-    expect(entitiesCrossingRect(graph(target), rect)).toEqual([target.id])
+    expect(windowKeys(target)).toEqual([])
+    expect(crossingKeys(target)).toEqual([keyOf(target)])
   })
 
   it('crosses a wall that passes through with both ends outside', () => {
     const target = wall('wall:a', { x: -500, y: 200 }, { x: 1500, y: 800 })
 
-    expect(entitiesInRect(graph(target), rect)).toEqual([])
-    expect(entitiesCrossingRect(graph(target), rect)).toEqual([target.id])
+    expect(windowKeys(target)).toEqual([])
+    expect(crossingKeys(target)).toEqual([keyOf(target)])
   })
 
   it('does not cross a slanted wall that only its bounding box overlaps', () => {
     const target = wall('wall:a', { x: 700, y: 1500 }, { x: 1500, y: 700 })
 
-    expect(entitiesCrossingRect(graph(target), rect)).toEqual([])
+    expect(crossingKeys(target)).toEqual([])
   })
 
   it('selects a zero-length wall inside the rectangle in both modes', () => {
-    expect(entitiesInRect(graph(point), rect)).toEqual([point.id])
-    expect(entitiesCrossingRect(graph(point), rect)).toEqual([point.id])
+    expect(windowKeys(point)).toEqual([keyOf(point)])
+    expect(crossingKeys(point)).toEqual([keyOf(point)])
   })
 
   it('ignores a zero-length wall outside the rectangle in both modes', () => {
     const target = wall('wall:a', { x: 2000, y: 500 }, { x: 2000, y: 500 })
 
-    expect(entitiesInRect(graph(target), rect)).toEqual([])
-    expect(entitiesCrossingRect(graph(target), rect)).toEqual([])
+    expect(windowKeys(target)).toEqual([])
+    expect(crossingKeys(target)).toEqual([])
   })
 })

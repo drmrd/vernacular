@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { scopeFurnitureToLayer, scopeSceneToLayer } from './edit-layer-scope'
+import { scopeSceneToLayer } from './edit-layer-scope'
 import {
   linePath,
   type DimensionSceneNode,
-  type FurnitureInstance,
   type FurnitureSceneNode,
   type OpeningSceneNode,
   type RoomSceneNode,
@@ -211,34 +210,6 @@ describe('scopeSceneToLayer', () => {
       expect(scoped.nodes).toEqual(scene.nodes)
       expect(scoped.underlays).toEqual(scene.underlays)
       expect(scoped.stairs).toEqual(scene.stairs)
-    },
-  )
-})
-
-describe('scopeFurnitureToLayer', () => {
-  const furniture: readonly FurnitureInstance[] = [
-    {
-      id: 'f1',
-      assetRef: { scope: 'project', contentHash: 'sha256-furniture' },
-      position: { x: 0, y: 0 },
-      rotation: 0,
-      elevationZ: 0,
-      footprint: { width: FURNITURE_SPAN_MM, depth: FURNITURE_SPAN_MM },
-      height: FURNITURE_HEIGHT_MM,
-    },
-  ]
-
-  it.each(['all', 'furniture'] as const)(
-    'returns the furniture list unchanged for the "%s" layer',
-    (layer) => {
-      expect(scopeFurnitureToLayer(furniture, layer)).toEqual(furniture)
-    },
-  )
-
-  it.each(['walls', 'openings', 'annotations'] as const)(
-    'returns an empty list for the "%s" layer',
-    (layer) => {
-      expect(scopeFurnitureToLayer(furniture, layer)).toEqual([])
     },
   )
 })

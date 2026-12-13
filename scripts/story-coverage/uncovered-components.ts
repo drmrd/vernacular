@@ -350,6 +350,12 @@ export const UNCOVERED_COMPONENTS: {
       'positions DOM proxies over the live plan view; it requires the scene projection context, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'ProxyListbox',
+    file: 'editor/plan/proxy-listbox.tsx',
+    reason:
+      'the invisible listbox that holds the plan overlay proxies, split out of plan-overlay.tsx to keep that module under its size budget; it is only rendered inside PlanOverlay and has no standalone visual, and its keyboard and empty-floor behavior is covered by the plan overlay tests (see ADR-0111).',
+  },
+  {
     component: 'PlanView',
     file: 'editor/plan/plan-view.tsx',
     reason:

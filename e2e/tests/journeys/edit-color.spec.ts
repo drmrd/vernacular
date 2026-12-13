@@ -17,7 +17,7 @@ test('edits a surface color and it applies', async ({ page }) => {
 
   // Select the wall through its accessibility proxy.
   await selectors.selectTool(page).click()
-  const proxy = page.getByRole('option', { name: /^Wall,/ })
+  const proxy = page.getByRole('option', { name: /^Wall \d+,/ })
   await proxy.focus()
   await page.keyboard.press('Enter')
   await expect(proxy).toHaveAttribute('aria-selected', 'true')

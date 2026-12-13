@@ -1,9 +1,14 @@
 import { useCallback, type PointerEvent } from 'react'
-import { createFurnitureInstance, placeFurniture, type LibraryItem, type Point } from '../../core'
+import {
+  createFurnitureInstance,
+  FURNITURE_KIND_ID,
+  placeFurniture,
+  type LibraryItem,
+  type Point,
+} from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { selectPlacedEntity } from './select-placed-entity'
-import { furnitureSelectionKey } from './selected-furniture'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 
@@ -53,7 +58,7 @@ export function usePlaceFurniture(deps: FurniturePlacementDeps): FurniturePlacem
         ...(armed.name !== '' ? { name: armed.name } : {}),
       })
       session.dispatch(placeFurniture(activeFloorId, furniture))
-      selectPlacedEntity(selection, furnitureSelectionKey(furniture.id))
+      selectPlacedEntity(selection, { kind: FURNITURE_KIND_ID, id: furniture.id })
     },
     [session, tool, viewport, activeFloorId, armed, rotation, selection],
   )

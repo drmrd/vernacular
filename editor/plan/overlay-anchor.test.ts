@@ -7,7 +7,7 @@ import {
   type RoomSceneNode,
   type WallSceneNode,
 } from '../../core'
-import { entityAnchor } from './overlay-anchor'
+import { ownAnchor } from './overlay-anchor'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
 const WALL_THICKNESS_MM = 114
@@ -65,17 +65,17 @@ function room(polygon: Point[]): RoomSceneNode {
   })
 }
 
-describe('entityAnchor', () => {
+describe('ownAnchor', () => {
   it('anchors a wall at the midpoint of its endpoints', () => {
-    expect(entityAnchor(wall({ x: 0, y: 0 }, { x: 100, y: 0 }))).toEqual({ x: 50, y: 0 })
+    expect(ownAnchor(wall({ x: 0, y: 0 }, { x: 100, y: 0 }))).toEqual({ x: 50, y: 0 })
   })
 
   it('anchors an opening at its center verbatim', () => {
-    expect(entityAnchor(opening({ x: 30, y: 40 }))).toEqual({ x: 30, y: 40 })
+    expect(ownAnchor(opening({ x: 30, y: 40 }))).toEqual({ x: 30, y: 40 })
   })
 
   it('anchors a dimension at the midpoint of its offset dimension line', () => {
-    expect(entityAnchor(dimension({ x: 0, y: 0 }, { x: 100, y: 0 }, 10))).toEqual({ x: 50, y: 10 })
+    expect(ownAnchor(dimension({ x: 0, y: 0 }, { x: 100, y: 0 }, 10))).toEqual({ x: 50, y: 10 })
   })
 
   it('anchors a room at the centroid of its polygon vertices', () => {
@@ -85,6 +85,6 @@ describe('entityAnchor', () => {
       { x: 40, y: 30 },
       { x: 0, y: 30 },
     ]
-    expect(entityAnchor(room(polygon))).toEqual({ x: 20, y: 15 })
+    expect(ownAnchor(room(polygon))).toEqual({ x: 20, y: 15 })
   })
 })

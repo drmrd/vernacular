@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { elementKey } from '../../core'
 import type { OverlayEntity } from './overlay-entities'
 import type { SnapResult } from './snap'
 import {
@@ -10,11 +11,12 @@ import {
 } from './overlay-announce'
 
 const ORIGIN = { x: 0, y: 0 }
-const WALL_LABEL = 'Wall, 3000 mm'
+const WALL_LABEL = 'Wall 1, 3000 mm'
 const ROOM_LABEL = 'Living Room'
 
 function entity(label: string): OverlayEntity {
-  return { id: `entity:${label}`, kind: 'wall', label, anchor: ORIGIN, selected: true }
+  const element = { kind: 'wall', id: label }
+  return { element, id: elementKey(element), kind: 'wall', label, anchor: ORIGIN, selected: true }
 }
 
 describe('selectionAnnouncement', () => {

@@ -3,7 +3,8 @@ import { CornersOut, MagnifyingGlassMinus, MagnifyingGlassPlus } from '@phosphor
 import { sceneGraphForFloor } from '../../core'
 import { useActiveFloorId, useSceneGraph } from '../../bridge'
 import { IconButton } from '../design-system'
-import { computeFitViewport, contentBounds, planContentPoints } from '../plan/fit'
+import { useElementKinds } from '../plan/element-kinds-context'
+import { computeFitViewport, planFitBounds } from '../plan/fit'
 import { useViewport } from '../plan/viewport-context'
 import { DEFAULT_PLAN_SCALE, zoomAtCursor, zoomPercent, type ViewportSize } from '../plan/viewport'
 // Button zooms pivot about the stage center.
@@ -29,6 +30,7 @@ export function ZoomControl() {
   // Memoized so a pan (which re-renders this control through the viewport) does not
   // re-filter the whole scene graph; only a graph or floor change recomputes it.
   const graph = useMemo(() => sceneGraphForFloor(fullGraph, floorId), [fullGraph, floorId])
+  const kinds = useElementKinds()
 
   const zoomBy = (factor: number) =>
     setViewport((current) => zoomAtCursor(current, stageCenter(stageSize), factor))
@@ -38,7 +40,7 @@ export function ZoomControl() {
     )
 
   const fitToContent = () => {
-    const bounds = contentBounds(planContentPoints(graph.walls, graph.rooms))
+    const bounds = planFitBounds(graph, kinds)
     if (bounds) {
       setViewport(computeFitViewport(bounds, stageSize))
     }

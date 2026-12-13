@@ -3,6 +3,7 @@ import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createOpening, createWall, OPENING_NODE_PREFIX } from '../../core'
 import { renderInspector } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 afterEach(cleanup)
 
@@ -36,7 +37,7 @@ describe('Inspector when opening ids repeat across floors', () => {
     })
     act(() => {
       activeFloor.setActiveFloorId('u')
-      selection.select(`${OPENING_NODE_PREFIX}${SHARED_ID}`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}${SHARED_ID}`))
     })
 
     const widthInput = screen.getByLabelText('Width')
@@ -62,7 +63,7 @@ describe('Inspector with an opening that only another floor holds', () => {
     })
     act(() => {
       activeFloor.setActiveFloorId('u')
-      selection.select(`${OPENING_NODE_PREFIX}ground-only-door`)
+      selection.select(elementRefOf(`${OPENING_NODE_PREFIX}ground-only-door`))
     })
 
     expect(screen.getByLabelText('Width')).toHaveValue('3')

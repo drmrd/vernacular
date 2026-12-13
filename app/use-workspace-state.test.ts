@@ -14,6 +14,7 @@ import type { EditorWorkspaceProps } from './app'
 import { namedProject, projectWithWalls, workspaceProps } from './app-test-support'
 import type { RunFlow } from './use-open-project'
 import { useWorkspaceState } from './use-workspace-state'
+import { elementRefOf } from '../core/elements/element-ref-test-support'
 
 const CURRENT_ID = 'current'
 const OTHER_ID = 'other'
@@ -181,7 +182,7 @@ describe('useWorkspaceState on a new handle', () => {
     const { result, rerender } = renderWorkspaceState(props)
 
     act(() => {
-      result.current.selection.select('wall-from-the-old-project')
+      result.current.selection.select(elementRefOf('wall:from-the-old-project'))
     })
     expect(result.current.selection.getSelectedIds().size).toBe(1)
 

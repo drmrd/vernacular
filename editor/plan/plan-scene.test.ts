@@ -310,6 +310,34 @@ describe('buildDrawOptions element primitives', () => {
   })
 })
 
+describe('buildDrawOptions selected element nodes', () => {
+  it('hands the selected node ids of the scene to the plan drawing', () => {
+    const selectedNodeIds = new Set([STACK_OUTLINE.nodeId])
+
+    const options = buildDrawOptions(
+      { ...emptyScene(), selectedNodeIds },
+      DEFAULT_PLAN_PALETTE,
+      ALL_OVERLAYS_SHOWN,
+    )
+
+    expect(options.selectedNodeIds).toBe(selectedNodeIds)
+  })
+})
+
+describe('buildDrawOptions hovered element nodes', () => {
+  it('hands the hovered node ids of the scene to the plan drawing', () => {
+    const hoveredNodeIds = new Set([STACK_OUTLINE.nodeId])
+
+    const options = buildDrawOptions(
+      { ...emptyScene(), hoveredNodeIds },
+      DEFAULT_PLAN_PALETTE,
+      ALL_OVERLAYS_SHOWN,
+    )
+
+    expect(options.hoveredNodeIds).toBe(hoveredNodeIds)
+  })
+})
+
 describe('the plan redraw when the element primitives change', () => {
   afterEach(cleanup)
 

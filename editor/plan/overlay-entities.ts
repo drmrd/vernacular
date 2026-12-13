@@ -1,33 +1,44 @@
-import { entityAnchor, type SelectableSceneNode } from './overlay-anchor'
-import { ariaLabel } from './overlay-label'
-import type { SceneGraph, Point, UnitPreferences } from '../../core'
+import {
+  elementKey,
+  onePerElement,
+  type ElementRef,
+  type Point,
+  type UnitPreferences,
+} from '../../core'
+import { elementAnchor } from './overlay-anchor'
+import { measureClause } from './overlay-label'
+import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
 export interface OverlayEntity {
+  element: ElementRef
+  /** The element key. */
   id: string
-  kind: SelectableSceneNode['kind']
+  kind: string
   label: string
   anchor: Point
   selected: boolean
 }
 
-/** Projects the selectable scene-graph nodes into overlay entities, in wall, room, opening, dimension order. */
-export function overlayEntities(
-  graph: SceneGraph,
-  selectedIds: ReadonlySet<string>,
-  preferences: UnitPreferences,
-): OverlayEntity[] {
-  const toEntity = (node: SelectableSceneNode): OverlayEntity => ({
-    id: node.id,
-    kind: node.kind,
-    label: ariaLabel(node, preferences),
-    anchor: entityAnchor(node),
-    selected: selectedIds.has(node.id),
-  })
+export interface OverlaySource extends PlanSelectables {
+  readonly labels: ReadonlyMap<string, string>
+  readonly selectedKeys: ReadonlySet<string>
+  readonly preferences: UnitPreferences
+}
 
-  return [
-    ...graph.walls.map(toEntity),
-    ...graph.rooms.map(toEntity),
-    ...graph.openings.map(toEntity),
-    ...graph.dimensions.map(toEntity),
-  ]
+/** Projects every drawn element node into an overlay entity, in registry order and then node order. */
+export function overlayEntities(source: OverlaySource): OverlayEntity[] {
+  const { kinds, labels, selectedKeys, preferences } = source
+  return kinds.kinds.flatMap((kind) =>
+    onePerElement(drawnNodes(source, kind)).map((node) => {
+      const key = elementKey(node.element)
+      return {
+        element: node.element,
+        id: key,
+        kind: node.kind,
+        label: `${labels.get(key) ?? key}${measureClause(node, preferences) ?? ''}`,
+        anchor: elementAnchor(node, kind),
+        selected: selectedKeys.has(key),
+      }
+    }),
+  )
 }

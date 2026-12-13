@@ -1,6 +1,8 @@
 import { dimensionGeometry, pathEnd, pathStart, polygonCentroid } from '../../core'
 import type {
   DimensionSceneNode,
+  ElementKind,
+  ElementSceneNode,
   OpeningSceneNode,
   Point,
   RoomSceneNode,
@@ -8,14 +10,21 @@ import type {
 } from '../../core'
 import { midpoint } from './geometry'
 
-export type SelectableSceneNode =
+export type MeasuredSceneNode =
   | WallSceneNode
   | RoomSceneNode
   | OpeningSceneNode
   | DimensionSceneNode
 
+const MEASURED_KINDS: ReadonlySet<string> = new Set(['wall', 'room', 'opening', 'dimension'])
+
+/** True for the kinds whose anchor and measure the overlay reads from their own geometry. */
+export function isMeasuredSceneNode(node: ElementSceneNode): node is MeasuredSceneNode {
+  return MEASURED_KINDS.has(node.kind)
+}
+
 /** The world-space point the overlay proxy and tooltip anchor to. */
-export function entityAnchor(node: SelectableSceneNode): Point {
+export function ownAnchor(node: MeasuredSceneNode): Point {
   switch (node.kind) {
     case 'wall': {
       const path = node.path
@@ -30,4 +39,13 @@ export function entityAnchor(node: SelectableSceneNode): Point {
     case 'room':
       return polygonCentroid(node.polygon)
   }
+}
+
+/** A wall, room, opening, or dimension keeps its own anchor; every other element anchors at the center of its bounds. */
+export function elementAnchor(node: ElementSceneNode, kind: ElementKind): Point {
+  if (isMeasuredSceneNode(node)) {
+    return ownAnchor(node)
+  }
+  const { min, max } = kind.bounds(node)
+  return midpoint(min, max)
 }

@@ -1,150 +1,244 @@
 import { describe, expect, it } from 'vitest'
 import {
-  linePath,
+  BUILTIN_ELEMENT_KINDS,
   DEFAULT_METRIC_PREFERENCES,
-  type DimensionSceneNode,
-  type OpeningSceneNode,
+  createElementKindRegistry,
+  elementKey,
+  elementLabels,
+  type ElementSceneNode,
   type Point,
-  type RoomSceneNode,
   type SceneGraph,
-  type WallSceneNode,
 } from '../../core'
-import { entityAnchor } from './overlay-anchor'
-import { ariaLabel } from './overlay-label'
-import { overlayEntities } from './overlay-entities'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { testElementKind } from '../../core/elements/element-kind-test-support'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
+import { hiddenPlanNodeIds } from './hidden-plan-nodes'
+import { ownAnchor } from './overlay-anchor'
+import { overlayEntities, type OverlayEntity, type OverlaySource } from './overlay-entities'
+import {
+  PLAN_FLOOR_ID,
+  dimensionNode,
+  graphOfEveryKind,
+  hipRoofNode,
+  roomNode,
+  stackNode,
+  tracedUnderlayNode,
+  wallNode,
+  windowNode,
+} from './overlay-element-fixtures-test-support'
 
-const FLOOR_ID = 'g'
-const WALL_ID = 'wall:w1'
-const ROOM_ID = 'room:r1'
-const OPENING_ID = 'opening:o1'
-const DIMENSION_ID = 'dimension:d1'
-
-const WALL_THICKNESS_MM = 114
-const OPENING_WIDTH_MM = 900
-const OPENING_HEIGHT_MM = 2040
-const SILL_HEIGHT_MM = 0
-const ROOM_AREA_MM2 = 1_200
-
-const ROOM_POLYGON: Point[] = [
-  { x: 0, y: 0 },
-  { x: 40, y: 0 },
-  { x: 40, y: 30 },
-  { x: 0, y: 30 },
-]
-
-function wall(): WallSceneNode {
-  return sceneNode<WallSceneNode>({
-    id: WALL_ID,
-    kind: 'wall',
-    floorId: FLOOR_ID,
-    path: linePath({ x: 0, y: 0 }, { x: 100, y: 0 }),
-    thickness: WALL_THICKNESS_MM,
-  })
+function sourceOf(graph: SceneGraph, overrides: Partial<OverlaySource> = {}): OverlaySource {
+  return {
+    graph,
+    kinds: BUILTIN_ELEMENT_KINDS,
+    hiddenNodeIds: new Set<string>(),
+    labels: elementLabels(graph, BUILTIN_ELEMENT_KINDS),
+    selectedKeys: new Set<string>(),
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    ...overrides,
+  }
 }
 
-function room(): RoomSceneNode {
-  return sceneNode<RoomSceneNode>({
-    id: ROOM_ID,
-    kind: 'room',
-    floorId: FLOOR_ID,
-    polygon: ROOM_POLYGON,
-    clearPolygon: ROOM_POLYGON,
-    area: ROOM_AREA_MM2,
-  })
+function entityOf(entities: readonly OverlayEntity[], key: string): OverlayEntity {
+  const found = entities.find((entity) => entity.id === key)
+  if (found === undefined) {
+    throw new Error(`no proxy for ${key}`)
+  }
+  return found
 }
 
-function opening(): OpeningSceneNode {
-  return sceneNode<OpeningSceneNode>({
-    id: OPENING_ID,
-    kind: 'opening',
-    floorId: FLOOR_ID,
-    type: 'door.single',
-    center: { x: 30, y: 40 },
-    along: { x: 1, y: 0 },
-    normal: { x: 0, y: 1 },
-    width: OPENING_WIDTH_MM,
-    height: OPENING_HEIGHT_MM,
-    sillHeight: SILL_HEIGHT_MM,
-    hostThickness: WALL_THICKNESS_MM,
-    orientation: { hinge: 'start', facing: 'positive' },
-  })
+function centerOf(bounds: { min: Point; max: Point }): Point {
+  return { x: (bounds.min.x + bounds.max.x) / 2, y: (bounds.min.y + bounds.max.y) / 2 }
 }
 
-function dimension(): DimensionSceneNode {
-  return sceneNode<DimensionSceneNode>({
-    id: DIMENSION_ID,
-    kind: 'dimension',
-    floorId: FLOOR_ID,
-    start: { x: 0, y: 0 },
-    end: { x: 100, y: 0 },
-    offset: 10,
-    length: 100,
-  })
+function plainNode(kind: string, id: string): ElementSceneNode {
+  return { id: `${kind}:${id}`, kind, element: { kind, id }, floorId: PLAN_FLOOR_ID }
 }
 
-function graphWithOneOfEach(): SceneGraph {
-  return sceneGraph({
-    nodes: [],
-    walls: [wall()],
-    rooms: [room()],
-    underlays: [],
-    openings: [opening()],
-    dimensions: [dimension()],
-    stairs: [],
-    furniture: [],
+describe('overlayEntities order and identity', () => {
+  it('lists the proxies in registry order, then node order, with the element key as the id', () => {
+    const kinds = createElementKindRegistry([
+      testElementKind({ id: 'beta' }),
+      testElementKind({ id: 'alpha' }),
+    ])
+    const graph = sceneGraph({
+      elements: {
+        alpha: [plainNode('alpha', 'a1')],
+        beta: [plainNode('beta', 'b1'), plainNode('beta', 'b2')],
+      },
+    })
+    const labels = new Map([
+      ['alpha:a1', 'Alpha 1'],
+      ['beta:b1', 'Beta 1'],
+      ['beta:b2', 'Beta 2'],
+    ])
+
+    const result = overlayEntities(sourceOf(graph, { kinds, labels }))
+
+    expect(result.map((entity) => entity.id)).toEqual(['beta:b1', 'beta:b2', 'alpha:a1'])
+    expect(result.map((entity) => entity.element)).toEqual([
+      { kind: 'beta', id: 'b1' },
+      { kind: 'beta', id: 'b2' },
+      { kind: 'alpha', id: 'a1' },
+    ])
+    expect(result.map((entity) => entity.kind)).toEqual(['beta', 'beta', 'alpha'])
   })
-}
 
-const EMPTY_SELECTION: ReadonlySet<string> = new Set()
+  it('puts walls, rooms, openings, and dimensions first, then every other element once', () => {
+    const graph = graphOfEveryKind()
 
-describe('overlayEntities', () => {
-  it('emits one entity per node ordered walls, rooms, openings, then dimensions', () => {
+    const result = overlayEntities(sourceOf(graph))
+
+    expect(result.slice(0, 4).map((entity) => entity.kind)).toEqual([
+      'wall',
+      'room',
+      'opening',
+      'dimension',
+    ])
+    const expectedKeys = BUILTIN_ELEMENT_KINDS.kinds.flatMap((kind) =>
+      (graph.elements[kind.id] ?? []).map((node) => elementKey(node.element)),
+    )
+    expect(result.map((entity) => entity.id)).toEqual(expectedKeys)
+    expect(result).toHaveLength(10)
+  })
+
+  it('returns no proxies for a graph with no elements', () => {
+    expect(overlayEntities(sourceOf(sceneGraph()))).toEqual([])
+  })
+
+  it('marks only the proxies whose keys are selected', () => {
+    const roofKey = elementKey(hipRoofNode().element)
+    const selectedKeys = new Set(['opening:o1', roofKey])
+
+    const result = overlayEntities(sourceOf(graphOfEveryKind(), { selectedKeys }))
+
+    expect(result.filter((entity) => entity.selected).map((entity) => entity.id)).toEqual([
+      'opening:o1',
+      roofKey,
+    ])
+  })
+})
+
+describe('overlayEntities labels', () => {
+  it('reads the label, then the measure, of a wall, a window, and a dimension', () => {
+    const result = overlayEntities(sourceOf(graphOfEveryKind()))
+
+    expect(entityOf(result, 'wall:w1').label).toBe('Wall 1, 3.00 m')
+    expect(entityOf(result, 'opening:o1').label).toBe('Double Hung Window 1, 90.0 cm wide')
+    expect(entityOf(result, 'dimension:d1').label).toBe('Dimension 1, 2.50 m')
+  })
+
+  it('reads a named room by its name and its area', () => {
+    const result = overlayEntities(sourceOf(graphOfEveryKind()))
+
+    expect(entityOf(result, 'room:r1').label).toBe('Room Kitchen, 12 m²')
+  })
+
+  it('reads an unnamed room by its number, with the clause for an interior void', () => {
+    const hole: Point[] = [
+      { x: 1000, y: 1000 },
+      { x: 2000, y: 1000 },
+      { x: 2000, y: 2000 },
+    ]
+    const graph = sceneGraph({ rooms: [roomNode(undefined, [hole])] })
+
+    const result = overlayEntities(sourceOf(graph))
+
+    expect(entityOf(result, 'room:r1').label).toBe('Room 1, 12 m², with an interior void')
+  })
+
+  it('reads a stack, a roof, a porch, a stair, a piece, and an underlay by their labels alone', () => {
+    const result = overlayEntities(sourceOf(graphOfEveryKind()))
+
+    expect(result.slice(4).map((entity) => entity.label)).toEqual([
+      'Straight Stair 1',
+      'Reading Nook Chair',
+      'Underlay 1',
+      'Chimney 1',
+      'Roof 1',
+      'Front porch',
+    ])
+  })
+
+  it('keeps the number of a stack when only the floor it is drawn on is in the graph', () => {
+    const wholeBuilding = sceneGraph({
+      elements: { chimney: [stackNode('stack-a', 'f1'), stackNode('stack-b', 'f2')] },
+    })
+    const upperFloor = sceneGraph({ elements: { chimney: [stackNode('stack-b', 'f2')] } })
+
     const result = overlayEntities(
-      graphWithOneOfEach(),
-      EMPTY_SELECTION,
-      DEFAULT_METRIC_PREFERENCES,
+      sourceOf(upperFloor, { labels: elementLabels(wholeBuilding, BUILTIN_ELEMENT_KINDS) }),
     )
 
-    expect(result.map((entity) => entity.id)).toEqual([WALL_ID, ROOM_ID, OPENING_ID, DIMENSION_ID])
-    expect(result.map((entity) => entity.kind)).toEqual(['wall', 'room', 'opening', 'dimension'])
+    expect(result.map((entity) => entity.label)).toEqual(['Chimney 2'])
   })
 
-  it('labels and anchors each entity via the shared helpers', () => {
-    const nodes = [wall(), room(), opening(), dimension()]
-    const result = overlayEntities(
-      graphWithOneOfEach(),
-      EMPTY_SELECTION,
-      DEFAULT_METRIC_PREFERENCES,
-    )
-
-    expect(result.map((entity) => entity.label)).toEqual(
-      nodes.map((node) => ariaLabel(node, DEFAULT_METRIC_PREFERENCES)),
-    )
-    expect(result.map((entity) => entity.anchor)).toEqual(nodes.map((node) => entityAnchor(node)))
-  })
-
-  it('marks only the entities whose ids are in the selection set', () => {
-    const selected: ReadonlySet<string> = new Set([OPENING_ID])
-
-    const result = overlayEntities(graphWithOneOfEach(), selected, DEFAULT_METRIC_PREFERENCES)
-
-    const selectedIds = result.filter((entity) => entity.selected).map((entity) => entity.id)
-    expect(selectedIds).toEqual([OPENING_ID])
-  })
-
-  it('returns no entities for a graph with no selectable nodes', () => {
-    const empty: SceneGraph = sceneGraph({
-      nodes: [],
-      walls: [],
-      rooms: [],
-      underlays: [],
-      openings: [],
-      dimensions: [],
-      stairs: [],
-      furniture: [],
+  it('gives a stack with nodes on two floors one proxy with one label', () => {
+    const graph = sceneGraph({
+      elements: { chimney: [stackNode('stack', 'f1'), stackNode('stack', 'f2')] },
     })
 
-    expect(overlayEntities(empty, EMPTY_SELECTION, DEFAULT_METRIC_PREFERENCES)).toEqual([])
+    const result = overlayEntities(sourceOf(graph))
+
+    expect(result.map((entity) => [entity.id, entity.label])).toEqual([
+      ['chimney:stack', 'Chimney 1'],
+    ])
+  })
+})
+
+describe('overlayEntities anchors', () => {
+  it('keeps the anchors of a wall, a room, an opening, and a dimension', () => {
+    const result = overlayEntities(sourceOf(graphOfEveryKind()))
+
+    expect(entityOf(result, 'wall:w1').anchor).toEqual(ownAnchor(wallNode()))
+    expect(entityOf(result, 'room:r1').anchor).toEqual(ownAnchor(roomNode()))
+    expect(entityOf(result, 'opening:o1').anchor).toEqual(ownAnchor(windowNode()))
+    expect(entityOf(result, 'dimension:d1').anchor).toEqual(ownAnchor(dimensionNode()))
+  })
+
+  it('anchors every other element at the center of its bounds', () => {
+    const graph = graphOfEveryKind()
+
+    const others = overlayEntities(sourceOf(graph)).slice(4)
+
+    expect(others).toHaveLength(6)
+    for (const entity of others) {
+      const kind = BUILTIN_ELEMENT_KINDS.kind(entity.kind)
+      const node = (graph.elements[entity.kind] ?? [])[0]
+      expect(entity.anchor).toEqual(centerOf(kind!.bounds(node!)))
+    }
+  })
+
+  it('anchors a stack at the center of its footprint', () => {
+    const graph = sceneGraph({ elements: { chimney: [stackNode('stack', PLAN_FLOOR_ID)] } })
+
+    const result = overlayEntities(sourceOf(graph))
+
+    expect(result[0]?.anchor).toEqual({ x: 1000, y: 1000 })
+  })
+})
+
+describe('overlayEntities hidden nodes', () => {
+  it('gives no proxy to a node that is not drawn', () => {
+    const roof = hipRoofNode()
+    const graph = sceneGraph({ walls: [wallNode()], elements: { roof: [roof] } })
+
+    const result = overlayEntities(sourceOf(graph, { hiddenNodeIds: new Set([roof.id]) }))
+
+    expect(result.map((entity) => entity.id)).toEqual(['wall:w1'])
+  })
+})
+
+describe('overlayEntities with an underlay the user switched off', () => {
+  it('gives a not-visible underlay no proxy when the plan hides its node', () => {
+    const graph = sceneGraph({ underlays: [{ ...tracedUnderlayNode(), visible: false }] })
+    const hiddenNodeIds = hiddenPlanNodeIds({
+      graph,
+      primitives: [],
+      overlay: { showGrid: true, showDimensions: true, showRoofLines: true },
+    })
+
+    const result = overlayEntities(sourceOf(graph, { hiddenNodeIds }))
+
+    expect(result.map((entity) => entity.label)).toEqual([])
   })
 })
