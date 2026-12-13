@@ -151,6 +151,12 @@ function drawn(elementPrimitives?: readonly PlacedPlanPrimitive[]) {
   return recorder
 }
 
+function drawnWithoutOpenings() {
+  const recorder = recordingContext()
+  drawPlan(recorder.ctx, { ...planOptions(), openings: [] })
+  return recorder
+}
+
 function timeline(recorder: ReturnType<typeof recordingContext>): Event[] {
   const counts = { lineTo: 0, fillText: 0, arc: 0, fill: 0 }
   return recorder.ops.map((op): Event => {
@@ -216,12 +222,13 @@ describe('drawPlan element primitives', () => {
 
   it('draws the primitive at the walls after the wall faces and before the opening', () => {
     const atWalls = markerArea('atWalls')
-    const firstOpeningArc = events.findIndex((event) => event.op === 'arc')
-    const wallFaces = eventsIn(events, WALL_AREA).filter((index) => index < firstOpeningArc)
+    const wallFaceCount = eventsIn(timeline(drawnWithoutOpenings()), WALL_AREA).length
+    const wallAreaCalls = eventsIn(events, WALL_AREA)
+    const lastWallFace = wallAreaCalls[wallFaceCount - 1]!
+    const firstOpeningCall = wallAreaCalls[wallFaceCount]!
 
-    expect(firstIn(events, atWalls)).toBeGreaterThan(wallFaces[0]!)
-    expect(wallFaces.filter((index) => index > firstIn(events, atWalls))).toEqual([])
-    expect(lastIn(events, atWalls)).toBeLessThan(firstOpeningArc)
+    expect(firstIn(events, atWalls)).toBeGreaterThan(lastWallFace)
+    expect(lastIn(events, atWalls)).toBeLessThan(firstOpeningCall)
   })
 
   it('draws the primitive above the walls after the furniture and before the labels and dimension', () => {
