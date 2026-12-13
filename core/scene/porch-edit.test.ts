@@ -5,7 +5,7 @@ import type { Porch } from '../model/porch'
 import type { Point, Project } from '../model/types'
 import { isPorchPaintKey } from '../paint/porch-paint-keys'
 import { samplePorch } from '../porch/porch-samples-test-support'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { porchEdit } from './porch-edit'
 
 function porch(id: string, overrides: Partial<Porch> = {}): Porch {

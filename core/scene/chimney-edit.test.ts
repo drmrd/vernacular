@@ -3,7 +3,7 @@ import { colorFromHex } from '../color/color'
 import { createChimney, createEmptyProject } from '../model/factories'
 import { solidTreatment, surfaceKey } from '../model/paint'
 import type { Chimney, Point, Project } from '../model/types'
-import { deepFreeze } from './edit-test-support'
+import { deepFreeze } from '../elements/edit-test-support'
 import { chimneyEdit } from './chimney-edit'
 
 function chimney(id: string, position: Point = { x: 0, y: 0 }): Chimney {

@@ -6,7 +6,7 @@ import type { Point, Project } from '../model/types'
 import { isRoofPaintKey } from '../paint/roof-paint-keys'
 import { checkedRoof } from '../roof/roof-rules'
 import { GABLE_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { roofEdit } from './roof-edit'
 
 function roof(id: string, overrides: Partial<Roof> = {}): Roof {

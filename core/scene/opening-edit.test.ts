@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createOpening, createWall } from '../model/factories'
 import type { Opening, Project, Wall } from '../model/types'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { openingEdit } from './opening-edit'
 
 function wall(id: string): Wall {

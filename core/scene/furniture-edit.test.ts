@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AssetReference } from '../model/asset-reference'
 import { createFurnitureInstance } from '../model/factories'
 import type { FurnitureInstance, Point, Project } from '../model/types'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { furnitureEdit } from './furniture-edit'
 
 const assetRef: AssetReference = { scope: 'user', contentHash: 'abc123' }

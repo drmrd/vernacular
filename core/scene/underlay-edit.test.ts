@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AssetReference } from '../model/asset-reference'
 import { createUnderlay } from '../model/factories'
 import type { Point, Project, Underlay } from '../model/types'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { underlayEdit } from './underlay-edit'
 
 const image: AssetReference = { scope: 'project', contentHash: 'deadbeef' }

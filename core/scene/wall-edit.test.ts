@@ -5,7 +5,7 @@ import { createDimension, createOpening, createWall } from '../model/factories'
 import { solidTreatment, surfaceKey } from '../model/paint'
 import type { Dimension, Opening, Point, Project, Wall } from '../model/types'
 import { roomKey } from '../topology/room-key'
-import { deepFreeze, floorWith, projectWith } from './edit-test-support'
+import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { wallEdit } from './wall-edit'
 
 function wall(id: string, start: Point = { x: 0, y: 0 }, end: Point = { x: 4000, y: 0 }): Wall {
