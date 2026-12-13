@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import type { Point } from '../model/types'
 import type { StairSceneNode } from './scene-graph'
-import { around, sceneNode } from './scene-node-test-support'
+import { around, expectBoundsCloseTo, sceneNode } from './scene-node-test-support'
 import { STAIR_HIT_PRIORITY, stairHit } from './stair-hit'
 
 const TOLERANCE = 50
-const TURN_PRECISION = 6
 
 function stairAt(rotation: number): StairSceneNode {
   return sceneNode<StairSceneNode>({
@@ -39,13 +37,6 @@ const diagonal = stairAt(Math.PI / 4)
 function onDiagonal(across: number, along: number): Point {
   const side = Math.SQRT1_2
   return { x: (across - along) * side, y: (across + along) * side }
-}
-
-function expectBoundsCloseTo(actual: PlanBounds, expected: PlanBounds): void {
-  expect(actual.min.x).toBeCloseTo(expected.min.x, TURN_PRECISION)
-  expect(actual.min.y).toBeCloseTo(expected.min.y, TURN_PRECISION)
-  expect(actual.max.x).toBeCloseTo(expected.max.x, TURN_PRECISION)
-  expect(actual.max.y).toBeCloseTo(expected.max.y, TURN_PRECISION)
 }
 
 describe('stairHit', () => {
