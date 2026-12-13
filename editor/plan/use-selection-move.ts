@@ -1,10 +1,18 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
-import type { Point, SceneGraph, UnitPreferences } from '../../core'
+import {
+  elementKey,
+  type ElementKindRegistry,
+  type Point,
+  type SceneGraph,
+  type UnitPreferences,
+} from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
-import { DEFAULT_HIT_TOLERANCE_MM, hitTest } from './hit-test'
+import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
+import { useElementKinds } from './element-kinds-context'
+import { planHitTest } from './plan-hit-test'
 import {
   beginMoveDrag,
   endMoveDrag,
@@ -62,6 +70,7 @@ interface MoveHandle {
   // Resolves a proposed world point to the nearest snap target, so the move-drag
   // anchors the whole group on a snapped representative point.
   snap: (point: Point) => Point
+  kinds: ElementKindRegistry
 }
 
 function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
@@ -91,13 +100,17 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 // True when the pointer is over an entity that is already selected, so a press
 // begins a move rather than a fresh selection.
-function grabsSelection(deps: SelectionMoveDeps, world: Point): boolean {
-  const hit = hitTest(deps.graph, world, DEFAULT_HIT_TOLERANCE_MM)
-  return hit !== null && deps.selectedIds.has(hit)
+function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
+  const hit = planHitTest(
+    { graph: deps.graph, kinds: handle.kinds },
+    world,
+    DEFAULT_HIT_TOLERANCE_MM,
+  )
+  return hit !== null && deps.selectedIds.has(elementKey(hit))
 }
 
 function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  if (!grabsSelection(deps, world)) {
+  if (!grabsSelection(deps, handle, world)) {
     return false
   }
   const segments = selectionGhostSegments(deps.graph, deps.selectedIds)
@@ -178,7 +191,8 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const [ghost, setGhost] = useState<readonly PreviewSegment[]>([])
   const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
   const snap = useMoveSnapResolver(deps)
-  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap }
+  const kinds = useElementKinds()
+  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds }
   return {
     ghost,
     readout,

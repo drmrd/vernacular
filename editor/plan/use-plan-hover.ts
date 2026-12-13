@@ -1,8 +1,8 @@
 import { useState, type PointerEvent } from 'react'
-import type { SceneGraph } from '../../core'
+import { elementKey, type SceneGraph } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
+import { useElementKinds } from './element-kinds-context'
 import { hoverTarget } from './hover-target'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 
@@ -21,13 +21,14 @@ export interface PlanHover {
 
 /**
  * Tracks the Select-mode hover highlight from live pointer movement: at rest over
- * the select tool it resolves the entity a click would pick (`hoverTarget`) and
+ * the select tool it resolves the element a click would pick (`hoverTarget`) and
  * feeds the renderer's `hoveredId`. Any button down means a drag is in progress, so
  * the hover self-gates off until the button releases and the pointer moves again.
  * Coverage-excluded glue validated by the hover-preview end-to-end spec, since
  * jsdom has no 2D Canvas.
  */
 export function usePlanHover(deps: PlanHoverDeps): PlanHover {
+  const kinds = useElementKinds()
   const [hoveredId, setHoveredId] = useState<string | undefined>(undefined)
   return {
     hoveredId,
@@ -37,11 +38,9 @@ export function usePlanHover(deps: PlanHoverDeps): PlanHover {
         return
       }
       const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
-      // hoverTarget returns string | null; coerce null to undefined so it matches
-      // hoveredId (string | undefined) and the downstream `!== undefined` spread gate.
-      setHoveredId(
-        hoverTarget(deps.graph, world, DEFAULT_HIT_TOLERANCE_MM, deps.selectedIds) ?? undefined,
-      )
+      // hoverTarget returns an element or null; its key is the id the renderer highlights.
+      const hover = hoverTarget({ graph: deps.graph, kinds }, world, deps.selectedIds)
+      setHoveredId(hover === null ? undefined : elementKey(hover))
     },
     onPointerLeave: () => setHoveredId(undefined),
   }

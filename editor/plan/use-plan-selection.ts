@@ -1,7 +1,8 @@
 import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction } from 'react'
-import type { FurnitureInstance, Point, SceneGraph } from '../../core'
+import { elementKey, type ElementKindRegistry, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { useElementKinds } from './element-kinds-context'
 import type { Bounds } from './fit'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
@@ -19,8 +20,6 @@ const PRIMARY_BUTTON = 0
 
 interface PlanSelectionDeps {
   graph: SceneGraph
-  // The active floor's placed furniture, hit-tested above the graph entities.
-  furniture: readonly FurnitureInstance[]
   selection: SelectionStore
   tool: ToolId
   viewport: Viewport
@@ -43,6 +42,7 @@ export interface PlanSelection {
 // The mutable gesture state and the marquee/panning setters, bundled so the handlers
 // stay a single parameter object beside their deps (mirrors use-selection-move).
 interface GestureHandle {
+  kinds: ElementKindRegistry
   stateRef: { current: SelectGestureState | null }
   setMarquee: (marquee: Bounds | undefined) => void
   setPanning: (panning: boolean) => void
@@ -50,23 +50,28 @@ interface GestureHandle {
 
 /**
  * A bare click selects, toggles (with shift), or clears the selection. The click
- * target resolves in paint order (furniture, then graph entities, then a loaded
- * underlay), so a piece or wall over the underlay selects rather than the image.
+ * target is the hit of the highest kind priority, so a piece or wall over the
+ * underlay selects rather than the image.
  */
-function applyClick(deps: PlanSelectionDeps, world: Point, shift: boolean): void {
-  const hit = planClickTarget(deps.graph, deps.furniture, world, {
-    dimensionsVisible: deps.dimensionsVisible,
-  })
+function applyClick(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+  click: { world: Point; shift: boolean },
+): void {
+  const hiddenNodeIds = new Set(
+    deps.dimensionsVisible ? [] : deps.graph.dimensions.map((dimension) => dimension.id),
+  )
+  const hit = planClickTarget({ graph: deps.graph, kinds, hiddenNodeIds }, click.world)
   if (hit === null) {
-    if (!shift) {
+    if (!click.shift) {
       deps.selection.clear()
     }
     return
   }
-  if (shift) {
-    deps.selection.toggle(hit)
+  if (click.shift) {
+    deps.selection.toggle(elementKey(hit))
   } else {
-    deps.selection.select(hit)
+    deps.selection.select(elementKey(hit))
   }
 }
 
@@ -74,9 +79,13 @@ function applyClick(deps: PlanSelectionDeps, world: Point, shift: boolean): void
  * Applies the release outcome: a click selects, a marquee folds its window or
  * crossing result into the selection (replace, add, or subtract), a pan does nothing.
  */
-function applyEndEffect(deps: PlanSelectionDeps, effect: SelectEndEffect): void {
+function applyEndEffect(
+  deps: PlanSelectionDeps,
+  kinds: ElementKindRegistry,
+  effect: SelectEndEffect,
+): void {
   if (effect.kind === 'click') {
-    applyClick(deps, effect.world, effect.shift)
+    applyClick(deps, kinds, effect)
   } else if (effect.kind === 'marquee') {
     deps.selection.setSelection(
       resolveMarqueeSelection(deps.graph, deps.selection.getSelectedIds(), effect, {
@@ -149,6 +158,7 @@ function pointerUp(
   const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
   applyEndEffect(
     deps,
+    handle.kinds,
     endSelectGesture(gesture, { world, shift: event.shiftKey, alt: event.altKey }),
   )
 }
@@ -169,7 +179,8 @@ export function usePlanSelection(deps: PlanSelectionDeps): PlanSelection {
   const stateRef = useRef<SelectGestureState | null>(null)
   const [marquee, setMarquee] = useState<Bounds | undefined>(undefined)
   const [panning, setPanning] = useState(false)
-  const handle: GestureHandle = { stateRef, setMarquee, setPanning }
+  const kinds = useElementKinds()
+  const handle: GestureHandle = { kinds, stateRef, setMarquee, setPanning }
   return {
     marquee,
     panning,
