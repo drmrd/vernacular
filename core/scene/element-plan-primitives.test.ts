@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
 import { createElementKindRegistry, type ElementKind } from '../elements/element-kind'
+import { testElementKind } from '../elements/element-kind-test-support'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { PlanPrimitive } from '../elements/plan-primitive'
 import { createChimney, createEmptyProject, createFloor } from '../model/factories'
 import type { Project } from '../model/types'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
+import { chimneyKind } from './chimney-kind'
+import { porchKind } from './porch-kind'
+import { roofKind } from './roof-kind'
 import { elementPlanPrimitives } from './element-plan-primitives'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import type { RoofSceneNode } from './roof-scene-node'
@@ -30,14 +34,13 @@ function triangleAt(layer: PlanPrimitive['layer'], x: number): PlanPrimitive {
 
 /** A kind whose primitives name the node and the floor asked for. */
 function testKind(id: string): ElementKind {
-  return {
+  return testElementKind({
     id,
-    createNodeDeriver: () => () => [],
     planPrimitives: (node, context) => [
       triangleAt('atWalls', node.element.id.length),
       triangleAt(context.floorId === node.floorId ? 'aboveWalls' : 'belowWalls', 0),
     ],
-  }
+  })
 }
 
 function houseWithRoofAndStack(): Project {
@@ -59,6 +62,21 @@ function houseWithRoofAndStack(): Project {
     chimneys: [createChimney({ id: 'stack', position: { x: 1000, y: 1000 }, baseFloorId: LOWER })],
   }
 }
+
+describe('elementPlanPrimitives with the built-in registry', () => {
+  it('lists what the stack, the roof, and the porch kinds list, with no primitives from the older kinds', () => {
+    const project = houseWithRoofAndStack()
+    const context = { floorId: LOWER }
+    const threeKinds = createElementKindRegistry([chimneyKind, roofKind, porchKind])
+
+    const placed = elementPlanPrimitives(deriveSceneGraph(project), BUILTIN_ELEMENT_KINDS, context)
+
+    expect(placed).toEqual(
+      elementPlanPrimitives(deriveSceneGraph(project, threeKinds), threeKinds, context),
+    )
+    expect(placed.length).toBeGreaterThan(0)
+  })
+})
 
 describe('elementPlanPrimitives', () => {
   it('lists each kind in registry order, then node order, then the order the kind returned, each with its node id', () => {

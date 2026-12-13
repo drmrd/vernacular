@@ -6,8 +6,11 @@ import { solidTreatment, surfaceKey } from '../model/paint'
 import type { Porch } from '../model/porch'
 import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
+import { expectKindToCarry } from '../elements/element-kind-test-support'
 import { nodesOf } from './nodes-of'
+import { porchHit } from './porch-hit'
 import { PORCH_KIND_ID, porchKind } from './porch-kind'
+import { porchLabel } from './porch-label'
 import { porchPlanPrimitives } from './porch-plan-primitives'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
@@ -79,6 +82,12 @@ describe('the porch element kind', () => {
     const graph = deriveSceneGraph(projectOf([floorOf(FIRST, [])]), registry)
 
     expect('porch' in graph.elements).toBe(false)
+  })
+
+  it('carries the hit fields and the label of a porch', () => {
+    const nodes = nodesOf(deriveSceneGraph(twoFloors(), registry), porchKind)
+
+    expectKindToCarry({ kind: porchKind, hit: porchHit, label: porchLabel, nodes })
   })
 
   it('gives no node for a porch that the porch rules reject, and keeps the others of its floor', () => {

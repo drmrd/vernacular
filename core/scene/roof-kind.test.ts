@@ -15,11 +15,14 @@ import {
   SAMPLE_PLATE_HEIGHT_MM,
   sampleRoof,
 } from '../roof/roof-samples-test-support'
+import { expectKindToCarry } from '../elements/element-kind-test-support'
 import { nodesOf } from './nodes-of'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
+import { roofHit } from './roof-hit'
 import { ROOF_KIND_ID, roofKind } from './roof-kind'
+import { roofLabel } from './roof-label'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import type { RoofSceneNode } from './roof-scene-node'
 import { roofSceneNode } from './roof-scene-node'
@@ -125,6 +128,19 @@ describe('the roof element kind', () => {
       element: { kind: 'roof', id: 'roof-sample' },
       floorId: FIRST,
     })
+  })
+
+  it('carries the hit fields and the label of a roof', () => {
+    const project = projectOf([
+      floorOf(FIRST, [
+        sampleRoof(HIP_KINDS, { id: 'roof-a' }),
+        sampleRoof(GABLE_KINDS, { id: 'roof-b' }),
+      ]),
+    ])
+
+    const nodes = nodesOf(deriveSceneGraph(project), roofKind)
+
+    expectKindToCarry({ kind: roofKind, hit: roofHit, label: roofLabel, nodes })
   })
 
   it('holds the nodes of two floors in floor order', () => {
