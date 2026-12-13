@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { linePath } from '../../core'
-import { contentBounds, computeFitViewport, planExtent } from './fit'
+import { contentBounds, computeFitViewport, planExtent, requiredContentBounds } from './fit'
 import { worldToScreen } from './viewport'
 
 describe('contentBounds', () => {
@@ -76,5 +76,17 @@ describe('planExtent', () => {
     // The wall reaches further right than the room (5000 vs 4000) while the room
     // reaches further down than the wall (3000 vs 0), so the extent spans both.
     expect(planExtent(walls, rooms)).toEqual({ width: 5000, height: 3000 })
+  })
+})
+
+describe('requiredContentBounds', () => {
+  it('returns the axis-aligned bounds of a point set that is never empty', () => {
+    expect(
+      requiredContentBounds([
+        { x: 200, y: 900 },
+        { x: -300, y: 100 },
+        { x: 50, y: 1400 },
+      ]),
+    ).toEqual({ min: { x: -300, y: 100 }, max: { x: 200, y: 1400 } })
   })
 })
