@@ -10,6 +10,7 @@ import {
   elementDispatcher,
   elementDocument,
   elementKeysOf,
+  expectCauseToMatch,
   ids,
 } from './element-commands-test-support'
 
@@ -90,14 +91,16 @@ describe('the elements/remove command', () => {
     const project = elementDocument()
     const before = structuredClone(project)
 
-    expect(() =>
-      elementDispatcher(project).dispatch(
-        removeElements([
-          { kind: 'wall', id: ids.sideWall },
-          { kind: 'unregistered', id: 'x' },
-        ]),
-      ),
-    ).toThrow()
+    expectCauseToMatch(
+      () =>
+        elementDispatcher(project).dispatch(
+          removeElements([
+            { kind: 'wall', id: ids.sideWall },
+            { kind: 'unregistered', id: 'x' },
+          ]),
+        ),
+      /unregistered/,
+    )
 
     expect(project).toEqual(before)
   })
