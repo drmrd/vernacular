@@ -162,6 +162,8 @@ export interface PorchSceneNode extends ElementSceneNode, Omit<PorchGeometry, 'r
   roof?: RoofSceneNode
   /** Highest point above the floor's finished floor, in millimeters. */
   top: number
+  /** Highest point of the deck, railing, and beams, with the roof left out, in millimeters. */
+  partsTop: number
 }
 
 export interface PorchSurfaces {
@@ -182,7 +184,7 @@ the node id. Heights on the node are above the host floor's finished floor, as
 The parts (`deck`, `aprons`, `columns`, `piers`, `beams`, `railings`, `flights`, `ceiling`,
 `levels`, `area`) are the fields of `PorchGeometry` unchanged. The node adds what a view needs
 and the geometry does not have: the element reference, the surface references, the axis, the
-roof as a node, and the top. The axis is the direction of the first attached edge, or of the
+roof as a node, the top, and the top with the roof left out (`partsTop`). The axis is the direction of the first attached edge, or of the
 first edge when none is attached.
 
 ### 4.2 The roof rides on the porch node
@@ -226,7 +228,7 @@ report geometry that nothing draws (ADR-0260).
 
 `porchBuilder` is `perNodeBuilder({ kind: 'porch', build, top })`. `build` returns one group for
 the porch, and the helper sets `userData.element` on it. An unchanged node object keeps its
-group, and a changed porch rebuilds only its own group. `top` is `node.top`.
+group, and a changed porch rebuilds only its own group. `top` is `node.top`. The builder also gives `uncoveredTop`, which is `node.partsTop`.
 
 Each part has its own pure build function in `engine/scene/`, so each stays small and has its
 own tests:
@@ -276,14 +278,18 @@ and masonry giving `masonry`, and the build functions stay as they are.
 
 The scene view applies shadows and the edge overlay to the porch group, as it does for every
 kind. The builder calls neither. The building top counts `node.top` through `KindBuild.top`, so
-the camera frames a porch roof that stands higher than the walls of a low wing.
+the camera frames a porch roof that stands higher than the walls of a low wing. In the one-floor
+view, with the cover hidden, the framing and the building top read `uncoveredTop` instead.
 
 ### 5.4 The roof cover and "Show roof"
 
 The builder contract gains one tag, `ROOF_COVER` (decision 1). A builder sets it on an object
 that covers the building from above. While "Show roof" is off, and in the one-floor view, the
 scene view detaches every tagged object, and it attaches them again when roofs show. The view
-does not name the roof kind.
+does not name the roof kind. In the one-floor view a hidden cover counts toward neither the scene
+framing nor the building top. In the whole-building view it still counts, so the toggle does not
+move the camera there. A builder that tags a cover must give `uncoveredTop`, the top with every
+tagged object left out; a kind with no cover leaves it out and its `top` stands.
 
 The roof builder tags the group of each roof. The porch builder tags its cover group, which
 holds the ceiling and the roof. A hidden cover keeps its meshes and materials, so showing it
