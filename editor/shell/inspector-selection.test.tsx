@@ -11,9 +11,11 @@ import {
   OPENING_NODE_PREFIX,
   STAIR_NODE_PREFIX,
   type Wall,
+  placeFurniture,
   type LibraryItem,
 } from '../../core'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
+import { buildFurniture } from '../plan/furniture-inspector-test-support'
 import { renderInspector } from './inspector-test-support'
 
 afterEach(cleanup)
@@ -134,6 +136,30 @@ describe('Inspector with a stair selected', () => {
     })
     const title = screen.getByRole('heading', { level: 3 })
     expect(title).toHaveTextContent(/stair/i)
+  })
+})
+
+describe('Inspector with a furniture piece selected by its element key', () => {
+  function renderWithPlacedPiece(selectedKey: string) {
+    const rendered = renderInspector()
+    act(() => {
+      rendered.session.dispatch(placeFurniture('g', buildFurniture({ id: 'f1' })))
+      rendered.selection.select(selectedKey)
+    })
+  }
+
+  it('shows the furniture section and its title for the key furniture:f1', () => {
+    renderWithPlacedPiece('furniture:f1')
+
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Furniture')
+    expect(screen.getByLabelText('Elevation')).toBeInTheDocument()
+  })
+
+  it('shows no furniture section for the raw id f1', () => {
+    renderWithPlacedPiece('f1')
+
+    expect(screen.queryByLabelText('Elevation')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Furniture' })).toBeNull()
   })
 })
 

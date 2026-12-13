@@ -4,6 +4,7 @@ import type { PointerEvent } from 'react'
 
 import { createSelectionStore } from '../../bridge'
 import {
+  createFurnitureInstance,
   linePath,
   type DimensionSceneNode,
   type FurnitureInstance,
@@ -169,6 +170,33 @@ function dragMarquee(
 }
 
 describe('usePlanSelection', () => {
+  it('selects a clicked furniture piece under its element key', () => {
+    const piece = createFurnitureInstance({
+      id: 'f1',
+      assetRef: { scope: 'user', contentHash: 'h' },
+      position: { x: 2000, y: 2000 },
+      footprint: { width: 600, depth: 600 },
+    })
+    const selection = createSelectionStore()
+    const canvas = buildCanvas()
+
+    const plan = renderHook(() =>
+      usePlanSelection({
+        graph: graphWithDimensionOverRoom(),
+        furniture: [piece],
+        selection,
+        tool: 'select',
+        viewport: VIEWPORT,
+        setViewport: () => {},
+        dimensionsVisible: true,
+      }),
+    )
+
+    clickAt(plan, canvas, { x: 2000, y: 2000 })
+
+    expect(selection.getSelectedIds()).toEqual(new Set(['furniture:f1']))
+  })
+
   it('selects the room beneath a dimension when the dimensions overlay is hidden', () => {
     const graph = graphWithDimensionOverRoom()
     const selection = createSelectionStore()

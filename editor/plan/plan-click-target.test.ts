@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  createFurnitureInstance,
   linePath,
   type DimensionSceneNode,
   type FurnitureInstance,
@@ -84,7 +85,22 @@ function graphWith(walls: WallSceneNode[]): SceneGraph {
 
 const NO_FURNITURE: readonly FurnitureInstance[] = []
 
+function pieceAtCenter(id: string): FurnitureInstance {
+  return createFurnitureInstance({
+    id,
+    assetRef: { scope: 'user', contentHash: 'h' },
+    position: { x: 1000, y: 1000 },
+    footprint: { width: 600, depth: 600 },
+  })
+}
+
 describe('planClickTarget', () => {
+  it('returns the element key of a furniture piece over a wall', () => {
+    const graph = graphWith([wall('wall:a', { x: 0, y: 1000 }, { x: 2000, y: 1000 })])
+
+    expect(planClickTarget(graph, [pieceAtCenter('f1')], { x: 1000, y: 1000 })).toBe('furniture:f1')
+  })
+
   it('returns the wall id when the point lies on a wall over an underlay', () => {
     const graph = graphWith([wall('wall:a', { x: 0, y: 1000 }, { x: 1000, y: 1000 })])
 

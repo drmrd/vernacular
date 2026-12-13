@@ -11,7 +11,7 @@ function renderWithSelectedPiece() {
   const { selection, session } = renderInspector()
   act(() => {
     session.dispatch(placeFurniture('g', buildFurniture({ id: 'piece' })))
-    selection.select('piece')
+    selection.select('furniture:piece')
   })
   return session
 }
