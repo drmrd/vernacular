@@ -7,11 +7,12 @@ import { useAssetRegistry } from './asset-registry-context'
 // needless re-render of memoized label consumers.
 const EMPTY_CATALOG_NAMES: ReadonlyMap<string, string> = new Map()
 
-// Resolves the asset registry's catalog into a contentHash -> display name map for
-// furnitureLabels. Labels must render synchronously on first paint while the registry's
-// catalog() (an async read, possibly over IndexedDB or a network pack) is still in flight, so
-// this starts at the shared empty map and swaps in the settled catalog once it resolves,
-// guarding against a stale resolve landing after unmount or after the registry itself changes.
+// Resolves the asset registry's catalog into a contentHash -> display name map, the
+// `assetNames` that `elementLabels` uses to label unnamed catalog furniture. Labels must render
+// synchronously on first paint while the registry's catalog() (an async read, possibly over
+// IndexedDB or a network pack) is still in flight, so this starts at the shared empty map and
+// swaps in the settled catalog once it resolves, guarding against a stale resolve landing after
+// unmount or after the registry itself changes.
 export function useCatalogNames(): ReadonlyMap<string, string> {
   const registry = useAssetRegistry()
   const [catalogNames, setCatalogNames] = useState<ReadonlyMap<string, string>>(EMPTY_CATALOG_NAMES)

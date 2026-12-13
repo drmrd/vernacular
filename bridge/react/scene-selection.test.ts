@@ -6,7 +6,7 @@ import { createPerceivedColorStore } from '../perceived-color/perceived-color-st
 import { createSelectionStore } from '../selection/selection-store'
 import { createSurfaceSelectionStore } from '../selection/surface-selection-store'
 import { commitSelectionAt } from './scene-selection'
-import { centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
+import { CANVAS_CENTER, centerClick, clickAt, pickIn, stubCanvas } from './scene-pick-test-support'
 import type { RoomSceneNode, SceneGraph } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -88,6 +88,25 @@ describe('commitSelectionAt', () => {
 
     expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
     expect(surfaceSelection.getActiveSurface()).toEqual({ kind: 'floor', floorId: 'g' })
+  })
+
+  it('toggles a picked furniture piece into and out of the selection on a shift-click', () => {
+    const selection = createSelectionStore()
+    selection.select('room:r1')
+    const deps = {
+      domElement: stubCanvas(),
+      camera: topDownCamera(),
+      raycaster: new Raycaster(),
+      pick: () => ({ element: { kind: 'furniture' as const, id: 'f1' }, surface: null }),
+      selection,
+      surfaceSelection: createSurfaceSelectionStore(),
+    }
+
+    commitSelectionAt(clickAt(CANVAS_CENTER, CANVAS_CENTER, true), deps)
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:r1', 'furniture:f1']))
+
+    commitSelectionAt(clickAt(CANVAS_CENTER, CANVAS_CENTER, true), deps)
+    expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
   })
 
   it('requests a perceived-color sample at the same picked point when the click lands on a surface', () => {

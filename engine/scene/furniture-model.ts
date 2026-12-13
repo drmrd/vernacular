@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { FurnitureFit, FurnitureSceneNode, Point } from '../../core'
-import { FURNITURE_NODE_PREFIX, planToWorld } from '../../core'
+import { elementKey, planToWorld } from '../../core'
 import { parseGltfBytes } from '../loaders/gltf-loader'
 import { disposeObject, markObjectHeld } from './dispose-object'
 import { markShadowCasters } from './shadow-casters'
@@ -119,7 +119,8 @@ export function buildFurnitureModelGroup(
   const group = new THREE.Group()
   if (placed !== null) group.add(placed)
   group.name = node.id
-  group.userData.entityId = node.id.slice(FURNITURE_NODE_PREFIX.length)
+  group.userData.entityId = elementKey(node.element)
+  group.userData.element = node.element
   markShadowCasters(group)
   return group
 }

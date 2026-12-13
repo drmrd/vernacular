@@ -198,7 +198,9 @@ describe('handleFurnitureKey selects what it drops', () => {
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     const [command] = dispatch.mock.calls[0] as [Command<PlaceFurnitureParams>]
-    expect(run.selection.getSelectedIds()).toEqual(new Set([command.params.furniture.id]))
+    expect(run.selection.getSelectedIds()).toEqual(
+      new Set([`furniture:${command.params.furniture.id}`]),
+    )
   })
 
   it('drops and selects nothing with no item armed', () => {

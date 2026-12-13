@@ -185,9 +185,9 @@ describe('the scene a view draws once', () => {
     // recedes with it, while the free-standing table keeps its own opacity.
     updateNearWallTransparency(nearWallTargets, { x: 2000, z: 3000 })
 
-    // Furniture groups carry the RAW instance id (the furniture-builder convention).
-    const wardrobe = findByEntityId(root, 'wardrobe')
-    const table = findByEntityId(root, 'table')
+    // Furniture groups carry the furniture element key.
+    const wardrobe = findByEntityId(root, 'furniture:wardrobe')
+    const table = findByEntityId(root, 'furniture:table')
     expect(wardrobe).not.toBeNull()
     expect(table).not.toBeNull()
     expect(opacitiesOf(wardrobe)).toEqual([fadedOpacity])

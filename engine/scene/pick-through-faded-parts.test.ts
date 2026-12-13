@@ -43,8 +43,8 @@ const FAR_FACE_PLAN_Y = ROOM_SIDE - WALL_THICKNESS / 2
 const FAR_FACE_AIM_HEIGHT = 1200
 const WARDROBE_SPAN = 300
 const OVERHEAD = 3000
-/** A junction fill is neither selected nor painted: it gives no entity id and no surface. */
-const NOTHING = { entityId: null, surface: null }
+/** A junction fill is neither selected nor painted: it gives no element and no surface. */
+const NOTHING = { element: null, surface: null }
 
 const NEAR_WALL = 'wall:near'
 const FAR_WALL = 'wall:far'
@@ -149,7 +149,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
     updateNearWallTransparency(targets, { x: outsideEye.x, z: outsideEye.z })
     expect(pickBoth(throughWardrobeOntoFarWall(), root)).toEqual({
       surface: FAR_FACE,
-      entityId: FAR_WALL,
+      element: { kind: 'wall', id: 'far' },
     })
   })
 
@@ -158,7 +158,7 @@ describe('a click through furniture that fades with its exterior wall', () => {
     updateNearWallTransparency(targets, { x: outsideEye.x, z: outsideEye.z })
     expect(pickBoth(throughWardrobeOntoFarWall(), root)).toEqual({
       surface: null,
-      entityId: 'wardrobe',
+      element: { kind: 'furniture', id: 'wardrobe' },
     })
   })
 })
@@ -195,11 +195,17 @@ describe('a click through an opening on the distance ramp', () => {
     const eye = worldAt({ x: MIDDLE, y: -JUST_PAST_HALFWAY_STANDOFF }, EYE_HEIGHT)
     const aim = worldAt({ x: MIDDLE, y: 0 }, WINDOW_AIM_HEIGHT)
     const throughWindow = new THREE.Raycaster(eye.clone(), aim.sub(eye).normalize())
-    expect(pickBoth(throughWindow, root)).toEqual({ surface: null, entityId: 'opening:window' })
+    expect(pickBoth(throughWindow, root)).toEqual({
+      surface: null,
+      element: { kind: 'opening', id: 'window' },
+    })
 
     updateNearWallTransparency(targets, eye, FADE_SCALE)
 
-    expect(pickBoth(throughWindow, root)).toEqual({ surface: FAR_FACE, entityId: FAR_WALL })
+    expect(pickBoth(throughWindow, root)).toEqual({
+      surface: FAR_FACE,
+      element: { kind: 'wall', id: 'far' },
+    })
   })
 })
 
@@ -328,6 +334,9 @@ describe('a click through a junction fill that fades with its wall', () => {
     expect(pickBoth(downOnto(CORNER), root)).toEqual(NOTHING)
     updateNearWallTransparency(targets, southOf(CORNER))
     expect(isFadedForPicking(fillMeshIn(root))).toBe(true)
-    expect(pickBoth(downOnto(CORNER), root)).toEqual({ surface: FLOOR_REF, entityId: 'room:a' })
+    expect(pickBoth(downOnto(CORNER), root)).toEqual({
+      surface: FLOOR_REF,
+      element: { kind: 'room', id: 'a' },
+    })
   })
 })

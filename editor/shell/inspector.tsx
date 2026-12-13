@@ -35,6 +35,7 @@ import './inspector.css'
 import { DimensionInspector } from '../plan/dimension-inspector'
 import { FurnitureInspector } from '../plan/furniture-inspector'
 import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
+import { furnitureSelectionKey } from '../plan/selected-furniture'
 import { OpeningInspector } from '../plan/opening-inspector'
 import {
   floorOpenings,
@@ -134,11 +135,11 @@ interface SelectedFurniture {
 
 /**
  * The single selected furniture and its floor, or null. The selection holds a
- * furniture piece under its raw instance id, not its prefixed scene node id; a
- * single id is matched against each floor's furniture. Mutually exclusive with a
- * single selected wall, room, opening, or dimension (those ids are prefixed).
+ * furniture piece under its element key; a single key is matched against each
+ * floor's furniture. Mutually exclusive with a single selected wall, room,
+ * opening, or dimension (each kind's ids carry a different prefix).
  */
-function singleSelectedFurniture(
+function singleSelectedFurnitureOnAnyFloor(
   selectedIds: ReadonlySet<string>,
   project: Readonly<Project>,
 ): SelectedFurniture | null {
@@ -150,7 +151,7 @@ function singleSelectedFurniture(
     return null
   }
   for (const floor of project.floors) {
-    const furniture = floor.furniture.find((candidate) => candidate.id === onlyId)
+    const furniture = floor.furniture.find((item) => furnitureSelectionKey(item.id) === onlyId)
     if (furniture !== undefined) {
       return { floorId: floor.id, furniture }
     }
@@ -381,7 +382,7 @@ function SelectionInspector({ session, graph, selectedIds, dispatch }: Selection
       />
     )
   }
-  const selectedFurniture = singleSelectedFurniture(selectedIds, project)
+  const selectedFurniture = singleSelectedFurnitureOnAnyFloor(selectedIds, project)
   if (selectedFurniture !== null) {
     return (
       // Remount when a value that a field seeds only at mount changes (see the helper).
@@ -457,8 +458,7 @@ function componentTitleFor(
   if (id.startsWith(DIMENSION_NODE_PREFIX)) return 'Dimension'
   if (id.startsWith(OPENING_NODE_PREFIX)) return 'Opening'
   if (id.startsWith(STAIR_NODE_PREFIX)) return 'Stair'
-  if (project.floors.some((floor) => floor.furniture.some((item) => item.id === id)))
-    return 'Furniture'
+  if (singleSelectedFurnitureOnAnyFloor(selectedIds, project) !== null) return 'Furniture'
   return null
 }
 

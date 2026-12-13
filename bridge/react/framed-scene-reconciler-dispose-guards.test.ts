@@ -84,14 +84,14 @@ describe('the scene view releases only what a scene change dropped', () => {
     ]
     const unchangedFirstGroups = unchangedIds.map((id) => groupOf(first, id))
     const unchanged = unchangedFirstGroups.map((group) => trackResources(group))
-    const chairFirstGroup = groupOf(first, CHAIR_ID)
+    const chairFirstGroup = groupOf(first, 'furniture:chair-moved')
     const chairOld = trackResources(chairFirstGroup)
 
     const moved: Floor = { ...floor, furniture: [chairAt(CHAIR_MOVED_X_MM)] }
     const second = updateAndFrame(view, { graph: activeFloorGraph(derive, moved), paint })
     const secondFloor = trackResources(groupOf(second, FLOOR_NODE_ID))
     // Only the chair was rebuilt: every wall and room group came through by reference.
-    expect(groupOf(second, CHAIR_ID)).not.toBe(chairFirstGroup)
+    expect(groupOf(second, 'furniture:chair-moved')).not.toBe(chairFirstGroup)
     unchangedIds.forEach((id, index) => {
       expect(groupOf(second, id)).toBe(unchangedFirstGroups[index])
     })

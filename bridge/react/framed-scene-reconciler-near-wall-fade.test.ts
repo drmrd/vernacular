@@ -49,8 +49,7 @@ const LANDSCAPE_VIEWPORT = { aspect: 1.6, fovRadians: (75 * Math.PI) / 180 }
 const CAMERA_OUTSIDE_SOUTH = { x: SQUARE_ROOM_SPAN_MM / 2, z: 3000 }
 
 // A furniture node whose axis-aligned footprint spans the given plan extents. The node id
-// carries the `furniture:` prefix while the built group carries the raw instance id, the
-// furniture-builder convention.
+// carries the `furniture:` prefix, and so does the entity id of the built group.
 function furnitureNode(
   id: string,
   min: { x: number; y: number },
@@ -188,11 +187,15 @@ describe('the scene view near-wall fade enrollment', () => {
 
     updateNearWallTransparency(nearWallTargets, CAMERA_OUTSIDE_SOUTH)
 
-    // Furniture groups carry the raw instance id.
-    expect(opacitiesOf(findByEntityId(root, 'wardrobe'))).toEqual([FADED_OPACITY])
+    // Furniture groups carry the furniture element key.
+    const wardrobe = findByEntityId(root, 'furniture:wardrobe')
+    expect(wardrobe).not.toBeNull()
+    expect(opacitiesOf(wardrobe)).toEqual([FADED_OPACITY])
     // The table keeps its own translucent massing baseline: it never drops to the fade
     // opacity with a wall it does not stand against.
-    expect(opacitiesOf(findByEntityId(root, 'table'))).not.toContain(FADED_OPACITY)
+    const table = findByEntityId(root, 'furniture:table')
+    expect(table).not.toBeNull()
+    expect(opacitiesOf(table)).not.toContain(FADED_OPACITY)
   })
 
   it('enrolls the junction fill on top of one target per exterior wall', () => {

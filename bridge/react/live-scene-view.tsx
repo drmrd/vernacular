@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { type Site } from '../../core'
+import { BUILTIN_ELEMENT_KINDS, type Site } from '../../core'
 import { type EntityScreenPosition, type SceneView } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
 import type { FramedScene } from '../../engine'
@@ -162,6 +162,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   )
 }
 
+const ELEMENT_KINDS = BUILTIN_ELEMENT_KINDS
 const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } as const
 
 // Mounts the React Three Fiber canvas with the engine renderer (WebGPU, or its WebGL 2
@@ -177,7 +178,7 @@ export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
   const nav = useSceneNavigation()
   const viewEnvironment = useSceneEnvironment()
   const site = useProjectSite()
-  const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph)
+  const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph, ELEMENT_KINDS)
   const doorway = useDoorwayTarget(graph, selectedIds)
 
   return (

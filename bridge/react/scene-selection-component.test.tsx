@@ -61,10 +61,13 @@ function dispatchPointer(canvas: HTMLCanvasElement, type: 'pointerdown' | 'point
 }
 
 describe('SceneSelection', () => {
-  it('selects the entity the given pick finds under a click on the canvas', () => {
+  it('selects the element key of the element the given pick finds under a click on the canvas', () => {
     const canvas = mountedCanvas()
     const selection = createSelectionStore()
-    const pick = vi.fn<SceneView['pick']>(() => ({ entityId: 'room:r1', surface: null }))
+    const pick = vi.fn<SceneView['pick']>(() => ({
+      element: { kind: 'furniture', id: 'f1' },
+      surface: null,
+    }))
 
     render(
       <SelectionProvider store={selection}>
@@ -77,6 +80,6 @@ describe('SceneSelection', () => {
     dispatchPointer(canvas, 'pointerup')
 
     expect(pick).toHaveBeenCalledTimes(1)
-    expect(selection.getSelectedIds()).toEqual(new Set(['room:r1']))
+    expect(selection.getSelectedIds()).toEqual(new Set(['furniture:f1']))
   })
 })

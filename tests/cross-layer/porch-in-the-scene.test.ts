@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -13,8 +14,10 @@ import {
   BUILTIN_ELEMENT_BUILDERS,
   createElementBuilderRegistry,
   createSceneView,
+  pickScene,
 } from '../../engine'
 import { meshesOf } from '../../engine/scene/opening-motion-test-support'
+import { worldAt } from '../../engine/scene/wall-winding-test-support'
 import { sameRefs } from '../../engine/scene-view/same-refs'
 import { floorGroupOf } from '../../engine/scene-view/scene-view-test-support'
 import { expectSameScene } from '../../engine/testing'
@@ -43,6 +46,8 @@ import {
 
 const PRECISION = 5
 const DECK_MESH_COUNT = 2
+const DECK_PLACE = { x: 3000, y: 1200 }
+const EYE_HEIGHT_MM = 6000
 
 function newView() {
   return createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
@@ -72,6 +77,26 @@ describe('a porch in the scene view', () => {
 
     expect(aprons.length).toBeGreaterThan(0)
     expect(lowest).toBeCloseTo(SAMPLE_PORCH_CONTEXT.gradeElevation, PRECISION)
+  })
+
+  it('gives the reference of the porch and the surface of its deck for a pick on the deck', () => {
+    const roofless = newView()
+    roofless.update({
+      graph: deriveSceneGraph(houseWithPorch()),
+      edgeOverlay: false,
+      showRoof: false,
+    })
+    roofless.frameDrawn()
+    roofless.root.updateMatrixWorld(true)
+    const down = new THREE.Raycaster(
+      worldAt(DECK_PLACE, EYE_HEIGHT_MM),
+      new THREE.Vector3(0, -1, 0),
+    )
+
+    expect(pickScene(down, roofless.root)).toEqual({
+      element: { kind: 'porch', id: 'porch-sample' },
+      surface: { kind: 'porch-floor', porchId: 'porch-sample' },
+    })
   })
 
   it('casts and receives shadows on every porch mesh', () => {

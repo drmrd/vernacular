@@ -92,7 +92,8 @@ to world -Z, and world Y is up; the footprint rotation turns the model by the sa
 about world Y. So a model lands where its box stood. It returns null for geometry that
 is empty or has a zero extent, so a direct caller can fall back. Since #698 the parse
 rejects such a model first, so the live view never reaches that null.
-`buildFurnitureModelGroup` wraps a normalized model as a sub-group that carries the box's scene name and raw entity id but
+`buildFurnitureModelGroup` wraps a normalized model as a sub-group that carries the box's scene name and element key
+(`userData.entityId` is `furniture:<id>`, plus `userData.element`) but
 no edge overlay, so it selects in step with the plan and reads as a real mesh rather than
 a massing block. `disposeObject` frees the geometries, materials, and textures of a tree.
 

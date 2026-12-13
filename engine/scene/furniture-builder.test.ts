@@ -16,6 +16,7 @@ import {
 } from '../materials/role-appearance'
 
 import { buildFurnitureMassing } from './furniture-builder'
+import { createSelectionOutlineGroup, reconcileSelectionOutline } from './selection-outline'
 
 const PRECISION = 3
 
@@ -65,12 +66,33 @@ function firstMeshMaterials(group: THREE.Group): THREE.Material[] {
 }
 
 describe('buildFurnitureMassing', () => {
-  it('tags the massing group with the raw furniture instance id', () => {
+  it('names the massing group by the furniture element key', () => {
     const instance = buildInstance()
 
     const group = buildFurnitureMassing(buildNode(instance), new NeutralMaterialProvider())
 
-    expect(group.userData.entityId).toBe(instance.id)
+    expect(group.userData.entityId).toBe(`furniture:${instance.id}`)
+  })
+
+  it('carries the element of its node on the massing group', () => {
+    const node = buildNode(buildInstance())
+
+    const group = buildFurnitureMassing(node, new NeutralMaterialProvider())
+
+    expect(group.userData.element).toEqual(node.element)
+  })
+
+  it('is outlined when the plan selects its piece by the furniture element key', () => {
+    const instance = buildInstance()
+    const group = buildFurnitureMassing(buildNode(instance), new NeutralMaterialProvider())
+    const root = new THREE.Group()
+    root.add(group)
+    root.updateMatrixWorld(true)
+    const outline = createSelectionOutlineGroup()
+
+    reconcileSelectionOutline(root, new Set([`furniture:${instance.id}`]), outline)
+
+    expect(outline.children.length).toBeGreaterThan(0)
   })
 
   it('flags the massing group as a placeholder box so a loaded model is distinguishable from it', () => {

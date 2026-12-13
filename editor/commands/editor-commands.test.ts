@@ -57,6 +57,15 @@ function buildContext(): {
   return { context, floorId, wallId, openPalette }
 }
 
+function sofaPiece(id: string) {
+  return createFurnitureInstance({
+    id,
+    assetRef: { scope: 'user', contentHash: 'sofa-hash' },
+    position: { x: 1000, y: 1000 },
+    footprint: { width: 800, depth: 900 },
+  })
+}
+
 function commandById(id: string) {
   const command = createEditorCommands().find((entry) => entry.id === id)
   if (!command) {
@@ -135,7 +144,7 @@ describe('createEditorCommands', () => {
     expect(context.selection.getSelectedIds().size).toBe(0)
   })
 
-  it('removes a selected furniture piece, which the selection holds under its raw id', () => {
+  it('removes a selected furniture piece, which the selection holds under its element key', () => {
     const { context, floorId } = buildContext()
     const furniture = createFurnitureInstance({
       assetRef: { scope: 'user', contentHash: 'sofa-hash' },
@@ -143,7 +152,7 @@ describe('createEditorCommands', () => {
       footprint: { width: 800, depth: 900 },
     })
     context.session.dispatch(placeFurniture(floorId, furniture))
-    context.selection.select(furniture.id)
+    context.selection.select(`furniture:${furniture.id}`)
 
     const deleteSelection = commandById('delete-selection')
     expect(deleteSelection.isEnabled(context)).toBe(true)
@@ -152,6 +161,30 @@ describe('createEditorCommands', () => {
 
     expect(context.session.getProject().floors[0]!.furniture).toHaveLength(0)
     expect(context.selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('removes a selected furniture piece and a selected wall together', () => {
+    const { context, floorId, wallId } = buildContext()
+    const furniture = sofaPiece('f1')
+    context.session.dispatch(placeFurniture(floorId, furniture))
+    context.selection.setSelection(['furniture:f1', WALL_NODE_ID_PREFIX + wallId])
+
+    commandById('delete-selection').run(context)
+
+    expect(context.session.getProject().floors[0]!.furniture).toHaveLength(0)
+    expect(context.session.getSceneGraph().walls).toHaveLength(0)
+    expect(context.selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('keeps a furniture piece whose raw id is in the selection', () => {
+    const { context, floorId } = buildContext()
+    const furniture = sofaPiece('f1')
+    context.session.dispatch(placeFurniture(floorId, furniture))
+    context.selection.select('f1')
+
+    commandById('delete-selection').run(context)
+
+    expect(context.session.getProject().floors[0]!.furniture).toHaveLength(1)
   })
 
   it('removes the furniture piece the place-furniture tool just dropped and selected', () => {
