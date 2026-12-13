@@ -23,6 +23,7 @@ import { drawDimension, type DrawableDimension } from './draw-dimension'
 import { drawFurniture, type DrawableFurniture } from './draw-furniture'
 import { drawGhost } from './draw-ghost'
 import { drawOpening, type DrawableOpening, type JambThickness } from './draw-opening'
+import { drawPlanPrimitiveEmphasis } from './draw-plan-primitive-emphasis'
 import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
@@ -113,6 +114,8 @@ export interface DrawPlanOptions {
   stairs?: readonly StairSceneNode[]
   /** The primitives of the element kinds on the floor being drawn. Default: none. */
   elementPrimitives?: readonly PlacedPlanPrimitive[]
+  /** The ids of the scene nodes whose primitives are outlined again in the selection color. */
+  selectedNodeIds?: ReadonlySet<string>
   dimensions?: readonly DrawableDimension[]
   calibration?: PreviewSegment
   ghost?: readonly PreviewSegment[]
@@ -237,6 +240,7 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   // Dimensions are annotation overlays above the plan but below the ruler chrome.
   drawDimensions(ctx, options)
   drawElementLayer(ctx, options, 'annotation')
+  drawSelectedElementPrimitives(ctx, options)
   // Calibration sits above the plan but below the rulers.
   drawCalibration(ctx, options.calibration, options.viewport)
   // The move-drag ghost sits above the plan but below the rulers, like the preview.
@@ -310,6 +314,19 @@ function drawElementLayer(
     layer,
     viewport: options.viewport,
     palette: paletteOf(options),
+  })
+}
+
+/** Outline the primitives of the selected nodes again, over every layer drawn so far. */
+function drawSelectedElementPrimitives(ctx: PlanDrawingContext, options: DrawPlanOptions): void {
+  const selectedNodeIds = options.selectedNodeIds
+  if (selectedNodeIds === undefined) return
+  drawPlanPrimitiveEmphasis(ctx, {
+    primitives: (options.elementPrimitives ?? []).filter(({ nodeId }) =>
+      selectedNodeIds.has(nodeId),
+    ),
+    color: paletteOf(options).selection,
+    viewport: options.viewport,
   })
 }
 

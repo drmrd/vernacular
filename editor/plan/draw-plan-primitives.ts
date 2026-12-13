@@ -24,7 +24,11 @@ export interface PlanPrimitivesDrawing {
 type PolygonPrimitive = Extract<PlanPrimitive, { shape: 'polygon' }>
 type PolylinePrimitive = Extract<PlanPrimitive, { shape: 'polyline' }>
 
-function tracePath(ctx: PlanDrawingContext, points: readonly Point[], viewport: Viewport): void {
+export function tracePath(
+  ctx: PlanDrawingContext,
+  points: readonly Point[],
+  viewport: Viewport,
+): void {
   ctx.beginPath()
   points.forEach((point, index) => {
     const screen = worldToScreen(point, viewport)

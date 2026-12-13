@@ -32,6 +32,8 @@ export interface PlanScene {
   // though drawPlan accepts rooms as an optional overlay.
   rooms: NonNullable<DrawPlanOptions['rooms']>
   selectedIds: ReadonlySet<string>
+  // The ids of the scene nodes of the selected elements, whose primitives show the selection color.
+  selectedNodeIds?: ReadonlySet<string>
   // The entity highlighted under the resting pointer in Select mode, or undefined
   // when nothing is hovered.
   hoveredId: string | undefined
@@ -134,6 +136,7 @@ export function buildDrawOptions(
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
     elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
+    ...(scene.selectedNodeIds ? { selectedNodeIds: scene.selectedNodeIds } : {}),
     ...optionalDrawOptions(scene),
   }
 }
@@ -152,15 +155,14 @@ export function usePlanRedraw(canvasRef: CanvasRef, scene: PlanScene, palette: P
   const options = { ...buildDrawOptions(scene, palette, overlay), wallGraphFor }
   useLayoutEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) {
-      drawPlan(ctx, options)
-    }
+    if (ctx) drawPlan(ctx, options)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- leaf deps, not `options`/`scene`
   }, [
     canvasRef,
     scene.walls,
     scene.rooms,
     scene.selectedIds,
+    scene.selectedNodeIds,
     scene.hoveredId,
     scene.preview,
     scene.snap,
