@@ -33,7 +33,7 @@ export interface PlanScene {
   rooms: NonNullable<DrawPlanOptions['rooms']>
   selectedIds: ReadonlySet<string>
   // The ids of the scene nodes of the selected elements, whose primitives show the selection color.
-  selectedNodeIds?: ReadonlySet<string>
+  readonly selectedNodeIds: ReadonlySet<string>
   // The entity highlighted under the resting pointer in Select mode, or undefined
   // when nothing is hovered.
   hoveredId: string | undefined
@@ -136,7 +136,7 @@ export function buildDrawOptions(
     stairs: scene.stairs,
     surfacePaint: scene.surfacePaint,
     elementPrimitives: shownElementPrimitives(scene.elementPrimitives, overlay),
-    ...(scene.selectedNodeIds ? { selectedNodeIds: scene.selectedNodeIds } : {}),
+    selectedNodeIds: scene.selectedNodeIds,
     ...optionalDrawOptions(scene),
   }
 }

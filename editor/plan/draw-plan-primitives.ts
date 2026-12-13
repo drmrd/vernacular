@@ -37,17 +37,32 @@ export function tracePath(
   })
 }
 
+export interface InkStroke {
+  readonly color: string
+  readonly width: number
+  readonly dash: boolean
+}
+
+/** Strokes the current path in one ink, dashed as the hidden-line dash when asked. */
+export function strokeInk(ctx: PlanDrawingContext, { color, width, dash }: InkStroke): void {
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  if (dash) ctx.setLineDash(HIDDEN_LINE_DASH_PX)
+  ctx.stroke()
+  if (dash) ctx.setLineDash([])
+}
+
 function strokePath(
   ctx: PlanDrawingContext,
   style: PlanStyle,
   drawing: PlanPrimitivesDrawing,
 ): void {
   if (!style.stroke) return
-  ctx.strokeStyle = planInkColor(style.stroke, drawing.palette)
-  ctx.lineWidth = PLAN_INK_WIDTH[PLAN_LAYER_INK_ROLE[drawing.layer]]
-  if (style.dash) ctx.setLineDash(HIDDEN_LINE_DASH_PX)
-  ctx.stroke()
-  if (style.dash) ctx.setLineDash([])
+  strokeInk(ctx, {
+    color: planInkColor(style.stroke, drawing.palette),
+    width: PLAN_INK_WIDTH[PLAN_LAYER_INK_ROLE[drawing.layer]],
+    dash: !!style.dash,
+  })
 }
 
 function drawPolygon(

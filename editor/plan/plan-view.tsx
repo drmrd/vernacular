@@ -242,6 +242,11 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
   const dimensionTool = useDimensionTool({ session, tool, viewport, activeFloorId })
   const kinds = useElementKinds()
   const elementPrimitives = useElementPrimitives(kinds)
+  // Only nodes of the drawn floor's graph are marked: a lower-floor roof seen from above is not.
+  const planSelectedNodeIds = useMemo(
+    () => selectedNodeIds(graph, selectedIds),
+    [graph, selectedIds],
+  )
   const hiddenNodeIds = useMemo(
     () => hiddenPlanNodeIds({ graph, primitives: elementPrimitives, overlay: viewOverlay }),
     [graph, elementPrimitives, viewOverlay],
@@ -386,7 +391,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     stairEditing,
     authoring,
     elementPrimitives,
-    selectedNodeIds: selectedNodeIds(graph, selectedIds),
+    selectedNodeIds: planSelectedNodeIds,
   }
 }
 
