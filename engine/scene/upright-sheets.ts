@@ -9,8 +9,6 @@ import {
 } from './geometry-utils'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
 
-export { rectangleOutline } from '../../core'
-
 /** An upright sheet and the plan direction it faces. */
 export interface Sheet {
   positions: number[]
