@@ -8,7 +8,8 @@ export interface ElementLabelOptions {
   readonly assetNames?: ReadonlyMap<string, string>
 }
 
-function onePerElement(nodes: readonly ElementSceneNode[]): readonly ElementSceneNode[] {
+/** The first node of each element, so a stack with a node on two floors counts once. */
+export function onePerElement(nodes: readonly ElementSceneNode[]): readonly ElementSceneNode[] {
   const firstNodeByKey = new Map<string, ElementSceneNode>()
   for (const node of nodes) {
     const key = elementKey(node.element)

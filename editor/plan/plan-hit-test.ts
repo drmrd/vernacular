@@ -26,12 +26,17 @@ interface Hit {
   readonly element: ElementRef
 }
 
+/** The nodes of one kind that the plan draws, which are the only ones it can select. */
+export function drawnNodes(
+  { graph, hiddenNodeIds }: PlanSelectables,
+  kind: ElementKind,
+): ElementSceneNode[] {
+  return (graph.elements[kind.id] ?? []).filter((node) => !hiddenNodeIds.has(node.id))
+}
+
 function visibleCandidates(selectables: PlanSelectables): Candidate[] {
-  const { graph, kinds, hiddenNodeIds } = selectables
-  return kinds.kinds.flatMap((kind) =>
-    (graph.elements[kind.id] ?? [])
-      .filter((node) => !hiddenNodeIds.has(node.id))
-      .map((node) => ({ kind, node })),
+  return selectables.kinds.kinds.flatMap((kind) =>
+    drawnNodes(selectables, kind).map((node) => ({ kind, node })),
   )
 }
 
