@@ -1,6 +1,11 @@
 import type { PlanContext, PlanPrimitive } from '../elements/plan-primitive'
 import { rectangleOutline, regularPolygonOutline } from '../geometry/turned-outlines'
 import type { Point } from '../model/types'
+import {
+  porchRailingPrimitives,
+  porchRoofPrimitives,
+  porchStepPrimitives,
+} from './porch-plan-lines'
 import type { PorchSceneNode } from './porch-scene-node'
 
 const ROUND_COLUMN_CORNER_COUNT = 16
@@ -50,11 +55,18 @@ function columnPrimitives(node: PorchSceneNode): PlanPrimitive[] {
   }))
 }
 
-/** The deck, the piers that rise above it, and the columns of a porch, on its host floor. */
+/** The deck, piers, columns, railing, steps, and roof lines of a porch, on its host floor. */
 export function porchPlanPrimitives(
   node: PorchSceneNode,
   context: PlanContext,
 ): readonly PlanPrimitive[] {
   if (node.floorId !== context.floorId) return []
-  return [...deckPrimitives(node), ...pierPrimitives(node), ...columnPrimitives(node)]
+  return [
+    ...deckPrimitives(node),
+    ...pierPrimitives(node),
+    ...columnPrimitives(node),
+    ...porchRailingPrimitives(node),
+    ...porchStepPrimitives(node),
+    ...porchRoofPrimitives(node, context),
+  ]
 }
