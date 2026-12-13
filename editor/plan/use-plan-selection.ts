@@ -6,6 +6,8 @@ import { useElementKinds } from './element-kinds-context'
 import type { Bounds } from './fit'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
+import { withoutBackdrop } from './plan-backdrop'
+import type { PlanSelectables } from './plan-hit-test'
 import {
   advanceSelectGesture,
   beginSelectGesture,
@@ -48,6 +50,13 @@ interface GestureHandle {
   setPanning: (panning: boolean) => void
 }
 
+function selectablesOf(deps: PlanSelectionDeps, kinds: ElementKindRegistry): PlanSelectables {
+  const hiddenNodeIds = new Set(
+    deps.dimensionsVisible ? [] : deps.graph.dimensions.map((dimension) => dimension.id),
+  )
+  return { graph: deps.graph, kinds, hiddenNodeIds }
+}
+
 /**
  * A bare click selects, toggles (with shift), or clears the selection. The click
  * target is the hit of the highest kind priority, so a piece or wall over the
@@ -58,10 +67,7 @@ function applyClick(
   kinds: ElementKindRegistry,
   click: { world: Point; shift: boolean },
 ): void {
-  const hiddenNodeIds = new Set(
-    deps.dimensionsVisible ? [] : deps.graph.dimensions.map((dimension) => dimension.id),
-  )
-  const hit = planClickTarget({ graph: deps.graph, kinds, hiddenNodeIds }, click.world)
+  const hit = planClickTarget(selectablesOf(deps, kinds), click.world)
   if (hit === null) {
     if (!click.shift) {
       deps.selection.clear()
@@ -87,10 +93,9 @@ function applyEndEffect(
   if (effect.kind === 'click') {
     applyClick(deps, kinds, effect)
   } else if (effect.kind === 'marquee') {
+    const selectables = { ...selectablesOf(deps, kinds), graph: withoutBackdrop(deps.graph) }
     deps.selection.setSelection(
-      resolveMarqueeSelection(deps.graph, deps.selection.getSelectedIds(), effect, {
-        dimensionsVisible: deps.dimensionsVisible,
-      }),
+      resolveMarqueeSelection(selectables, deps.selection.getSelectedIds(), effect).map(elementKey),
     )
   }
 }
