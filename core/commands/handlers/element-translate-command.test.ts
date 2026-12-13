@@ -165,8 +165,15 @@ describe('the elements/translate command', () => {
       DELTA,
     )
 
-    expect(() => elementDispatcher(project).dispatch(command)).toThrow(/unregistered/)
+    let thrown: unknown
+    try {
+      elementDispatcher(project).dispatch(command)
+    } catch (error) {
+      thrown = error
+    }
 
+    expect(thrown).toBeInstanceOf(Error)
+    expect(((thrown as Error).cause as Error).message).toMatch(/unregistered/)
     expect(project).toEqual(before)
   })
 
