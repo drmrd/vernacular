@@ -86,6 +86,7 @@ export function referencePlanScene(project: Project, floor: Floor): PlanScene {
     walls: graph.walls,
     rooms: graph.rooms,
     selectedIds: NOTHING_SELECTED,
+    selectedNodeIds: NOTHING_SELECTED,
     hoveredId: undefined,
     preview: undefined,
     snap: null,
