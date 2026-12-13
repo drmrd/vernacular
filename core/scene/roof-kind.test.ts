@@ -11,9 +11,8 @@ import { acceptedRoof } from '../roof/roof-rules'
 import {
   GABLE_KINDS,
   HIP_KINDS,
-  SAMPLE_PITCH,
-  SAMPLE_PLATE_HEIGHT_MM,
   sampleRoof,
+  sampleRoofTooThinForAFace,
 } from '../roof/roof-samples-test-support'
 import { expectKindToCarry } from '../elements/element-kind-test-support'
 import { nodesOf } from './nodes-of'
@@ -40,8 +39,6 @@ const THICK_MM = 230
 const STEEPER_PITCH = 0.75
 const STEEPER_TOP_MM = 4950
 const TALLER_CEILING_STEP_MM = 300
-const SLIVER_LENGTH_MM = 1000
-const SLIVER_HEIGHT_MM = 0.1
 
 function projectOf(floors: Floor[]): Project {
   const project = createEmptyProject({
@@ -89,21 +86,6 @@ function withFloor(project: Project, floorId: string, change: Partial<Floor>): P
   return {
     ...project,
     floors: project.floors.map((floor) => (floor.id === floorId ? { ...floor, ...change } : floor)),
-  }
-}
-
-function thinRoof(): Roof {
-  return {
-    id: 'roof-thin',
-    outline: [
-      { id: 'a', start: { x: 0, y: 0 }, kind: 'gable' },
-      { id: 'b', start: { x: SLIVER_LENGTH_MM, y: 0 }, kind: 'eave' },
-      { id: 'c', start: { x: SLIVER_LENGTH_MM / 2, y: SLIVER_HEIGHT_MM }, kind: 'eave' },
-    ],
-    pitch: SAMPLE_PITCH,
-    overhang: 0,
-    rakeOverhang: 0,
-    plateHeight: SAMPLE_PLATE_HEIGHT_MM,
   }
 }
 
@@ -174,7 +156,7 @@ describe('the roof element kind', () => {
   })
 
   it('gives no node for a roof that the rules accept but that is too thin to have a face, and still derives the others', () => {
-    const thin = thinRoof()
+    const thin = sampleRoofTooThinForAFace()
     const floor = floorOf(FIRST, [thin, sampleRoof(HIP_KINDS, { id: 'roof-good' })])
 
     expect(acceptedRoof(thin)).toBeDefined()
