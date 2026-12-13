@@ -30,10 +30,14 @@ export const OverThePlan: Story = {
     await expect(grid).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(grid)
     await expect(grid).toHaveAttribute('aria-pressed', 'false')
+    const roofLines = screen.getByRole('button', { name: 'Roof lines' })
+    await expect(roofLines).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(roofLines)
+    await expect(roofLines).toHaveAttribute('aria-pressed', 'false')
   },
 }
 
-// The 3D-only mode shows no plan, so both toggles go inert and explain themselves.
+// The 3D-only mode shows no plan, so all three toggles go inert and explain themselves.
 export const InertInTheThreeDimensionalView: Story = {
   render: () => (
     <ViewModeProvider initial="preview">
@@ -46,5 +50,6 @@ export const InertInTheThreeDimensionalView: Story = {
     const screen = within(canvasElement)
     await expect(screen.getByRole('button', { name: 'Grid' })).toBeDisabled()
     await expect(screen.getByRole('button', { name: 'Dimensions' })).toBeDisabled()
+    await expect(screen.getByRole('button', { name: 'Roof lines' })).toBeDisabled()
   },
 }
