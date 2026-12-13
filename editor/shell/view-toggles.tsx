@@ -1,4 +1,4 @@
-import { GridFour, Ruler } from '@phosphor-icons/react'
+import { GridFour, House, Ruler } from '@phosphor-icons/react'
 import { IconButton } from '../design-system'
 import { useViewMode } from '../viewport/view-mode'
 import { useViewOverlay } from '../viewport/view-overlay-context'
@@ -10,6 +10,7 @@ const PLAN_ONLY_TITLES = {
   grid: 'Draws the grid under the plan. Switch to plan or split view to use it.',
   dimensions:
     'Draws the dimension annotations over the plan. Switch to plan or split view to use it.',
+  roofLines: 'Draws the roof lines over the plan. Switch to plan or split view to use it.',
 } as const
 
 /**
@@ -20,7 +21,8 @@ const PLAN_ONLY_TITLES = {
  * outrank `title` in the accessible name, so the buttons stay Grid and Dimensions).
  */
 export function ViewToggles() {
-  const { showGrid, showDimensions, toggleGrid, toggleDimensions } = useViewOverlay()
+  const { showGrid, showDimensions, showRoofLines, toggleGrid, toggleDimensions, toggleRoofLines } =
+    useViewOverlay()
   const planHidden = useViewMode().mode === 'preview'
   return (
     <>
@@ -43,6 +45,16 @@ export function ViewToggles() {
       >
         <Ruler size={16} aria-hidden="true" />
         <span>Dimensions</span>
+      </IconButton>
+      <IconButton
+        labeled
+        aria-pressed={showRoofLines}
+        onClick={toggleRoofLines}
+        disabled={planHidden}
+        title={planHidden ? PLAN_ONLY_TITLES.roofLines : 'Roof lines'}
+      >
+        <House size={16} aria-hidden="true" />
+        <span>Roof lines</span>
       </IconButton>
     </>
   )
