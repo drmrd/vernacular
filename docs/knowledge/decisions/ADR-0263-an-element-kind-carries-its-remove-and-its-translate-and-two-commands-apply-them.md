@@ -63,6 +63,13 @@ of slice 7 in the spec's slice table changes too: it gave `translate` to every k
 something, and an opening gets none. This record is the reason for both changes. The behavior
 changes for existing kinds are listed below for the owner's review.
 
+Note of 13 December 2026: the owner added three pieces of work to the second pull request. It
+closes issue #1355: the plan hover, the selection keys, and the selection drag get unit tests, and
+their three entries leave the coverage exclusion list. A mesh that belongs to no element, such as
+a junction fill, gets no entry in the list of 3D proxies. A 3D proxy takes its number from the
+building graph, so a wall has the same number in the plan and in the 3D view. None of the three
+changes a decision of this record. The plan holds the cycles.
+
 ## Context
 
 Section 5.3 of the spec names two commands, `elements/remove` and `elements/translate`. Each
