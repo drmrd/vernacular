@@ -6,7 +6,7 @@ import {
   type SceneGraph,
   type UnitPreferences,
   type WallSceneNode,
-  withoutLayer,
+  planPrimitivesWithoutLayer,
 } from '../../core'
 import { useViewOverlay, type ViewOverlayValue } from '../viewport/view-overlay-context'
 import type { DrawableDimension } from './draw-dimension'
@@ -140,7 +140,7 @@ export function buildDrawOptions(
     // The roof lines are the whole layer above the walls, so hiding them drops it whole.
     elementPrimitives: overlay.showRoofLines
       ? scene.elementPrimitives
-      : withoutLayer(scene.elementPrimitives, 'aboveWalls'),
+      : planPrimitivesWithoutLayer(scene.elementPrimitives, 'aboveWalls'),
     ...optionalDrawOptions(scene),
   }
 }
