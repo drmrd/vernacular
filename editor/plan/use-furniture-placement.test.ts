@@ -65,7 +65,7 @@ function renderPlacement(
 
 function placedFurnitureId(dispatch: ReturnType<typeof vi.fn>, call: number): string {
   const [command] = dispatch.mock.calls[call] as [Command<PlaceFurnitureParams>]
-  return command.params.furniture.id
+  return `furniture:${command.params.furniture.id}`
 }
 
 describe('usePlaceFurniture', () => {

@@ -17,21 +17,30 @@ function fixture(id: string): FurnitureInstance {
 describe('singleSelectedFurniture', () => {
   it('resolves the one selected furniture under the select tool', () => {
     const sofa = fixture('f1')
-    const result = singleSelectedFurniture('select', new Set<string>(['f1']), [sofa])
+    const result = singleSelectedFurniture('select', new Set<string>(['furniture:f1']), [sofa])
 
     expect(result).toBe(sofa)
   })
 
+  it('returns null when the selection holds the raw instance id', () => {
+    const sofa = fixture('f1')
+    const result = singleSelectedFurniture('select', new Set<string>(['f1']), [sofa])
+
+    expect(result).toBeNull()
+  })
+
   it('returns null when the selected id names no furniture instance', () => {
     const sofa = fixture('f1')
-    const result = singleSelectedFurniture('select', new Set<string>(['missing']), [sofa])
+    const result = singleSelectedFurniture('select', new Set<string>(['furniture:missing']), [sofa])
 
     expect(result).toBeNull()
   })
 
   it('returns null when the active tool is not select', () => {
     const sofa = fixture('f1')
-    const result = singleSelectedFurniture('place-furniture', new Set<string>(['f1']), [sofa])
+    const result = singleSelectedFurniture('place-furniture', new Set<string>(['furniture:f1']), [
+      sofa,
+    ])
 
     expect(result).toBeNull()
   })
@@ -42,6 +51,12 @@ describe('singleSelectedFurniture', () => {
     const furniture = [sofa, chair]
 
     expect(singleSelectedFurniture('select', new Set<string>([]), furniture)).toBeNull()
-    expect(singleSelectedFurniture('select', new Set<string>(['f1', 'f2']), furniture)).toBeNull()
+    expect(
+      singleSelectedFurniture(
+        'select',
+        new Set<string>(['furniture:f1', 'furniture:f2']),
+        furniture,
+      ),
+    ).toBeNull()
   })
 })

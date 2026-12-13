@@ -24,13 +24,19 @@ describe('toDrawableFurniture', () => {
     expect(result[1]?.instance).toBe(second)
   })
 
-  it('marks selected true exactly when selectedIds contains the instance id', () => {
+  it('marks selected true exactly when selectedIds contains the instance element key', () => {
     const selected = makeFurniture('f1')
     const unselected = makeFurniture('f2')
 
-    const result = toDrawableFurniture([selected, unselected], new Set(['f1']))
+    const result = toDrawableFurniture([selected, unselected], new Set(['furniture:f1']))
 
     expect(result[0]?.selected).toBe(true)
     expect(result[1]?.selected).toBe(false)
+  })
+
+  it('does not mark a piece selected when selectedIds holds only its raw instance id', () => {
+    const result = toDrawableFurniture([makeFurniture('f1')], new Set(['f1']))
+
+    expect(result[0]?.selected).toBe(false)
   })
 })
