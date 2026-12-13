@@ -1,7 +1,15 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
-import type { FurnitureSceneNode, LibraryItem, SceneGraph } from '../../core'
+import { BUILTIN_ELEMENT_KINDS } from '../../core'
+import type {
+  ElementSceneNode,
+  FurnitureSceneNode,
+  LibraryItem,
+  RoomSceneNode,
+  SceneGraph,
+  WallSceneNode,
+} from '../../core'
 import type { AssetSource } from '../../session/testing'
 import { AssetRegistry } from '../../session/testing'
 import { entityScreenPositions } from '../../engine'
@@ -69,7 +77,7 @@ function SceneProxiesProbe({
 }: {
   onProxies: (proxies: { id: string; x: number; y: number; label: string }[]) => void
 }) {
-  const { proxies, setPositions } = useSceneProxies(graph)
+  const { proxies, setPositions } = useSceneProxies(graph, BUILTIN_ELEMENT_KINDS)
   onProxies(proxies)
   useEffect(() => {
     setPositions([{ id: FURNITURE_ID, x: 5, y: 6 }])
@@ -152,7 +160,7 @@ function ScenePositionsProbe({
   scene: ReturnType<typeof positionsOfScene>
   onProxies: (proxies: { id: string; label: string }[]) => void
 }) {
-  const { proxies, setPositions } = useSceneProxies(scene.pieceGraph)
+  const { proxies, setPositions } = useSceneProxies(scene.pieceGraph, BUILTIN_ELEMENT_KINDS)
   onProxies(proxies.map(({ id, label }) => ({ id, label })))
   useEffect(() => {
     setPositions(scene.positions)
@@ -188,5 +196,132 @@ describe('useSceneProxies for furniture the engine names by its element key', ()
     const proxies = proxiesOfScene(pieceNode('furniture:f1'))
 
     await waitFor(() => expect(proxies()).toEqual([{ id: 'furniture:f1', label: 'Furniture 1' }]))
+  })
+})
+
+// A node that carries only what labeling reads: its element, its floor, and a name when given.
+function bareNode<Node extends ElementSceneNode>(
+  kind: string,
+  id: string,
+  extra: { name?: string } = {},
+): Node {
+  return { id: `${kind}:${id}`, kind, element: { kind, id }, floorId: 'demo', ...extra } as Node
+}
+
+const HOUSE: SceneGraph = sceneGraph({
+  walls: [bareNode<WallSceneNode>('wall', 'w1')],
+  rooms: [bareNode<RoomSceneNode>('room', 'r1', { name: 'Kitchen' })],
+  furniture: [furnitureFromCatalog('furniture:f1', 'hash-armchair')],
+  elements: {
+    chimney: [
+      { ...bareNode('chimney', 's1'), id: 'chimney:s1:demo' },
+      { ...bareNode('chimney', 's1'), id: 'chimney:s1:upper', floorId: 'upper' },
+    ],
+    roof: [bareNode('roof', 'rf1')],
+    porch: [bareNode('porch', 'p1', { name: 'Front porch' })],
+  },
+})
+
+function ElementLabelsProbe({
+  houseGraph,
+  ids,
+  onLabels,
+}: {
+  houseGraph: SceneGraph
+  ids: readonly string[]
+  onLabels: (labels: ReadonlyMap<string, string>) => void
+}) {
+  const { proxies, setPositions } = useSceneProxies(houseGraph, BUILTIN_ELEMENT_KINDS)
+  onLabels(new Map(proxies.map(({ id, label }) => [id, label])))
+  useEffect(() => {
+    setPositions(ids.map((id, index) => ({ id, x: index, y: index })))
+  }, [ids, setPositions])
+  return null
+}
+
+function labelsOf(
+  houseGraph: SceneGraph,
+  ids: readonly string[],
+): () => ReadonlyMap<string, string> {
+  let captured: ReadonlyMap<string, string> = new Map()
+  render(
+    <SelectionProvider store={createSelectionStore()}>
+      <AssetRegistryProvider registry={new AssetRegistry([])}>
+        <ElementLabelsProbe
+          houseGraph={houseGraph}
+          ids={ids}
+          onLabels={(labels) => {
+            captured = labels
+          }}
+        />
+      </AssetRegistryProvider>
+    </SelectionProvider>,
+  )
+  return () => captured
+}
+
+describe('useSceneProxies labels from the element kinds', () => {
+  it('labels the proxies of a stack, a roof, and a named porch by their kinds', async () => {
+    const labels = labelsOf(HOUSE, ['chimney:s1', 'roof:rf1', 'porch:p1'])
+
+    await waitFor(() =>
+      expect(labels()).toEqual(
+        new Map([
+          ['chimney:s1', 'Chimney 1'],
+          ['roof:rf1', 'Roof 1'],
+          ['porch:p1', 'Front porch'],
+        ]),
+      ),
+    )
+  })
+
+  it('labels a named room by its name and a wall by its number', async () => {
+    const labels = labelsOf(HOUSE, ['room:r1', 'wall:w1'])
+
+    await waitFor(() =>
+      expect(labels()).toEqual(
+        new Map([
+          ['room:r1', 'Room Kitchen'],
+          ['wall:w1', 'Wall 1'],
+        ]),
+      ),
+    )
+  })
+
+  it('labels an unnamed catalog piece by its catalog name and number', async () => {
+    const registry = new AssetRegistry([
+      {
+        kind: 'project',
+        source: {
+          id: 'stub-source',
+          read: async () => undefined,
+          list: async () => [libraryItem('hash-armchair', 'Wingback Armchair')],
+        },
+      },
+    ])
+    let captured: ReadonlyMap<string, string> = new Map()
+    render(
+      <SelectionProvider store={createSelectionStore()}>
+        <AssetRegistryProvider registry={registry}>
+          <ElementLabelsProbe
+            houseGraph={HOUSE}
+            ids={['furniture:f1']}
+            onLabels={(labels) => {
+              captured = labels
+            }}
+          />
+        </AssetRegistryProvider>
+      </SelectionProvider>,
+    )
+
+    await waitFor(() =>
+      expect(captured).toEqual(new Map([['furniture:f1', 'Wingback Armchair 1']])),
+    )
+  })
+
+  it('keeps the id as the label of a position that no element carries', async () => {
+    const labels = labelsOf(HOUSE, ['mystery:m1'])
+
+    await waitFor(() => expect(labels()).toEqual(new Map([['mystery:m1', 'mystery:m1']])))
   })
 })
