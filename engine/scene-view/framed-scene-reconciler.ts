@@ -34,6 +34,7 @@ import {
 import type { RetiredResources } from './retired-resources'
 import type { HeldResources } from './scene-resource-counts'
 import { sameRefs } from './same-refs'
+import { detachCovers, restoreCovers, type DetachedCovers } from './roof-covers'
 
 const BOX_ONLY: FurnitureModelLookup = { get: () => undefined }
 
@@ -55,10 +56,9 @@ const FLOOR_SET_SEPARATOR = '|'
 // different floor are different scenes. No framed floor and a null one are the same key.
 const FRAMED_FLOOR_SEPARATOR = '>'
 
-// Ends the left-out kind that leads that key, so a scene drawn with a kind left out is a
-// different scene from the one drawn with it. A kind id holds no separator, so the first one
-// ends it, and no left-out kind leads the key with the bare separator.
-const LEFT_OUT_KIND_SEPARATOR = '#'
+// Ends the covers setting that leads that key, so a scene framed with the covers left out is a
+// different scene from the one framed with them.
+const COVERS_LEFT_OUT_SEPARATOR = '#'
 
 export interface FramedSceneReconciler {
   reconcile(graph: ScopedSceneGraph, paint?: Paint, models?: FurnitureModelLookup): FramedScene
@@ -78,19 +78,20 @@ export interface FramedSceneReconciler {
   dispose(): void
   /**
    * Everything the reconciler holds and has not freed. The objects are the kind groups of each
-   * cached floor build, the root of each cached scene, the empty-graph scene, and the retired
-   * queue; one object can sit inside another, so a walk over them must count each resource once.
+   * cached floor build, the root of each cached scene, the empty-graph scene, the retired queue,
+   * and each hidden cover; one object can sit inside another, so a walk over them must count
+   * each resource once.
    * The materials are those of each cached floor build's provider and each retired provider.
    */
   heldResources(): HeldResources
-  /** The group of one element kind in each cached floor build that has one, in no set order. */
-  kindGroups(kind: string): SceneRoot[]
   /**
-   * Sets the element kind that later reconciles leave out of the stacked scene, or none to draw
-   * every kind. The left-out kind is still built and cached, but its groups join no floor group
-   * and its tops count toward neither the camera framing nor the building top.
+   * Sets whether later reconciles show the ROOF_COVER objects. A hidden cover is taken off its
+   * parent and put back before the next reconcile, so the builds reuse or retire it as if it had
+   * never left, and hiding neither rebuilds nor frees it. In the one-floor view a hidden cover
+   * counts toward neither the camera framing nor the building top; in the whole-building view it
+   * still counts, so the toggle does not move the camera there.
    */
-  setLeftOutKind(kind: string | undefined): void
+  setCoversShown(coversShown: boolean): void
   /**
    * Sets the appearance that later reconciles give the ground plane, or none for the flat ground.
    * It applies to a graph with floors and to an empty one. A cached scene's plane is swapped in
@@ -108,11 +109,6 @@ export interface FramedSceneReconciler {
 /** A floor build's kind groups in registry order. */
 function buildGroups(build: CachedFloorBuild): SceneRoot[] {
   return [...build.kinds.values()].map((kind) => kind.group)
-}
-
-/** The group of one kind in each cached floor build that built the kind. */
-function kindGroupsOf(cache: Map<string, CachedFloorBuild>, kind: string): SceneRoot[] {
-  return [...cache.values()].flatMap((build) => build.kinds.get(kind)?.group ?? [])
 }
 
 /**
@@ -172,7 +168,13 @@ function heldResourcesOf(state: ReconcilerState): HeldResources {
   const builds = [...state.cache.values()]
   const scenes = [...state.scenes.values()].map((scene) => scene.framed.root)
   const empty = state.emptyScene === undefined ? [] : [state.emptyScene.framed.root]
-  const objects = [...builds.flatMap(buildGroups), ...scenes, ...empty, ...state.retired.objects]
+  const objects = [
+    ...builds.flatMap(buildGroups),
+    ...scenes,
+    ...empty,
+    ...state.retired.objects,
+    ...state.detachedCovers.keys(),
+  ]
   const providers = [...builds.map((build) => build.materials), ...state.retired.providers]
   return { objects, materials: providers.flatMap((provider) => provider.heldMaterials()) }
 }
@@ -185,33 +187,31 @@ function freeRetired(retired: RetiredResources): void {
   retired.providers.clear()
 }
 
-/** A floor build's kind builds in registry order, less the left-out kind's. */
-function keptKindBuilds(build: CachedFloorBuild, leftOutKind: string | undefined): KindBuild[] {
-  return [...build.kinds].filter(([kindId]) => kindId !== leftOutKind).map(([, kind]) => kind)
+/** A kind build's top, or its cover-free top while the covers are left out. */
+function kindTopOf(kind: KindBuild, coversLeftOut: boolean): number {
+  return coversLeftOut ? (kind.uncoveredTop ?? kind.top) : kind.top
 }
 
 /** A floor build's own reach toward the building top, in world millimeters: the larger of its
- *  wall or ceiling top (floorTopWorld) and its tallest kept kind build (ridges, chimney tops). */
-function floorBuildTopWorld(build: CachedFloorBuild, kinds: readonly KindBuild[]): number {
+ *  wall or ceiling top (floorTopWorld) and its tallest kind build (ridges, chimney tops). */
+function floorBuildTopWorld(build: CachedFloorBuild, coversLeftOut: boolean): number {
   const { elevation } = build.floorNode
   return Math.max(
     floorTopWorld(elevation, build.entities.rooms),
-    ...kinds.map((kind) => elevation + kind.top),
+    ...[...build.kinds.values()].map((kind) => elevation + kindTopOf(kind, coversLeftOut)),
   )
 }
 
 /** Maps a cached floor build to the assembly input frameStackedScene stacks it from: its
- *  node, its kind groups in registry order less the left-out kind's, the entities its fade
- *  targets enroll from, the room outlines it contributes, and its reach toward the building top
- *  (floorBuildTopWorld). */
-function floorAssembly(build: CachedFloorBuild, leftOutKind: string | undefined): FloorAssembly {
-  const kinds = keptKindBuilds(build, leftOutKind)
+ *  node, its kind groups in registry order, the entities its fade targets enroll from, the room
+ *  outlines it contributes, and its reach toward the building top (floorBuildTopWorld). */
+function floorAssembly(build: CachedFloorBuild, coversLeftOut: boolean): FloorAssembly {
   return {
     node: build.floorNode,
-    subgroups: kinds.map((kind) => kind.group),
+    subgroups: [...build.kinds.values()].map((kind) => kind.group),
     entities: build.entities,
     roomPolygons: build.roomPolygons,
-    topWorld: floorBuildTopWorld(build, kinds),
+    topWorld: floorBuildTopWorld(build, coversLeftOut),
   }
 }
 
@@ -227,7 +227,8 @@ interface ReconcilePass {
   cache: Map<string, CachedFloorBuild>
   retired: RetiredResources
   appearance: TextureAppearance | undefined
-  leftOutKind: string | undefined
+  coversShown: boolean
+  detachedCovers: DetachedCovers
 }
 
 /**
@@ -302,16 +303,23 @@ function evictScenesOfReplacedBuilds(
   }
 }
 
-/** The key a stacked scene is cached under: its left-out kind, floor set, and framed floor. */
-function sceneKeyOf(graph: ScopedSceneGraph, leftOutKind: string | undefined): string {
+/** Whether the pass leaves its hidden covers out of the framing and the building top, which
+ *  only the one-floor view does. */
+function coversLeftOutOf(pass: ReconcilePass): boolean {
+  return !pass.coversShown && pass.graph.framedFloorId != null
+}
+
+/** The key a stacked scene is cached under: whether its covers are left out, its floor set, and
+ *  its framed floor. */
+function sceneKeyOf(graph: ScopedSceneGraph, coversLeftOut: boolean): string {
   const floorSetKey = graph.nodes.map((node) => node.id).join(FLOOR_SET_SEPARATOR)
   const framedFloorKey = `${FRAMED_FLOOR_SEPARATOR}${graph.framedFloorId ?? ''}`
-  return `${leftOutKind ?? ''}${LEFT_OUT_KIND_SEPARATOR}${floorSetKey}${framedFloorKey}`
+  return `${String(coversLeftOut)}${COVERS_LEFT_OUT_SEPARATOR}${floorSetKey}${framedFloorKey}`
 }
 
 /**
  * Stacks the pass's floors into a scene, returning the cached scene for the floor set, framed
- * floor, and left-out kind when it holds the exact same builds. Any cached scene this pass drops
+ * floor, and covers setting when it holds the exact same builds. Any cached scene this pass drops
  * retires its ground plane: one whose floor builds were replaced, one that shares a build with
  * the new scene, or one the new scene replaces under an ambiguous floor-set key (a floor id
  * containing the separator).
@@ -320,17 +328,24 @@ function reconcileStackedScene(
   pass: ReconcilePass,
   scenes: Map<string, AssembledScene>,
 ): FramedScene {
-  const { graph, cache, retired, appearance, leftOutKind } = pass
+  const { graph, cache, retired, appearance } = pass
+  const coversLeftOut = coversLeftOutOf(pass)
   const builds = graph.nodes.map((node) => reuseOrBuildFloor(node, pass))
   evictScenesOfReplacedBuilds(scenes, cache, retired)
-  const key = sceneKeyOf(graph, leftOutKind)
+  const key = sceneKeyOf(graph, coversLeftOut)
   const cached = scenes.get(key)
   if (cached !== undefined && sameRefs(cached.builds, builds)) {
     refreshGroundPlane(cached.framed.root, { gradeElevation: graph.gradeElevation, appearance })
     return cached.framed
   }
+  const floors = builds.map((build) => floorAssembly(build, coversLeftOut))
+  if (coversLeftOut) {
+    for (const group of floors.flatMap((floor) => floor.subgroups)) {
+      detachCovers(group, pass.detachedCovers)
+    }
+  }
   const framed = frameStackedScene(
-    builds.map((build) => floorAssembly(build, leftOutKind)),
+    floors,
     { gradeElevation: graph.gradeElevation, appearance },
     graph.framedFloorId,
   )
@@ -350,7 +365,9 @@ interface ReconcilerState {
   emptyScene: EmptyGraphScene | undefined
   appearance: TextureAppearance | undefined
   images: SurfaceImages
-  leftOutKind: string | undefined
+  coversShown: boolean
+  /** Each cover taken off its parent while the covers are hidden, to that parent. */
+  detachedCovers: DetachedCovers
 }
 
 /** What one reconcile is asked to draw: the graph, its paint, and its furniture models. */
@@ -363,13 +380,24 @@ interface ReconcileRequest {
 function reconcileGraph(state: ReconcilerState, request: ReconcileRequest): FramedScene {
   const { graph, paint } = request
   const { images, appearance, retired } = state
+  restoreCovers(state.detachedCovers)
   if (graph.nodes.length === 0) {
     const inputs = { graph, paint, images }
     state.emptyScene = nextEmptyScene({ current: state.emptyScene, inputs, appearance, retired })
     return state.emptyScene.framed
   }
   state.emptyScene = dropEmptyScene(state.emptyScene, retired)
-  return reconcileStackedScene({ ...state, ...request }, state.scenes)
+  const framed = reconcileStackedScene({ ...state, ...request }, state.scenes)
+  if (!state.coversShown) detachCovers(framed.root, state.detachedCovers)
+  return framed
+}
+
+/** Frees everything the reconciler holds, each hidden cover with its restored parent. */
+function disposeHeld(state: ReconcilerState): void {
+  restoreCovers(state.detachedCovers)
+  discardCaches(state.cache, state.scenes, state.retired)
+  state.emptyScene = dropEmptyScene(state.emptyScene, state.retired)
+  freeRetired(state.retired)
 }
 
 /**
@@ -404,7 +432,8 @@ export function createFramedSceneReconciler(
     emptyScene: undefined,
     appearance: undefined,
     images: NO_IMAGES,
-    leftOutKind: undefined,
+    coversShown: true,
+    detachedCovers: new Map(),
   }
   return {
     reconcile(graph, paint = NO_PAINT, models = BOX_ONLY) {
@@ -413,15 +442,10 @@ export function createFramedSceneReconciler(
     releaseRetired() {
       freeRetired(state.retired)
     },
-    dispose() {
-      discardCaches(state.cache, state.scenes, state.retired)
-      state.emptyScene = dropEmptyScene(state.emptyScene, state.retired)
-      freeRetired(state.retired)
-    },
+    dispose: () => disposeHeld(state),
     heldResources: () => heldResourcesOf(state),
-    kindGroups: (kind) => kindGroupsOf(state.cache, kind),
-    setLeftOutKind(kind) {
-      state.leftOutKind = kind
+    setCoversShown(coversShown) {
+      state.coversShown = coversShown
     },
     setGroundAppearance(next) {
       state.appearance = next

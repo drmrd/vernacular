@@ -1,0 +1,116 @@
+import * as THREE from 'three'
+
+import {
+  leftPerp,
+  planToWorld,
+  shift,
+  subtract,
+  unit,
+  type Point,
+  type PorchBeam,
+  type PorchColumn,
+  type PorchSceneNode,
+  type SurfaceRef,
+} from '../../core'
+import type { MaterialProvider, SurfaceRole } from '../materials/material-provider'
+
+import { relativeTo } from './geometry-utils'
+import { singleSurfaceMesh } from './single-surface-mesh'
+import { prismFaces, rectangleOutline } from './upright-sheets'
+
+const COLUMN_ROLE: SurfaceRole = 'trim'
+const PIER_ROLE: SurfaceRole = 'masonry'
+const BEAM_ROLE: SurfaceRole = 'trim'
+const ROUND_SIDES = 24
+const FULL_TURN = Math.PI * 2
+
+/** A convex counterclockwise plan outline lifted between two heights, drawn as one surface. */
+interface Prism {
+  outline: Point[]
+  bottom: number
+  top: number
+}
+
+/** A prism and the role and surface it is drawn with. */
+interface DrawnPrism {
+  prism: Prism
+  role: SurfaceRole
+  ref: SurfaceRef
+}
+
+/** The corners of a square `width` wide around `center`, turned to `axis`, counterclockwise. */
+function squareOutline(center: Point, width: number, axis: Point): Point[] {
+  return rectangleOutline(center, axis, { along: width, across: width })
+}
+
+function roundOutline(center: Point, width: number): Point[] {
+  return Array.from({ length: ROUND_SIDES }, (_, side) => {
+    const angle = (FULL_TURN * side) / ROUND_SIDES
+    return shift(center, { x: Math.cos(angle), y: Math.sin(angle) }, width / 2)
+  })
+}
+
+/** The middle of the outline's corners, at the prism's bottom, as a point of the floor group. */
+function originOf({ outline, bottom }: Prism): THREE.Vector3 {
+  const total = outline.reduce((sum, corner) => ({ x: sum.x + corner.x, y: sum.y + corner.y }), {
+    x: 0,
+    y: 0,
+  })
+  const middle = { x: total.x / outline.length, y: total.y / outline.length }
+  const { x, y, z } = planToWorld(middle, bottom)
+  return new THREE.Vector3(x, y, z)
+}
+
+function prismMesh({ prism, role, ref }: DrawnPrism, materials: MaterialProvider): THREE.Mesh {
+  const { outline, bottom, top } = prism
+  const origin = originOf(prism)
+  const faces = prismFaces(outline, bottom, top)
+  const mesh = singleSurfaceMesh(
+    { role, positions: relativeTo(faces.positions, origin), ref, uvsFor: faces.uvsFor },
+    materials,
+  )
+  // The geometry sits near its own origin so float32 vertices keep their precision.
+  mesh.position.copy(origin)
+  return mesh
+}
+
+function columnOutline(column: PorchColumn, axis: Point): Point[] {
+  return column.shape === 'round'
+    ? roundOutline(column.position, column.width)
+    : squareOutline(column.position, column.width, axis)
+}
+
+function beamOutline({ from, to, width }: PorchBeam): Point[] {
+  const side = leftPerp(unit(subtract(to, from)))
+  const half = width / 2
+  return [
+    shift(from, side, -half),
+    shift(to, side, -half),
+    shift(to, side, half),
+    shift(from, side, half),
+  ]
+}
+
+function hasHeight({ top, bottom }: { top: number; bottom: number }): boolean {
+  return top > bottom
+}
+
+/** The columns, piers, and beams of a porch, each one mesh, in the floor group's space. */
+export function buildPorchSupports(node: PorchSceneNode, materials: MaterialProvider): THREE.Group {
+  const group = new THREE.Group()
+  const { columns, piers, trim } = node.surfaces
+  for (const column of node.columns.filter(hasHeight)) {
+    const { bottom, top } = column
+    const prism = { outline: columnOutline(column, node.axis), bottom, top }
+    group.add(prismMesh({ prism, role: COLUMN_ROLE, ref: columns }, materials))
+  }
+  for (const pier of node.piers.filter(hasHeight)) {
+    const outline = squareOutline(pier.position, pier.width, node.axis)
+    group.add(prismMesh({ prism: { ...pier, outline }, role: PIER_ROLE, ref: piers }, materials))
+  }
+  for (const beam of node.beams.filter(hasHeight)) {
+    const prism = { ...beam, outline: beamOutline(beam) }
+    group.add(prismMesh({ prism, role: BEAM_ROLE, ref: trim }, materials))
+  }
+  return group
+}

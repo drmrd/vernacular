@@ -21,19 +21,19 @@ export const UPPER_ELEVATION_MM = 3000
 const BASEMENT_ELEVATION_MM = -2400
 const STACK_ID = 'stack'
 const STACK_POSITION = { x: 5000, y: 3000 }
-const WALL_LENGTH_MM = 4000
-const LONGER_WALL_LENGTH_MM = 5000
+export const WALL_LENGTH_MM = 4000
+export const LONGER_WALL_LENGTH_MM = 5000
 
 export interface HouseOptions {
   roof?: boolean
   stack?: boolean
 }
 
-function wallOn(id: string, length = WALL_LENGTH_MM) {
+export function wallOn(id: string, length = WALL_LENGTH_MM) {
   return createWall({ x: 0, y: 0 }, { x: length, y: 0 }, { id })
 }
 
-function emptyProject(): Project {
+export function emptyProject(): Project {
   return createEmptyProject({
     name: 'House',
     units: 'metric',
@@ -83,7 +83,7 @@ export function basementProject(): Project {
   }
 }
 
-function onFloor(project: Project, floorId: string, edit: (floor: Floor) => Floor): Project {
+export function onFloor(project: Project, floorId: string, edit: (floor: Floor) => Floor): Project {
   return {
     ...project,
     floors: project.floors.map((floor) => (floor.id === floorId ? edit(floor) : floor)),

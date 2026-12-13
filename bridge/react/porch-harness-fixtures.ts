@@ -1,0 +1,141 @@
+import {
+  BUILTIN_ELEMENT_KINDS,
+  createEmptyProject,
+  createFloor,
+  createPorch,
+  createWall,
+  deriveSceneGraph,
+  type Point,
+  type Porch,
+  type Project,
+  type SceneGraph,
+  type Wall,
+} from '../../core'
+
+// Porch scenes for the render harness, built through the real derive pipeline from the public
+// core factories. Each stands against the south wall of the room of the roof fixtures (6000 by
+// 4000 mm under walls 2700 mm high), on a site whose grade lies below the floor, so the
+// baselines show the porch parts a flight of steps has to reach down to the ground.
+
+const ROOM_WIDTH_MM = 6000
+const ROOM_DEPTH_MM = 4000
+const WALL_HEIGHT_MM = 2700
+const FLOOR_ID = 'demo'
+const GRADE_BELOW_FLOOR_MM = 600
+const DECK_DROP_MM = 150
+const STEPS_WIDTH_MM = 1200
+const TREAD_DEPTH_MM = 280
+const PORCH_WIDTH_MM = 6000
+const PORCH_DEPTH_MM = 2400
+const COLUMN_WIDTH_MM = 150
+const MAXIMUM_COLUMN_SPACING_MM = 2400
+const PIER_HEIGHT_MM = 750
+const PIER_WIDTH_MM = 400
+const RAILING_HEIGHT_MM = 750
+const ROOF_PITCH = 0.25
+const ROOF_OVERHANG_MM = 300
+const STOOP_WIDTH_MM = 1800
+const STOOP_DEPTH_MM = 1200
+const ROOM_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: ROOM_WIDTH_MM, y: 0 },
+  { x: ROOM_WIDTH_MM, y: ROOM_DEPTH_MM },
+  { x: 0, y: ROOM_DEPTH_MM },
+]
+const WALL_NAMES = ['south', 'east', 'north', 'west'] as const
+
+function roomWalls(): Wall[] {
+  return WALL_NAMES.map((id, index) =>
+    createWall(
+      ROOM_CORNERS[index] as Point,
+      ROOM_CORNERS[(index + 1) % ROOM_CORNERS.length] as Point,
+      { id },
+    ),
+  )
+}
+
+/**
+ * The corners of a rectangle on the south wall, counterclockwise from its southwest corner: the
+ * south edge faces the yard and the north edge lies on the wall.
+ */
+function southWallEdges(left: number, width: number, depth: number) {
+  const right = left + width
+  return [
+    { id: 'south', start: { x: left, y: -depth } },
+    { id: 'east', start: { x: right, y: -depth } },
+    { id: 'north', start: { x: right, y: 0 }, kind: 'attached' as const },
+    { id: 'west', start: { x: left, y: 0 } },
+  ]
+}
+
+function projectWith(porch: Porch): Project {
+  const floor = createFloor('Porch harness', {
+    id: FLOOR_ID,
+    defaultCeilingHeight: WALL_HEIGHT_MM,
+    walls: roomWalls(),
+  })
+  return {
+    ...createEmptyProject({
+      name: 'Porch harness',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: 'harness',
+    }),
+    floors: [{ ...floor, porches: [porch] }],
+    site: { gradeElevation: -GRADE_BELOW_FLOOR_MM },
+  }
+}
+
+function sceneOf(porch: Porch): SceneGraph {
+  return deriveSceneGraph(projectWith(porch), BUILTIN_ELEMENT_KINDS)
+}
+
+/** A full-width porch with round columns on piers, a railing, one flight, and a hip roof. */
+function widePorch(): Porch {
+  return createPorch({
+    id: 'porch',
+    edges: southWallEdges(0, PORCH_WIDTH_MM, PORCH_DEPTH_MM),
+    deckDrop: DECK_DROP_MM,
+    supports: {
+      shape: 'round',
+      columnWidth: COLUMN_WIDTH_MM,
+      maximumSpacing: MAXIMUM_COLUMN_SPACING_MM,
+      pierHeight: PIER_HEIGHT_MM,
+      pierWidth: PIER_WIDTH_MM,
+    },
+    railing: { height: RAILING_HEIGHT_MM },
+    steps: [
+      {
+        edgeId: 'south',
+        position: PORCH_WIDTH_MM / 2,
+        width: STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+      },
+    ],
+    roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
+  })
+}
+
+/** A small deck at the middle of the south wall with one flight and nothing above it. */
+function stoop(): Porch {
+  return createPorch({
+    id: 'porch-stoop',
+    edges: southWallEdges((ROOM_WIDTH_MM - STOOP_WIDTH_MM) / 2, STOOP_WIDTH_MM, STOOP_DEPTH_MM),
+    deckDrop: DECK_DROP_MM,
+    steps: [
+      {
+        edgeId: 'south',
+        position: STOOP_WIDTH_MM / 2,
+        width: STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+      },
+    ],
+  })
+}
+
+/** The porch harness fixtures, spread into `HARNESS_FIXTURES`. */
+export const PORCH_HARNESS_FIXTURES = {
+  porch: sceneOf(widePorch()),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-stoop': sceneOf(stoop()),
+} as const

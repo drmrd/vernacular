@@ -2,9 +2,7 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
-  colorFromHex,
   planToWorld,
-  solidTreatment,
   surfaceKey,
   type Project,
   type RoofPlaneNode,
@@ -18,7 +16,7 @@ import type {
 } from '../materials/material-provider'
 
 import { buildRoofPlanes } from './roof-builder'
-import { sampleHipRoofNode } from './roof-node-test-support'
+import { paintOf, sampleHipRoofNode } from './roof-node-test-support'
 import { frameSurfaceUvs } from './surface-uvs'
 import { meshesOf } from './wall-test-support'
 
@@ -47,11 +45,6 @@ class RecordingProvider implements MaterialProvider {
     return { tileSize: { width: tile, height: tile / 2 }, rotationDeg: 0, floorElevation: 0 }
   }
 }
-
-const paintOf = (...refs: SurfaceRef[]): Project['paint'] =>
-  Object.fromEntries(
-    refs.map((ref) => [surfaceKey(ref), solidTreatment(colorFromHex('#aa5522'), 'finish')]),
-  )
 
 const meshOfPlane = (group: THREE.Group, plane: RoofPlaneNode): THREE.Mesh => {
   const mesh = meshesOf(group).find(

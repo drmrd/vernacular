@@ -12,12 +12,31 @@ import type { SurfaceRole } from '../materials/material-provider'
 /** Three position components (x, y, z) per vertex of a non-indexed geometry. */
 export const COMPONENTS_PER_VERTEX = 3
 
+/** The positions with `origin` taken off each vertex, so the mesh keeps its precision near zero. */
+export function relativeTo(positions: number[], origin: THREE.Vector3): number[] {
+  const components = [origin.x, origin.y, origin.z]
+  return positions.map((value, index) => value - components[index % COMPONENTS_PER_VERTEX]!)
+}
+
 /** A triangle as three vertex indices into a point list. */
 export type Triangle = [number, number, number]
 
 /** Reverses each triangle's vertex order, flipping the face direction. */
 export function reverseTriangleWinding(triangles: Triangle[]): Triangle[] {
   return triangles.map((triangle) => [...triangle].reverse() as Triangle)
+}
+
+/** The vertices in reverse order, which reverses every triangle and so flips the side it faces. */
+export function reversedVertexOrder(positions: number[]): number[] {
+  const reversed: number[] = []
+  for (
+    let start = positions.length - COMPONENTS_PER_VERTEX;
+    start >= 0;
+    start -= COMPONENTS_PER_VERTEX
+  ) {
+    reversed.push(...positions.slice(start, start + COMPONENTS_PER_VERTEX))
+  }
+  return reversed
 }
 
 /** A quad's four world corners, ordered around its perimeter. */

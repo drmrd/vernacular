@@ -16,6 +16,15 @@ export const BALUSTER_WIDTH_MM = 40
 /** The widest clear gap the railing allows between neighboring balusters or a baluster and a post. */
 export const MAXIMUM_BALUSTER_GAP_MM = 100
 
+/** How far a porch railing rail reaches across the railing's line. */
+export const PORCH_RAIL_DEPTH_MM = 50
+
+/** How tall a porch railing rail is. */
+export const PORCH_RAIL_HEIGHT_MM = 50
+
+/** The gap between the deck top and the underside of the bottom rail of a porch railing. */
+export const PORCH_BOTTOM_RAIL_CLEARANCE_MM = 75
+
 /** The tallest riser a flight of porch steps allows. */
 export const MAXIMUM_RISER_HEIGHT_MM = 190
 

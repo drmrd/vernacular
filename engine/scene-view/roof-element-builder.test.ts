@@ -80,4 +80,12 @@ describe('roofBuilder', () => {
 
     expect(build.top).toBe(HIGHEST_POINT)
   })
+
+  it('reports nothing of the roof rising above the building once its cover is detached', () => {
+    const context = floorContext(new NeutralMaterialProvider())
+
+    const build = roofBuilder.reconcile([sampleHipRoofNode()], context, undefined)
+
+    expect(build.uncoveredTop).toBe(0)
+  })
 })

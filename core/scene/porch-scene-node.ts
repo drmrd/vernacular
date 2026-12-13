@@ -33,6 +33,8 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   roof?: RoofSceneNode
   /** Highest point above the floor's finished floor, in millimeters. */
   top: number
+  /** Highest point of the deck, railing, and beams, with the roof left out, in millimeters. */
+  partsTop: number
 }
 
 export interface PorchNodeContext {
@@ -69,7 +71,7 @@ function porchAxis(porch: Porch): Point {
   return unit(direction)
 }
 
-function porchTop(geometry: PorchPartsGeometry): number {
+function partsTopOf(geometry: PorchPartsGeometry): number {
   return Math.max(
     geometry.levels.deckTop,
     ...geometry.railings.map((run) => run.top),
@@ -89,7 +91,7 @@ export function porchSceneNodeOf(
 ): PorchSceneNode {
   const geometry = derivePorchParts(porch, accepted, context)
   const roof = accepted === undefined ? undefined : acceptedPorchRoofNode(accepted, context.floor)
-  const partsTop = porchTop(geometry)
+  const partsTop = partsTopOf(geometry)
   return {
     ...geometry,
     id: porchNodeId(porch.id),
@@ -101,6 +103,7 @@ export function porchSceneNodeOf(
     axis: porchAxis(porch),
     ...(roof === undefined ? {} : { roof }),
     top: Math.max(partsTop, roof?.top ?? partsTop),
+    partsTop,
   }
 }
 
