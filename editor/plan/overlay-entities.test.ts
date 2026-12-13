@@ -11,6 +11,7 @@ import {
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
+import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { ownAnchor } from './overlay-anchor'
 import { overlayEntities, type OverlayEntity, type OverlaySource } from './overlay-entities'
 import {
@@ -20,6 +21,7 @@ import {
   hipRoofNode,
   roomNode,
   stackNode,
+  tracedUnderlayNode,
   wallNode,
   windowNode,
 } from './overlay-element-fixtures-test-support'
@@ -223,5 +225,20 @@ describe('overlayEntities hidden nodes', () => {
     const result = overlayEntities(sourceOf(graph, { hiddenNodeIds: new Set([roof.id]) }))
 
     expect(result.map((entity) => entity.id)).toEqual(['wall:w1'])
+  })
+})
+
+describe('overlayEntities with an underlay the user switched off', () => {
+  it('gives a not-visible underlay no proxy when the plan hides its node', () => {
+    const graph = sceneGraph({ underlays: [{ ...tracedUnderlayNode(), visible: false }] })
+    const hiddenNodeIds = hiddenPlanNodeIds({
+      graph,
+      primitives: [],
+      overlay: { showGrid: true, showDimensions: true, showRoofLines: true },
+    })
+
+    const result = overlayEntities(sourceOf(graph, { hiddenNodeIds }))
+
+    expect(result.map((entity) => entity.label)).toEqual([])
   })
 })

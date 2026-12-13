@@ -11,6 +11,7 @@ import {
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { tracedUnderlayNode } from './overlay-element-fixtures-test-support'
 import { hiddenPlanNodeIds, shownElementPrimitives } from './hidden-plan-nodes'
 
 const EVERYTHING_SHOWN = { showGrid: true, showDimensions: true, showRoofLines: true }
@@ -92,5 +93,29 @@ describe('hiddenPlanNodeIds', () => {
 
   it('hides nothing when every control is on', () => {
     expect(hiddenWith(EVERYTHING_SHOWN)).toEqual(new Set())
+  })
+
+  it('hides an underlay the user switched to not visible', () => {
+    const underlay = { ...tracedUnderlayNode(), visible: false }
+
+    const hidden = hiddenPlanNodeIds({
+      graph: sceneGraph({ underlays: [underlay] }),
+      primitives: [],
+      overlay: EVERYTHING_SHOWN,
+    })
+
+    expect(hidden.has(underlay.id)).toBe(true)
+  })
+
+  it('does not hide a visible underlay', () => {
+    const underlay = tracedUnderlayNode()
+
+    const hidden = hiddenPlanNodeIds({
+      graph: sceneGraph({ underlays: [underlay] }),
+      primitives: [],
+      overlay: EVERYTHING_SHOWN,
+    })
+
+    expect(hidden.has(underlay.id)).toBe(false)
   })
 })
