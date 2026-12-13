@@ -22,7 +22,7 @@ import { sceneOnce } from '../testing'
 
 const FLOOR_ID = 'g'
 const WALL_ID = 'w1'
-const WALL_ENTITY_ID = `wall:${WALL_ID}`
+const WALL_ELEMENT = { kind: 'wall', id: WALL_ID }
 const SECOND_WALL_ID = 'w2'
 const WALL_THICKNESS = 120
 const WALL_HEIGHT = 2600
@@ -109,7 +109,7 @@ const room: RoomSceneNode = sceneNode<RoomSceneNode>({
 })
 
 /** A hit on a triangle of the first wall that is no long face: the wall is selected, nothing is painted. */
-const ON_WALL_ONLY = { entityId: WALL_ENTITY_ID, surface: null }
+const ON_WALL_ONLY = { element: WALL_ELEMENT, surface: null }
 
 /** A floor slab under two walls, the first with or without a window in it. */
 const sceneOf = (path: BuildPath): THREE.Group => {
@@ -175,7 +175,7 @@ describe('pickScene on a long face with a floor and a second wall present', () =
       const from = worldAt(planAt(LONG_FACE_START_ALONG, RAY_STANDOFF), AIM_HEIGHT)
       const onFace = worldAt(planAt(LONG_FACE_ALONG, 0), AIM_HEIGHT)
       expect(pickAlong({ from, to: onFace }, sceneOf(path))).toEqual({
-        entityId: WALL_ENTITY_ID,
+        element: WALL_ELEMENT,
         surface: { kind: 'wall-face', wallId: WALL_ID, side: 'left' },
       })
     },
@@ -194,7 +194,7 @@ describe('pickScene at a mesh that is no wall and carries no surface', () => {
     root.add(furniture)
     const above = worldAt(spot, RAY_START_HEIGHT)
     expect(pickAlong({ from: above, to: worldAt(spot, 0) }, root)).toEqual({
-      entityId: null,
+      element: null,
       surface: null,
     })
   })

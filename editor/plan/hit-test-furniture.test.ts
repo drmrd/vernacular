@@ -22,10 +22,10 @@ function furnitureAt(
 }
 
 describe('hitTestFurniture', () => {
-  it("returns the furniture's id when the point lies inside its footprint", () => {
+  it("returns the furniture's element key when the point lies inside its footprint", () => {
     const point: Point = { x: 100, y: 100 }
 
-    expect(hitTestFurniture([furnitureAt('a')], point)).toBe('a')
+    expect(hitTestFurniture([furnitureAt('a')], point)).toBe('furniture:a')
   })
 
   it('returns null when the point lies outside every footprint', () => {
@@ -39,7 +39,7 @@ describe('hitTestFurniture', () => {
     const stacked = [furnitureAt('a'), furnitureAt('b')]
     const point: Point = { x: 0, y: 0 }
 
-    expect(hitTestFurniture(stacked, point)).toBe('b')
+    expect(hitTestFurniture(stacked, point)).toBe('furniture:b')
   })
 
   it('tests against the rotated footprint, swapping the axis extents on a quarter turn', () => {
@@ -47,7 +47,7 @@ describe('hitTestFurniture', () => {
     // in x (half the depth) and +/-500 in y (half the width).
     const rotated = [furnitureAt('c', { footprint: { width: 1000, depth: 200 }, rotation: 90 })]
 
-    expect(hitTestFurniture(rotated, { x: 0, y: 400 })).toBe('c')
+    expect(hitTestFurniture(rotated, { x: 0, y: 400 })).toBe('furniture:c')
     expect(hitTestFurniture(rotated, { x: 400, y: 0 })).toBeNull()
   })
 

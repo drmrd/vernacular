@@ -204,7 +204,8 @@ on `main` forces a choice. ADR-0262 records the ones that add to a contract.
     the engine side (cycle 15). Between them a piece selected in the plan is not outlined in
     3D. Both cycles are in pull request 2, and no unit test spans the two sides.
 18. **`ScenePick` becomes `{ element, surface }`.** The pick reads the nearest `userData.element`.
-    A floor and the ground give `null`. `furniture-model-signals.tsx` reads
+    A room's slab or ceiling gives the room, as today (ADR-0224). The floor level group, the
+    ground, and a mesh that belongs to no element give `null`. `furniture-model-signals.tsx` reads
     `userData.element.id`, so the `data-model-loaded-<id>` attribute keeps its text.
 19. **`userData.entityId` leaves the engine in a pull request of its own.** The spec says
     "`userData.entityId` goes away" (section 4). The element plan's fence for this slice names
@@ -878,6 +879,7 @@ The polygon and segment hit fields are shared through `polygonHitFields` and
 - The 3D proxy of a piece named "Reading chair" has the label "Reading chair", and a piece with
   no name has "Furniture 1", not its id.
 - The model signal attribute is still `data-model-loaded-f1`.
+- The cycle also updated the rebuild-count test and the near-wall, paint, and dispose fixtures.
 
 **GREEN:** `furniture-model-signals.tsx` reads `userData.element.id`.
 
@@ -909,12 +911,15 @@ export interface ScenePick {
 **RED:**
 
 - A pick on a wall face gives `{ kind: 'wall', id }` and the face's surface.
-- A pick on a floor or on the ground gives `element: null`, and its surface as today.
+- A pick on a room's slab or ceiling gives `{ kind: 'room', id }` and the floor or ceiling
+  surface. A pick on the ground or on a junction fill gives `element: null`.
 - A pick on a piece of furniture gives `{ kind: 'furniture', id: 'f1' }`.
 - A pick on a segment of a stack on either floor gives the stack's one reference.
 - A pick on a porch mesh gives the porch's reference and the surface of the mesh (the porch
   plan's bullet).
 - A click in the 3D view selects `elementKey` of the picked element.
+- A click on a room's floor selects `room:<key>`.
+- A shift-click toggles the picked element in the selection (added in the cycle).
 
 **GREEN:** read the nearest ancestor's `userData.element`. Every element root has it since
 `per-node-builder.ts:46` and `wall-element-builder.ts:35-39`. `scene-selection.tsx` writes
@@ -1428,7 +1433,7 @@ own today), `engine/scene-view/wall-element-builder.test.ts`; source `engine/sce
   test reads the sources, as `plan-drawers-know-no-kind.test.ts` does).
 - A built scene of the sample house has `userData.element` on the root object of every
   element and `entityId` on no object.
-- A floor group is found by the name the floor code gives it, and a pick on it still gives no
+- A floor level group is found by the name the floor code gives it, and a pick on it still gives no
   element.
 
 **GREEN:** if the floor group's id is read by code outside `floor-subgroups.ts`, keep it under

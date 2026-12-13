@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
+import { elementKey } from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
@@ -55,7 +56,7 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
     x: ((event.clientX - rect.left) / rect.width) * 2 - 1,
     y: -((event.clientY - rect.top) / rect.height) * 2 + 1,
   }
-  const { entityId: id, surface } = pick({ raycaster, camera, ndc })
+  const { element, surface } = pick({ raycaster, camera, ndc })
   if (surface === null) {
     perceivedColor?.clear()
   } else {
@@ -66,12 +67,15 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
     perceivedColor?.requestSample(surface, ndc)
   }
   const additive = event.shiftKey || event.metaKey || event.ctrlKey
-  if (id === null) {
+  if (element === null) {
     if (!additive) selection.clear()
-  } else if (additive) {
-    selection.toggle(id)
+    return
+  }
+  const key = elementKey(element)
+  if (additive) {
+    selection.toggle(key)
   } else {
-    selection.select(id)
+    selection.select(key)
   }
 }
 

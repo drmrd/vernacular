@@ -120,7 +120,7 @@ describe('a porch with the roof hidden', () => {
 
     const hidden = pickDown(porchView(false))
 
-    expect(hidden.entityId).toBe('porch:porch-sample')
+    expect(hidden.element).toEqual({ kind: 'porch', id: 'porch-sample' })
     expect(hidden.surface).toEqual({ kind: 'porch-floor', porchId: 'porch-sample' })
     expect(pickDown(porchView(true)).surface).not.toEqual(hidden.surface)
   })

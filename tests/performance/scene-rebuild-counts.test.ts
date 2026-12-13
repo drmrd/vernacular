@@ -3,7 +3,7 @@ import type { EditorSession } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import type { FramedScene } from '../../engine'
 import { BUILTIN_ELEMENT_BUILDERS, createSceneView } from '../../engine'
-import { FURNITURE_NODE_PREFIX, type SceneGraph, type SurfaceTreatment } from '../../core'
+import type { SceneGraph, SurfaceTreatment } from '../../core'
 import {
   countChangedMessage,
   isUpdatingBaseline,
@@ -49,13 +49,12 @@ type GroupEntry = [key: string, tracked: TrackedGroup]
 
 /** The kind of every element id in the scene graph, as the framed scene carries the id. */
 function elementKinds(graph: SceneGraph): Map<string, ElementKind> {
-  const furnitureIds = graph.furniture.map((node) => node.id.slice(FURNITURE_NODE_PREFIX.length))
   return new Map<string, ElementKind>([
     ...graph.nodes.map((node) => [node.id, 'floor'] as const),
     ...graph.walls.map((node) => [node.id, 'wall'] as const),
     ...graph.rooms.map((node) => [node.id, 'room'] as const),
     ...graph.openings.map((node) => [node.id, 'opening'] as const),
-    ...furnitureIds.map((id) => [id, 'furniture'] as const),
+    ...graph.furniture.map((node) => [node.id, 'furniture'] as const),
   ])
 }
 

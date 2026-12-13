@@ -73,8 +73,7 @@ const rectangularRoomGraph = (): SceneGraph =>
 
 /**
  * A furniture node whose axis-aligned footprint spans the given plan extents. The
- * node id carries the `furniture:` prefix; the built massing group carries the RAW
- * instance id as its entityId (the furniture-builder convention).
+ * node id carries the `furniture:` prefix, and so does the entity id of the built group.
  */
 const furnitureNode = (
   id: string,
@@ -96,9 +95,9 @@ const furnitureNode = (
     assetRef: { scope: 'user', contentHash: 'hash-of-a-test-piece' },
   })
 
-/** Every material of every mesh under the group carrying the raw furniture id. */
-const furnitureMaterials = (root: THREE.Group, rawId: string): THREE.Material[] => {
-  const group = findByEntityId(root, rawId)
+/** Every material of every mesh under the group carrying the furniture element key. */
+const furnitureMaterials = (root: THREE.Group, key: string): THREE.Material[] => {
+  const group = findByEntityId(root, key)
   expect(group).not.toBeNull()
   const materials: THREE.Material[] = []
   ;(group as THREE.Object3D).traverse((object) => {
@@ -134,7 +133,7 @@ describe('updateNearWallTransparency with wall-attached furniture', () => {
     // the wall fades, and the wardrobe against it must recede with it.
     updateNearWallTransparency(targets, { x: 2000, z: 3000 })
 
-    for (const material of furnitureMaterials(root, 'wardrobe')) {
+    for (const material of furnitureMaterials(root, 'furniture:wardrobe')) {
       expect(material.opacity).toBe(FADED_OPACITY)
     }
 
@@ -142,7 +141,7 @@ describe('updateNearWallTransparency with wall-attached furniture', () => {
     // own translucent massing baseline, not to blanket-solid.
     updateNearWallTransparency(targets, { x: 2000, z: -3000 })
 
-    for (const material of furnitureMaterials(root, 'wardrobe')) {
+    for (const material of furnitureMaterials(root, 'furniture:wardrobe')) {
       expect(material.opacity).toBe(FURNITURE_OPACITY)
     }
   })
@@ -165,7 +164,7 @@ describe('updateNearWallTransparency with wall-attached furniture', () => {
     }
     // The table keeps its own translucent massing baseline: it never drops to the
     // faded opacity with a wall it does not stand against.
-    for (const material of furnitureMaterials(root, 'table')) {
+    for (const material of furnitureMaterials(root, 'furniture:table')) {
       expect(material.opacity).toBe(FURNITURE_OPACITY)
     }
   })

@@ -75,9 +75,9 @@ instances and adds them to the wall's target, so one camera-side decision drives
 wall, its openings, and its furniture together. The restore-to-start rule from the
 opening fade applies unchanged: the neutral massing box is translucent by design, so
 after a fade it returns to its own translucent look rather than to blanket solid.
-One engine detail: furniture groups carry the raw instance id as their entity id
-(the furniture-builder convention), so the enrollment strips the `furniture:` node
-prefix before the lookup.
+One engine detail: furniture groups carry the element key `furniture:<id>` as their entity id
+(and `userData.element`). That key equals the furniture node id in `furnitureIds`, so the
+enrollment looks each piece up by that id as it is.
 
 ## Alternatives considered
 

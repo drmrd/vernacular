@@ -18,7 +18,7 @@ import { worldAt } from './wall-winding-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import { sceneOnce } from '../testing'
 
-// One pick gives both the entity to select and the surface to paint, from the same hit:
+// One pick gives both the element to select and the surface to paint, from the same hit:
 // the nearest object that is not faded decides both (ADR-0056, ADR-0224).
 
 const FLOOR_ID = 'g'
@@ -42,7 +42,8 @@ const CHAIR_TOP_SPOT: Point = { x: CHAIR_CORNER + CHAIR_SPAN / 3, y: CHAIR_CORNE
 
 const FLOOR_REF = { kind: 'floor', floorId: FLOOR_ID }
 const CEILING_REF = { kind: 'ceiling', floorId: FLOOR_ID }
-const NOTHING = { entityId: null, surface: null }
+const NOTHING = { element: null, surface: null }
+const NEAR_WALL = { kind: 'wall', id: 'near' }
 
 const square: Point[] = [
   { x: 0, y: 0 },
@@ -138,27 +139,27 @@ const towardNearWall = (x: number, height: number): THREE.Raycaster =>
   new THREE.Raycaster(worldAt({ x, y: -ROOM_SIDE }, height), new THREE.Vector3(0, 0, -1))
 
 describe('pickScene', () => {
-  it('returns the entity id of the wall a ray strikes', () => {
+  it('returns the element reference of the wall a ray strikes', () => {
     const picked = pickScene(towardNearWall(MIDDLE / 2, WALL_HEIGHT / 2), sceneOf(closedRoom()))
-    expect(picked.entityId).toBe('wall:near')
+    expect(picked.element).toEqual(NEAR_WALL)
   })
 
   it('returns a wall face as the surface when a ray strikes the face of the wall', () => {
     const picked = pickScene(towardNearWall(MIDDLE / 2, WALL_HEIGHT / 2), sceneOf(closedRoom()))
     expect(picked).toEqual({
-      entityId: 'wall:near',
+      element: NEAR_WALL,
       surface: { kind: 'wall-face', wallId: 'near', side: 'right' },
     })
   })
 
   it("returns a room floor's surface ref when a ray strikes the slab top", () => {
     const picked = pickScene(straightDownOnto(CLEAR_SPOT), sceneOf(closedRoom()))
-    expect(picked).toEqual({ entityId: 'room:r1', surface: FLOOR_REF })
+    expect(picked).toEqual({ element: { kind: 'room', id: 'r1' }, surface: FLOOR_REF })
   })
 
   it('returns the room and its ceiling when a ray from inside the room strikes the ceiling', () => {
     const picked = pickScene(straightUpFrom(CLEAR_SPOT), sceneOf(closedRoom()))
-    expect(picked).toEqual({ entityId: 'room:r1', surface: CEILING_REF })
+    expect(picked).toEqual({ element: { kind: 'room', id: 'r1' }, surface: CEILING_REF })
   })
 
   it('goes on through the ceiling from above to the floor below it', () => {
@@ -171,18 +172,18 @@ describe('pickScene', () => {
       straightDownOnto(CHAIR_TOP_SPOT),
       sceneOf(closedRoom({ furniture: [chair] })),
     )
-    expect(picked).toEqual({ entityId: 'chair', surface: null })
+    expect(picked).toEqual({ element: { kind: 'furniture', id: 'chair' }, surface: null })
   })
 
-  it("returns the opening's id when a ray strikes a door's leaf, not the host wall", () => {
+  it("returns the opening's element reference when a ray strikes a door's leaf, not the host wall", () => {
     const picked = pickScene(
       towardNearWall(MIDDLE, DOOR_AIM_HEIGHT),
       sceneOf(closedRoom({ openings: [door] })),
     )
-    expect(picked).toEqual({ entityId: 'opening:door1', surface: null })
+    expect(picked).toEqual({ element: { kind: 'opening', id: 'door1' }, surface: null })
   })
 
-  it('returns neither an entity nor a surface for a ray onto the lawn', () => {
+  it('returns neither an element nor a surface for a ray onto the lawn', () => {
     const picked = pickScene(
       straightDownOnto({ x: FAR_OUTSIDE / 2, y: ROOM_SIDE / 2 }),
       sceneOf(closedRoom()),
@@ -215,7 +216,7 @@ describe('pickSceneAt', () => {
     const camera = cameraAt(worldAt({ x: MIDDLE / 2, y: -ROOM_SIDE }, WALL_HEIGHT / 2), aimed)
     const picked = pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root, ndc: centre })
     expect(picked).toEqual({
-      entityId: 'wall:near',
+      element: NEAR_WALL,
       surface: { kind: 'wall-face', wallId: 'near', side: 'right' },
     })
   })
@@ -226,7 +227,7 @@ describe('pickSceneAt', () => {
     const root = sceneOf(closedRoom())
     const camera = cameraAt(worldAt(CLEAR_SPOT, OVERHEAD), worldAt(CLEAR_SPOT, 0))
     const picked = pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root, ndc: centre })
-    expect(picked).toEqual({ entityId: 'room:r1', surface: FLOOR_REF })
+    expect(picked).toEqual({ element: { kind: 'room', id: 'r1' }, surface: FLOOR_REF })
   })
 
   it('gives the same result as pickScene for the ray the camera and the point make', () => {
@@ -236,7 +237,7 @@ describe('pickSceneAt', () => {
     raycaster.setFromCamera(new THREE.Vector2(centre.x, centre.y), camera)
     const viaPoint = pickSceneAt({ raycaster: new THREE.Raycaster(), camera, root, ndc: centre })
     expect(viaPoint).toEqual(pickScene(raycaster, root))
-    expect(viaPoint.entityId).toBe('chair')
+    expect(viaPoint.element).toEqual({ kind: 'furniture', id: 'chair' })
   })
 })
 
@@ -269,7 +270,7 @@ describe('pickScene with the edge overlay on', () => {
     const { root } = overlaidRoom()
     const { raycaster } = throughJustBelowTopEdge()
     expect(pickScene(raycaster, root)).toEqual({
-      entityId: 'wall:near',
+      element: NEAR_WALL,
       surface: NEAR_OUTER_FACE,
     })
   })
@@ -282,6 +283,9 @@ describe('pickScene with the edge overlay on', () => {
       exteriorWalls(graph.walls, graph.rooms, graph.openings),
     )
     updateNearWallTransparency(targets, { x: eye.x, z: eye.z })
-    expect(pickScene(raycaster, root)).toEqual({ entityId: 'wall:far', surface: FAR_FACE })
+    expect(pickScene(raycaster, root)).toEqual({
+      element: { kind: 'wall', id: 'far' },
+      surface: FAR_FACE,
+    })
   })
 })

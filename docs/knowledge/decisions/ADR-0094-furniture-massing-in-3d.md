@@ -99,10 +99,10 @@ front-side culling. The box draws with a new neutral `furniture` surface role. F
 is never a paint target, so the role falls through to the existing neutral appearance and
 nothing else in the material provider changed.
 
-The box group's name is the prefixed scene id, but its `userData.entityId` is the raw
-instance id. The 2D selection keys furniture on that raw id, so the generic 3D pick and
-the selection outline already select a box in step with the plan, and no selection-layer
-code changed.
+The box group's name is the prefixed scene id, but its `userData.entityId` is the element key
+`furniture:<id>`, and `userData.element` is the furniture element reference. The 2D
+selection keys furniture on the same key, so the generic 3D pick and the selection outline
+select a box in step with the plan, and no selection-layer code changed.
 
 Furniture threads the deterministic `buildScene` path and the live-preview reconciler the
 way openings do: a self-decorating sub-group of box, edge overlay, and shadow flags; a
@@ -118,7 +118,7 @@ follow-up.
 - A placed piece appears in the preview as soon as it lands, frames into the camera on
   its own, and survives an unrelated edit without rebuilding.
 - Selection and the outline stay in sync between the plan and the preview because the box
-  carries the raw id; the selection layer needed no change.
+  carries the element key `furniture:<id>`; the selection layer needed no change.
 - The neutral role keeps furniture out of the paint surfaces, so a piece is never painted.
 - The per-instance height round-trips through the schema like the other furniture fields,
   backfills sensibly for older projects, and is editable in the inspector.
