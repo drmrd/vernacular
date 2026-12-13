@@ -1,6 +1,4 @@
-import type { ElementHitFields } from '../elements/element-hit'
-import { requiredPlanBounds } from '../geometry/plan-bounds'
-import { hitInsidePolygon, polygonCrossesBounds } from '../geometry/plan-hit'
+import { polygonHitFields, type ElementHitFields } from '../elements/element-hit'
 import type { Point } from '../model/types'
 import { openingFootprint } from '../topology/openings'
 import type { OpeningSceneNode } from './scene-graph'
@@ -13,7 +11,5 @@ function footprint(node: OpeningSceneNode): Point[] {
 
 export const openingHit: ElementHitFields<OpeningSceneNode> = {
   hitPriority: OPENING_HIT_PRIORITY,
-  bounds: (node) => requiredPlanBounds(footprint(node)),
-  hitTest: (node, point) => hitInsidePolygon(point, footprint(node)),
-  crossesRect: (node, rect) => polygonCrossesBounds(footprint(node), rect),
+  ...polygonHitFields(footprint),
 }
