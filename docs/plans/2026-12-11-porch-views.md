@@ -1156,7 +1156,7 @@ attach an edge to another porch.
   is the porch as it was when the drag began.
 - A whole drag is one undo step, and the undo restores the outline and the steps.
 - An edge dragged onto a wall face becomes attached, and its flight is dropped.
-- The porch roof has no handle of its own. After a drag, the eave lines of the node follow the
+- The porch roof has no handle of its own. After a drag, the roof lines of the node follow the
   new outline at the overhang.
 - For an outline that is not a rectangle (a document written outside the editor), the handles
   do what the roof's handles do for such an outline. Read that in the contract check.
