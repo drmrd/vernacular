@@ -1,10 +1,14 @@
 import {
+  nodesOf,
   pathEnd,
   pathStart,
   planBoundsOf,
   requiredPlanBounds,
+  unionOfPlanBounds,
+  type ElementKindRegistry,
   type PlanBounds,
   type Point,
+  type SceneGraph,
   type WallSceneNode,
 } from '../../core'
 
@@ -72,6 +76,16 @@ export function planExtent(
     return null
   }
   return { width: bounds.max.x - bounds.min.x, height: bounds.max.y - bounds.min.y }
+}
+
+/** The box around every element of the floor, the backdrop left out; `null` for an empty floor. */
+export function planFitBounds(
+  graph: Pick<SceneGraph, 'elements'>,
+  kinds: ElementKindRegistry,
+): Bounds | null {
+  return unionOfPlanBounds(
+    kinds.kinds.flatMap((kind) => nodesOf(graph, kind).map((node) => kind.bounds(node))),
+  )
 }
 
 export function contentBounds(points: readonly Point[]): Bounds | null {

@@ -8,8 +8,9 @@ import {
   type RefObject,
   type SetStateAction,
 } from 'react'
-import type { DrawPlanOptions } from './draw-plan'
-import { computeFitViewport, contentBounds, planContentPoints } from './fit'
+import type { ElementKindRegistry, SceneGraph } from '../../core'
+import { computeFitViewport, planFitBounds } from './fit'
+import { withoutBackdrop } from './plan-backdrop'
 import {
   panBy,
   wheelZoomFactor,
@@ -180,23 +181,23 @@ export function useViewportControls(
 
 /** The content to frame and the canvas to frame it within. */
 export interface FitTarget {
-  walls: DrawPlanOptions['walls']
-  rooms: NonNullable<DrawPlanOptions['rooms']>
+  graph: SceneGraph
+  kinds: ElementKindRegistry
   size: ViewportSize
 }
 
-/** Pressing the fit key (snap-to-fit) frames all walls and rooms within the canvas. */
+/** Pressing the fit key (snap-to-fit) frames every element of the floor within the canvas. */
 export function useFitToContent(
   target: FitTarget,
   setViewport: Dispatch<SetStateAction<Viewport>>,
 ): void {
-  const { walls, rooms, size } = target
+  const { graph, kinds, size } = target
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== FIT_TO_CONTENT_KEY || isEditableTarget(event.target)) {
         return
       }
-      const bounds = contentBounds(planContentPoints(walls, rooms))
+      const bounds = planFitBounds(withoutBackdrop(graph), kinds)
       if (bounds) {
         setViewport(computeFitViewport(bounds, size))
       }
@@ -205,5 +206,5 @@ export function useFitToContent(
     return () => {
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [walls, rooms, size, setViewport])
+  }, [graph, kinds, size, setViewport])
 }
