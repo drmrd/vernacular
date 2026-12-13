@@ -1,4 +1,6 @@
 import { parseElementKey, type ElementRef } from '../elements/element-ref'
+import type { PlanBounds } from '../geometry/plan-bounds'
+import type { Point } from '../model/types'
 import type { SceneGraph } from './scene-graph'
 import { sceneGraphOf, type SceneGraphParts } from './scene-graph-of'
 
@@ -33,4 +35,12 @@ export function sceneGraph(parts: Partial<SceneGraphParts> = {}): SceneGraph {
     furniture: [],
     ...parts,
   })
+}
+
+/** The square plan rectangle that reaches `reach` millimeters from `point` on every side. */
+export function around(point: Point, reach: number): PlanBounds {
+  return {
+    min: { x: point.x - reach, y: point.y - reach },
+    max: { x: point.x + reach, y: point.y + reach },
+  }
 }

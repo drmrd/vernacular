@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { PlanBounds } from '../geometry/plan-bounds'
 import { createFloor } from '../model/factories'
 import type { Point } from '../model/types'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
 import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
 import { porchSceneNode, type PorchNodeContext } from './porch-scene-node'
+import { around } from './scene-node-test-support'
 
 const TOLERANCE = 50
 
@@ -30,13 +30,6 @@ const emptyPorch = porchSceneNode(samplePorch({ railing: { height: 0 } }), conte
 const DECK_MIDDLE: Point = { x: 3000, y: 1200 }
 const TREAD_MIDDLE: Point = { x: 3000, y: -420 }
 const UNDER_THE_EAVE: Point = { x: 500, y: -150 }
-
-function around(point: Point, reach: number): PlanBounds {
-  return {
-    min: { x: point.x - reach, y: point.y - reach },
-    max: { x: point.x + reach, y: point.y + reach },
-  }
-}
 
 describe('porchHit', () => {
   it('bounds the porch with the box around the deck, the treads, and the roof lines', () => {
