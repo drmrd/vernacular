@@ -335,7 +335,7 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     preferences,
   })
   const controls = useViewportControls(canvasRef, setViewport)
-  useFitToContent({ walls: graph.walls, rooms: graph.rooms, size: stageSize }, setViewport)
+  useFitToContent({ graph, kinds, size: stageSize }, setViewport)
   // A calibration that cannot commit reports through the shell's notifications rather
   // than dropping the second click in silence.
   const { error } = useNotifications()

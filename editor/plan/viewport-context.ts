@@ -45,6 +45,8 @@ export function useViewport(): ViewportValue {
 export interface ViewportInitialContent {
   walls: readonly FramedWall[]
   rooms: readonly { polygon: readonly Point[] }[]
+  /** The box around every element, which roofs, porches, and stacks widen past the walls and rooms. It replaces the box of the walls and rooms when given; `null` is an empty floor. */
+  fitBounds?: Bounds | null
   /** The pane size the initial viewport fits to. Also the stage size until the first measurement. */
   size: ViewportSize
 }
@@ -70,7 +72,10 @@ function computeOpeningState(initialContent: ViewportInitialContent | undefined)
   if (initialContent === undefined) {
     return { viewport: DEFAULT_VIEWPORT, bounds: null, stageSize: NOMINAL_STAGE_SIZE }
   }
-  const bounds = contentBounds(planContentPoints(initialContent.walls, initialContent.rooms))
+  const bounds =
+    initialContent.fitBounds === undefined
+      ? contentBounds(planContentPoints(initialContent.walls, initialContent.rooms))
+      : initialContent.fitBounds
   const viewport =
     bounds === null ? DEFAULT_VIEWPORT : computeFitViewport(bounds, initialContent.size)
   return { viewport, bounds, stageSize: initialContent.size }
