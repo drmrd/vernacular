@@ -89,4 +89,18 @@ test.describe('Three-dimensional scene visual baseline', () => {
   test('renders a chimney stack through the hip roof to a stable canvas', async ({ page }) => {
     await captureShell(page, '&scene=chimney-roof', 'scene-chimney-roof-webgl.png')
   })
+
+  // The porch fixtures (core porch factory, derived through the real pipeline) stand on the
+  // south wall with the grade 600 mm below the floor. The baselines confirm the columns stand
+  // on their piers, the railing stops at the steps, the steps reach the ground, and the porch
+  // roof meets the wall; the stoop shows a deck and its flight with nothing above them.
+  test('renders a porch with columns, railing, steps, and roof to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch', 'scene-porch-webgl.png')
+  })
+
+  test('renders a stoop with one flight of steps to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=porch-stoop', 'scene-porch-stoop-webgl.png')
+  })
 })
