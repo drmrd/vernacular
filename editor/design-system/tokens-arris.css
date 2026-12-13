@@ -30,6 +30,9 @@
   --layout-blue-lifted: #7e98e6;
   --red-lead: #a6402f;
   --red-lead-lifted: #ce7b63;
+  /* Opaque mixes, so crossing creases do not stack darker where translucent ones would. */
+  --crease-ink: #555b61; /* about japanned-iron at 75% over rag-vellum */
+  --crease-ink-lifted: #9a9ea3; /* about bone at 63% over blued-steel */
 
   /* The ink ramp (spec section 5). One published set of intermediate ink values by
      role, so no surface improvises its own. Expressed as a percentage of the ink
@@ -94,7 +97,7 @@
   --color-canvas-marquee-fill: rgba(46, 85, 196, 0.12);
   --color-canvas-ghost: rgba(35, 39, 43, 0.2);
   --color-canvas-label: var(--japanned-iron);
-  --color-canvas-light-line: #555b61;
+  --color-canvas-light-line: var(--crease-ink);
   --color-canvas-drafting-backdrop: var(--rag-vellum);
 
   /* Density (spec section 6). Base unit 4px; the shipped scale is already on that
@@ -223,7 +226,7 @@
   --color-canvas-marquee-fill: rgba(126, 152, 230, 0.18);
   --color-canvas-ghost: rgba(233, 231, 225, 0.15);
   --color-canvas-label: var(--bone);
-  --color-canvas-light-line: #9a9ea3;
+  --color-canvas-light-line: var(--crease-ink-lifted);
   --color-canvas-drafting-backdrop: var(--rag-vellum);
 }
 
