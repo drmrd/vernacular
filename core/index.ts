@@ -1230,5 +1230,4 @@ export {
   PORCH_BOTTOM_RAIL_CLEARANCE_MM,
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_HEIGHT_MM,
-  PORCH_RAIL_WIDTH_MM,
 } from './porch/porch-dimensions'
