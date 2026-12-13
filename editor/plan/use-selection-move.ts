@@ -106,7 +106,8 @@ function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Poin
     world,
     DEFAULT_HIT_TOLERANCE_MM,
   )
-  return hit !== null && deps.selectedIds.has(elementKey(hit))
+  // The underlay move owns a press on an underlay until slice 9.
+  return hit !== null && hit.kind !== 'underlay' && deps.selectedIds.has(elementKey(hit))
 }
 
 function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
