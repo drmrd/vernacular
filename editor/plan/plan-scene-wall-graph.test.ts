@@ -56,6 +56,7 @@ function sceneOver(walls: WallSceneNode[], viewport: Viewport): PlanScene {
       activeSurface: null,
     },
     roomFillColor: undefined,
+    elementPrimitives: [],
   }
 }
 
