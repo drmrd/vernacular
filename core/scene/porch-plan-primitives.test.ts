@@ -4,6 +4,11 @@ import { createFloor } from '../model/factories'
 import type { Porch } from '../model/porch'
 import type { Point } from '../model/types'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import {
+  porchRailingPrimitives,
+  porchRoofPrimitives,
+  porchStepPrimitives,
+} from './porch-plan-lines'
 import { porchPlanPrimitives } from './porch-plan-primitives'
 import { porchSceneNode, type PorchSceneNode } from './porch-scene-node'
 
@@ -143,8 +148,8 @@ describe('the plan primitives of a porch', () => {
     const primitives = planOf(node)
 
     expect(node.piers.length).toBeGreaterThan(0)
-    expect(primitivesOnLayer(primitives, 'belowWalls')).toHaveLength(1)
-    expect(primitives).toHaveLength(1 + node.columns.length)
+    expect(primitives.findIndex((primitive) => primitive.layer === 'atWalls')).toBe(1)
+    expect(primitivesOnLayer(primitives, 'atWalls')).toHaveLength(node.columns.length)
   })
 
   it('draws each pier that rises above the deck as an outline square, before the columns', () => {
@@ -156,7 +161,6 @@ describe('the plan primitives of a porch', () => {
     const primitives = planOf(node)
 
     const piers = primitives.slice(1, 1 + node.piers.length)
-    expect(primitives).toHaveLength(1 + node.piers.length + node.columns.length)
     piers.forEach((primitive, index) => {
       expect(primitive.shape).toBe('polygon')
       expect(primitive.layer).toBe('belowWalls')
@@ -165,20 +169,46 @@ describe('the plan primitives of a porch', () => {
       expectCorners(primitive.points, turnedSquare(position, ...TURNED_PIER_OFFSETS))
       expect(signedArea(primitive.points)).toBeCloseTo(PIER_WIDTH_MM ** 2)
     })
-    primitives.slice(1 + node.piers.length).forEach((primitive) => {
-      expect(primitive.layer).toBe('atWalls')
-    })
+    const columns = primitives.slice(
+      1 + node.piers.length,
+      1 + node.piers.length + node.columns.length,
+    )
+    expect(primitivesOnLayer(primitives, 'atWalls')).toEqual(columns)
+    expect(columns).toHaveLength(node.columns.length)
   })
 
-  it('gives the deck only when the porch has no supports', () => {
+  it('draws no pier and no column when the porch has no supports', () => {
     const porch = samplePorch()
     delete porch.supports
 
     const primitives = planOf(nodeOf(porch))
 
-    expect(primitives).toHaveLength(1)
-    expect(primitives[0]?.layer).toBe('belowWalls')
+    expect(primitives[0]?.style).toEqual({ fill: 'surfaceFill', stroke: 'outline' })
+    expect(primitivesOnLayer(primitives, 'atWalls')).toEqual([])
   })
+
+  it.each([
+    ['piers under the deck', samplePorch()],
+    ['piers above the deck', withSupports({ pierHeight: RAISED_PIER_HEIGHT_MM })],
+  ])(
+    'follows the deck, piers, and columns with the railings, steps, and roof lines (%s)',
+    (_name, porch) => {
+      const node = nodeOf(porch)
+      const drawnPiers = porch.supports?.pierHeight ? node.piers.length : 0
+      const supportCount = 1 + drawnPiers
+      const primitives = planOf(node)
+
+      const lines = primitives.slice(supportCount + node.columns.length)
+
+      expect(node.flights.length).toBeGreaterThan(0)
+      expect(lines).toEqual([
+        ...porchRailingPrimitives(node),
+        ...porchStepPrimitives(node),
+        ...porchRoofPrimitives(node, { floorId: FLOOR_ID }),
+      ])
+      expect(lines.map((primitive) => primitive.layer).at(-1)).toBe('aboveWalls')
+    },
+  )
 
   it('carries only inks, never a color', () => {
     const node = nodeOf(withSupports({ pierHeight: RAISED_PIER_HEIGHT_MM }))
