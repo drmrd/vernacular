@@ -3,6 +3,8 @@ import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
+import { roofHit } from './roof-hit'
+import { roofLabel } from './roof-label'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
 import { sameItems } from './same-items'
@@ -63,7 +65,7 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
         const entry = memoizedRoofNode(cache.get(roof.id), roof, floor)
         if (entry === undefined) return []
         seen.set(roof.id, entry)
-        return [entry.node]
+        return entry.node.lines.length === 0 ? [] : [entry.node]
       }),
     )
     cache = seen
@@ -72,9 +74,14 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   }
 }
 
-/** Roofs as an element kind: one node for each roof the rules accept, in floor order. */
+/**
+ * Roofs as an element kind: one node for each roof that the rules accept and that has a line to
+ * draw, in floor order.
+ */
 export const roofKind: ElementKind<RoofSceneNode> = {
   id: ROOF_KIND_ID,
   createNodeDeriver: createRoofNodeDeriver,
   planPrimitives: roofPlanPrimitives,
+  ...roofHit,
+  label: roofLabel,
 }

@@ -351,12 +351,18 @@ Duplicate, paste, and mirror are added the same way, with #428 and #429.
 | `bounds(node)`                    | spatial index, marquee, zoom to fit     | every kind with a node  | 6     |
 | `hitTest(node, point, tolerance)` | plan hit test                           | every kind with a node  | 6     |
 | `hitPriority`                     | plan hit test order                     | every kind with a node  | 6     |
+| `crossesRect(node, rect)`         | crossing marquee                        | every kind with a node  | 6     |
 | `label(node, index, context)`     | accessible labels in the plan and in 3D | every kind with a node  | 6     |
 | `remove(project, ids)`            | `elements/remove`                       | every stored kind       | 7     |
 | `translate(project, ids, delta)`  | `elements/translate`, drag, nudge       | walls, dimensions, more | 7     |
 | `copy` and `paste`                | clipboard, duplicate                    | walls, openings, more   | 13    |
 | `mirror(project, ids, axis)`      | mirror                                  | walls, furniture, more  | 13    |
 | `hostOf(stored)`                  | host relation                           | openings, then trim     | 14    |
+
+`hitTest` returns the distance from the point to the element in millimeters, 0 inside an area,
+and `null` for a miss. `crossesRect` is true when the element shares any part with the
+rectangle, which keeps the crossing marquee exact where `bounds` alone would take every element
+whose box overlaps. The window marquee reads `bounds` only. ADR-0262 is the record for both.
 
 `remove`, `translate`, `copy`, `paste`, and `mirror` are optional. A kind without `translate`
 cannot be moved by the shared operation, and the editor shows that by not offering the action. A
@@ -800,13 +806,13 @@ entry of slice 9 (decision 5). Slice 9 needs only slice 2, so it can be built be
 
 ### 14.2 The plan view and editing
 
-| Slice | Content                                                                                                                                                                                          | Needs | Visible result                                                    |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ----------------------------------------------------------------- |
-| 5     | Plan primitives in core, the generic pass in the canvas drawer with `setLineDash`, the generic pass in the SVG export, the "Roof lines" toggle.                                                  | 2     | roofs and chimneys in the plan view and the SVG                   |
-| 6     | The element reference in the selection store, the plan hit test, the marquee, and the 3D pick. `bounds`, `hitTest`, `hitPriority`, and `label` for every kind. Furniture takes its prefixed key. | 1     | roofs and chimneys selectable in the plan; furniture labels fixed |
-| 7     | `elements/remove` and `elements/translate`, with `remove` and `translate` on every kind that stores something. Delete, nudge, and drag-move go through them.                                     | 6     | a mixed delete is one undo step; stairs and underlays delete      |
-| 8     | The editor registry. The inspector branches become entries. Roof and chimney inspector sections.                                                                                                 | 6     | roof and chimney fields in the inspector                          |
-| 9     | Tool entries in the editor registry, with the Roof and Chimney tools as the first two.                                                                                                           | 2     | roofs and chimneys can be drawn                                   |
+| Slice | Content                                                                                                                                                                                                         | Needs | Visible result                                                    |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------- |
+| 5     | Plan primitives in core, the generic pass in the canvas drawer with `setLineDash`, the generic pass in the SVG export, the "Roof lines" toggle.                                                                 | 2     | roofs and chimneys in the plan view and the SVG                   |
+| 6     | The element reference in the selection store, the plan hit test, the marquee, and the 3D pick. `bounds`, `hitTest`, `crossesRect`, `hitPriority`, and `label` for every kind. Furniture takes its prefixed key. | 1     | roofs and chimneys selectable in the plan; furniture labels fixed |
+| 7     | `elements/remove` and `elements/translate`, with `remove` and `translate` on every kind that stores something. Delete, nudge, and drag-move go through them.                                                    | 6     | a mixed delete is one undo step; stairs and underlays delete      |
+| 8     | The editor registry. The inspector branches become entries. Roof and chimney inspector sections.                                                                                                                | 6     | roof and chimney fields in the inspector                          |
+| 9     | Tool entries in the editor registry, with the Roof and Chimney tools as the first two.                                                                                                                          | 2     | roofs and chimneys can be drawn                                   |
 
 Slices 5, 6, and 9 do not depend on one another. The owner can put slice 9 first if drawing a
 roof matters more than seeing it in the plan.

@@ -1,10 +1,11 @@
 // core/elements/element-kind.test.ts
 import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from './element-kind'
+import { testElementKind } from './element-kind-test-support'
 import type { ElementKind } from './element-kind'
 
 function kindNamed(id: string): ElementKind {
-  return { id, createNodeDeriver: () => () => [], planPrimitives: () => [] }
+  return testElementKind({ id })
 }
 
 describe('createElementKindRegistry', () => {

@@ -56,27 +56,25 @@ export function lineIntersection(
 
 /**
  * True when p lies on the closed segment [a, b] within tolerance world units,
- * including the interior. Projects p onto the segment, clamps the projection
- * parameter to [0, 1], and tests the distance from p to that closest point. A
- * zero-length segment (a == b) is compared against the single point directly.
+ * including the interior. A zero-length segment (a == b) is compared against the
+ * single point directly.
  */
 // eslint-disable-next-line max-params -- point plus two segment endpoints plus tolerance is the conventional signature for a point-on-segment test
 export function pointOnSegment(p: Point, a: Point, b: Point, tolerance: number): boolean {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
+  return distanceToSegment(p, a, b) <= tolerance
+}
 
+/** The distance from `point` to the nearest point of the segment [start, end]. */
+export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
   if (lengthSquared < DEGENERATE_SQUARED_LENGTH_MM2) {
-    const offx = p.x - a.x
-    const offy = p.y - a.y
-    return Math.hypot(offx, offy) <= tolerance
+    return Math.hypot(point.x - start.x, point.y - start.y)
   }
-
-  let t = ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared
-  t = Math.max(0, Math.min(1, t))
-
-  const closestX = a.x + t * dx
-  const closestY = a.y + t * dy
-
-  return Math.hypot(p.x - closestX, p.y - closestY) <= tolerance
+  const t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
+  const clamped = Math.max(0, Math.min(1, t))
+  const projX = start.x + clamped * dx
+  const projY = start.y + clamped * dy
+  return Math.hypot(point.x - projX, point.y - projY)
 }

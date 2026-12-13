@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { ElementKind } from '../elements/element-kind'
+import { testElementKind } from '../elements/element-kind-test-support'
 import { linePath } from '../geometry/wall-path'
 import { nodesOf } from './nodes-of'
 import type { RoomSceneNode, WallSceneNode } from './scene-graph'
 import { sceneNode } from './scene-node-test-support'
 
-const wallKind: ElementKind<WallSceneNode> = {
-  id: 'wall',
-  createNodeDeriver: () => () => [],
-  planPrimitives: () => [],
-}
-const roomKind: ElementKind<RoomSceneNode> = {
-  id: 'room',
-  createNodeDeriver: () => () => [],
-  planPrimitives: () => [],
-}
+const wallKind: ElementKind<WallSceneNode> = testElementKind({ id: 'wall' })
+const roomKind: ElementKind<RoomSceneNode> = testElementKind({ id: 'room' })
 
 function wall(id: string): WallSceneNode {
   return sceneNode<WallSceneNode>({

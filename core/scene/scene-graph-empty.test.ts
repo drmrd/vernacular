@@ -3,6 +3,7 @@ import type { DimensionSceneNode, UnderlaySceneNode, WallSceneNode } from './sce
 import { sceneGraphHasGeometry } from './scene-graph-empty'
 import { emptySceneGraph } from './scene-graph-test-fixtures'
 import { createElementKindRegistry } from '../elements/element-kind'
+import { testElementKind } from '../elements/element-kind-test-support'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { linePath } from '../geometry/wall-path'
 import { createEmptyProject } from '../model/factories'
@@ -62,7 +63,7 @@ describe('sceneGraphHasGeometry with a registry of custom element kinds', () => 
       floorId: FLOOR_ID,
     }
     const registry = createElementKindRegistry([
-      { id: 'marker', createNodeDeriver: () => () => [markerNode], planPrimitives: () => [] },
+      testElementKind({ id: 'marker', createNodeDeriver: () => () => [markerNode] }),
     ])
     const project = createEmptyProject({
       name: 'House',

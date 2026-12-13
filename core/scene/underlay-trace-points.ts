@@ -1,4 +1,6 @@
-import { rotatePoint, type Point, type SceneGraph, type UnderlaySceneNode } from '../../core'
+import { rotatePoint } from '../geometry/point'
+import type { Point } from '../model/types'
+import type { SceneGraph, UnderlaySceneNode } from './scene-graph'
 
 /**
  * The four world-space corners of an underlay's footprint, in clockwise order

@@ -1,5 +1,6 @@
 import type { PlacedPlanPrimitive } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
+import { planBoundsOf, type PlanBounds } from '../../geometry/plan-bounds'
 import { pathEnd, pathStart } from '../../geometry/wall-path'
 import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
@@ -7,12 +8,6 @@ import type { SceneGraph } from '../../scene/scene-graph'
 
 /** Default margin around the plan content, in world millimeters. */
 const MARGIN_MM_DEFAULT = 100
-
-/** Axis-aligned world-space bounds in millimeters. */
-export interface PlanBounds {
-  min: Point
-  max: Point
-}
 
 /** A world-millimeter (y-up) to SVG-user-unit (y-down) mapping with a margin. */
 export interface SvgView {
@@ -71,21 +66,7 @@ export function planContentBounds(
   graph: SceneGraph,
   drawn: readonly PlacedPlanPrimitive[],
 ): PlanBounds | null {
-  const points = drawnPlanPoints(graph, drawn)
-  const first = points[0]
-  if (first === undefined) {
-    return null
-  }
-
-  const min: Point = { x: first.x, y: first.y }
-  const max: Point = { x: first.x, y: first.y }
-  for (const point of points) {
-    min.x = Math.min(min.x, point.x)
-    min.y = Math.min(min.y, point.y)
-    max.x = Math.max(max.x, point.x)
-    max.y = Math.max(max.y, point.y)
-  }
-  return { min, max }
+  return planBoundsOf(drawnPlanPoints(graph, drawn))
 }
 
 /** Build the view for the given content bounds. An empty plan yields a minimal margin-only view. */

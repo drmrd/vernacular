@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import type { UnderlaySceneNode } from '../../core'
+import type { UnderlaySceneNode } from './scene-graph'
 
 import { floorUnderlayTracePoints, underlayTracePoints } from './underlay-trace-points'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph, sceneNode } from './scene-node-test-support'
 
 const node: UnderlaySceneNode = sceneNode<UnderlaySceneNode>({
   id: 'underlay:u1',
