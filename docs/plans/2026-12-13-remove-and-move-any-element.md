@@ -1103,9 +1103,16 @@ A pinning cycle with one move, as cycle 14 is.
   its ends lies off the 100 mm grid. A move that brings the start of the selected wall within
   the snap radius of that end (12 px, which is 12 mm at scale 1) shows a ghost whose start is
   on that end, and the release commits the same delta.
-- The selected wall is no snap target for its own move. The selected wall starts off the
-  grid, and a move of a few millimeters commits that raw delta. It does not snap back to
-  where the wall was. The case builds its own wall, since the sample wall lies on the grid.
+- The selected wall is no snap target for its own move. Grid snap is on by default
+  (`editor/plan/snap-preferences.ts`, lines 53 to 57) and has no tolerance
+  (`editor/plan/snap.ts`, lines 321 to 326), and `endMoveDrag` commits the snapped delta
+  (`editor/plan/move-drag.ts`, lines 94 to 106). So the case uses the default snap. The
+  selected wall starts off the grid, and a move of a few millimeters commits the
+  grid-snapped delta, which is nonzero: the start of the wall lands on a grid point, and the
+  ghost agrees. If the selected wall were its own snap target, the start would snap back to
+  where the wall was and the commit would be empty. Breaking the
+  `!deps.selectedIds.has(wall.id)` filter at `editor/plan/use-selection-move.ts` line 93 must
+  make this case fail. The case builds its own wall, since the sample wall lies on the grid.
 - Under the `draw-wall` tool, a press on the selected wall is not consumed. Under the select
   tool, a press with a button that is not the primary one is not consumed.
 
@@ -1164,7 +1171,7 @@ each half of the condition in `pointerDown`.
 
 ### Cycle 16: the three hooks count toward coverage
 
-One `build:` commit. It has no test of its own. The pins of cycles 13 to 15 are its evidence.
+One `build:` commit and one `docs:` commit. They have no test of their own. The pins of cycles 13 to 15 are its evidence.
 
 **Files:**
 
@@ -1172,10 +1179,11 @@ One `build:` commit. It has no test of its own. The pins of cycles 13 to 15 are 
   `'editor/plan/use-selection-move.ts'` (line 73), and
   `'editor/plan/use-selection-keyboard.ts'` (line 74) leave `coverage.exclude`. Edit the `.ts`
   file.
-- `editor/plan/use-plan-hover.ts`: the last sentence of the JSDoc of `usePlanHover` (lines 29
-  and 30, "Coverage-excluded glue validated by the hover-preview end-to-end spec, since jsdom
-  has no 2D Canvas.") goes. It is the only comment in the three hooks that names the
-  exclusion.
+
+The `build:` commit edits no source. The last sentence of the JSDoc of `usePlanHover` in
+`editor/plan/use-plan-hover.ts` (lines 29 and 30, "Coverage-excluded glue validated by the
+hover-preview end-to-end spec, since jsdom has no 2D Canvas.") goes in a separate `docs:`
+commit right after it. It is the only comment in the three hooks that names the exclusion.
 
 **The check, before the commit.** Run
 `pnpm exec vitest run --project unit --coverage editor/plan` and read the rows of
@@ -1188,7 +1196,8 @@ cycles. Copy the five rows into "Built notes".
 **Review focus:** the diff of `vite.config.ts` is three removed lines, and no other entry of
 the list moves. Issue #1355 is closed by this pull request, not by this commit.
 
-**Commits:** `build: count the plan hover and the selection hooks toward coverage`.
+**Commits:** `build: count the plan hover and the selection hooks toward coverage`,
+`docs: drop the coverage exclusion note from the plan hover hook`.
 
 ### Cycle 17: Delete removes every selected element in one step
 
@@ -1314,7 +1323,11 @@ case of the new test file (`pnpm green:proof` checks it, now that the file count
 
 - Mounted under an `ElementKindsProvider` whose registry holds one fake kind with
   `translate`, with an element of that kind selected, ArrowRight dispatches
-  `translateElements([<that reference>], { x: 100, y: 0 })`. This shows that the hook passes
+  `translateElements([<that reference>], { x: 100, y: 0 })`. A real session would throw
+  `Element kind "..." is not registered` for the fake kind
+  (`core/commands/handlers/element-commands.ts`, line 50), so the case replaces the dispatch
+  with `vi.spyOn(session, 'dispatch').mockImplementation(() => {})` and asserts the command
+  the spy received. This shows that the hook passes
   the registry of `useElementKinds()` and not the built-in list.
 
 The nudge pins of cycle 14 hold before and after this cycle.
@@ -1378,8 +1391,8 @@ export interface MoveDragCommit {
 **GREEN:** the hook reads `useSelection()` and, at the release,
 `translatableElements(kinds, selection.getSelectedElements())`. `moveFloorId`, the
 `activeFloorId` dependency, and the import of `selectedEntityIds` go. The JSDoc of
-`useSelectionMove` (line 188) names `translateElements` and no longer says "walls and
-dimensions".
+`useSelectionMove` (line 188) names `translateEntities` today; it names `translateElements`
+and no longer says "walls and dimensions".
 
 **The architecture test.** The `test:` commit adds `editor/plan/move-drag.ts` to
 `SHARED_FILES`.
@@ -1546,12 +1559,13 @@ release pins of cycle 15 name `translateEntities` until cycle 20 rewrites them.
   A new `sessionHolding(graph)` returns a stand-in session with `subscribe` and
   `getSceneGraph`. `labelsOf(graph, positions, registry)` keeps its arguments and wraps the
   probe in an `EditorSessionProvider` with `sessionHolding(graph)`.
-- Test: `bridge/react/use-scene-proxies.test.tsx`: every call becomes `useSceneProxies(kinds)`,
-  and its two other render sites (the furniture cases at line 93 and `selectorOf`) gain the
-  same provider. Every case keeps its expectation.
+- Test: `bridge/react/use-scene-proxies.test.tsx`: the two call sites change, `labelsOf`
+  (line 150, which the furniture cases at lines 93 to 108 go through) and `selectorOf`
+  (line 233). Each calls `useSceneProxies(kinds)` and gains the provider. Every case keeps
+  its expectation.
 - Test: `bridge/react/use-scene-proxies-building-graph.test.tsx` (new, the cases below).
-- Source: `bridge/react/use-scene-proxies.ts`, `bridge/react/live-scene-view.tsx` (line 181
-  drops the graph argument; `ELEMENT_KINDS` stays).
+- Source: `bridge/react/use-scene-proxies.ts`, `bridge/react/live-scene-view.tsx` (line 181,
+  the only production caller, drops the graph argument; `ELEMENT_KINDS` stays).
 
 **Interfaces produced:**
 
@@ -1583,8 +1597,12 @@ export function useSceneProxies(kinds: ElementKindRegistry): SceneProxies
   new wall has a label. This shows that the hook follows the session.
 - The cases of `use-scene-proxies.test.tsx` hold with the new call.
 
-The new call fails before the `fix:` commit for every case, since the hook still takes the
-graph first. The first and the fourth case are the ones that state the owner's rule.
+Under the old `useSceneProxies(graph, kinds)` signature the new call crashes with a
+`TypeError` (`bridge/react/use-scene-proxies.ts`, line 21), for every case, since the hook
+still takes the graph first. The crash alone is not the right failure. The RED must include
+at least one case that asserts the "Wall N" label taken from the building graph (the first
+and the fourth case do), so that the case fails for the wrong label once the call shape is
+fixed. Those two cases state the owner's rule.
 
 **GREEN:** the hook reads `useSceneGraph()` and drops the graph parameter. `live-scene-view.tsx`
 drops the argument. Nothing else in `live-scene-view.tsx` changes: the engine still gets the
@@ -1624,12 +1642,17 @@ under the floor group with no tag of its own, comes back as a position with the 
 
 - The positions `['mystery:m1']` over `HOUSE` give no proxy.
 - The positions `['floor:demo', 'wall:w1']` over `HOUSE` give one proxy, labeled "Wall 1".
-- Fed by the engine: a real session with two walls that meet at a corner; its graph is built
-  with `sceneOnce` and read with `entityScreenPositions`, as `positionsOfScene` does for a
-  furniture piece. The positions hold an id that starts with `floor:` (the case states this
-  first, as its premise). The proxies built from those positions hold no such id, and each
-  label is a wall label. If the built scene gives no `floor:` position, stop and tell the
-  orchestrating session, because the premise of the cycle is then wrong.
+- Fed by the engine: a real session with three walls that meet at a T-junction, as in
+  `core/topology/junction-fill.test.ts` line 27. Junction fills exist only where three or
+  more walls meet (`core/topology/junction-fill.ts`, lines 59 to 61 and 80, and the pin
+  "a clean two-way corner no fill" at line 176 of its test), so a two-wall corner has no
+  fill mesh. The graph is built with `sceneOnce` and read with `entityScreenPositions`, as
+  `positionsOfScene` does for a furniture piece. The case first asserts that the fill mesh
+  exists, and that the positions hold an id that starts with `floor:` (its premise). Then it
+  asserts that the fill mesh has no proxy: the proxies built from those positions hold no
+  such id, and each label is a wall label. If the built scene has no fill mesh or gives no
+  `floor:` position, stop and tell the orchestrating session, because the premise of the
+  cycle is then wrong.
 - With a real session: the position of a wall that was removed from the document gives no
   proxy.
 - `onSelect` with an id that is no element key still leaves the selection as it is (the
@@ -1668,13 +1691,16 @@ storage hook, as `select-a-roof-and-a-chimney-in-the-plan.spec.ts` does.
   right. Undo: the box is back. Drag from the stack by a named pixel offset: the box has
   moved by about that offset. Undo once: the box is back.
 - `e2e/tests/journeys/a-wall-has-one-number-in-both-views.spec.ts` (new, for cycles 24 and
-  25). Draw two walls that meet at a corner on the ground floor. Add an upper floor and draw
-  two walls that meet at a corner on it, as `draw-wall-on-active-floor.spec.ts` and
+  25). Draw three walls that meet at a T-junction on the ground floor. Add an upper floor and draw
+  three walls that meet at a T-junction on it, as `draw-wall-on-active-floor.spec.ts` and
   `switch-floor.spec.ts` do. With the upper floor active, read the names of the wall proxies
-  in the plan: they start with "Wall 3" and "Wall 4". In the list of 3D entities (the listbox
+  in the plan: they start with "Wall 4", "Wall 5", and "Wall 6". In the list of 3D entities (the listbox
   named "3D entities", read as `close-openings-window.ts` reads it), with the default scope of
-  this floor, expect an option named "Wall 3" and one named "Wall 4", no option named
-  "Wall 1", and no option whose name starts with `floor:`.
+  this floor, expect an option named "Wall 4", one named "Wall 5", and one named "Wall 6", no
+  option named "Wall 1", and no option whose name starts with `floor:`. Before that, the
+  journey asserts that the junction fill mesh of the upper floor exists (for example through
+  the scene probe the harness exposes), and only then that it has no proxy. If the fill
+  mesh does not exist, the journey stops, because its premise is wrong.
 - Add the journeys to `e2e/journey-coverage.json` if `pnpm integration:audit` asks for it.
 - Run `delete-selection.spec.ts`, `marquee-multiselect.spec.ts`,
   `move-selection-on-active-floor.spec.ts`, `load-underlay-on-active-floor.spec.ts`,
