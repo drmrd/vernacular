@@ -23,8 +23,8 @@ export function shownElementPrimitives(
 }
 
 /**
- * The nodes the plan does not draw: every dimension when dimensions are hidden, and every underlay switched
- * off, and every node whose primitives were all removed by a view toggle. A node with no primitives is never hidden.
+ * The nodes the plan does not draw: nodes whose primitives a hidden layer removed, every dimension when
+ * dimensions are hidden, and every underlay switched off. A node with no primitives is never hidden.
  */
 export function hiddenPlanNodeIds(visibility: PlanVisibility): ReadonlySet<string> {
   const { graph, primitives, overlay } = visibility
