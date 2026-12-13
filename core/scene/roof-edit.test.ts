@@ -94,6 +94,15 @@ describe('removing a roof as an element', () => {
     expect(Object.keys(result.paint ?? {}).sort()).toEqual([planeKey('b'), floorKey].sort())
   })
 
+  it('leaves no paint key when removing the roof empties the paint map', () => {
+    const project = projectWith([floorWith('ground', [roof('a')])], {
+      [planeKey('a')]: slate,
+      [trimKey('a')]: slate,
+    })
+
+    expect('paint' in remove(project, 'a')).toBe(false)
+  })
+
   it('returns the project it received when the id names no roof', () => {
     const project = projectWith([floorWith('ground', [roof('a')])], { [planeKey('a')]: slate })
 
