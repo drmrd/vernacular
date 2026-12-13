@@ -51,6 +51,8 @@ the element descriptor spec gains a `crossesRect(node, rect)` row and a note on 
 returns, and this record is the reason for both changes. The four behavior changes for existing
 kinds are listed below for the owner's review.
 
+Note, 2026-12-13: the plan editor hit test and the selection store of element references are now built.
+
 ## Context
 
 ADR-0257 says the selection holds element references and that a core descriptor grows by

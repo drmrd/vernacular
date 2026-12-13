@@ -1368,8 +1368,11 @@ The spec row for `crossesRect` and the `hitTest` result already landed in pull r
 
 ### Built notes
 
-- Cycle 22's bullet "a wall's node is too" was not built: walls have no element node in the
-  graph. A lower-floor roof seen from above stays unmarked, as intended.
+- Cycle 22's bullet "a wall's node is too" was built only in part: a selected wall's node is in
+  `selectedNodeIds`, but a wall has no plan primitives (`core/scene/wall-kind.ts:16`), so the
+  emphasis pass draws nothing for it and the wall outline keeps its own selection pass. A
+  lower-floor roof seen from above stays unmarked, as intended.
+- An underlay switched off in the underlay panel is a hidden plan node, so it has no plan proxy.
 - Names chosen where the plan named none:
   - `hiddenNodeIds` is a dependency of `usePlanSelection`, `usePlanHover`, and `useSelectionMove`.
   - `selectedNodeIds` and `hoveredNodeIds` are options on `DrawPlanOptions` and `PlanScene`.
