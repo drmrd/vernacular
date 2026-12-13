@@ -112,7 +112,7 @@ async function openDrawnRoom(
   await expect(plan).toBeVisible()
   await page.getByRole('radio', { name: 'Wall', exact: true }).click()
   for (const position of FIRST_ROOM) await plan.click({ position })
-  await expect(page.getByRole('option', { name: /^Room,/ })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: /^Room \d+,/ })).toHaveCount(1)
   // Leave the wall tool and clear the selection, so no highlight sits on the room.
   await page.getByRole('radio', { name: 'Select', exact: true }).click()
   await page.keyboard.press('Escape')

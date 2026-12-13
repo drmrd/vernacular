@@ -20,12 +20,12 @@ test.describe('Home page accessibility', () => {
     await canvas.click({ position: { x: 520, y: 200 } })
     // Finish the run with Enter so the buffered wall commits.
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     // The wall is reachable as a keyboard-focusable option whose accessible name is
-    // the unit-aware label: "Wall, <length>" formatted in the project's units.
-    const proxy = page.getByRole('option', { name: /^Wall,/ })
-    await expect(proxy).toHaveAttribute('aria-label', /^Wall, .*\d/)
+    // the unit-aware label: "Wall N, <length>" formatted in the project's units.
+    const proxy = page.getByRole('option', { name: /^Wall \d+,/ })
+    await expect(proxy).toHaveAttribute('aria-label', /^Wall \d+, .*\d/)
     await expect(proxy).toHaveAttribute('tabindex', '0')
 
     // A keyboard user focuses the proxy and selects it with Enter.

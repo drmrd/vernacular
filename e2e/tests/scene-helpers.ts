@@ -51,7 +51,7 @@ export async function drawnSceneCanvas(page: Page): Promise<Locator> {
   await plan.click({ position: { x: 320, y: 120 } })
   await plan.click({ position: { x: 320, y: 260 } })
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('option', { name: /^Wall,/ }).first()).toBeVisible()
+  await expect(page.getByRole('option', { name: /^Wall \d+,/ }).first()).toBeVisible()
 
   return settledSceneCanvas(page)
 }
@@ -71,7 +71,7 @@ async function drawClosedRectangularRoom(page: Page): Promise<Locator> {
   await plan.click({ position: { x: 300, y: 260 } })
   await plan.click({ position: { x: 100, y: 260 } })
   await plan.click({ position: { x: 100, y: 120 } }) // back on the first corner closes the loop
-  await expect(page.getByRole('option', { name: /^Room,/ })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: /^Room \d+,/ })).toHaveCount(1)
 
   return plan
 }
