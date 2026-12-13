@@ -1,5 +1,5 @@
 import type { SelectionStore } from '../../bridge'
-import { OPENING_NODE_PREFIX, STAIR_NODE_PREFIX } from '../../core'
+import { OPENING_NODE_PREFIX, parseElementKey, STAIR_NODE_PREFIX } from '../../core'
 
 /**
  * Selection is bridge-owned and outside undo history (ADR-0020); selecting a
@@ -12,7 +12,8 @@ import { OPENING_NODE_PREFIX, STAIR_NODE_PREFIX } from '../../core'
  * plan highlight, and Delete look up.
  */
 export function selectPlacedEntity(selection: SelectionStore, selectionId: string): void {
-  selection.select(selectionId)
+  const element = parseElementKey(selectionId)
+  if (element !== null) selection.select(element)
 }
 
 /** Select a just-placed opening under its prefixed scene node id. */

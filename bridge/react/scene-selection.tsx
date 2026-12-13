@@ -1,7 +1,6 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
-import { elementKey } from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
@@ -71,11 +70,10 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
     if (!additive) selection.clear()
     return
   }
-  const key = elementKey(element)
   if (additive) {
-    selection.toggle(key)
+    selection.toggle(element)
   } else {
-    selection.select(key)
+    selection.select(element)
   }
 }
 
