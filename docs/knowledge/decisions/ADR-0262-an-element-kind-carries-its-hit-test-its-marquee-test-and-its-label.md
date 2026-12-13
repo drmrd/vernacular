@@ -28,7 +28,7 @@ sourceFiles:
     engine/scene/pick-scene.ts,
     engine/scene-view/per-node-builder.ts,
   ]
-status: proposed
+status: current
 updated: 2026-12-13
 ---
 
@@ -36,11 +36,12 @@ updated: 2026-12-13
 
 ## Status
 
-Proposed on 13 December 2026 with the plan
+Accepted on 13 December 2026 as a project decision. It was proposed the same day with the plan
 `docs/plans/2026-12-13-element-selection-and-hit-test.md`. No code for it has landed. It fills
 in the hit fields and the label that ADR-0257 gives a core descriptor, and leaves that decision
-as it is. If it is accepted, the table in section 5.4 of the element descriptor spec gains one
-row and one result type, and this record is the reason for that change.
+as it is. The table in section 5.4 of the element descriptor spec gains one row and one result
+type, and this record is the reason for that change. The four behavior changes for existing
+kinds are listed below for the owner's review.
 
 ## Context
 
@@ -187,11 +188,20 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 - Every kind file and every fake kind in a test supplies the fields. A test helper builds fake
   kinds from now on.
 - Seven kind files exist whose deriver does nothing until the derivation moves.
-- Four user-visible details change for existing kinds, as listed above, and four end-to-end
-  expectations change with the proxy wording.
+- Four user-visible details change for existing kinds, as listed above. The proxy wording
+  changes 26 anchored locators in 16 files under `e2e/`, which move from `/^Wall,/` to
+  `/^Wall \d+,/` and the like, and eight unit test files under `editor/plan/`.
 - A marquee can select elements that the move and delete commands do not handle yet. They stay
   where they are until the shared commands of the next slice.
 - A roof is not selectable while "Roof lines" is off.
+- A click in a room that sits inside another room selects the inner room, and a crossing
+  marquee that lies wholly inside the hole of a room does not take that room. Both are pinned
+  by tests.
+- No release is cut between the pull request that widens the marquee and the pull request
+  that lands the shared remove and translate commands of the next slice. Until then a marquee
+  can select kinds that Delete and drag leave alone, and a release pull request stays
+  unmerged over that span. Delete or drag on a selection of only such kinds dispatches no
+  command, so no empty undo step appears.
 
 ## Known limits and follow-ups
 

@@ -16,9 +16,11 @@
 3. **Plan primitives stay as slice 5 left them** (ADR-0261). This plan adds no layer, no ink,
    and no shape.
 
-ADR-0262 is written with this plan and is **proposed**. It records the points where this plan
-adds to the spec (see "Decisions in this plan"). Pull request 1 does not start before the owner
-accepts it or rules on it.
+ADR-0262 is written with this plan and is **accepted** as a project decision of 2026-12-13. It
+records the points where this plan adds to the spec (see "Decisions in this plan"). The four
+behavior changes for existing kinds are listed in it for the owner's review. Two conditions
+come with it. No release is cut between pull request 3 and slice 7 reaching `main`. Pull
+request 4 runs last, never ahead of slices 7 and 8.
 
 ---
 
@@ -136,7 +138,7 @@ on `main` forces a choice. ADR-0262 records the ones that add to a contract.
    (`editor/plan/marquee.ts:140-153`). `bounds` alone would take too much. The window marquee
    needs no field: an element is inside when its `bounds` are inside the rectangle, which is
    today's "every vertex inside" rule. All ten kinds use the field, so it meets the rule that
-   two kinds must use a field. The spec's table in 5.4 gains a row after ADR-0262 is accepted.
+   two kinds must use a field. The spec's table in 5.4 gains the row in pull request 1, with ADR-0262 as the reason.
 7. **The four hit fields are one object.** `ElementHitFields<Node>` holds `hitPriority`,
    `bounds`, `hitTest`, and `crossesRect`. Each kind exports one object from its `*-hit.ts`
    file and spreads it in its kind file. A slice then adds one line to a kind file, as the lane
@@ -186,7 +188,8 @@ on `main` forces a choice. ADR-0262 records the ones that add to a contract.
     Hung Window 1, 900 mm wide", "Dimension 1, 3000 mm". Kinds without a measure read the label
     alone. The measure clause and the four hand-written anchors stay in
     `editor/plan/overlay-label.ts` and `overlay-anchor.ts` until the editor registry of slice 8. Every other kind is anchored at the center of its `bounds`. This is the one change of
-    wording for existing kinds, and four end-to-end expectations change with it.
+    wording for existing kinds, and 26 anchored locators in 16 files under `e2e/` change with
+    it (cycle 24).
 16. **Producers first, the store last.** The key of every kind but furniture equals today's
     selection id, "so the move can be done in steps" (spec, section 4). The hit test, the
     marquee, the proxies, and the pick return references first, and each caller writes
@@ -250,7 +253,7 @@ merges. The record commit of pull request 3 updates the porch plan's gate table.
 | Plan primitives and the "Roof lines" control (slice 5, ADR-0261)                | on `main`         | cycles 21 to 23            |
 | The porch kind, its node, and its plan symbol (#1350)                           | on `main`         | cycles 5, 10, 12           |
 | `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`         | the journey of request 3   |
-| ADR-0262                                                                        | proposed          | pull request 1 starts      |
+| ADR-0262                                                                        | accepted          | pull request 1 starts      |
 | Slice 7 (`elements/remove`, `elements/translate`)                               | no plan yet       | reads cycle 26             |
 | Slice 8 (the editor registry)                                                   | no plan yet       | takes over cycle 24's rest |
 | The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8 | reads the table above      |
@@ -293,12 +296,12 @@ because no existing story selects a stack, a roof, or a porch.
 
 ## Order
 
-| Pull request | Branch                              | Cycles                                  | Starts          |
-| ------------ | ----------------------------------- | --------------------------------------- | --------------- |
-| 1            | `feat/element-hit-fields`           | 1 to 13                                 | ADR-0262 ruled  |
-| 2            | `feat/furniture-by-its-element-key` | 14 to 17                                | after request 1 |
-| 3            | `feat/select-any-element`           | 18 to 26, the journey, stories, records | after request 2 |
-| 4            | `feat/element-tag-in-the-engine`    | 27 to 30                                | after request 2 |
+| Pull request | Branch                              | Cycles                                  | Starts                                         |
+| ------------ | ----------------------------------- | --------------------------------------- | ---------------------------------------------- |
+| 1            | `feat/element-hit-fields`           | 1 to 13, the records of request 1       | ADR-0262 ruled                                 |
+| 2            | `feat/furniture-by-its-element-key` | 14 to 17                                | after request 1                                |
+| 3            | `feat/select-any-element`           | 18 to 26, the journey, stories, records | after request 2                                |
+| 4            | `feat/element-tag-in-the-engine`    | 27 to 30                                | last: after request 3 and after slices 7 and 8 |
 
 This plan and ADR-0262 sit on `feat/select-any-element`. Pull requests 1 and 2 branch from
 `origin/main`, and `feat/select-any-element` is rebased onto `main` after each merges.
@@ -596,6 +599,10 @@ source `core/scene/opening-hit.ts`, `core/scene/furniture-hit.ts` (new), `core/i
   the outer edge gives 0.
 - `crossesRect` is true when the polygon and the rectangle share area, also when the rectangle
   lies inside the room; false when they are apart.
+- `crossesRect` is false for a rectangle that lies wholly inside one of the room's holes. ADR-0262
+  defines crossing as "shares any part", and the outer ring alone would take the outer room. No
+  case of `editor/plan/marquee.test.ts` pins the opposite today (it never reads `holes`), so
+  nothing is kept as a known limit.
 
 **Commits:** `test: specify where a room is hit in the plan`, `feat: let a room answer the plan hit test`, `refactor: ...`.
 
@@ -774,6 +781,12 @@ export function elementLabels(
   entry of `entityLabels` is in the map with the same text, except a named room.
 
 **Commits:** `test: specify the labels of every element in a scene graph`, `feat: collect the label of every element`, `refactor: ...`.
+
+### Records for pull request 1 (a `docs:` commit)
+
+- The spec, section 5.4: the `hitTest` row names its result, and a `crossesRect(node, rect)`
+  row joins the table (used by the marquee, every kind with a node, slice 6). ADR-0262 is the
+  record for the change. Run the `humanizer` skill on the changed lines.
 
 ---
 
@@ -1033,6 +1046,11 @@ export function withoutBackdrop(graph: SceneGraph): SceneGraph
 - A marquee around everything does not take the underlay.
 - "Add" and "subtract" fold the result into the current selection by key, and a stack is in
   the result once.
+- Delete, and a drag, with a selection that holds only kinds that cannot be deleted or moved
+  yet (a roof, a stack, a porch, a stair) dispatch no command, so no empty undo step appears.
+  The Delete case goes in `editor/commands/editor-commands.test.ts` and the drag case in
+  `use-selection-move.test.ts`. Delete returns before any dispatch today, so the pin should
+  pass at once. If it does not, stop and tell the orchestrating session.
 
 **GREEN:** `current` stays a set of keys. The result of "add" turns the kept keys into
 references with `parseElementKey`.
@@ -1131,7 +1149,10 @@ selectedNodeIds?: ReadonlySet<string>
 ### Cycle 24: every element has a keyboard proxy in the plan
 
 **Files:** test `editor/plan/overlay-entities.test.ts`, `overlay-label.test.ts`,
-`overlay-anchor.test.ts`, `plan-overlay.test.tsx`, `overlay-announce.test.ts`; source
+`overlay-anchor.test.ts`, `plan-overlay.test.tsx`, `overlay-announce.test.ts`,
+`entity-proxy.test.tsx`, `wall-drawing-output.test.tsx`,
+`use-plan-authoring-handled-keys.test.tsx`, `use-plan-interaction-handled-keys.test.tsx`
+(these read the old wording "Wall, 3000 mm"); e2e, the 26 locators listed below; source
 `editor/plan/overlay-entities.ts`, `overlay-label.ts`, `overlay-anchor.ts`, `plan-overlay.tsx`
 (line 362), `use-overlay-keyboard.ts` (lines 55-57).
 
@@ -1179,11 +1200,18 @@ into the store until cycle 26.
 
 **Commits:** `test: specify a plan proxy for every element kind`, `feat: give every element a keyboard proxy in the plan`, `refactor: ...`.
 
-**After cycle 24, a `test(e2e):` commit** changes the expectations that read "Wall, ...":
-`e2e/tests/accessibility.spec.ts:28`, `keyboard-authoring.spec.ts:55`,
-`journeys/support.ts:212`, and `journeys/marquee-multiselect.spec.ts`. Find any other with
-`grep -rn "Wall, \|Room, \|Dimension, " e2e --include='*.ts'`, and read every spec that counts
-`option` roles in the plan, because furniture, stairs, and underlays now have proxies.
+**After cycle 24, a `test(e2e):` commit** changes the anchored locators that read the old
+wording. There are 26 of them in 16 files under `e2e/`, found with
+`grep -rnE '\^(Wall|Room|Dimension),' e2e` (the older grep with a space after the comma finds
+none of them). Most go through four selectors in `e2e/tests/journeys/support.ts:28-31` and two
+in `e2e/tests/scene-helpers.ts`; others are in `accessibility.spec.ts`,
+`keyboard-authoring.spec.ts`, and `journeys/marquee-multiselect.spec.ts`. Replace them with
+`/^Wall \d+,/`, `/^Room \d+,/`, and `/^Dimension \d+,/`. `/^Room \d+,/` matches the same unnamed
+rooms that `/^Room,/` does today, and `/ wide$/` for openings still matches. "Wall 1" is now
+a prefix of a plan proxy's name too, so a locator for a 3D proxy stays exact or scoped to the
+3D region, as `e2e/tests/journeys/close-openings-window.ts:40-41` already is. Then read every
+spec that counts `option` roles in the plan, because furniture, stairs, and underlays now
+have proxies.
 
 ### Cycle 25: zoom to fit frames every element
 
@@ -1290,12 +1318,8 @@ rides in the `test:` commit of cycle 26 beside the failing store tests.
 
 ### Records for pull request 3 (the `docs:` commits)
 
-After the owner accepts ADR-0262:
+The spec row for `crossesRect` and the `hitTest` result already landed in pull request 1.
 
-- The spec, section 5.4: the `hitTest` row names its result, and a `crossesRect(node, rect)`
-  row joins the table (used by the marquee, every kind with a node, slice 6). ADR-0262 is the
-  record for the change. Run the `humanizer` skill on the changed lines.
-- ADR-0262: the status becomes accepted, with the date.
 - `docs/plans/2026-12-11-porch-views.md`: the gate table row for slice 6, and a note at cycle
   17 that it was built here.
 - `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`: the outline row of slice 6
@@ -1417,7 +1441,11 @@ element reference (spec, section 4).
    a roof, and a porch with walls. Dragging that selection moves what `elements` of today's
    transform commands move and leaves the rest. Delete removes walls, openings, dimensions,
    and furniture and leaves the rest. Slice 7 closes both gaps. If the owner wants no such
-   gap in a release, slices 6 and 7 ship together.
+   gap in a release, slices 6 and 7 ship together. This is a condition, not a choice (project
+   decision of 2026-12-13): no release is cut between pull request 3 and slice 7 reaching
+   `main`, and a release pull request stays unmerged over that span. Cycle 20 pins that Delete
+   and a drag on a selection of only such kinds dispatch no command. Pull request 3 lists the
+   four behavior changes of ADR-0262 in its body.
 3. **A press on a selected roof.** `use-selection-move` starts a move when the pressed element
    is selected. For a kind that cannot move, the drag does nothing, as for a stair today.
    Cycle 19 pins that it does not throw.
@@ -1456,7 +1484,7 @@ element reference (spec, section 4).
 
 ## Open conflicts
 
-1. **The spec's table in 5.4 has four fields, and this plan adds `crossesRect`.** See decision 6. ADR-0262 proposes it. Without it the crossing marquee loses its exact rule.
+1. **The spec's table in 5.4 has four fields, and this plan adds `crossesRect`.** See decision 6. ADR-0262 records it. Without it the crossing marquee loses its exact rule.
 2. **The spec says "No new element behavior", and four things change for existing kinds:**
    the plan proxy wording (decision 15), a named room's 3D label (decision 14), the nested room
    click (decision 11), and furniture and stairs in the marquee (decision 13; the spec names
