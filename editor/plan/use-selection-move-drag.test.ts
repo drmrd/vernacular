@@ -70,7 +70,26 @@ describe('useSelectionMove drag', () => {
     })
   })
 
+  describe('right after the press', () => {
+    it('shows a readout anchored at the grab point before any move', () => {
+      const mounted = draggedWall()
+
+      expect(mounted.readout()?.anchor).toEqual(ON_THE_WALL)
+    })
+  })
+
   describe('on release', () => {
+    it('ends the drag, so a further move and release are not consumed and nothing more commits', () => {
+      const mounted = draggedWall()
+      mounted.move(AFTER_MOVE)
+      mounted.release(AFTER_MOVE)
+
+      expect(mounted.move(ON_THE_WALL)).toBe(false)
+      expect(mounted.release(ON_THE_WALL)).toBe(false)
+      expect(mounted.ghost()).toEqual([])
+      expect(mounted.dispatch).toHaveBeenCalledTimes(1)
+    })
+
     it('consumes the release, commits the move once, and clears the ghost and the readout', () => {
       const mounted = draggedWall()
       mounted.move(AFTER_MOVE)
@@ -125,9 +144,14 @@ describe('useSelectionMove drag', () => {
 
       mounted.move(ONTO_THE_END)
       const ghostStart = mounted.ghost()[0]?.start
+      const readoutAnchor = mounted.readout()?.anchor
       mounted.release(ONTO_THE_END)
 
       expect(ghostStart).toEqual(OFF_GRID_END)
+      expect(readoutAnchor).toEqual({
+        x: ON_THE_WALL.x + OFF_GRID_END.x - WALL_START.x,
+        y: ON_THE_WALL.y + OFF_GRID_END.y - WALL_START.y,
+      })
       expect(mounted.dispatch).toHaveBeenCalledWith(
         translateEntities('g', ['a'], {
           x: OFF_GRID_END.x - WALL_START.x,
