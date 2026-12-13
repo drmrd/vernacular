@@ -5,7 +5,7 @@ import { useSelection, useSelectionIds } from './selection-context'
 import { useCatalogNames } from './use-catalog-names'
 
 // The accessibility proxy state: the live projected screen positions (fed by the in-canvas
-// projector), joined with entity labels, plus the shared selection the proxies read and
+// projector), joined with element labels, plus the shared selection the proxies read and
 // write. The positions are session view state, like the camera.
 export function useSceneProxies(graph: SceneGraph, kinds: ElementKindRegistry) {
   const [positions, setPositions] = useState<EntityScreenPosition[]>([])

@@ -1,10 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 
-import { FURNITURE_NODE_PREFIX } from '../../core'
 import type { SceneRoot } from '../../engine'
 import { e2eRuntimeFlagSet } from './e2e-runtime-flag'
 
-// The raw element ids of furniture groups now showing their real model: a furniture-named group
+// The bare ids of furniture elements now showing their real model: a furniture element's group
 // whose subtree has a mesh and is not flagged as a placeholder massing box. The massing box sets
 // userData.furnitureMassing (buildFurnitureMassing); the swapped-in model group never does. (The
 // box edge overlay used to mark the box, but it is now an opt-in view toggle, off by default per
@@ -12,9 +11,9 @@ import { e2eRuntimeFlagSet } from './e2e-runtime-flag'
 function loadedFurnitureElementIds(root: SceneRoot): string[] {
   const ids: string[] = []
   root.traverse((object) => {
-    if (!object.name.startsWith(FURNITURE_NODE_PREFIX)) return
-    const id: unknown = object.userData.element?.id
-    if (typeof id !== 'string') return
+    const element = object.userData.element
+    if (element?.kind !== 'furniture' || typeof element.id !== 'string') return
+    const id: string = element.id
     const hasMesh = object.getObjectByProperty('isMesh', true) !== undefined
     const isMassingBox = object.userData.furnitureMassing === true
     if (hasMesh && !isMassingBox) ids.push(id)
