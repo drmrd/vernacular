@@ -292,11 +292,16 @@ export {
   setPorchSteps,
 } from './commands/handlers/porch-commands'
 export { registerPorchCommands } from './commands/handlers/porch-command-handlers'
-export type { RemoveElementsParams } from './commands/handlers/element-commands'
+export type {
+  RemoveElementsParams,
+  TranslateElementsParams,
+} from './commands/handlers/element-commands'
 export {
   REMOVE_ELEMENTS,
+  TRANSLATE_ELEMENTS,
   registerElementCommands,
   removeElements,
+  translateElements,
 } from './commands/handlers/element-commands'
 export type {
   AddStairParams,
