@@ -142,7 +142,7 @@ function pieceNode(id: string, name?: string): FurnitureSceneNode {
 // The positions the engine itself reports for a piece the camera faces, the way the
 // projector feeds the proxies, so their ids are whatever the built scene calls the piece.
 function positionsOfScene(piece: FurnitureSceneNode) {
-  const pieceGraph: SceneGraph = { ...graph, furniture: [piece] }
+  const pieceGraph: SceneGraph = sceneGraph({ nodes: graph.nodes, furniture: [piece] })
   const { root } = sceneOnce(pieceGraph)
   const center = { x: PIECE_SIDE / 2, y: PIECE_HEIGHT / 2, z: -PIECE_SIDE / 2 }
   const camera = new PerspectiveCamera(50, 1, 1, 100000)
