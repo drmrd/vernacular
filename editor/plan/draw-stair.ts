@@ -1,4 +1,9 @@
-import { footprintPoint, stairFootprintCorners, type Point, type StairSceneNode } from '../../core'
+import {
+  stairFootprintPoint,
+  stairFootprintCorners,
+  type Point,
+  type StairSceneNode,
+} from '../../core'
 import type { PlanDrawingContext } from './draw-plan'
 import { PLAN_INK_FIXTURE_SELECTION_EMPHASIS, PLAN_INK_WIDTH } from './plan-ink'
 import type { PlanPalette } from './plan-palette'
@@ -63,8 +68,8 @@ function drawFootprint(
 function drawTreads(painter: StairPainter, stair: StairSceneNode): void {
   for (let tread = 1; tread < TREAD_COUNT; tread += 1) {
     const alongMm = (stair.length * tread) / TREAD_COUNT
-    const left = footprintPoint(stair, 0, alongMm)
-    const right = footprintPoint(stair, stair.width, alongMm)
+    const left = stairFootprintPoint(stair, 0, alongMm)
+    const right = stairFootprintPoint(stair, stair.width, alongMm)
     strokeSegment(painter, left, right)
   }
 }
@@ -72,13 +77,13 @@ function drawTreads(painter: StairPainter, stair: StairSceneNode): void {
 /** Draw a single direction arrow up the run centerline (across at half the width), from the base toward the top of the run. */
 function drawDirectionArrow(painter: StairPainter, stair: StairSceneNode): void {
   const center = stair.width / 2
-  const base = footprintPoint(stair, center, 0)
-  const tip = footprintPoint(stair, center, stair.length)
+  const base = stairFootprintPoint(stair, center, 0)
+  const tip = stairFootprintPoint(stair, center, stair.length)
   strokeSegment(painter, base, tip)
   const barbAlong = stair.length * (1 - ARROW_HEAD_LENGTH_FRACTION)
   const barbAcross = stair.width * ARROW_HEAD_HALF_WIDTH_FRACTION
-  strokeSegment(painter, tip, footprintPoint(stair, center - barbAcross, barbAlong))
-  strokeSegment(painter, tip, footprintPoint(stair, center + barbAcross, barbAlong))
+  strokeSegment(painter, tip, stairFootprintPoint(stair, center - barbAcross, barbAlong))
+  strokeSegment(painter, tip, stairFootprintPoint(stair, center + barbAcross, barbAlong))
 }
 
 /**
