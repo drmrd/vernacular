@@ -1,41 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { colorFromHex } from '../color/color'
-import { createEmptyProject, createFloor } from '../model/factories'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../model/paint'
 import type { Porch } from '../model/porch'
-import type { Floor, Point, Project } from '../model/types'
+import type { Point, Project } from '../model/types'
 import { isPorchPaintKey } from '../paint/porch-paint-keys'
 import { samplePorch } from '../porch/porch-samples-test-support'
+import { deepFreeze, floorWith, projectWith } from './edit-test-support'
 import { porchEdit } from './porch-edit'
-
-function deepFreeze<Value>(value: Value): Value {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value)
-    Object.values(value).forEach(deepFreeze)
-  }
-  return value
-}
 
 function porch(id: string, overrides: Partial<Porch> = {}): Porch {
   return samplePorch({ id, ...overrides })
-}
-
-function floorWith(id: string, porches?: Porch[]): Floor {
-  const floor = createFloor(id, { id })
-  return porches === undefined ? floor : { ...floor, porches }
-}
-
-function projectWith(floors: Floor[], paint?: Project['paint']): Project {
-  const project: Project = {
-    ...createEmptyProject({
-      name: 'House',
-      units: 'metric',
-      period: 'victorian',
-      appVersion: '0.1.0',
-    }),
-    floors,
-  }
-  return paint === undefined ? project : { ...project, paint }
 }
 
 const cedar = solidTreatment(colorFromHex('#8a6a4a'), 'cedar')
@@ -61,8 +35,8 @@ function translate(project: Project, ids: string[], delta: Point): Project {
 
 describe('removing a porch as an element', () => {
   it('finds the porch on whichever floor stores it and keeps the other floors as the same objects', () => {
-    const ground = floorWith('ground', [porch('a')])
-    const upper = floorWith('upper', [porch('b'), porch('c')])
+    const ground = floorWith('ground', { porches: [porch('a')] })
+    const upper = floorWith('upper', { porches: [porch('b'), porch('c')] })
     const attic = floorWith('attic')
     const project = projectWith([ground, upper, attic])
 
@@ -74,13 +48,13 @@ describe('removing a porch as an element', () => {
   })
 
   it('leaves a floor with no porches key when its last porch goes', () => {
-    const result = remove(projectWith([floorWith('ground', [porch('a')])]), 'a')
+    const result = remove(projectWith([floorWith('ground', { porches: [porch('a')] })]), 'a')
 
     expect('porches' in (result.floors[0] ?? {})).toBe(false)
   })
 
   it('drops every paint key of the porch and keeps the other keys', () => {
-    const project = projectWith([floorWith('ground', [porch('a'), porch('b')])], {
+    const project = projectWith([floorWith('ground', { porches: [porch('a'), porch('b')] })], {
       [floorSurfaceKey('a')]: cedar,
       [roofSurfaceKey('a')]: cedar,
       [railingKey('a')]: cedar,
@@ -95,7 +69,7 @@ describe('removing a porch as an element', () => {
   })
 
   it('leaves no paint key when removing the porch empties the paint map', () => {
-    const project = projectWith([floorWith('ground', [porch('a')])], {
+    const project = projectWith([floorWith('ground', { porches: [porch('a')] })], {
       [floorSurfaceKey('a')]: cedar,
       [railingKey('a')]: cedar,
     })
@@ -104,7 +78,7 @@ describe('removing a porch as an element', () => {
   })
 
   it('returns the project it received when the id names no porch', () => {
-    const project = projectWith([floorWith('ground', [porch('a')])], {
+    const project = projectWith([floorWith('ground', { porches: [porch('a')] })], {
       [floorSurfaceKey('a')]: cedar,
     })
 
@@ -113,7 +87,7 @@ describe('removing a porch as an element', () => {
 
   it('does not write to the project it receives', () => {
     const project = deepFreeze(
-      projectWith([floorWith('ground', [porch('a')])], { [railingKey('a')]: cedar }),
+      projectWith([floorWith('ground', { porches: [porch('a')] })], { [railingKey('a')]: cedar }),
     )
 
     expect(() => remove(project, 'a')).not.toThrow()
@@ -123,8 +97,8 @@ describe('removing a porch as an element', () => {
 describe('moving a porch as an element', () => {
   const delta: Point = { x: 150, y: -50 }
   const moveOnly = (original: Porch): Porch | undefined =>
-    translate(projectWith([floorWith('ground', [original])]), [original.id], delta).floors[0]
-      ?.porches?.[0]
+    translate(projectWith([floorWith('ground', { porches: [original] })]), [original.id], delta)
+      .floors[0]?.porches?.[0]
 
   it('adds the delta to the start of every outline edge and keeps each edge id, kind, and roof edge', () => {
     const original = porch('a')
@@ -162,8 +136,8 @@ describe('moving a porch as an element', () => {
   })
 
   it('moves a porch on a later floor and keeps the other floors as the same objects', () => {
-    const ground = floorWith('ground', [porch('a')])
-    const upper = floorWith('upper', [porch('b')])
+    const ground = floorWith('ground', { porches: [porch('a')] })
+    const upper = floorWith('upper', { porches: [porch('b')] })
 
     const result = translate(projectWith([ground, upper]), ['b'], delta)
 
@@ -173,7 +147,7 @@ describe('moving a porch as an element', () => {
 
   it('keeps a floor with no porches key as the same object', () => {
     const attic = floorWith('attic')
-    const ground = floorWith('ground', [porch('a')])
+    const ground = floorWith('ground', { porches: [porch('a')] })
 
     const result = translate(projectWith([attic, ground]), ['a'], delta)
 
@@ -183,7 +157,7 @@ describe('moving a porch as an element', () => {
 
   it('keeps a second porch on the same floor as the same object', () => {
     const other = porch('b')
-    const project = projectWith([floorWith('ground', [porch('a'), other])])
+    const project = projectWith([floorWith('ground', { porches: [porch('a'), other] })])
 
     const result = translate(project, ['a'], delta)
 
@@ -191,13 +165,13 @@ describe('moving a porch as an element', () => {
   })
 
   it('returns the project it received when the id names no porch', () => {
-    const project = projectWith([floorWith('ground', [porch('a')])])
+    const project = projectWith([floorWith('ground', { porches: [porch('a')] })])
 
     expect(translate(project, ['missing'], delta)).toBe(project)
   })
 
   it('does not write to the project it receives', () => {
-    const project = deepFreeze(projectWith([floorWith('ground', [porch('a')])]))
+    const project = deepFreeze(projectWith([floorWith('ground', { porches: [porch('a')] })]))
 
     expect(() => translate(project, ['a'], delta)).not.toThrow()
   })

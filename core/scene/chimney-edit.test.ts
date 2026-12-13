@@ -3,15 +3,8 @@ import { colorFromHex } from '../color/color'
 import { createChimney, createEmptyProject } from '../model/factories'
 import { solidTreatment, surfaceKey } from '../model/paint'
 import type { Chimney, Point, Project } from '../model/types'
+import { deepFreeze } from './edit-test-support'
 import { chimneyEdit } from './chimney-edit'
-
-function deepFreeze<Value>(value: Value): Value {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value)
-    Object.values(value).forEach(deepFreeze)
-  }
-  return value
-}
 
 function chimney(id: string, position: Point = { x: 0, y: 0 }): Chimney {
   return createChimney({ id, position, baseFloorId: 'ground', width: 700, depth: 500 })
