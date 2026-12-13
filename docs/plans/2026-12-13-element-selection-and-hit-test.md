@@ -1366,6 +1366,21 @@ The spec row for `crossesRect` and the `hitTest` result already landed in pull r
 - `docs/plans/2026-12-07-element-descriptors-and-scene-view.md`: the outline row of slice 6
   points to this plan.
 
+### Built notes
+
+- Cycle 22's bullet "a wall's node is too" was not built: walls have no element node in the
+  graph. A lower-floor roof seen from above stays unmarked, as intended.
+- Names chosen where the plan named none:
+  - `hiddenNodeIds` is a dependency of `usePlanSelection`, `usePlanHover`, and `useSelectionMove`.
+  - `selectedNodeIds` and `hoveredNodeIds` are options on `DrawPlanOptions` and `PlanScene`.
+  - `PlanOverlay` takes `buildingGraph` and `hiddenNodeIds` from plan-view.
+  - There is one keyboard proxy per element key.
+  - `drawnNodes` is shared in `plan-hit-test.ts`.
+  - `FitTarget` is `{ graph, kinds, size }` and `ViewportInitialContent` is `{ bounds, size }`.
+  - The selection helper is `pickByKey`, in `bridge/selection`.
+- The cycle 25 commit subject reads "zoom to fit frames every element on the floor".
+- Zoom to fit frames hidden layers while selection skips them. This is tracked in #1357.
+
 ---
 
 ## Pull request 4: the engine names an object by its element only
