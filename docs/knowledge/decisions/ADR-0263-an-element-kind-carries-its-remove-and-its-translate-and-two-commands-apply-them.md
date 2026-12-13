@@ -20,6 +20,19 @@ sourceFiles:
     core/elements/element-kind.ts,
     core/elements/element-ref.ts,
     core/elements/builtin-kinds.ts,
+    core/elements/element-edit.ts,
+    core/elements/project-slices.ts,
+    core/commands/handlers/element-commands.ts,
+    core/scene/floor-outline-edit.ts,
+    core/scene/chimney-edit.ts,
+    core/scene/dimension-edit.ts,
+    core/scene/furniture-edit.ts,
+    core/scene/opening-edit.ts,
+    core/scene/porch-edit.ts,
+    core/scene/roof-edit.ts,
+    core/scene/stair-edit.ts,
+    core/scene/underlay-edit.ts,
+    core/scene/wall-edit.ts,
     core/commands/dispatcher.ts,
     core/commands/inverse-capture.ts,
     core/commands/handlers/transform-commands.ts,
@@ -239,7 +252,7 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
 - The copy, paste, and mirror work can build on the same two fields and the same handler shape.
 - For a while there are two writers of each removal: the per-kind handler and the kind function.
 - An arrow key now moves a selected underlay, roof, or stack by 100 mm. One undo returns it.
-- Nine call sites of `registerAllProjectCommands` pass the registry: eight in test code and one
+- Ten call sites of `registerAllProjectCommands` pass the registry: nine in test code and one
   in the session.
 - ADR-0040, ADR-0050, and ADR-0136 name the two removed commands, and
   `docs/specs/2026-06-08-clipboard-and-transforms.md` lists their constants. Each of the four
