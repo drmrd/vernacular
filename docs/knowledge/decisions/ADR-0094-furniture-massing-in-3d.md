@@ -118,7 +118,7 @@ follow-up.
 - A placed piece appears in the preview as soon as it lands, frames into the camera on
   its own, and survives an unrelated edit without rebuilding.
 - Selection and the outline stay in sync between the plan and the preview because the box
-  carries the raw id; the selection layer needed no change.
+  carries the element key `furniture:<id>`; the selection layer needed no change.
 - The neutral role keeps furniture out of the paint surfaces, so a piece is never painted.
 - The per-instance height round-trips through the schema like the other furniture fields,
   backfills sensibly for older projects, and is editable in the inspector.

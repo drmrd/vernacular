@@ -880,8 +880,8 @@ Start with the contract check: the hit fields of slice 6, the two functions of s
   the priorities of those kinds, or their constants if they have no descriptor yet).
 - `label` is the porch's `name` when it has one, and "Porch 1" and "Porch 2" by index when it
   has none.
-- A pick on a porch mesh in 3D gives `ScenePick.element` equal to the porch reference and the
-  surface of the mesh (a cross-layer test in `tests/cross-layer/porch-in-the-scene.test.ts`).
+- A 3D pick on a porch mesh gives the porch element; this is already built and tested in
+  `tests/cross-layer/porch-in-the-scene.test.ts`, so it needs no RED here.
 
 **Commits:** `test: specify how a porch is hit and labeled`, `feat: let a porch be hit and labeled`, `refactor: ...`.
 
