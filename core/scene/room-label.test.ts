@@ -36,4 +36,10 @@ describe('roomLabel', () => {
     expect(roomLabel(siblings[0]!, 0, context)).toBe('Room 1')
     expect(roomLabel(siblings[1]!, 1, context)).toBe('Room 2')
   })
+
+  it('numbers a room with an empty name by its index from 1', () => {
+    const unnamed = room('d', '')
+
+    expect(roomLabel(unnamed, 3, context)).toBe('Room 4')
+  })
 })
