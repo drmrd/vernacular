@@ -87,7 +87,8 @@ This roof node is not among the nodes of the roof kind. The porch builder passes
 build functions of the engine (`buildRoofPlanes`, `buildGableWalls`, `buildRoofTrim`), and the
 plan symbol hands the roof to `roofPlanPrimitives`. Without that, a shed or gable porch would draw
 as loose lines. With it, porch and house roofs follow one rule on a sheet. No file of the
-roof kind changes.
+roof kind changes. Sections 10 and 14.2 of the roofs and porches spec say the same: the plan draws a porch
+roof's lines as it draws a house roof's, not a dashed eave alone.
 
 The roof node is derived without the walls of the floor. A porch gable end stands on the porch
 beam, so it does not take the thickness or the finish of a house wall. The porch node then
@@ -122,7 +123,7 @@ record.
   combination later (#1334). A material field on a part then changes that part's entry, with
   wood giving `decking` and masonry giving `masonry`, and the build functions stay as they are.
 - **A surface fill ink.** The deck is filled in the plan. The fill is a new ink beside the
-  outline, cut fill, and hidden line inks of ADR-0257, and each output gives it a color in its
+  outline, cut fill, and hidden line inks of ADR-0261, and each output gives it a color in its
   own palette: the plan canvas in each theme, and the SVG export.
 - **A move marks the edges again.** The kind's `translate` moves the corners and then marks
   each edge attached or open from the walls of the host floor. An edge that holds a flight

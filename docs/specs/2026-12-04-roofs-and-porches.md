@@ -680,8 +680,8 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   draws something from the floor below, which the plan does not have today. It comes with
   slice 3.
 - **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
-  as squares, treads as lines with a direction arrow, the railing as a thin line, and the roof
-  eave dashed.
+  as squares, treads as lines with a direction arrow, the railing as a thin line, and the
+  roof lines, drawn as a house roof's are.
 - **Chimney.** A filled rectangle on every floor the stack crosses.
 
 `PlanDrawingContext` gains `setLineDash`. The SVG exporter (`core/export/svg`) is a separate
@@ -851,7 +851,7 @@ Acceptance:
 3. A pier height above 0 puts the columns on piers, and the railing spans between the piers.
 4. The number of risers follows the deck height above the site grade.
 5. The porch floor, the ceiling, the roof, and each part take finishes on their own.
-6. The plan shows the deck, columns, piers, treads, railing, and the dashed eave.
+6. The plan shows the deck, columns, piers, treads, railing, and the dashed roof lines.
 7. Removing the porch and undoing restores the porch and its finishes.
 
 ### 14.3 Slice 3: cross gables, wings, and chimneys
