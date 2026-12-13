@@ -1,6 +1,13 @@
 import { planPrimitivesWithoutLayer, type PlacedPlanPrimitive, type SceneGraph } from '../../core'
-import type { OverlayVisibility } from './plan-scene'
+import type { ViewOverlayValue } from '../viewport/view-overlay-context'
 
+/** What the header's view toggles currently show, as the draw reads it. */
+export type OverlayVisibility = Pick<
+  ViewOverlayValue,
+  'showGrid' | 'showDimensions' | 'showRoofLines'
+>
+
+/** What decides which nodes the plan does not draw: the graph, the placed primitives, and the view toggles. */
 export interface PlanVisibility {
   readonly graph: Pick<SceneGraph, 'dimensions'>
   readonly primitives: readonly PlacedPlanPrimitive[]
