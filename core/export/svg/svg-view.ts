@@ -6,8 +6,6 @@ import type { Point } from '../../model/types'
 import { openingFootprint } from '../../topology/openings'
 import type { SceneGraph } from '../../scene/scene-graph'
 
-export type { PlanBounds }
-
 /** Default margin around the plan content, in world millimeters. */
 const MARGIN_MM_DEFAULT = 100
 
