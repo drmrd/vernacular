@@ -7,8 +7,10 @@ import {
   type UnitPreferences,
   type WallSceneNode,
 } from '../../core'
-import { useViewOverlay, type ViewOverlayValue } from '../viewport/view-overlay-context'
-import { shownElementPrimitives } from './hidden-plan-nodes'
+import { useViewOverlay } from '../viewport/view-overlay-context'
+import { shownElementPrimitives, type OverlayVisibility } from './hidden-plan-nodes'
+
+export type { OverlayVisibility }
 import type { DrawableDimension } from './draw-dimension'
 import { drawPlan, type DrawPlanOptions, type PreviewSegment } from './draw-plan'
 import type { DrawableFurniture } from './draw-furniture'
@@ -66,12 +68,6 @@ export interface PlanScene {
   // What the element kinds draw on the active floor.
   elementPrimitives: readonly PlacedPlanPrimitive[]
 }
-
-/** What the header's view toggles currently show, as the draw reads it. */
-export type OverlayVisibility = Pick<
-  ViewOverlayValue,
-  'showGrid' | 'showDimensions' | 'showRoofLines'
->
 
 /**
  * The scene graph as the plan's DOM overlay should read it. The overlay lays out a
