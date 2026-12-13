@@ -1,5 +1,5 @@
 import type { PlanContext, PlanPrimitive } from '../elements/plan-primitive'
-import { rectangleOutline, regularPolygonOutline } from '../geometry/turned-outlines'
+import { regularPolygonOutline, squareOutline } from '../geometry/turned-outlines'
 import type { Point } from '../model/types'
 import {
   porchRailingPrimitives,
@@ -10,13 +10,8 @@ import type { PorchSceneNode } from './porch-scene-node'
 
 const ROUND_COLUMN_CORNER_COUNT = 16
 
-/** The corners of a square of `width` centered on `center`, one side parallel to `axis`. */
-function squareCorners(center: Point, width: number, axis: Point): Point[] {
-  return rectangleOutline(center, axis, { along: width, across: width })
-}
-
 /** The corners of a regular polygon inscribed in the circle of `width` diameter at `center`. */
-function roundCorners(center: Point, width: number): Point[] {
+function roundOutline(center: Point, width: number): Point[] {
   return regularPolygonOutline(center, width / 2, ROUND_COLUMN_CORNER_COUNT)
 }
 
@@ -37,7 +32,7 @@ function pierPrimitives(node: PorchSceneNode): PlanPrimitive[] {
     .filter((pier) => pier.top > node.levels.deckTop)
     .map((pier) => ({
       shape: 'polygon',
-      points: squareCorners(pier.position, pier.width, node.axis),
+      points: squareOutline(pier.position, pier.width, node.axis),
       layer: 'belowWalls',
       style: { stroke: 'outline' },
     }))
@@ -48,8 +43,8 @@ function columnPrimitives(node: PorchSceneNode): PlanPrimitive[] {
     shape: 'polygon',
     points:
       column.shape === 'round'
-        ? roundCorners(column.position, column.width)
-        : squareCorners(column.position, column.width, node.axis),
+        ? roundOutline(column.position, column.width)
+        : squareOutline(column.position, column.width, node.axis),
     layer: 'atWalls',
     style: { fill: 'cutFill', stroke: 'outline' },
   }))
