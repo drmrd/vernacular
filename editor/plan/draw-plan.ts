@@ -22,8 +22,8 @@ import {
 import { drawDimension, type DrawableDimension } from './draw-dimension'
 import { drawFurniture, type DrawableFurniture } from './draw-furniture'
 import { drawGhost } from './draw-ghost'
-import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawOpening, type DrawableOpening, type JambThickness } from './draw-opening'
+import { drawPlanPrimitives } from './draw-plan-primitives'
 import { drawStair } from './draw-stair'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { drawUnderlays, drawCalibration, type DrawableUnderlay } from './draw-underlay'
@@ -211,8 +211,8 @@ export function drawPlan(ctx: PlanDrawingContext, options: DrawPlanOptions): voi
   drawUnderlays(ctx, options.underlays, options.viewport)
   if (options.grid) drawGrid(ctx, options)
   drawRooms(ctx, options)
-  // Stairs sit on top of the floor fills but below the wall strokes, like a room.
   drawElementLayer(ctx, options, 'belowWalls')
+  // Stairs sit on top of the floor fills but below the wall strokes, like a room.
   drawStairs(ctx, options)
   // The wall pass straddles the surface-paint layer: the poche is the solid the
   // paint is applied to, so a band reads as a finish laid over the wall's cut
