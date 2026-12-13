@@ -12,6 +12,7 @@ import {
   setOpeningType,
 } from '../../index'
 import { registerAllProjectCommands } from './register-all-project-commands'
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 
 const FLOOR_ID = 'g'
 const HOST_WALL_ID = 'wall-1'
@@ -56,7 +57,10 @@ function projectWithMarkedWindow(keepMarkedDoor: boolean): Project {
 }
 
 function dispatcherFor(project: Project): Dispatcher<Project> {
-  return new Dispatcher(project, registerAllProjectCommands(new CommandRegistry<Project>()))
+  return new Dispatcher(
+    project,
+    registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS),
+  )
 }
 
 function openingNamed(floor: Floor | undefined, id: string): Opening {

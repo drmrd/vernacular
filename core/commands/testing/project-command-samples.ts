@@ -8,6 +8,7 @@ import { createChimney, createStair } from '../../model/factories'
 import { solidTreatment } from '../../model/paint'
 import type { Project } from '../../model/types'
 import * as chimneys from '../handlers/chimney-commands'
+import * as elements from '../handlers/element-commands'
 import * as scenes from '../handlers/environment-scene-commands'
 import * as entrance from '../handlers/entrance-commands'
 import * as lights from '../handlers/opening-light-commands'
@@ -171,10 +172,22 @@ const OPENING_LIGHT_SAMPLES: CommandSamples = {
   [lights.CLEAR_OPENING_LIGHT]: () => lights.clearOpeningLight().params,
 }
 
+const ELEMENT_SAMPLES: CommandSamples = {
+  [elements.REMOVE_ELEMENTS]: () =>
+    elements.removeElements([
+      { kind: 'wall', id: ids.sideWall },
+      { kind: 'stair', id: ids.spareStair },
+      { kind: 'chimney', id: ids.spareChimney },
+      { kind: 'roof', id: ids.spareRoof },
+      { kind: 'porch', id: ids.sparePorch },
+    ]).params,
+}
+
 /** Sample parameters for every project-wide command type, keyed by command type. */
 export const PROJECT_COMMAND_SAMPLES: CommandSamples = {
   ...PROJECT_SAMPLES,
   ...ENTRANCE_SAMPLES,
+  ...ELEMENT_SAMPLES,
   ...PALETTE_SAMPLES,
   ...ROOM_SAMPLES,
   ...STAIR_SAMPLES,

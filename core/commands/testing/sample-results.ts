@@ -4,13 +4,14 @@
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import type { Project } from '../../model/types'
 import { COMMAND_SAMPLES } from './command-samples'
 import { schemaFixture } from './schema-fixture'
 
 /** A registry holding every project command. */
 export function fullRegistry(): CommandRegistry<Project> {
-  return registerAllProjectCommands(new CommandRegistry<Project>())
+  return registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
 }
 
 /** Dispatches the sample command of `type` to `project`, built from `project`, in place. */
