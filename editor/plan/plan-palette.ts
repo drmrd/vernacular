@@ -25,7 +25,7 @@ export interface PlanPalette {
   ghost: string
   /** Room name/area and dimension length text; a warm umber. */
   label: string
-  /** The faint line of an element drawn above the cut plane, such as a roof edge or a chimney outline. */
+  /** The lighter dashed line of a roof crease (ridge, hip, valley) above the cut plane. */
   lightLine: string
 }
 

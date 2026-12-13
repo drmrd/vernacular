@@ -1,3 +1,5 @@
+// Maps the core plan inks and layers to canvas palette colors and line weights.
+
 import type { PlanInk, PlanLayer } from '../../core'
 import type { PlanInkRole } from './plan-ink'
 import type { PlanPalette } from './plan-palette'
