@@ -140,9 +140,7 @@ function useInitialViewportContent(): ViewportInitialContent {
       activeFloorStore.getActiveFloorId(),
     )
     return {
-      walls: activeFloorGraph.walls,
-      rooms: activeFloorGraph.rooms,
-      fitBounds: planFitBounds(activeFloorGraph, kinds),
+      bounds: planFitBounds(activeFloorGraph, kinds),
       size: { width: PLAN_WIDTH, height: PLAN_HEIGHT },
     }
   })
