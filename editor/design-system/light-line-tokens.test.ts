@@ -26,7 +26,7 @@ const block = (css: string, selector: string): Map<string, string> =>
 const merged = (...layers: Map<string, string>[]): Map<string, string> =>
   new Map(layers.flatMap((layer) => [...layer]))
 
-const light = merged(block(shipped, ':root'))
+const light = block(shipped, ':root')
 const dark = merged(light, block(shipped, "[data-theme='dark']"))
 const arrisLight = merged(light, block(arris, ARRIS_SCOPE))
 const arrisDark = merged(dark, block(arris, ARRIS_SCOPE), block(arris, ARRIS_DARK_SCOPE))
@@ -46,10 +46,13 @@ describe('the canvas light line color', () => {
     expect(vars.get('--color-canvas-light-line')).toBeDefined()
   })
 
-  it.each(themes)('reads fainter than the wall but at least 3 to 1 in the %s theme', (_n, vars) => {
-    const lightLine = contrastWithRoom('--color-canvas-light-line', vars)
+  it.each(themes)(
+    'reads fainter than the wall but at least 3 to 1 in the %s theme',
+    (_name, vars) => {
+      const lightLine = contrastWithRoom('--color-canvas-light-line', vars)
 
-    expect(lightLine).toBeLessThan(contrastWithRoom('--color-canvas-wall', vars))
-    expect(lightLine).toBeGreaterThanOrEqual(MIN_LIGHT_LINE_CONTRAST)
-  })
+      expect(lightLine).toBeLessThan(contrastWithRoom('--color-canvas-wall', vars))
+      expect(lightLine).toBeGreaterThanOrEqual(MIN_LIGHT_LINE_CONTRAST)
+    },
+  )
 })
