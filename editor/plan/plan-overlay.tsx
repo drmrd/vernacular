@@ -34,10 +34,10 @@ export interface PlanOverlayProps {
   viewport: Viewport
   graph: SceneGraph
   // The whole building's graph, which numbers each element so a label does not change
-  // from floor to floor. Absent, the drawn graph numbers them.
-  buildingGraph?: SceneGraph
-  // The nodes the plan does not draw, which have no proxy. Absent, every node is drawn.
-  hiddenNodeIds?: ReadonlySet<string>
+  // from floor to floor.
+  buildingGraph: SceneGraph
+  // The nodes the plan does not draw, which have no proxy.
+  hiddenNodeIds: ReadonlySet<string>
   selectedIds: ReadonlySet<string>
   selection: SelectionStore
   preferences: UnitPreferences
