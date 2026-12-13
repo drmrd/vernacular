@@ -4,6 +4,7 @@ import {
   BUILTIN_ELEMENT_KINDS,
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
+  floorUnderlayTracePoints,
   sceneGraphForFloor,
   type SceneGraph,
   type UnitPreferences,
@@ -40,7 +41,6 @@ import {
   type PlanInteractionDeps,
 } from './use-plan-interaction'
 import { usePlanUnderlayLayer, type PlanUnderlayLayer } from './use-underlay'
-import { floorUnderlayTracePoints } from './underlay-trace-points'
 import { useSnapPreferences } from './snap-preferences-context'
 import { isSnapKindEnabled } from './snap-preferences'
 import { PlanOverlay, type PlanOverlayProps } from './plan-overlay'

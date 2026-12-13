@@ -1,7 +1,6 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
-import { pointInPolygon, type Point, type StairSceneNode } from '../../core'
+import { pointInPolygon, stairFootprintCorners, type Point, type StairSceneNode } from '../../core'
 import type { EditorSession } from '../../bridge'
-import { stairFootprintCorners } from './draw-stair'
 import { stairMoveCommand } from './move-stair'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
