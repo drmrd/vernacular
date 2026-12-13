@@ -35,11 +35,17 @@ function wall(
 }
 
 function windowKeys(graph: SceneGraph, window: Bounds): string[] {
-  return elementsInRect({ graph, kinds: BUILTIN_ELEMENT_KINDS }, window).map(elementKey)
+  return elementsInRect(
+    { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+    window,
+  ).map(elementKey)
 }
 
 function crossingKeys(graph: SceneGraph, window: Bounds): string[] {
-  return elementsCrossingRect({ graph, kinds: BUILTIN_ELEMENT_KINDS }, window).map(elementKey)
+  return elementsCrossingRect(
+    { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() },
+    window,
+  ).map(elementKey)
 }
 
 const HOST_FLOOR = createFloor('Ground', { id: 'f1', elevation: 0, defaultCeilingHeight: 2700 })

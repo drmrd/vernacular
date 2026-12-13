@@ -81,7 +81,7 @@ function stack(): ChimneySceneNode {
 }
 
 function selectablesOf(graph: SceneGraph): PlanSelectables {
-  return { graph, kinds: BUILTIN_ELEMENT_KINDS }
+  return { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() }
 }
 
 const NO_SELECTION: ReadonlySet<string> = new Set<string>()
