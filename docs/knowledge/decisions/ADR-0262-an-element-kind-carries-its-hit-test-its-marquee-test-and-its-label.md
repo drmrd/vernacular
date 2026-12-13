@@ -17,6 +17,11 @@ sourceFiles:
     docs/plans/2026-12-13-element-selection-and-hit-test.md,
     docs/plans/2026-12-11-porch-views.md,
     core/elements/element-kind.ts,
+    core/elements/element-hit.ts,
+    core/elements/element-label.ts,
+    core/geometry/plan-hit.ts,
+    core/geometry/plan-bounds.ts,
+    core/scene/element-labels.ts,
     core/scene/roof-kind.ts,
     core/elements/builtin-kinds.ts,
     core/elements/element-ref.ts,
@@ -90,8 +95,8 @@ for walls and for overlapping openings, written once.
 
 A kind decides whether the tolerance applies to it. A wall, a dimension, and a roof use it.
 An opening, a furniture piece, a stair, a stack, a room, and an underlay are hit only inside
-their outline, as they are today. A porch is hit inside its deck and treads, and also just
-outside the deck edge within the tolerance.
+their outline, as they are today. A porch is hit when the point lies inside or within the
+tolerance outside the edge of the deck or of a tread.
 
 ### A kind states its own priority on one written scale
 
@@ -100,6 +105,9 @@ standing on the floor, things set in or through a wall, walls, annotations, line
 cut, built areas, rooms, the backdrop. The built-in values, from high to low, are furniture,
 opening, chimney, wall, dimension, roof, stair, porch, room, underlay. A test pins that order
 and that no two built-in kinds share a value. No file lists the kinds in hit order.
+
+A porch's `hitTest` and `crossesRect` read the deck and the treads only. Its `bounds` also take
+in the roof lines, so a window marquee that holds the whole porch selects it.
 
 ### `crossesRect` is a fifth required field
 
@@ -237,7 +245,7 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 - A stair has no 3D builder until #169, so it has no 3D proxy and no 3D pick.
 - The roof rules accept a roof too thin to have a face. After the guard that roof is stored but
   cannot be seen, selected, or deleted, like a rejected roof in a loaded file. A stored-roof
-  rule for it needs its own decision record.
+  rule for it needs its own decision record. Issue #1352 tracks it.
 
 ## References
 
