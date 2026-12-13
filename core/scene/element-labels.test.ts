@@ -92,6 +92,23 @@ describe('elementLabels with test kinds', () => {
     )
   })
 
+  it('labels an element seen on two floors from its first node in graph order', () => {
+    const floorKind = testElementKind({
+      id: 'delta',
+      label: (node, _index, context) =>
+        `${node.floorId} among ${context.siblings.map((s) => s.floorId).join(',')}`,
+    })
+    const graph = {
+      elements: {
+        delta: [testNode('delta', 'd1', SECOND_FLOOR), testNode('delta', 'd1', FIRST_FLOOR)],
+      },
+    }
+
+    const labels = elementLabels(graph, createElementKindRegistry([floorKind]))
+
+    expect(labels.get('delta:d1')).toBe('f2 among f2')
+  })
+
   it('passes the asset names to the label of the kind', () => {
     const namesKind = testElementKind({
       id: 'gamma',
