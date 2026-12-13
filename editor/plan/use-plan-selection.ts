@@ -106,7 +106,7 @@ function applyEndEffect(
   } else if (effect.kind === 'marquee') {
     const selectables = marqueeSelectablesOf(deps, kinds)
     deps.selection.setSelection(
-      resolveMarqueeSelection(selectables, deps.selection.getSelectedIds(), effect),
+      resolveMarqueeSelection(selectables, deps.selection.getSelectedElements(), effect),
     )
   }
 }

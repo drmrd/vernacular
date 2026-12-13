@@ -24,7 +24,7 @@ export function isMeasuredSceneNode(node: ElementSceneNode): node is MeasuredSce
 }
 
 /** The world-space point the overlay proxy and tooltip anchor to. */
-export function entityAnchor(node: MeasuredSceneNode): Point {
+export function ownAnchor(node: MeasuredSceneNode): Point {
   switch (node.kind) {
     case 'wall': {
       const path = node.path
@@ -44,7 +44,7 @@ export function entityAnchor(node: MeasuredSceneNode): Point {
 /** A wall, room, opening, or dimension keeps its own anchor; every other element anchors at the center of its bounds. */
 export function elementAnchor(node: ElementSceneNode, kind: ElementKind): Point {
   if (isMeasuredSceneNode(node)) {
-    return entityAnchor(node)
+    return ownAnchor(node)
   }
   const { min, max } = kind.bounds(node)
   return midpoint(min, max)
