@@ -1,7 +1,6 @@
 import type { ElementEditFields } from '../elements/element-edit'
 import { mapFloors, mapIds, withoutIds } from '../elements/project-slices'
-import { translatePoint } from '../geometry/point'
-import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
+import { pathEnd, pathStart, translatePath, wallPath } from '../geometry/wall-path'
 import type { Floor, Point, Project, Wall } from '../model/types'
 
 function withoutWalls(floor: Floor, named: ReadonlySet<string>): Floor {
@@ -14,11 +13,11 @@ function withoutWalls(floor: Floor, named: ReadonlySet<string>): Floor {
 }
 
 function translatedWall(wall: Wall, delta: Point): Wall {
-  const path = wallPath(wall)
+  const path = translatePath(wallPath(wall), delta)
   return {
     ...wall,
-    start: translatePoint(pathStart(path), delta),
-    end: translatePoint(pathEnd(path), delta),
+    start: pathStart(path),
+    end: pathEnd(path),
   }
 }
 
