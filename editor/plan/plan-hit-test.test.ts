@@ -53,7 +53,7 @@ function kindWithPriority(
     hitPriority,
     bounds: (node) => node.box,
     hitTest,
-  }) as unknown as ElementKind
+  }) as ElementKind
 }
 
 function selectables(
@@ -124,7 +124,7 @@ describe('planHitTest with test kinds', () => {
   it('asks a kind to hit test only the nodes whose bounds grown by the tolerance hold the point', () => {
     const hitTest = vi.fn((node: TestNode) => node.distance)
     const nearBox = around({ x: CLICK.x + 100 + TOLERANCE_MM - 1, y: CLICK.y }, 100)
-    const farBox = around({ x: CLICK.x + 1000, y: CLICK.y }, 100)
+    const farBox = around({ x: CLICK.x + 100 + TOLERANCE_MM + 1, y: CLICK.y }, 100)
     const nodes = {
       a: [
         testNode('under', 'a'),
@@ -261,6 +261,10 @@ describe('planHitTest with the built-in element kinds', () => {
     })
     return planHitTest({ graph, kinds: BUILTIN_ELEMENT_KINDS }, CLICK, TOLERANCE_MM)
   }
+
+  it.each(Object.keys(nodeOf) as KindName[])('hits a lone %s at the click', (name) => {
+    expect(hitAmong([name])).toEqual(nodeOf[name]().element)
+  })
 
   it.each<[KindName, KindName]>([
     ['opening', 'wall'],
