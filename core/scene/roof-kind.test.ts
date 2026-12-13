@@ -19,6 +19,7 @@ import { nodesOf } from './nodes-of'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { sceneGraphHasGeometry } from './scene-graph-empty'
+import { roofEdit } from './roof-edit'
 import { roofHit } from './roof-hit'
 import { ROOF_KIND_ID, roofKind } from './roof-kind'
 import { roofLabel } from './roof-label'
@@ -122,7 +123,7 @@ describe('the roof element kind', () => {
 
     const nodes = nodesOf(deriveSceneGraph(project), roofKind)
 
-    expectKindToCarry({ kind: roofKind, hit: roofHit, label: roofLabel, nodes })
+    expectKindToCarry({ kind: roofKind, hit: roofHit, label: roofLabel, nodes, edit: roofEdit })
   })
 
   it('holds the nodes of two floors in floor order', () => {

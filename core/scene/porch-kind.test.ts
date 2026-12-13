@@ -8,6 +8,7 @@ import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { expectKindToCarry } from '../elements/element-kind-test-support'
 import { nodesOf } from './nodes-of'
+import { porchEdit } from './porch-edit'
 import { porchHit } from './porch-hit'
 import { PORCH_KIND_ID, porchKind } from './porch-kind'
 import { porchLabel } from './porch-label'
@@ -87,7 +88,7 @@ describe('the porch element kind', () => {
   it('carries the hit fields and the label of a porch', () => {
     const nodes = nodesOf(deriveSceneGraph(twoFloors(), registry), porchKind)
 
-    expectKindToCarry({ kind: porchKind, hit: porchHit, label: porchLabel, nodes })
+    expectKindToCarry({ kind: porchKind, hit: porchHit, label: porchLabel, nodes, edit: porchEdit })
   })
 
   it('gives no node for a porch that the porch rules reject, and keeps the others of its floor', () => {

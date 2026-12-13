@@ -1,5 +1,6 @@
 import { expect } from 'vitest'
 import type { PlanBounds } from '../geometry/plan-bounds'
+import type { ElementEditFields } from './element-edit'
 import type { ElementHitFields } from './element-hit'
 import { numberedLabel, type ElementLabel } from './element-label'
 import type { ElementKind } from './element-kind'
@@ -36,16 +37,22 @@ export function testElementKind<Node extends ElementSceneNode = ElementSceneNode
 /**
  * Asserts that `kind` gives, for every node, what the hit object and the label function of the
  * same element give: the priority, the bounds, a hit at the center and at a far point, a
- * rectangle over the bounds and a far one, and the label at its index among its siblings.
+ * rectangle over the bounds and a far one, and the label at its index among its siblings. It
+ * also asserts that the kind carries the `remove` and the `translate` of `edit`, or neither
+ * function when `edit` is absent.
  */
 export function expectKindToCarry<Node extends ElementSceneNode>(parts: {
   kind: ElementKind<Node>
   hit: ElementHitFields<Node>
   label: ElementLabel<Node>
   nodes: readonly Node[]
+  /** Absent: the kind must carry neither function. */
+  edit?: ElementEditFields
 }): void {
-  const { kind, hit, label, nodes } = parts
+  const { kind, hit, label, nodes, edit } = parts
   expect(nodes.length).toBeGreaterThan(0)
+  expect(kind.remove).toBe(edit?.remove)
+  expect(kind.translate).toBe(edit?.translate)
   expect(kind.hitPriority).toBe(hit.hitPriority)
   nodes.forEach((node, index) => {
     const bounds = hit.bounds(node)
