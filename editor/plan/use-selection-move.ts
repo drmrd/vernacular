@@ -10,9 +10,8 @@ import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
-import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import { useElementKinds } from './element-kinds-context'
-import { planHitTest } from './plan-hit-test'
+import { planClickTarget } from './plan-click-target'
 import {
   beginMoveDrag,
   endMoveDrag,
@@ -61,7 +60,8 @@ export interface SelectionMove {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
 }
 
-// The mutable drag state, the ghost setter, and the readout setter, bundled so the
+// The mutable drag state, the ghost and readout setters, the snap resolver, and the
+// element kind registry, bundled so the
 // handlers stay a single parameter object beside their deps.
 interface MoveHandle {
   stateRef: { current: MoveDragState }
@@ -101,11 +101,7 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 // True when the pointer is over an entity that is already selected, so a press
 // begins a move rather than a fresh selection.
 function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  const hit = planHitTest(
-    { graph: deps.graph, kinds: handle.kinds },
-    world,
-    DEFAULT_HIT_TOLERANCE_MM,
-  )
+  const hit = planClickTarget({ graph: deps.graph, kinds: handle.kinds }, world)
   // The underlay move owns a press on an underlay until slice 9.
   return hit !== null && hit.kind !== 'underlay' && deps.selectedIds.has(elementKey(hit))
 }

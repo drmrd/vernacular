@@ -8,8 +8,8 @@ import type { EditLayer } from '../tools/edit-layer-context'
  * the scene graph, so emptying a collection makes its elements inert: they
  * remain visible elsewhere (this projection is not what gets rendered) but
  * cannot be selected while another layer is active. Only the selectable
- * collections are gated; `nodes`, `underlays`, and `stairs` always pass through
- * unchanged. The `'all'` layer preserves today's behavior by returning the
+ * collections are gated; `nodes`, `underlays`, and `stairs`, and the stacks,
+ * roofs, and porches in the `elements` map, always pass through unchanged. The `'all'` layer preserves today's behavior by returning the
  * scene unchanged.
  */
 export function scopeSceneToLayer(scene: SceneGraph, layer: EditLayer): SceneGraph {

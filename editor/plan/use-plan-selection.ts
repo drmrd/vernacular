@@ -39,7 +39,7 @@ export interface PlanSelection {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
-// The mutable gesture state and the marquee/panning setters, bundled so the handlers
+// The element kind registry, the mutable gesture state, and the marquee/panning setters, bundled so the handlers
 // stay a single parameter object beside their deps (mirrors use-selection-move).
 interface GestureHandle {
   kinds: ElementKindRegistry
