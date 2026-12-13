@@ -129,25 +129,25 @@ describe('PlanOverlay edit-layer scoping', () => {
     renderOverlay('walls')
 
     expect(screen.getAllByRole('option')).toHaveLength(2)
-    expect(screen.getByRole('option', { name: /^Wall,/ })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: /^Room,/ })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /^Dimension,/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Wall \d+,/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Room \d+,/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Dimension \d+,/ })).not.toBeInTheDocument()
   })
 
   it('exposes only the opening proxy for the "openings" layer', () => {
     renderOverlay('openings')
 
     expect(screen.getAllByRole('option')).toHaveLength(1)
-    expect(screen.queryByRole('option', { name: /^Wall,/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /^Room,/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: /^Dimension,/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Wall \d+,/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Room \d+,/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /^Dimension \d+,/ })).not.toBeInTheDocument()
   })
 
   it('exposes only the dimension proxy for the "annotations" layer', () => {
     renderOverlay('annotations')
 
     expect(screen.getAllByRole('option')).toHaveLength(1)
-    expect(screen.getByRole('option', { name: /^Dimension,/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Dimension \d+,/ })).toBeInTheDocument()
   })
 })
 

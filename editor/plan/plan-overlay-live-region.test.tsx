@@ -114,7 +114,7 @@ describe('PlanOverlay live region carrier', () => {
     rerender(overlayTree(WALL_SELECTED))
 
     expect(carrier()).toBe(before)
-    expect(carrier()).toHaveTextContent(/^Selected Wall,/)
+    expect(carrier()).toHaveTextContent(/^Selected Wall \d+,/)
     expect(attemptsSoFar).toBe(attemptsBefore)
   })
 
@@ -127,7 +127,7 @@ describe('PlanOverlay live region carrier', () => {
     await user.click(screen.getByRole('button', { name: 'clear refusal' }))
 
     expect(container.querySelector('.plan-overlay__refusal')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent(/^Selected Wall,/)
+    expect(screen.getByRole('status')).toHaveTextContent(/^Selected Wall \d+,/)
   })
 
   it('states that the status region is atomic, so the whole sentence is read when its element is replaced', () => {

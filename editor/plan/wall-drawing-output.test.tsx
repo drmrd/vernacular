@@ -22,7 +22,7 @@ import { recordingContext } from './draw-plan-test-fixtures'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { computeFitViewport, planContentPoints } from './fit'
 import { entityAnchor } from './overlay-anchor'
-import { ariaLabel } from './overlay-label'
+import { measureClause } from './overlay-label'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
 import { ViewportProvider, useViewport, type ViewportValue } from './viewport-context'
@@ -202,10 +202,10 @@ describe('wall overlay entry', () => {
   it.each([
     { shape: 'sloped', wall: SLOPED, anchor: { x: 1600, y: 2200 }, length: 5000 },
     { shape: 'zero-length', wall: POINT_WALL, anchor: { x: 100, y: 200 }, length: 0 },
-  ])('anchors a $shape wall midway and labels its length', ({ wall, anchor, length }) => {
+  ])('anchors a $shape wall midway and reads its length', ({ wall, anchor, length }) => {
     expect(entityAnchor(wall)).toEqual(anchor)
-    expect(ariaLabel(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
-      `Wall, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
+    expect(measureClause(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
+      `, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
     )
   })
 })
