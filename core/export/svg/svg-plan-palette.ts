@@ -6,6 +6,7 @@ export const SVG_PLAN_PALETTE: {
   readonly wall: string
   readonly roomFill: string
   readonly cutFill: string
+  readonly surfaceFill: string
   readonly lightLine: string
 } = {
   wall: WALL_INK,
@@ -13,6 +14,8 @@ export const SVG_PLAN_PALETTE: {
   roomFill: '#eef2f6',
   /** Cut-element fill, mirroring the on-screen plan wall poche. */
   cutFill: '#d9cdb4',
+  /** Fill of a built surface such as a porch deck, lighter than the cut fill. */
+  surfaceFill: '#e4e8ec',
   lightLine: '#888888',
 }
 
@@ -22,6 +25,7 @@ export const SVG_PLAN_INK_COLOR: Readonly<Record<PlanInk, string>> = {
   cutFill: SVG_PLAN_PALETTE.cutFill,
   hiddenLine: SVG_PLAN_PALETTE.wall,
   lightHiddenLine: SVG_PLAN_PALETTE.lightLine,
+  surfaceFill: SVG_PLAN_PALETTE.surfaceFill,
 }
 
 const AT_WALLS_WIDTH_MM = 20
