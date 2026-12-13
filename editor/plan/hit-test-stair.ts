@@ -1,5 +1,4 @@
-import { pointInPolygon, type Point, type StairSceneNode } from '../../core'
-import { stairFootprintCorners } from './draw-stair'
+import { pointInPolygon, stairFootprintCorners, type Point, type StairSceneNode } from '../../core'
 import { requiredContentBounds, type Bounds } from './fit'
 
 /**

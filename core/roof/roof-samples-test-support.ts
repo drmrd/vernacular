@@ -73,6 +73,23 @@ export function sampleRoof(
   }
 }
 
+const SLIVER_LENGTH_MM = 1000
+const SLIVER_HEIGHT_MM = 0.1
+
+/** A roof that the rules accept but that is too thin to have a face. */
+export function sampleRoofTooThinForAFace(): Roof {
+  return sampleRoof(HIP_KINDS, {
+    id: 'roof-thin',
+    outline: [
+      { id: 'a', start: { x: 0, y: 0 }, kind: 'gable' },
+      { id: 'b', start: { x: SLIVER_LENGTH_MM, y: 0 }, kind: 'eave' },
+      { id: 'c', start: { x: SLIVER_LENGTH_MM / 2, y: SLIVER_HEIGHT_MM }, kind: 'eave' },
+    ],
+    overhang: 0,
+    rakeOverhang: 0,
+  })
+}
+
 function isSamePoint(a: MaybeHeightPoint, b: MaybeHeightPoint): boolean {
   const sameHeight =
     a.height === undefined ||

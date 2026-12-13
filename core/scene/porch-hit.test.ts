@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { createFloor } from '../model/factories'
+import type { Point } from '../model/types'
+import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
+import { porchSceneNode, type PorchNodeContext } from './porch-scene-node'
+import { around } from './scene-node-test-support'
+
+const TOLERANCE = 50
+
+const context: PorchNodeContext = {
+  floor: createFloor('Ground', {
+    id: 'floor-1',
+    elevation: SAMPLE_PORCH_CONTEXT.floor.elevation,
+    defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
+  }),
+  gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+}
+
+/**
+ * The sample porch: a deck from (0, 0) to (6000, 2400) with the house to the north, one flight of
+ * three treads from y = 0 down to y = -840 between x = 2400 and x = 3600, and a roof whose lines
+ * run from -300 to 6300 across and from -300 to 2400 up.
+ */
+const porch = porchSceneNode(samplePorch(), context)
+
+/** A porch the porch rules reject, so its node has no deck and no flight. */
+const emptyPorch = porchSceneNode(samplePorch({ railing: { height: 0 } }), context)
+
+const DECK_MIDDLE: Point = { x: 3000, y: 1200 }
+const TREAD_MIDDLE: Point = { x: 3000, y: -420 }
+const UNDER_THE_EAVE: Point = { x: 500, y: -150 }
+
+describe('porchHit', () => {
+  it('bounds the porch with the box around the deck, the treads, and the roof lines', () => {
+    expect(porchHit.bounds(porch)).toEqual({
+      min: { x: -300, y: -840 },
+      max: { x: 6300, y: 2400 },
+    })
+  })
+
+  it('hits at distance 0 inside the deck', () => {
+    expect(porchHit.hitTest(porch, DECK_MIDDLE, TOLERANCE)).toBe(0)
+  })
+
+  it('hits at distance 0 on a tread', () => {
+    expect(porchHit.hitTest(porch, TREAD_MIDDLE, TOLERANCE)).toBe(0)
+  })
+
+  it('hits at the distance outside the deck edge, within the tolerance', () => {
+    const outsideSouthEdge = { x: 500, y: -30 }
+
+    expect(porchHit.hitTest(porch, outsideSouthEdge, TOLERANCE)).toBeCloseTo(30, 6)
+  })
+
+  it('takes the nearer of the deck and a tread', () => {
+    const besideTheFirstTread = { x: 2380, y: -10 }
+
+    expect(porchHit.hitTest(porch, besideTheFirstTread, TOLERANCE)).toBeCloseTo(10, 6)
+  })
+
+  it('misses under the roof beyond the tolerance of the deck and the treads', () => {
+    expect(porchHit.hitTest(porch, UNDER_THE_EAVE, TOLERANCE)).toBeNull()
+  })
+
+  it('misses inside the house', () => {
+    const insideHouse = { x: 3000, y: 2900 }
+
+    expect(porchHit.hitTest(porch, insideHouse, TOLERANCE)).toBeNull()
+  })
+
+  it('is never hit when the porch has no deck and no flight', () => {
+    expect(porchHit.hitTest(emptyPorch, DECK_MIDDLE, TOLERANCE)).toBeNull()
+    expect(porchHit.crossesRect(emptyPorch, around(DECK_MIDDLE, 5000))).toBe(false)
+  })
+
+  it('crosses a rectangle that the deck crosses', () => {
+    expect(porchHit.crossesRect(porch, around(DECK_MIDDLE, 100))).toBe(true)
+  })
+
+  it('crosses a rectangle that a tread crosses', () => {
+    expect(porchHit.crossesRect(porch, around({ x: 3000, y: -700 }, 50))).toBe(true)
+  })
+
+  it('does not cross a rectangle under the eave only', () => {
+    expect(porchHit.crossesRect(porch, around(UNDER_THE_EAVE, 50))).toBe(false)
+  })
+
+  it('has the porch hit priority', () => {
+    expect(porchHit.hitPriority).toBe(PORCH_HIT_PRIORITY)
+  })
+})

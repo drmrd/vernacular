@@ -693,7 +693,27 @@ export { convexHull } from './geometry/convex-hull'
 export type { LoopEdge, WoundLoop } from './geometry/convex-loop-rules'
 export { woundConvexLoop } from './geometry/convex-loop-rules'
 export { insetPolygon, pointInPolygon, polygonArea, polygonCentroid } from './geometry/polygon'
-export { lineIntersection, pointOnSegment, segmentIntersection } from './geometry/segment'
+export {
+  distanceToSegment,
+  lineIntersection,
+  pointOnSegment,
+  segmentIntersection,
+} from './geometry/segment'
+export {
+  boundsInsidePolygon,
+  hitInsidePolygon,
+  hitNearPolygon,
+  hitNearSegments,
+  polygonCrossesBounds,
+  segmentCrossesBounds,
+} from './geometry/plan-hit'
+export type { PlanBounds } from './geometry/plan-bounds'
+export {
+  planBoundsContain,
+  planBoundsOf,
+  requiredPlanBounds,
+  unionOfPlanBounds,
+} from './geometry/plan-bounds'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
 export { rectangleOutline, regularPolygonOutline, squareOutline } from './geometry/turned-outlines'
 export {
@@ -777,7 +797,7 @@ export {
   serializeClipboard,
 } from './clipboard/clipboard'
 export type { ExportMediaType, ExportResult, Exporter } from './export/exporter'
-export type { PlanBounds, SvgView, SvgViewOptions } from './export/svg/svg-view'
+export type { SvgView, SvgViewOptions } from './export/svg/svg-view'
 export { createSvgView, planContentBounds } from './export/svg/svg-view'
 export type { SvgPlanExportOptions } from './export/svg/svg-plan-exporter'
 export { SvgPlanExporter } from './export/svg/svg-plan-exporter'
@@ -1208,6 +1228,8 @@ export { nodesOf } from './scene/nodes-of'
 export { CHIMNEY_KIND_ID, chimneyKind } from './scene/chimney-kind'
 export { ROOF_KIND_ID, roofKind } from './scene/roof-kind'
 export { elementPlanPrimitives } from './scene/element-plan-primitives'
+export { elementLabels } from './scene/element-labels'
+export type { ElementLabelOptions } from './scene/element-labels'
 export { BUILTIN_ELEMENT_KINDS } from './elements/builtin-kinds'
 export type { PorchNodeContext, PorchSceneNode, PorchSurfaces } from './scene/porch-scene-node'
 export { PORCH_NODE_PREFIX, porchSceneNode } from './scene/porch-scene-node'
@@ -1232,3 +1254,36 @@ export {
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_HEIGHT_MM,
 } from './porch/porch-dimensions'
+export type { ElementHitFields } from './elements/element-hit'
+export { polygonHitFields, segmentHitFields } from './elements/element-hit'
+export { CHIMNEY_HIT_PRIORITY, chimneyHit } from './scene/chimney-hit'
+export { ROOF_HIT_PRIORITY, roofHit } from './scene/roof-hit'
+export { PORCH_HIT_PRIORITY, porchHit } from './scene/porch-hit'
+export { WALL_HIT_PRIORITY, wallHit } from './scene/wall-hit'
+export { DIMENSION_HIT_PRIORITY, dimensionHit } from './scene/dimension-hit'
+export { OPENING_HIT_PRIORITY, openingHit } from './scene/opening-hit'
+export { FURNITURE_HIT_PRIORITY, furnitureHit } from './scene/furniture-hit'
+export { stairFootprintPoint, stairFootprintCorners } from './scene/stair-footprint'
+export { floorUnderlayTracePoints, underlayTracePoints } from './scene/underlay-trace-points'
+export { STAIR_HIT_PRIORITY, stairHit } from './scene/stair-hit'
+export { UNDERLAY_HIT_PRIORITY, underlayHit } from './scene/underlay-hit'
+export { ROOM_HIT_PRIORITY, roomHit } from './scene/room-hit'
+export type { ElementLabel, LabelContext } from './elements/element-label'
+export { numberedLabel, ordinalWithinKey } from './elements/element-label'
+export { chimneyLabel } from './scene/chimney-label'
+export { roofLabel } from './scene/roof-label'
+export { porchLabel } from './scene/porch-label'
+export { wallLabel } from './scene/wall-label'
+export { roomLabel } from './scene/room-label'
+export { openingLabel } from './scene/opening-label'
+export { dimensionLabel } from './scene/dimension-label'
+export { stairLabel } from './scene/stair-label'
+export { furnitureLabel } from './scene/furniture-label'
+export { underlayLabel } from './scene/underlay-label'
+export { WALL_KIND_ID, wallKind } from './scene/wall-kind'
+export { ROOM_KIND_ID, roomKind } from './scene/room-kind'
+export { OPENING_KIND_ID, openingKind } from './scene/opening-kind'
+export { DIMENSION_KIND_ID, dimensionKind } from './scene/dimension-kind'
+export { STAIR_KIND_ID, stairKind } from './scene/stair-kind'
+export { FURNITURE_KIND_ID, furnitureKind } from './scene/furniture-kind'
+export { UNDERLAY_KIND_ID, underlayKind } from './scene/underlay-kind'
