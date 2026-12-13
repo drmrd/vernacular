@@ -370,12 +370,12 @@ export const lintExceptions = [
     issue: 691,
     max: 185,
   },
-  { file: 'editor/shell/editor-shell.test.tsx', rule: 'max-lines', issue: 691, max: 332 },
+  { file: 'editor/shell/editor-shell.test.tsx', rule: 'max-lines', issue: 691, max: 331 },
   {
     file: 'editor/shell/editor-shell.test.tsx',
     rule: 'max-lines-per-function',
     issue: 691,
-    max: 315,
+    max: 313,
   },
   {
     file: 'editor/design-system/notifications/use-notifications.tsx',
