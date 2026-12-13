@@ -1254,3 +1254,4 @@ export {
 export type { ElementHitFields } from './elements/element-hit'
 export { CHIMNEY_HIT_PRIORITY, chimneyHit } from './scene/chimney-hit'
 export { ROOF_HIT_PRIORITY, roofHit } from './scene/roof-hit'
+export { PORCH_HIT_PRIORITY, porchHit } from './scene/porch-hit'

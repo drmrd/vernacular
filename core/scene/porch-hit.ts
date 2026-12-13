@@ -1,0 +1,30 @@
+import type { ElementHitFields } from '../elements/element-hit'
+import { requiredPlanBounds } from '../geometry/plan-bounds'
+import { hitNearPolygon, polygonCrossesBounds } from '../geometry/plan-hit'
+import type { Point } from '../model/types'
+import type { PorchSceneNode } from './porch-scene-node'
+
+export const PORCH_HIT_PRIORITY = 300
+
+/** The deck outline and the corners of every tread, the parts of a porch that can be hit. */
+function hittablePolygons(node: PorchSceneNode): Point[][] {
+  const treads = node.flights.flatMap((flight) => flight.treads.map((tread) => tread.corners))
+  return node.deck === undefined ? treads : [node.deck.outline, ...treads]
+}
+
+export const porchHit: ElementHitFields<PorchSceneNode> = {
+  hitPriority: PORCH_HIT_PRIORITY,
+  bounds: (node) =>
+    requiredPlanBounds([
+      ...hittablePolygons(node).flat(),
+      ...(node.roof?.lines ?? []).flatMap((line) => [line.from, line.to]),
+    ]),
+  hitTest: (node, point, tolerance) => {
+    const distances = hittablePolygons(node)
+      .map((polygon) => hitNearPolygon(point, polygon, tolerance))
+      .filter((distance) => distance !== null)
+    return distances.length === 0 ? null : Math.min(...distances)
+  },
+  crossesRect: (node, rect) =>
+    hittablePolygons(node).some((polygon) => polygonCrossesBounds(polygon, rect)),
+}
