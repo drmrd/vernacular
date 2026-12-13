@@ -62,9 +62,11 @@ describe('copying a selection with the clipboard keys', () => {
     const editor = buildEditorWithoutFloor()
     const { clipboard } = mountSelectionKeyboard(editor, { activeFloorId: null })
     const failures: ErrorEvent[] = []
-    window.addEventListener('error', (failure) => failures.push(failure))
+    const record = (failure: ErrorEvent) => failures.push(failure)
+    window.addEventListener('error', record)
 
     pressKey('c', { ctrlKey: true })
+    window.removeEventListener('error', record)
 
     expect(clipboard.read()).toBeUndefined()
     expect(failures).toEqual([])
@@ -79,8 +81,9 @@ describe('cutting a selection with the clipboard keys', () => {
     const snapshot = copiedWall(editor)
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    pressKey('x', { ctrlKey: true })
+    const event = pressKey('x', { ctrlKey: true })
 
+    expect(event.defaultPrevented).toBe(true)
     expect(clipboard.read()).toEqual(snapshot)
     expect(wallsOf(editor)).toHaveLength(0)
     expect(editor.selection.getSelectedIds().size).toBe(0)
@@ -109,8 +112,9 @@ describe('pasting from the clipboard keys', () => {
     const original = firstWall(editor)
     pressKey('c', { ctrlKey: true })
 
-    pressKey('v', { ctrlKey: true })
+    const event = pressKey('v', { ctrlKey: true })
 
+    expect(event.defaultPrevented).toBe(true)
     await vi.waitFor(() => expect(wallsOf(editor)).toHaveLength(2))
     const copy = wallsOf(editor).find((wall) => wall.id !== original.id)!
     expect(copy.start).toEqual({ x: 300, y: 300 })
@@ -172,8 +176,9 @@ describe('the system clipboard', () => {
     mountSelectionKeyboard(editor, { clipboard })
     stubSystemClipboard(serializeClipboard({ walls: [fromSystem], openings: [], dimensions: [] }))
 
-    pressKey('v', { ctrlKey: true })
+    const event = pressKey('v', { ctrlKey: true })
 
+    expect(event.defaultPrevented).toBe(true)
     await vi.waitFor(() => expect(wallsOf(editor)).toHaveLength(2))
     const copy = wallsOf(editor).find((wall) => wall.id !== original.id)!
     expect(copy.start).toEqual({ x: 300, y: 1300 })
