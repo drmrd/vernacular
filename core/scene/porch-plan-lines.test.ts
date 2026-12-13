@@ -186,6 +186,28 @@ describe('the steps in the plan of a porch', () => {
     }
   })
 
+  it('lists each flight as its treads, then its arrow shaft, then its arrowhead', () => {
+    const node = nodeOf(samplePorch({ steps: [stepsOnSouth(), stepsOnWest()] }))
+    const expectedShapes = node.flights.flatMap((flight) => [
+      ...flight.treads.map(() => 'polygon'),
+      'polyline',
+      'polyline',
+    ])
+
+    const primitives = porchStepPrimitives(node)
+
+    expect(node.flights).toHaveLength(2)
+    expect(primitives.map((primitive) => primitive.shape)).toEqual(expectedShapes)
+    let next = 0
+    for (const flight of node.flights) {
+      const treads = primitives.slice(next, next + flight.treads.length)
+      expect(treads.map((tread) => tread.points)).toEqual(
+        flight.treads.map((tread) => tread.corners),
+      )
+      next += flight.treads.length + 2
+    }
+  })
+
   it('draws no arrow for a flight with no tread', () => {
     const node = nodeOf(samplePorch())
     const bare = { ...node, flights: node.flights.map((flight) => ({ ...flight, treads: [] })) }

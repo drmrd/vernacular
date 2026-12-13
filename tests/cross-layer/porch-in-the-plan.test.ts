@@ -36,6 +36,12 @@ function drawn(floorId: string, overlay = SHOWN) {
   return recorder
 }
 
+function unfilledPolygonStrokeCount(recorder: ReturnType<typeof recordingContext>): number {
+  return recorder.ops.filter(
+    (op, index) => op === 'closePath' && recorder.ops[index + 1] === 'stroke',
+  ).length
+}
+
 function dashedStrokeCount(recorder: ReturnType<typeof recordingContext>): number {
   return recorder.strokeDashes.filter((dash) => dash.length > 0).length
 }
@@ -44,6 +50,9 @@ const onHostFloor = primitivesOn(GROUND_ID)
 const roofLines = onHostFloor.filter(({ primitive }) => primitive.layer === 'aboveWalls')
 const decks = onHostFloor.filter(({ primitive }) => primitive.style.fill === 'surfaceFill')
 const columns = onHostFloor.filter(({ primitive }) => primitive.style.fill === 'cutFill')
+const raisedPierCount = porch!.piers.filter((pier) => pier.top > porch!.levels.deckTop).length
+const treadCount = porch!.flights.reduce((count, flight) => count + flight.treads.length, 0)
+const unfilledPolygonCount = treadCount + raisedPierCount
 const treads = onHostFloor.filter(
   ({ primitive }) =>
     primitive.shape === 'polygon' &&
@@ -72,8 +81,8 @@ describe('a porch in the plan canvas, on its host floor', () => {
     expect(recorder.fills).toEqual([PALETTE.surfaceFill, ...columns.map(() => PALETTE.poche)])
   })
 
-  it('leaves the treads unfilled', () => {
-    expect(recorder.fills).toHaveLength(decks.length + columns.length)
+  it('strokes the treads and the raised piers as polygons without a fill', () => {
+    expect(unfilledPolygonStrokeCount(recorder)).toBe(unfilledPolygonCount)
   })
 
   it('dashes the roof lines and no other primitive', () => {
@@ -142,11 +151,11 @@ describe('a porch in the SVG export of its host floor', () => {
     expect(dashed.every((shape) => shape.tagName === 'polyline')).toBe(true)
   })
 
-  it('leaves the treads unfilled', () => {
+  it('holds the treads and the raised piers as polygons without a fill', () => {
     const unfilledPolygons = porchShapes.filter(
       (shape) => shape.tagName === 'polygon' && shape.getAttribute('fill') === 'none',
     )
 
-    expect(unfilledPolygons.length).toBeGreaterThanOrEqual(treads.length)
+    expect(unfilledPolygons).toHaveLength(unfilledPolygonCount)
   })
 })

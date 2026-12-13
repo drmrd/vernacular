@@ -227,36 +227,3 @@ describe('the plan primitives of a porch', () => {
     expect(porchPlanPrimitives(node, { floorId: OTHER_FLOOR_ID })).toEqual([])
   })
 })
-
-describe('the plan primitives of the steps of a porch', () => {
-  it('lists each flight of steps as its treads, then its arrow shaft, then its arrowhead', () => {
-    const porch = samplePorch()
-    const [front] = porch.steps ?? []
-    if (front === undefined) throw new Error('the sample porch has steps')
-    const node = nodeOf({
-      ...porch,
-      steps: [front, { ...front, id: 'side-steps', edgeId: 'west', position: 1200 }],
-    })
-    const roofLength = porchRoofPrimitives(node, { floorId: FLOOR_ID }).length
-    const expectedShapes = node.flights.flatMap((flight) => [
-      ...flight.treads.map(() => 'polygon'),
-      'polyline',
-      'polyline',
-    ])
-
-    const primitives = planOf(node)
-
-    const start = 1 + node.columns.length + node.railings.length
-    const steps = primitives.slice(start, primitives.length - roofLength)
-    expect(node.flights).toHaveLength(2)
-    expect(steps.map((primitive) => primitive.shape)).toEqual(expectedShapes)
-    let next = 0
-    for (const flight of node.flights) {
-      const treads = steps.slice(next, next + flight.treads.length)
-      expect(treads.map((tread) => tread.points)).toEqual(
-        flight.treads.map((tread) => tread.corners),
-      )
-      next += flight.treads.length + 2
-    }
-  })
-})

@@ -7,6 +7,7 @@ import {
   createFloor,
   deriveSceneGraph,
   elementPlanPrimitives,
+  type PorchSceneNode,
   type SceneGraph,
 } from '../../core'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
@@ -19,12 +20,11 @@ import { resolvePlanPalette } from './plan-palette'
 // surface fill, which reads apart from a room and from the ground and is not a cut element.
 
 const CANVAS_WIDTH = 560
-const CANVAS_HEIGHT = 500
+const CANVAS_HEIGHT = 540
 const SCALE = 0.07
-const HOST_FLOOR_ID = 'demo'
 
 function samplePorchScene(): SceneGraph {
-  const floor = createFloor('Sample porch', { id: HOST_FLOOR_ID, elevation: 0 })
+  const floor = createFloor('Sample porch', { elevation: 0 })
   const project = {
     ...createEmptyProject({
       name: 'Sample porch',
@@ -36,6 +36,13 @@ function samplePorchScene(): SceneGraph {
     floors: [{ ...floor, porches: [samplePorch()] }],
   }
   return deriveSceneGraph(project, BUILTIN_ELEMENT_KINDS)
+}
+
+/** The floor a porch stands on, read off the scene so a fixture's floor id is never repeated here. */
+function hostFloorId(scene: SceneGraph): string {
+  const [porch] = scene.elements.porch as PorchSceneNode[]
+  if (porch === undefined) throw new Error('the scene has a porch')
+  return porch.floorId
 }
 
 interface PorchPlan {
@@ -86,7 +93,7 @@ function PorchPlanCanvas({ plan, theme }: PorchPlanCanvasProps) {
       selectedIds: new Set(),
       palette,
       elementPrimitives: elementPlanPrimitives(plan.scene, BUILTIN_ELEMENT_KINDS, {
-        floorId: HOST_FLOOR_ID,
+        floorId: hostFloorId(plan.scene),
       }),
     })
   }, [plan])

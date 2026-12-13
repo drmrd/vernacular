@@ -40,9 +40,16 @@ const themes: [string, Map<string, string>][] = [
 const lightness = (token: string, vars: Map<string, string>): number =>
   contrastRatio(resolveColor(token, vars), '#000000')
 
+const blocks: [string, Map<string, string>][] = [
+  ['light', block(shipped, ':root')],
+  ['dark', block(shipped, "[data-theme='dark']")],
+  ['arris light', block(arris, ARRIS_SCOPE)],
+  ['arris dark', block(arris, ARRIS_DARK_SCOPE)],
+]
+
 describe('the canvas surface fill color', () => {
-  it.each(themes)('is set in the %s theme block', (_name, vars) => {
-    expect(vars.get('--color-canvas-surface-fill')).toBeDefined()
+  it.each(blocks)('is declared in its own %s theme block', (_name, declarations) => {
+    expect(declarations.has('--color-canvas-surface-fill')).toBe(true)
   })
 
   it.each(themes)('differs from the room fill and the poche in the %s theme', (_name, vars) => {
