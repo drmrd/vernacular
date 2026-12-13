@@ -1263,3 +1263,4 @@ export { stairFootprintPoint, stairFootprintCorners } from './scene/stair-footpr
 export { floorUnderlayTracePoints, underlayTracePoints } from './scene/underlay-trace-points'
 export { STAIR_HIT_PRIORITY, stairHit } from './scene/stair-hit'
 export { UNDERLAY_HIT_PRIORITY, underlayHit } from './scene/underlay-hit'
+export { ROOM_HIT_PRIORITY, roomHit } from './scene/room-hit'
