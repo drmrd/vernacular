@@ -23,4 +23,5 @@ export const porchBuilder: ElementBuilder<PorchSceneNode> = perNodeBuilder<Porch
     )
   },
   top: (node) => node.top,
+  uncoveredTop: (node) => node.partsTop,
 })
