@@ -19,4 +19,5 @@ export const roofBuilder: ElementBuilder<RoofSceneNode> = perNodeBuilder<RoofSce
     return roof
   },
   top: (node) => node.top,
+  uncoveredTop: () => 0,
 })

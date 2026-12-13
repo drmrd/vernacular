@@ -28,6 +28,9 @@ export interface KindBuild {
   readonly retired: readonly THREE.Object3D[]
   /** The highest point above the floor's elevation, in millimeters. */
   readonly top: number
+  /** The highest point with every ROOF_COVER object left out, in millimeters; absent when the
+   *  kind builds no cover, so it is `top`. */
+  readonly uncoveredTop?: number
 }
 
 export interface ElementBuilder<Node extends ElementSceneNode = ElementSceneNode> {

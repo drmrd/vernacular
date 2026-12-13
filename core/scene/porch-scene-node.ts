@@ -33,6 +33,8 @@ export interface PorchSceneNode extends ElementSceneNode, PorchPartsGeometry {
   roof?: RoofSceneNode
   /** Highest point above the floor's finished floor, in millimeters. */
   top: number
+  /** Highest point of the deck, railing, and beams, with the roof left out, in millimeters. */
+  partsTop: number
 }
 
 export interface PorchNodeContext {
@@ -101,6 +103,7 @@ export function porchSceneNodeOf(
     axis: porchAxis(porch),
     ...(roof === undefined ? {} : { roof }),
     top: Math.max(partsTop, roof?.top ?? partsTop),
+    partsTop,
   }
 }
 
