@@ -49,6 +49,10 @@ describe('hitNearPolygon', () => {
   it('gives null beyond the tolerance', () => {
     expect(hitNearPolygon({ x: 1100, y: 500 }, SQUARE, tolerance)).toBeNull()
   })
+
+  it('gives the distance outside the closing edge from the last vertex back to the first', () => {
+    expect(hitNearPolygon({ x: -30, y: 500 }, SQUARE, tolerance)).toBeCloseTo(30)
+  })
 })
 
 describe('hitNearSegments', () => {
@@ -92,6 +96,18 @@ describe('segmentCrossesBounds', () => {
 
   it('is true for a segment inside the rectangle', () => {
     expect(segmentCrossesBounds({ x: 200, y: 200 }, { x: 800, y: 800 }, RECT)).toBe(true)
+  })
+
+  it('is false for a horizontal segment wholly above the rectangle', () => {
+    expect(segmentCrossesBounds({ x: -500, y: -100 }, { x: 1500, y: -100 }, RECT)).toBe(false)
+  })
+
+  it('is false for a vertical segment wholly to the left of the rectangle', () => {
+    expect(segmentCrossesBounds({ x: -100, y: -500 }, { x: -100, y: 1500 }, RECT)).toBe(false)
+  })
+
+  it('is true for a horizontal segment lying on the top edge of the rectangle', () => {
+    expect(segmentCrossesBounds({ x: 200, y: 0 }, { x: 800, y: 0 }, RECT)).toBe(true)
   })
 
   it('is false for a diagonal segment that passes a corner while its bounding box overlaps', () => {
