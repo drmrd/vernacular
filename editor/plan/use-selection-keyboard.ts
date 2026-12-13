@@ -63,7 +63,7 @@ function nudgeDelta(key: string, step: number): Point | null {
   }
 }
 
-// The namespaced scene-node ids of the pasted entities, so the paste selects its copies.
+// The element references of the pasted entities, so the paste selects its copies.
 function pastedSelection(entities: InstantiatedEntities): ElementRef[] {
   return [
     ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
-import type { SelectionStore } from '../../bridge'
-import { parseElementKey } from '../../core'
+import { pickByKey, type SelectionStore } from '../../bridge'
 import { nextFocusIndex } from './overlay-keyboard'
 
 const OPTION_SELECTOR = '[role="option"]'
@@ -52,13 +51,7 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
 
   const onSelect = useCallback(
     (id: string, additive: boolean) => {
-      const element = parseElementKey(id)
-      if (element === null) return
-      if (additive) {
-        selection.toggle(element)
-      } else {
-        selection.select(element)
-      }
+      pickByKey(selection, id, additive)
     },
     [selection],
   )
