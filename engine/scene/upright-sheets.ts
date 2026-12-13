@@ -1,4 +1,4 @@
-import { leftNormal, leftPerp, shift, type Point } from '../../core'
+import { leftNormal, type Point } from '../../core'
 import type { SurfaceImagePlacement } from '../materials/material-provider'
 
 import {
@@ -8,6 +8,8 @@ import {
   type UprightQuad,
 } from './geometry-utils'
 import { planSurfaceUvs, wallFaceUvs } from './surface-uvs'
+
+export { rectangleOutline } from '../../core'
 
 /** An upright sheet and the plan direction it faces. */
 export interface Sheet {
@@ -36,23 +38,6 @@ export function outlineSheets(outline: Point[], bottom: number, top: number): Sh
   return outline.map((from, index) =>
     sheetOf({ from, to: outline[(index + 1) % outline.length]!, bottom, top }),
   )
-}
-
-/** The corners, counterclockwise, of a rectangle `along` long and `across` wide, centered and turned to `axis`. */
-export function rectangleOutline(
-  center: Point,
-  axis: Point,
-  { along, across }: { along: number; across: number },
-): Point[] {
-  const side = leftPerp(axis)
-  const reach = (lengthwise: number, crosswise: number): Point =>
-    shift(shift(center, axis, lengthwise), side, crosswise)
-  return [
-    reach(-along / 2, -across / 2),
-    reach(along / 2, -across / 2),
-    reach(along / 2, across / 2),
-    reach(-along / 2, across / 2),
-  ]
 }
 
 /** The vertex positions of a prism's faces, with a way to texture them. */

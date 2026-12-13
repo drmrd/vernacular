@@ -1,34 +1,18 @@
 import type { PlanContext, PlanPrimitive } from '../elements/plan-primitive'
-import { leftPerp } from '../geometry/vector'
+import { rectangleOutline, regularPolygonOutline } from '../geometry/turned-outlines'
 import type { Point } from '../model/types'
 import type { PorchSceneNode } from './porch-scene-node'
 
 const ROUND_COLUMN_CORNER_COUNT = 16
-const HALF = 2
 
 /** The corners of a square of `width` centered on `center`, one side parallel to `axis`. */
 function squareCorners(center: Point, width: number, axis: Point): Point[] {
-  const half = width / HALF
-  const side = leftPerp(axis)
-  const offsets: Point[] = [
-    { x: -half, y: -half },
-    { x: half, y: -half },
-    { x: half, y: half },
-    { x: -half, y: half },
-  ]
-  return offsets.map(({ x: along, y: across }) => ({
-    x: center.x + along * axis.x + across * side.x,
-    y: center.y + along * axis.y + across * side.y,
-  }))
+  return rectangleOutline(center, axis, { along: width, across: width })
 }
 
 /** The corners of a regular polygon inscribed in the circle of `width` diameter at `center`. */
 function roundCorners(center: Point, width: number): Point[] {
-  const radius = width / HALF
-  return Array.from({ length: ROUND_COLUMN_CORNER_COUNT }, (_, index) => {
-    const angle = (index * Math.PI * HALF) / ROUND_COLUMN_CORNER_COUNT
-    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
-  })
+  return regularPolygonOutline(center, width / 2, ROUND_COLUMN_CORNER_COUNT)
 }
 
 function deckPrimitives(node: PorchSceneNode): PlanPrimitive[] {
