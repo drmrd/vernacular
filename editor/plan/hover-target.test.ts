@@ -1,17 +1,21 @@
 import { describe, it, expect } from 'vitest'
 import { hoverTarget } from './hover-target'
-import { hitTest, DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import {
+  BUILTIN_ELEMENT_KINDS,
+  elementKey,
   linePath,
+  type ChimneySceneNode,
   type OpeningSceneNode,
   type RoomSceneNode,
   type SceneGraph,
   type WallSceneNode,
 } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import type { PlanSelectables } from './plan-hit-test'
 
 const WALL_THICKNESS_MM = 114
 const OPENING_WIDTH_MM = 800
+const STACK_HALF_SIDE_MM = 150
 
 function wall(
   id: string,
@@ -55,60 +59,77 @@ function opening(id: string, center: { x: number; y: number }): OpeningSceneNode
   })
 }
 
-interface SceneExtras {
-  openings?: OpeningSceneNode[]
+function stack(): ChimneySceneNode {
+  const h = STACK_HALF_SIDE_MM
+  return {
+    id: 'chimney:stack:g',
+    kind: 'chimney',
+    element: { kind: 'chimney', id: 'stack' },
+    chimneyId: 'stack',
+    floorId: 'g',
+    corners: [
+      { x: 3000 - h, y: 3000 - h },
+      { x: 3000 + h, y: 3000 - h },
+      { x: 3000 + h, y: 3000 + h },
+      { x: 3000 - h, y: 3000 + h },
+    ],
+    bottom: 0,
+    top: 6000,
+    surface: { kind: 'chimney', chimneyId: 'stack' },
+    roofOver: false,
+  }
 }
 
-function scene(
-  walls: WallSceneNode[],
-  rooms: RoomSceneNode[] = [],
-  extras: SceneExtras = {},
-): SceneGraph {
-  return sceneGraph({
-    nodes: [],
-    walls,
-    rooms,
-    underlays: [],
-    openings: extras.openings ?? [],
-    dimensions: [],
-    stairs: [],
-    furniture: [],
-  })
+function selectablesOf(graph: SceneGraph): PlanSelectables {
+  return { graph, kinds: BUILTIN_ELEMENT_KINDS }
 }
 
 const NO_SELECTION: ReadonlySet<string> = new Set<string>()
 
 describe('hoverTarget', () => {
-  it('returns the hit-test pick when nothing is selected', () => {
-    const graph = scene([wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })])
-    const point = { x: 500, y: 0 }
+  it('returns the element under the point when nothing is selected', () => {
+    const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
 
-    expect(hoverTarget(graph, point, DEFAULT_HIT_TOLERANCE_MM, NO_SELECTION)).toBe(
-      hitTest(graph, point, DEFAULT_HIT_TOLERANCE_MM),
-    )
-    expect(hoverTarget(graph, point, DEFAULT_HIT_TOLERANCE_MM, NO_SELECTION)).toBe('wall:a')
+    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 0 }, NO_SELECTION)).toEqual({
+      kind: 'wall',
+      id: 'a',
+    })
   })
 
-  it('returns null over empty space where the hit test finds nothing', () => {
-    const graph = scene([wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })])
+  it('returns null over empty space', () => {
+    const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
+
+    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 5000 }, NO_SELECTION)).toBeNull()
+  })
+
+  it('returns null when the element under the point is already selected', () => {
+    const graph = sceneGraph({ walls: [wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })] })
+
+    expect(hoverTarget(selectablesOf(graph), { x: 500, y: 0 }, new Set(['wall:a']))).toBeNull()
+  })
+
+  it('returns null over a stack whose key is already selected', () => {
+    const node = stack()
+    const graph = sceneGraph({ elements: { chimney: [node] } })
 
     expect(
-      hoverTarget(graph, { x: 500, y: 5000 }, DEFAULT_HIT_TOLERANCE_MM, NO_SELECTION),
+      hoverTarget(selectablesOf(graph), { x: 3000, y: 3000 }, new Set([elementKey(node.element)])),
     ).toBeNull()
   })
 
-  it('suppresses the highlight when the picked entity is already selected', () => {
-    const graph = scene([wall('wall:a', { x: 0, y: 0 }, { x: 1000, y: 0 })])
-    const point = { x: 500, y: 0 }
-    const selected: ReadonlySet<string> = new Set(['wall:a'])
+  it('returns a stack that is not selected', () => {
+    const graph = sceneGraph({ elements: { chimney: [stack()] } })
 
-    expect(hoverTarget(graph, point, DEFAULT_HIT_TOLERANCE_MM, selected)).toBeNull()
+    expect(hoverTarget(selectablesOf(graph), { x: 3000, y: 3000 }, NO_SELECTION)).toEqual({
+      kind: 'chimney',
+      id: 'stack',
+    })
   })
 
   it('honors the pick order, returning the opening over the room beneath it', () => {
-    const graph = scene(
-      [wall('wall:host', { x: 0, y: 0 }, { x: 2000, y: 0 })],
-      [
+    const graph = sceneGraph({
+      walls: [wall('wall:host', { x: 0, y: 0 }, { x: 2000, y: 0 })],
+      rooms: [
         room('room:a', [
           { x: 0, y: 0 },
           { x: 2000, y: 0 },
@@ -116,11 +137,12 @@ describe('hoverTarget', () => {
           { x: 0, y: 2000 },
         ]),
       ],
-      { openings: [opening('opening:o1', { x: 1000, y: 0 })] },
-    )
+      openings: [opening('opening:o1', { x: 1000, y: 0 })],
+    })
 
-    expect(hoverTarget(graph, { x: 1000, y: 0 }, DEFAULT_HIT_TOLERANCE_MM, NO_SELECTION)).toBe(
-      'opening:o1',
-    )
+    expect(hoverTarget(selectablesOf(graph), { x: 1000, y: 0 }, NO_SELECTION)).toEqual({
+      kind: 'opening',
+      id: 'o1',
+    })
   })
 })
