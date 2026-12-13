@@ -30,7 +30,7 @@ sourceFiles:
     editor/plan/marquee.ts,
     editor/plan/overlay-label.ts,
     bridge/selection/selection-store.ts,
-    bridge/react/entity-labels.ts,
+    core/scene/element-labels.ts,
     engine/scene/pick-scene.ts,
     engine/scene-view/per-node-builder.ts,
   ]
