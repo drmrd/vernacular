@@ -71,11 +71,14 @@ const OVER_THE_DIMENSION = { x: 2000, y: 2000 }
 
 const porchGraph = sceneGraph({ elements: { porch: [porch] } })
 
-interface HoverScene {
+interface HoverMount {
   graph?: SceneGraph
   selectedIds?: ReadonlySet<string>
   hiddenNodeIds?: ReadonlySet<string>
   tool?: ToolId
+}
+
+interface HoverEvent extends HoverMount {
   buttons?: number
 }
 
@@ -86,7 +89,7 @@ function mountHover({
   selectedIds = new Set(),
   hiddenNodeIds = new Set(),
   tool = 'select',
-}: HoverScene = {}) {
+}: HoverMount = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_SIDE_PX
   canvas.height = CANVAS_SIDE_PX
@@ -113,14 +116,14 @@ function mountHover({
         hook.result.current.onPointerLeave()
       })
     },
-    useTool(next: ToolId) {
+    switchTool(next: ToolId) {
       hook.rerender({ tool: next })
     },
     hoveredId: () => hook.result.current.hoveredId,
   }
 }
 
-function hoverAt(at: Point, { buttons = 0, ...scene }: HoverScene = {}) {
+function hoverAt(at: Point, { buttons = 0, ...scene }: HoverEvent = {}) {
   const hover = mountHover(scene)
   hover.moveTo(at, buttons)
   return hover.hoveredId()
@@ -215,7 +218,7 @@ describe('usePlanHover', () => {
       hover.moveTo(OVER_THE_DECK)
       expect(hover.hoveredId()).toBe(porchKey)
 
-      hover.useTool('draw-wall')
+      hover.switchTool('draw-wall')
       hover.moveTo(OVER_THE_DECK)
 
       expect(hover.hoveredId()).toBeUndefined()
