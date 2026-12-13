@@ -8,6 +8,7 @@ import type { Floor, Project } from '../model/types'
 import { samplePorch } from '../porch/porch-samples-test-support'
 import { nodesOf } from './nodes-of'
 import { PORCH_KIND_ID, porchKind } from './porch-kind'
+import { porchPlanPrimitives } from './porch-plan-primitives'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { scopeSceneGraph } from './scene-scope'
@@ -94,11 +95,14 @@ describe('the porch element kind', () => {
     expect(nodes[0]).toBe(first[0])
   })
 
-  it('draws nothing in the plan until the porch plan lands', () => {
+  it('draws the plan primitives of the porch deck, piers, and columns', () => {
     const [node] = nodesOf(deriveSceneGraph(twoFloors(), registry), porchKind)
     if (node === undefined) throw new Error('the porch has no node')
 
-    expect(porchKind.planPrimitives(node, { floorId: FIRST })).toEqual([])
+    const primitives = porchKind.planPrimitives(node, { floorId: FIRST })
+
+    expect(primitives.length).toBeGreaterThan(0)
+    expect(primitives).toEqual(porchPlanPrimitives(node, { floorId: FIRST }))
   })
 })
 
