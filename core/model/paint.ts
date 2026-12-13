@@ -94,6 +94,24 @@ export function withoutPaintEntry(
   return Object.keys(next).length > 0 ? next : undefined
 }
 
+/**
+ * The paint map without the keys `isRemoved` matches. The same map when none matched;
+ * `undefined` when it empties, because the paint field treats an absent map as "none".
+ */
+export function withoutPaintKeys(
+  paint: Record<string, SurfaceTreatment> | undefined,
+  isRemoved: (key: string) => boolean,
+): Record<string, SurfaceTreatment> | undefined {
+  if (paint === undefined) {
+    return paint
+  }
+  const kept = Object.entries(paint).filter(([key]) => !isRemoved(key))
+  if (kept.length === Object.keys(paint).length) {
+    return paint
+  }
+  return kept.length > 0 ? Object.fromEntries(kept) : undefined
+}
+
 /** Joins the parts of a surface key; no id inside a key may contain it. */
 export const SURFACE_KEY_SEPARATOR = ':'
 
