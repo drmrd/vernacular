@@ -3,9 +3,9 @@ import * as THREE from 'three'
 import {
   leftPerp,
   planToWorld,
-  rectangleOutline,
   regularPolygonOutline,
   shift,
+  squareOutline,
   subtract,
   unit,
   type Point,
@@ -37,11 +37,6 @@ interface DrawnPrism {
   prism: Prism
   role: SurfaceRole
   ref: SurfaceRef
-}
-
-/** The corners of a square `width` wide around `center`, turned to `axis`, counterclockwise. */
-function squareOutline(center: Point, width: number, axis: Point): Point[] {
-  return rectangleOutline(center, axis, { along: width, across: width })
 }
 
 function roundOutline(center: Point, width: number): Point[] {

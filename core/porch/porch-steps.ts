@@ -8,7 +8,11 @@ import type { PorchLevels } from './porch-levels'
 
 /** One tread of a flight of porch steps. */
 export interface PorchTread {
-  /** Four corners, counterclockwise. */
+  /**
+   * Four corners, counterclockwise: the deck-side (near) corner on the edge-start side, the far
+   * corner on that same side, the far corner on the edge-end side, then the near corner on that side.
+   * The plan drawing reads the first and last corners as the deck-side width of a flight.
+   */
   corners: Point[]
   top: number
 }

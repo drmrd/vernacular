@@ -4,6 +4,11 @@ import { leftPerp, shift } from './vector'
 
 const FULL_TURN = Math.PI * 2
 
+/** The corners, counterclockwise, of a square `width` wide centered on `center`, one side parallel to `axis`. */
+export function squareOutline(center: Point, width: number, axis: Point): Point[] {
+  return rectangleOutline(center, axis, { along: width, across: width })
+}
+
 /** The corners, counterclockwise, of a rectangle `along` long and `across` wide, centered and turned to `axis`. */
 export function rectangleOutline(
   center: Point,
