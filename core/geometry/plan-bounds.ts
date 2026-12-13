@@ -1,5 +1,6 @@
 import type { Point } from '../model/types'
 
+/** Axis-aligned world-space bounds in millimeters. */
 export interface PlanBounds {
   readonly min: Point
   readonly max: Point

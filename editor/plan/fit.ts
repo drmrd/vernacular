@@ -78,11 +78,7 @@ export function contentBounds(points: readonly Point[]): Bounds | null {
   return planBoundsOf(points)
 }
 
-/**
- * The single non-null result `contentBounds` returns for any non-empty point
- * set, for callers spanning a fixed-size footprint whose corner count is known
- * up front and can never be empty.
- */
+/** Delegates to `requiredPlanBounds`. */
 export function requiredContentBounds(points: readonly Point[]): Bounds {
   return requiredPlanBounds(points)
 }
