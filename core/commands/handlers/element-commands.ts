@@ -1,6 +1,7 @@
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { ElementRef } from '../../elements/element-ref'
-import type { Project } from '../../model/types'
+import { requireRule } from '../../model/require-rule'
+import type { Point, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
 
@@ -16,6 +17,25 @@ export function removeElements(elements: readonly ElementRef[]): Command<RemoveE
     type: REMOVE_ELEMENTS,
     params: { elements: [...elements] },
     description: 'Delete',
+  }
+}
+
+export const TRANSLATE_ELEMENTS = 'elements/translate'
+
+export interface TranslateElementsParams {
+  elements: ElementRef[]
+  delta: Point
+}
+
+/** One command that moves every named element by `delta`. */
+export function translateElements(
+  elements: readonly ElementRef[],
+  delta: Point,
+): Command<TranslateElementsParams> {
+  return {
+    type: TRANSLATE_ELEMENTS,
+    params: { elements: [...elements], delta },
+    description: 'Move',
   }
 }
 
@@ -72,9 +92,35 @@ function removeElementsHandler(
   }
 }
 
+function translateElementsHandler(
+  kinds: ElementKindRegistry,
+): CommandHandler<Project, TranslateElementsParams> {
+  return {
+    apply(state, params) {
+      const { delta } = params
+      requireRule(
+        Number.isFinite(delta.x) && Number.isFinite(delta.y),
+        'Translation delta must be finite',
+      )
+      if (delta.x === 0 && delta.y === 0) return
+      const grouped = registeredIdsByKind(kinds, params.elements)
+      let next = state
+      for (const kind of kinds.kinds) {
+        const ids = grouped.get(kind.id)
+        if (ids !== undefined && kind.translate !== undefined) {
+          next = kind.translate(next, ids, delta)
+        }
+      }
+      assignChangedSlices(state, next)
+    },
+  }
+}
+
 export function registerElementCommands(
   registry: CommandRegistry<Project>,
   kinds: ElementKindRegistry,
 ): CommandRegistry<Project> {
-  return registry.register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
+  return registry
+    .register(REMOVE_ELEMENTS, removeElementsHandler(kinds))
+    .register(TRANSLATE_ELEMENTS, translateElementsHandler(kinds))
 }
