@@ -5,7 +5,7 @@ import type { Project } from '../../model/types'
 import { registerAllProjectCommands } from './register-all-project-commands'
 import { ADD_CHIMNEY } from './chimney-commands'
 import { ADD_DIMENSION } from './dimension-commands'
-import { REMOVE_ELEMENTS } from './element-commands'
+import { REMOVE_ELEMENTS, TRANSLATE_ELEMENTS } from './element-commands'
 import { ADD_ENVIRONMENT_SCENE } from './environment-scene-commands'
 import { MARK_MAIN_ENTRANCE } from './entrance-commands'
 import { PLACE_FURNITURE } from './furniture-commands'
@@ -24,12 +24,13 @@ import { TRANSLATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 88
+const REGISTERED_COMMAND_COUNT = 89
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],
   ['dimension-commands', ADD_DIMENSION],
   ['element-commands', REMOVE_ELEMENTS],
+  ['element-commands', TRANSLATE_ELEMENTS],
   ['environment-scene-commands', ADD_ENVIRONMENT_SCENE],
   ['entrance-commands', MARK_MAIN_ENTRANCE],
   ['furniture-commands', PLACE_FURNITURE],
