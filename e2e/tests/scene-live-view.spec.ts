@@ -71,7 +71,7 @@ test.describe('Live three-dimensional preview pane', () => {
     // the wall once a counted frame carries a later scene revision than the empty floor had.
     await waitForDrawnSceneChange(page, async () => {
       await drawWall(page, plan, { from: { x: 100, y: 150 }, to: { x: 300, y: 150 } })
-      await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+      await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
     })
     const oneWallFrame = await settledLiveFrame(page)
 
@@ -79,7 +79,7 @@ test.describe('Live three-dimensional preview pane', () => {
     // re-render. A disjoint parallel run grows the framed bounds without sharing a vertex.
     await waitForDrawnSceneChange(page, async () => {
       await drawWall(page, plan, { from: { x: 100, y: 260 }, to: { x: 300, y: 260 } })
-      await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(2)
+      await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(2)
     })
     const twoWallFrame = await settledLiveFrame(page)
 

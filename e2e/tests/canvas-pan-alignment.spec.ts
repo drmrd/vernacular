@@ -24,7 +24,7 @@ test.describe('Canvas pan alignment', () => {
     await page.keyboard.press('Enter')
 
     // Sanity: the wall was actually drawn.
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     // Middle-mouse-button drag pan to the right by PAN CSS pixels.
     const PAN = box.width * 0.25

@@ -52,8 +52,8 @@ test.describe('Keyboard plan authoring', () => {
     await page.keyboard.press('Enter')
 
     // A wall now exists, reachable as a keyboard-focusable entity proxy whose
-    // accessible name is the unit-aware "Wall, <length>" label.
-    await expect(page.getByRole('option', { name: /^Wall,/ })).toHaveCount(1)
+    // accessible name is the unit-aware "Wall N, <length>" label.
+    await expect(page.getByRole('option', { name: /^Wall \d+,/ })).toHaveCount(1)
 
     // Each authoring step was announced through the shared live region.
     await expect(page.locator('.plan-overlay__live')).toHaveText(/wall|vertex|finish/i)
@@ -74,7 +74,7 @@ test.describe('Keyboard plan authoring', () => {
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('Enter')
     await page.keyboard.press('Enter')
-    const wall = page.getByRole('option', { name: /^Wall,/ })
+    const wall = page.getByRole('option', { name: /^Wall \d+,/ })
     await expect(wall).toHaveCount(1)
 
     // Arm the Door tool, then move focus onto the wall's proxy.

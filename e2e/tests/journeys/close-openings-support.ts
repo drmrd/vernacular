@@ -90,7 +90,7 @@ export async function drawRoomWithOpenings(page: Page): Promise<void> {
   await expect(plan).toBeVisible()
   await page.getByRole('radio', { name: 'Wall', exact: true }).click()
   for (const position of ROOM_CORNERS) await plan.click({ position })
-  await expect(page.getByRole('option', { name: /^Room,/ })).toHaveCount(1)
+  await expect(page.getByRole('option', { name: /^Room \d+,/ })).toHaveCount(1)
   await page.getByRole('radio', { name: 'Door', exact: true }).click()
   await plan.click({ position: DOOR_AT })
   await page.getByRole('radio', { name: 'Window', exact: true }).click()

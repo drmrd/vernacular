@@ -11,7 +11,7 @@ import { canvasBox, drawWall, expectWallCount, selectors, gotoEditor } from './s
 // signal that the marquee folded into the selection as expected.
 
 function selectedWalls(page: Page) {
-  return page.getByRole('option', { name: /^Wall,/, selected: true })
+  return page.getByRole('option', { name: /^Wall \d+,/, selected: true })
 }
 
 interface MarqueeDrag {
