@@ -9,13 +9,15 @@ import { e2eRuntimeFlagSet } from './e2e-runtime-flag'
 // userData.furnitureMassing (buildFurnitureMassing); the swapped-in model group never does. (The
 // box edge overlay used to mark the box, but it is now an opt-in view toggle, off by default per
 // ADR-0132, so the placeholder flag is the stable signal instead.)
-function loadedFurnitureEntityIds(root: SceneRoot): string[] {
+function loadedFurnitureElementIds(root: SceneRoot): string[] {
   const ids: string[] = []
   root.traverse((object) => {
     if (!object.name.startsWith(FURNITURE_NODE_PREFIX)) return
+    const id: unknown = object.userData.element?.id
+    if (typeof id !== 'string') return
     const hasMesh = object.getObjectByProperty('isMesh', true) !== undefined
     const isMassingBox = object.userData.furnitureMassing === true
-    if (hasMesh && !isMassingBox) ids.push(String(object.userData.element.id))
+    if (hasMesh && !isMassingBox) ids.push(id)
   })
   return ids
 }
@@ -35,7 +37,7 @@ export function FurnitureModelSignals({ root, version }: { root: SceneRoot; vers
     if (!enabled) return
     const element = signalRef.current
     if (element === null) return
-    for (const id of loadedFurnitureEntityIds(root)) {
+    for (const id of loadedFurnitureElementIds(root)) {
       element.setAttribute(`data-model-loaded-${id}`, 'true')
     }
   }, [root, version, enabled])
