@@ -31,6 +31,11 @@ import {
 } from './app-test-support'
 import { closeTheDialog, findTheFailedOpenDialog } from './failed-open-dialog-test-support'
 
+// A library whose catalog lists cleanly, so that the plan's furniture labels add no warning of their own.
+vi.mock('./create-asset-library-registry', async () =>
+  (await import('./asset-library-test-support')).assetLibraryModule(() => Promise.resolve([])),
+)
+
 const KEPT_NAME = 'Kept House'
 const OPEN_ELSEWHERE_LINE = 'Already open in another tab.'
 
