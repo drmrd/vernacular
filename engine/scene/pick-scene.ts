@@ -1,15 +1,14 @@
 import * as THREE from 'three'
 
-import { FLOOR_NODE_PREFIX, GROUND_PICK_TIE_MM, type SurfaceRef } from '../../core'
+import { GROUND_PICK_TIE_MM, type ElementRef, type SurfaceRef } from '../../core'
 
-import { entityIdOf } from './entity-id'
 import { isFadedForPicking } from './faded-for-picking'
 import { isGroundPlane } from './ground-plane'
 import { surfaceTableOf } from './wall-surface-table'
 
-/** What one 3D click hits: the entity to select and the surface to paint, from the same hit. */
+/** What one 3D click hits: the element to select and the surface to paint, from the same hit. */
 export interface ScenePick {
-  entityId: string | null
+  element: ElementRef | null
   surface: SurfaceRef | null
 }
 
@@ -21,7 +20,7 @@ export interface ScenePickAt {
   ndc: { x: number; y: number }
 }
 
-const NOTHING_PICKED: ScenePick = { entityId: null, surface: null }
+const NOTHING_PICKED: ScenePick = { element: null, surface: null }
 
 /**
  * The hit that decides the pick among the hits that are not faded, nearest first. The
@@ -71,10 +70,20 @@ function surfaceOfHit(hit: THREE.Intersection): SurfaceRef | null {
   return materialIndex === undefined ? null : (table[materialIndex] ?? null)
 }
 
-/** The entity id one hit selects; a level id (an unowned mesh under a floor group) gives null. */
-function entityIdOfHit(hit: THREE.Intersection): string | null {
-  const id = entityIdOf(hit.object)
-  return id?.startsWith(FLOOR_NODE_PREFIX) === true ? null : id
+/**
+ * The element one hit selects: the reference on the object or its nearest ancestor, or null
+ * for a mesh that belongs to no element (the floor level group, the ground, a junction fill).
+ */
+function elementOfHit(hit: THREE.Intersection): ElementRef | null {
+  let current: THREE.Object3D | null = hit.object
+  while (current !== null) {
+    const element = current.userData.element
+    if (element !== undefined && element !== null) {
+      return element as ElementRef
+    }
+    current = current.parent
+  }
+  return null
 }
 
 /** Whether a hit on this object can decide a pick: not a drawing-aid line, not faded out. */
@@ -94,7 +103,7 @@ export function pickScene(raycaster: THREE.Raycaster, root: THREE.Object3D): Sce
   if (hit === undefined) {
     return NOTHING_PICKED
   }
-  return { entityId: entityIdOfHit(hit), surface: surfaceOfHit(hit) }
+  return { element: elementOfHit(hit), surface: surfaceOfHit(hit) }
 }
 
 /** Sets the raycaster from a camera and a normalized-device-coordinate point, then picks. */
