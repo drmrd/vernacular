@@ -1214,6 +1214,8 @@ export {
 } from './scene/chimney-scene-node'
 export type { ElementRef } from './elements/element-ref'
 export { elementKey, parseElementKey, sameElement } from './elements/element-ref'
+export type { ElementEditFields } from './elements/element-edit'
+export { removableElements, translatableElements } from './elements/element-edit'
 export type { ElementSceneNode } from './elements/element-scene-node'
 export type {
   DerivationContext,
