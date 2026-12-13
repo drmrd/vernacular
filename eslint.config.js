@@ -333,7 +333,6 @@ export const lintExceptions = [
   { file: 'editor/shell/inspector.tsx', rule: 'max-lines', issue: 688, max: 403 },
   { file: 'editor/shell/inspector.tsx', rule: 'max-lines-per-function', issue: 688, max: 85 },
   { file: 'editor/shell/inspector.tsx', rule: 'complexity', issue: 688, max: 11 },
-  { file: 'editor/plan/hit-test.test.ts', rule: 'max-lines', issue: 688, max: 307 },
   {
     file: 'bridge/react/framed-scene.test.ts',
     rule: 'max-lines-per-function',
