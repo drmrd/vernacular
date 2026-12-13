@@ -1,7 +1,5 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
 import {
-  elementKey,
-  UNDERLAY_KIND_ID,
   type ElementKindRegistry,
   type Point,
   type SceneGraph,
@@ -12,7 +10,6 @@ import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
-import { planClickTarget } from './plan-click-target'
 import {
   beginMoveDrag,
   endMoveDrag,
@@ -22,10 +19,9 @@ import {
   moveDragReadoutPoint,
   type MoveDragState,
 } from './move-drag'
-import { selectedEntityIds, selectionGhostSegments } from './selection-entities'
-import { snapPoint } from './snap'
+import { selectedEntityIds } from './selection-entities'
+import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { buildSnapContext } from './use-snapping'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 
@@ -89,35 +85,27 @@ function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport
 function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
   const snapPreferences = useOptionalSnapPreferences()
   return useCallback(
-    (point: Point): Point => {
-      const targets = deps.graph.walls.filter((wall) => !deps.selectedIds.has(wall.id))
-      const context = buildSnapContext(
-        { walls: targets, viewport: deps.viewport, origin: undefined },
-        snapPreferences,
-      )
-      return snapPoint(point, context)?.point ?? point
-    },
+    (point: Point): Point =>
+      moveSnapPoint(
+        {
+          walls: deps.graph.walls,
+          selectedIds: deps.selectedIds,
+          viewport: deps.viewport,
+          preferences: snapPreferences,
+        },
+        point,
+      ),
     [deps.graph, deps.selectedIds, deps.viewport, snapPreferences],
   )
 }
 
-// True when the pointer is over an entity that is already selected, so a press
-// begins a move rather than a fresh selection.
-function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  const hit = planClickTarget(
+function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
+  const segments = selectionGrabGhost(
     { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
+    deps.selectedIds,
     world,
   )
-  // A press on an underlay is left to the underlay's own move, so it never grabs the selection.
-  return hit !== null && hit.kind !== UNDERLAY_KIND_ID && deps.selectedIds.has(elementKey(hit))
-}
-
-function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  if (!grabsSelection(deps, handle, world)) {
-    return false
-  }
-  const segments = selectionGhostSegments(deps.graph, deps.selectedIds)
-  if (segments.length === 0) {
+  if (segments === null) {
     return false
   }
   handle.stateRef.current = beginMoveDrag(world, segments)
