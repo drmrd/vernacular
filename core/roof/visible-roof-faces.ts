@@ -1,4 +1,6 @@
 import { subtractConvexPolygon } from '../geometry/convex-subtract'
+import { distance } from '../geometry/point'
+import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlaneHeightAt, eavePlanes, type EavePlane } from './roof-body'
@@ -15,7 +17,22 @@ function hiddenRegionsOfPlane(
   return others.flatMap((other) => hiddenRegions(surface, other))
 }
 
-/** The pieces of one face left after every hidden region is removed, heights on its own plane. */
+/**
+ * The height `roofFaces` gave the face corner at the point, so a joined corner keeps its one
+ * height; a new corner made by the cut takes its height from the face's own plane.
+ */
+function cornerHeight(
+  placed: PlacedRoofBody,
+  { face, plane }: { face: RoofFace; plane: EavePlane },
+  point: Point,
+): number {
+  const faceCorner = face.corners.find(
+    (corner) => distance(corner, point) <= DERIVED_COORDINATE_GRID_MM,
+  )
+  return faceCorner?.height ?? eavePlaneHeightAt(placed.body, plane, point)
+}
+
+/** The pieces of one face left after every hidden region is removed, new corners on its plane. */
 function visiblePieces(
   placed: PlacedRoofBody,
   { face, plane }: { face: RoofFace; plane: EavePlane },
@@ -31,7 +48,7 @@ function visiblePieces(
     corners: piece.map((point) => ({
       x: point.x,
       y: point.y,
-      height: eavePlaneHeightAt(placed.body, plane, point),
+      height: cornerHeight(placed, { face, plane }, point),
     })),
   }))
 }
