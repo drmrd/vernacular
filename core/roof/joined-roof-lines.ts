@@ -1,14 +1,13 @@
 import { midpoint } from '../geometry/point'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { ANGLE_TOLERANCE_RAD } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
+import type { RoofPoint } from './roof-body'
 import type { RoofFace } from './roof-faces'
-import { SHARED_SURFACE_SLOPE_TOLERANCE } from './roof-hidden-regions'
 import {
   bodySurfacesOf,
-  heightPlaneAt,
-  highestSurfaceAt,
+  visibleSurfaceHolding,
   type BodySurfaces,
   type SampledSurface,
 } from './roof-line-surfaces'
@@ -18,13 +17,19 @@ import { creaseKind, type RoofLine, type RoofLineKind, roofLines } from './roof-
 /** How far to each side of an edge's middle the surface is sampled to name the edge. */
 export const ROOF_LINE_SAMPLE_MM = 1
 
+/**
+ * Two planes that hold one edge coincide when their gradients differ by less than this, so the gap
+ * between them stays within the length tolerance for 100 m from the edge. A looser limit would
+ * drop the shallow crease where an out-of-square eave bends by a few millimeters.
+ */
+const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
+
 const FOOTPRINT_LINE_KINDS: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
 
-/** The surfaces to the left and right of an edge, the edge's middle, and its left unit normal. */
+/** The surfaces to the left and right of an edge, and its left unit normal. */
 interface EdgeSides {
   left: SampledSurface
   right: SampledSurface
-  middle: Point
   normal: Point
 }
 
@@ -33,11 +38,9 @@ interface EdgeSides {
  * this body: one plane on both sides, or a crease that a body earlier in the pass lists.
  */
 function kindAcross(sides: EdgeSides, line: RoofLine, order: number): RoofLineKind | undefined {
-  const { left, right, middle, normal } = sides
-  const step = heightPlaneAt(left.plane, middle) - heightPlaneAt(right.plane, middle)
-  if (Math.abs(step) > LENGTH_TOLERANCE_MM) return 'abutment'
+  const { left, right, normal } = sides
   const gradientDifference = subtract(left.plane.gradient, right.plane.gradient)
-  if (Math.hypot(gradientDifference.x, gradientDifference.y) < SHARED_SURFACE_SLOPE_TOLERANCE) {
+  if (Math.hypot(gradientDifference.x, gradientDifference.y) < COINCIDENT_GRADIENT_TOLERANCE) {
     return undefined
   }
   if (Math.min(left.order, right.order) < order) return undefined
@@ -45,14 +48,30 @@ function kindAcross(sides: EdgeSides, line: RoofLine, order: number): RoofLineKi
   return rise > 0 ? 'valley' : creaseKind(line.from, line.to)
 }
 
-/** The edge named by sampling the highest body surface to each side of its middle. */
-function sampledLine(line: RoofLine, bodies: readonly BodySurfaces[], order: number): RoofLine[] {
+function inWorld(point: RoofPoint, elevation: number): RoofPoint {
+  return { ...point, height: point.height + elevation }
+}
+
+/** The edge named by the visible surface that holds it to each side of its middle. */
+function sampledLine(
+  line: RoofLine,
+  bodies: readonly BodySurfaces[],
+  placed: PlacedRoofBody,
+): RoofLine[] {
   const middle = midpoint(line.from, line.to)
   const normal = leftNormal(line.from, line.to)
-  const left = highestSurfaceAt(bodies, shift(middle, normal, ROOF_LINE_SAMPLE_MM))
-  const right = highestSurfaceAt(bodies, shift(middle, normal, -ROOF_LINE_SAMPLE_MM))
+  const worldEdge = [
+    inWorld(line.from, placed.elevation),
+    inWorld(line.to, placed.elevation),
+  ] as const
+  const left = visibleSurfaceHolding(bodies, worldEdge, shift(middle, normal, ROOF_LINE_SAMPLE_MM))
+  const right = visibleSurfaceHolding(
+    bodies,
+    worldEdge,
+    shift(middle, normal, -ROOF_LINE_SAMPLE_MM),
+  )
   if (left === undefined || right === undefined) return [{ ...line, kind: 'abutment' }]
-  const kind = kindAcross({ left, right, middle, normal }, line, order)
+  const kind = kindAcross({ left, right, normal }, line, placed.order)
   return kind === undefined ? [] : [{ ...line, kind }]
 }
 
@@ -64,7 +83,7 @@ export function joinedRoofLines(
 ): RoofLine[] {
   const bodies = [placed, ...others].map(bodySurfacesOf)
   const lines = roofLines(placed.body, facesSplitAtCorners(faces)).flatMap((line) =>
-    FOOTPRINT_LINE_KINDS.has(line.kind) ? [line] : sampledLine(line, bodies, placed.order),
+    FOOTPRINT_LINE_KINDS.has(line.kind) ? [line] : sampledLine(line, bodies, placed),
   )
   return joinedCollinearLines(lines)
 }

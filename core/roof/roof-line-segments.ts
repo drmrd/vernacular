@@ -47,11 +47,14 @@ export function facesSplitAtCorners(faces: readonly RoofFace[]): RoofFace[] {
   }))
 }
 
-function distanceInSpace(first: RoofPoint, second: RoofPoint): number {
-  return Math.hypot(second.x - first.x, second.y - first.y, second.height - first.height)
+function vectorInSpace(from: RoofPoint, to: RoofPoint): readonly [number, number, number] {
+  return [to.x - from.x, to.y - from.y, to.height - from.height]
 }
 
-/** The far ends of two lines that meet at a shared end and run on in one straight line in 3D. */
+/**
+ * Whether two lines that meet at a shared end run on in one straight line in 3D: the shared end
+ * lies within the length tolerance of the line through the far ends, between them.
+ */
 function straightThrough(
   first: readonly [RoofPoint, RoofPoint],
   second: readonly [RoofPoint, RoofPoint],
@@ -59,8 +62,12 @@ function straightThrough(
   const [firstFar, firstShared] = first
   const [secondShared, secondFar] = second
   if (!pointsCoincide(firstShared, secondShared)) return false
-  const bent = distanceInSpace(firstFar, firstShared) + distanceInSpace(secondShared, secondFar)
-  return bent - distanceInSpace(firstFar, secondFar) <= LENGTH_TOLERANCE_MM
+  const [ax, ay, az] = vectorInSpace(firstFar, firstShared)
+  const [bx, by, bz] = vectorInSpace(secondShared, secondFar)
+  if (ax * bx + ay * by + az * bz <= 0) return false
+  const cross = Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx)
+  // |a x b| / |a + b| is the distance of the shared end from the line through the far ends.
+  return cross <= LENGTH_TOLERANCE_MM * Math.hypot(ax + bx, ay + by, az + bz)
 }
 
 function joinedLine(first: RoofLine, second: RoofLine): RoofLine | undefined {

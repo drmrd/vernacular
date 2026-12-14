@@ -1,13 +1,14 @@
 import { pointInPolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlanes, roofFootprint } from './roof-body'
-import { eaveHeightPlane, type HeightPlane } from './roof-hidden-regions'
+import { eavePlanes, roofFootprint, type RoofPoint } from './roof-body'
+import { eaveHeightPlane, hiddenRegions, type HeightPlane } from './roof-hidden-regions'
 
 /** One body's footprint and the world planes of its eave edges, derived once for sampling. */
 export interface BodySurfaces {
-  order: number
+  placed: PlacedRoofBody
   footprint: Point[]
   planes: HeightPlane[]
 }
@@ -20,7 +21,7 @@ export interface SampledSurface {
 
 export function bodySurfacesOf(placed: PlacedRoofBody): BodySurfaces {
   return {
-    order: placed.order,
+    placed,
     footprint: roofFootprint(placed.body.roof),
     planes: eavePlanes(placed.body.roof).map((plane) => eaveHeightPlane(placed, plane)),
   }
@@ -35,15 +36,41 @@ function surfaceAt(body: BodySurfaces, point: Point): SampledSurface[] {
   const plane = body.planes.reduce((lowest, next) =>
     heightPlaneAt(next, point) < heightPlaneAt(lowest, point) ? next : lowest,
   )
-  return [{ plane, order: body.order }]
+  return [{ plane, order: body.placed.order }]
 }
 
-/** The highest body surface over the plan point, or undefined where no body is. */
-export function highestSurfaceAt(
+/** Whether the plane passes through both ends of the edge, its ends given in world heights. */
+function holdsEdge(plane: HeightPlane, worldEdge: readonly [RoofPoint, RoofPoint]): boolean {
+  return worldEdge.every(
+    (end) => Math.abs(heightPlaneAt(plane, end) - end.height) <= LENGTH_TOLERANCE_MM,
+  )
+}
+
+/** Whether the point lies in no region where the surface is inside another body (section 6.2). */
+function visibleAt(
+  surface: SampledSurface,
   bodies: readonly BodySurfaces[],
   point: Point,
+): boolean {
+  return bodies
+    .filter((body) => body.placed.order !== surface.order)
+    .every((body) =>
+      hiddenRegions(surface, body.placed).every((region) => !pointInPolygon(point, region)),
+    )
+}
+
+/**
+ * The highest surface at the plan point that holds the edge and is visible there, or undefined
+ * where none does: the edge is then a step on that side.
+ */
+export function visibleSurfaceHolding(
+  bodies: readonly BodySurfaces[],
+  worldEdge: readonly [RoofPoint, RoofPoint],
+  point: Point,
 ): SampledSurface | undefined {
-  const surfaces = bodies.flatMap((body) => surfaceAt(body, point))
+  const surfaces = bodies
+    .flatMap((body) => surfaceAt(body, point))
+    .filter((surface) => holdsEdge(surface.plane, worldEdge) && visibleAt(surface, bodies, point))
   return surfaces.reduce<SampledSurface | undefined>(
     (highest, next) =>
       highest === undefined ||
