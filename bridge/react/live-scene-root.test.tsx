@@ -80,7 +80,9 @@ describe('LiveSceneRoot on the 3D library root', () => {
     const { log, onAttached } = recorderFor({ first })
     const root = await openLibraryRoot()
 
-    await act(async () => root.render(<LiveSceneRoot framed={first} onAttached={onAttached} />))
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={first} onAttached={onAttached} held={false} />),
+    )
 
     expect(log).toEqual(['attached first while drawing first'])
     await act(async () => root.unmount())
@@ -91,9 +93,13 @@ describe('LiveSceneRoot on the 3D library root', () => {
     const second = emptyScene()
     const { log, onAttached } = recorderFor({ first, second })
     const root = await openLibraryRoot()
-    await act(async () => root.render(<LiveSceneRoot framed={first} onAttached={onAttached} />))
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={first} onAttached={onAttached} held={false} />),
+    )
 
-    await act(async () => root.render(<LiveSceneRoot framed={second} onAttached={onAttached} />))
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={second} onAttached={onAttached} held={false} />),
+    )
 
     expect(log).toEqual([
       'attached first while drawing first',
@@ -107,10 +113,32 @@ describe('LiveSceneRoot on the 3D library root', () => {
     const first = emptyScene()
     const { log, onAttached } = recorderFor({ first })
     const root = await openLibraryRoot()
-    await act(async () => root.render(<LiveSceneRoot framed={first} onAttached={onAttached} />))
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={first} onAttached={onAttached} held={false} />),
+    )
 
     await act(async () => root.unmount())
 
     expect(log).toEqual(['attached first while drawing first', 'released first'])
+  })
+
+  it('draws nothing and reports no attachment while held, then attaches once released', async () => {
+    const first = emptyScene()
+    const { log, onAttached } = recorderFor({ first })
+    const root = await openLibraryRoot()
+
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={first} onAttached={onAttached} held />),
+    )
+
+    expect(first.root.parent).toBeNull()
+    expect(log).toEqual([])
+
+    await act(async () =>
+      root.render(<LiveSceneRoot framed={first} onAttached={onAttached} held={false} />),
+    )
+
+    expect(log).toEqual(['attached first while drawing first'])
+    await act(async () => root.unmount())
   })
 })
