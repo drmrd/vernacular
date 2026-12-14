@@ -6,28 +6,35 @@ import {
   type Roof,
   type RoofForm,
 } from '../../../core'
-import { Button, Stack } from '../../design-system'
+import { Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 
 const FORM_LABELS: Record<RoofForm, string> = { hip: 'Hip', gable: 'Gable', shed: 'Shed' }
 
-interface RoofFormButtonsProps {
+interface RoofFormPickerProps {
   roof: Roof
+  currentForm: RoofForm | 'mixed'
   onChoose: (form: RoofForm) => void
 }
 
-function RoofFormButtons({ roof, onChoose }: RoofFormButtonsProps) {
-  const currentForm = roofFormOf(roof.outline)
+function RoofFormPicker({ roof, currentForm, onChoose }: RoofFormPickerProps) {
+  const forms = roofFormsFor(roof.outline)
   return (
-    <div role="group" aria-label="Form">
-      {roofFormsFor(roof.outline).map((form) => (
-        <Button key={form} aria-pressed={form === currentForm} onClick={() => onChoose(form)}>
-          {FORM_LABELS[form]}
-        </Button>
-      ))}
+    <Stack direction="horizontal" gap="space-2">
+      {/* Hidden from assistive tech: the Segmented group already names itself "Form". */}
+      <span aria-hidden="true">Form</span>
+      <Segmented
+        label="Form"
+        options={forms.map((form) => ({ value: form, label: FORM_LABELS[form] }))}
+        value={currentForm}
+        onSelect={(value) => {
+          const form = forms.find((candidate) => candidate === value)
+          if (form !== undefined) onChoose(form)
+        }}
+      />
       {currentForm === 'mixed' ? <span>Mixed</span> : null}
-    </div>
+    </Stack>
   )
 }
 
@@ -43,13 +50,10 @@ export function RoofInspector({
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const roof = floor?.roofs?.find((candidate) => candidate.id === element.id)
   if (floor === undefined || roof === undefined) return null
+  const currentForm = roofFormOf(roof.outline)
   const choose = (form: RoofForm) => {
-    if (form === roofFormOf(roof.outline)) return
+    if (form === currentForm) return
     dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsForForm(roof.outline, form)))
   }
-  return (
-    <Stack gap="space-2">
-      <RoofFormButtons roof={roof} onChoose={choose} />
-    </Stack>
-  )
+  return <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
 }
