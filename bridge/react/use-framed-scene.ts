@@ -15,7 +15,6 @@ import { edgeOverlayDrawn, useViewStyle } from './environment-session-context'
 import type { FramedScene } from '../../engine'
 import type { SceneRoot, SceneView, SceneViewInput } from '../../engine'
 import { sceneSessionToggle, useSceneSessionStoreOrLocal } from './scene-session-context'
-import { overrideAssignments, useSurfaceTextureOverrides } from './surface-texture-overrides'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
 import type { BuildingViewState } from './use-building-view-state'
@@ -176,19 +175,13 @@ interface SceneTextures {
   surfaceTextures: ReturnType<typeof useSurfaceTextures>
 }
 
-/** The ground grass and the textures the surface overrides and the paint name. */
+/** The ground grass and the textures the paint names. */
 function useSceneTextures(
-  graph: SceneGraph,
   paint: ReturnType<typeof useProjectPaint>,
   retire: RetireTexture,
 ): SceneTextures {
   const texture = useGroundGrass(retire)
-  const roles = useSurfaceTextureOverrides()
-  // overrideAssignments already skips painted surfaces, so the document finish wins.
-  const assignments = useMemo(
-    () => ({ ...overrideAssignments(graph, roles, paint), ...paintAssignments(paint) }),
-    [graph, roles, paint],
-  )
+  const assignments = useMemo(() => paintAssignments(paint), [paint])
   const registry = useAssetRegistry()
   const surfaceTextures = useSurfaceTextures(assignments, registry, retire)
   return { texture, surfaceTextures }
@@ -207,7 +200,7 @@ export interface FramedSceneState {
   modelsVersion: number
   /** Load status of the ground grass texture; the ground draws flat until it is 'ready'. */
   groundTexture: TextureStatus
-  /** Load status of the textures the surface overrides name; 'none' with no override. */
+  /** Load status of the textures the paint names; 'none' with no image finish. */
   surfaceTextures: SurfaceTextureStatus
   /**
    * Reports that the renderer's React root now draws `scene`; frees what it replaced. The
@@ -219,7 +212,7 @@ export interface FramedSceneState {
 /**
  * The framed-scene wiring for the live scene view: it subscribes to the live scene
  * graph, scopes it to the active floor or the whole building, joins the project's
- * paint, each furniture instance's loaded model, and the surface texture overrides' ready
+ * paint, each furniture instance's loaded model, and the paint's ready
  * images, and updates one scene view with the result. The edge-overlay toggle lives here because
  * the view builds the scene again when it flips.
  *
@@ -235,7 +228,7 @@ export function useFramedScene(): FramedSceneState {
   const lifetime = useSceneViewLifetime()
   const { view } = lifetime
   const models = useFurnitureModelCache(graph)
-  const { texture, surfaceTextures } = useSceneTextures(graph, paint, useTextureRetire(lifetime))
+  const { texture, surfaceTextures } = useSceneTextures(paint, useTextureRetire(lifetime))
   const framed = useViewedScene(view, {
     graph,
     paint,
