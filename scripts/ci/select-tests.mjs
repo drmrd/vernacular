@@ -7,7 +7,8 @@
 // non-code couplings live in ci-coupling.json. Output modes:
 //   all  -> run the whole unit suite (a global input changed)
 //   some -> run `paths` only
-//   none -> no unit-bearing files changed; the merge queue still runs all.
+//   none -> no unit-bearing files changed; the full suite still runs after
+//           merge, on the push to main.
 // Dependency-injected for tests; the shell at the bottom wires real deps.
 
 import { execFileSync } from 'node:child_process'
@@ -60,7 +61,7 @@ function select(argv, deps) {
 
 /**
  * @param {string[]} changed
- * @param {{ edges?: Record<string, string[]> }} coupling
+ * @param {{ edges?: Record<string, string[]>, layerConsumers?: Record<string, string[]> }} coupling
  * @returns {string[]} sorted, de-duplicated path filters
  */
 function selectionDirs(changed, coupling) {
@@ -78,7 +79,11 @@ function selectionDirs(changed, coupling) {
       }
     }
   }
-  const dirs = affectedLayers(layers).map((layer) => `${layer}/`)
+  const selectedLayers = affectedLayers(layers)
+  const dirs = selectedLayers.map((layer) => `${layer}/`)
+  for (const layer of selectedLayers) {
+    dirs.push(...(coupling.layerConsumers?.[layer] ?? []))
+  }
   if (dirs.length > 0) {
     dirs.push('tests/')
   }

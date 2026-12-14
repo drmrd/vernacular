@@ -14,5 +14,8 @@
     "schema/": ["core"],
     "scripts/schema/": ["core"],
     "resources/": ["engine"]
+  },
+  "layerConsumers": {
+    "core": ["scripts/fixtures/", "scripts/pack/"]
   }
 }
