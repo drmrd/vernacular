@@ -26,6 +26,8 @@ export function useLightingHold(lighting: {
   backdrop: string | undefined
 }): LightingHold {
   const key = lightingKey(lighting)
+  // The hold compares lighting keys, so switching A to B and back to A before B reports releases
+  // early; drafting's report within one microtask makes that unreachable.
   const [reported, setReported] = useState<string | null>(null)
   const onLightingReady = useCallback(() => setReported(key), [key])
   return { sceneHeld: reported === null, framesHeld: reported !== key, onLightingReady }

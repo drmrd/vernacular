@@ -19,6 +19,7 @@ export function useDrawnRevision(held: boolean): {
 } {
   const [drawnRevision, setDrawnRevision] = useState<number | null>(null)
   const [firstFrameDrawn, setFirstFrameDrawn] = useState(false)
+  // React's "adjust state when a prop changes" pattern: reset during render, not in an effect.
   if (held && drawnRevision !== null) setDrawnRevision(null)
   const noteDrawnRevision = useCallback(
     (revision: number) => {
@@ -28,7 +29,7 @@ export function useDrawnRevision(held: boolean): {
     },
     [held],
   )
-  return { drawnRevision: held ? null : drawnRevision, firstFrameDrawn, noteDrawnRevision }
+  return { drawnRevision, firstFrameDrawn, noteDrawnRevision }
 }
 
 // After AO_RENDER_PRIORITY (1) and SAMPLE_PRIORITY (2), so this fires once the frame is actually fully drawn.
@@ -46,7 +47,7 @@ export interface LiveSceneFrameSignalProps {
 }
 
 // Reports each counted frame to the two readers that wait on one. The drawn revision is
-// reported once per revision, so the ref keeps every later frame from updating state. The
+// reported once per revision per hold, so the ref keeps every later frame from updating state. The
 // live-view readiness fact re-arms instead: a pipeline build clears it and the first
 // counted frame after that build settles has to set it again, so onDrawnFrame fires on
 // every counted frame. A frame the size check rejects reports nothing.

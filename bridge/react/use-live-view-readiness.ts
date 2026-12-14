@@ -42,7 +42,7 @@ export function useLiveViewReadiness(
   // session: nothing renders from them, they only decide whether the next drawn frame counts.
   const buildInFlightRef = useRef(false)
   const groundInFlightRef = useRef(false)
-  const framesHeldRef = useRef(false)
+  const framesHeldRef = useRef(framesHeld)
   useLayoutEffect(() => {
     groundInFlightRef.current = groundTexture === 'loading'
     if (groundInFlightRef.current)
