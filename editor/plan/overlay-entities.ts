@@ -5,8 +5,8 @@ import {
   type Point,
   type UnitPreferences,
 } from '../../core'
+import type { ElementEditorRegistry } from '../elements/element-editor'
 import { elementAnchor } from './overlay-anchor'
-import { measureClause } from './overlay-label'
 import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
 export interface OverlayEntity {
@@ -20,6 +20,7 @@ export interface OverlayEntity {
 }
 
 export interface OverlaySource extends PlanSelectables {
+  readonly editors: ElementEditorRegistry
   readonly labels: ReadonlyMap<string, string>
   readonly selectedKeys: ReadonlySet<string>
   readonly preferences: UnitPreferences
@@ -27,7 +28,7 @@ export interface OverlaySource extends PlanSelectables {
 
 /** Projects every drawn element node into an overlay entity, in registry order and then node order. */
 export function overlayEntities(source: OverlaySource): OverlayEntity[] {
-  const { kinds, labels, selectedKeys, preferences } = source
+  const { kinds, editors, labels, selectedKeys, preferences } = source
   return kinds.kinds.flatMap((kind) =>
     onePerElement(drawnNodes(source, kind)).map((node) => {
       const key = elementKey(node.element)
@@ -35,7 +36,7 @@ export function overlayEntities(source: OverlaySource): OverlayEntity[] {
         element: node.element,
         id: key,
         kind: node.kind,
-        label: `${labels.get(key) ?? key}${measureClause(node, preferences) ?? ''}`,
+        label: `${labels.get(key) ?? key}${editors.editor(kind.id)?.measure?.(node, preferences) ?? ''}`,
         anchor: elementAnchor(node, kind),
         selected: selectedKeys.has(key),
       }
