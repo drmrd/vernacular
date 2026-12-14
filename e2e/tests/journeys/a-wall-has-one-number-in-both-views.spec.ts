@@ -89,7 +89,10 @@ test.describe('A wall has one number in both views', () => {
     // The renderer holds more geometries for the junction, so the fill is in the drawn scene. The
     // probe counts geometries and names no mesh, so this is the most that the page can show.
     // It is built in a second browser context, since two tabs of one context share the stored project.
-    const otherContext = await browser.newContext({ baseURL: test.info().project.use.baseURL })
+    const { baseURL } = test.info().project.use
+    const otherContext = await browser.newContext({
+      ...(baseURL === undefined ? {} : { baseURL }),
+    })
     const apart = await otherContext.newPage()
     await openEditor(apart)
     const withoutJunction = await buildTwoFloors(apart, drawApart)

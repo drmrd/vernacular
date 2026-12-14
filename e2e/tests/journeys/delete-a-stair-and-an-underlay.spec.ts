@@ -1,19 +1,12 @@
 import { test, expect, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
-import { gotoEditor, selectors } from './support'
+import { armTool, gotoEditor, selectors } from './support'
 
 // A stair and a reference image are elements like any other: selecting one through its proxy and
 // pressing Delete removes it, and one undo for each brings both back.
 
 const underlayFixture = fileURLToPath(new URL('../../fixtures/underlay.png', import.meta.url))
 const GROUND_FLOOR = 'Ground'
-
-// Arm a tool from its chip, then move focus off the chip: a focused radio owns the arrow keys,
-// so the window-level authoring keys would never see them.
-async function armTool(page: Page, name: string): Promise<void> {
-  await page.getByRole('radio', { name, exact: true }).click()
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-}
 
 async function placeStairWithTheKeyboard(page: Page): Promise<void> {
   // A stair needs a floor above it to rise to, so add one and come back to Ground.

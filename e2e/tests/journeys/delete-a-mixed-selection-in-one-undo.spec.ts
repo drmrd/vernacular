@@ -1,19 +1,11 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect } from '@playwright/test'
 import { marquee } from './marquee'
-import { canvasBox, selectors, webFontsSettled } from './support'
+import { canvasBox, openPlantedProject, selectors } from './support'
 
 // A crossing marquee over the whole planted house selects its walls, its roof, and its chimney
 // stack together. One Delete removes all of them, and one undo brings all of them back.
 
 const MARQUEE_MARGIN_RATIO = 0.02
-
-async function openPlantedProject(page: Page): Promise<void> {
-  await page.goto('/?e2e-storage')
-  await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
-  await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
-  await page.goto('/')
-  await webFontsSettled(page)
-}
 
 test.describe('Deleting a mixed selection', () => {
   test('one Delete removes walls, roof, and chimney together, and one undo brings them back', async ({
