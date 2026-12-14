@@ -26,7 +26,7 @@ sourceFiles:
     core/commands/handlers/roof-commands.ts,
   ]
 status: current
-updated: 2026-12-12
+updated: 2026-12-14
 ---
 
 # ADR-0255: The roof core lands as pure functions ahead of the views
@@ -73,6 +73,10 @@ build.
   and gives no geometry and no roof surface height. The roof id rule is not checked on read
   (format specification, section 4.1). A clockwise outline is read as its counterclockwise
   form.
+- Note, 2026-12-14: a roof outline must also give a roof face. An outline too thin to give a face
+  is refused (issue #1352). The check runs last, so a roof that breaks
+  an earlier rule gets that rule's message. A loaded file can still hold such a roof, and it
+  gives no geometry, like any other roof that breaks a rule.
 - The schema checks the shape of a roof. The ranges for pitch, overhang, and plate height are
   handler rules (ADR-0179).
 - `floor/set-roof-parameters` carries all four values. A command with no plate height clears the
