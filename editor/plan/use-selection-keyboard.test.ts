@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, renderHook } from '@testing-library/react'
-import { createClipboardStore } from '../../bridge'
-import type { ToolId } from '../tools/active-tool-context'
-import { useSelectionKeyboard } from './use-selection-keyboard'
+import { cleanup } from '@testing-library/react'
 import {
   buildEditorWithSelectedWall,
   mountKeyboardOwners,
@@ -18,19 +15,7 @@ afterEach(() => {
 describe('leaving the select tool', () => {
   it('drops the selection, so the editor-wide Delete cannot fire under a placement tool', () => {
     const editor = buildEditorWithSelectedWall()
-    const clipboard = createClipboardStore()
-    const { rerender } = renderHook(
-      ({ tool }: { tool: ToolId }) =>
-        useSelectionKeyboard({
-          session: editor.session,
-          selection: editor.selection,
-          clipboard,
-          selectedIds: editor.selection.getSelectedIds(),
-          tool,
-          activeFloorId: editor.floorId,
-        }),
-      { initialProps: { tool: 'select' as ToolId } },
-    )
+    const { rerender } = mountSelectionKeyboard(editor)
     expect(editor.selection.getSelectedIds().size).toBe(1)
 
     rerender({ tool: 'draw-wall' })
