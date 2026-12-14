@@ -16,6 +16,7 @@ import { initialCamera } from './scene-camera-seed'
 import { SceneChrome } from './scene-chrome'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
 import { SceneLighting } from './scene-lighting'
+import { useLightingHold, type LightingHold } from './use-lighting-hold'
 import { ScenePaneShell } from './scene-pane-shell'
 import { SceneProxyOverlay } from './scene-proxy-overlay'
 import { SceneProxyProjector } from './scene-proxies'
@@ -39,12 +40,19 @@ interface ViewSceneLightingProps {
   site: Site | undefined
   bounds: FramedScene['bounds']
   backdrop: string | undefined
+  onReady: () => void
 }
 
 // Binds the scene lighting rig to the shared environment session. The daylight style
 // follows the session style, and the observation instant, cloud cover, and color check
 // flow straight through.
-function ViewSceneLighting({ viewEnvironment, site, bounds, backdrop }: ViewSceneLightingProps) {
+function ViewSceneLighting({
+  viewEnvironment,
+  site,
+  bounds,
+  backdrop,
+  onReady,
+}: ViewSceneLightingProps) {
   const { environment } = viewEnvironment
   const front = useFrontDirection()
   return (
@@ -57,6 +65,7 @@ function ViewSceneLighting({ viewEnvironment, site, bounds, backdrop }: ViewScen
       cloudCover={environment.cloudCover}
       colorCheck={environment.colorCheck}
       backdrop={backdrop}
+      onReady={onReady}
     />
   )
 }
@@ -79,17 +88,20 @@ interface LiveSceneCanvasProps {
 // takeover. Grouped apart from LiveSceneCanvas so that function keeps to the Canvas's
 // own setup and its two render-order-sensitive post-processing hooks, the same way
 // SceneCameraRig and ViewSceneLighting group their own slice of the scene.
-function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewReadinessNotes }) {
-  const { framed, nav, viewEnvironment, site, onProxyPositions, doorway, readiness } = props
+function LiveSceneContents(
+  props: LiveSceneCanvasProps & { readiness: LiveViewReadinessNotes; hold: LightingHold },
+) {
+  const { framed, nav, viewEnvironment, site, onProxyPositions, doorway, readiness, hold } = props
   const { root, bounds, nearWallTargets, roomPolygons, buildingTopWorld } = framed
   return (
     <>
-      <LiveSceneRoot framed={framed} onAttached={props.onSceneAttached} />
+      <LiveSceneRoot framed={framed} onAttached={props.onSceneAttached} held={hold.sceneHeld} />
       <ViewSceneLighting
         viewEnvironment={viewEnvironment}
         site={site}
         bounds={bounds}
         backdrop={props.backdrop}
+        onReady={hold.onLightingReady}
       />
       <SceneSelection
         root={root}
@@ -126,8 +138,12 @@ function LiveSceneContents(props: LiveSceneCanvasProps & { readiness: LiveViewRe
 function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   const perceivedColor = usePerceivedColorStore()
   const sceneRevision = useSceneRevision(props.framed)
-  const { drawnRevision, noteDrawnRevision } = useDrawnRevision()
-  const readiness = useLiveViewReadiness(props.groundTexture)
+  const hold = useLightingHold({
+    style: props.viewEnvironment.environment.style,
+    backdrop: props.backdrop,
+  })
+  const { drawnRevision, firstFrameDrawn, noteDrawnRevision } = useDrawnRevision(hold.framesHeld)
+  const readiness = useLiveViewReadiness(props.groundTexture, hold.framesHeld)
   // The stored session reaches the live view as the Canvas below is constructed: initialCamera
   // seeds the camera with the position the departing viewer left behind (ADR-0170), and every
   // other stored field arrives as a prop of this render. The Canvas is built from both once the
@@ -135,7 +151,11 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   // reports a frame drawn without the session.
   useEffect(() => readiness.noteSessionApplied(), [readiness])
   return (
-    <SceneReadinessBoundary sceneRevision={sceneRevision} drawnRevision={drawnRevision}>
+    <SceneReadinessBoundary
+      sceneRevision={sceneRevision}
+      drawnRevision={drawnRevision}
+      firstFrameDrawn={firstFrameDrawn}
+    >
       {/* React Three Fiber overwrites gl.shadowMap.enabled with !!shadows while
           configuring the Canvas, so create-renderer's shadowMap setup goes dead
           without this prop. The bare boolean also selects PCFSoftShadowMap,
@@ -145,7 +165,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
         shadows
         camera={initialCamera(props.framed.pose, props.nav.savedCamera?.position ?? null)}
       >
-        <LiveSceneContents {...props} readiness={readiness} />
+        <LiveSceneContents {...props} readiness={readiness} hold={hold} />
         {/* The sampler must live inside the Canvas because it reads the drawing
             buffer from within the per-frame callback, and it runs at a later
             frame priority than the ambient-occlusion takeover in LiveSceneContents
@@ -155,6 +175,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
           revision={sceneRevision}
           onDrawnRevision={noteDrawnRevision}
           onDrawnFrame={readiness.noteFrameDrawn}
+          held={hold.framesHeld}
         />
         <RendererMemoryProbe />
       </SceneRendererCanvas>
