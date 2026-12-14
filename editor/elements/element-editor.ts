@@ -19,12 +19,12 @@ export interface ElementInspectorProps {
   readonly dispatch: (command: Command) => void
 }
 
-export interface ElementEditor {
+export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode> {
   readonly kind: string
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   readonly Inspector: ComponentType<ElementInspectorProps>
   /** What a screen reader hears after the label, for example ", 3.2 m". */
-  readonly measure?: (node: ElementSceneNode, preferences: UnitPreferences) => string | null
+  measure?(node: Node, preferences: UnitPreferences): string | null
 }
 
 export interface ElementEditorRegistry {
