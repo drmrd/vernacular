@@ -83,22 +83,32 @@ const opening = sceneNode<OpeningSceneNode>({
   orientation: { hinge: 'start', facing: 'positive' },
 })
 
+const isStair = (node: ElementSceneNode): node is StairSceneNode => node.kind === 'stair'
+const isFurniture = (node: ElementSceneNode): node is FurnitureSceneNode =>
+  node.kind === 'furniture'
+const isUnderlay = (node: ElementSceneNode): node is UnderlaySceneNode => node.kind === 'underlay'
+const isOpening = (node: ElementSceneNode): node is OpeningSceneNode => node.kind === 'opening'
+const isRoom = (node: ElementSceneNode): node is RoomSceneNode => node.kind === 'room'
+
 function sceneOf(
   elements: Record<string, readonly ElementSceneNode[]>,
   hiddenNodeIds: ReadonlySet<string> = new Set(),
   kinds: ElementKindRegistry = BUILTIN_ELEMENT_KINDS,
 ): MoveGhostScene {
   // The scene graph derives these kinds from its named fields, not from `elements`.
-  const named = (kindId: string) => elements[kindId] ?? []
+  const named = <Node extends ElementSceneNode>(
+    kindId: string,
+    isKind: (node: ElementSceneNode) => node is Node,
+  ): Node[] => (elements[kindId] ?? []).filter(isKind)
   return {
     graph: sceneGraph({
       walls: [wall],
       dimensions: [dimension],
-      stairs: named('stair') as StairSceneNode[],
-      furniture: named('furniture') as FurnitureSceneNode[],
-      underlays: named('underlay') as UnderlaySceneNode[],
-      openings: named('opening') as OpeningSceneNode[],
-      rooms: named('room') as RoomSceneNode[],
+      stairs: named('stair', isStair),
+      furniture: named('furniture', isFurniture),
+      underlays: named('underlay', isUnderlay),
+      openings: named('opening', isOpening),
+      rooms: named('room', isRoom),
       elements,
     }),
     kinds,
@@ -148,6 +158,7 @@ describe('moveGhostSegments', () => {
     const segments = moveGhostSegments(scene, selectedIds)
 
     const wallSegments = selectionGhostSegments(scene.graph, selectedIds)
+    expect(wallSegments).toHaveLength(1)
     expect(segments.slice(0, wallSegments.length)).toEqual(wallSegments)
     expectBoxOutlineOf(segments.slice(wallSegments.length), boundsOf(stack))
   })
