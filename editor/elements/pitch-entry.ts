@@ -40,9 +40,7 @@ export function parsePitch(text: string, units: UnitSystem): number | null {
 
 /** The sentence for a refused entry, with the range in the unit shown. */
 export function pitchRangeMessage(units: UnitSystem): string {
-  const limit =
-    units === 'imperial'
-      ? `${MAXIMUM_ROOF_PITCH * INCHES_PER_FOOT} in 12`
-      : `${toDegrees(MAXIMUM_ROOF_PITCH).toFixed(DEGREE_DECIMALS)} degrees`
+  const printedLimit = formatPitch(MAXIMUM_ROOF_PITCH, units)
+  const limit = units === 'imperial' ? `${printedLimit} in 12` : `${printedLimit} degrees`
   return `The pitch must be above 0 and at most ${limit}`
 }
