@@ -82,6 +82,14 @@ function exclusionProblems(entry) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isPercent(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= MAX_PERCENT
+}
+
+/**
  * @param {Record<string, Record<string, number>>} floors
  * @returns {string[]}
  */
@@ -90,15 +98,28 @@ function floorProblems(floors) {
     if (!LAYERS.includes(layer)) {
       return [`floors: ${layer} is not a layer`]
     }
+    if (!isRecord(metrics)) {
+      return [`floors: ${layer} must be an object of floor values`]
+    }
     return Object.entries(metrics).flatMap(([metric, value]) => {
       if (!FLOOR_METRICS.includes(metric)) {
         return [`${layer}: unknown metric ${metric}`]
       }
-      return value >= 0 && value <= MAX_PERCENT
+      return isPercent(value)
         ? []
-        : [`floors: ${layer} ${metric} is ${value}, not between 0 and ${MAX_PERCENT}`]
+        : [`floors: ${layer} ${metric} is ${String(value)}, not a number between 0 and ${MAX_PERCENT}`]
     })
   })
+}
+
+/**
+ * @param {string[]} patterns
+ * @returns {string[]}
+ */
+function patternProblems(patterns) {
+  return patterns.flatMap((pattern, index) =>
+    isBlank(pattern) ? [`testHelperPatterns[${index}]: must be a non-blank string`] : [],
+  )
 }
 
 /**
@@ -134,10 +155,11 @@ function hasFile(entry) {
  * @returns {string[]}
  */
 function allExclusionProblems(exclusions) {
-  const missingFile = exclusions.filter((entry) => !hasFile(entry))
   const named = exclusions.filter(hasFile)
   return [
-    ...missingFile.map(() => 'exclusions: file is missing or blank'),
+    ...exclusions.flatMap((entry, index) =>
+      hasFile(entry) ? [] : [`exclusions[${index}]: file is missing or blank`],
+    ),
     ...named.flatMap((entry, index) => {
       const duplicates = duplicateProblems(named, index)
       return duplicates.length > 0 ? duplicates : exclusionProblems(entry)
@@ -159,7 +181,14 @@ export function parseCoveragePolicy(raw) {
   if (malformed.length > 0) {
     return { policy, problems: malformed }
   }
-  return { policy, problems: [...floorProblems(policy.floors), ...allExclusionProblems(policy.exclusions)] }
+  return {
+    policy,
+    problems: [
+      ...floorProblems(policy.floors),
+      ...patternProblems(policy.testHelperPatterns),
+      ...allExclusionProblems(policy.exclusions),
+    ],
+  }
 }
 
 /**
