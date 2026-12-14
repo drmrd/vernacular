@@ -5,6 +5,7 @@ import { createClipboardStore, createSelectionStore, type ClipboardStore } from 
 import { createEditorSession } from '../../session/testing'
 import {
   BUILTIN_ELEMENT_KINDS,
+  WALL_NODE_PREFIX,
   addDimension,
   addFloor,
   addWall,
@@ -21,8 +22,6 @@ import { ElementKindsProvider } from './element-kinds-context'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-
-export const WALL_NODE_ID_PREFIX = 'wall:'
 
 export interface Editor {
   session: ReturnType<typeof createEditorSession>
@@ -44,7 +43,7 @@ export function buildEditorWithSelectedWall(): Editor {
   const floorId = session.getProject().floors[0]!.id
   session.dispatch(addWall(floorId, { x: 0, y: 0 }, { x: 500, y: 0 }))
   const wallId = session.getProject().floors[0]!.walls[0]!.id
-  selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
+  selection.select(elementRefOf(WALL_NODE_PREFIX + wallId))
   return { session, selection, floorId }
 }
 
@@ -74,7 +73,7 @@ export function buildEditorWithSelectedWallDoorAndDimension(): Editor {
     }),
   )
   selection.setSelection(
-    ['wall:' + wallId, 'opening:door-1', 'dimension:dimension-1'].map(elementRefOf),
+    [WALL_NODE_PREFIX + wallId, 'opening:door-1', 'dimension:dimension-1'].map(elementRefOf),
   )
   return editor
 }
@@ -82,7 +81,7 @@ export function buildEditorWithSelectedWallDoorAndDimension(): Editor {
 /** A project with no floor, and a selection that names a wall that cannot exist. */
 export function buildEditorWithoutFloor(): Editor {
   const editor = buildEmptyEditor()
-  editor.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + 'missing'))
+  editor.selection.select(elementRefOf(WALL_NODE_PREFIX + 'missing'))
   return editor
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
 import { createClipboardStore } from '../../bridge'
-import { serializeClipboard, type ClipboardSnapshot } from '../../core'
+import { WALL_NODE_PREFIX, serializeClipboard, type ClipboardSnapshot } from '../../core'
 import {
   buildEditorWithoutFloor,
   buildEditorWithSelectedWallDoorAndDimension,
@@ -10,7 +10,6 @@ import {
   mountSelectionKeyboard,
   pressKey,
   settlePendingPaste,
-  WALL_NODE_ID_PREFIX,
   type Editor,
 } from './selection-keyboard-test-support'
 
@@ -120,7 +119,7 @@ describe('pasting from the clipboard keys', () => {
     const copy = wallsOf(editor).find((wall) => wall.id !== original.id)!
     expect(copy.start).toEqual({ x: 300, y: 300 })
     expect(copy.end).toEqual({ x: 800, y: 300 })
-    expect(editor.selection.getSelectedIds()).toEqual(new Set([WALL_NODE_ID_PREFIX + copy.id]))
+    expect(editor.selection.getSelectedIds()).toEqual(new Set([WALL_NODE_PREFIX + copy.id]))
   })
 
   it('selects the pasted opening and the pasted dimension, not the originals', async () => {
