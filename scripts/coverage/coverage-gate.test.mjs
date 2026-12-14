@@ -89,8 +89,6 @@ function runGate(
       buildInputs: () => [],
       setupFiles: () => [],
       importersOf: () => [],
-      // The gate still reads this fact until GREEN derives helpers from matchGlob; remove it then.
-      helperFiles: () => [],
       sourceFiles: () => [],
       ...repository,
     },
