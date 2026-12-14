@@ -1,11 +1,14 @@
 // scripts/coverage/coverage-policy.mjs
 //
 // Pure helpers for the coverage policy (`coverage-policy.json`): validate its
-// shape and derive the coverage exclude globs from it. No filesystem access.
+// shape (the input is untrusted JSON, so a malformed policy yields problems and
+// never throws) and derive the coverage exclude globs from it. No filesystem
+// access.
 
 import { LAYERS } from '../ci/layers.mjs'
 
 const MAX_PERCENT = 100
+const FLOOR_METRICS = ['lines', 'statements', 'functions', 'branches']
 const EXCLUSION_KINDS = ['build-entry', 'test-setup', 'e2e-only', 'awaiting-tests']
 const TEST_AND_STORY_GLOBS = ['**/*.test.{ts,tsx}', '**/*.stories.tsx']
 
@@ -17,6 +20,14 @@ const TEST_AND_STORY_GLOBS = ['**/*.test.{ts,tsx}', '**/*.stories.tsx']
  *   exclusions: Exclusion[],
  * }} CoveragePolicy
  */
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
 /**
  * @param {unknown} value
@@ -79,25 +90,73 @@ function floorProblems(floors) {
     if (!LAYERS.includes(layer)) {
       return [`floors: ${layer} is not a layer`]
     }
-    return Object.entries(metrics)
-      .filter(([, value]) => !(value >= 0 && value <= MAX_PERCENT))
-      .map(([metric, value]) => `floors: ${layer} ${metric} is ${value}, not between 0 and ${MAX_PERCENT}`)
+    return Object.entries(metrics).flatMap(([metric, value]) => {
+      if (!FLOOR_METRICS.includes(metric)) {
+        return [`${layer}: unknown metric ${metric}`]
+      }
+      return value >= 0 && value <= MAX_PERCENT
+        ? []
+        : [`floors: ${layer} ${metric} is ${value}, not between 0 and ${MAX_PERCENT}`]
+    })
   })
 }
 
 /**
- * @param {CoveragePolicy} raw
- * @returns {{ policy: CoveragePolicy, problems: string[] }}
+ * @param {unknown} raw
+ * @returns {string[]}
  */
-export function parseCoveragePolicy(raw) {
-  const problems = [
-    ...floorProblems(raw.floors),
-    ...raw.exclusions.flatMap((entry, index) => {
-      const duplicates = duplicateProblems(raw.exclusions, index)
+function shapeProblems(raw) {
+  if (!isRecord(raw)) {
+    return ['policy: must be an object']
+  }
+  const problems = []
+  if (!isRecord(raw.floors)) {
+    problems.push('floors: must be an object')
+  }
+  for (const field of ['exclusions', 'testHelperPatterns']) {
+    if (!Array.isArray(raw[field])) {
+      problems.push(`${field}: must be a list`)
+    }
+  }
+  return problems
+}
+
+/**
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+function hasFile(entry) {
+  return isRecord(entry) && !isBlank(entry.file)
+}
+
+/**
+ * @param {Exclusion[]} exclusions
+ * @returns {string[]}
+ */
+function allExclusionProblems(exclusions) {
+  const missingFile = exclusions.filter((entry) => !hasFile(entry))
+  const named = exclusions.filter(hasFile)
+  return [
+    ...missingFile.map(() => 'exclusions: file is missing or blank'),
+    ...named.flatMap((entry, index) => {
+      const duplicates = duplicateProblems(named, index)
       return duplicates.length > 0 ? duplicates : exclusionProblems(entry)
     }),
   ]
-  return { policy: raw, problems }
+}
+
+/**
+ * Validates untrusted policy JSON. Returns every problem found and never throws.
+ * @param {unknown} raw
+ * @returns {{ policy: CoveragePolicy, problems: string[] }}
+ */
+export function parseCoveragePolicy(raw) {
+  const policy = /** @type {CoveragePolicy} */ (raw)
+  const malformed = shapeProblems(raw)
+  if (malformed.length > 0) {
+    return { policy, problems: malformed }
+  }
+  return { policy, problems: [...floorProblems(policy.floors), ...allExclusionProblems(policy.exclusions)] }
 }
 
 /**
