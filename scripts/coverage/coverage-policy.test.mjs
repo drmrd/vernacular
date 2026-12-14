@@ -126,6 +126,69 @@ describe('parseCoveragePolicy', () => {
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('scripts')
   })
+
+  it.each([
+    ['null', null],
+    ['an array', []],
+    ['text', 'policy'],
+    ['a number', 7],
+  ])('reports a policy that is %s instead of an object', (_label, raw) => {
+    const { problems } = parseCoveragePolicy(raw)
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('policy')
+    expect(problems[0]).toContain('object')
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['null', null],
+    ['an array', []],
+    ['text', 'core'],
+  ])('reports floors that are %s instead of an object', (_label, floors) => {
+    const { problems } = parseCoveragePolicy(validPolicy({ floors }))
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('floors')
+  })
+
+  it.each([
+    ['exclusions', 'missing', undefined],
+    ['exclusions', 'null', null],
+    ['exclusions', 'an object', {}],
+    ['testHelperPatterns', 'missing', undefined],
+    ['testHelperPatterns', 'null', null],
+    ['testHelperPatterns', 'text', '**/testing/**'],
+  ])('reports %s that are %s instead of a list', (field, _label, value) => {
+    const { problems } = parseCoveragePolicy(validPolicy({ [field]: value }))
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain(field)
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['empty', ''],
+    ['blank', '   '],
+    ['not text', 42],
+  ])('reports an exclusion whose file is %s', (_label, file) => {
+    const { problems } = parseCoveragePolicy(
+      withExclusions([{ file, kind: 'build-entry', reason: 'The page entry.' }]),
+    )
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('file')
+  })
+
+  it('reports a floor metric that is not one of lines, statements, functions, branches', () => {
+    const { problems } = parseCoveragePolicy(
+      validPolicy({ floors: { core: { ...FLOOR, line: 99 } } }),
+    )
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('core')
+    expect(problems[0]).toContain('line')
+  })
 })
 
 describe('excludeGlobs', () => {
