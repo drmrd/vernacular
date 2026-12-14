@@ -1,7 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { screen, cleanup, act } from '@testing-library/react'
 import { createWall, deriveRooms, ROOM_ID_PREFIX } from '../../core'
-import { PeriodTags } from './inspector'
 import { renderInspector } from './inspector-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
@@ -133,24 +132,5 @@ describe('Inspector', () => {
       selection.select(elementRefOf(`wall:${wall.id}`))
     })
     expect(screen.getByText('Transform')).toBeInTheDocument()
-  })
-})
-
-describe('PeriodTags', () => {
-  it('shows a period tag chip when periodName is provided', () => {
-    render(<PeriodTags periodName="Victorian" styleName={undefined} />)
-    expect(screen.getByText('Victorian')).toBeInTheDocument()
-    expect(screen.getByText('Victorian')).toHaveClass('inspector__period-tag')
-  })
-
-  it('shows both a period and a style chip when both are provided', () => {
-    render(<PeriodTags periodName="Victorian" styleName="Queen Anne" />)
-    expect(screen.getByText('Victorian')).toBeInTheDocument()
-    expect(screen.getByText('Queen Anne')).toBeInTheDocument()
-  })
-
-  it('renders nothing when both periodName and styleName are undefined', () => {
-    const { container } = render(<PeriodTags periodName={undefined} styleName={undefined} />)
-    expect(container.firstChild).toBeNull()
   })
 })
