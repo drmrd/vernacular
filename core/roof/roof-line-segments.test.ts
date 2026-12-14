@@ -5,7 +5,11 @@ import type { RoofLine, RoofLineKind } from './roof-lines'
 import { isSameLineSet, type PlanLine } from './roof-samples-test-support'
 
 function line(kind: RoofLineKind, { from, to }: PlanLine): RoofLine {
-  return { kind, from, to }
+  return {
+    kind,
+    from: { ...from, height: from.height ?? 0 },
+    to: { ...to, height: to.height ?? 0 },
+  }
 }
 
 describe('joinedCollinearLines of two lines that share an end', () => {
