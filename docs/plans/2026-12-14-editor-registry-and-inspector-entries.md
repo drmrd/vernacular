@@ -946,7 +946,46 @@ new feature.
 
 ### Built notes
 
-(The lane fills this in: what was built as planned, what differs, and why.)
+Built on `feat/editor-registry`, cycles 1 to 13 and the journey commit, with the records in
+ADR-0264. The owner items above are still open, so the build follows each default.
+
+**As planned.** The interfaces of cycles 1, 2, 3, 5, 6, and 12 are as written. Cycles 4 and 13
+are pin cycles: one `test:` commit each, with no `feat:` after it. `PREFERENCES_BY_UNITS` and
+`preferencesForUnits` held the same two tables, so cycle 6 did not stop. The opening entry
+reads its opening through `modelOpeningById` beside `singleSelectedModelOpening`, which now
+calls it, and passes the floor of the node `nodeForFloor` gives. `editor/plan/selected-dimension.ts`
+and its `coverage.exclude` line left in cycle 9. `resolveDisplayName`, `roomsSharingFloor`, and
+`RoomMetadataEditors` moved to `editor/elements/room/room-inspector.tsx` as private functions,
+and `PeriodTags` is exported from there with its three cases. `useElementLabels` is in
+`editor/elements/use-element-labels.ts`, and the BLUE of cycle 12 made
+`editor/plan/use-overlay-entities.ts` read it. `editor/shell/inspector.tsx` went from 493 lines
+to 141, and all three of its lint exceptions are gone.
+
+**What differs, and why.**
+
+- `editor/elements/use-selected-element.ts` is new. The BLUE of cycle 5 moved the three hook
+  calls of `EntrySection` into `useSelectedElement(graph)`, so that no hook is called inside an
+  argument list and no empty kind id stands in for "no selection". It also kept the inspector
+  under its `max-lines` cap. The file names no kind, but cycle 13 did not add it to
+  `SHARED_FILES`. Pull request 2 can add it, since its fence holds that test.
+- `editor/elements/element-inspector-scene-test-support.tsx` is a second test support file. It
+  holds `ElementInspectorScene`, the wrapper through which `renderElementInspector` reads the
+  nodes again after each change.
+- `RoomInspector` is split, and the new private `RoomBasicsEditors` holds the name and the
+  ceiling height, to meet the 40-line limit for a function.
+- The BLUE of cycles 6 and 7 typed `dispatch` as `Command` in
+  `editor/plan/wall-thickness-editor.tsx` and in the five room field editors
+  (`room-ceiling-height-editor.tsx`, `room-period-editor.tsx`, `room-purpose-editor.tsx`,
+  `room-style-editor.tsx`, `room-sub-purpose-editor.tsx`). The fence of request 1 does not name
+  these files. The change removed a widening cast in each entry and changes no behavior.
+- The lint caps of `inspector.tsx` moved as follows. `max-lines` rose to 437 in cycle 5, fell to
+  436 in its BLUE, and left in cycle 7. `max-lines-per-function` fell from 85 to 70, 55, and 42,
+  and left in cycle 9. `complexity` stayed at 11 until cycle 12, when `componentTitleFor` left,
+  so the last exception went in cycle 12 rather than cycle 11.
+- Three review fixes landed as `test:` commits: the room kind named by its constant, a dimension
+  length shown in imperial units, and the furniture case with no node named for what it checks.
+- Two subjects differ from the plan: cycle 2 is `feat: read the selected elements as a hook`,
+  and the BLUE of cycle 12 is `refactor: build overlay labels with the shared hook`.
 
 ## Pull request 2: the plan reads the measure, the anchor, and the ghost from the entries
 
