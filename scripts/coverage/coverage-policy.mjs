@@ -44,15 +44,21 @@ function kindProblems(entry) {
 }
 
 /**
- * @param {Exclusion} entry
- * @param {Set<string>} seenFiles
+ * @param {Exclusion[]} exclusions
+ * @param {number} index
  * @returns {string[]}
  */
-function exclusionProblems(entry, seenFiles) {
-  if (seenFiles.has(entry.file)) {
-    return [`${entry.file}: duplicate exclusion`]
-  }
-  seenFiles.add(entry.file)
+function duplicateProblems(exclusions, index) {
+  const { file } = exclusions[index]
+  const isRepeat = exclusions.findIndex((entry) => entry.file === file) < index
+  return isRepeat ? [`${file}: duplicate exclusion`] : []
+}
+
+/**
+ * @param {Exclusion} entry
+ * @returns {string[]}
+ */
+function exclusionProblems(entry) {
   const problems = []
   if (isBlank(entry.reason)) {
     problems.push(`${entry.file}: reason is empty`)
@@ -75,7 +81,7 @@ function floorProblems(floors) {
     }
     return Object.entries(metrics)
       .filter(([, value]) => !(value >= 0 && value <= MAX_PERCENT))
-      .map(([metric, value]) => `floors: ${layer} ${metric} is ${value}, not between 0 and 100`)
+      .map(([metric, value]) => `floors: ${layer} ${metric} is ${value}, not between 0 and ${MAX_PERCENT}`)
   })
 }
 
@@ -84,10 +90,12 @@ function floorProblems(floors) {
  * @returns {{ policy: CoveragePolicy, problems: string[] }}
  */
 export function parseCoveragePolicy(raw) {
-  const seenFiles = new Set()
   const problems = [
     ...floorProblems(raw.floors),
-    ...raw.exclusions.flatMap((entry) => exclusionProblems(entry, seenFiles)),
+    ...raw.exclusions.flatMap((entry, index) => {
+      const duplicates = duplicateProblems(raw.exclusions, index)
+      return duplicates.length > 0 ? duplicates : exclusionProblems(entry)
+    }),
   ]
   return { policy: raw, problems }
 }
