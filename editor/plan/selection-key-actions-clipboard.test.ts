@@ -3,7 +3,7 @@ import { createClipboardStore } from '../../bridge'
 import { handleSelectionKey } from './selection-key-actions'
 import {
   buildEditorWithoutFloor,
-  buildEditorWithSelectedDoorAndDimension,
+  buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
   keyContextOf,
@@ -50,7 +50,7 @@ describe('copying and pasting through the selection key action', () => {
   })
 
   it('dispatches one paste and selects the pasted wall, opening, and dimension', async () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     const { clipboard } = pressOn(editor, 'c')
     const originalIds = [firstWall(editor).id, 'door-1', 'dimension-1']
     const dispatch = vi.spyOn(editor.session, 'dispatch')
