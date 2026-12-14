@@ -134,7 +134,7 @@ function selectionOf(...nodes: readonly ElementSceneNode[]): ReadonlySet<string>
 }
 
 describe('moveGhostSegments', () => {
-  it('gives a selected wall and dimension exactly the segments the wall and dimension ghost gives', () => {
+  it('gives a selected wall and dimension exactly the segments of their editor entries', () => {
     const segments = moveGhostSegments(sceneOf({}), selectionOf(wall, dimension))
 
     expect(segments).toEqual(builtinMoveGhostOf(wall, dimension))

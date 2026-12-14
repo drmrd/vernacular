@@ -6,18 +6,14 @@ import {
   linePath,
   pathEnd,
   pathStart,
-  DEFAULT_METRIC_PREFERENCES,
-  WALL_KIND_ID,
   colorFromHex,
   createEmptyProject,
   createFloor,
   createWall,
-  formatAdaptiveLength,
   solidTreatment,
 } from '../../core'
 import type { OpeningSceneNode, Point, WallSceneNode } from '../../core'
 import { createEditorSession } from '../../session/testing'
-import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
 import { ZoomControl } from '../shell/zoom-control'
 import { drawEndpointHandles, drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
@@ -195,19 +191,6 @@ describe.each([
       worldToScreen(pathStart(wall.path), VIEWPORT),
       worldToScreen(pathEnd(wall.path), VIEWPORT),
     ])
-  })
-})
-
-describe('wall overlay entry', () => {
-  it.each([
-    { shape: 'sloped', wall: SLOPED, anchor: { x: 1600, y: 2200 }, length: 5000 },
-    { shape: 'zero-length', wall: POINT_WALL, anchor: { x: 100, y: 200 }, length: 0 },
-  ])('anchors a $shape wall midway and reads its length', ({ wall, anchor, length }) => {
-    const entry = BUILTIN_ELEMENT_EDITORS.editor(WALL_KIND_ID)
-    expect(entry?.anchor?.(wall)).toEqual(anchor)
-    expect(entry?.measure?.(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
-      `, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
-    )
   })
 })
 

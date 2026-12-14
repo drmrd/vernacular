@@ -5,7 +5,7 @@ import { translateElements, type Point } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
-import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { wallEditor } from '../elements/wall/wall-editor'
 import { createElementEditorRegistry } from '../elements/element-editor'
 
 import {
@@ -78,7 +78,6 @@ describe('useSelectionMove drag', () => {
   describe('with a custom editor registry', () => {
     it('draws the ghost the editor entry of the dragged kind gives', () => {
       const distinctive = [{ start: { x: 0, y: 0 }, end: { x: 70, y: 40 } }]
-      const wallEditor = BUILTIN_ELEMENT_EDITORS.editor('wall')!
       const editors = createElementEditorRegistry([{ ...wallEditor, moveGhost: () => distinctive }])
       const mounted = mountSelectionMove(selectedWallScene(), { editors })
       mounted.press(ON_THE_WALL)
