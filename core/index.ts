@@ -940,8 +940,8 @@ export type { PorchPart, SurfaceRef, SurfaceTreatment } from './model/paint'
 export {
   patternTreatment,
   solidTreatment,
-  SURFACE_KEY_SEPARATOR,
   surfaceKey,
+  surfaceKeyOwnerId,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,

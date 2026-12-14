@@ -122,8 +122,13 @@ export function surfaceKey(ref: SurfaceRef): string {
 
 /** Whether a paint key names one of these kinds and this owner id, in the `surfaceKey` format. */
 export function paintKeyOwnedBy(key: string, kinds: ReadonlySet<string>, ownerId: string): boolean {
-  const [kind, keyOwnerId] = key.split(SURFACE_KEY_SEPARATOR)
-  return kinds.has(kind ?? '') && keyOwnerId === ownerId
+  const [kind] = key.split(SURFACE_KEY_SEPARATOR)
+  return kinds.has(kind ?? '') && surfaceKeyOwnerId(key) === ownerId
+}
+
+/** The id of the element a surface key belongs to (its second part), or '' for a malformed key. */
+export function surfaceKeyOwnerId(key: string): string {
+  return key.split(SURFACE_KEY_SEPARATOR)[1] ?? ''
 }
 
 function surfaceKeyParts(ref: SurfaceRef): string[] {
