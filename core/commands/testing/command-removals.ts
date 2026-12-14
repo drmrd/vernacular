@@ -15,7 +15,6 @@ import * as porches from '../handlers/porch-commands'
 import * as roofs from '../handlers/roof-commands'
 import * as projects from '../handlers/project-commands'
 import * as stairs from '../handlers/stair-commands'
-import * as transforms from '../handlers/transform-commands'
 import * as underlays from '../handlers/underlay-commands'
 import { FIXTURE_IDS } from './extensions-fixture'
 
@@ -47,6 +46,4 @@ export const REMOVED_OBJECTS: Readonly<Record<string, readonly string[]>> = {
   // The opening light is a root key of the project, so its identity is its path.
   [lights.CLEAR_OPENING_LIGHT]: ['Project/openingLight'],
   [dimensions.REMOVE_DIMENSION]: [`Dimension#${ids.spareDimension}`],
-  // Deleting the side wall also deletes the opening hosted by it.
-  [transforms.DELETE_ENTITIES]: [`Wall#${ids.sideWall}`, `Opening#${ids.sideOpening}`],
 }

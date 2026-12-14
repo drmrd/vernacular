@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { ElementRef } from '../../elements/element-ref'
 import type { Point, Project } from '../../model/types'
 import { translateElements } from './element-commands'
-import { translateEntities } from './transform-commands'
 import {
   elementDispatcher,
   elementDocument,
@@ -182,29 +181,5 @@ describe('the elements/translate command', () => {
     expectCauseToMatch(() => elementDispatcher(project).dispatch(command), /unregistered/)
 
     expect(project).toEqual(before)
-  })
-
-  it('leaves the document that the floor command leaves for the walls and dimensions of one floor', () => {
-    const viaElements = elementDocument()
-    const viaFloor = elementDocument()
-
-    elementDispatcher(viaElements).dispatch(
-      translateElements(
-        [
-          { kind: 'wall', id: ids.mainWall },
-          { kind: 'wall', id: ids.sideWall },
-          { kind: 'dimension', id: ids.mainDimension },
-        ],
-        DELTA,
-      ),
-    )
-    elementDispatcher(viaFloor).dispatch(
-      translateEntities(ids.groundFloor, [ids.mainWall, ids.sideWall, ids.mainDimension], DELTA),
-    )
-
-    expect(pointsOf(viaElements, { kind: 'wall', id: ids.mainWall })).not.toEqual(
-      pointsOf(elementDocument(), { kind: 'wall', id: ids.mainWall }),
-    )
-    expect(viaElements).toEqual(viaFloor)
   })
 })
