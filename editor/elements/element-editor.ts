@@ -1,6 +1,13 @@
 // editor/elements/element-editor.ts
 import type { ComponentType } from 'react'
-import type { Command, ElementRef, ElementSceneNode, Project, SceneGraph } from '../../core'
+import type {
+  Command,
+  ElementRef,
+  ElementSceneNode,
+  Project,
+  SceneGraph,
+  UnitPreferences,
+} from '../../core'
 
 export interface ElementInspectorProps {
   readonly element: ElementRef
@@ -16,6 +23,8 @@ export interface ElementEditor {
   readonly kind: string
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   readonly Inspector: ComponentType<ElementInspectorProps>
+  /** What a screen reader hears after the label, for example ", 3.2 m". */
+  readonly measure?: (node: ElementSceneNode, preferences: UnitPreferences) => string | null
 }
 
 export interface ElementEditorRegistry {
