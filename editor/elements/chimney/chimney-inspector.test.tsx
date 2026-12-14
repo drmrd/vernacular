@@ -91,6 +91,7 @@ describe('Chimney editor inspector section', () => {
     expect(session.getProject().chimneys).toEqual([{ ...stack(), ...entered.changed }])
     act(() => session.undo())
     expect(session.getProject().chimneys).toEqual([stack()])
+    expect(session.canUndo()).toBe(false)
   })
 
   it("shows the rule's sentence at the width field for a width of 0 and leaves the stack as it was", async () => {
@@ -147,6 +148,7 @@ describe('Chimney editor inspector section', () => {
     expect(session.getProject().chimneys).toEqual([{ ...stack(), baseFloorId: 'upper' }])
     act(() => session.undo())
     expect(session.getProject().chimneys).toEqual([stack()])
+    expect(session.canUndo()).toBe(false)
   })
 
   it('dispatches nothing when the chosen floor is chosen again', async () => {
@@ -157,5 +159,27 @@ describe('Chimney editor inspector section', () => {
 
     expect(session.canUndo()).toBe(false)
     expect(session.getProject().chimneys).toEqual([stack()])
+  })
+
+  it('shows a base floor that names no floor as "Floor not found" until a real floor is chosen', async () => {
+    const user = userEvent.setup()
+    const dangling = { ...stack(), baseFloorId: 'gone' }
+    const { session } = renderElementInspector(chimneyEditor, {
+      project: projectWith([dangling]),
+      element: CHIMNEY_REF,
+    })
+
+    const select = screen.getByRole('combobox', { name: 'Base floor' })
+    const notFound = within(select).getByRole('option', { name: 'Floor not found' })
+    expect(notFound).toBeDisabled()
+    expect(notFound).toHaveProperty('value', 'gone')
+    expect(select).toHaveValue('gone')
+
+    await user.selectOptions(select, 'Ground')
+
+    expect(session.getProject().chimneys).toEqual([{ ...dangling, baseFloorId: 'ground' }])
+    act(() => session.undo())
+    expect(session.getProject().chimneys).toEqual([dangling])
+    expect(session.canUndo()).toBe(false)
   })
 })
