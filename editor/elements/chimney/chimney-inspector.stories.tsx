@@ -1,13 +1,6 @@
-import type { Decorator, Meta, StoryObj } from '@storybook/react-vite'
-import { within, expect, fn } from 'storybook/test'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { within, expect } from 'storybook/test'
 import {
-  EditorSessionProvider,
-  SurfaceSelectionProvider,
-  createSurfaceSelectionStore,
-  type EditorSession,
-} from '../../../bridge'
-import {
-  BUILTIN_ELEMENT_KINDS,
   CHIMNEY_KIND_ID,
   createChimney,
   createEmptyProject,
@@ -15,7 +8,7 @@ import {
   type Chimney,
 } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
-import { singleSelectedElement } from '../selected-element'
+import { inspectorStoryScene } from '../element-inspector-story-support'
 import { ChimneyInspector } from './chimney-inspector'
 
 function sceneOf(chimney: Chimney) {
@@ -27,30 +20,10 @@ function sceneOf(chimney: Chimney) {
   })
   project.floors = [createFloor('Ground', { id: 'ground' })]
   project.chimneys = [chimney]
-  const session = createEditorSession(project)
-  const graph = session.getSceneGraph()
-  const element = { kind: CHIMNEY_KIND_ID, id: chimney.id }
-  const selected = singleSelectedElement([element], graph, BUILTIN_ELEMENT_KINDS)
-  return {
-    session,
-    args: {
-      element,
-      nodes: selected?.nodes ?? [],
-      project,
-      graph,
-      activeFloorId: null,
-      dispatch: fn(),
-    },
-  }
-}
-
-function withSession(session: EditorSession): Decorator {
-  return (story) => (
-    <EditorSessionProvider session={session}>
-      <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
-        {story()}
-      </SurfaceSelectionProvider>
-    </EditorSessionProvider>
+  return inspectorStoryScene(
+    createEditorSession(project),
+    { kind: CHIMNEY_KIND_ID, id: chimney.id },
+    null,
   )
 }
 
@@ -77,7 +50,7 @@ export default meta
 type Story = StoryObj<typeof ChimneyInspector>
 
 export const Default: Story = {
-  decorators: [withSession(AXIS_ALIGNED.session)],
+  decorators: AXIS_ALIGNED.decorators,
   args: AXIS_ALIGNED.args,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
@@ -86,7 +59,7 @@ export const Default: Story = {
 }
 
 export const Rotated: Story = {
-  decorators: [withSession(ROTATED.session)],
+  decorators: ROTATED.decorators,
   args: ROTATED.args,
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
