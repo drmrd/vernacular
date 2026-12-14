@@ -36,7 +36,7 @@ sourceFiles:
     e2e/tests/journeys/delete-selection.spec.ts,
   ]
 status: current
-updated: 2026-06-11
+updated: 2026-12-13
 ---
 
 # ADR-0050: A single command registry behind keybindings, a palette, and controls
@@ -50,6 +50,10 @@ palette, and the toolbar controls all read from, wired through the existing disp
 boundary. It makes undo, redo, delete, and deselect reachable and flips the
 `undo-redo` and `delete-selection` capabilities to `required` under the
 integration-acceptance gate (ADR-0049).
+
+Note (2026-12-13): the `deleteEntities` command named below was removed. The Delete key and the
+palette entry now dispatch `elements/remove` (`removeElements`), which takes element references;
+see ADR-0263. The text below keeps the decision as it was made.
 
 ## Context
 

@@ -39,7 +39,7 @@ sourceFiles:
     bridge/clipboard/clipboard-store.ts,
   ]
 status: current
-updated: 2026-06-08
+updated: 2026-12-13
 ---
 
 # ADR-0040: Clipboard and transforms over selected plan entities
@@ -52,6 +52,12 @@ branch `feat/clipboard-and-transforms`, stacked on slice 9. The slice design is
 specification remains authoritative. This ADR records how the editor turns
 selection into editing: how the selected entities are moved, rotated, and
 deleted, and how copy and paste are modeled.
+
+Note (2026-12-13): the commands `floor/translate-entities` (`translateEntities`) and
+`floor/delete-entities` (`deleteEntities`) are gone. `elements/translate` (`translateElements`)
+and `elements/remove` (`removeElements`) replace them, because the selection now holds element
+references; see ADR-0263. `rotateEntities` and the paste command remain. The text below keeps
+the decision as it was made.
 
 ## Context
 
