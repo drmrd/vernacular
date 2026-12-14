@@ -207,9 +207,14 @@ export function parseCoveragePolicy(raw) {
  * @returns {string[]}
  */
 export function excludeGlobs(policy) {
-  return [
-    ...TEST_AND_STORY_GLOBS,
-    ...policy.testHelperPatterns,
-    ...policy.exclusions.map((entry) => entry.file),
-  ]
+  return [...unmeasuredGlobs(policy), ...policy.exclusions.map((entry) => entry.file)]
+}
+
+/**
+ * The globs of test, story, and helper files, which are never measured.
+ * @param {CoveragePolicy} policy
+ * @returns {string[]}
+ */
+export function unmeasuredGlobs(policy) {
+  return [...TEST_AND_STORY_GLOBS, ...policy.testHelperPatterns]
 }

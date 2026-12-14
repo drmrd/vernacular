@@ -11,7 +11,7 @@ import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-import { excludeGlobs, parseCoveragePolicy, POLICY_PATH } from './coverage-policy.mjs'
+import { parseCoveragePolicy, POLICY_PATH, unmeasuredGlobs } from './coverage-policy.mjs'
 
 const EXIT_BAD_INPUT = 2
 
@@ -23,7 +23,7 @@ export function coverageRunArgs(policy) {
   return [
     '--coverage',
     '--coverage.reporter=json-summary',
-    ...excludeGlobs({ ...policy, exclusions: [] }).map((glob) => `--coverage.exclude=${glob}`),
+    ...unmeasuredGlobs(policy).map((glob) => `--coverage.exclude=${glob}`),
   ]
 }
 
