@@ -300,6 +300,11 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
   becomes the optional `moveGhost` field of the wall and dimension entries in the next pull
   request of that plan. The selection keys and the selection drag rules go to the copy, paste,
   and mirror slice and to the tool entries instead (ADR-0264).
+  Note, 2026-12-14: the ghost names no kind now. The wall and dimension entries carry the
+  `moveGhost` field, `moveGhostSegments` walks the kinds in registry order, and a kind that can
+  move without an entry ghost gets the box of its bounds. `DRAWN_AS_SEGMENTS` is deleted.
+  One behavior changed: a selected dimension that the view toggle hides draws no ghost segment,
+  and the move still moves it (ADR-0264).
 
 ## References
 

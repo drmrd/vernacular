@@ -1192,7 +1192,32 @@ None. The existing journeys of the drag and of the proxy list must pass unchange
 
 ### Built notes
 
-(The lane fills this in.)
+Built on `feat/plan-reads-measure-anchor-ghost-from-entries`, cycles 14 to 16, with the records
+in ADR-0264. The owner items are still open, so the build follows each default.
+
+**As planned.** The three fields have the behavior written above, the interfaces of cycle 16
+(`MoveGhostScene.editors`, `builtinMoveGhostOf`) are as written, and the journeys needed no
+change. `overlay-label.ts`, `overlay-anchor.ts`, `DRAWN_AS_SEGMENTS`, `selectionGhostSegments`,
+and `wallSegment` are deleted.
+
+**What differs, and why.**
+
+- `ElementEditor` takes the node of its kind as a type parameter, and `measure`, `anchor`, and
+  `moveGhost` use method syntax, not the property syntax of the interfaces above. This removed a
+  cast from each of the four entries and left the registry as it was (a refactor of cycle 14).
+- `overlay-anchor.ts` is deleted outright. The fallback is a private `boundsCenter` in
+  `overlay-entities.ts` (the fold the plan allowed), and `midpoint` is now exported from the
+  `core` barrel for the overlay and the entries.
+- The overlay looks up the entry once for each kind, ahead of the node loop.
+- `MoveGhostScene` reads only `elements` of the graph, the same narrowing `PlanSelectables`
+  has. `useSelectionMove` reads `useElementEditors()`, and `selection-move-rules.ts` changed one
+  comment.
+- Two test files beyond the plan: `use-overlay-entities.test.tsx` and a custom-registry case in
+  `use-selection-move-drag.test.ts`, each pinning the line that reads the registry.
+- The architecture test also refuses a `*_KIND_ID` name in the shared files, as planned, and
+  `move-ghost.ts` is on the list.
+- The issues of pull request 1 are #1370 (the field components), #1371
+  (`selection-key-actions.ts`), and #1372 (`selection-move-rules.ts`).
 
 ## Pull request 3: the chimney and roof inspectors
 

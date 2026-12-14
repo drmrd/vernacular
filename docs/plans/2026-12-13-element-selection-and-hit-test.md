@@ -193,6 +193,10 @@ on `main` forces a choice. ADR-0262 records the ones that add to a contract.
     `editor/plan/overlay-label.ts` and `overlay-anchor.ts` until the editor registry of slice 8. Every other kind is anchored at the center of its `bounds`. This is the one change of
     wording for existing kinds, and 26 anchored locators in 16 files under `e2e/` change with
     it (cycle 24).
+    Done, 2026-12-14: the measure and the anchor are the optional `measure` and `anchor` fields
+    of the editor entries of the wall, room, opening, and dimension (ADR-0264).
+    `overlay-label.ts` and `overlay-anchor.ts` are deleted, and the center of the bounds is the
+    fallback inside `overlay-entities.ts`.
 16. **Producers first, the store last.** The key of every kind but furniture equals today's
     selection id, "so the move can be done in steps" (spec, section 4). The hit test, the
     marquee, the proxies, and the pick return references first, and each caller writes
