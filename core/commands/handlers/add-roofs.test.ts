@@ -13,6 +13,7 @@ import {
   BOX_ROOF_WIDTH_MM,
   boxRoof,
 } from '../testing/box-roof'
+import { sampleRoofTooThinForAFace } from '../../roof/roof-samples-test-support'
 import {
   GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
@@ -282,6 +283,19 @@ describe('addRoofs when the roofs do not fit the document', () => {
     const cause = refusalCause(roofDispatcher(project), addRoofs(GROUND_FLOOR_ID, [roof]))
 
     expect(cause.message).toMatch(/extent/i)
+    expect(project).toEqual(before)
+  })
+
+  it('refuses a roof whose outline is too thin to give a face, saying the roof has no face', () => {
+    const project = projectWithRoofs()
+    const before = structuredClone(project)
+
+    const cause = refusalCause(
+      roofDispatcher(project),
+      addRoofs(GROUND_FLOOR_ID, [sampleRoofTooThinForAFace()]),
+    )
+
+    expect(cause.message).toMatch(/no face/)
     expect(project).toEqual(before)
   })
 

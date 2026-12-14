@@ -84,6 +84,23 @@ function starCorners(): Point[] {
   return [0, 2, 4, 1, 3].map((index) => corners[index] ?? { x: 0, y: 0 })
 }
 
+/** A sliver triangle whose roof, with a gable on its long side, has no face. */
+function porchWithRoofTooThinForAFace(): Porch {
+  const porch = porchThrough(
+    [
+      { x: 0, y: 0 },
+      { x: 1000, y: 0 },
+      { x: 500, y: 0.1 },
+    ],
+    { roof: { pitch: 0.25, overhang: 0 } },
+  )
+  const [first, ...rest] = porch.outline
+  if (first === undefined) throw new Error('The sliver porch has no edges')
+  const thin = { ...porch, outline: [{ ...first, roofEdge: 'gable' as const }, ...rest] }
+  delete thin.supports
+  return thin
+}
+
 function everyOpenEdgeGable(): Porch {
   const porch = samplePorch()
   return {
@@ -177,6 +194,7 @@ describe('checkedPorch outline refusals', () => {
       /at least one open edge/,
     ],
     ['a corner beyond the extent on a porch with no roof', beyondExtentWithoutRoof(), /extent/i],
+    ['an outline too thin to give its roof a face', porchWithRoofTooThinForAFace(), /no face/],
   ])('refuses %s', (_name, porch, rule) => {
     expect(() => checkedPorch(porch)).toThrow(rule)
   })

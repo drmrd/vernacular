@@ -35,7 +35,7 @@ sourceFiles:
     engine/scene-view/per-node-builder.ts,
   ]
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # ADR-0262: An element kind carries its hit test, its marquee test, and its label
@@ -128,7 +128,9 @@ place in the plan, so no shared operation has to decide what an empty element me
 `NodeDeriver` doc in `core/elements/element-kind.ts` says so. The roof and porch derivers
 already left out an element that their rules reject. The roof deriver now also leaves out a
 roof that passes the rules but is too thin to derive a face, which used to give a node with no
-lines (`core/scene/roof-kind.ts`). One test over the built-in registry
+lines (`core/scene/roof-kind.ts`). Note, 2026-12-14: the roof rules now refuse a roof too thin to
+give a face (issue #1352), so only a loaded file can hold one, and the deriver guard stays for
+that file. One test over the built-in registry
 (`core/scene/older-kinds.test.ts`) checks that every node of every kind has a finite box, with
 a rejected roof, a thin roof, and a rejected porch in the project.
 
@@ -254,6 +256,8 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 - The roof rules accept a roof too thin to have a face. After the guard that roof is stored but
   cannot be seen, selected, or deleted, like a rejected roof in a loaded file. A stored-roof
   rule for it needs its own decision record. Issue #1352 tracks it.
+  Note, 2026-12-14: the roof rules now refuse such a roof (issue #1352), so a command can no
+  longer store one. Only a loaded file can still hold one, and it is kept as written.
 
 ## References
 
