@@ -199,6 +199,25 @@ describe('checkedRoof refusals', () => {
   })
 })
 
+describe('checkedRoof faces', () => {
+  it('refuses a triangle too thin to give a roof face, saying the roof has no face', () => {
+    const roof = sampleRoof(
+      {},
+      {
+        outline: [
+          { id: 'a', start: { x: 0, y: 0 }, kind: 'gable' },
+          { id: 'b', start: { x: 1000, y: 0 }, kind: 'eave' },
+          { id: 'c', start: { x: 500, y: 0.1 }, kind: 'eave' },
+        ],
+        overhang: 0,
+        rakeOverhang: 0,
+      },
+    )
+
+    expect(() => checkedRoof(roof)).toThrow(/no face/)
+  })
+})
+
 describe('checkedRoof acceptance', () => {
   it.each([
     ['the maximum pitch', { pitch: MAXIMUM_ROOF_PITCH }],
