@@ -4,9 +4,7 @@ import { createSelectionStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
 import { BUILTIN_ELEMENT_KINDS, addFloor, addWall, createEmptyProject } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { buildContext, commandById } from './editor-commands-test-support'
-
-const WALL_NODE_ID_PREFIX = 'wall:'
+import { WALL_NODE_ID_PREFIX, buildContext, commandById } from './editor-commands-test-support'
 
 describe('createEditorCommands', () => {
   it('enables undo only once there is a dispatched command and reverts a wall when run', () => {

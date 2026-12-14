@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
 import { createElementKindRegistry, placeFurniture, removeElements } from '../../core'
-import type { LibraryItem } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { FIXTURE_IDS } from '../../core/commands/testing/extensions-fixture'
@@ -9,23 +8,13 @@ import {
   buildContext,
   commandById,
   documentContext,
+  sofaLibraryItem,
   sofaPiece,
+  WALL_NODE_ID_PREFIX,
 } from './editor-commands-test-support'
 
-const WALL_NODE_ID_PREFIX = 'wall:'
-
-const sofa: LibraryItem = {
-  reference: { scope: 'user', contentHash: 'sofa-hash' },
-  name: 'Sofa',
-  kind: 'furniture',
-  categories: [],
-  eras: [],
-  footprint: { width: 800, depth: 900 },
-  height: 750,
-}
-
 const SEVEN_KINDS = [
-  `wall:${FIXTURE_IDS.sideWall}`,
+  WALL_NODE_ID_PREFIX + FIXTURE_IDS.sideWall,
   `furniture:${FIXTURE_IDS.furniture}`,
   `stair:${FIXTURE_IDS.spareStair}`,
   `underlay:${FIXTURE_IDS.spareUnderlay}`,
@@ -64,31 +53,6 @@ describe('delete-selection over one element of every kind', () => {
 
     expect(context.selection.getSelectedIds().size).toBe(0)
   })
-
-  it('dispatches once for two furniture pieces', () => {
-    const { context, floorId } = buildContext()
-    context.session.dispatch(placeFurniture(floorId, sofaPiece('f1')))
-    context.session.dispatch(placeFurniture(floorId, sofaPiece('f2')))
-    context.selection.setSelection(['furniture:f1', 'furniture:f2'].map(elementRefOf))
-    const dispatch = vi.spyOn(context.session, 'dispatch')
-
-    commandById('delete-selection').run(context)
-
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(context.session.getProject().floors[0]!.furniture).toHaveLength(0)
-  })
-
-  it('names the wall only for a selection of a wall and a room', () => {
-    const { context } = documentContext()
-    const wall = elementRefOf(`wall:${FIXTURE_IDS.sideWall}`)
-    context.selection.setSelection([wall, elementRefOf(FIXTURE_IDS.roomKey)])
-    const dispatch = vi.spyOn(context.session, 'dispatch')
-
-    commandById('delete-selection').run(context)
-
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch).toHaveBeenCalledWith(removeElements([wall]))
-  })
 })
 
 describe('delete-selection with nothing to delete', () => {
@@ -119,6 +83,31 @@ describe('delete-selection with nothing to delete', () => {
 })
 
 describe('delete-selection with a removable selection', () => {
+  it('dispatches once for two furniture pieces', () => {
+    const { context, floorId } = buildContext()
+    context.session.dispatch(placeFurniture(floorId, sofaPiece('f1')))
+    context.session.dispatch(placeFurniture(floorId, sofaPiece('f2')))
+    context.selection.setSelection(['furniture:f1', 'furniture:f2'].map(elementRefOf))
+    const dispatch = vi.spyOn(context.session, 'dispatch')
+
+    commandById('delete-selection').run(context)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(context.session.getProject().floors[0]!.furniture).toHaveLength(0)
+  })
+
+  it('names the wall only for a selection of a wall and a room', () => {
+    const { context } = documentContext()
+    const wall = elementRefOf(WALL_NODE_ID_PREFIX + FIXTURE_IDS.sideWall)
+    context.selection.setSelection([wall, elementRefOf(FIXTURE_IDS.roomKey)])
+    const dispatch = vi.spyOn(context.session, 'dispatch')
+
+    commandById('delete-selection').run(context)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(removeElements([wall]))
+  })
+
   it('is enabled only with a selection and removes the wall while clearing the selection', () => {
     const { context, wallId } = buildContext()
     const deleteSelection = commandById('delete-selection')
@@ -136,7 +125,7 @@ describe('delete-selection with a removable selection', () => {
 
   it('is enabled with no active floor', () => {
     const { context } = documentContext()
-    context.selection.select(elementRefOf(`wall:${FIXTURE_IDS.sideWall}`))
+    context.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + FIXTURE_IDS.sideWall))
 
     expect(commandById('delete-selection').isEnabled({ ...context, activeFloorId: null })).toBe(
       true,
@@ -188,7 +177,7 @@ describe('delete-selection with a removable selection', () => {
       setCandidate: vi.fn(),
       setAnnouncement: vi.fn(),
       event: new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }),
-      armed: sofa,
+      armed: sofaLibraryItem,
       rotation: 0,
     })
     expect(context.session.getProject().floors[0]!.furniture).toHaveLength(1)
