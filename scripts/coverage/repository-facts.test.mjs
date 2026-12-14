@@ -20,6 +20,12 @@ describe('importIndex', () => {
     expect(importersOf(files, 'core/geometry.ts')).toEqual(['core/room.ts', 'core/wall.ts'])
   })
 
+  it('leaves out an import that resolves to no tracked file', () => {
+    const files = { 'core/wall.ts': "import { createElement } from 'react'" }
+
+    expect(importIndex(sourcesOf(files))).toEqual(new Map())
+  })
+
   it('resolves a folder import to the index file of that folder', () => {
     const files = {
       'core/units/index.ts': '',

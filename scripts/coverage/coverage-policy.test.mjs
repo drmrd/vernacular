@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { LAYERS } from '../ci/layers.mjs'
 import { excludeGlobs, parseCoveragePolicy } from './coverage-policy.mjs'
 
 const FLOOR = { lines: 99, statements: 98, functions: 99, branches: 93 }
@@ -229,6 +230,21 @@ describe('parseCoveragePolicy', () => {
 
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('testHelperPatterns')
+  })
+
+  it.each(['tests/**/helpers.ts', 'scripts/testing/**', 'core-extras/testing/**'])(
+    'reports a test helper pattern %s that does not start in a layer or src',
+    (pattern) => {
+      const { problems } = parseCoveragePolicy(validPolicy({ testHelperPatterns: ['**/testing/**', pattern] }))
+
+      expect(problems).toEqual([`testHelperPatterns[1]: must point into a layer or src: ${pattern}`])
+    },
+  )
+
+  it.each([...LAYERS, 'src'])('accepts a test helper pattern that starts in %s', (folder) => {
+    const { problems } = parseCoveragePolicy(validPolicy({ testHelperPatterns: [`${folder}/**/helpers.ts`] }))
+
+    expect(problems).toEqual([])
   })
 
   it('tells apart two exclusions that have no file by their position in the list', () => {

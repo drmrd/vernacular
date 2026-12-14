@@ -57,8 +57,10 @@ function policyOf(floorByLayer, exclusions = []) {
  *   log(line): void                   standard output, one call per line
  *   logError(line): void              standard error, one call per line (bad input)
  *   repository                        the facts exclusionFindings needs, repo-relative paths:
- *     exists, readText, buildInputs, setupFiles, importersOf, helperFiles, sourceFiles
+ *     exists, readText, buildInputs, setupFiles, importersOf, sourceFiles
  *                                     (`repository` in the second argument overrides single facts)
+ *   matchGlob(path, pattern): boolean the glob matcher; the gate finds the helper files as the tracked
+ *                                     sources that match some policy.testHelperPatterns entry
  * The gate derives `fileTotals` (per-file totals by repo-relative path from the
  * summary), `lineFloors` (the policy's line floor per layer) and `gatedLayers`
  * itself.
@@ -80,12 +82,14 @@ function runGate(
     writeStepSummary: vi.fn(),
     log: vi.fn(),
     logError: vi.fn(),
+    matchGlob: () => false,
     repository: {
       exists: (path) => !UNIT_TEST_FORM.test(path),
       readText: () => '',
       buildInputs: () => [],
       setupFiles: () => [],
       importersOf: () => [],
+      // The gate still reads this fact until GREEN derives helpers from matchGlob; remove it then.
       helperFiles: () => [],
       sourceFiles: () => [],
       ...repository,
@@ -195,6 +199,48 @@ describe('runCoverageGate', () => {
     const { code } = runGate(GATE_ALL, { summary, policy })
 
     expect(code).toBe(0)
+  })
+
+  describe('the test helper files', () => {
+    const helper = 'core/testing/make-plan.ts'
+    const product = 'core/plan/build-plan.ts'
+    const matchesTestingFolder = (path, pattern) => pattern === '**/testing/**' && path.includes('/testing/')
+
+    it('finds a helper file as a tracked source that matches a helper pattern under the given matcher', () => {
+      const repository = {
+        sourceFiles: () => [helper, product],
+        importersOf: (file) => (file === helper ? [product] : []),
+      }
+
+      const { code, deps } = runGate(GATE_ALL, { repository, matchGlob: matchesTestingFolder })
+
+      expect(code).toBe(1)
+      expect(deps.log.mock.calls).toEqual([[`${helper}: helper-in-product: A product file imports this test helper.`]])
+    })
+
+    it('treats a tracked source that no pattern matches as a product file, not a helper', () => {
+      const repository = {
+        sourceFiles: () => [helper, product],
+        importersOf: (file) => (file === helper ? [product] : []),
+      }
+
+      const { code, deps } = runGate(GATE_ALL, { repository, matchGlob: () => false })
+
+      expect(code).toBe(0)
+      expect(deps.log).not.toHaveBeenCalled()
+    })
+
+    it('asks the matcher about each tracked source with each of the policy helper patterns', () => {
+      const policy = { ...policyOf(uniformly(90)), testHelperPatterns: ['first/**', 'second/**'] }
+      const matchGlob = vi.fn(() => false)
+
+      runGate(GATE_ALL, { policy, matchGlob, repository: { sourceFiles: () => ['core/wall.ts'] } })
+
+      expect(matchGlob.mock.calls).toEqual([
+        ['core/wall.ts', 'first/**'],
+        ['core/wall.ts', 'second/**'],
+      ])
+    })
   })
 
   it('exits 2 when the summary file cannot be read', () => {
@@ -332,6 +378,13 @@ describe('runCoverageGate', () => {
       expect(deps.writePolicy).not.toHaveBeenCalled()
     })
 
+    it('ignores a bare word that is not a flag', () => {
+      const { code, deps } = runGate([...GATE_ALL, 'extra'])
+
+      expect(code).toBe(0)
+      expect(deps.logError).not.toHaveBeenCalled()
+    })
+
     it('names every unknown flag in the message', () => {
       const { deps } = runGate([...GATE_ALL, '--fix', '--verbose'])
 
@@ -411,6 +464,30 @@ describe('runCoverageGate', () => {
       expect(badInput(GATE_ALL, { summary })).toEqual([
         ['The coverage summary entry /repo/core/wall.ts has no branches totals.'],
       ])
+    })
+
+    it.each([
+      ['has no numbers', {}],
+      ['has no total', { covered: 5 }],
+      ['has no covered count', { total: 10 }],
+      ['has a covered count that is text', { covered: '5', total: 10 }],
+    ])('names the file and the metric of a summary entry whose metric %s', (_name, lines) => {
+      const summary = summaryOf(uniformly(95), { [`${ROOT}/core/wall.ts`]: { ...fileEntry(95), lines } })
+
+      expect(badInput(GATE_ALL, { summary })).toEqual([
+        ['The coverage summary entry /repo/core/wall.ts has no numeric lines totals.'],
+      ])
+    })
+
+    it.each([
+      ['null', null],
+      ['text', 'covered'],
+    ])('exits 2 for a summary entry that is %s instead of an object of metrics', (_name, entry) => {
+      const summary = summaryOf(uniformly(95), { [`${ROOT}/core/wall.ts`]: entry })
+
+      const [[message]] = badInput(GATE_ALL, { summary })
+
+      expect(message).toMatch(/^The coverage summary entry \/repo\/core\/wall\.ts has no (numeric )?lines totals\.$/)
     })
 
     it('lets an error that is not bad input escape instead of turning it into an exit code', () => {
@@ -494,6 +571,15 @@ describe('runCoverageGate', () => {
       for (const metric of METRICS) {
         expect(loggedText(deps)).toMatch(new RegExp(`core.*${metric}`))
       }
+    })
+
+    it('says how many points each metric is above its floor when --write-floors is given', () => {
+      const summary = summaryOf({ ...uniformly(95), core: 98 })
+      const policy = policyOf({ ...uniformly(90), core: 95 })
+
+      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'], { summary, policy })
+
+      expect(deps.log.mock.calls).toContainEqual(['core lines is 98.00 percent, 3.00 points above the floor of 95'])
     })
 
     it('logs no headroom for a metric less than a point above its floor', () => {
