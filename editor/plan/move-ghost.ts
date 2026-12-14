@@ -1,17 +1,10 @@
-import {
-  elementKey,
-  type ElementKind,
-  type ElementSceneNode,
-  type PlanBounds,
-  type SceneGraph,
-} from '../../core'
+import { elementKey, type ElementKind, type ElementSceneNode, type PlanBounds } from '../../core'
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import type { PreviewSegment } from './draw-plan'
 import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
-/** What the ghost reads: the selectables of the hit test, with the whole graph. */
+/** What the ghost reads: the selectables of the hit test, with the editors of the kinds. */
 export interface MoveGhostScene extends PlanSelectables {
-  readonly graph: SceneGraph
   readonly editors: ElementEditorRegistry
 }
 

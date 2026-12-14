@@ -7,7 +7,7 @@ import type { SnapPreferences } from './snap-preferences'
 import { buildSnapContext } from './snap-context'
 import type { Viewport } from './viewport'
 
-/** What a press reads: the selectables of the hit test, with the whole graph. */
+/** What a press reads: the selectables of the hit test, with the editors of the kinds. */
 export type SelectionGrabScene = MoveGhostScene
 
 /**
