@@ -221,8 +221,10 @@ describe('useDrawnRevision', () => {
       result.current.noteDrawnRevision(2)
     })
     expect(result.current.drawnRevision).toBeNull()
+    expect(result.current.firstFrameDrawn).toBe(false)
 
     rerender({ held: false })
     expect(result.current.drawnRevision).toBeNull()
+    expect(result.current.firstFrameDrawn).toBe(false)
   })
 })
