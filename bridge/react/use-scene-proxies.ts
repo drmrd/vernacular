@@ -9,9 +9,9 @@ import { useSceneGraph } from './use-scene-graph'
 /**
  * The 3D proxies: a label and a screen position for each element the engine reports. The
  * labels are numbered in the building graph of the session, as the plan proxies are, so an
- * element has one name in both views; a mesh with no label belongs to no element and gets no
- * proxy. The positions are session view state, like the camera,
- * and the proxies read and write the shared selection.
+ * element has one name in both views. A mesh with no label belongs to no element and gets
+ * no proxy. The positions are session view state, like the camera, and the proxies read
+ * and write the shared selection.
  */
 export function useSceneProxies(kinds: ElementKindRegistry) {
   const graph = useSceneGraph()
