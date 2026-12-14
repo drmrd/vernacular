@@ -9,6 +9,7 @@ import {
   type Chimney,
   type Project,
 } from '../../../core'
+import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { chimneyEditor } from './chimney-editor'
 
@@ -19,6 +20,7 @@ const CHIMNEY_REF = { kind: CHIMNEY_KIND_ID, id: CHIMNEY_ID }
 const QUARTER_TURN_RADIANS = Math.PI / 2
 const FORTY_FIVE_DEGREES_IN_RADIANS = Math.PI / 4
 const WIDTH_RULE_SENTENCE = 'Chimney width and depth must be greater than zero'
+const NO_ROOF_NOTICE = 'A chimney with no roof over it'
 
 function stack(): Chimney {
   return createChimney({
@@ -42,6 +44,11 @@ function projectWith(chimneys: Chimney[]): Project {
   project.floors = [createFloor('Ground', { id: 'ground' }), createFloor('Upper', { id: 'upper' })]
   project.chimneys = chimneys
   return project
+}
+
+function underRoof(project: Project): Project {
+  const [ground, ...others] = project.floors
+  return { ...project, floors: [{ ...ground!, roofs: [sampleRoof()] }, ...others] }
 }
 
 function renderStack() {
@@ -181,5 +188,34 @@ describe('Chimney editor inspector section', () => {
     act(() => session.undo())
     expect(session.getProject().chimneys).toEqual([dangling])
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('Chimney editor inspector notice', () => {
+  it('shows "A chimney with no roof over it" with a status role when a node of the stack has no roof over it', () => {
+    renderStack()
+
+    expect(screen.getByRole('status')).toHaveTextContent(NO_ROOF_NOTICE)
+  })
+
+  it('shows no notice for a stack under a roof', () => {
+    renderElementInspector(chimneyEditor, {
+      project: underRoof(projectWith([stack()])),
+      element: CHIMNEY_REF,
+    })
+
+    expect(screen.getByLabelText('Width')).toBeInTheDocument()
+    expect(screen.queryByText(NO_ROOF_NOTICE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('leaves every field editable while the notice shows', () => {
+    renderStack()
+
+    expect(screen.getByText(NO_ROOF_NOTICE)).toBeInTheDocument()
+    for (const label of ['Width', 'Depth', 'Angle (deg)', 'Height above roof']) {
+      expect(screen.getByLabelText(label)).toBeEnabled()
+    }
+    expect(screen.getByRole('combobox', { name: 'Base floor' })).toBeEnabled()
   })
 })
