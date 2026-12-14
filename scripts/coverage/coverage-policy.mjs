@@ -147,10 +147,13 @@ function allExclusionProblems(exclusions) {
 
 /**
  * Validates untrusted policy JSON. Returns every problem found and never throws.
+ * `policy` is a valid CoveragePolicy only when `problems` is empty; callers
+ * must check `problems` before they use it.
  * @param {unknown} raw
  * @returns {{ policy: CoveragePolicy, problems: string[] }}
  */
 export function parseCoveragePolicy(raw) {
+  // Unchecked cast: the shape is verified below, and only an empty `problems` vouches for it.
   const policy = /** @type {CoveragePolicy} */ (raw)
   const malformed = shapeProblems(raw)
   if (malformed.length > 0) {
