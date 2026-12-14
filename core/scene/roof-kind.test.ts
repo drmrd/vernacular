@@ -7,7 +7,6 @@ import {
 } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Floor, Project, Wall } from '../model/types'
-import { acceptedRoof } from '../roof/roof-rules'
 import {
   GABLE_KINDS,
   HIP_KINDS,
@@ -156,11 +155,10 @@ describe('the roof element kind', () => {
     expect(nodes.map((node) => node.roofId)).toEqual(['roof-good'])
   })
 
-  it('gives no node for a roof that the rules accept but that is too thin to have a face, and still derives the others', () => {
+  it('gives no node for a roof, as a loaded file can hold one, that is too thin to have a face, and still derives the others', () => {
     const thin = sampleRoofTooThinForAFace()
     const floor = floorOf(FIRST, [thin, sampleRoof(HIP_KINDS, { id: 'roof-good' })])
 
-    expect(acceptedRoof(thin)).toBeDefined()
     expect(roofSceneNode(thin, floor).lines).toHaveLength(0)
     const nodes = nodesOf(deriveSceneGraph(projectOf([floor])), roofKind)
 

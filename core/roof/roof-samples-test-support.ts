@@ -76,7 +76,7 @@ export function sampleRoof(
 const SLIVER_LENGTH_MM = 1000
 const SLIVER_HEIGHT_MM = 0.1
 
-/** A roof that the rules accept but that is too thin to have a face. */
+/** A roof too thin to have a face, built without the roof rules, as a loaded file can hold one. */
 export function sampleRoofTooThinForAFace(): Roof {
   return sampleRoof(HIP_KINDS, {
     id: 'roof-thin',
