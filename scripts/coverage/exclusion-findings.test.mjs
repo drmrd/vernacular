@@ -397,6 +397,16 @@ describe('exclusionFindings: coverage-excluded claims in source comments', () =>
     expect(exclusionFindings([], deps)).toMatchObject([{ check: 'unlisted-claim' }])
   })
 
+  it.each([
+    'editor/plan/use-wall-keyboard.test.ts',
+    'editor/plan/wall-view.test.tsx',
+    'editor/plan/wall-view.browser.test.ts',
+  ])('does not read a test file, %s, for a claim of exclusion', (testFile) => {
+    const deps = repositoryWithSource(testFile, claim)
+
+    expect(exclusionFindings([], deps)).toEqual([])
+  })
+
   it('accepts a listed source file that makes no claim', () => {
     const deps = repositoryWithSource(AWAITING_TESTS.file, '// Plain source.\n')
 

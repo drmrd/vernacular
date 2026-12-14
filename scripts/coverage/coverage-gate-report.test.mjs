@@ -143,6 +143,18 @@ describe('runCoverageGate report', () => {
   })
 
   describe('the step summary', () => {
+    it('leaves a gated layer with no executable lines out of the table, as the log says it is unmeasured', () => {
+      const summary = summaryOf(uniformly(95), { [`${ROOT}/storage/index.ts`]: fileEntry(0, 0) })
+
+      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/ storage/'], {
+        summary,
+      })
+
+      expect(loggedText(deps)).toContain('storage has no coverage measurements')
+      const [markdown] = deps.writeStepSummary.mock.calls[0]
+      expect(tableRows(markdown).filter(([layer]) => layer === 'storage')).toEqual([])
+    })
+
     it('separates the header from the rows with a Markdown rule', () => {
       const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/'])
 

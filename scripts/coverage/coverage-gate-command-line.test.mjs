@@ -87,11 +87,19 @@ describe('runCoverageGate arguments and inputs', () => {
       expect(deps.writePolicy).not.toHaveBeenCalled()
     })
 
-    it('ignores a bare word that is not a flag', () => {
+    it('exits 2 naming a bare word that is not a flag, and writes nothing', () => {
       const { code, deps } = runGate([...GATE_ALL, 'extra'])
 
-      expect(code).toBe(0)
-      expect(deps.logError).not.toHaveBeenCalled()
+      expect(code).toBe(2)
+      expect(deps.logError.mock.calls.flat().join('\n')).toContain('extra')
+      expect(deps.writeStepSummary).not.toHaveBeenCalled()
+    })
+
+    it('exits 2 for a --layers list whose quotes were left off, naming the word that was cut off', () => {
+      const { code, deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', 'storage/'])
+
+      expect(code).toBe(2)
+      expect(deps.logError.mock.calls.flat().join('\n')).toContain('storage/')
     })
 
     it('names every unknown flag in the message', () => {
