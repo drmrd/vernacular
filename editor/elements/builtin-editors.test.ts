@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CHIMNEY_KIND_ID,
   DIMENSION_KIND_ID,
   FURNITURE_KIND_ID,
   OPENING_KIND_ID,
@@ -8,6 +9,7 @@ import {
   WALL_KIND_ID,
 } from '../../core'
 import { BUILTIN_ELEMENT_EDITORS } from './builtin-editors'
+import { chimneyEditor } from './chimney/chimney-editor'
 import { dimensionEditor } from './dimension/dimension-editor'
 import { furnitureEditor } from './furniture/furniture-editor'
 import { openingEditor } from './opening/opening-editor'
@@ -38,5 +40,9 @@ describe('BUILTIN_ELEMENT_EDITORS', () => {
 
   it('holds the stair editor', () => {
     expect(BUILTIN_ELEMENT_EDITORS.editor(STAIR_KIND_ID)).toBe(stairEditor)
+  })
+
+  it('holds the chimney editor', () => {
+    expect(BUILTIN_ELEMENT_EDITORS.editor(CHIMNEY_KIND_ID)).toBe(chimneyEditor)
   })
 })

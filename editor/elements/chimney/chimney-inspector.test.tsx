@@ -1,0 +1,136 @@
+import { describe, it, expect, afterEach } from 'vitest'
+import { screen, cleanup, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  CHIMNEY_KIND_ID,
+  createChimney,
+  createEmptyProject,
+  createFloor,
+  type Chimney,
+  type Project,
+} from '../../../core'
+import { renderElementInspector } from '../element-editor-test-support'
+import { chimneyEditor } from './chimney-editor'
+
+afterEach(cleanup)
+
+const CHIMNEY_ID = 'c1'
+const CHIMNEY_REF = { kind: CHIMNEY_KIND_ID, id: CHIMNEY_ID }
+const QUARTER_TURN_RADIANS = Math.PI / 2
+const ENTERED_RADIANS = Math.PI / 4
+const WIDTH_RULE_SENTENCE = 'Chimney width and depth must be greater than zero'
+
+function stack(): Chimney {
+  return createChimney({
+    id: CHIMNEY_ID,
+    position: { x: 2000, y: 1500 },
+    width: 800,
+    depth: 600,
+    rotation: QUARTER_TURN_RADIANS,
+    baseFloorId: 'ground',
+    heightAboveRoof: 1000,
+  })
+}
+
+function projectWith(chimneys: Chimney[]): Project {
+  const project = createEmptyProject({
+    name: 'T',
+    units: 'metric',
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+  project.floors = [createFloor('Ground', { id: 'ground' })]
+  project.chimneys = chimneys
+  return project
+}
+
+function renderStack() {
+  return renderElementInspector(chimneyEditor, {
+    project: projectWith([stack()]),
+    element: CHIMNEY_REF,
+  })
+}
+
+describe('Chimney editor inspector section', () => {
+  it('shows "Width", "Depth", "Angle (deg)", and "Height above roof" with the values of the stack', () => {
+    renderStack()
+
+    expect(screen.getByLabelText('Width')).toHaveValue('0.8')
+    expect(screen.getByLabelText('Depth')).toHaveValue('0.6')
+    expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
+    expect(screen.getByLabelText('Height above roof')).toHaveValue('1')
+  })
+
+  it.each([
+    { what: 'width', label: 'Width', entry: '1200 mm', changed: { width: 1200 } },
+    { what: 'depth', label: 'Depth', entry: '900 mm', changed: { depth: 900 } },
+    {
+      what: 'angle',
+      label: 'Angle (deg)',
+      entry: '45',
+      changed: { rotation: expect.closeTo(ENTERED_RADIANS) },
+    },
+    {
+      what: 'height above the roof',
+      label: 'Height above roof',
+      entry: '1500 mm',
+      changed: { heightAboveRoof: 1500 },
+    },
+  ])('dispatches one change with the $what only when it is committed', async (entered) => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    const field = screen.getByLabelText(entered.label)
+    await user.clear(field)
+    await user.type(field, `${entered.entry}{Enter}`)
+
+    expect(session.getProject().chimneys).toEqual([{ ...stack(), ...entered.changed }])
+    act(() => session.undo())
+    expect(session.getProject().chimneys).toEqual([stack()])
+  })
+
+  it("shows the rule's sentence at the width field for a width of 0 and leaves the stack as it was", async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    const field = screen.getByLabelText('Width')
+    await user.clear(field)
+    await user.type(field, '0{Enter}')
+
+    expect(screen.getByText(WIDTH_RULE_SENTENCE)).toBeInTheDocument()
+    expect(session.getProject().chimneys).toEqual([stack()])
+  })
+
+  it('accepts a height above the roof of 0', async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    const field = screen.getByLabelText('Height above roof')
+    await user.clear(field)
+    await user.type(field, '0{Enter}')
+
+    expect(session.getProject().chimneys?.[0]?.heightAboveRoof).toBe(0)
+  })
+
+  it('undoes a committed width in one step', async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    const field = screen.getByLabelText('Width')
+    await user.clear(field)
+    await user.type(field, '1200 mm{Enter}')
+    act(() => session.undo())
+
+    expect(session.getProject().chimneys?.[0]?.width).toBe(stack().width)
+  })
+
+  it('shows nothing when the project holds no stack with the id', () => {
+    renderElementInspector(chimneyEditor, {
+      project: projectWith([]),
+      element: CHIMNEY_REF,
+    })
+
+    expect(screen.queryByLabelText('Width')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Height above roof')).not.toBeInTheDocument()
+  })
+})
