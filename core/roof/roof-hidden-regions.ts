@@ -42,30 +42,23 @@ function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
   return { normal, offset: surface.base - ceiling.base - limit }
 }
 
-/** The plan points where the gap `surface - ceiling` is at least `limit`. */
-function gapAtLeast(comparison: HeightComparison, limit: number): HalfPlane {
-  const { normal, offset } = gapAtMost(comparison, limit)
-  return { normal: negate(normal), offset: -offset }
-}
+/** Below a 1/4-in-12 roof against a level soffit (about 0.021): only near-coplanar planes share. */
+const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
 
 /**
- * The part of `polygon` where `surface` is at or below `ceiling`. Where the gap between the two is
- * within the length tolerance, they are one shared surface, and `sharedIsBelow` gives that band to
- * the hidden side or the visible side. Where the planes cross at a clear angle, the band beside the
- * crossing line is a sliver the clip drops, so the line stays where the gap is zero.
+ * The part of `polygon` where `surface` is at or below `ceiling`. A plane shares the band where the
+ * gap is within the length tolerance only when its slope is within the shared-surface tolerance of
+ * the other plane's slope; `sharedIsBelow` then gives that band to the hidden or the visible side.
+ * Planes that cross at a clear angle are cut at the crossing line.
  */
 function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
   const crossingLine = gapAtMost(comparison, 0)
-  if (crossingLine.normal.x === 0 && crossingLine.normal.y === 0) {
+  const { x, y } = crossingLine.normal
+  if (x === 0 && y === 0) {
     return crossingLine.offset <= tieLimit ? polygon : []
   }
-  const [low, high] = [Math.min(0, tieLimit), Math.max(0, tieLimit)]
-  const tieBand = [gapAtLeast(comparison, low), gapAtMost(comparison, high)].reduce(
-    clipConvexPolygon,
-    polygon,
-  )
-  const limit = tieBand.length > 0 ? tieLimit : 0
+  const limit = Math.hypot(x, y) < SHARED_SURFACE_SLOPE_TOLERANCE ? tieLimit : 0
   return clipConvexPolygon(polygon, gapAtMost(comparison, limit))
 }
 
