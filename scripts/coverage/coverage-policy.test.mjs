@@ -189,6 +189,58 @@ describe('parseCoveragePolicy', () => {
     expect(problems[0]).toContain('core')
     expect(problems[0]).toContain('line')
   })
+
+  it.each([
+    ['null', null],
+    ['text', '99'],
+    ['an array', []],
+  ])('reports the floors of a layer that are %s instead of an object', (_label, metrics) => {
+    const { problems } = parseCoveragePolicy(validPolicy({ floors: { core: metrics } }))
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('core')
+    expect(problems[0]).not.toContain('metric')
+  })
+
+  it.each([
+    ['null', null],
+    ['text', '99'],
+    ['a boolean', true],
+    ['an array', []],
+    ['not a number', Number.NaN],
+  ])('reports a floor value that is %s instead of a finite number', (_label, lines) => {
+    const { problems } = parseCoveragePolicy(
+      validPolicy({ floors: { core: { ...FLOOR, lines } } }),
+    )
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('core')
+    expect(problems[0]).toContain('lines')
+  })
+
+  it.each([
+    ['a number', 7],
+    ['empty', ''],
+    ['blank', '  '],
+  ])('reports a test helper pattern that is %s instead of a non-blank string', (_label, item) => {
+    const { problems } = parseCoveragePolicy(
+      validPolicy({ testHelperPatterns: ['**/testing/**', item] }),
+    )
+
+    expect(problems).toHaveLength(1)
+    expect(problems[0]).toContain('testHelperPatterns')
+  })
+
+  it('tells apart two exclusions that have no file by their position in the list', () => {
+    const noFile = { kind: 'build-entry', reason: 'The page entry.' }
+
+    const { problems } = parseCoveragePolicy(withExclusions([noFile, { ...noFile }]))
+
+    expect(problems).toHaveLength(2)
+    expect(problems[0]).toContain('exclusions[0]')
+    expect(problems[1]).toContain('exclusions[1]')
+    expect(problems[0]).not.toEqual(problems[1])
+  })
 })
 
 describe('excludeGlobs', () => {
