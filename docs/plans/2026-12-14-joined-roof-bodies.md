@@ -394,21 +394,46 @@ two `HeightPlane`s. Two parallel planes give no line: the whole outline or nothi
 **Files:** modify `core/roof/roof-hidden-regions.ts`. Test:
 `core/roof/roof-hidden-eave-band.test.ts`.
 
-**RED** (rule 2):
+**RED** (rule 2). The surface is a whole plane (decision 1), so a region can lie outside the
+surface's own face. Every test but the last pins the region count and the total area.
 
-- Main south plane against `crossGable` (overhang 400) gains a region in the gable's west band:
-  `(2600,-800) (3000,-800) (3000,0) (2600,-400)`, area 240,000. The side `y = -800` is where the
-  plane meets the gable's soffit, `2700 + 0.5 * y = 2300`. The east band mirrors it.
-- The gable's west plane against `main` gains the triangle `(2600,-400) (3000,0) (2600,0)` in the
-  main south band.
-- A wing plane against `main` in `twoStory`: `[]`. The wing is at most 3700 and the main soffit
-  is at 5300 in world heights, so the wing passes under the eave.
-- A gable edge and an abutting edge of `other` give no band, whatever the rake overhang.
-- An eave edge with overhang 0 gives no band.
+- Main south plane against `crossGable` (overhang 400): three regions, total 8,480,000. The
+  pentagon of cycle 3, and one quad in each eave band of the gable:
+  `(2600,-800) (3000,-800) (3000,0) (2600,-400)` and `(7000,-800) (7400,-800) (7400,-400) (7000,0)`,
+  240,000 each. The side `y = -800` is where the plane meets the gable's soffit,
+  `2700 + 0.5 * y = 2300`.
+- The gable's west plane against `main`: three regions, total 27,480,000. The region of cycle 3,
+  `(0,0) (3000,0) (6000,3000) (3000,6000) (0,6000)`, 27,000,000, and one quad in the south band and
+  one in the north band of `main`: `(2200,-400) (2600,-400) (3000,0) (2200,0)` and
+  `(2200,6000) (3000,6000) (2600,6400) (2200,6400)`, 240,000 each. The side `x = 2200` is where the
+  plane meets the soffit of `main`, `2700 + 0.5 * (x - 3000) = 2300`. The part on the gable's own
+  face is the triangle `(2600,-400) (3000,0) (2600,0)`, 80,000, which cycle 6 removes.
+- The wing's east plane against `main` in `twoStory`: three regions, total 57,230,000. The region
+  of rule 1, `(1000,0) (10000,0) (10000,6000) (1000,6000) (500,5500) (500,500)`, 56,750,000 (the
+  solid of `main` goes down to the ground), and one quad in the south band and one in the north
+  band of `main`: `(1400,-400) (1800,-400) (1800,0) (1000,0)` and
+  `(1000,6000) (1800,6000) (1800,6400) (1400,6400)`, 240,000 each. The side `x = 1800` is where the
+  plane meets the world soffit of `main`, `2700 + 0.5 * (7000 - x) = 5300`. No region holds
+  `(6000,6200)`, a point of the wing's own face under the main eave, where the plane is at 3200:
+  the wing passes under the eave.
+- A gable edge and an abutting edge of `other` give no band. A level surface at 2400 against the
+  wing at elevation 0: three regions, total 19,440,000, the plate outline (16,000,000) and the two
+  eave bands, `(2600,6000)` to `(3000,10300)` and `(7000,6000)` to `(7400,10300)`, 1,720,000 each.
+  No region holds `(5000,10150)`, under the rake overhang, and no region corner has `y < 6000`. A
+  level surface at 2400 is used because it lies in the wedge of every eave band (soffit 2300, eave
+  line 2500). The rake overhang sets the length of an eave band (4,300 here) and adds no band of
+  its own.
+- Guard, not RED: an eave edge with overhang 0 gives no band. Main south plane against
+  `crossGable` with overhang 0 and rake overhang 300: one region, the pentagon, 8,000,000. This
+  passes before GREEN. It stays in the same commit so that a band of no width is never returned as
+  a region.
 
 **GREEN:** for each eave edge of `other`: its footprint clipped to the outside of the edge's
 plate line, then by "below every eave plane of `other`", then by "at or above the soffit of
 `other`", a level `HeightPlane`.
+A band with no area gives no region. Two eave bands that meet at a corner both hold the corner
+square, so two regions can overlap there. Callers subtract regions, so an overlap changes nothing,
+and no test sums areas where a corner square is hidden.
 
 **Commits:** `test: pin the part of a roof plane inside another body's eave` /
 `feat: hide a roof plane inside another body's boxed eave` / `refactor: ...`.
@@ -421,14 +446,24 @@ plate line, then by "below every eave plane of `other`", then by "at or above th
 **RED** (open question 2), with `legA` (order 0) and `legB` (order 1), whose west planes are the
 same plane and whose south planes are the same plane:
 
-- `hiddenRegions` of the west plane of `legA` against `legB` has no region that holds
+- `hiddenRegions` of the west plane of `legA` against `legB` is `[]`. Before this cycle it holds
   `(1000, 3000)`.
-- `hiddenRegions` of the west plane of `legB` against `legA` holds the triangle
-  `(0,0) (3000,3000) (0,6000)`, area 9,000,000, inside the outline of `legA`.
-- With the orders swapped, the two results swap.
-- A level surface at 2300 of the later body is hidden in the eave band of the earlier body whose
-  soffit is at 2300, and the earlier body's soffit is not hidden by the later body.
-- Planes that differ by more than `LENGTH_TOLERANCE_MM` are not treated as shared.
+- `hiddenRegions` of the west plane of `legB` against `legA` has one region inside the plate
+  outline of `legA`, the triangle `(0,0) (3000,3000) (0,6000)`, area 9,000,000. It also has regions
+  in the eave bands of `legA` (the quad `(-400,-400) (0,0) (0,6000) (-400,6400)`, 2,560,000, and
+  two corner triangles of 80,000 that lie inside that quad), so the test finds the triangle by its
+  corners and pins no region count and no total.
+- With the orders swapped, the west plane of `legB` against `legA` is `[]`, and the west plane of
+  `legA` against `legB` has one region inside the plate outline of `legB`, the quad
+  `(0,0) (2000,2000) (2000,8000) (0,10000)`, area 16,000,000.
+- A level surface at 2300 with order 1 against `legA` (order 0, soffit 2300) is hidden over the
+  whole footprint of `legA`: the points `(5000,-200)`, `(-200,3000)`, `(5000,6200)`, and
+  `(10200,3000)`, one in each eave band, are each in a region. No total is pinned, because the
+  four corner squares are in two bands each.
+- A level surface at 2300 with order 0 against `legB` (order 1) has exactly one region, the plate
+  outline of `legB`, `(0,0) (4000,0) (4000,10000) (0,10000)`, area 40,000,000. Rule 1 hides any
+  surface inside a plate outline; the tie applies only in the eave bands, and no region holds
+  `(-200,8000)`, `(4200,8000)`, `(2000,10200)`, or `(2000,-200)`.
 
 **GREEN:** when the surface and a plane (or the soffit) of `other` are parallel and within
 `LENGTH_TOLERANCE_MM`, the surface counts as below when `other.order` is lower than
@@ -464,6 +499,8 @@ with one edge id, in the order of the faces of `roofFaces`.
   corner `(5000, 2000)` has height 3700 and `(2600, -400)` has height 2500.
 - **Wing (acceptance 2).** In `twoStory` the wing has two faces, each 2400 by 4300, area
   10,320,000, and each reaches `y = 6000`. The faces of main equal those of `roofFaces`.
+  `hiddenRegions` of a wing plane against main is not empty (cycle 4), but every region lies at
+  `x <= 1800`, at `x >= 8200`, or at `y <= 6000`, so none reaches a wing face.
 - **Bay (acceptance 3).** In `twoStory` the bay has three faces. The crease between front and
   west is `x = (sqrt(2) - 1) * y + 900 * sqrt(2)`, so the front face is the trapezoid
   `(900,-900) (2100,-900) (1727.208,0) (1272.792,0)` and the west face is the triangle
@@ -635,6 +672,9 @@ main is first); the gable's west soffit keeps only `y <= -400`, with its north s
 `(2600,-400)` to `(3000,-400)`, and no soffit point of the gable has `y > -400`; every soffit
 keeps its height. In `twoStory` the soffits of the wing and of main are unchanged. A soffit cut in
 two gives two `RoofSoffit`s with one edge id.
+Cycles 10 to 12 assert on the result of `joinedRoofEaves`, never on `hiddenRegions`: the regions
+of a level surface are whole plate outlines and whole eave bands. The wing's soffit level against
+main gives the whole main plate outline, which the wing's soffits touch only along `y = 6000`.
 
 **GREEN:** a soffit is a level `OwnedSurface`; subtract `hiddenRegions` as for a face.
 
@@ -689,9 +729,12 @@ export function deriveJoinedRoofGeometry(
 **RED:** for the cross gable pair, `faces`, `lines`, `gableEndWalls`, `soffits`, `fascias`, and
 `eaveEnds` are those of cycles 6 and 8 to 12, `footprint` and `plateHeight` are the body's own, and
 across both geometries there are two valleys and one gable-end wall (acceptance 1). With no
-others, and with others that do not overlap (the cross gable moved 20,000 mm in x), the result
-deep-equals `deriveRoofGeometry` for a hip, a gable, and a shed sample, and for 100 roofs of
-`roofArbitrary` with a pinned seed (`ALONE_SEED = 2026121403`).
+others, the result deep-equals `deriveRoofGeometry` for a hip, a gable, and a shed sample, and for
+100 roofs of `roofArbitrary` with a pinned seed (`ALONE_SEED = 2026121403`). The same holds with
+one other body that does not overlap: the cross gable moved 20,000 mm in x for the three samples,
+and moved 200,000 mm in x for the random roofs. A roof of `roofArbitrary` can reach almost 90,000
+mm from the origin in x (center offset 50,000, radius 20,000, and an overhang of 2,000 at a sharp
+corner), so a body 20,000 mm away can overlap it.
 
 **Commits:** `test: pin the joined geometry of a roof body` /
 `feat: derive the geometry of a roof body among the others` / `refactor: ...`.
