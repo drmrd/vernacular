@@ -117,4 +117,28 @@ describe('runSelectTests', () => {
     await runSelectTests(['--base', 'origin/release'], d)
     expect(d.runGit.mock.calls[0][0].join(' ')).toContain('origin/release...HEAD')
   })
+  describe('layer consumers', () => {
+    const withConsumers = (changedFiles, layerConsumers) => ({
+      ...deps(changedFiles),
+      readCoupling: () => ({ ...COUPLING, layerConsumers }),
+    })
+
+    it('adds the consumer directories of a selected layer', async () => {
+      const d = withConsumers(['core/model/types.ts'], { core: ['scripts/pack/'] })
+      await runSelectTests(['--base', 'origin/main'], d)
+      expect(d.outputs.paths.split(' ')).toContain('scripts/pack/')
+    })
+
+    it('leaves out the consumers of a layer that is not selected', async () => {
+      const d = withConsumers(['app/main.tsx'], { core: ['scripts/pack/'] })
+      await runSelectTests(['--base', 'origin/main'], d)
+      expect(d.outputs.paths).toBe('app/ tests/')
+    })
+
+    it('selects as before when the coupling config has no layerConsumers', async () => {
+      const d = deps(['core/model/types.ts'])
+      await runSelectTests(['--base', 'origin/main'], d)
+      expect(d.outputs.paths).toBe('app/ bridge/ core/ editor/ engine/ session/ storage/ tests/')
+    })
+  })
 })
