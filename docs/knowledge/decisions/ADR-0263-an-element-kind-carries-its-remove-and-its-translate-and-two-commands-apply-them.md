@@ -217,7 +217,8 @@ migration. The command history is not stored, so no file names a removed command
    underlays. Before, only their own panel or their own drag did this.
 3. An element that was selected in the 3D view on a floor other than the active one is deleted
    or moved where it is stored. Before, the command ran on the active floor, found nothing, and
-   left an empty undo step.
+   left an empty undo step. A real change of the active floor clears the selection, so such an
+   element is selected only by a click in the 3D view made while its floor is not active.
 4. A nudge of a lone opening no longer leaves an empty undo step.
 5. Cut on an opening selected without its wall removes nothing. Before, it deleted the opening
    without copying it.
@@ -229,6 +230,11 @@ migration. The command history is not stored, so no file names a removed command
 delete on the active floor, but a stair and a chimney stack have no floor, and the handler would
 need a second way to find them. The editor can still filter the references by floor before it
 dispatches, if a limit to the active floor is wanted later.
+
+**A filter of the selected references by the active floor.** It was considered and not taken.
+It would undo the cross-floor case in the 3D view, and it would leave a selection that Delete
+ignores while the inspector still edits it. A change of the active floor clears the selection
+instead (`FloorSwitchSelectionClearer` in `editor/shell/shell-providers.tsx`).
 
 **An opening that slides along its wall.** The opening kind would project the delta on its host.
 It moves twice when the host is in the same command, and the fix needs the wall ids inside the
@@ -264,14 +270,16 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
 - The copy, paste, and mirror work can build on the same two fields and the same handler shape.
 - For a while there are two writers of each removal: the per-kind handler and the kind function.
 - An arrow key now moves a selected underlay, roof, or stack by 100 mm. One undo returns it.
-- Ten call sites of `registerAllProjectCommands` pass the registry: nine in test code and one
-  in the session.
+- The session and the test code that builds a dispatcher call `registerAllProjectCommands` with
+  the registry.
 - ADR-0040, ADR-0050, and ADR-0136 name the two removed commands, and
   `docs/specs/2026-06-08-clipboard-and-transforms.md` lists their constants. Each of the four
   has a dated note that points here, added in the pull request that removed the commands.
 
 ## Known limits and follow-ups
 
+- A selection made in the 3D view on another floor still survives hiding the 3D pane or
+  changing the 3D scope. Only a real change of the active floor clears it.
 - A removed wall leaves its paint entries and the overrides of the rooms it bounded. `floor/delete-entities`
   did the same, and `elements/remove` does not change it. An issue tracks it.
 - A roof or a porch moved by the shared move is not checked against the walls under it. A porch

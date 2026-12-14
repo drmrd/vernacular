@@ -84,6 +84,7 @@ Line numbers below are as of `feat/select-any-element` at `6f62021f5`.
 | The drag shows a box for each moving element that is not a wall or a dimension             | 21         |
 | A selected stack, roof, or porch can be dragged                                            | 22         |
 | An element selected in the 3D view on another floor is deleted or moved where it is stored | 17, 19, 20 |
+| A real change of the active floor clears the selection                                     | 17, 19, 20 |
 | Nothing: the two older floor commands go                                                   | 23         |
 | A wall has the same number in the plan list and in the 3D list, on every floor             | 24         |
 | The 3D list holds no entry named `floor:<id>`                                              | 25         |
@@ -1766,6 +1767,7 @@ storage hook, as `select-a-roof-and-a-chimney-in-the-plan.spec.ts` does.
 ### Built notes
 
 - `core/scene/floor-outline-edit.ts` holds `floorOutlineEdit`, shared by the roof and the porch.
+- A real change of the active floor clears the selection (2026-12-13, `6376025f1`, risk 1).
 - `core/elements/project-slices.ts` gained `mapFloorLists`, `withoutUnsetKeys`, and the derived
   `FloorListKey`.
 - `core/elements/edit-test-support.ts` holds the helpers the edit tests share.
@@ -1850,9 +1852,15 @@ the first.
 
 1. **A selection made in the 3D view now reaches another floor.** Delete on an element of a
    floor that is not shown in the plan removes it. The element was selected by a click on it
-   in the 3D view, and the 3D view shows the removal, so the user sees the result. The undo
-   step returns it. If the owner wants the active floor as a limit, the editor can filter the
-   references by floor before it dispatches, without a change to the command.
+   in the 3D view, made while its floor was not active, and the 3D view shows the removal, so
+   the user sees the result. The undo step returns it. A real change of the active floor
+   clears the selection (`FloorSwitchSelectionClearer` in `editor/shell/shell-providers.tsx`,
+   commit `6376025f1`), so an element on another floor stays selected only until the user
+   switches floors. A filter of the selected references by the active floor was considered
+   and not taken: it would undo the cross-floor case in the 3D view, and it would leave a
+   selection that Delete ignores while the inspector still edits it. A selection made in the
+   3D view on another floor still survives hiding the 3D pane or changing the 3D scope; that
+   is a follow-up.
 2. **Two elements with one id on two floors.** Ids are random and unique in practice. Only
    roofs, porches, and chimneys are checked across floors. A file edited by hand with the
    same wall id on two floors would lose both walls to one delete. No command produces such a

@@ -29,7 +29,7 @@ the snap chain and preferences from [[ADR-0033-drawing-snap-model]] and
 
 Note (2026-12-13): the move-drag no longer commits `translateEntities`, which was removed. It
 commits `elements/translate` (`translateElements`) on the selected element references, and every
-element kind that has a translate can be dragged; see ADR-0263. The single-anchor snap described here is unchanged.
+element kind that has a translate can be dragged; see ADR-0263. The single-anchor snap described here is unchanged, and an element drawn as a box gives its low corner as the anchor.
 
 ## Context
 
