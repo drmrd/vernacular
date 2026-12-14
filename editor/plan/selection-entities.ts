@@ -1,13 +1,4 @@
-import {
-  DIMENSION_NODE_PREFIX,
-  OPENING_NODE_PREFIX,
-  pathEnd,
-  pathStart,
-  WALL_NODE_PREFIX,
-  type SceneGraph,
-  type WallSceneNode,
-} from '../../core'
-import type { PreviewSegment } from './draw-plan'
+import { DIMENSION_NODE_PREFIX, OPENING_NODE_PREFIX, WALL_NODE_PREFIX } from '../../core'
 
 const ENTITY_NODE_PREFIXES = [WALL_NODE_PREFIX, OPENING_NODE_PREFIX, DIMENSION_NODE_PREFIX]
 const TRANSFORMABLE_NODE_PREFIXES = [WALL_NODE_PREFIX, DIMENSION_NODE_PREFIX]
@@ -34,23 +25,4 @@ export function selectedEntityIds(selectedIds: Iterable<string>): string[] {
 /** Selected node ids that the rotate control can actually turn. */
 export function transformableEntityIds(selectedIds: Iterable<string>): string[] {
   return stripMatchingPrefix(selectedIds, TRANSFORMABLE_NODE_PREFIXES)
-}
-
-function wallSegment(wall: WallSceneNode): PreviewSegment {
-  const path = wall.path
-  return { start: pathStart(path), end: pathEnd(path) }
-}
-
-/** Collect ghost segments for every selected wall or dimension node found in the graph. */
-export function selectionGhostSegments(
-  graph: SceneGraph,
-  selectedIds: ReadonlySet<string>,
-): readonly PreviewSegment[] {
-  const segments = graph.walls.filter((wall) => selectedIds.has(wall.id)).map(wallSegment)
-  for (const dimension of graph.dimensions) {
-    if (selectedIds.has(dimension.id)) {
-      segments.push({ start: dimension.start, end: dimension.end })
-    }
-  }
-  return segments
 }
