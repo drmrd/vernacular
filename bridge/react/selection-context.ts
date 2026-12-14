@@ -1,4 +1,5 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
+import type { ElementRef } from '../../core'
 import type { SelectionStore } from '../selection/selection-store'
 
 export const SelectionContext = createContext<SelectionStore | null>(null)
@@ -14,4 +15,9 @@ export function useSelection(): SelectionStore {
 export function useSelectionIds(): ReadonlySet<string> {
   const store = useSelection()
   return useSyncExternalStore(store.subscribe, store.getSelectedIds)
+}
+
+export function useSelectedElements(): readonly ElementRef[] {
+  const store = useSelection()
+  return useSyncExternalStore(store.subscribe, store.getSelectedElements)
 }
