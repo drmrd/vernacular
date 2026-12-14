@@ -3,7 +3,6 @@ import {
   useActiveFloorId,
   useEditorSession,
   useSceneGraph,
-  useSelectedElements,
   useSelectionIds,
   type EditorSession,
 } from '../../bridge'
@@ -34,11 +33,10 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
-import { singleSelectedElement } from '../elements/selected-element'
+import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
 import { DimensionInspector } from '../plan/dimension-inspector'
-import { useElementKinds } from '../plan/element-kinds-context'
 import { FurnitureInspector } from '../plan/furniture-inspector'
 import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
@@ -477,9 +475,10 @@ function EntrySection({
   graph: SceneGraph
   children: ReactNode
 }) {
-  const selected = singleSelectedElement(useSelectedElements(), graph, useElementKinds())
+  const selected = useSelectedElement(graph)
+  const editors = useElementEditors()
   const activeFloorId = useActiveFloorId()
-  const entry = useElementEditors().editor(selected?.kind.id ?? '')
+  const entry = selected === null ? undefined : editors.editor(selected.kind.id)
   if (selected === null || entry === undefined) return <>{children}</>
   const EntryInspector = entry.Inspector
   return (
