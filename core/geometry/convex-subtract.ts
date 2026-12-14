@@ -1,7 +1,8 @@
 import type { Point } from '../model/types'
 import type { HalfPlane } from './convex-clip'
 import { clipConvexPolygon, halfPlaneLeftOf } from './convex-clip'
-import { isDegeneratePolygon, polygonArea } from './polygon'
+import { convexHull } from './convex-hull'
+import { isDegeneratePolygon } from './polygon'
 import { pointsCoincide } from './tolerance'
 
 function reversed(halfPlane: HalfPlane): HalfPlane {
@@ -35,8 +36,9 @@ function withoutRepeatedCorners(ring: readonly Point[]): Point[] {
 }
 
 /**
- * The convex pieces of `polygon` that lie outside `hole`, both cleaned of repeated corners first.
- * The polygon is convex and counterclockwise; the hole is convex and may wind either way.
+ * The convex pieces of `polygon` that lie outside `hole`, the polygon cleaned of repeated corners first
+ * and the hole replaced by its convex hull.
+ * The polygon is convex and counterclockwise; the hole may wind either way or have stray corners.
  * Empty when the polygon is degenerate or the hole covers it; the cleaned polygon, whole, when
  * the hole is degenerate, disjoint from it, or only touches it.
  */
@@ -46,10 +48,8 @@ export function subtractConvexPolygon(
 ): Point[][] {
   const outer = withoutRepeatedCorners(polygon)
   if (isDegeneratePolygon(outer)) return []
-  const cleanedHole = withoutRepeatedCorners(hole)
-  if (isDegeneratePolygon(cleanedHole)) return [outer]
-  const counterclockwiseHole =
-    polygonArea(cleanedHole) < 0 ? [...cleanedHole].reverse() : cleanedHole
+  const counterclockwiseHole = convexHull(hole)
+  if (isDegeneratePolygon(counterclockwiseHole)) return [outer]
   const pieces: Point[][] = []
   let overlap = outer
   for (const halfPlane of insideHalfPlanes(counterclockwiseHole)) {
