@@ -9,6 +9,7 @@ import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Roof, RoofEdge } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
+import { roofFaces } from './roof-faces'
 
 export const MINIMUM_ROOF_EDGES = MINIMUM_LOOP_EDGES
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = MINIMUM_LOOP_EDGE_LENGTH_MM
@@ -69,6 +70,14 @@ function checkSupportedExtent(roof: Roof): void {
   )
 }
 
+/** Heights do not decide whether a face exists, so the plate height is left at zero when unset. */
+function checkHasFace(roof: Roof): void {
+  requireRule(
+    roofFaces({ roof, plateHeight: roof.plateHeight ?? 0 }).length > 0,
+    `Roof ${roof.id} has no face: its outline is too thin to give a roof face`,
+  )
+}
+
 /** The roof with its outline wound counterclockwise. Throws an Error that names the broken rule. */
 export function checkedRoof(roof: Roof): Roof {
   checkIdsHaveNoColon(roof)
@@ -77,6 +86,7 @@ export function checkedRoof(roof: Roof): Roof {
   checkParameters(roof)
   const wound = reversed ? { ...roof, outline } : roof
   checkSupportedExtent(wound)
+  checkHasFace(wound)
   return wound
 }
 
