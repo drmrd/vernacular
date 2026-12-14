@@ -23,6 +23,7 @@ import { dimensionEditor } from './dimension-editor'
 afterEach(cleanup)
 
 const DIMENSION_LENGTH_MM = 1000
+const THREE_FEET_MM = 914.4
 const DIMENSION_ID = 'dim-a'
 const OTHER_DIMENSION_ID = 'dim-b'
 
@@ -62,6 +63,18 @@ describe('Dimension editor inspector section', () => {
     })
 
     expect(screen.getByText('1.00 m')).toBeInTheDocument()
+  })
+
+  it('shows the length of the dimension in feet when the project is imperial', () => {
+    renderElementInspector(dimensionEditor, {
+      project: projectOn(
+        [{ id: 'g', dimensions: [dimensionOfLength(DIMENSION_ID, THREE_FEET_MM)] }],
+        'imperial',
+      ),
+      element: refOf(DIMENSION_ID),
+    })
+
+    expect(screen.getByText(/^3'/)).toBeInTheDocument()
   })
 
   it('removes the dimension from its own floor', async () => {
