@@ -1,6 +1,8 @@
 import { createElementEditorRegistry, type ElementEditorRegistry } from './element-editor'
+import { roomEditor } from './room/room-editor'
 import { wallEditor } from './wall/wall-editor'
 
 export const BUILTIN_ELEMENT_EDITORS: ElementEditorRegistry = createElementEditorRegistry([
   wallEditor,
+  roomEditor,
 ])

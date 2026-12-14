@@ -7,28 +7,18 @@ import {
   type EditorSession,
 } from '../../bridge'
 import {
-  builtinPeriods,
-  builtinStyles,
-  ceilingHeight as resolveCeilingHeight,
-  DEFAULT_IMPERIAL_PREFERENCES,
-  DEFAULT_METRIC_PREFERENCES,
   DIMENSION_NODE_PREFIX,
   elementKey,
   OPENING_NODE_PREFIX,
-  resolveSurfacePaint,
   ROOM_ID_PREFIX,
   selectionCenter,
   STAIR_NODE_PREFIX,
   WALL_NODE_PREFIX,
-  type Command,
   type DimensionSceneNode,
   type FurnitureInstance,
   type Project,
-  type RoomOverride,
-  type RoomSceneNode,
   type SceneGraph,
   type Stair,
-  type UnitPreferences,
   type UnitSystem,
 } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
@@ -45,48 +35,15 @@ import {
   selectedOpeningContext,
   singleSelectedModelOpening,
 } from '../plan/opening-inspector-context'
-import { RoomCeilingHeightEditor } from '../plan/room-ceiling-height-editor'
-import { RoomNameEditor } from '../plan/room-name-editor'
-import { RoomPeriodEditor } from '../plan/room-period-editor'
-import { RoomPurposeEditor } from '../plan/room-purpose-editor'
-import { RoomStyleEditor } from '../plan/room-style-editor'
-import { RoomSubPurposeEditor } from '../plan/room-sub-purpose-editor'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 import { singleSelectedDimension } from '../plan/selected-dimension'
-import { RoomFinishSection } from '../plan/room-finish-section'
 import { StairInspector } from '../plan/stair-inspector'
-
-// A project-level unit-preferences store is later work; this slice picks the
-// default preferences for the project's units (see the slice deferrals).
-const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
-  metric: DEFAULT_METRIC_PREFERENCES,
-  imperial: DEFAULT_IMPERIAL_PREFERENCES,
-}
 
 // The floor the inspector edits: the active floor, falling back to the first floor
 // when the active id is null or no longer names a floor in the project.
 function activeFloor(project: Readonly<Project>, activeFloorId: string | null) {
   return project.floors.find((floor) => floor.id === activeFloorId) ?? project.floors[0]
-}
-
-// The single selected room node, or null.
-function singleSelectedRoomNode(
-  selectedIds: ReadonlySet<string>,
-  graph: SceneGraph,
-): RoomSceneNode | null {
-  if (selectedIds.size !== 1) {
-    return null
-  }
-  const [onlyId] = selectedIds
-  return graph.rooms.find((room) => room.id === onlyId) ?? null
-}
-
-// How many rooms sit on one floor. Floor and ceiling finishes are floor-scoped,
-// so the finish section needs this count to warn before a room-driven edit repaints
-// every room sharing that floor.
-function roomsSharingFloor(rooms: readonly RoomSceneNode[], floorId: string): number {
-  return rooms.filter((room) => room.floorId === floorId).length
 }
 
 /**
@@ -141,97 +98,6 @@ function singleSelectedFurnitureOnAnyFloor(
   return null
 }
 
-interface PeriodTagsProps {
-  periodName: string | undefined
-  styleName: string | undefined
-}
-
-export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
-  if (periodName === undefined && styleName === undefined) return null
-  return (
-    <ul className="inspector__period-tags">
-      {periodName !== undefined ? <li className="inspector__period-tag">{periodName}</li> : null}
-      {styleName !== undefined ? <li className="inspector__period-tag">{styleName}</li> : null}
-    </ul>
-  )
-}
-
-interface RoomMetadataEditorsProps {
-  roomKey: string
-  override: RoomOverride | undefined
-  dispatch: (command: unknown) => void
-}
-
-// The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
-// each reading its value from the room's stored override.
-function RoomMetadataEditors({ roomKey, override, dispatch }: RoomMetadataEditorsProps) {
-  return (
-    <section className="inspector__character">
-      <SectionLabel>Character and period</SectionLabel>
-      <RoomPurposeEditor roomKey={roomKey} purpose={override?.purpose} dispatch={dispatch} />
-      {/* Key on the room key and sub-purpose so the editor remounts when the
-          selected room changes or an undo restores a different value; the editor
-          seeds its input from the sub-purpose at mount. */}
-      <RoomSubPurposeEditor
-        key={`${roomKey}:sub:${override?.subPurpose ?? ''}`}
-        roomKey={roomKey}
-        subPurpose={override?.subPurpose}
-        dispatch={dispatch}
-      />
-      <RoomPeriodEditor roomKey={roomKey} period={override?.periodOverride} dispatch={dispatch} />
-      <RoomStyleEditor roomKey={roomKey} style={override?.styleOverride} dispatch={dispatch} />
-    </section>
-  )
-}
-
-// Resolve a registry entry's English display name from its key, tolerating a
-// missing key (no override set) or an entry that lacks an 'en-US' label.
-function resolveDisplayName(
-  entries: Readonly<Record<string, { displayName?: Record<string, string> }>>,
-  key: string | undefined,
-): string | undefined {
-  return key ? entries[key]?.displayName?.['en-US'] : undefined
-}
-
-interface RoomInspectorProps {
-  roomNode: RoomSceneNode
-  project: Readonly<Project>
-  dispatch: (command: unknown) => void
-}
-
-function RoomInspector({ roomNode, project, dispatch }: RoomInspectorProps) {
-  const roomKey = roomNode.id.slice(ROOM_ID_PREFIX.length)
-  const override = project.roomOverrides?.[roomKey]
-  const preferences = PREFERENCES_BY_UNITS[project.meta.units]
-  const height = resolveCeilingHeight(roomNode)
-  const periodName = resolveDisplayName(builtinPeriods.entries, override?.periodOverride)
-  const styleName = resolveDisplayName(builtinStyles.entries, override?.styleOverride?.styleId)
-  return (
-    <>
-      <PeriodTags periodName={periodName} styleName={styleName} />
-      {/* Key on the node id and name so the editor remounts when the selected room
-          changes or an undo restores a different name; the editor seeds its input
-          from the effective name at mount. */}
-      <RoomNameEditor
-        key={`${roomNode.id}:${roomNode.name ?? ''}`}
-        roomKey={roomKey}
-        name={roomNode.name ?? ''}
-        dispatch={dispatch}
-      />
-      {/* Key on the node id and resolved height so the editor remounts when the
-          selected room changes or an undo restores a different height. */}
-      <RoomCeilingHeightEditor
-        key={`${roomNode.id}:ceiling:${height}`}
-        roomKey={roomKey}
-        ceilingHeight={height}
-        dispatch={dispatch}
-        preferences={preferences}
-      />
-      <RoomMetadataEditors roomKey={roomKey} override={override} dispatch={dispatch} />
-    </>
-  )
-}
-
 interface SelectedDimensionInspectorProps {
   node: DimensionSceneNode
   units: UnitSystem
@@ -273,30 +139,14 @@ interface SelectionInspectorProps {
   session: EditorSession
   graph: SceneGraph
   selectedIds: ReadonlySet<string>
-  dispatch: (command: unknown) => void
 }
 
 // The selection-driven content: the room, opening, dimension, furniture, or stair
 // editor for a single selected entity of that kind. Any other selection (walls
 // are edited through their registry entry) renders nothing here; an empty
 // selection shows the first-run cue or the nothing-selected hint.
-function SelectionInspector({ session, graph, selectedIds, dispatch }: SelectionInspectorProps) {
+function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
   const activeFloorId = useActiveFloorId()
-  const roomNode = singleSelectedRoomNode(selectedIds, graph)
-  if (roomNode !== null) {
-    return (
-      <>
-        <RoomInspector roomNode={roomNode} project={session.getProject()} dispatch={dispatch} />
-        <RoomFinishSection
-          floorId={roomNode.floorId}
-          treatmentFor={(ref) => resolveSurfacePaint(session.getProject(), ref)}
-          recent={[]}
-          dispatch={dispatch}
-          roomsOnFloor={roomsSharingFloor(graph.rooms, roomNode.floorId)}
-        />
-      </>
-    )
-  }
   const project = session.getProject()
   const selectedOpening = singleSelectedModelOpening(selectedIds, project, activeFloorId)
   if (selectedOpening !== null) {
@@ -441,12 +291,6 @@ export function Inspector() {
   const session = useEditorSession()
   const graph = useSceneGraph()
   const selectedIds = useSelectionIds()
-  // The editors' dispatch prop is intentionally loose (`unknown`) so the inline
-  // editors drive their unit tests without the command types; each only ever
-  // dispatches a valid command, so forwarding it to the session is sound.
-  const dispatch = (command: unknown): void => {
-    session.dispatch(command as Command)
-  }
   const count = selectedIds.size
   const title = componentTitleFor(selectedIds, graph, session.getProject())
   return (
@@ -457,12 +301,7 @@ export function Inspector() {
       </div>
       {title !== null ? <h3 className="inspector__component-title">{title}</h3> : null}
       <EntrySection session={session} graph={graph}>
-        <SelectionInspector
-          session={session}
-          graph={graph}
-          selectedIds={selectedIds}
-          dispatch={dispatch}
-        />
+        <SelectionInspector session={session} graph={graph} selectedIds={selectedIds} />
       </EntrySection>
       <TransformPanel session={session} selectedIds={selectedIds} />
     </div>
