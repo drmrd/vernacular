@@ -12,12 +12,10 @@ function interiorVoidClause(holes: Point[][] | undefined): string {
   return count === 1 ? ', with an interior void' : `, with ${count} interior voids`
 }
 
-export const roomEditor: ElementEditor = {
+export const roomEditor: ElementEditor<RoomSceneNode> = {
   kind: ROOM_KIND_ID,
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   Inspector: RoomInspector,
-  measure: (node, preferences) => {
-    const room = node as RoomSceneNode
-    return `, ${formatArea(room.area, preferences)}${interiorVoidClause(room.holes)}`
-  },
+  measure: (room, preferences) =>
+    `, ${formatArea(room.area, preferences)}${interiorVoidClause(room.holes)}`,
 }
