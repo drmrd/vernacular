@@ -58,7 +58,6 @@ export default defineConfig({
         'editor/plan/use-underlay.ts',
         'editor/plan/selected-wall.ts',
         'editor/plan/selected-opening.ts',
-        'editor/plan/selected-dimension.ts',
         'editor/plan/drawable-openings.ts',
         'editor/plan/drawable-dimensions.ts',
         'editor/plan/opening-tool-context.ts',

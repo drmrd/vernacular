@@ -14,24 +14,20 @@ import {
   selectionCenter,
   STAIR_NODE_PREFIX,
   WALL_NODE_PREFIX,
-  type DimensionSceneNode,
   type FurnitureInstance,
   type Project,
   type SceneGraph,
   type Stair,
-  type UnitSystem,
 } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
-import { DimensionInspector } from '../plan/dimension-inspector'
 import { FurnitureInspector } from '../plan/furniture-inspector'
 import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
-import { singleSelectedDimension } from '../plan/selected-dimension'
 import { StairInspector } from '../plan/stair-inspector'
 
 // The floor the inspector edits: the active floor, falling back to the first floor
@@ -92,26 +88,6 @@ function singleSelectedFurnitureOnAnyFloor(
   return null
 }
 
-interface SelectedDimensionInspectorProps {
-  node: DimensionSceneNode
-  units: UnitSystem
-  session: EditorSession
-}
-
-// The selection holds the namespaced scene-node id; strip DIMENSION_NODE_PREFIX
-// so the inspector edits the raw model dimension on its floor.
-function SelectedDimensionInspector({ node, units, session }: SelectedDimensionInspectorProps) {
-  return (
-    <DimensionInspector
-      floorId={node.floorId}
-      dimensionId={node.id.slice(DIMENSION_NODE_PREFIX.length)}
-      length={node.length}
-      units={units}
-      dispatch={session.dispatch}
-    />
-  )
-}
-
 // The empty-state copy: a first-run cue when the plan has no geometry, otherwise
 // the quiet "nothing selected" hint once there is something to pick.
 const FIRST_RUN_CUE = 'Draw your first wall to get started'
@@ -135,28 +111,12 @@ interface SelectionInspectorProps {
   selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: the dimension, furniture, or stair editor for a
-// single selected entity of that kind. Any other selection (walls, rooms, and
-// openings are edited through their registry entries) renders nothing here; an
-// empty selection shows the first-run cue or the nothing-selected hint.
+// The selection-driven content: the furniture or stair editor for a single
+// selected entity of that kind. Any other selection (walls, rooms, openings,
+// and dimensions are edited through their registry entries) renders nothing
+// here; an empty selection shows the first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
   const project = session.getProject()
-  const dimensionNode = singleSelectedDimension(selectedIds, graph)
-  if (dimensionNode !== null) {
-    return (
-      // Key on the node id so the inspector remounts when the selected dimension
-      // changes. RemoveControl also disarms
-      // itself from its targetId, so this key is not the only guard against an
-      // armed confirm retargeting; it covers whatever local state this subtree
-      // grows later, without every future caller having to remember the keying.
-      <SelectedDimensionInspector
-        key={dimensionNode.id}
-        node={dimensionNode}
-        units={project.meta.units}
-        session={session}
-      />
-    )
-  }
   const selectedFurniture = singleSelectedFurnitureOnAnyFloor(selectedIds, project)
   if (selectedFurniture !== null) {
     return (
