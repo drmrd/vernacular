@@ -1,9 +1,10 @@
 import {
-  translateEntities,
+  translateElements,
   translatePoint,
   type Command,
+  type ElementRef,
   type Point,
-  type TranslateEntitiesParams,
+  type TranslateElementsParams,
   type UnitPreferences,
 } from '../../core'
 import type { PreviewSegment } from './draw-plan'
@@ -19,13 +20,13 @@ type DraggingMoveDrag = Extract<MoveDragState, { phase: 'dragging' }>
 
 export interface MoveDragResult {
   state: MoveDragState
-  command?: Command<TranslateEntitiesParams>
+  command?: Command<TranslateElementsParams>
 }
 
-/** What a committed move needs: the target floor, the moved entities, and the optional snap resolver. */
+/** What a committed move needs: the moved element references and the optional snap resolver. */
 export interface MoveDragCommit {
-  floorId: string
-  entityIds: readonly string[]
+  /** The references the release moves. Empty gives no command. */
+  elements: readonly ElementRef[]
   snap?: (point: Point) => Point
 }
 
@@ -98,9 +99,11 @@ export function endMoveDrag(
 ): MoveDragResult {
   if (state.phase !== 'dragging') return { state: IDLE_MOVE_DRAG }
   const delta = snappedDragDelta(state, pointer, commit.snap)
-  if (delta.x === 0 && delta.y === 0) return { state: IDLE_MOVE_DRAG }
+  if ((delta.x === 0 && delta.y === 0) || commit.elements.length === 0) {
+    return { state: IDLE_MOVE_DRAG }
+  }
   return {
     state: IDLE_MOVE_DRAG,
-    command: translateEntities(commit.floorId, [...commit.entityIds], delta),
+    command: translateElements(commit.elements, delta),
   }
 }
