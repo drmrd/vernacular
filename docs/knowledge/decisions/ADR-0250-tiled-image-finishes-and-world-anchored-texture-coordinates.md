@@ -29,17 +29,16 @@ sourceFiles:
     bridge/react/use-surface-textures.ts,
     bridge/react/texture-cache.ts,
     bridge/react/texture-decode-store.ts,
-    bridge/react/floor-build.ts,
+    engine/scene-view/floor-build.ts,
     storage/project-files/referenced-assets.ts,
     editor/paint/texture-picker.tsx,
-    app/surface-texture-overrides.ts,
     app/harness-paint.ts,
     schema/18/revision-2/vernacular.schema.json,
     e2e/tests/scene-image-textures.spec.ts,
     e2e/tests/journeys/image-texture-finish.spec.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # ADR-0250: Tiled-image finishes draw pack textures with world-anchored texture coordinates
@@ -272,6 +271,6 @@ panel. The 2D plan draws a band for every finished wall face, whether solid, pat
 
 ## Update, 2026-12-14: the interim path is removed
 
-#1294 removed the `surfaceTextures` parameter, so the section on the development-only interim path describes what existed until then. The scene harness no longer reads that grammar. The surface texture roles now come from one constant in `core/`, `SURFACE_TEXTURE_ROLES`.
+#1294 removed the `surfaceTextures` parameter, so the section on the development-only interim path describes what existed until then. The scene harness is now the only reader of that grammar. The surface texture roles now come from one constant in `core/`, `SURFACE_TEXTURE_ROLES`.
 
 The rebuild rule above now holds. A floor rebuilds only when the ready images its own surfaces use change. The owner of a surface is part of the image key, through `surfaceKeyOwnerId` in `core/`, and `sameSurfaceImages` in `engine/materials/surface-image.ts` compares two sets without regard to order. An image that turns ready on another floor leaves this floor alone.

@@ -19,7 +19,7 @@ sourceFiles:
     e2e/tests/extra-packs-production-build.spec.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # ADR-0249: Development aids load only in a development build
