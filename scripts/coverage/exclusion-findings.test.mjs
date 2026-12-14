@@ -25,7 +25,7 @@ const AWAITING_TESTS = {
  */
 function healthyRepository(overrides = {}) {
   return {
-    exists: () => true,
+    exists: existingExcept(),
     readText: () => '',
     buildInputs: () => ['src/main.tsx'],
     setupFiles: () => ['src/test-setup.ts'],
@@ -38,8 +38,11 @@ function healthyRepository(overrides = {}) {
   }
 }
 
+const UNIT_TEST_FORM = /\.(?:test\.tsx?|browser\.test\.ts)$/
+
+/** Every path exists except the listed ones and any unit test file, so a case opts in to a test by overriding `exists`. */
 function existingExcept(...missing) {
-  return (path) => !missing.includes(path)
+  return (path) => !missing.includes(path) && !UNIT_TEST_FORM.test(path)
 }
 
 function linesCovered(covered, total) {
@@ -50,7 +53,7 @@ describe('exclusionFindings', () => {
   it('finds nothing when every exclusion still earns its place', () => {
     const exclusions = [BUILD_ENTRY, TEST_SETUP, E2E_ONLY, AWAITING_TESTS]
 
-    const findings = exclusionFindings(exclusions, healthyRepository({ exists: existingExcept('bridge/react/live-view.test.tsx', 'editor/plan/use-editing.test.ts') }))
+    const findings = exclusionFindings(exclusions, healthyRepository())
 
     expect(findings).toEqual([])
   })
@@ -112,10 +115,10 @@ describe('exclusionFindings', () => {
     ['e2e-only', E2E_ONLY, 'bridge/react/live-view.test.tsx'],
     ['awaiting-tests', AWAITING_TESTS, 'editor/plan/use-editing.test.ts'],
   ])('%s', (_kind, entry, unitTest) => {
-    const withoutUnitTest = existingExcept(unitTest)
+    const withoutUnitTest = existingExcept()
 
     it('finds an entry that has a co-located unit test', () => {
-      expect(exclusionFindings([entry], healthyRepository())).toMatchObject([
+      expect(exclusionFindings([entry], healthyRepository({ exists: (path) => path !== undefined }))).toMatchObject([
         { index: 0, file: entry.file, check: 'has-unit-test' },
       ])
     })
@@ -189,11 +192,12 @@ describe('exclusionFindings', () => {
 
   describe('gated layers', () => {
     const file = 'editor/plan/use-wall-keyboard.ts'
+    const listed = { file, kind: 'awaiting-tests', reason: 'Tests are tracked in an issue.', issue: 1 }
 
     it('finds a measured file in a gated layer that has no coverage totals', () => {
       const deps = healthyRepository({ gatedLayers: ['editor'], sourceFiles: () => [file], fileTotals: {} })
 
-      expect(exclusionFindings([], deps)).toMatchObject([{ index: null, file, check: 'unmeasured' }])
+      expect(exclusionFindings([listed], deps)).toEqual([{ index: 0, file, check: 'unmeasured' }])
     })
 
     it('finds a measured file in a gated layer whose layer has no line floor', () => {
@@ -204,7 +208,7 @@ describe('exclusionFindings', () => {
         lineFloors: { bridge: 90 },
       })
 
-      expect(exclusionFindings([], deps)).toMatchObject([{ index: null, file, check: 'unmeasured' }])
+      expect(exclusionFindings([listed], deps)).toEqual([{ index: 0, file, check: 'unmeasured' }])
     })
 
     it('accepts a measured file in a gated layer that has totals and a line floor', () => {
@@ -214,13 +218,13 @@ describe('exclusionFindings', () => {
         fileTotals: { [file]: linesCovered(5, 10) },
       })
 
-      expect(exclusionFindings([], deps)).toEqual([])
+      expect(exclusionFindings([listed], deps)).toEqual([])
     })
 
     it('ignores an unmeasured file in a layer that is not gated', () => {
       const deps = healthyRepository({ gatedLayers: ['bridge'], sourceFiles: () => [file], fileTotals: {} })
 
-      expect(exclusionFindings([], deps)).toEqual([])
+      expect(exclusionFindings([listed], deps)).toEqual([])
     })
   })
 
