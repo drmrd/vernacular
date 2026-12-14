@@ -18,7 +18,7 @@ const FOOTPRINT_LINE_KIND = {
   abutting: 'abutment',
 } as const
 
-function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
+export function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
   return Math.abs(from.height - to.height) <= LENGTH_TOLERANCE_MM ? 'ridge' : 'hip'
 }
 

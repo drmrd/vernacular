@@ -46,7 +46,7 @@ function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
  * Two planes whose gradients differ by less than this (rise per run) count as one surface. A
  * 1/4-in-12 roof against a level soffit (about 0.021) stays above it.
  */
-const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
+export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
 
 /**
  * The part of `polygon` where `surface` is at or below `ceiling`. When the two gradients differ by
