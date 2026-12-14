@@ -314,7 +314,7 @@ change the descriptor, the commands, or what a user sees.
 | The selection store of element references (cycle 26 of the selection plan, #1359)   | in review         | pull request 2         |
 | `plantProjectWithRoofAndChimney` and the journey of #1359                           | in review         | the journeys           |
 | ADR-0263                                                                            | accepted          | pull request 1 starts  |
-| Slice 8 (the editor registry)                                                       | no plan yet       | takes over decision 14 |
+| Slice 8 (the editor registry, ADR-0264)                                             | request 1 built   | takes over decision 14 |
 | Pull request 4 of the selection plan (the engine tag)                               | waits for 7 and 8 | nothing here           |
 | The copy, paste, and mirror slice (#428, #429)                                      | no plan yet       | reads cycles 11 and 12 |
 | No release before pull request 2 is on `main`                                       | standing          | release pull requests  |
