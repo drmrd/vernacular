@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ActiveFloorContext,
   createEnvironmentSessionStore,
@@ -10,6 +10,7 @@ import {
   SceneSessionProvider,
   SurfaceSelectionProvider,
   useActiveFloorId,
+  useActiveFloorStore,
   useEditorSession,
   useEnvironmentSessionStore,
   useSceneGraph,
@@ -76,6 +77,24 @@ function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
   return null
 }
 
+// A render-nothing layer that clears the selection when the active floor changes. It listens to the
+// store directly, so the clear runs inside the switch and a selection made after it in the same batch stays.
+function FloorSwitchSelectionClearer() {
+  const selection = useSelection()
+  const activeFloorStore = useActiveFloorStore()
+  useEffect(() => {
+    let previousFloorId = activeFloorStore.getActiveFloorId()
+    return activeFloorStore.subscribe(() => {
+      const floorId = activeFloorStore.getActiveFloorId()
+      if (floorId !== previousFloorId) {
+        previousFloorId = floorId
+        selection.clear()
+      }
+    })
+  }, [activeFloorStore, selection])
+  return null
+}
+
 // A render-nothing layer that defaults the active paint surface to a selected
 // wall's first face, so clicking a wall on the plan also chooses what to paint.
 function EntitySurfaceBridge() {
@@ -121,6 +140,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <ToastRegion />
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
+        <FloorSwitchSelectionClearer />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />

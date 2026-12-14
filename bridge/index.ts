@@ -33,6 +33,7 @@ export { SelectionProvider } from './react/selection-provider'
 export {
   ActiveFloorContext,
   useActiveFloorId,
+  useActiveFloorStore,
   useSetActiveFloorId,
 } from './react/active-floor-context'
 export type { ActiveFloorProviderProps } from './react/active-floor-provider'
