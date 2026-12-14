@@ -24,7 +24,7 @@ function porchRoofsOf(floor: Floor): Roof[] {
 }
 
 /**
- * Every roof body of the project in pass order: by floor, then the roofs of a floor, then its
+ * Every roof body of the project in pass order: in the order of the floor list, then the roofs of a floor, then its
  * porches. A roof or porch that the rules reject is skipped, and a clockwise roof is wound first.
  */
 export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBody[] {

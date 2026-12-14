@@ -1168,8 +1168,6 @@ export { roofEaves } from './roof/roof-eaves'
 export type { RoofGeometry } from './roof/roof-geometry'
 export { deriveRoofGeometry } from './roof/roof-geometry'
 export { roofSurfaceHeightAt } from './roof/roof-surface-height'
-export type { PlacedRoofBody } from './roof/placed-roof-bodies'
-export { placedRoofBodies } from './roof/placed-roof-bodies'
 export type { RoofForm } from './roof/roof-form'
 export type {
   Porch,
@@ -1210,6 +1208,8 @@ export {
   roofFormsFor,
 } from './roof/roof-form'
 export { subtractConvexPolygon } from './geometry/convex-subtract'
+export type { PlacedRoofBody } from './roof/placed-roof-bodies'
+export { placedRoofBodies } from './roof/placed-roof-bodies'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
