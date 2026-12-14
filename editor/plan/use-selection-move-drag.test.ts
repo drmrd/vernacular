@@ -5,6 +5,9 @@ import { translateElements, type Point } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { createElementEditorRegistry } from '../elements/element-editor'
+
 import {
   mountSelectionMove,
   ON_THE_WALL,
@@ -69,6 +72,25 @@ describe('useSelectionMove drag', () => {
         },
       ])
       expect(mounted.readout()).toBeDefined()
+    })
+  })
+
+  describe('with a custom editor registry', () => {
+    it('draws the ghost the editor entry of the dragged kind gives', () => {
+      const distinctive = [{ start: { x: 0, y: 0 }, end: { x: 70, y: 40 } }]
+      const wallEditor = BUILTIN_ELEMENT_EDITORS.editor('wall')!
+      const editors = createElementEditorRegistry([{ ...wallEditor, moveGhost: () => distinctive }])
+      const mounted = mountSelectionMove(selectedWallScene(), { editors })
+      mounted.press(ON_THE_WALL)
+
+      mounted.move(AFTER_MOVE)
+
+      expect(mounted.ghost()).toEqual([
+        {
+          start: { x: MOVE_BY.x, y: MOVE_BY.y },
+          end: { x: 70 + MOVE_BY.x, y: 40 + MOVE_BY.y },
+        },
+      ])
     })
   })
 

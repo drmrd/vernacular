@@ -31,3 +31,11 @@ describe('wallEditor anchor', () => {
     expect(wallEditor.anchor?.(wallNode())).toEqual({ x: WALL_LENGTH_MM / 2, y: 0 })
   })
 })
+
+describe('wallEditor moveGhost', () => {
+  it('draws the world segment of a wall from its start to its end', () => {
+    expect(wallEditor.moveGhost?.(wallNode())).toEqual([
+      { start: { x: 0, y: 0 }, end: { x: WALL_LENGTH_MM, y: 0 } },
+    ])
+  })
+})

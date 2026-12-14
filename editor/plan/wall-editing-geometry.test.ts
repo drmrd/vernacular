@@ -14,12 +14,12 @@ import {
 } from '../../core'
 import type { Point, SceneGraph, WallSceneNode } from '../../core'
 import { createEditorSession } from '../../session/testing'
+import { builtinMoveGhostOf } from '../elements/element-editor-test-support'
 import { dragReadout, lengthReadout } from './drag-readout'
 import { openingDragPosition } from './opening-drag'
 import { openingJambs } from './opening-geometry'
 import { placeOpeningTarget } from './place-opening'
 import { createPlanWallGraphMemo, planWallGraph, strippedWallId } from './plan-wall-graph'
-import { selectionGhostSegments } from './selection-entities'
 import { useOpeningResizing } from './use-opening-resizing'
 import { useWallEditing } from './use-wall-editing'
 import { worldToScreen, type Viewport } from './viewport'
@@ -138,7 +138,7 @@ describe('ghost segments of sloped and zero-length walls', () => {
     { shape: 'reversed', wall: REVERSED },
     { shape: 'zero-length', wall: POINT_WALL },
   ])('runs from the start of a $shape wall to its end', ({ wall }) => {
-    expect(selectionGhostSegments(scene([wall]), new Set([wall.id]))).toEqual([
+    expect(builtinMoveGhostOf(wall)).toEqual([
       { start: pathStart(wall.path), end: pathEnd(wall.path) },
     ])
   })
