@@ -1,12 +1,13 @@
 import {
   buildClipboardSnapshot,
-  deleteEntities,
   DIMENSION_KIND_ID,
   instantiateClipboard,
   OPENING_KIND_ID,
   pasteEntities,
+  removeElements,
   translateEntities,
   WALL_KIND_ID,
+  type ClipboardSnapshot,
   type ElementRef,
   type Floor,
   type InstantiatedEntities,
@@ -61,8 +62,11 @@ function nudgeDelta(key: string, step: number): Point | null {
   }
 }
 
-// The element references of the pasted entities, so the paste selects its copies.
-function pastedSelection(entities: InstantiatedEntities): ElementRef[] {
+// The element references of a set of entities: the pasted copies to select, or the copied
+// originals to remove.
+function elementRefsOf(
+  entities: Pick<InstantiatedEntities, keyof ClipboardSnapshot>,
+): ElementRef[] {
   return [
     ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
     ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
@@ -70,17 +74,28 @@ function pastedSelection(entities: InstantiatedEntities): ElementRef[] {
   ]
 }
 
-function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
+function copySelection(
+  ctx: SelectionKeyContext,
+  floor: Floor,
+  ids: string[],
+): ClipboardSnapshot | undefined {
   if (ids.length === 0) {
-    return
+    return undefined
   }
   const snapshot = buildClipboardSnapshot(floor, ids)
   ctx.clipboard.write(snapshot)
   void writeSystemClipboard(snapshot)
+  return snapshot
 }
 
-function deleteSelection(ctx: SelectionKeyContext, floorId: string, ids: string[]): void {
-  ctx.session.dispatch(deleteEntities(floorId, ids))
+// Cut removes exactly what the clipboard copied, so an opening without its wall stays.
+function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
+  const snapshot = copySelection(ctx, floor, ids)
+  const copied = snapshot === undefined ? [] : elementRefsOf(snapshot)
+  if (copied.length === 0) {
+    return
+  }
+  ctx.session.dispatch(removeElements(copied))
   ctx.selection.clear()
 }
 
@@ -93,7 +108,7 @@ async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promis
   }
   const entities = instantiateClipboard(snapshot, PASTE_OFFSET)
   ctx.session.dispatch(pasteEntities(floorId, entities))
-  ctx.selection.setSelection(pastedSelection(entities))
+  ctx.selection.setSelection(elementRefsOf(entities))
 }
 
 // One keystroke against a resolved floor and selection.
@@ -111,8 +126,7 @@ function handleClipboardKey({ event, ctx, floor, ids }: KeyAction): void {
     copySelection(ctx, floor, ids)
   } else if (key === 'x' && ids.length > 0) {
     event.preventDefault()
-    copySelection(ctx, floor, ids)
-    deleteSelection(ctx, floor.id, ids)
+    cutSelection(ctx, floor, ids)
   } else if (key === 'v') {
     event.preventDefault()
     void pasteSelection(ctx, floor.id)
