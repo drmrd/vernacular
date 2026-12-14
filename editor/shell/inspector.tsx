@@ -23,8 +23,6 @@ import { useElementEditors } from '../elements/element-editors-context'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
-import { FurnitureInspector } from '../plan/furniture-inspector'
-import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
@@ -111,25 +109,11 @@ interface SelectionInspectorProps {
   selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: the furniture or stair editor for a single
-// selected entity of that kind. Any other selection (walls, rooms, openings,
-// and dimensions are edited through their registry entries) renders nothing
-// here; an empty selection shows the first-run cue or the nothing-selected hint.
+// The selection-driven content: the stair editor for a single selected stair.
+// Any other selection (walls, rooms, openings, dimensions, and furniture are
+// edited through their registry entries) renders nothing here; an empty selection shows the first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
   const project = session.getProject()
-  const selectedFurniture = singleSelectedFurnitureOnAnyFloor(selectedIds, project)
-  if (selectedFurniture !== null) {
-    return (
-      // Remount when a value that a field seeds only at mount changes (see the helper).
-      <FurnitureInspector
-        key={furnitureInspectorKey(selectedFurniture.furniture)}
-        floorId={selectedFurniture.floorId}
-        furniture={selectedFurniture.furniture}
-        units={project.meta.units}
-        dispatch={session.dispatch}
-      />
-    )
-  }
   const selectedStair = singleSelectedStair(selectedIds, project)
   if (selectedStair !== null) {
     return (
