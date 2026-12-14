@@ -279,7 +279,7 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
 ## Known limits and follow-ups
 
 - A selection made in the 3D view on another floor still survives hiding the 3D pane or
-  changing the 3D scope. Only a real change of the active floor clears it.
+  changing the 3D scope. Only a real change of the active floor clears it. Issue #1366 tracks it.
 - A removed wall leaves its paint entries and the overrides of the rooms it bounded. `floor/delete-entities`
   did the same, and `elements/remove` does not change it. An issue tracks it.
 - A roof or a porch moved by the shared move is not checked against the walls under it. A porch

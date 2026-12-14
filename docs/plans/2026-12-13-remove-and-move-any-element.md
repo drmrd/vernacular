@@ -1859,8 +1859,8 @@ the first.
    switches floors. A filter of the selected references by the active floor was considered
    and not taken: it would undo the cross-floor case in the 3D view, and it would leave a
    selection that Delete ignores while the inspector still edits it. A selection made in the
-   3D view on another floor still survives hiding the 3D pane or changing the 3D scope; that
-   is a follow-up.
+   3D view on another floor still survives hiding the 3D pane or changing the 3D scope.
+   Issue #1366 tracks it.
 2. **Two elements with one id on two floors.** Ids are random and unique in practice. Only
    roofs, porches, and chimneys are checked across floors. A file edited by hand with the
    same wall id on two floors would lose both walls to one delete. No command produces such a
