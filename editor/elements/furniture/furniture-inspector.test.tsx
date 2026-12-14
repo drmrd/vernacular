@@ -100,7 +100,7 @@ describe('Furniture editor inspector section', () => {
     expect(screen.getByLabelText('Width')).toHaveValue('0.9')
   })
 
-  it('shows nothing when no floor holds the piece', () => {
+  it('shows nothing when the piece has no node', () => {
     renderElementInspector(furnitureEditor, {
       project: projectOn([{ id: 'g', furniture: [] }]),
       element: FURNITURE_REF,
