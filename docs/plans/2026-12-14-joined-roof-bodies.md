@@ -189,10 +189,10 @@ one appears, is resolved by keeping both sides.
 ## Decisions this plan makes
 
 1. **A body is hidden by every other body, one pair at a time.** No global arrangement is built.
-   For `n` bodies the cost is `n * (n - 1)` pair tests, and bodies whose footprints do not touch
-   are skipped by a bounding-box test. The skip is in the callers (`visibleRoofFaces` first), and
-   it only saves work: `hiddenRegions` reads a surface as a whole plane, and every caller cuts the
-   regions to its own face, soffit, or line.
+   For `n` bodies the cost is `n * (n - 1)` pair tests. `visibleRoofFaces` subtracts the hidden
+   regions of every other body, with no bounding-box skip: `hiddenRegions` reads a surface as a
+   whole plane, and every caller cuts the regions to its own face, soffit, or line, so a region
+   outside the face removes nothing.
 2. **`deriveRoofGeometry` keeps its meaning,** the geometry of one body alone. The joined
    geometry is a new function with the same result type, so every consumer of `RoofGeometry`
    reads the joined result without a change of shape. `faces` may then hold several faces with
@@ -515,10 +515,11 @@ with one edge id, in the order of the faces of `roofFaces`.
   gable equal those of `roofFaces`. `hiddenRegions` of the main south plane against that gable is
   not empty (cycle 3), so this pins that a region outside a face removes nothing.
 - Every piece is convex, counterclockwise, on the derived grid, and not degenerate. Heights come
-  from the face's own plane and are relative to the host floor.
+  from the face's own plane, except that a corner kept from `roofFaces` keeps its joined height,
+  and are relative to the host floor.
 
-**GREEN:** for each face of `roofFaces`, subtract every hidden region of every other body whose
-footprint bounding box overlaps the body's.
+**GREEN:** for each face of `roofFaces`, subtract every hidden region of every other body. A region
+outside the face removes nothing.
 
 **Commits:** `test: pin the visible faces of joined roof bodies` /
 `feat: remove the parts of a roof face inside another body` / `refactor: ...`.
