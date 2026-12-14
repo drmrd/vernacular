@@ -47,7 +47,7 @@ export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
 interface RoomMetadataEditorsProps {
   roomKey: string
   override: RoomOverride | undefined
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
 }
 
 // The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
@@ -85,7 +85,7 @@ interface RoomBasicsEditorsProps {
   roomNode: RoomSceneNode
   roomKey: string
   project: Readonly<Project>
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
 }
 
 // The name and ceiling-height editors of a room.
@@ -128,10 +128,6 @@ export function RoomInspector({
   const override = project.roomOverrides?.[roomKey]
   const periodName = resolveDisplayName(builtinPeriods.entries, override?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, override?.styleOverride?.styleId)
-  // The vocabulary editors take a loose dispatch; each only dispatches a valid command.
-  const looseDispatch = (command: unknown): void => {
-    dispatch(command as Command)
-  }
   return (
     <>
       <PeriodTags periodName={periodName} styleName={styleName} />
@@ -139,9 +135,9 @@ export function RoomInspector({
         roomNode={roomNode}
         roomKey={roomKey}
         project={project}
-        dispatch={looseDispatch}
+        dispatch={dispatch}
       />
-      <RoomMetadataEditors roomKey={roomKey} override={override} dispatch={looseDispatch} />
+      <RoomMetadataEditors roomKey={roomKey} override={override} dispatch={dispatch} />
       <RoomFinishSection
         floorId={roomNode.floorId}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
