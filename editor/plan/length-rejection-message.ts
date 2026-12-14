@@ -1,4 +1,4 @@
-import { InvalidLengthError } from '../../core'
+import { InvalidLengthError, RuleError } from '../../core'
 
 // parseLength throws a bare Error (no cause) for unparseable text, so a fallback
 // is needed: a rejection with no message would leave the field looking broken
@@ -18,7 +18,10 @@ const APPLICATION_FAILURE_MESSAGE = 'That change could not be applied. Your entr
  * the return value is always safe to show.
  */
 export function lengthRejectionMessage(err: unknown): string {
-  if (err instanceof Error && err.cause instanceof InvalidLengthError) {
+  if (
+    err instanceof Error &&
+    (err.cause instanceof InvalidLengthError || err.cause instanceof RuleError)
+  ) {
     return err.cause.message
   }
   if (err instanceof Error && err.cause !== undefined) {
