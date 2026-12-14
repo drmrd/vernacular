@@ -52,8 +52,8 @@ export interface SelectionMove {
 }
 
 // The mutable drag state, the ghost and readout setters, the snap resolver, the
-// element kind registry, and the selection store, bundled so the
-// handlers stay a single parameter object beside their deps.
+// element kind registry, and the selection store, bundled so the handlers stay a
+// single parameter object beside their deps.
 interface MoveHandle {
   stateRef: { current: MoveDragState }
   setGhost: (ghost: readonly PreviewSegment[]) => void
