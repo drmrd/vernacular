@@ -269,3 +269,9 @@ panel. The 2D plan draws a band for every finished wall face, whether solid, pat
   `uv` attribute keeps the formula in one pure, tested place.
 - A texture cache for the whole application. ADR-0238 considered and deferred it, and this change
   does not need it: one cache for each view with counted holders is enough.
+
+## Update, 2026-12-14: the interim path is removed
+
+#1294 removed the `surfaceTextures` parameter, so the section on the development-only interim path describes what existed until then. The scene harness no longer reads that grammar. The surface texture roles now come from one constant in `core/`, `SURFACE_TEXTURE_ROLES`.
+
+The rebuild rule above now holds. A floor rebuilds only when the ready images its own surfaces use change. The owner of a surface is part of the image key, through `surfaceKeyOwnerId` in `core/`, and `sameSurfaceImages` in `engine/materials/surface-image.ts` compares two sets without regard to order. An image that turns ready on another floor leaves this floor alone.
