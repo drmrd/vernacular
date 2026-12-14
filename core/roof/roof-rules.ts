@@ -9,6 +9,7 @@ import { SURFACE_KEY_SEPARATOR } from '../model/paint'
 import { checkNumber, requireRule } from '../model/require-rule'
 import type { Roof, RoofEdge } from '../model/roof'
 import { centeredSquare, roofFootprint } from './roof-body'
+import { roofFaces } from './roof-faces'
 
 export const MINIMUM_ROOF_EDGES = MINIMUM_LOOP_EDGES
 export const MINIMUM_ROOF_EDGE_LENGTH_MM = MINIMUM_LOOP_EDGE_LENGTH_MM
@@ -69,6 +70,14 @@ function checkSupportedExtent(roof: Roof): void {
   )
 }
 
+/** Heights do not decide whether a face exists, so the plate height is left at zero when unset. */
+function checkHasFace(roof: Roof): void {
+  requireRule(
+    roofFaces({ roof, plateHeight: roof.plateHeight ?? 0 }).length > 0,
+    `Roof ${roof.id} has no face: its outline is too thin to give a roof face`,
+  )
+}
+
 /** The roof with its outline wound counterclockwise. Throws an Error that names the broken rule. */
 export function checkedRoof(roof: Roof): Roof {
   checkIdsHaveNoColon(roof)
@@ -77,14 +86,26 @@ export function checkedRoof(roof: Roof): Roof {
   checkParameters(roof)
   const wound = reversed ? { ...roof, outline } : roof
   checkSupportedExtent(wound)
+  checkHasFace(wound)
   return wound
 }
 
-/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
-export function acceptedRoof(roof: Roof): Roof | undefined {
+function checkedOrUndefined(roof: Roof): Roof | undefined {
   try {
     return checkedRoof(roof)
   } catch {
     return undefined
   }
+}
+
+/**
+ * The checks build the roof faces, so the result is kept for each roof object. The memo key is the
+ * identity of the roof, which the model never changes in place.
+ */
+const acceptedByRoof = new WeakMap<Roof, Roof | undefined>()
+
+/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+export function acceptedRoof(roof: Roof): Roof | undefined {
+  if (!acceptedByRoof.has(roof)) acceptedByRoof.set(roof, checkedOrUndefined(roof))
+  return acceptedByRoof.get(roof)
 }
