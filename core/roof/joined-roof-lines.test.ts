@@ -14,6 +14,7 @@ import {
 } from './joined-roof-samples-test-support'
 import {
   between,
+  expectLinesAmongOthersAsAlone,
   expectLinesOfAlone,
   hasLine,
   joinedLinesOf,
@@ -99,14 +100,16 @@ describe('joinedRoofLines of a cross gable on a hip roof', () => {
         between([7400, -1300, 2500], [7400, -400, 2500]),
       ]),
     ).toBe(true)
-    for (const eave of eaves) expect(planLength(eave)).toBeCloseTo(GABLE_EAVE_LENGTH_MM, 1)
+    for (const eave of eaves)
+      expect(planLength(eave)).toBeCloseTo(GABLE_EAVE_LENGTH_MM, LENGTH_DIGITS)
     expect(
       isSameLineSet(rakes, [
         between([2600, -1300, 2500], [5000, -1300, 3700]),
         between([7400, -1300, 2500], [5000, -1300, 3700]),
       ]),
     ).toBe(true)
-    for (const rake of rakes) expect(planLength(rake)).toBeCloseTo(GABLE_RAKE_HALF_LENGTH_MM, 1)
+    for (const rake of rakes)
+      expect(planLength(rake)).toBeCloseTo(GABLE_RAKE_HALF_LENGTH_MM, LENGTH_DIGITS)
   })
 
   it('lists no valley on the gable, so the two bodies together list exactly two valleys', () => {
@@ -132,15 +135,15 @@ describe('joinedRoofLines of a wing roof under a main roof', () => {
     const ridges = ofKind(wingLines, 'ridge')
 
     expect(isSameLineSet(ridges, [between([5000, 6000, 3700], [5000, 10300, 3700])])).toBe(true)
-    expect(planLength(ridges[0] ?? between([0, 0, 0], [0, 0, 0]))).toBeCloseTo(
-      WING_RIDGE_LENGTH_MM,
-      LENGTH_DIGITS,
-    )
+    expect(ridges).toHaveLength(1)
+    for (const ridge of ridges) {
+      expect(planLength(ridge)).toBeCloseTo(WING_RIDGE_LENGTH_MM, LENGTH_DIGITS)
+    }
     expect(ofKind(wingLines, 'valley')).toEqual([])
   })
 
-  it('gives the main roof, which the wing passes under, the lines it has alone', () => {
-    expectLinesOfAlone(project, MAIN_ID)
+  it('gives the main roof, which the wing and the bay pass under, the lines it has alone', () => {
+    expectLinesAmongOthersAsAlone(project, MAIN_ID)
   })
 })
 
@@ -195,10 +198,10 @@ describe('joinedRoofLines of the two legs of an L-shaped story', () => {
     const valleys = ofKind(legALines, 'valley')
 
     expect(isSameLineSet(valleys, [between([4400, 6400, 2500], [2000, 4000, 3700])])).toBe(true)
-    expect(planLength(valleys[0] ?? between([0, 0, 0], [0, 0, 0]))).toBeCloseTo(
-      VALLEY_PLAN_LENGTH_MM,
-      LENGTH_DIGITS,
-    )
+    expect(valleys).toHaveLength(1)
+    for (const valley of valleys) {
+      expect(planLength(valley)).toBeCloseTo(VALLEY_PLAN_LENGTH_MM, LENGTH_DIGITS)
+    }
     expect(ofKind(legBLines, 'valley')).toEqual([])
   })
 

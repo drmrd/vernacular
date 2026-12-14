@@ -1,10 +1,11 @@
 import { expect } from 'vitest'
-import type { Project } from '../model/types'
+import type { Point, Project } from '../model/types'
 import { joinedRoofLines } from './joined-roof-lines'
-import { placedOf } from './joined-roof-samples-test-support'
+import { placedOf, VERTEX_TOLERANCE_MM } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import type { RoofLine, RoofLineKind } from './roof-lines'
 import { roofLines } from './roof-lines'
+import { distanceToSegment } from './roof-face-test-support'
 import { isSameLineSet, type PlanLine } from './roof-samples-test-support'
 import { othersOf } from './visible-roof-faces-test-support'
 import { visibleRoofFaces } from './visible-roof-faces'
@@ -66,4 +67,23 @@ export function expectLinesOfAlone(project: Pick<Project, 'floors'>, roofId: str
   const faces = visibleRoofFaces(placed, [])
 
   expectSameLinesByKind(joinedRoofLines(placed, [], faces), roofLines(placed.body))
+}
+
+/** Expects the body, among the other bodies of the project, to give the lines `roofLines` gives. */
+export function expectLinesAmongOthersAsAlone(
+  project: Pick<Project, 'floors'>,
+  roofId: string,
+): void {
+  expectSameLinesByKind(joinedLinesOf(project, roofId), roofLines(placedOf(project, roofId).body))
+}
+
+/** Whether a line of the given kind passes within a millimeter of the point in plan. */
+export function hasLineThrough(
+  lines: readonly RoofLine[],
+  kind: RoofLineKind,
+  point: Point,
+): boolean {
+  return ofKind(lines, kind).some(
+    ({ from, to }) => distanceToSegment(point, from, to) <= VERTEX_TOLERANCE_MM,
+  )
 }

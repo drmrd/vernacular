@@ -115,6 +115,45 @@ export function bayRoof(): Roof {
   )
 }
 
+/** A bay with no overhang, id `roof-bay`, whose front is 600 deep and stays under the main eave. */
+export function shallowBayRoof(): Roof {
+  return roofOfCorners(
+    'roof-bay',
+    [
+      { point: { x: 0, y: 0 }, kind: 'eave' },
+      { point: { x: 600, y: -600 }, kind: 'eave' },
+      { point: { x: 2400, y: -600 }, kind: 'eave' },
+      { point: { x: 3000, y: 0 }, kind: 'abutting' },
+    ],
+    0,
+  )
+}
+
+/** A gable wing that runs through the wall of the main roof above it, id `roof-wing`. */
+export function wingThroughWallRoof(): Roof {
+  return roofOfCorners('roof-wing', [
+    { point: { x: 3000, y: 5000 }, kind: 'gable' },
+    { point: { x: 7000, y: 5000 }, kind: 'eave' },
+    { point: { x: 7000, y: 10000 }, kind: 'gable' },
+    { point: { x: 3000, y: 10000 }, kind: 'eave' },
+  ])
+}
+
+/** A hip roof 10 m by 6 m, no overhang, whose south eave bends at (5000, 0) to end the given drop south. */
+export function bentEaveRoof(drop: number): Roof {
+  return roofOfCorners(
+    'roof-bent',
+    [
+      { point: { x: 0, y: 0 }, kind: 'eave' },
+      { point: { x: 5000, y: 0 }, kind: 'eave' },
+      { point: { x: 10000, y: drop }, kind: 'eave' },
+      { point: { x: 10000, y: 6000 }, kind: 'eave' },
+      { point: { x: 0, y: 6000 }, kind: 'eave' },
+    ],
+    0,
+  )
+}
+
 /** The first leg of an L-shaped story, (0, 0) to (10000, 6000). */
 export function legARoof(): Roof {
   return eaveRectangle('roof-leg-a', LEG_A_WIDTH_MM, LEG_A_DEPTH_MM)
@@ -165,6 +204,16 @@ export function twoStory(): Pick<Project, 'floors'> {
   return {
     floors: [
       sampleFloor('ground', 0, { roofs: [wingRoof(), bayRoof()] }),
+      sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM, { roofs: [mainRoof()] }),
+    ],
+  }
+}
+
+/** Floors `ground` (elevation 0) with the given roofs, and `upper` (3000) with the main roof. */
+export function underMain(lowerRoofs: Roof[]): Pick<Project, 'floors'> {
+  return {
+    floors: [
+      sampleFloor('ground', 0, { roofs: lowerRoofs }),
       sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM, { roofs: [mainRoof()] }),
     ],
   }
