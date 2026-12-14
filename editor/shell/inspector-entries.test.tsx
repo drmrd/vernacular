@@ -4,7 +4,11 @@ import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   createUnderlay,
+  createWall,
+  deriveRooms,
+  placeFurniture,
   removeRoof,
+  ROOM_ID_PREFIX,
   ROOF_KIND_ID,
   UNDERLAY_KIND_ID,
   type Project,
@@ -12,7 +16,9 @@ import {
 import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
 import { createElementEditorRegistry, type ElementInspectorProps } from '../elements/element-editor'
 import { testElementEditor } from '../elements/element-editor-test-support'
-import { renderInspectorOn } from './inspector-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { buildFurniture } from '../plan/furniture-inspector-test-support'
+import { renderInspector, renderInspectorOn } from './inspector-test-support'
 
 afterEach(cleanup)
 
@@ -122,5 +128,89 @@ describe('Inspector section of the editor entry for the selected kind', () => {
 
     expect(screen.getByText('element roof:second-roof')).toBeInTheDocument()
     expect(screen.getByText('state fresh')).toBeInTheDocument()
+  })
+})
+
+const TITLE = { level: 3 } as const
+const SQUARE_SIDE_MM = 1000
+
+function squareRoom() {
+  const walls = [
+    createWall({ x: 0, y: 0 }, { x: SQUARE_SIDE_MM, y: 0 }),
+    createWall({ x: SQUARE_SIDE_MM, y: 0 }, { x: SQUARE_SIDE_MM, y: SQUARE_SIDE_MM }),
+    createWall({ x: SQUARE_SIDE_MM, y: SQUARE_SIDE_MM }, { x: 0, y: SQUARE_SIDE_MM }),
+    createWall({ x: 0, y: SQUARE_SIDE_MM }, { x: 0, y: 0 }),
+  ]
+  const [room] = deriveRooms(walls)
+  if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
+  return { walls, room, roomKey: room.id.slice(ROOM_ID_PREFIX.length) }
+}
+
+describe('Inspector title of the one selected element', () => {
+  it('titles a selected wall with its label', () => {
+    const wall = createWall({ x: 0, y: 0 }, { x: SQUARE_SIDE_MM, y: 0 }, { id: 'w1' })
+    const { selection } = renderInspector({ walls: [wall] })
+    act(() => {
+      selection.select(elementRefOf('wall:w1'))
+    })
+
+    expect(screen.getByRole('heading', { ...TITLE, name: 'Wall 1' })).toBeInTheDocument()
+  })
+
+  it('titles a named room with its name', () => {
+    const { walls, room, roomKey } = squareRoom()
+    const { selection } = renderInspector({
+      walls,
+      roomOverrides: { [roomKey]: { name: 'Kitchen' } },
+    })
+    act(() => {
+      selection.select(elementRefOf(room.id))
+    })
+
+    expect(screen.getByRole('heading', { ...TITLE, name: 'Room Kitchen' })).toBeInTheDocument()
+  })
+
+  it('titles a piece of furniture with its name', () => {
+    const { selection, session } = renderInspector()
+    act(() => {
+      session.dispatch(placeFurniture('g', buildFurniture({ id: 'f1', name: 'Settee' })))
+      selection.select(elementRefOf('furniture:f1'))
+    })
+
+    expect(screen.getByRole('heading', { ...TITLE, name: 'Settee' })).toBeInTheDocument()
+  })
+
+  it('titles a selected roof with its label, though no entry shows a section for it', () => {
+    const { selection } = renderInspectorOn(buildChimneyRoofProject(), {
+      editors: createElementEditorRegistry([]),
+    })
+    act(() => {
+      selection.select(ROOF_REF)
+    })
+
+    expect(screen.getByRole('heading', { ...TITLE, name: 'Roof 1' })).toBeInTheDocument()
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
+  it('shows no title for two selected elements', () => {
+    const first = createWall({ x: 0, y: 0 }, { x: SQUARE_SIDE_MM, y: 0 }, { id: 'w1' })
+    const second = createWall({ x: 0, y: 0 }, { x: 0, y: SQUARE_SIDE_MM }, { id: 'w2' })
+    const { selection } = renderInspector({ walls: [first, second] })
+    act(() => {
+      selection.setSelection(['wall:w1', 'wall:w2'].map(elementRefOf))
+    })
+
+    expect(screen.getByText('2 selected')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', TITLE)).not.toBeInTheDocument()
+  })
+
+  it('shows no title for a selected key whose element is not in the document', () => {
+    const { selection } = renderInspector()
+    act(() => {
+      selection.select(elementRefOf('wall:gone'))
+    })
+
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', TITLE)).not.toBeInTheDocument()
   })
 })

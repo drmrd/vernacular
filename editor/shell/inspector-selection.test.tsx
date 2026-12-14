@@ -2,7 +2,9 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  BUILTIN_ELEMENT_KINDS,
   createDimension,
+  elementLabels,
   createOpening,
   createStair,
   createWall,
@@ -154,7 +156,7 @@ describe('Inspector with a furniture piece selected by its element key', () => {
   it('shows the furniture section and its title for the key furniture:f1', () => {
     renderWithPlacedPiece('furniture:f1')
 
-    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Furniture')
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Chair')
     expect(screen.getByLabelText('Elevation')).toBeInTheDocument()
   })
 
@@ -183,7 +185,12 @@ describe('Inspector after a furniture piece is placed', () => {
       })
     })
 
-    expect(screen.getByRole('heading', { name: 'Furniture' })).toBeInTheDocument()
+    const [piece] = session.getProject().floors[0]?.furniture ?? []
+    const label = elementLabels(session.getSceneGraph(), BUILTIN_ELEMENT_KINDS).get(
+      `furniture:${piece?.id}`,
+    )
+    if (label === undefined) throw new Error('expected a label for the dropped piece')
+    expect(screen.getByRole('heading', { name: label })).toBeInTheDocument()
   })
 })
 
