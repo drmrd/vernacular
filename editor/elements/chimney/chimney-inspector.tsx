@@ -72,6 +72,11 @@ function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
           }
         }}
       >
+        {floors.some((floor) => floor.id === chimney.baseFloorId) ? null : (
+          <option value={chimney.baseFloorId} disabled>
+            Floor not found
+          </option>
+        )}
         {floors.map((floor) => (
           <option key={floor.id} value={floor.id}>
             {floor.name}
