@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createWall, removeRoof, ROOF_KIND_ID, WALL_NODE_PREFIX, type Project } from '../../core'
+import {
+  createUnderlay,
+  removeRoof,
+  ROOF_KIND_ID,
+  UNDERLAY_KIND_ID,
+  type Project,
+} from '../../core'
 import { buildChimneyRoofProject } from '../../bridge/react/roof-harness-fixtures'
-import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { createElementEditorRegistry, type ElementInspectorProps } from '../elements/element-editor'
 import { testElementEditor } from '../elements/element-editor-test-support'
 import { renderInspectorOn } from './inspector-test-support'
@@ -75,18 +80,22 @@ describe('Inspector section of the editor entry for the selected kind', () => {
   })
 
   it('shows no section for a kind with no entry', () => {
-    const wall = createWall({ x: 0, y: 0 }, { x: 4000, y: 0 })
+    const underlay = createUnderlay({
+      image: { scope: 'project', contentHash: 'deadbeef' },
+      width: 1024,
+      height: 768,
+    })
     const project = buildChimneyRoofProject()
     const { selection } = renderInspectorOn(
-      { ...project, floors: [{ ...project.floors[0]!, walls: [wall] }] },
+      { ...project, floors: [{ ...project.floors[0]!, underlays: [underlay] }] },
       { editors: roofEditors },
     )
     act(() => {
-      selection.select(elementRefOf(`${WALL_NODE_PREFIX}${wall.id}`))
+      selection.select({ kind: UNDERLAY_KIND_ID, id: underlay.id })
     })
 
+    expect(screen.getByText('1 selected')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Roof probe' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Thickness')).toBeInTheDocument()
   })
 
   it('shows no entry section for two selected elements', () => {
