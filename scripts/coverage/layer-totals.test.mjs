@@ -101,7 +101,7 @@ describe('layerTotals', () => {
     expect(totals.core.lines).toEqual({ covered: 1, total: 2 })
   })
 
-  it('drops files that match a test helper pattern', () => {
+  it('counts a file that matches a test helper pattern when the summary contains it', () => {
     const summary = summaryOf({
       '/repo/editor/plan/plan-view.tsx': fileEntry(4, 4),
       '/repo/editor/plan/plan-test-support.tsx': fileEntry(0, 40),
@@ -110,8 +110,8 @@ describe('layerTotals', () => {
 
     const totals = layerTotals(summary, ROOT, POLICY)
 
-    expect(totals.editor.lines).toEqual({ covered: 4, total: 4 })
-    expect(totals.session).toBeUndefined()
+    expect(totals.editor.lines).toEqual({ covered: 4, total: 44 })
+    expect(totals.session.lines).toEqual({ covered: 0, total: 30 })
   })
 
   it('drops files that the policy lists as exclusions', () => {
@@ -125,10 +125,42 @@ describe('layerTotals', () => {
     expect(totals.editor.lines).toEqual({ covered: 4, total: 4 })
   })
 
+  it('keeps a sibling file that differs from an excluded file only in its extension', () => {
+    const summary = summaryOf({
+      '/repo/editor/plan/use-opening-editing.ts': fileEntry(0, 33),
+      '/repo/editor/plan/use-opening-editing.tsx': fileEntry(2, 6),
+    })
+
+    const totals = layerTotals(summary, ROOT, POLICY)
+
+    expect(totals.editor.lines).toEqual({ covered: 2, total: 6 })
+  })
+
+  it('keeps a file whose path merely ends with an excluded path', () => {
+    const summary = summaryOf({
+      '/repo/editor/plan/use-opening-editing.ts': fileEntry(0, 33),
+      '/repo/app/editor/plan/use-opening-editing.ts': fileEntry(5, 7),
+    })
+
+    const totals = layerTotals(summary, ROOT, POLICY)
+
+    expect(totals.editor).toBeUndefined()
+    expect(totals.app.lines).toEqual({ covered: 5, total: 7 })
+  })
+
+  it('gives the same totals for a root with a trailing slash', () => {
+    const summary = summaryOf({
+      '/repo/core/a.ts': fileEntry(8, 10),
+      '/repo/editor/plan/use-opening-editing.ts': fileEntry(0, 33),
+    })
+
+    expect(layerTotals(summary, '/repo/', POLICY)).toEqual(layerTotals(summary, '/repo', POLICY))
+  })
+
   it('leaves out a layer whose files were all dropped', () => {
     const summary = summaryOf({
       '/repo/core/a.ts': fileEntry(1, 2),
-      '/repo/engine/testing/scene-kit.ts': fileEntry(0, 9),
+      '/repo/editor/plan/use-opening-editing.ts': fileEntry(0, 9),
     })
 
     const totals = layerTotals(summary, ROOT, POLICY)
