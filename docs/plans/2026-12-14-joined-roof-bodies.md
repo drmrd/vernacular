@@ -236,6 +236,16 @@ bay           id roof-bay, on the floor below main, overhang 0
               west (0, 0) -> front (900, -900) -> east (2100, -900) -> wall (3000, 0)
               west, front, east are eave edges, wall is abutting
 
+shallowBay    the bay with its front at y = -600, id roof-bay, overhang 0, on the floor below main
+              west (0, 0) -> front (600, -600) -> east (2400, -600) -> wall (3000, 0)
+              west, front, east are eave edges, wall is abutting
+
+wingThroughWall
+              the wing with its south edge at y = 5000 as a gable edge, so it runs through the
+              wall of main and is cut at y = 6000
+              south (3000, 5000) -> east (7000, 5000) -> north (7000, 10000) -> west (3000, 10000)
+              south and north are gable edges, east and west are eave edges
+
 legA, legB    the two bodies of an L-shaped story, same floor, every edge an eave
               legA (0, 0) to (10000, 6000), first in the pass order
               legB (0, 0) to (4000, 10000)
@@ -572,16 +582,27 @@ export function joinedRoofLines(
 ): RoofLine[]
 ```
 
-**Rules** (open question 3, decision 4). For each edge of each visible piece:
+**Rules** (open question 3, decision 4). Each edge of each visible piece is first split at every
+corner of the body's other visible pieces that lies inside it, so that each part has one kind
+along its length. A cut leaves pieces whose corners fall inside a neighbor's edge, and one edge
+can be no line over one part and a crease or a step over another. For each part:
 
 1. On the body's own footprint boundary: `eave`, `rake`, or `abutment`, as `roofLines` names it.
-2. Otherwise sample the highest body surface `ROOF_LINE_SAMPLE_MM` to each side of the middle of
-   the edge. If both sides lie in one plane, or in planes that coincide, the edge is no line.
-3. If the two planes meet along the edge, it is a crease. With `n` the unit normal toward one
-   side, the surface rises away from the edge by `dot(gradient, n)` on that side and by
-   `dot(otherGradient, -n)` on the other. A positive sum is a `valley`. A negative sum is a
-   `ridge` when the two ends are level within `LENGTH_TOLERANCE_MM` and a `hip` otherwise.
-4. If the heights differ across the edge, or no body is on the far side, it is an `abutment`.
+2. Otherwise find the visible surface at the edge on each side. Take the point
+   `ROOF_LINE_SAMPLE_MM` to that side of the middle of the edge. Every body, this one included,
+   whose footprint holds the point offers its surface there, which is its lowest eave plane at the
+   point. The surface counts when it holds the edge (its world height at each end of the edge is
+   within `LENGTH_TOLERANCE_MM` of that end) and is visible at the point (the point is in no
+   region of `hiddenRegions` of that plane against any other body). If several count, take the
+   highest at the point. A roof far above or below the edge is not a side of it, and neither is a
+   plane that is hidden there. If a surface counts on both sides and the two lie in one plane, or
+   in planes that coincide, the edge is no line.
+3. If a surface counts on both sides and the planes differ, the edge is a crease. With `n` the
+   unit normal toward one side, the surface rises away from the edge by `dot(gradient, n)` on that
+   side and by `dot(otherGradient, -n)` on the other. A positive sum is a `valley`. A negative sum
+   is a `ridge` when the two ends are level within `LENGTH_TOLERANCE_MM` and a `hip` otherwise.
+4. If no surface counts on one side, the edge is a step and is an `abutment`: the piece stops
+   against the wall, the fascia, or the soffit of another body.
 5. A crease between two bodies is listed by the body with the lower order only.
 6. Lines of one kind that share an end and are collinear in 3D are joined, so a rake or an
    abutment stays two segments where it bends at a ridge end.
@@ -609,6 +630,23 @@ export function joinedRoofLines(
   `(2000, 4000)` to `(2000, 8000)` at 3700; a hip of `legA` from `(3000, 3000)` to `(2000, 4000)`,
   plan length 1414.214; and no line on the shared west plane between `(2000, 4000)` and
   `(0, 6000)`.
+- **A bay under the main eave.** `shallowBay` on the floor below main lists two hips,
+  `(600,-600)` at 2700 to `(848.528, 0)` at 3000 and its mirror `(2400,-600)` at 2700 to
+  `(2151.472, 0)` at 3000, plan length 649.435 each, and no ridge and no valley. The middle of
+  each hip lies under the eave of main, inside its footprint. The lines of main equal `roofLines`
+  of main.
+- **A wing through the main wall.** `wingThroughWall` on the floor below main lists two abutments
+  on `y = 6000`, `(2600,6000)` at 2500 to `(5000,6000)` at 3700 and its mirror from
+  `(7400,6000)`, each 2400, a ridge from `(5000,6000)` to `(5000,10300)` at 3700, and no rake on
+  `y = 4700`.
+- **The porch under the house eave.** In `oneStory` with main and the porch, the porch lists
+  exactly six abutments: `(7400,-400)` at 2300 to `(6600,-400)` at 2500 (800 long, against the
+  fascia) and its mirror `(2600,-400)` to `(3400,-400)`; `(7400,-400)` to `(7400,0)`, level at
+  2300 (400 long, against the soffit) and its mirror on `x = 2600`; and `(8300,0)` at 2075 to
+  `(7400,0)` at 2300 and its mirror `(1700,0)` to `(2600,0)` on the attached edge. No line lies
+  on `y = -400` between `x = 7400` and `x = 8300` or between `x = 1700` and `x = 2600`. The porch
+  lists two hips, `(8300,-2300)` at 2075 to `(6200,-200)` at 2600 and its mirror from
+  `(1700,-2300)` to `(3800,-200)`, and no valley.
 - A body with no others gives the same line set as `roofLines`.
 
 **Commits:** `test: pin the valleys and lines of joined roof bodies` /
