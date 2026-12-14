@@ -139,7 +139,10 @@ export function wingThroughWallRoof(): Roof {
   ])
 }
 
-/** A hip roof 10 m by 6 m, no overhang, whose south eave bends at (5000, 0) to end the given drop south. */
+/**
+ * A hip roof 10 m by 6 m, no overhang, whose south eave bends inward at (5000, 0), so that its
+ * east end sits `drop` north of the line from the west end.
+ */
 export function bentEaveRoof(drop: number): Roof {
   return roofOfCorners(
     'roof-bent',
@@ -162,6 +165,19 @@ export function legARoof(): Roof {
 /** The second leg of an L-shaped story, (0, 0) to (4000, 10000). */
 export function legBRoof(): Roof {
   return eaveRectangle('roof-leg-b', LEG_B_WIDTH_MM, LEG_B_DEPTH_MM)
+}
+
+/**
+ * The second leg with its west wall out of line: from (-offset, 0) to (offset, 10000), crossing
+ * the line of the west wall of the first leg at y = 5000, as a traced wall does.
+ */
+export function legBRoofWithWestWallOutOfLine(offset: number): Roof {
+  return roofOfCorners('roof-leg-b', [
+    { point: { x: -offset, y: 0 }, kind: 'eave' },
+    { point: { x: LEG_B_WIDTH_MM, y: 0 }, kind: 'eave' },
+    { point: { x: LEG_B_WIDTH_MM, y: LEG_B_DEPTH_MM }, kind: 'eave' },
+    { point: { x: offset, y: LEG_B_DEPTH_MM }, kind: 'eave' },
+  ])
 }
 
 /** A porch roofed over (2000, -2000) to (8000, 0), attached to the house along its north edge. */

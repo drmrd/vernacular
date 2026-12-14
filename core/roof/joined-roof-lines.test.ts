@@ -220,6 +220,17 @@ describe('joinedRoofLines of the two legs of an L-shaped story', () => {
     expect(hasLine(ofKind(legALines, 'hip'), hip)).toBe(true)
   })
 
+  it('lists each eave of the first leg as one line, though a corner of the second lies on it', () => {
+    expect(
+      isSameLineSet(ofKind(legALines, 'eave'), [
+        between([-400, -400, 2500], [10400, -400, 2500]),
+        between([10400, -400, 2500], [10400, 6400, 2500]),
+        between([10400, 6400, 2500], [4400, 6400, 2500]),
+        between([-400, 6400, 2500], [-400, -400, 2500]),
+      ]),
+    ).toBe(true)
+  })
+
   it('lists no line on the west plane the legs share, between (2000, 4000) and (0, 6000)', () => {
     const start = { x: 2000, y: 4000 }
     const end = { x: 0, y: 6000 }

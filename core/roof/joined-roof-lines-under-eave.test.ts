@@ -88,13 +88,16 @@ describe('joinedRoofLines of a wing that runs through the main wall', () => {
     }
   })
 
-  it('lists the ridge from the cut to the gable end, and no rake on y = 4700', () => {
+  it('lists the ridge from the cut to the gable end, and only the two rakes of the gable end', () => {
     expect(
       isSameLineSet(ofKind(lines, 'ridge'), [between([5000, 6000, 3700], [5000, 10300, 3700])]),
     ).toBe(true)
     expect(
-      ofKind(lines, 'rake').filter(({ from, to }) => from.y === 4700 || to.y === 4700),
-    ).toEqual([])
+      isSameLineSet(ofKind(lines, 'rake'), [
+        between([7400, 10300, 2500], [5000, 10300, 3700]),
+        between([2600, 10300, 2500], [5000, 10300, 3700]),
+      ]),
+    ).toBe(true)
   })
 })
 
