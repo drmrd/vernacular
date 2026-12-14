@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createEmptyProject, createFloor, type Project } from '../core'
 import type { DocumentHandle } from '../session'
+import { createTestPorts, openOrThrow, workspaceRequest } from '../session/handle/handle-test-kit'
+import { AssetProviders } from './asset-providers'
 import { assetLibraryModule } from './asset-library-test-support'
 
 const PROJECT_ID = 'drafthouse'
@@ -32,11 +34,6 @@ function drafthouse(): Project {
 
 async function openPage(search: string) {
   window.history.replaceState(null, '', `/${search}`)
-  // The page address is read one time per page, so each test loads its own copy of the modules.
-  vi.resetModules()
-  const { AssetProviders } = await import('./asset-providers')
-  const { createTestPorts, openOrThrow, workspaceRequest } =
-    await import('../session/handle/handle-test-kit')
   const ports = createTestPorts({ durable: true })
   await ports.workspace.save(PROJECT_ID, drafthouse())
   const handle = await openOrThrow(ports, workspaceRequest(PROJECT_ID))
