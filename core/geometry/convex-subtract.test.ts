@@ -135,6 +135,61 @@ describe('subtracting a convex polygon from a convex polygon', () => {
     expect(areaSum(subtractConvexPolygon(southFace, valleyTriangle))).toBeCloseTo(19_400_000, 3)
   })
 
+  describe('with a degenerate or clockwise hole', () => {
+    const OVERLAPPING_HOLE = square({ x: 3000, y: 1000 }, { x: 5000, y: 3000 })
+    const AREA_OUTSIDE_HOLE = 14_000_000
+
+    function expectDisjointPiecesCoveringOutsideOfHole(pieces: readonly Point[][]): void {
+      expect(areaSum(pieces)).toBeCloseTo(AREA_OUTSIDE_HOLE, 3)
+      for (const [index, piece] of pieces.entries()) {
+        for (const other of pieces.slice(index + 1)) {
+          expect(overlapOf(piece, other)).toEqual([])
+        }
+      }
+    }
+
+    it('ignores a repeated consecutive hole corner', () => {
+      const [first, second, third, fourth] = OVERLAPPING_HOLE as [Point, Point, Point, Point]
+
+      const pieces = subtractConvexPolygon(SQUARE, [first, second, second, third, fourth])
+
+      expectDisjointPiecesCoveringOutsideOfHole(pieces)
+    })
+
+    it('treats a hole closed by repeating its first corner like the open ring', () => {
+      const closedRing = [...OVERLAPPING_HOLE, OVERLAPPING_HOLE[0] as Point]
+
+      expectDisjointPiecesCoveringOutsideOfHole(subtractConvexPolygon(SQUARE, closedRing))
+    })
+
+    it('subtracts a clockwise hole the same as the counterclockwise hole', () => {
+      const clockwise = OVERLAPPING_HOLE.slice().reverse()
+
+      expectDisjointPiecesCoveringOutsideOfHole(subtractConvexPolygon(SQUARE, clockwise))
+    })
+
+    it.each([
+      ['no corners', []],
+      [
+        'two corners',
+        [
+          { x: 0, y: 0 },
+          { x: 4000, y: 4000 },
+        ],
+      ],
+      [
+        'collinear corners',
+        [
+          { x: 0, y: 0 },
+          { x: 2000, y: 2000 },
+          { x: 4000, y: 4000 },
+        ],
+      ],
+    ])('returns no pieces for a polygon of %s', (_name, polygon) => {
+      expect(subtractConvexPolygon(polygon, OVERLAPPING_HOLE)).toEqual([])
+    })
+  })
+
   it('splits any convex polygon into pieces that, with the part under the hole, add up to it', () => {
     fc.assert(
       fc.property(convexPolygonArbitrary, convexPolygonArbitrary, (polygon, hole) => {
