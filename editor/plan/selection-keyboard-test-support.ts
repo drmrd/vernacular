@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react'
-import { vi } from 'vitest'
+import { vi, type Mock } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { createClipboardStore, createSelectionStore, type ClipboardStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
@@ -19,7 +19,7 @@ import { createEditorCommands } from '../commands/editor-commands'
 import { useKeybindings } from '../commands/use-keybindings'
 import { ElementKindsProvider } from './element-kinds-context'
 import { useSelectionKeyboard } from './use-selection-keyboard'
-import type { SelectionKeyContext } from './selection-key-actions'
+import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 export const WALL_NODE_ID_PREFIX = 'wall:'
@@ -178,6 +178,15 @@ export function keyContextOf(
   }
 }
 
+/** Presses Ctrl plus `key` through `handleSelectionKey` on a new (or the overriding) clipboard. */
+export function pressOn(editor: Editor, key: string, overrides: Partial<SelectionKeyContext> = {}) {
+  const clipboard = overrides.clipboard ?? createClipboardStore()
+  const context = keyContextOf(editor, { ...overrides, clipboard })
+  const event = new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true })
+  handleSelectionKey(event, context)
+  return { event, clipboard, context }
+}
+
 export interface KeyModifiers {
   ctrlKey?: boolean
   metaKey?: boolean
@@ -196,8 +205,13 @@ export async function settlePendingPaste(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
 
+export interface SystemClipboardStandIn {
+  writeText: Mock<() => Promise<undefined>>
+  readText: Mock<() => Promise<string>>
+}
+
 /** Replaces the system clipboard with a recording stand-in; pair it with `restoreSystemClipboard`. */
-export function stubSystemClipboard() {
+export function stubSystemClipboard(): SystemClipboardStandIn {
   const standIn = { writeText: vi.fn(async () => undefined), readText: vi.fn(async () => '') }
   Object.defineProperty(navigator, 'clipboard', { value: standIn, configurable: true })
   return standIn

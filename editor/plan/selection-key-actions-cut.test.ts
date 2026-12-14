@@ -1,25 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createClipboardStore } from '../../bridge'
+import type { ClipboardStore } from '../../bridge'
 import { addFloor, addRoofs, createRoof, removeElements, type Roof } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { handleSelectionKey } from './selection-key-actions'
 import {
   buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
-  keyContextOf,
+  pressOn,
   restoreSystemClipboard,
   stubSystemClipboard,
   type Editor,
 } from './selection-keyboard-test-support'
 
-function cut(
-  editor: Editor,
-  activeFloorId: string = editor.floorId,
-  clipboard = createClipboardStore(),
-) {
-  const context = keyContextOf(editor, { activeFloorId, clipboard })
-  handleSelectionKey(new KeyboardEvent('keydown', { key: 'x', ctrlKey: true }), context)
+interface CutOverrides {
+  activeFloorId?: string
+  clipboard?: ClipboardStore
+}
+
+function cut(editor: Editor, overrides: CutOverrides = {}) {
+  const { context } = pressOn(editor, 'x', overrides)
   return context
 }
 
@@ -76,7 +75,7 @@ describe('cutting a selection through the element remove command', () => {
     const upperFloorId = editor.session.getProject().floors[1]!.id
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    cut(editor, upperFloorId)
+    cut(editor, { activeFloorId: upperFloorId })
 
     expect(dispatch).not.toHaveBeenCalled()
     expect(floorOf(editor).walls).toHaveLength(1)
@@ -134,9 +133,7 @@ describe('cutting a selection that copies nothing', () => {
   afterEach(restoreSystemClipboard)
 
   function copyWallToNewClipboard(editor: Editor) {
-    const clipboard = createClipboardStore()
-    const context = keyContextOf(editor, { clipboard })
-    handleSelectionKey(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true }), context)
+    const { clipboard } = pressOn(editor, 'c')
     return { clipboard, earlier: clipboard.read() }
   }
 
@@ -148,12 +145,14 @@ describe('cutting a selection that copies nothing', () => {
     const { clipboard, earlier } = copyWallToNewClipboard(editor)
     system.writeText.mockClear()
     editor.selection.setSelection([elementRefOf('opening:door-1')])
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    cut(editor, editor.floorId, clipboard)
+    cut(editor, { clipboard })
 
     expect(earlier).toBeDefined()
     expect(clipboard.read()).toBe(earlier)
     expect(system.writeText).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 
   it('leaves the earlier copy on both clipboards when the wall is not on the active floor', () => {
@@ -163,11 +162,13 @@ describe('cutting a selection that copies nothing', () => {
     system.writeText.mockClear()
     editor.session.dispatch(addFloor('Upper'))
     const upperFloorId = editor.session.getProject().floors[1]!.id
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    cut(editor, upperFloorId, clipboard)
+    cut(editor, { activeFloorId: upperFloorId, clipboard })
 
     expect(earlier).toBeDefined()
     expect(clipboard.read()).toBe(earlier)
     expect(system.writeText).not.toHaveBeenCalled()
+    expect(dispatch).not.toHaveBeenCalled()
   })
 })
