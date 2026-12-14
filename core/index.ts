@@ -1207,6 +1207,7 @@ export {
   roofFormOf,
   roofFormsFor,
 } from './roof/roof-form'
+export { subtractConvexPolygon } from './geometry/convex-subtract'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
