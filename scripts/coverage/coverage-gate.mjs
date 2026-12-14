@@ -14,16 +14,16 @@ import { fileURLToPath } from 'node:url'
 
 import { LAYERS } from '../ci/layers.mjs'
 import { EXTRA_TEST_DIRS } from '../ci/select-tests.mjs'
-import { COVERAGE_METRICS, parseCoveragePolicy } from './coverage-policy.mjs'
+import { COVERAGE_METRICS, parseCoveragePolicy, POLICY_PATH } from './coverage-policy.mjs'
 import { exclusionFindings } from './exclusion-findings.mjs'
-import { floorFindings, percentOf } from './floor-findings.mjs'
+import { floorFindings } from './floor-findings.mjs'
+import { NEEDS_VITE_FACTS, runWithLazyViteFacts } from './gate-process.mjs'
+import { describeHeadroom, describeReading, stepSummary } from './gate-report.mjs'
 import { layerTotals, relativeEntries } from './layer-totals.mjs'
 import { helperFilesOf, importIndex, trackedSourcesOf, viteFacts } from './repository-facts.mjs'
 
-const POLICY_PATH = 'coverage-policy.json'
 const VALUE_FLAGS = ['--summary', '--layers']
 const SWITCH_FLAGS = ['--all', '--write-floors']
-const DECIMALS = 2
 const EXIT_CLEAN = 0
 const EXIT_FINDINGS = 1
 const EXIT_BAD_INPUT = 2
@@ -36,7 +36,8 @@ const EXIT_BAD_INPUT = 2
  *   writeStepSummary: (markdown: string) => void,
  *   log: (line: string) => void,
  *   logError: (line: string) => void,
- *   repository: Omit<import('./exclusion-findings.mjs').ExclusionDeps, 'fileTotals' | 'lineFloors' | 'gatedLayers'>,
+ *   matchGlob: (path: string, pattern: string) => boolean,
+ *   repository: Omit<import('./exclusion-findings.mjs').ExclusionDeps, 'fileTotals' | 'lineFloors' | 'gatedLayers' | 'helperFiles'>,
  * }} GateDeps
  */
 
@@ -107,6 +108,14 @@ function readInput(deps, path, description) {
 }
 
 /**
+ * @param {any} totals
+ * @returns {boolean}
+ */
+function hasNumericTotals(totals) {
+  return typeof totals?.covered === 'number' && typeof totals?.total === 'number'
+}
+
+/**
  * @param {unknown} summary
  * @param {string} summaryPath
  * @returns {void}
@@ -119,6 +128,10 @@ function checkSummaryShape(summary, summaryPath) {
     const missing = COVERAGE_METRICS.find((metric) => entry?.[metric] === undefined)
     if (missing !== undefined) {
       throw new BadInput(`The coverage summary entry ${path} has no ${missing} totals.`)
+    }
+    const malformed = COVERAGE_METRICS.find((metric) => !hasNumericTotals(entry[metric]))
+    if (malformed !== undefined) {
+      throw new BadInput(`The coverage summary entry ${path} has no numeric ${malformed} totals.`)
     }
   }
 }
@@ -133,45 +146,6 @@ function lineFloorsOf(floors) {
       .filter(([, metrics]) => typeof metrics.lines === 'number')
       .map(([layer, metrics]) => [layer, metrics.lines]),
   )
-}
-
-/**
- * @param {import('./floor-findings.mjs').Reading} reading
- * @returns {string}
- */
-function describeReading({ layer, metric, actual, floor }) {
-  const percent = actual.toFixed(DECIMALS)
-  return floor === null
-    ? `${layer} ${metric} is ${percent} percent and has no floor in ${POLICY_PATH}`
-    : `${layer} ${metric} is ${percent} percent, below the floor of ${floor}`
-}
-
-/**
- * @param {import('./floor-findings.mjs').Reading} reading
- * @returns {string}
- */
-function describeHeadroom({ layer, metric, actual, floor }) {
-  return `${layer} ${metric} is ${actual.toFixed(DECIMALS)} percent, ${(actual - Number(floor)).toFixed(DECIMALS)} points above the floor of ${floor}`
-}
-
-/**
- * @param {Record<string, Record<string, { covered: number, total: number }>>} totals
- * @param {Record<string, Record<string, number>>} floors
- * @param {string[]} gatedLayers
- * @returns {string}
- */
-function stepSummary(totals, floors, gatedLayers) {
-  const rows = gatedLayers
-    .filter((layer) => totals[layer] !== undefined)
-    .flatMap((layer) =>
-      COVERAGE_METRICS.map((metric) => {
-        const actual = percentOf(totals[layer][metric])
-        const floor = floors[layer]?.[metric]
-        const headroom = floor === undefined ? 'n/a' : (actual - floor).toFixed(DECIMALS)
-        return `| ${layer} | ${metric} | ${actual.toFixed(DECIMALS)} | ${floor ?? 'none'} | ${headroom} |`
-      }),
-    )
-  return ['| Layer | Metric | Percent | Floor | Headroom |', '| --- | --- | --- | --- | --- |', ...rows].join('\n')
 }
 
 /**
@@ -200,6 +174,7 @@ function evaluate(argv, deps) {
   const result = floorFindings(totals, policy.floors, gatedLayers)
   const exclusions = exclusionFindings(policy.exclusions, {
     ...deps.repository,
+    helperFiles: () => helperFilesOf(deps.repository.sourceFiles(), policy.testHelperPatterns, deps.matchGlob),
     fileTotals: relativeEntries(summary, deps.root),
     lineFloors: lineFloorsOf(policy.floors),
     gatedLayers,
@@ -239,16 +214,25 @@ const isDirectInvocation = invokedPath !== undefined && fileURLToPath(import.met
 
 if (isDirectInvocation) {
   const root = process.cwd()
-  const readText = (path) => readFileSync(join(root, path), 'utf8')
+  const texts = new Map()
+  const readText = (path) => {
+    if (!texts.has(path)) {
+      texts.set(path, readFileSync(join(root, path), 'utf8'))
+    }
+    return texts.get(path)
+  }
   // Scanned on first use, so bad input exits 2 before the repository is read.
   let sourceFiles, importers
   const listSources = () =>
-    (sourceFiles ??= trackedSourcesOf(execFileSync('git', ['ls-files', '*.ts', '*.tsx', '*.mjs'], { cwd: root, encoding: 'utf8' }).split('\n')))
+    (sourceFiles ??= trackedSourcesOf(execFileSync('git', ['ls-files', '*.ts', '*.tsx'], { cwd: root, encoding: 'utf8' }).split('\n')))
   const indexImports = () => (importers ??= importIndex(new Map(listSources().map((path) => [path, readText(path)]))))
-  const { loadConfigFromFile } = await import('vite')
-  const loaded = await loadConfigFromFile({ command: 'build', mode: 'test' }, undefined, root)
-  const { buildInputs, setupFiles } = viteFacts(loaded?.config ?? {}, root)
-  process.exitCode = runCoverageGate(process.argv.slice(2), {
+  const loadedFacts = (facts) => {
+    if (facts === undefined) {
+      throw new NEEDS_VITE_FACTS()
+    }
+    return facts
+  }
+  const realDeps = (facts) => ({
     root,
     readJson: (path) => JSON.parse(readText(path)),
     writePolicy: (policy) => writeFileSync(join(root, POLICY_PATH), `${JSON.stringify(policy, null, 2)}\n`),
@@ -258,16 +242,36 @@ if (isDirectInvocation) {
         : appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`),
     log: (line) => process.stdout.write(`${line}\n`),
     logError: (line) => process.stderr.write(`${line}\n`),
+    // node:path matchesGlob stands in until the owner approves picomatch as the one shared matcher.
+    matchGlob: matchesGlob,
     repository: {
       exists: (path) => statSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true,
       readText,
-      buildInputs: () => buildInputs,
-      setupFiles: () => setupFiles,
+      buildInputs: () => loadedFacts(facts).buildInputs,
+      setupFiles: () => loadedFacts(facts).setupFiles,
       importersOf: (file) => indexImports().get(file) ?? [],
-      // node:path matchesGlob stands in until the owner approves picomatch as the one shared matcher.
-      helperFiles: () =>
-        helperFilesOf(listSources(), parseCoveragePolicy(JSON.parse(readText(POLICY_PATH))).policy.testHelperPatterns, matchesGlob),
       sourceFiles: listSources,
     },
   })
+  class ViteConfigLoadFailure extends Error {}
+  const loadViteFacts = async () => {
+    try {
+      const { loadConfigFromFile } = await import('vite')
+      const loaded = await loadConfigFromFile({ command: 'build', mode: 'test' }, undefined, root)
+      return viteFacts(loaded?.config ?? {}, root)
+    } catch (error) {
+      throw new ViteConfigLoadFailure(`Cannot load the Vite config: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  try {
+    process.exitCode = await runWithLazyViteFacts(process.argv.slice(2), runCoverageGate, { deps: realDeps, loadViteFacts })
+  } catch (error) {
+    if (error instanceof ViteConfigLoadFailure) {
+      console.error(error.message)
+      process.exitCode = EXIT_BAD_INPUT
+    } else {
+      console.error(error)
+      process.exitCode = EXIT_FINDINGS
+    }
+  }
 }

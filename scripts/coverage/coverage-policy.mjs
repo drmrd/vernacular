@@ -6,11 +6,14 @@
 // access.
 
 import { LAYERS } from '../ci/layers.mjs'
+import { SOURCE_ROOTS } from './repository-facts.mjs'
 
+export const POLICY_PATH = 'coverage-policy.json'
 const MAX_PERCENT = 100
 export const COVERAGE_METRICS = ['lines', 'statements', 'functions', 'branches']
 const EXCLUSION_KINDS = ['build-entry', 'test-setup', 'e2e-only', 'awaiting-tests']
 const TEST_AND_STORY_GLOBS = ['**/*.test.{ts,tsx}', '**/*.stories.tsx']
+const WILDCARD_CHARACTERS = /[*?{[]/
 
 /**
  * @typedef {{ file: string, kind: string, reason: string, proof?: string, issue?: number }} Exclusion
@@ -117,9 +120,15 @@ function floorProblems(floors) {
  * @returns {string[]}
  */
 function patternProblems(patterns) {
-  return patterns.flatMap((pattern, index) =>
-    isBlank(pattern) ? [`testHelperPatterns[${index}]: must be a non-blank string`] : [],
-  )
+  return patterns.flatMap((pattern, index) => {
+    if (isBlank(pattern)) {
+      return [`testHelperPatterns[${index}]: must be a non-blank string`]
+    }
+    const firstSegment = pattern.split('/')[0]
+    return WILDCARD_CHARACTERS.test(firstSegment) || SOURCE_ROOTS.includes(firstSegment)
+      ? []
+      : [`testHelperPatterns[${index}]: must point into a layer or src: ${pattern}`]
+  })
 }
 
 /**

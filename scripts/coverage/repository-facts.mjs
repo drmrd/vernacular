@@ -10,7 +10,7 @@ import { isAbsolute, posix, relative, sep } from 'node:path'
 import { anyModuleSpecifiers, resolveSpecifier } from '../../tests/architecture/import-graph.ts'
 import { LAYERS } from '../ci/layers.mjs'
 
-const SOURCE_ROOTS = [...LAYERS, 'src']
+export const SOURCE_ROOTS = [...LAYERS, 'src']
 
 /**
  * Maps each imported file to the sorted, unique files that import it.
@@ -80,5 +80,5 @@ export function helperFilesOf(paths, patterns, isMatch) {
  * @returns {string[]}
  */
 export function trackedSourcesOf(paths) {
-  return paths.filter((path) => path.trim() !== '' && SOURCE_ROOTS.includes(path.split('/')[0]))
+  return paths.filter((path) => SOURCE_ROOTS.includes(path.split('/')[0]))
 }
