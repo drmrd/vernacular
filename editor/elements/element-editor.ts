@@ -26,7 +26,7 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   readonly Inspector: ComponentType<ElementInspectorProps>
   /** What a screen reader hears after the label, for example ", 3.2 m". */
-  measure?(node: Node, preferences: UnitPreferences): string | null
+  measure?(node: Node, preferences: UnitPreferences): string
   /** Where the proxy of the node sits. Without it, the center of the node's bounds. */
   anchor?(node: Node): Point
   /** What a drag draws for the node. Without it, the box of the bounds of a node that can move. */
