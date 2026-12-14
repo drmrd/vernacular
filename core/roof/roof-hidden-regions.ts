@@ -1,4 +1,4 @@
-import { clipConvexPolygon } from '../geometry/convex-clip'
+import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
 import { cornersOf } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, negate, subtract } from '../geometry/vector'
@@ -28,10 +28,6 @@ export function eaveHeightPlane(placed: PlacedRoofBody, plane: EavePlane): Heigh
   }
 }
 
-function heightAt(plane: HeightPlane, point: Point): number {
-  return plane.base + dot(point, plane.gradient)
-}
-
 /** Two planes to compare, and whether a surface they share counts as below (section 6.2). */
 interface HeightComparison {
   surface: HeightPlane
@@ -39,18 +35,38 @@ interface HeightComparison {
   sharedIsBelow: boolean
 }
 
+/** The plan points where the gap `surface - ceiling` is at most `limit`. */
+function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
+  const { surface, ceiling } = comparison
+  const normal = subtract(ceiling.gradient, surface.gradient)
+  return { normal, offset: surface.base - ceiling.base - limit }
+}
+
+/** The plan points where the gap `surface - ceiling` is at least `limit`. */
+function gapAtLeast(comparison: HeightComparison, limit: number): HalfPlane {
+  const { normal, offset } = gapAtMost(comparison, limit)
+  return { normal: negate(normal), offset: -offset }
+}
+
 /**
- * The part of `polygon` where `surface` is at or below `ceiling`. Where the two are within the
- * length tolerance at every corner, they are one shared surface, and `sharedIsBelow` decides.
+ * The part of `polygon` where `surface` is at or below `ceiling`. Where the gap between the two is
+ * within the length tolerance, they are one shared surface, and `sharedIsBelow` gives that band to
+ * the hidden side or the visible side. Where the planes cross at a clear angle, the band beside the
+ * crossing line is a sliver the clip drops, so the line stays where the gap is zero.
  */
 function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
-  const { surface, ceiling, sharedIsBelow } = comparison
-  const gaps = polygon.map((point) => heightAt(surface, point) - heightAt(ceiling, point))
-  if (gaps.every((gap) => Math.abs(gap) <= LENGTH_TOLERANCE_MM)) return sharedIsBelow ? polygon : []
-  if (gaps.every((gap) => gap <= LENGTH_TOLERANCE_MM)) return polygon
-  if (gaps.every((gap) => gap >= -LENGTH_TOLERANCE_MM)) return []
-  const normal = subtract(ceiling.gradient, surface.gradient)
-  return clipConvexPolygon(polygon, { normal, offset: surface.base - ceiling.base })
+  const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
+  const crossingLine = gapAtMost(comparison, 0)
+  if (crossingLine.normal.x === 0 && crossingLine.normal.y === 0) {
+    return crossingLine.offset <= tieLimit ? polygon : []
+  }
+  const [low, high] = [Math.min(0, tieLimit), Math.max(0, tieLimit)]
+  const tieBand = [gapAtLeast(comparison, low), gapAtMost(comparison, high)].reduce(
+    clipConvexPolygon,
+    polygon,
+  )
+  const limit = tieBand.length > 0 ? tieLimit : 0
+  return clipConvexPolygon(polygon, gapAtMost(comparison, limit))
 }
 
 /** Whether `other` keeps a surface it shares with `surface`: the body with the lower order does. */
