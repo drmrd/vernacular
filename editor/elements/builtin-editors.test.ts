@@ -4,6 +4,7 @@ import {
   FURNITURE_KIND_ID,
   OPENING_KIND_ID,
   ROOM_KIND_ID,
+  STAIR_KIND_ID,
   WALL_KIND_ID,
 } from '../../core'
 import { BUILTIN_ELEMENT_EDITORS } from './builtin-editors'
@@ -11,6 +12,7 @@ import { dimensionEditor } from './dimension/dimension-editor'
 import { furnitureEditor } from './furniture/furniture-editor'
 import { openingEditor } from './opening/opening-editor'
 import { roomEditor } from './room/room-editor'
+import { stairEditor } from './stair/stair-editor'
 import { wallEditor } from './wall/wall-editor'
 
 describe('BUILTIN_ELEMENT_EDITORS', () => {
@@ -32,5 +34,9 @@ describe('BUILTIN_ELEMENT_EDITORS', () => {
 
   it('holds the furniture editor', () => {
     expect(BUILTIN_ELEMENT_EDITORS.editor(FURNITURE_KIND_ID)).toBe(furnitureEditor)
+  })
+
+  it('holds the stair editor', () => {
+    expect(BUILTIN_ELEMENT_EDITORS.editor(STAIR_KIND_ID)).toBe(stairEditor)
   })
 })
