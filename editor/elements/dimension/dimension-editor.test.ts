@@ -37,3 +37,11 @@ describe('dimensionEditor anchor', () => {
     })
   })
 })
+
+describe('dimensionEditor moveGhost', () => {
+  it('draws the world segment of a dimension between its two points, not its offset line', () => {
+    expect(dimensionEditor.moveGhost?.(dimensionNode())).toEqual([
+      { start: { x: 0, y: 0 }, end: { x: DIMENSION_LENGTH_MM, y: 0 } },
+    ])
+  })
+})

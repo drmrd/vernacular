@@ -6,8 +6,10 @@ import {
   createSurfaceSelectionStore,
   type EditorSession,
 } from '../../bridge'
-import type { ElementRef, Project } from '../../core'
+import type { ElementRef, ElementSceneNode, Project } from '../../core'
 import { createEditorSession } from '../../session/testing'
+import type { PreviewSegment } from '../plan/draw-plan'
+import { BUILTIN_ELEMENT_EDITORS } from './builtin-editors'
 import type { ElementEditor } from './element-editor'
 import { ElementInspectorScene } from './element-inspector-scene-test-support'
 
@@ -22,6 +24,11 @@ export function testElementEditor(overrides: Partial<ElementEditor> = {}): Eleme
     Inspector: () => null,
     ...overrides,
   }
+}
+
+/** The segments the built-in entries give for the nodes, in the order given. */
+export function builtinMoveGhostOf(...nodes: ElementSceneNode[]): readonly PreviewSegment[] {
+  return nodes.flatMap((node) => BUILTIN_ELEMENT_EDITORS.editor(node.kind)?.moveGhost?.(node) ?? [])
 }
 
 /** Renders the entry's section on a session of the project, and renders again on a change. */

@@ -7,7 +7,8 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import { selectionGhostSegments } from './selection-entities'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { builtinMoveGhostOf } from '../elements/element-editor-test-support'
 import {
   moveSnapPoint,
   selectionGrabGhost,
@@ -75,7 +76,12 @@ describe('the snap of a moved point', () => {
 type Graph = Parameters<typeof sceneGraph>[0]
 
 function grabSceneOf(graph: Graph): SelectionGrabScene {
-  return { graph: sceneGraph(graph), kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set() }
+  return {
+    graph: sceneGraph(graph),
+    kinds: BUILTIN_ELEMENT_KINDS,
+    editors: BUILTIN_ELEMENT_EDITORS,
+    hiddenNodeIds: new Set(),
+  }
 }
 
 function grab(graph: Graph, selected: readonly string[], world: Point) {
@@ -129,7 +135,7 @@ describe('the ghost of a press on a selection', () => {
   it('gives a selected wall and furniture piece the wall segment, then the sides of the piece', () => {
     const nodes: readonly ElementSceneNode[] = [wall, chair]
     const graph: Graph = { walls: [wall], furniture: [chair] }
-    const wallSegments = selectionGhostSegments(sceneGraph(graph), new Set([wall.id]))
+    const wallSegments = builtinMoveGhostOf(wall)
 
     const ghost = grab(
       graph,
@@ -148,7 +154,7 @@ describe('the ghost of a press on a selection', () => {
 
     const ghost = grab(graph, selected, ON_THE_WALL)
 
-    expect(ghost).toEqual(selectionGhostSegments(sceneGraph(graph), new Set(selected)))
+    expect(ghost).toEqual(builtinMoveGhostOf(wall, dimension))
     expect(ghost).toHaveLength(2)
   })
 })
