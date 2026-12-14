@@ -145,7 +145,6 @@ describe('runSelectTests', () => {
   })
 
   describe('the coverage policy checks that read files outside the layers', () => {
-    const POLICY_CHECK = 'scripts/coverage/policy-holds.test.mjs'
     const realCoupling = JSON.parse(
       readFileSync(resolve(import.meta.dirname, '../../ci-coupling.json'), 'utf8'),
     )
@@ -161,13 +160,23 @@ describe('runSelectTests', () => {
 
       await runSelectTests(['--base', 'origin/main'], d)
 
-      const selectsPolicyCheck =
-        d.outputs.mode === 'all' ||
-        (d.outputs.mode === 'some' &&
-          d.outputs.paths.split(' ').some((path) => POLICY_CHECK.startsWith(path)))
-      expect({ selectsPolicyCheck, mode: d.outputs.mode, paths: d.outputs.paths }).toMatchObject({
-        selectsPolicyCheck: true,
-      })
+      expect(d.outputs).toMatchObject({ mode: 'some', paths: 'scripts/coverage/' })
+    })
+
+    it('leaves the policy checks out when only a layer file changed', async () => {
+      const d = { ...deps(['core/wall.ts']), readCoupling: () => realCoupling }
+
+      await runSelectTests(['--base', 'origin/main'], d)
+
+      expect(d.outputs.paths.split(' ')).not.toContain('scripts/coverage/')
+    })
+
+    it('selects nothing when only a document changed', async () => {
+      const d = { ...deps(['docs/x.md']), readCoupling: () => realCoupling }
+
+      await runSelectTests(['--base', 'origin/main'], d)
+
+      expect(d.outputs.mode).toBe('none')
     })
   })
 })
