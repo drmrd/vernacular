@@ -56,7 +56,9 @@ describe('Inspector', () => {
   })
 
   it('shows a Wall component title in EB Garamond when a wall is selected', () => {
-    const { selection } = renderInspector()
+    const { selection } = renderInspector({
+      walls: [createWall({ x: 0, y: 0 }, { x: 1000, y: 0 }, { id: 'w1' })],
+    })
     act(() => {
       selection.select(elementRefOf('wall:w1'))
     })

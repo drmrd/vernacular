@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { screen, cleanup, act, within, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { EditorShellProps } from './editor-shell'
-import { renderEditorShell } from './editor-shell-test-support'
+import { addGroundWall, renderEditorShell } from './editor-shell-test-support'
 import { SceneSessionProvider } from '../../bridge'
 import { PAINT_PICKER_SLOT, PAINT_INSPECTOR_SLOT } from './shell-panel-slots'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -201,8 +201,8 @@ describe('EditorShell', () => {
   })
 
   it('shows the selected state in the inspector', () => {
-    const { selection } = renderShell()
-    act(() => selection.select(elementRefOf('wall:a')))
+    const { selection, session } = renderShell()
+    act(() => selection.select(elementRefOf(addGroundWall(session))))
 
     // The selection surfaces as the Wall component title and the count badge, not a
     // placeholder body string.
