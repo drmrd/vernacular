@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { runSelectTests } from './select-tests.mjs'
 
@@ -139,6 +141,33 @@ describe('runSelectTests', () => {
       const d = deps(['core/model/types.ts'])
       await runSelectTests(['--base', 'origin/main'], d)
       expect(d.outputs.paths).toBe('app/ bridge/ core/ editor/ engine/ session/ storage/ tests/')
+    })
+  })
+
+  describe('the coverage policy checks that read files outside the layers', () => {
+    const POLICY_CHECK = 'scripts/coverage/policy-holds.test.mjs'
+    const realCoupling = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, '../../ci-coupling.json'), 'utf8'),
+    )
+
+    // The policy names an e2e spec as the proof of an e2e-only exclusion and index.html as the page
+    // that loads a build entry, so a change to either can break the policy without touching a layer.
+    it.each([
+      ['an end-to-end spec', ['e2e/tests/scene-live-view-startup.spec.ts']],
+      ['index.html', ['index.html']],
+      ['an end-to-end spec beside a document', ['e2e/tests/durable-storage.spec.ts', 'docs/x.md']],
+    ])('selects the policy checks when only %s changed', async (_name, changedFiles) => {
+      const d = { ...deps(changedFiles), readCoupling: () => realCoupling }
+
+      await runSelectTests(['--base', 'origin/main'], d)
+
+      const selectsPolicyCheck =
+        d.outputs.mode === 'all' ||
+        (d.outputs.mode === 'some' &&
+          d.outputs.paths.split(' ').some((path) => POLICY_CHECK.startsWith(path)))
+      expect({ selectsPolicyCheck, mode: d.outputs.mode, paths: d.outputs.paths }).toMatchObject({
+        selectsPolicyCheck: true,
+      })
     })
   })
 })
