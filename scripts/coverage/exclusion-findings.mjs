@@ -15,7 +15,7 @@ const GLOB_CHARACTERS = /[*?[\]{}!]/
 const CLAIM_PATTERN = /coverage[- ]excluded/i
 const BUILD_PAGE = 'index.html'
 const UNIT_TEST_SUFFIXES = ['.test.ts', '.test.tsx', '.browser.test.ts']
-const NON_PRODUCT_IMPORTER = /\.(test|stories)\./
+const NON_PRODUCT_IMPORTER = /\.(test|spec|stories)\.|^src\/setupTests\.ts$/
 
 /**
  * @typedef {import('./coverage-policy.mjs').Exclusion} Exclusion
@@ -218,8 +218,7 @@ function helperFindings(deps) {
  */
 function claimFindings(exclusions, deps) {
   const listed = new Set(exclusions.map((entry) => entry.file))
-  return deps
-    .sourceFiles()
+  return repoRelativeAll(deps.sourceFiles())
     .filter((file) => !listed.has(file) && CLAIM_PATTERN.test(deps.readText(file)))
     .flatMap((file) =>
       finding(null, file, 'unlisted-claim', 'A comment says the file is coverage-excluded but no exclusion lists it.'),
