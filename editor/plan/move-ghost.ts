@@ -35,7 +35,7 @@ function movesAsBox(kind: ElementKind): boolean {
   return kind.translate !== undefined && !DRAWN_AS_SEGMENTS.includes(kind.id)
 }
 
-function selectedBoxNodes(
+function selectedDrawnNodes(
   scene: MoveGhostScene,
   selectedIds: ReadonlySet<string>,
   kind: ElementKind,
@@ -54,7 +54,9 @@ export function moveGhostSegments(
   const boxes = scene.kinds.kinds
     .filter(movesAsBox)
     .flatMap((kind) =>
-      selectedBoxNodes(scene, selectedIds, kind).flatMap((node) => boxSegments(kind.bounds(node))),
+      selectedDrawnNodes(scene, selectedIds, kind).flatMap((node) =>
+        boxSegments(kind.bounds(node)),
+      ),
     )
   return [...selectionGhostSegments(scene.graph, selectedIds), ...boxes]
 }
