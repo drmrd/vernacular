@@ -131,13 +131,22 @@ describe('hiddenRegions', () => {
     expect(regions.some((region) => pointInPolygon(LOW_WING_POINT, region))).toBe(true)
   })
 
-  it('hides nothing of a plane under a body far away from it', () => {
+  it('reads the surface as a whole plane, so a gable far along the eave hides the same pentagon', () => {
     const farGable = shifted(withoutOverhang(crossGableRoof()), FAR_AWAY_MM, 0)
     const project = oneStory([mainRoof(), farGable])
     const surface = surfaceOf(placedOf(project, mainRoof().id), 'south')
 
     const regions = hiddenRegions(surface, placedOf(project, farGable.id))
 
-    expect(regions).toEqual([])
+    expect(regions).toHaveLength(1)
+    expect(totalArea(regions)).toBeCloseTo(8_000_000)
+    const pentagon = [
+      { x: 23000, y: -1000 },
+      { x: 27000, y: -1000 },
+      { x: 27000, y: 0 },
+      { x: 25000, y: 2000 },
+      { x: 23000, y: 0 },
+    ]
+    for (const corner of pentagon) expect(hasVertexNear(regions[0] ?? [], corner)).toBe(true)
   })
 })
