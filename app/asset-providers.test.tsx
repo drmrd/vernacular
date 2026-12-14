@@ -3,8 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { createEmptyProject, createFloor, type Project } from '../core'
 import type { DocumentHandle } from '../session'
+import { createTestPorts, openOrThrow, workspaceRequest } from '../session/handle/handle-test-kit'
+import { AssetProviders } from './asset-providers'
 import { assetLibraryModule } from './asset-library-test-support'
-import { SURFACE_TEXTURES_PARAM } from './surface-texture-overrides'
 
 const PROJECT_ID = 'drafthouse'
 const SCOPE = 'pack:sample-pack@1.0.0'
@@ -33,63 +34,33 @@ function drafthouse(): Project {
 
 async function openPage(search: string) {
   window.history.replaceState(null, '', `/${search}`)
-  // The page address is read one time per page, so each test loads its own copy of the modules.
-  vi.resetModules()
-  const { AssetProviders } = await import('./asset-providers')
-  const { useSurfaceTextureOverrides } = await import('../bridge/react/surface-texture-overrides')
-  const { createTestPorts, openOrThrow, workspaceRequest } =
-    await import('../session/handle/handle-test-kit')
   const ports = createTestPorts({ durable: true })
   await ports.workspace.save(PROJECT_ID, drafthouse())
   const handle = await openOrThrow(ports, workspaceRequest(PROJECT_ID))
   handles.push(handle)
   const { createAssetLibrary } = await assetLibraryModule(() => Promise.resolve([]))
 
-  function FloorTextureScope() {
-    const roles = useSurfaceTextureOverrides()
-    return <p>{roles?.floor?.scope ?? 'no floor texture'}</p>
-  }
-
   return () =>
     render(
       <StrictMode>
         <AssetProviders handle={handle} library={createAssetLibrary()}>
-          <FloorTextureScope />
+          <p>page content</p>
         </AssetProviders>
       </StrictMode>,
     )
 }
 
 describe('AssetProviders', () => {
-  it('gives its children the surface textures that the page address asks for', async () => {
-    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const value = encodeURIComponent(`floor:${SCOPE}#${FLOOR_HASH}`)
-
-    const mount = await openPage(`?${SURFACE_TEXTURES_PARAM}=${value}`)
-    mount()
-
-    expect(screen.getByText(SCOPE)).toBeTruthy()
-  })
-
-  it('gives its children no surface textures when the page address asks for none', async () => {
-    const mount = await openPage('')
-    mount()
-
-    expect(screen.getByText('no floor texture')).toBeTruthy()
-  })
-
-  it('prints each surface texture notice one time per page, however often it mounts', async () => {
+  it('ignores the surfaceTextures parameter of a development page address and prints no notice', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-    const badEntry = `roof:${SCOPE}#${FLOOR_HASH}`
-    const value = encodeURIComponent(`floor:${SCOPE}#${FLOOR_HASH},${badEntry}`)
-    const mount = await openPage(`?${SURFACE_TEXTURES_PARAM}=${value}`)
+    const value = encodeURIComponent(`floor:${SCOPE}#${FLOOR_HASH},roof:${SCOPE}#${FLOOR_HASH}`)
 
-    mount().unmount()
+    const mount = await openPage(`?surfaceTextures=${value}`)
     mount()
 
-    const printed = (text: string) => warn.mock.calls.filter(([m]) => String(m).includes(text))
-    expect(printed('development-only interim path')).toHaveLength(1)
-    expect(printed(badEntry)).toHaveLength(1)
-    expect(screen.getByText(SCOPE)).toBeTruthy()
+    expect(screen.getByText('page content')).toBeTruthy()
+    expect(
+      warn.mock.calls.filter(([message]) => String(message).includes('surfaceTextures')),
+    ).toEqual([])
   })
 })

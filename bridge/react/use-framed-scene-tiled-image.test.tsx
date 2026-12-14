@@ -162,6 +162,18 @@ describe('the framed scene hook with a tiled-image finish', () => {
     expect(decoded[1]?.close).not.toHaveBeenCalled()
   })
 
+  it('with no image finish the scene decodes nothing and draws no image', async () => {
+    const decoded = stubImageDecoding()
+    const { wrapper } = environment()
+
+    const { result } = renderHook(() => useFramedScene(), { wrapper })
+    await settleTextureLoad()
+
+    expect(result.current.surfaceTextures).toBe('none')
+    expect(decoded).toHaveLength(0)
+    expect(drawsAnImage(result.current.framed.root)).toBe(false)
+  })
+
   it('removing the finish returns the surface to its unpainted material', async () => {
     stubImageDecoding()
     const { env, wrapper } = environment()

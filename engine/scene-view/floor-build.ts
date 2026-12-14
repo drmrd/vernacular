@@ -10,9 +10,11 @@ import {
   type RoomSceneNode,
   type SceneGraph,
   type SceneNode,
+  surfaceKeyOwnerId,
   type SurfaceTreatment,
   type WallSceneNode,
 } from '../../core'
+import { sameSurfaceImages } from '../materials/surface-image'
 import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { applyEdgeOverlay, type EdgeOverlayOptions } from '../scene/edge-overlay'
 import type { NearWallEnrollmentEntities } from '../scene/near-wall-transparency-enrollment'
@@ -30,11 +32,11 @@ import { sameRefs } from './same-refs'
 
 /**
  * The identity a cached floor build is keyed on: the active floor node, the paint set, the
- * ready surface images, the furniture readiness signature, and the floor's element nodes. A
- * later reconcile that matches all five reuses the cached build untouched (isCachedBuildFresh);
- * any difference rebuilds. The site grade is deliberately not part of the key: the ground plane
- * is per-scene, refreshed on the assembled root after the cache lookup, so a grade-only edit
- * stays a cache hit.
+ * ready images on the floor's own surfaces (floorImagesOf), the furniture readiness signature,
+ * and the floor's element nodes. A later reconcile that matches all five reuses the cached build
+ * untouched (isCachedBuildFresh); any difference rebuilds. The site grade is deliberately not
+ * part of the key: the ground plane is per-scene, refreshed on the assembled root after the cache
+ * lookup, so a grade-only edit stays a cache hit.
  */
 export interface FloorRequest {
   floorNode: SceneNode
@@ -208,6 +210,46 @@ export function buildFloorBuild(input: FloorBuildInput): CachedFloorBuild {
  */
 export function sharesMaterialLineage(cached: CachedFloorBuild, request: FloorRequest): boolean {
   return cached.paint === request.paint && cached.images === request.images
+}
+
+/**
+ * The images on the surfaces the floor or its elements own (a key's owner is its second part),
+ * kept as the cached build's own object while they draw the same, so a texture turning ready on
+ * another floor leaves this floor's build fresh.
+ */
+function floorImagesOf(
+  images: SurfaceImages,
+  floor: { floorNode: SceneNode; elements: readonly ElementSceneNode[] },
+  cached: CachedFloorBuild | undefined,
+): SurfaceImages {
+  const owners = new Set([
+    floorIdOf(floor.floorNode),
+    ...floor.elements.map((node) => node.element.id),
+  ])
+  const owned = Object.fromEntries(
+    Object.entries(images).filter(([key]) => owners.has(surfaceKeyOwnerId(key))),
+  )
+  if (cached !== undefined && sameSurfaceImages(cached.images, owned)) {
+    return cached.images
+  }
+  return owned
+}
+
+/** The request a floor's build is keyed on, its images narrowed to the floor's own surfaces. */
+export function floorRequestOf(
+  floorNode: SceneNode,
+  inputs: Pick<FloorBuildInput, 'graph' | 'paint' | 'images' | 'models' | 'builders'>,
+  cached: CachedFloorBuild | undefined,
+): FloorRequest {
+  const furniture = floorNodesOf(inputs.graph, floorNode)<FurnitureSceneNode>('furniture')
+  const elements = floorElementsOf(inputs.graph, floorNode, inputs.builders)
+  return {
+    floorNode,
+    paint: inputs.paint,
+    images: floorImagesOf(inputs.images, { floorNode, elements }, cached),
+    readySignature: furnitureReadySignature(furniture, inputs.models),
+    elements,
+  }
 }
 
 /** Whether a cached build still matches the request in every keyed field, so it can be reused. */

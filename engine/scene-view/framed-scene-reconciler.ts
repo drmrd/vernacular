@@ -1,9 +1,4 @@
-import {
-  type FurnitureSceneNode,
-  type SceneNode,
-  type ScopedSceneGraph,
-  type SurfaceTreatment,
-} from '../../core'
+import { type SceneNode, type ScopedSceneGraph, type SurfaceTreatment } from '../../core'
 import { disposeObject } from '../scene/dispose-object'
 import { isGroundPlane } from '../scene/ground-plane'
 import type { EdgeOverlayOptions } from '../scene/edge-overlay'
@@ -14,13 +9,10 @@ import type { ElementBuilderRegistry } from './element-builder-registry'
 import type { KindBuild } from './element-builder'
 import {
   buildFloorBuild,
-  floorElementsOf,
-  floorNodesOf,
-  furnitureReadySignature,
+  floorRequestOf,
   isCachedBuildFresh,
   sharesMaterialLineage,
   type CachedFloorBuild,
-  type FloorRequest,
 } from './floor-build'
 import { dropEmptyScene, nextEmptyScene, type EmptyGraphScene } from './empty-graph-scene'
 import type { FurnitureModelLookup } from './furniture-element-builder'
@@ -238,16 +230,9 @@ interface ReconcilePass {
  * floor id.
  */
 function reuseOrBuildFloor(node: SceneNode, pass: ReconcilePass): CachedFloorBuild {
-  const { graph, paint, images, models, view, builders, cache, retired } = pass
-  const furniture = floorNodesOf(graph, node)<FurnitureSceneNode>('furniture')
-  const request: FloorRequest = {
-    floorNode: node,
-    paint,
-    images,
-    readySignature: furnitureReadySignature(furniture, models),
-    elements: floorElementsOf(graph, node, builders),
-  }
+  const { graph, models, view, builders, cache, retired } = pass
   const cached = cache.get(node.id)
+  const request = floorRequestOf(node, pass, cached)
   if (cached !== undefined && isCachedBuildFresh(cached, request)) return cached
   // A paint or image change swaps a reference, so prev is undefined and the floor rebuilds
   // whole; otherwise each builder reuses what still stands of its prior build.

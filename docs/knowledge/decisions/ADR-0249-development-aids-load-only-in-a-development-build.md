@@ -19,7 +19,7 @@ sourceFiles:
     e2e/tests/extra-packs-production-build.spec.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # ADR-0249: Development aids load only in a development build
@@ -118,3 +118,7 @@ body still rejects. Reporting a starter pack whose manifest reads as empty is tr
 ## Update, 2026-12-06: the surface texture override has landed
 
 The `surfaceTextures` parameter that this record named as the next aid now exists, built for #1272 and described in ADR-0250. It loads only in a development build, saves nothing, and dispatches no command. A finish stored in the document wins over it.
+
+## Update, 2026-12-14: the surface texture override is gone
+
+#1294 removed the `surfaceTextures` parameter, its override module, its context, and the production-build check that pinned it. The saved treatment replaced it, so this record has no development aid left to name as next. The rule itself is unchanged.

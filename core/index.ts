@@ -941,6 +941,7 @@ export {
   patternTreatment,
   solidTreatment,
   surfaceKey,
+  surfaceKeyOwnerId,
   surfaceTint,
   surfaceTintHex,
   tiledImageTreatment,
@@ -1128,7 +1129,7 @@ export type { GableWallNode } from './scene/roof-gable-walls'
 export type { WallUnderEdge } from './scene/wall-under-edge'
 export { wallUnderEdge } from './scene/wall-under-edge'
 export type { SurfaceTextureRole, SurfaceTextureRoleMap } from './scene/surface-roles'
-export { exteriorFaceSide, surfaceRefsByRole } from './scene/surface-roles'
+export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './scene/surface-roles'
 export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
