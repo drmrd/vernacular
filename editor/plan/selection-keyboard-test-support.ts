@@ -1,3 +1,4 @@
+import { createElement, type ReactNode } from 'react'
 import { vi } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import { createClipboardStore, createSelectionStore, type ClipboardStore } from '../../bridge'
@@ -9,12 +10,14 @@ import {
   addWall,
   createEmptyProject,
   placeOpening,
+  type ElementKindRegistry,
   type Wall,
 } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
 import type { CommandContext } from '../commands/command'
 import { createEditorCommands } from '../commands/editor-commands'
 import { useKeybindings } from '../commands/use-keybindings'
+import { ElementKindsProvider } from './element-kinds-context'
 import { useSelectionKeyboard } from './use-selection-keyboard'
 import type { SelectionKeyContext } from './selection-key-actions'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -120,10 +123,17 @@ export interface KeyboardMountOptions {
   /** `null` mounts the hook before any floor is active; left out, the editor's floor is active. */
   activeFloorId?: string | null
   clipboard?: ClipboardStore
+  /** The registry the hook reads; left out, no provider is mounted and the built-in registry applies. */
+  kinds?: ElementKindRegistry
 }
 
 interface KeyboardProps {
   tool: ToolId
+}
+
+function providerOf(kinds: ElementKindRegistry) {
+  return ({ children }: { children: ReactNode }): ReactNode =>
+    createElement(ElementKindsProvider, { value: kinds }, children)
 }
 
 // Mounts only the plan's selection keyboard, the owner of the arrow-key nudge
@@ -143,24 +153,32 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
         activeFloorId,
         furniture: [],
       }),
-    { initialProps: { tool: options.tool ?? 'select' } },
+    {
+      initialProps: { tool: options.tool ?? 'select' },
+      ...(options.kinds === undefined ? {} : { wrapper: providerOf(options.kinds) }),
+    },
   )
   return { clipboard, rerender: mounted.rerender, unmount: mounted.unmount }
 }
 
-/** A context for `handleSelectionKey`: the editor's session, selection, and floor, and a new clipboard store. */
+/**
+ * A context for `handleSelectionKey`: the editor's session, selection, and floor, a new clipboard
+ * store, and the built-in element kinds.
+ */
 export function keyContextOf(
   editor: Editor,
-  overrides: Partial<SelectionKeyContext> = {},
+  overrides: Partial<SelectionKeyContext & { kinds: ElementKindRegistry }> = {},
 ): SelectionKeyContext {
-  return {
+  const context = {
     session: editor.session,
     selection: editor.selection,
     clipboard: createClipboardStore(),
     selectedIds: editor.selection.getSelectedIds(),
     activeFloorId: editor.floorId,
+    kinds: BUILTIN_ELEMENT_KINDS,
     ...overrides,
   }
+  return context
 }
 
 export interface KeyModifiers {
