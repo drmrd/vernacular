@@ -16,6 +16,7 @@ import type { CommandContext } from '../commands/command'
 import { createEditorCommands } from '../commands/editor-commands'
 import { useKeybindings } from '../commands/use-keybindings'
 import { useSelectionKeyboard } from './use-selection-keyboard'
+import type { SelectionKeyContext } from './selection-key-actions'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
 export const WALL_NODE_ID_PREFIX = 'wall:'
@@ -145,6 +146,21 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
     { initialProps: { tool: options.tool ?? 'select' } },
   )
   return { clipboard, rerender: mounted.rerender, unmount: mounted.unmount }
+}
+
+/** A context for `handleSelectionKey`: the editor's session, selection, and floor, and a new clipboard store. */
+export function keyContextOf(
+  editor: Editor,
+  overrides: Partial<SelectionKeyContext> = {},
+): SelectionKeyContext {
+  return {
+    session: editor.session,
+    selection: editor.selection,
+    clipboard: createClipboardStore(),
+    selectedIds: editor.selection.getSelectedIds(),
+    activeFloorId: editor.floorId,
+    ...overrides,
+  }
 }
 
 export interface KeyModifiers {

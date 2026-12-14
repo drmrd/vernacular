@@ -1,0 +1,108 @@
+import { describe, expect, it, vi } from 'vitest'
+import { addFloor, addRoofs, createRoof, removeElements, type Roof } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { handleSelectionKey } from './selection-key-actions'
+import {
+  buildEditorWithSelectedDoorAndDimension,
+  buildEditorWithSelectedWall,
+  firstWall,
+  keyContextOf,
+  type Editor,
+} from './selection-keyboard-test-support'
+
+function cut(editor: Editor, activeFloorId: string = editor.floorId) {
+  const context = keyContextOf(editor, { activeFloorId })
+  handleSelectionKey(new KeyboardEvent('keydown', { key: 'x', ctrlKey: true }), context)
+  return context
+}
+
+function floorOf(editor: Editor) {
+  return editor.session.getProject().floors[0]!
+}
+
+function addRoofTo(editor: Editor): Roof {
+  const roof = createRoof({
+    id: 'roof-1',
+    edges: [{ start: { x: 0, y: 0 } }, { start: { x: 500, y: 0 } }, { start: { x: 500, y: 500 } }],
+    pitch: 1,
+    overhang: 300,
+  })
+  editor.session.dispatch(addRoofs(editor.floorId, [roof]))
+  return roof
+}
+
+describe('cutting a selection through the element remove command', () => {
+  it('removes the wall, its copied opening, and the dimension in one command', () => {
+    const editor = buildEditorWithSelectedDoorAndDimension()
+    const wallId = firstWall(editor).id
+    const { walls, openings, dimensions } = floorOf(editor)
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    const { clipboard } = cut(editor)
+
+    expect(clipboard.read()).toEqual({ walls, openings, dimensions })
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(
+      removeElements(
+        [`wall:${wallId}`, 'opening:door-1', 'dimension:dimension-1'].map(elementRefOf),
+      ),
+    )
+  })
+
+  it('leaves the roof in the document when a wall and a roof are selected', () => {
+    const editor = buildEditorWithSelectedWall()
+    const wallId = firstWall(editor).id
+    const roof = addRoofTo(editor)
+    editor.selection.setSelection([`wall:${wallId}`, `roof:${roof.id}`].map(elementRefOf))
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    cut(editor)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(removeElements([elementRefOf(`wall:${wallId}`)]))
+    expect(floorOf(editor).roofs).toEqual([roof])
+  })
+
+  it('dispatches nothing for a wall that is not on the active floor', () => {
+    const editor = buildEditorWithSelectedWall()
+    editor.session.dispatch(addFloor('Upper'))
+    const upperFloorId = editor.session.getProject().floors[1]!.id
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    cut(editor, upperFloorId)
+
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(floorOf(editor).walls).toHaveLength(1)
+  })
+
+  it('keeps an opening whose wall is not selected, because nothing was copied', () => {
+    const editor = buildEditorWithSelectedDoorAndDimension()
+    editor.selection.setSelection([elementRefOf('opening:door-1')])
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    cut(editor)
+
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(floorOf(editor).openings.map((opening) => opening.id)).toEqual(['door-1'])
+  })
+
+  it('writes no clipboard and dispatches nothing when only a roof is selected', () => {
+    const editor = buildEditorWithSelectedWall()
+    const roof = addRoofTo(editor)
+    editor.selection.setSelection([elementRefOf(`roof:${roof.id}`)])
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    const { clipboard } = cut(editor)
+
+    expect(clipboard.read()).toBeUndefined()
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('leaves the selection empty after a cut that removed something', () => {
+    const editor = buildEditorWithSelectedDoorAndDimension()
+
+    cut(editor)
+
+    expect(editor.selection.getSelectedIds().size).toBe(0)
+  })
+})
