@@ -6,14 +6,14 @@ import type { Floor, Point, Project, Wall } from '../../model/types'
 import type { Command } from '../command'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
-import {
-  registerTransformCommands,
-  rotateEntities,
-  selectionCenter,
-  translateEntities,
-} from './transform-commands'
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
+import type { ElementRef } from '../../elements/element-ref'
+import { translateElements } from './element-commands'
+import { registerAllProjectCommands } from './register-all-project-commands'
+import { rotateEntities, selectionCenter } from './transform-commands'
 
 const SELECTED = ['slope', 'cross', 'nil']
+const SELECTED_WALLS: readonly ElementRef[] = SELECTED.map((id) => ({ kind: 'wall', id }))
 const SHIFT = { x: -250.5, y: 125.25 }
 
 function point(x: number, y: number): Point {
@@ -50,7 +50,7 @@ function wallsAfter(command: Command): Wall[] | undefined {
   })
   project.floors = [slopedFloor()]
   const registry = new CommandRegistry<Project>()
-  registerTransformCommands(registry)
+  registerAllProjectCommands(registry, BUILTIN_ELEMENT_KINDS)
   new Dispatcher<Project>(project, registry).dispatch(command)
   return project.floors[0]?.walls
 }
@@ -65,7 +65,7 @@ function shifted({ x, y }: Point): Point {
 
 describe('moving and copying walls on a sloped plan', () => {
   it('translates both ends of each selected wall and keeps the rest of the wall', () => {
-    const walls = wallsAfter(translateEntities('ground', SELECTED, SHIFT))
+    const walls = wallsAfter(translateElements(SELECTED_WALLS, SHIFT))
 
     expect(walls).toStrictEqual(slopedWalls().map((wall) => withEnds(wall, shifted)))
   })

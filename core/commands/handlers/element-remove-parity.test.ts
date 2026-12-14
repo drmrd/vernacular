@@ -11,7 +11,6 @@ import { removeOpening } from './opening-commands'
 import { removePorch } from './porch-commands'
 import { removeRoof } from './roof-commands'
 import { removeStair } from './stair-commands'
-import { deleteEntities } from './transform-commands'
 import { removeUnderlay } from './underlay-commands'
 import {
   elementDispatcher,
@@ -51,7 +50,6 @@ const PARITY_CASES: readonly (readonly [string, string, Command])[] = [
   ['chimney', ids.spareChimney, removeChimney(ids.spareChimney)],
   ['roof', ids.spareRoof, removeRoof(floor, ids.spareRoof)],
   ['porch', ids.sparePorch, removePorch(floor, ids.sparePorch)],
-  ['wall', ids.sideWall, deleteEntities(floor, [ids.sideWall])],
 ]
 
 describe('elements/remove against the command of each kind', () => {

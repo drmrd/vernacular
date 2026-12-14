@@ -257,11 +257,8 @@ const PORCH_SAMPLES: CommandSamples = {
 const SELECTION = [ids.mainWall, ids.mainDimension]
 
 const TRANSFORM_SAMPLES: CommandSamples = {
-  [transforms.TRANSLATE_ENTITIES]: () =>
-    transforms.translateEntities(floor, [...SELECTION], step()).params,
   [transforms.ROTATE_ENTITIES]: () =>
     transforms.rotateEntities(floor, [...SELECTION], { x: 0, y: 0 }, QUARTER_TURN_RADIANS).params,
-  [transforms.DELETE_ENTITIES]: () => transforms.deleteEntities(floor, [ids.sideWall]).params,
   [transforms.PASTE_ENTITIES]: () => {
     const wall = createWall(step(), { x: SIDE_WALL_LENGTH_MM, y: STEP_MM }, { id: 'wall-pasted' })
     const pasted = { walls: [wall], openings: [], dimensions: [], ids: [wall.id] }
