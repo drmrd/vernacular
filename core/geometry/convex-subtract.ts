@@ -1,8 +1,8 @@
 import type { Point } from '../model/types'
 import type { HalfPlane } from './convex-clip'
 import { clipConvexPolygon, halfPlaneLeftOf } from './convex-clip'
-import { polygonArea, polygonPerimeter } from './polygon'
-import { isDegenerateFace, pointsCoincide } from './tolerance'
+import { isDegeneratePolygon, polygonArea } from './polygon'
+import { pointsCoincide } from './tolerance'
 
 function reversed(halfPlane: HalfPlane): HalfPlane {
   return {
@@ -16,8 +16,6 @@ function insideHalfPlanes(hole: readonly Point[]): HalfPlane[] {
     halfPlaneLeftOf(corner, hole[(index + 1) % hole.length] ?? corner),
   )
 }
-
-const MIN_CORNERS = 3
 
 function withoutRepeatedCorners(ring: readonly Point[]): Point[] {
   const corners = ring.filter((corner, index) => {
@@ -36,26 +34,22 @@ function withoutRepeatedCorners(ring: readonly Point[]): Point[] {
   return corners
 }
 
-function hasNoArea(ring: readonly Point[]): boolean {
-  return (
-    ring.length < MIN_CORNERS ||
-    isDegenerateFace(Math.abs(polygonArea(ring)), polygonPerimeter(ring))
-  )
-}
-
 /**
- * The convex pieces of `polygon` that lie outside `hole`. The polygon is convex and
- * counterclockwise; the hole is convex and may wind either way or repeat corners.
+ * The convex pieces of `polygon` that lie outside `hole`, both cleaned of repeated corners first.
+ * The polygon is convex and counterclockwise; the hole is convex and may wind either way.
+ * Empty when the polygon is degenerate or the hole covers it; the cleaned polygon, whole, when
+ * the hole is degenerate, disjoint from it, or only touches it.
  */
 export function subtractConvexPolygon(
   polygon: readonly Point[],
   hole: readonly Point[],
 ): Point[][] {
   const outer = withoutRepeatedCorners(polygon)
-  if (hasNoArea(outer)) return []
+  if (isDegeneratePolygon(outer)) return []
   const cleanedHole = withoutRepeatedCorners(hole)
-  if (hasNoArea(cleanedHole)) return [outer]
-  const counterclockwiseHole = polygonArea(cleanedHole) < 0 ? cleanedHole.reverse() : cleanedHole
+  if (isDegeneratePolygon(cleanedHole)) return [outer]
+  const counterclockwiseHole =
+    polygonArea(cleanedHole) < 0 ? [...cleanedHole].reverse() : cleanedHole
   const pieces: Point[][] = []
   let overlap = outer
   for (const halfPlane of insideHalfPlanes(counterclockwiseHole)) {

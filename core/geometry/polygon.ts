@@ -2,7 +2,12 @@ import type { Point } from '../model/types'
 import { MITER_LIMIT } from '../topology/wall-footprint'
 import { distance } from './point'
 import { lineIntersection } from './segment'
-import { DEGENERATE_SQUARED_LENGTH_MM2, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
+import {
+  DEGENERATE_SQUARED_LENGTH_MM2,
+  isDegenerateFace,
+  pointsCoincide,
+  snapPointToDerivedGrid,
+} from './tolerance'
 import { dot, shift, subtract, unit } from './vector'
 
 /** Fewer vertices than this cannot bound an area, so they pass through unchanged. */
@@ -41,6 +46,14 @@ export function polygonPerimeter(points: readonly Point[]): number {
     (sum, current, index) =>
       sum + distance(current, points[(index + 1) % points.length] ?? current),
     0,
+  )
+}
+
+/** Whether the points bound no usable area: fewer than three, or a mean width below the length tolerance. */
+export function isDegeneratePolygon(points: readonly Point[]): boolean {
+  return (
+    points.length < MINIMUM_POLYGON_VERTICES ||
+    isDegenerateFace(Math.abs(polygonArea(points)), polygonPerimeter(points))
   )
 }
 

@@ -1,9 +1,7 @@
 import type { Point } from '../model/types'
-import { polygonArea, polygonPerimeter } from './polygon'
-import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from './tolerance'
+import { isDegeneratePolygon } from './polygon'
+import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from './tolerance'
 import { dot, leftPerp, subtract } from './vector'
-
-const MINIMUM_CORNERS = 3
 
 /** The plan points where `dot(point, normal) >= offset`. The normal need not be a unit vector. */
 export interface HalfPlane {
@@ -60,8 +58,5 @@ export function clipConvexPolygon(polygon: readonly Point[], halfPlane: HalfPlan
     if (!isOutside(corner)) clipped.push(corner.point)
     if (crosses(corner, next)) clipped.push(crossing(corner, next))
   }
-  const degenerate =
-    clipped.length < MINIMUM_CORNERS ||
-    isDegenerateFace(Math.abs(polygonArea(clipped)), polygonPerimeter(clipped))
-  return degenerate ? [] : clipped
+  return isDegeneratePolygon(clipped) ? [] : clipped
 }
