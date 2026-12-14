@@ -35,8 +35,10 @@ import {
 import { visibleRoofFaces } from './visible-roof-faces'
 
 const FAR_SHIFT_MM = 20_000
-const JOINED_HEIGHT_TOLERANCE_MM = 1e-9
-const JOINED_CORNER_ROOF = LEFTOVER_SHARED_CORNER_ROOFS.at(1)?.[1]
+// A steep pitch, so a hair off the crease shows in the corner height.
+const JOINED_CORNER_ROOF = LEFTOVER_SHARED_CORNER_ROOFS.find(
+  ([label]) => label === '7 edges, pitch 2.686, overhang 1995 mm',
+)?.[1]
 const MAIN_SOUTH_VISIBLE_AREA = 19_400_000
 const GABLE_WEST_VISIBLE_AREA = 5_040_000
 
@@ -143,19 +145,7 @@ describe('visibleRoofFaces of a roof that no other body touches', () => {
 
     const visible = visibleRoofFaces(placed, [])
 
-    expect(visible.map(({ edgeId }) => edgeId)).toEqual(
-      roofFaces(placed.body).map(({ edgeId }) => edgeId),
-    )
-    for (const [index, face] of roofFaces(placed.body).entries()) {
-      const heights = (visible[index]?.corners ?? []).map((corner) => corner.height)
-      expect(heights).toHaveLength(face.corners.length)
-      for (const [cornerIndex, corner] of face.corners.entries()) {
-        expect(
-          Math.abs((heights[cornerIndex] ?? NaN) - corner.height),
-          `corner ${cornerIndex} of ${face.edgeId}`,
-        ).toBeLessThanOrEqual(JOINED_HEIGHT_TOLERANCE_MM)
-      }
-    }
+    expect(visible).toEqual(roofFaces(placed.body))
   })
 })
 
