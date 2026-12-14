@@ -8,7 +8,7 @@
 import { LAYERS } from '../ci/layers.mjs'
 
 const MAX_PERCENT = 100
-const FLOOR_METRICS = ['lines', 'statements', 'functions', 'branches']
+export const COVERAGE_METRICS = ['lines', 'statements', 'functions', 'branches']
 const EXCLUSION_KINDS = ['build-entry', 'test-setup', 'e2e-only', 'awaiting-tests']
 const TEST_AND_STORY_GLOBS = ['**/*.test.{ts,tsx}', '**/*.stories.tsx']
 
@@ -102,7 +102,7 @@ function floorProblems(floors) {
       return [`floors: ${layer} must be an object of floor values`]
     }
     return Object.entries(metrics).flatMap(([metric, value]) => {
-      if (!FLOOR_METRICS.includes(metric)) {
+      if (!COVERAGE_METRICS.includes(metric)) {
         return [`${layer}: unknown metric ${metric}`]
       }
       return isPercent(value)

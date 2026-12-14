@@ -7,7 +7,8 @@
 // lowered, and layers outside the gated list keep their floors. No filesystem
 // access.
 
-const METRICS = ['lines', 'statements', 'functions', 'branches']
+import { COVERAGE_METRICS } from './coverage-policy.mjs'
+
 const HEADROOM_POINTS = 1
 const PERCENT = 100
 
@@ -40,7 +41,7 @@ function measuredLayers(totals, gatedLayers) {
  */
 function readings(totals, floors, gatedLayers) {
   return measuredLayers(totals, gatedLayers).flatMap((layer) =>
-    METRICS.map((metric) => ({
+    COVERAGE_METRICS.map((metric) => ({
       layer,
       metric,
       actual: percentOf(totals[layer][metric]),

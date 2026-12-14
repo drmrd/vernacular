@@ -10,8 +10,8 @@
 // difference. No filesystem access.
 
 import { LAYERS } from '../ci/layers.mjs'
+import { COVERAGE_METRICS } from './coverage-policy.mjs'
 
-const METRICS = ['lines', 'statements', 'functions', 'branches']
 const TOTAL_KEY = 'total'
 
 /**
@@ -25,8 +25,8 @@ const TOTAL_KEY = 'total'
  * @returns {LayerTotals}
  */
 function addFile(totals, fileMetrics) {
-  const sum = totals ?? Object.fromEntries(METRICS.map((metric) => [metric, { covered: 0, total: 0 }]))
-  for (const metric of METRICS) {
+  const sum = totals ?? Object.fromEntries(COVERAGE_METRICS.map((metric) => [metric, { covered: 0, total: 0 }]))
+  for (const metric of COVERAGE_METRICS) {
     sum[metric].covered += fileMetrics[metric].covered
     sum[metric].total += fileMetrics[metric].total
   }
