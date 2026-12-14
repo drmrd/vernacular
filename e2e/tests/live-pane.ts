@@ -3,7 +3,8 @@ import { expect, type Locator, type Page } from '@playwright/test'
 // Locators of the live 3D pane that more than one journey needs.
 
 // The live pane raises this once the stored session has been applied, the ground grass has
-// settled (loaded or failed), and a frame has drawn since the last render-pipeline build settled.
+// settled (loaded or failed), the lighting has reported ready (the sky chunk is loaded when the
+// daylight look needs it), and a frame has drawn since the last render-pipeline build settled.
 // It follows the render pipeline only, not the meshes the drawn room derives, so a journey also
 // waits for a stable frame.
 const LIVE_VIEW_READY = '[data-live-view-ready="true"]'

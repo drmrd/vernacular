@@ -6,6 +6,7 @@ import {
   chooseRealisticLighting,
   liveSceneCanvas,
   liveSceneRevisions,
+  settledLiveFrame,
   waitForDrawnSceneRevision,
   waitForLiveCanvasReady,
 } from './live-pane-frames'
@@ -23,7 +24,15 @@ import { waitForLiveViewReady } from './live-pane'
 // so the pane does not show its building overlay again. When the pane mounts again with the
 // chunk still held, nothing counts: the harness marker is false, the revision is empty, and the
 // canvas shows no house, so every pixel is the same. Once the chunk loads, the markers return
-// and the frame the test waited for holds the house and the sky.
+// and the first counted frame equals the frame the pane settles on, so nothing changes after it.
+// That check does not read the sky itself: a pane that never drew the sky would settle on the
+// same frame, so it proves the hold gave no later jump and not that the sky is on screen.
+//
+// The held capture waits until the renderer of the new mount has written its resource counts onto
+// the canvas (the test-only probe behind ?e2e), which only happens after it has run a frame. A
+// pane that had drawn nothing yet would look one color for that reason alone, so without this
+// wait the pixel check could pass for the wrong reason. Those counts show the render loop runs,
+// not what it drew, so the pixel check still reads whatever the loop drew.
 //
 // Like the neighbouring live-view specs it runs in the scene-webgl project and self-skips only
 // without navigator.gpu.
@@ -79,7 +88,7 @@ async function isOneColor(page: Page, frame: Buffer): Promise<boolean> {
 
 // Opens the split view on the empty floor and draws a closed room, in the drafting look.
 async function openSplitViewWithRoom(page: Page): Promise<void> {
-  await page.goto('/')
+  await page.goto('/?e2e=1')
   await webFontsSettled(page)
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
@@ -103,7 +112,7 @@ async function remountLivePane(page: Page): Promise<void> {
 }
 
 test.describe('Live three-dimensional pane while the sky chunk loads', () => {
-  test('shows the sky behind the first daylight frame once the sky chunk has loaded', async ({
+  test('keeps the first counted daylight frame unchanged once the sky chunk has loaded', async ({
     page,
   }) => {
     test.slow()
@@ -121,6 +130,10 @@ test.describe('Live three-dimensional pane while the sky chunk loads', () => {
 
     await remountLivePane(page)
     await expect(liveSceneCanvas(page).locator('canvas')).toHaveCount(1)
+    await expect(liveSceneCanvas(page).locator('canvas')).toHaveAttribute(
+      'data-renderer-geometries',
+      /^\d+$/,
+    )
     const held = await captureLiveFrame(page)
     await expect(liveSceneCanvas(page)).toHaveAttribute('data-harness-ready', 'false')
     expect((await liveSceneRevisions(page)).drawn).toBeNull()
@@ -131,7 +144,9 @@ test.describe('Live three-dimensional pane while the sky chunk loads', () => {
     await waitForLiveViewReady(page)
     await waitForDrawnSceneRevision(page)
     await expect(liveSceneCanvas(page)).toHaveAttribute('data-harness-ready', 'true')
-    const shown = await captureLiveFrame(page)
-    expect(await isOneColor(page, shown), 'the first counted frame is still blank').toBe(false)
+    const first = await captureLiveFrame(page)
+    expect(await isOneColor(page, first), 'the first counted frame is still blank').toBe(false)
+    const settled = await settledLiveFrame(page)
+    expect(first.equals(settled), 'the frame changed after the first counted frame').toBe(true)
   })
 })
