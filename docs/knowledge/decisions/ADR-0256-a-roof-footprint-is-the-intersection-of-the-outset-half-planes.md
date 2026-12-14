@@ -20,7 +20,7 @@ sourceFiles:
     core/roof/roof-rules.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-14
 ---
 
 # ADR-0256: A roof footprint is the intersection of the outset half-planes
@@ -69,7 +69,8 @@ The rule has these consequences, all intended:
 its outline. A user scrubbing the overhang field would see the roof flicker between accepted and
 refused values, and the point where it flips depends on every edge, so it is not predictable. The
 footprint trims the overhang that does not fit, so a roof inside the supported extent has a
-footprint, though it can be a sliver. The footprint starts from the square of the supported extent
+footprint, though it can be a sliver. Note, 2026-12-14: a sliver with no face is now refused by
+the roof rules, with a message that names the thin outline (issue #1352). The footprint starts from the square of the supported extent
 (`SUPPORTED_EXTENT_MM`, 1,000,000 mm, in `core/geometry/tolerance.ts`). `checkedRoof`
 (`core/roof/roof-rules.ts`) refuses a roof unless its footprint, taken before that square cuts it,
 lies inside or on the square, so a command never stores a roof that the square would cut. A roof

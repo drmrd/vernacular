@@ -145,7 +145,8 @@ surface of the format.
   each from 0 to 2,000 mm. `plateHeight`, when present, is above 0. Every outline corner and
   every corner of the footprint lies within 1,000,000 mm of the origin on each axis, where the
   footprint is the outline moved out by `overhang` at each eave edge and by `rakeOverhang` at
-  each gable edge. A Document with a roof that breaks one of these rules still opens. The
+  each gable edge. The outline also gives at least one roof face; an outline too thin to give
+  one is refused (ADR-0255). A Document with a roof that breaks one of these rules still opens. The
   application keeps the roof in the Document as it is and writes it back unchanged, but derives
   no geometry and no roof surface height from it. A command that would leave the roof outside
   the rules is refused; the roof can still be removed, or changed by a command whose result
