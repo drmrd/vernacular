@@ -70,6 +70,11 @@ a junction fill, gets no entry in the list of 3D proxies. A 3D proxy takes its n
 building graph, so a wall has the same number in the plan and in the 3D view. None of the three
 changes a decision of this record. The plan holds the cycles.
 
+Note, 2026-12-13: the editor part is built. Delete, cut, the arrow-key nudge, and the selection
+drag dispatch `elements/remove` and `elements/translate`, and `floor/delete-entities` and
+`floor/translate-entities` are gone. A selected stack, roof, or porch can now be deleted, nudged,
+and dragged. The three additions of the owner above are built too.
+
 ## Context
 
 Section 5.3 of the spec names two commands, `elements/remove` and `elements/translate`. Each
