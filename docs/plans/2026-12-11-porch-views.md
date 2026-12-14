@@ -167,16 +167,16 @@ merged on 2026-12-12).
 | Element plan pull request 3 (the scene view, the builder contract)     | on `main`                                                                                    | cycles 7 to 14       |
 | Element plan pull request 4, cycles 21 to 24 (roles, frame UVs, roof)  | on `main` (#1343)                                                                            | cycles 6, 11         |
 | Element plan pull request 4, cycles 26 to 28 (lists, top, "Show roof") | on `main` (#1343)                                                                            | cycles 13, 14        |
-| Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | outlined, no plan                                                                            | cycles 28, 15, 16    |
+| Element slice 5 (plan primitives, inks, both drawers, "Roof lines")    | planned in `docs/plans/2026-12-12-element-plan-primitives-and-inks.md`                       | cycles 28, 15, 16    |
 | Element slice 6 (hit fields, selection by element reference, proxies)  | planned in `docs/plans/2026-12-13-element-selection-and-hit-test.md`, built                  | cycle 17             |
-| Element slice 7 (`elements/remove`, `elements/translate`)              | outlined, no plan                                                                            | cycle 18             |
+| Element slice 7 (`elements/remove`, `elements/translate`)              | planned in `docs/plans/2026-12-13-remove-and-move-any-element.md`                            | cycle 18             |
 | Element slice 8 (`ElementEditor.Inspector`)                            | planned in `docs/plans/2026-12-14-editor-registry-and-inspector-entries.md`, request 1 built | cycles 19 to 21      |
 | Element slice 9 (`ElementEditor.tool`, the Roof tool's corner snap)    | outlined, no plan                                                                            | cycles 24 to 27      |
 | The seven decisions of the spec                                        | ruled, 2026-12-11                                                                            | see the first table  |
 | Finishes for the porch references (#1272)                              | later                                                                                        | nothing here         |
 | Linux scene baselines need a workflow run on GitHub, after hours       | at pull request 2                                                                            | the baseline commits |
 
-**Slices 5 to 9 have no plan yet.** Cycles 15 to 21, 24 to 27, and 28 are written against sections
+**Slice 9 has no plan yet.** Slices 5 to 8 each have one (see the table). Cycles 15 to 21, 24 to 27, and 28 are written against sections
 5.3 to 5.7 of the element spec and the outline at the end of the element plan. Each of pull
 requests 3 to 5 starts with a check: read the contract that landed, list each difference from
 the interface a cycle names, and adjust the cycle before its RED. If a difference changes what
@@ -747,7 +747,7 @@ signature of `planPrimitives`, and where each drawer turns an ink into a color.
 ### Cycle 28: the surface fill ink in every output palette
 
 This cycle runs first in the pull request. The owner ruled on 2026-12-11 (decision 3) that the
-deck takes a light fill now and does not wait for #1272. Slice 5 has no plan yet, so the file
+deck takes a light fill now and does not wait for #1272. Slice 5 has a plan, but the file
 names below follow the outline: use the files that landed, and list each difference in the
 contract check. "Output" means every drawer that resolves a `PlanInk`: the plan canvas and the
 SVG writer today. If slice 5 landed a third output, it gets the ink as well.

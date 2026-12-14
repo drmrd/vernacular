@@ -168,11 +168,15 @@ exceptions are gone.
 The inspector title is the label the plan list and the 3D list read: "Wall 3", "Chimney 1", or
 the name of a room or of a piece of furniture. One hook, `useElementLabels` in
 `editor/elements/use-element-labels.ts`, gives the labels to the inspector and to the plan
-proxies, so the three lists cannot drift. The title shows for any one selected element that has
+proxies. All three lists call the same `elementLabels` function in `core/`. The 3D proxies in
+`bridge/react/use-scene-proxies.ts` do not use the hook, since `bridge/` cannot import
+`editor/`. They call `elementLabels` themselves with the same inputs, so the three lists
+agree, but the hook does not enforce it for that one. The title shows for any one selected element that has
 a label, also for a kind with no entry, so a selected roof or underlay now has a title. A
 selected key whose element is gone has no title.
 
-A named room or a named piece of furniture no longer shows the kind word in the title. A fixed
+A named piece of furniture no longer shows the kind word in the title. A named room still does,
+because the room label gives "Room Kitchen" (`core/scene/room-label.ts`). A fixed
 `title` word on each entry ("Wall", "Roof") is the way back if the kind word is wanted later. It
 would be one optional field and would undo nothing built here.
 
@@ -223,7 +227,7 @@ Decision 20 of the slice 7 plan sent `editor/plan/selection-key-actions.ts` and
   behavior, which belongs to the tool entries. The file goes to slice 9.
 
 Both files stay off the list of files that may name no kind until those slices land, and each
-has an issue.
+has an issue: #1371 for `selection-key-actions.ts` and #1372 for `selection-move-rules.ts`.
 
 ## Alternatives considered
 
@@ -260,22 +264,20 @@ the slice that owns it.
   them to that.
 - The title is the same text in the inspector, the plan list, and the 3D list. A selected roof,
   stack, porch, or underlay has a title before it has a section.
-- A named room or piece of furniture shows its name and no kind word. Two journey files read the
-  furniture heading by its label.
+- A named piece of furniture shows its name and no kind word. A named room shows "Room" and its
+  name, such as "Room Kitchen". Two journey files read the furniture heading by its label.
 - For an element id on two floors, every kind now edits the node on the active floor.
 - The field components still live in `editor/plan/`, so a kind's editor code sits in two folders
-  for now. An issue tracks the move.
+  for now. Issue #1370 tracks the move.
 - `editor/shell/inspector.tsx` no longer needs lint exceptions, which closes the inspector part
   of #688.
 
 ## Known limits and follow-ups
 
 - The field components of each kind move from `editor/plan/` into `editor/elements/<kind>/` in a
-  later change. An issue tracks it.
+  later change. Issue #1370 tracks it.
 - `editor/plan/selection-key-actions.ts` and `editor/plan/selection-move-rules.ts` still name
-  kinds, until slices 13 and 9. An issue tracks each.
-- `editor/elements/use-selected-element.ts` names no kind but is not yet on the list of files
-  that may name none. The second pull request can add it, since its fence holds that test.
+  kinds, until slices 13 and 9. Issue #1371 tracks the first and #1372 the second.
 - The roof and the chimney stack have no section until the third pull request, and the porch
   until the porch lane builds its entry.
 
