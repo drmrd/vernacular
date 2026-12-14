@@ -573,7 +573,7 @@ own `fix:` and `refactor:` commits; otherwise it has no further commit.
 **Interface:**
 
 ```ts
-export const ROOF_LINE_SAMPLE_MM = 1
+export const ROOF_LINE_SAMPLE_MM = 10 * LENGTH_TOLERANCE_MM
 /** The lines of one body among the others, from its visible faces (section 6.3). */
 export function joinedRoofLines(
   placed: PlacedRoofBody,
@@ -592,11 +592,14 @@ can be no line over one part and a crease or a step over another. For each part:
    `ROOF_LINE_SAMPLE_MM` to that side of the middle of the edge. Every body, this one included,
    whose footprint holds the point offers its surface there, which is its lowest eave plane at the
    point. The surface counts when it holds the edge (its world height at each end of the edge is
-   within `LENGTH_TOLERANCE_MM` of that end) and is visible at the point (the point is in no
+   within twice `LENGTH_TOLERANCE_MM` of that end, because a shared surface ends where the gap is
+   exactly one tolerance) and is visible at the point (the point is in no
    region of `hiddenRegions` of that plane against any other body). If several count, take the
    highest at the point. A roof far above or below the edge is not a side of it, and neither is a
    plane that is hidden there. If a surface counts on both sides and the two lie in one plane, or
-   in planes that coincide, the edge is no line.
+   in planes that coincide, the edge is no line. Planes of one body coincide when their gradients
+   differ by less than `ANGLE_TOLERANCE_RAD`; planes of two bodies when they differ by less than
+   `SHARED_SURFACE_SLOPE_TOLERANCE`, as in `hiddenRegions`.
 3. If a surface counts on both sides and the planes differ, the edge is a crease. With `n` the
    unit normal toward one side, the surface rises away from the edge by `dot(gradient, n)` on that
    side and by `dot(otherGradient, -n)` on the other. A positive sum is a `valley`. A negative sum
@@ -630,6 +633,23 @@ can be no line over one part and a crease or a step over another. For each part:
   `(2000, 4000)` to `(2000, 8000)` at 3700; a hip of `legA` from `(3000, 3000)` to `(2000, 4000)`,
   plan length 1414.214; and no line on the shared west plane between `(2000, 4000)` and
   `(0, 6000)`.
+- **An L-shaped story with a wall out of line.** The same story with the west wall of `legB`
+  moved by `d` mm, so that the two west planes meet in a sliver. For `d` of 0.5, 2, and 20, `legA`
+  lists exactly two lines that are not eaves with their middle in `x < 1100`, `4500 < y < 6500`: a
+  `hip` from `(-400, 6400)` at 2500 to the crossing point, and a `valley` from the crossing point
+  to the eave point at 2500. `legB` lists none there.
+
+  | d   | crossing point (x, y, height)  | eave point (x, y) |
+  | --- | ------------------------------ | ----------------- |
+  | 0.5 | (1000.055, 4999.945, 3200.028) | (-399.860, 6400)  |
+  | 2   | (1000.200, 4999.800, 3200.100) | (-399.440, 6400)  |
+  | 20  | (1002.004, 4997.996, 3201.002) | (-394.403, 6400)  |
+
+  Ends compare within 0.01 mm, not `VERTEX_TOLERANCE_MM`: at `d = 0.5` the two eave ends are 0.14
+  mm apart. The plan length of each line is about 1980. Neither leg lists an `abutment`, at any
+  `d`. `legA` lists 1 ridge, 5 hips, and 3 valleys; `legB` lists 0 ridges, 5 hips, and 0 valleys.
+  The constant is pinned as `ROOF_LINE_SAMPLE_MM` equal to `10 * LENGTH_TOLERANCE_MM`.
+
 - **A bay under the main eave.** `shallowBay` on the floor below main lists two hips,
   `(600,-600)` at 2700 to `(848.528, 0)` at 3000 and its mirror `(2400,-600)` at 2700 to
   `(2151.472, 0)` at 3000, plan length 649.435 each, and no ridge and no valley. The middle of
