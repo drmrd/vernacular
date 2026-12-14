@@ -46,7 +46,13 @@ function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
  * Two planes whose gradients differ by less than this (rise per run) count as one surface. A
  * 1/4-in-12 roof against a level soffit (about 0.021) stays above it.
  */
-export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
+const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
+
+/** Whether two planes count as one surface: their gradients differ by less than the tolerance. */
+export function sharesSurface(first: HeightPlane, second: HeightPlane): boolean {
+  const difference = subtract(first.gradient, second.gradient)
+  return Math.hypot(difference.x, difference.y) < SHARED_SURFACE_SLOPE_TOLERANCE
+}
 
 /**
  * The part of `polygon` where `surface` is at or below `ceiling`. When the two gradients differ by
@@ -57,12 +63,11 @@ export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
 function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
   const crossingLine = gapAtMost(comparison, 0)
-  const gradientDifference = Math.hypot(crossingLine.normal.x, crossingLine.normal.y)
   // Equal gradients: the gap is the same everywhere, and the clip cannot divide by a zero normal.
-  if (gradientDifference === 0) {
+  if (crossingLine.normal.x === 0 && crossingLine.normal.y === 0) {
     return crossingLine.offset <= tieLimit ? polygon : []
   }
-  const limit = gradientDifference < SHARED_SURFACE_SLOPE_TOLERANCE ? tieLimit : 0
+  const limit = sharesSurface(comparison.surface, comparison.ceiling) ? tieLimit : 0
   return clipConvexPolygon(polygon, gapAtMost(comparison, limit))
 }
 
