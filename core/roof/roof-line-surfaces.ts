@@ -39,10 +39,17 @@ function surfaceAt(body: BodySurfaces, point: Point): SampledSurface[] {
   return [{ plane, order: body.placed.order }]
 }
 
+/**
+ * How far a plane may miss an edge end and still hold it. The hidden regions end a shared surface
+ * where the gap between the two planes is exactly the length tolerance, so an edge on that border
+ * sits one tolerance off the other plane; without the slack, rounding decides whether it holds.
+ */
+const HOLDS_EDGE_LIMIT_MM = 2 * LENGTH_TOLERANCE_MM
+
 /** Whether the plane passes through both ends of the edge, its ends given in world heights. */
 function holdsEdge(plane: HeightPlane, worldEdge: readonly [RoofPoint, RoofPoint]): boolean {
   return worldEdge.every(
-    (end) => Math.abs(heightPlaneAt(plane, end) - end.height) <= LENGTH_TOLERANCE_MM,
+    (end) => Math.abs(heightPlaneAt(plane, end) - end.height) <= HOLDS_EDGE_LIMIT_MM,
   )
 }
 

@@ -5,6 +5,7 @@ import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import type { RoofPoint } from './roof-body'
 import type { RoofFace } from './roof-faces'
+import { SHARED_SURFACE_SLOPE_TOLERANCE } from './roof-hidden-regions'
 import {
   bodySurfacesOf,
   visibleSurfaceHolding,
@@ -18,9 +19,11 @@ import { creaseKind, type RoofLine, type RoofLineKind, roofLines } from './roof-
 export const ROOF_LINE_SAMPLE_MM = 1
 
 /**
- * Two planes that hold one edge coincide when their gradients differ by less than this, so the gap
- * between them stays within the length tolerance for 100 m from the edge. A looser limit would
- * drop the shallow crease where an out-of-square eave bends by a few millimeters.
+ * Two planes of one body that hold one edge coincide when their gradients differ by less than
+ * this, so the gap between them stays within the length tolerance for 100 m from the edge. A
+ * looser limit would drop the shallow crease where an out-of-square eave bends by a few
+ * millimeters. Planes of two bodies use `SHARED_SURFACE_SLOPE_TOLERANCE`, as the hidden regions
+ * do, so a line never falls on a surface the two bodies share.
  */
 const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
 
@@ -34,15 +37,15 @@ interface EdgeSides {
 }
 
 /**
- * The kind of a crease or step between the two sides, or undefined where the edge is no line of
- * this body: one plane on both sides, or a crease that a body earlier in the pass lists.
+ * The kind of the crease between the two sides, or undefined where the edge is no line of this
+ * body: one surface on both sides, or a crease that a body earlier in the pass lists.
  */
 function kindAcross(sides: EdgeSides, line: RoofLine, order: number): RoofLineKind | undefined {
   const { left, right, normal } = sides
   const gradientDifference = subtract(left.plane.gradient, right.plane.gradient)
-  if (Math.hypot(gradientDifference.x, gradientDifference.y) < COINCIDENT_GRADIENT_TOLERANCE) {
-    return undefined
-  }
+  const coincidentLimit =
+    left.order === right.order ? COINCIDENT_GRADIENT_TOLERANCE : SHARED_SURFACE_SLOPE_TOLERANCE
+  if (Math.hypot(gradientDifference.x, gradientDifference.y) < coincidentLimit) return undefined
   if (Math.min(left.order, right.order) < order) return undefined
   const rise = dot(left.plane.gradient, normal) - dot(right.plane.gradient, normal)
   return rise > 0 ? 'valley' : creaseKind(line.from, line.to)
