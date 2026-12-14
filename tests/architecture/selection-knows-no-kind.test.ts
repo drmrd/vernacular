@@ -25,6 +25,7 @@ const SHARED_FILES: readonly string[] = [
   'editor/plan/hover-target.ts',
   'editor/plan/marquee.ts',
   'editor/plan/marquee-selection.ts',
+  'editor/plan/move-drag.ts',
   'editor/plan/hidden-plan-nodes.ts',
   'editor/commands/editor-commands.ts',
   'editor/plan/draw-plan-primitive-emphasis.ts',

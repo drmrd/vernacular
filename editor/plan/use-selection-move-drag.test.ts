@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-import { translateEntities, type Point } from '../../core'
+import { translateElements, type Point } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 import {
@@ -15,6 +16,7 @@ import {
 afterEach(cleanup)
 
 const SELECTED = new Set(['wall:a'])
+const WALL_REFERENCE = elementRefOf('wall:a')
 const WALL_START = { x: 0, y: 2000 }
 const WALL_END = { x: 4000, y: 2000 }
 const MOVE_BY = { x: 500, y: 300 }
@@ -96,7 +98,7 @@ describe('useSelectionMove drag', () => {
 
       expect(mounted.release(AFTER_MOVE)).toBe(true)
       expect(mounted.dispatch).toHaveBeenCalledTimes(1)
-      expect(mounted.dispatch).toHaveBeenCalledWith(translateEntities('g', ['a'], MOVE_BY))
+      expect(mounted.dispatch).toHaveBeenCalledWith(translateElements([WALL_REFERENCE], MOVE_BY))
       expect(mounted.ghost()).toEqual([])
       expect(mounted.readout()).toBeUndefined()
     })
@@ -105,28 +107,6 @@ describe('useSelectionMove drag', () => {
       const mounted = draggedWall()
 
       expect(mounted.release(ON_THE_WALL)).toBe(true)
-      expect(mounted.dispatch).not.toHaveBeenCalled()
-    })
-
-    it('commits to the first floor when no floor is active', () => {
-      const mounted = mountSelectionMove(selectedWallScene(), {
-        activeFloorId: null,
-        floors: [{ id: 'first' }],
-      })
-      mounted.press(ON_THE_WALL)
-
-      mounted.release(AFTER_MOVE)
-
-      expect(mounted.dispatch).toHaveBeenCalledWith(translateEntities('first', ['a'], MOVE_BY))
-    })
-
-    it('consumes the release, clears the ghost, and commits nothing when there is no floor', () => {
-      const mounted = mountSelectionMove(selectedWallScene(), { activeFloorId: null, floors: [] })
-      mounted.press(ON_THE_WALL)
-      mounted.move(AFTER_MOVE)
-
-      expect(mounted.release(AFTER_MOVE)).toBe(true)
-      expect(mounted.ghost()).toEqual([])
       expect(mounted.dispatch).not.toHaveBeenCalled()
     })
   })
@@ -153,7 +133,7 @@ describe('useSelectionMove drag', () => {
         y: ON_THE_WALL.y + OFF_GRID_END.y - WALL_START.y,
       })
       expect(mounted.dispatch).toHaveBeenCalledWith(
-        translateEntities('g', ['a'], {
+        translateElements([WALL_REFERENCE], {
           x: OFF_GRID_END.x - WALL_START.x,
           y: OFF_GRID_END.y - WALL_START.y,
         }),
@@ -174,7 +154,9 @@ describe('useSelectionMove drag', () => {
       mounted.release(nudged)
 
       expect(ghostStart).toEqual({ x: 100, y: 2000 })
-      expect(mounted.dispatch).toHaveBeenCalledWith(translateEntities('g', ['a'], { x: 30, y: 0 }))
+      expect(mounted.dispatch).toHaveBeenCalledWith(
+        translateElements([WALL_REFERENCE], { x: 30, y: 0 }),
+      )
     })
   })
 })

@@ -1,8 +1,8 @@
 import { vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
-import type { PointerEvent } from 'react'
+import { createElement, type PointerEvent, type ReactNode } from 'react'
 
-import type { EditorSession } from '../../bridge'
+import { createSelectionStore, SelectionProvider, type EditorSession } from '../../bridge'
 import {
   createFloor,
   DEFAULT_METRIC_PREFERENCES,
@@ -18,6 +18,7 @@ import {
 } from '../../core'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import type { ToolId } from '../tools/active-tool-context'
 
@@ -110,10 +111,6 @@ export interface PressScene {
 
 export interface SelectionMoveOptions {
   tool?: ToolId
-  /** `null` mounts the hook before any floor is active. */
-  activeFloorId?: string | null
-  /** The floors the stand-in session returns from `getProject()`. */
-  floors?: readonly { id: string }[]
 }
 
 function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasElement> {
@@ -132,21 +129,28 @@ function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasEl
 
 /** Mounts the hook once, so a drag can press, move, and release through the same state. */
 export function mountSelectionMove(scene: PressScene, options: SelectionMoveOptions = {}) {
-  const { tool = 'select', activeFloorId = 'g', floors = [{ id: 'g' }] } = options
+  const { tool = 'select' } = options
   const dispatch = vi.fn()
-  const session = { dispatch, getProject: () => ({ floors }) } as unknown as EditorSession
-  const hook = renderHook(() =>
-    useSelectionMove({
-      session,
-      graph: scene.graph,
-      selectedIds: scene.selectedIds,
-      tool,
-      viewport: VIEWPORT,
-      preferences: DEFAULT_METRIC_PREFERENCES,
-      activeFloorId,
-      hiddenNodeIds: scene.hiddenNodeIds ?? new Set(),
-    }),
-  )
+  // The floor list is read only by the hook that still resolves its own floor.
+  const session = {
+    dispatch,
+    getProject: () => ({ floors: [{ id: 'g' }] }),
+  } as unknown as EditorSession
+  const selection = createSelectionStore()
+  selection.setSelection([...scene.selectedIds].map(elementRefOf))
+  const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
+    createElement(SelectionProvider, { store: selection, children })
+  // The cast stands in for the `activeFloorId` the hook still requires until it reads the selection itself.
+  const deps = {
+    session,
+    graph: scene.graph,
+    selectedIds: selection.getSelectedIds(),
+    tool,
+    viewport: VIEWPORT,
+    preferences: DEFAULT_METRIC_PREFERENCES,
+    hiddenNodeIds: scene.hiddenNodeIds ?? new Set(),
+  } as Parameters<typeof useSelectionMove>[0]
+  const hook = renderHook(() => useSelectionMove(deps), { wrapper })
   const send = (handler: 'onPointerDown' | 'onPointerMove' | 'onPointerUp', event: unknown) => {
     let consumed = false
     act(() => {
@@ -156,6 +160,7 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
   }
   return {
     dispatch,
+    selection,
     press: (world: Point, button = PRIMARY_BUTTON) =>
       send('onPointerDown', pointerEventAt(world, button)),
     move: (world: Point) => send('onPointerMove', pointerEventAt(world, PRIMARY_BUTTON)),
