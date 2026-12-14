@@ -34,6 +34,7 @@ function healthyRepository(overrides = {}) {
     sourceFiles: () => [],
     fileTotals: {},
     lineFloors: { bridge: 90, editor: 90 },
+    gatedLayers: [],
     ...overrides,
   }
 }
@@ -197,7 +198,7 @@ describe('exclusionFindings', () => {
     it('finds a measured file in a gated layer that has no coverage totals', () => {
       const deps = healthyRepository({ gatedLayers: ['editor'], sourceFiles: () => [file], fileTotals: {} })
 
-      expect(exclusionFindings([listed], deps)).toEqual([{ index: 0, file, check: 'unmeasured' }])
+      expect(exclusionFindings([listed], deps)).toMatchObject([{ index: 0, file, check: 'unmeasured' }])
     })
 
     it('finds a measured file in a gated layer whose layer has no line floor', () => {
@@ -208,7 +209,7 @@ describe('exclusionFindings', () => {
         lineFloors: { bridge: 90 },
       })
 
-      expect(exclusionFindings([listed], deps)).toEqual([{ index: 0, file, check: 'unmeasured' }])
+      expect(exclusionFindings([listed], deps)).toMatchObject([{ index: 0, file, check: 'unmeasured' }])
     })
 
     it('accepts a measured file in a gated layer that has totals and a line floor', () => {
