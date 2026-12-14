@@ -113,7 +113,6 @@ export function mountKeyboardOwners({ session, selection, floorId }: Editor): vo
       selectedIds: selection.getSelectedIds(),
       tool: 'select',
       activeFloorId: floorId,
-      furniture: [],
     })
   })
 }
@@ -151,7 +150,6 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
         selectedIds: selection.getSelectedIds(),
         tool,
         activeFloorId,
-        furniture: [],
       }),
     {
       initialProps: { tool: options.tool ?? 'select' },

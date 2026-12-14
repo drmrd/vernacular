@@ -28,7 +28,6 @@ describe('leaving the select tool', () => {
           selectedIds: editor.selection.getSelectedIds(),
           tool,
           activeFloorId: editor.floorId,
-          furniture: [],
         }),
       { initialProps: { tool: 'select' as ToolId } },
     )
