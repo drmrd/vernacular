@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import type { FurnitureInstance } from '../../core'
 import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { useElementKinds } from './element-kinds-context'
@@ -14,13 +13,6 @@ interface SelectionKeyboardDeps {
   // The floor the keyboard actions target (the active floor); null before any
   // floor is selected.
   activeFloorId: string | null
-  /**
-   * The active floor's furniture. The delete path that read it now lives in the
-   * delete-selection command, which resolves furniture from the session itself,
-   * so nothing here consumes it; the field stays until the plan view drops the
-   * argument.
-   */
-  furniture: readonly FurnitureInstance[]
 }
 
 /**

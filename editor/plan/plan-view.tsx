@@ -301,7 +301,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     tool,
     activeFloorId,
-    furniture,
   })
   useEscapeToSelect({ tool, setTool })
   const { placementType } = useOpeningTool()
