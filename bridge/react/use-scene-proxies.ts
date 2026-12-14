@@ -6,13 +6,11 @@ import { useSelection, useSelectionIds } from './selection-context'
 import { useCatalogNames } from './use-catalog-names'
 import { useSceneGraph } from './use-scene-graph'
 
-// The accessibility proxy state: the live projected screen positions (fed by the in-canvas
-// projector), joined with element labels, plus the shared selection the proxies read and
-// write. The positions are session view state, like the camera.
 /**
  * The 3D proxies: a label and a screen position for each element the engine reports. The
  * labels are numbered in the building graph of the session, as the plan proxies are, so an
- * element has one name in both views.
+ * element has one name in both views. The positions are session view state, like the camera,
+ * and the proxies read and write the shared selection.
  */
 export function useSceneProxies(kinds: ElementKindRegistry) {
   const graph = useSceneGraph()
