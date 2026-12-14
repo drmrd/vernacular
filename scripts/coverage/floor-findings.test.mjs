@@ -4,7 +4,7 @@ import { floorFindings } from './floor-findings.mjs'
 const METRICS = ['lines', 'statements', 'functions', 'branches']
 
 function tally(percent) {
-  return { covered: percent, total: 100 }
+  return { covered: Math.round(percent * 10), total: 1000 }
 }
 
 function totalsAt(percentByMetric) {
@@ -21,7 +21,12 @@ function floorsAt(value) {
 
 describe('floorFindings', () => {
   it('returns findings, headroom, and raisedFloors, all empty when nothing is gated', () => {
-    expect(floorFindings({}, {}, [])).toEqual({ findings: [], headroom: [], raisedFloors: {} })
+    expect(floorFindings({}, {}, [])).toEqual({
+      findings: [],
+      headroom: [],
+      raisedFloors: {},
+      unmeasured: [],
+    })
   })
 
   it('reports a finding naming the layer, metric, actual percent, and floor for each metric below its floor', () => {
@@ -68,6 +73,7 @@ describe('floorFindings', () => {
     const result = floorFindings({}, { core: floorsAt(95) }, ['core'])
 
     expect(result.findings).toEqual([])
+    expect(result.unmeasured).toEqual(['core'])
   })
 
   it('skips a gated layer whose total line count is 0', () => {
@@ -77,6 +83,63 @@ describe('floorFindings', () => {
 
     expect(result.findings).toEqual([])
     expect(result.headroom).toEqual([])
+    expect(result.unmeasured).toEqual(['core'])
+  })
+
+  it('lists no unmeasured layers when every gated layer has lines to measure', () => {
+    const { unmeasured } = floorFindings({ core: evenly(95) }, { core: floorsAt(95) }, ['core'])
+
+    expect(unmeasured).toEqual([])
+  })
+
+  it('lists unmeasured layers in the order of the gated layers', () => {
+    const totals = {
+      engine: { ...evenly(0), lines: { covered: 0, total: 0 } },
+      editor: evenly(95),
+    }
+
+    const { unmeasured } = floorFindings(totals, {}, ['engine', 'editor', 'core'])
+
+    expect(unmeasured).toEqual(['engine', 'core'])
+  })
+
+  it('computes an exact percent so 57 covered of 100 meets a floor of 57', () => {
+    const totals = { core: { ...evenly(100), lines: { covered: 57, total: 100 } } }
+
+    const { findings, raisedFloors } = floorFindings(totals, { core: floorsAt(57) }, ['core'])
+
+    expect(findings).toEqual([])
+    expect(raisedFloors.core.lines).toBe(57)
+  })
+
+  it('counts a metric with nothing to measure as fully covered, so it is no finding', () => {
+    const totals = { core: { ...evenly(95), branches: { covered: 0, total: 0 } } }
+
+    const { findings } = floorFindings(totals, { core: floorsAt(95) }, ['core'])
+
+    expect(findings).toEqual([])
+  })
+
+  it('keeps the floor of a metric with nothing to measure unchanged in raisedFloors', () => {
+    const totals = { core: { ...evenly(95), branches: { covered: 0, total: 0 } } }
+
+    const { raisedFloors } = floorFindings(totals, { core: floorsAt(50) }, ['core'])
+
+    expect(raisedFloors.core.branches).toBe(50)
+  })
+
+  it('suggests the whole-point actual as the floor for a gated layer that has no floor yet', () => {
+    const { raisedFloors } = floorFindings({ engine: evenly(91.5) }, {}, ['engine'])
+
+    expect(raisedFloors).toEqual({ engine: floorsAt(91) })
+  })
+
+  it('leaves an ungated layer with no floors entry out of raisedFloors', () => {
+    const totals = { core: evenly(90), editor: evenly(90) }
+
+    const { raisedFloors } = floorFindings(totals, { core: floorsAt(50) }, ['core'])
+
+    expect(Object.keys(raisedFloors)).toEqual(['core'])
   })
 
   it('reports each metric of a gated layer with no floors entry as a finding with a null floor', () => {
