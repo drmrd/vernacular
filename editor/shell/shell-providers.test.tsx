@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ShellProviders } from './shell-providers'
 import {
   ActiveFloorProvider,
@@ -11,6 +12,9 @@ import {
 import { createEditorSession } from '../../session/testing'
 import { addRoofs, addWall, createEmptyProject, createFloor, type Project } from '../../core'
 import { sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { schemaFixture } from '../../core/commands/testing/schema-fixture'
+import { FIXTURE_IDS } from '../../core/commands/testing/extensions-fixture'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { ThemeProvider } from '../design-system'
@@ -111,5 +115,35 @@ describe('ShellProviders', () => {
     expect(eaveCorner.x).toBeLessThanOrEqual(PLAN_WIDTH)
     expect(eaveCorner.y).toBeGreaterThanOrEqual(0)
     expect(eaveCorner.y).toBeLessThanOrEqual(PLAN_HEIGHT)
+  })
+})
+
+describe('ShellProviders keyboard', () => {
+  it('deletes a selected stair with the Delete key, through the element kind registry', async () => {
+    const session = createEditorSession(schemaFixture())
+    const selection = createSelectionStore()
+    selection.select(elementRefOf(`stair:${FIXTURE_IDS.spareStair}`))
+
+    render(
+      <NotificationProvider>
+        <ThemeProvider>
+          <EditorSessionProvider session={session}>
+            <SelectionProvider store={selection}>
+              <ActiveFloorProvider store={createActiveFloorStore(FIXTURE_IDS.groundFloor)}>
+                <ActiveToolProvider>
+                  <EditLayerProvider>
+                    <ShellProviders>{null}</ShellProviders>
+                  </EditLayerProvider>
+                </ActiveToolProvider>
+              </ActiveFloorProvider>
+            </SelectionProvider>
+          </EditorSessionProvider>
+        </ThemeProvider>
+      </NotificationProvider>,
+    )
+    await userEvent.keyboard('{Delete}')
+
+    const stairIds = session.getProject().stairs.map((stair) => stair.id)
+    expect(stairIds).not.toContain(FIXTURE_IDS.spareStair)
   })
 })
