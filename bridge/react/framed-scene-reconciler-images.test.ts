@@ -76,7 +76,31 @@ function groundGraph(): SceneGraph {
   return oneWallGraph(groundFloorNode(), { id: GROUND_WALL_ID })
 }
 
+function twoFloorGraph(): SceneGraph {
+  const ground = groundGraph()
+  const upper = elevatedGraph()
+  return {
+    ...ground,
+    nodes: [...ground.nodes, ...upper.nodes],
+    walls: [...ground.walls, ...upper.walls],
+  }
+}
+
 describe('a floor of the framed scene follows the surface images it is given', () => {
+  it('a texture that turns ready on one floor leaves the other floor built as it was', () => {
+    const view = builtinView()
+    const graph = twoFloorGraph()
+    const paint = noPaint()
+    const first = updateAndFrame(view, { graph, paint })
+    const groundBefore = wallGroupOf(first.root, GROUND_WALL_ID)
+    const upperBefore = wallGroupOf(first.root, UPPER_WALL_ID)
+
+    const second = updateAndFrame(view, { graph, paint, images: imagesOnWall('g1', new Texture()) })
+
+    expect(wallGroupOf(second.root, GROUND_WALL_ID)).not.toBe(groundBefore)
+    expect(wallGroupOf(second.root, UPPER_WALL_ID)).toBe(upperBefore)
+  })
+
   it('a floor is reused while paint and images are the same objects', () => {
     const view = builtinView()
     const graph = groundGraph()
