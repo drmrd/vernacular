@@ -1,23 +1,9 @@
 import { subtractConvexPolygon } from '../geometry/convex-subtract'
-import { type PlanBounds, requiredPlanBounds } from '../geometry/plan-bounds'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlaneHeightAt, eavePlanes, type EavePlane, roofFootprint } from './roof-body'
+import { eavePlaneHeightAt, eavePlanes, type EavePlane } from './roof-body'
 import { roofFaces, type RoofFace } from './roof-faces'
 import { eaveHeightPlane, hiddenRegions } from './roof-hidden-regions'
-
-function footprintBounds(placed: PlacedRoofBody): PlanBounds {
-  return requiredPlanBounds(roofFootprint(placed.body.roof))
-}
-
-function boundsOverlap(first: PlanBounds, second: PlanBounds): boolean {
-  return (
-    first.min.x <= second.max.x &&
-    second.min.x <= first.max.x &&
-    first.min.y <= second.max.y &&
-    second.min.y <= first.max.y
-  )
-}
 
 /** The parts of the face's plane that lie inside any of the other bodies. */
 function hiddenRegionsOfPlane(
@@ -55,12 +41,10 @@ export function visibleRoofFaces(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
 ): RoofFace[] {
-  const bounds = footprintBounds(placed)
-  const nearby = others.filter((other) => boundsOverlap(bounds, footprintBounds(other)))
   const faces = roofFaces(placed.body)
   return eavePlanes(placed.body.roof).flatMap((plane) =>
     faces
       .filter((face) => face.edgeId === plane.edgeId)
-      .flatMap((face) => visiblePieces(placed, { face, plane }, nearby)),
+      .flatMap((face) => visiblePieces(placed, { face, plane }, others)),
   )
 }
