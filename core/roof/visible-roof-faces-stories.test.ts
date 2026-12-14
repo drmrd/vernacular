@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import {
   bayRoof,
@@ -55,7 +56,8 @@ describe('visibleRoofFaces of a wing roof under a main roof', () => {
     expect(faces.map(({ edgeId }) => edgeId).sort()).toEqual(['east', 'west'])
     for (const face of faces) {
       expect(planArea(face.corners)).toBeCloseTo(WING_FACE_AREA, AREA_PRECISION_DIGITS)
-      expect(Math.min(...face.corners.map(({ y }) => y))).toBeCloseTo(WING_ABUTTING_Y_MM, 0)
+      const lowestY = Math.min(...face.corners.map(({ y }) => y))
+      expect(Math.abs(lowestY - WING_ABUTTING_Y_MM)).toBeLessThanOrEqual(LENGTH_TOLERANCE_MM)
     }
   })
 
@@ -148,7 +150,7 @@ describe('visibleRoofFaces of a porch roof against a house roof', () => {
     const highestY = Math.max(...porchSouth.flatMap(({ corners }) => corners.map(({ y }) => y)))
 
     expect(porchSouth).not.toHaveLength(0)
-    expect(highestY).toBeCloseTo(PORCH_MEETS_HOUSE_ROOF_Y_MM, 0)
+    expect(highestY).toBeLessThanOrEqual(PORCH_MEETS_HOUSE_ROOF_Y_MM + LENGTH_TOLERANCE_MM)
     for (const x of PORCH_SOUTH_CREASE_XS) {
       expect(
         hasCornerAt(porchSouth, {

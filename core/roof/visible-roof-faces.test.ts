@@ -14,11 +14,14 @@ import {
 } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { eavePlaneHeightAt, eavePlanes } from './roof-body'
+import { roofFaces } from './roof-faces'
 import { hiddenRegions } from './roof-hidden-regions'
+import { LEFTOVER_SHARED_CORNER_ROOFS } from './roof-shared-corner-samples-test-support'
 import { expectWellShapedFace, planArea } from './roof-samples-test-support'
 import {
   AREA_PRECISION_DIGITS,
   expectUncutFaces,
+  HEIGHT_CHECK_TOLERANCE_MM,
   hasCornerAt,
   liesInAPiece,
   liesStrictlyInside,
@@ -29,9 +32,11 @@ import {
   visibleFacesOf,
   wholeFacesOf,
 } from './visible-roof-faces-test-support'
+import { visibleRoofFaces } from './visible-roof-faces'
 
 const FAR_SHIFT_MM = 20_000
-const HEIGHT_TOLERANCE_MM = 0.01
+const JOINED_HEIGHT_TOLERANCE_MM = 1e-9
+const JOINED_CORNER_ROOF = LEFTOVER_SHARED_CORNER_ROOFS.at(1)?.[1]
 const MAIN_SOUTH_VISIBLE_AREA = 19_400_000
 const GABLE_WEST_VISIBLE_AREA = 5_040_000
 
@@ -131,6 +136,29 @@ describe('visibleRoofFaces of bodies that do not overlap', () => {
   })
 })
 
+describe('visibleRoofFaces of a roof that no other body touches', () => {
+  it('gives each corner of a face the one height that roofFaces gives it', () => {
+    if (JOINED_CORNER_ROOF === undefined) throw new Error('no roof with joined corners')
+    const placed = placedOf(oneStory([JOINED_CORNER_ROOF]), JOINED_CORNER_ROOF.id)
+
+    const visible = visibleRoofFaces(placed, [])
+
+    expect(visible.map(({ edgeId }) => edgeId)).toEqual(
+      roofFaces(placed.body).map(({ edgeId }) => edgeId),
+    )
+    for (const [index, face] of roofFaces(placed.body).entries()) {
+      const heights = (visible[index]?.corners ?? []).map((corner) => corner.height)
+      expect(heights).toHaveLength(face.corners.length)
+      for (const [cornerIndex, corner] of face.corners.entries()) {
+        expect(
+          Math.abs((heights[cornerIndex] ?? NaN) - corner.height),
+          `corner ${cornerIndex} of ${face.edgeId}`,
+        ).toBeLessThanOrEqual(JOINED_HEIGHT_TOLERANCE_MM)
+      }
+    }
+  })
+})
+
 const SAMPLE_PROJECTS: { label: string; project: Pick<Project, 'floors'> }[] = [
   { label: 'a cross gable on a hip roof', project: oneStory([mainRoof(), crossGableRoof()]) },
   { label: 'a wing and a bay under a main roof', project: twoStory() },
@@ -161,7 +189,9 @@ describe.each(SAMPLE_PROJECTS)('every visible piece of $label', ({ project }) =>
         expect(plane, `an eave plane for ${face.edgeId}`).toBeDefined()
         for (const corner of face.corners) {
           const planeHeight = plane ? eavePlaneHeightAt(body, plane, corner) : NaN
-          expect(Math.abs(corner.height - planeHeight)).toBeLessThanOrEqual(HEIGHT_TOLERANCE_MM)
+          expect(Math.abs(corner.height - planeHeight)).toBeLessThanOrEqual(
+            HEIGHT_CHECK_TOLERANCE_MM,
+          )
         }
       }
     }

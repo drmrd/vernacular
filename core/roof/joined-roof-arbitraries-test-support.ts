@@ -137,13 +137,13 @@ export const pointSamplesArbitrary: fc.Arbitrary<PointSample[]> = fc.array(
 )
 
 /** A point in the convex polygon: a triangle of its first corner picked by the sample. */
-export function pointInConvexPolygon(polygon: readonly Point[], sample: PointSample): Point {
-  const [towardFirst, towardSecond, pick] = sample
+export function samplePointInConvexPolygon(polygon: readonly Point[], sample: PointSample): Point {
+  const [awayFromFirst, towardSecond, pick] = sample
   const first = polygon[0] ?? { x: 0, y: 0 }
   const index = 1 + Math.floor(pick * (polygon.length - 2))
   const second = polygon[index] ?? first
   const third = polygon[index + 1] ?? first
-  const reach = Math.sqrt(towardFirst)
+  const reach = Math.sqrt(awayFromFirst)
   return {
     x: (1 - reach) * first.x + reach * ((1 - towardSecond) * second.x + towardSecond * third.x),
     y: (1 - reach) * first.y + reach * ((1 - towardSecond) * second.y + towardSecond * third.y),

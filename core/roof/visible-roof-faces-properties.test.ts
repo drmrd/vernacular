@@ -5,16 +5,16 @@ import type { Point, Project } from '../model/types'
 import {
   insideSolid,
   joinedBodiesArbitrary,
-  pointInConvexPolygon,
   type PointSample,
   pointSamplesArbitrary,
+  samplePointInConvexPolygon,
 } from './joined-roof-arbitraries-test-support'
 import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
 import { SLOW_PROPERTY_TIMEOUT_MS } from './roof-arbitraries-test-support'
 import { eavePlaneHeightAt, eavePlanes } from './roof-body'
 import { roofFaces, type RoofFace } from './roof-faces'
-import { isSamePointSet, planArea } from './roof-samples-test-support'
-import { liesWithin } from './visible-roof-faces-test-support'
+import { isSamePointSet } from './roof-samples-test-support'
+import { liesWithin, othersOf, piecesArea } from './visible-roof-faces-test-support'
 import { visibleRoofFaces } from './visible-roof-faces'
 
 const RUNS = 100
@@ -60,7 +60,7 @@ function expectPiecesMatchSolids(check: FaceCheck, samples: readonly PointSample
   const plane = eavePlanes(body.body.roof).find(({ edgeId }) => edgeId === face.edgeId)
   if (plane === undefined) throw new Error(`no eave plane ${face.edgeId}`)
   for (const sample of samples) {
-    const point = pointInConvexPolygon(face.corners, sample)
+    const point = samplePointInConvexPolygon(face.corners, sample)
     const height = body.elevation + eavePlaneHeightAt(body.body, plane, point)
     if (answerChangesNearby(point, height, others)) continue
     const visible = pieces.some(({ corners }) => liesWithin(point, corners))
@@ -76,7 +76,7 @@ function expectBodyMatchesSolids(
   placed: readonly PlacedRoofBody[],
   samples: readonly PointSample[],
 ): void {
-  const others = placed.filter((candidate) => candidate !== body)
+  const others = othersOf(placed, body)
   const visible = visibleRoofFaces(body, others)
   for (const face of roofFaces(body.body)) {
     const pieces = visible.filter(({ edgeId }) => edgeId === face.edgeId)
@@ -116,12 +116,7 @@ function projectMoved(project: Pick<Project, 'floors'>, move: Move): Pick<Projec
 
 function visibleFacesOfAll(project: Pick<Project, 'floors'>): RoofFace[] {
   const placed = placedRoofBodies(project)
-  return placed.flatMap((body) =>
-    visibleRoofFaces(
-      body,
-      placed.filter((candidate) => candidate !== body),
-    ),
-  )
+  return placed.flatMap((body) => visibleRoofFaces(body, othersOf(placed, body)))
 }
 
 function piecesByEdge(faces: readonly RoofFace[]): Map<string, RoofFace[]> {
@@ -131,10 +126,6 @@ function piecesByEdge(faces: readonly RoofFace[]): Map<string, RoofFace[]> {
     byEdge.set(key, [...(byEdge.get(key) ?? []), face])
   }
   return byEdge
-}
-
-function summedArea(pieces: readonly RoofFace[]): number {
-  return pieces.reduce((sum, { corners }) => sum + planArea(corners), 0)
 }
 
 /** Expects the same pieces after the move, compared by area and corner set for each edge id. */
@@ -148,8 +139,8 @@ function expectSamePiecesMoved(
   expect([...actual.keys()].sort()).toEqual([...expected.keys()].sort())
   for (const [key, pieces] of expected) {
     const movedPieces = actual.get(key) ?? []
-    const area = summedArea(pieces)
-    expect(Math.abs(summedArea(movedPieces) - area), `area of ${key}`).toBeLessThanOrEqual(
+    const area = piecesArea(pieces)
+    expect(Math.abs(piecesArea(movedPieces) - area), `area of ${key}`).toBeLessThanOrEqual(
       area * AREA_RELATIVE_TOLERANCE,
     )
     const corners = pieces.flatMap((piece) => piece.corners.map((c) => ({ ...c, ...move(c) })))

@@ -18,10 +18,17 @@ export const HEIGHT_CHECK_TOLERANCE_MM = 0.01
 
 type Plan = Pick<Project, 'floors'>
 
+/** Every placed body but the given one, which is found by its order since copies differ by identity. */
+export function othersOf(
+  allPlaced: readonly PlacedRoofBody[],
+  placed: PlacedRoofBody,
+): PlacedRoofBody[] {
+  return allPlaced.filter((candidate) => candidate.order !== placed.order)
+}
+
 /** The visible faces of the placed body among all the other bodies of the project. */
 export function visibleAmongOthers(project: Plan, placed: PlacedRoofBody): RoofFace[] {
-  const others = placedRoofBodies(project).filter((candidate) => candidate !== placed)
-  return visibleRoofFaces(placed, others)
+  return visibleRoofFaces(placed, othersOf(placedRoofBodies(project), placed))
 }
 
 /** The visible faces of the roof with the given id among the other bodies of the project. */
