@@ -23,6 +23,12 @@ const ABOVE_WEST_PLANE_BASE_MM = 3200
 const FAR_BELOW_WEST_PLANE_BASE_MM = -5000
 const NEARLY_SHARED_PITCH = 0.5000001
 const NEARLY_SHARED_PLATE_DROP_MM = 0.0002
+const PITCH_PART_WAY_OUT_OF_TOLERANCE = 0.5000004
+const PITCH_WITHIN_TOLERANCE_OVER_LEG_A = 0.5000002
+const PITCH_PART_WAY_BELOW_TOLERANCE = 0.4999996
+const JUST_INSIDE_TOLERANCE_MM = 0.0009
+const JUST_OUTSIDE_TOLERANCE_MM = 0.0011
+const POINT_NEAR_WEST_EAVE_OF_LEG_A: Point = { x: 500, y: 3000 }
 
 const LEG_A_WEST_TRIANGLE: Point[] = [
   { x: 0, y: 0 },
@@ -46,6 +52,17 @@ const LEG_B_OUTLINE: Point[] = [
   { x: 4000, y: 0 },
   { x: 4000, y: 10000 },
   { x: 0, y: 10000 },
+]
+const SHARED_PART_OF_LEG_A_WEST_TRIANGLE: Point[] = [
+  { x: 0, y: 0 },
+  { x: 2500, y: 2500 },
+  { x: 2500, y: 3500 },
+  { x: 0, y: 6000 },
+]
+const BEYOND_TOLERANCE_PART_OF_LEG_A_WEST_TRIANGLE: Point[] = [
+  { x: 2500, y: 2500 },
+  { x: 3000, y: 3000 },
+  { x: 2500, y: 3500 },
 ]
 const ONE_POINT_IN_EACH_EAVE_BAND_OF_LEG_A: Point[] = [
   { x: 5000, y: -200 },
@@ -75,6 +92,30 @@ function nearlySharedLegB(): Roof {
     pitch: NEARLY_SHARED_PITCH,
     plateHeight: SAMPLE_PLATE_HEIGHT_MM - NEARLY_SHARED_PLATE_DROP_MM,
   }
+}
+
+function legBAtPitch(pitch: number): Roof {
+  return { ...legBRoof(), pitch }
+}
+
+/** The roof with its outline edges listed from another starting corner, which changes no geometry. */
+function startingAtEdge(roof: Roof, firstEdgeIndex: number): Roof {
+  const { outline } = roof
+  return {
+    ...roof,
+    outline: [...outline.slice(firstEdgeIndex), ...outline.slice(0, firstEdgeIndex)],
+  }
+}
+
+function westPlaneOfLegA(order: number): OwnedSurface {
+  const project = oneStory([legARoof()])
+  return { ...surfaceOf(placedOf(project, legARoof().id), 'west'), order }
+}
+
+/** The west plane of the first leg, raised by the given amount, as a surface of the given order. */
+function westPlaneOfLegAShiftedBy(shiftMm: number, order: number): OwnedSurface {
+  const { plane } = westPlaneOfLegA(order)
+  return { plane: { ...plane, base: plane.base + shiftMm }, order }
 }
 
 function regionsWithCorners(regions: readonly Point[][], corners: readonly Point[]): Point[][] {
@@ -198,5 +239,98 @@ describe('hiddenRegions of planes that differ by less than the length tolerance'
     const regions = hiddenRegions(surface, placedOf(project, nearlySharedLegB().id))
 
     expectOneRegionOf(regions, LEG_B_WEST_QUAD, 16_000_000)
+  })
+})
+
+describe('hiddenRegions of a plane that is within the tolerance over part of the other body', () => {
+  it('hides only the part of the west plane within the tolerance when the later body is partly above it', () => {
+    const project = oneStory([legARoof(), legBAtPitch(PITCH_PART_WAY_OUT_OF_TOLERANCE)])
+    const surface = surfaceOf(placedOf(project, legBRoof().id), 'west')
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expectOneRegionOf(regions, SHARED_PART_OF_LEG_A_WEST_TRIANGLE, 8_750_000)
+  })
+
+  it('hides nothing of the west plane of the earlier body when the later body is partly above it', () => {
+    const project = oneStory([legARoof(), legBAtPitch(PITCH_PART_WAY_OUT_OF_TOLERANCE)])
+    const surface = surfaceOf(placedOf(project, legARoof().id), 'west')
+
+    const regions = hiddenRegions(surface, placedOf(project, legBRoof().id))
+
+    expect(regions).toEqual([])
+  })
+
+  it('hides the whole triangle of the later body when it is shared in part and clearly below in part', () => {
+    const project = oneStory([legARoof(), legBAtPitch(PITCH_PART_WAY_BELOW_TOLERANCE)])
+    const surface = surfaceOf(placedOf(project, legBRoof().id), 'west')
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expectOneRegionOf(regions, LEG_A_WEST_TRIANGLE, 9_000_000)
+  })
+
+  it('hides only the part clearly below when the body that is partly shared comes first', () => {
+    const project = oneStory([legBAtPitch(PITCH_PART_WAY_BELOW_TOLERANCE), legARoof()])
+    const surface = surfaceOf(placedOf(project, legBRoof().id), 'west')
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expectOneRegionOf(regions, BEYOND_TOLERANCE_PART_OF_LEG_A_WEST_TRIANGLE, 250_000)
+  })
+
+  it.each([0, 1, 2, 3])(
+    'hides the same triangle when the outline of the other body starts at edge %i',
+    (firstEdgeIndex) => {
+      const legA = startingAtEdge(legARoof(), firstEdgeIndex)
+      const project = oneStory([legA, legBAtPitch(PITCH_WITHIN_TOLERANCE_OVER_LEG_A)])
+      const surface = surfaceOf(placedOf(project, legBRoof().id), 'west')
+
+      const regions = hiddenRegions(surface, placedOf(project, legA.id))
+
+      expectOneRegionOf(regions, LEG_A_WEST_TRIANGLE, 9_000_000)
+    },
+  )
+})
+
+describe('hiddenRegions of a plane just inside and just outside the length tolerance band', () => {
+  it('counts a plane just inside the tolerance below the west plane as shared, so the earlier body keeps it', () => {
+    const project = oneStory([legARoof()])
+    const surface = westPlaneOfLegAShiftedBy(-JUST_INSIDE_TOLERANCE_MM, EARLIER_ORDER)
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expectNoRegionHolds(regions, [POINT_NEAR_WEST_EAVE_OF_LEG_A])
+  })
+
+  it('counts a plane just outside the tolerance below the west plane as hidden, whatever the order', () => {
+    const project = oneStory([legARoof()])
+    const surface = westPlaneOfLegAShiftedBy(-JUST_OUTSIDE_TOLERANCE_MM, EARLIER_ORDER)
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expect(regions.some((region) => pointInPolygon(POINT_NEAR_WEST_EAVE_OF_LEG_A, region))).toBe(
+      true,
+    )
+  })
+
+  it('counts a plane just inside the tolerance above the west plane as shared, so the later body loses it', () => {
+    const project = oneStory([legARoof()])
+    const surface = westPlaneOfLegAShiftedBy(JUST_INSIDE_TOLERANCE_MM, LATER_ORDER)
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expect(regions.some((region) => pointInPolygon(POINT_NEAR_WEST_EAVE_OF_LEG_A, region))).toBe(
+      true,
+    )
+  })
+
+  it('counts a plane just outside the tolerance above the west plane as visible, whatever the order', () => {
+    const project = oneStory([legARoof()])
+    const surface = westPlaneOfLegAShiftedBy(JUST_OUTSIDE_TOLERANCE_MM, LATER_ORDER)
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expectNoRegionHolds(regions, [POINT_NEAR_WEST_EAVE_OF_LEG_A])
   })
 })
