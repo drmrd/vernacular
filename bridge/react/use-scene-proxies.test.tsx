@@ -142,6 +142,12 @@ describe('useSceneProxies labels from the element kinds', () => {
 
     await waitFor(() => expect(labels()).toEqual(new Map([['wall:w1', 'Wall 1']])))
   })
+
+  it('gives no proxy to the node id of a floor beside the proxy of a wall', async () => {
+    const labels = labelsOf(HOUSE, positionsOfIds(['floor:demo', 'wall:w1']))
+
+    await waitFor(() => expect(labels()).toEqual(new Map([['wall:w1', 'Wall 1']])))
+  })
 })
 
 function selectorOf(store: SelectionStore) {
