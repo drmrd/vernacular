@@ -17,6 +17,7 @@
     "test:storage-browser": "vitest run --project storage-browser",
     "test:select": "node scripts/ci/select-tests.mjs",
     "coverage:gate": "node scripts/coverage/coverage-gate.mjs",
+    "test:coverage": "node scripts/coverage/coverage-run-args.mjs",
     "test:watch": "vitest",
     "schema:generate": "node scripts/schema/generate-schema.mjs",
     "schema:check": "node scripts/schema/generate-schema.mjs --check",

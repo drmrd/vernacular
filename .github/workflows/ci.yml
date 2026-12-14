@@ -48,32 +48,17 @@ jobs:
       # The unit run keeps the files on the policy's exclusion list in the coverage report, and
       # only the test, story, and helper globs out of it. The gate drops the listed files from the
       # layer sums itself and checks that each one is still below its layer's line floor.
-      - name: Prepare unit coverage options
-        if: github.event_name != 'pull_request' || steps.select.outputs.mode != 'none'
-        run: |
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs"
-            import { excludeGlobs } from "./scripts/coverage/coverage-policy.mjs"
-            const policy = JSON.parse(readFileSync("coverage-policy.json", "utf8"))
-            const measuredExcludes = excludeGlobs({ ...policy, exclusions: [] })
-            const options = ["--coverage", "--coverage.reporter=json-summary"]
-            console.log([...options, ...measuredExcludes.map((glob) => `--coverage.exclude=${glob}`)].join("\n"))
-          ' > "$RUNNER_TEMP/unit-coverage-options"
       - name: Unit tests (selected)
         if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'some'
         env:
           SELECTED_PATHS: ${{ steps.select.outputs.paths }}
-        run: |
-          mapfile -t coverage_options < "$RUNNER_TEMP/unit-coverage-options"
-          pnpm exec vitest run --project unit "${coverage_options[@]}" $SELECTED_PATHS
+        run: pnpm test:coverage $SELECTED_PATHS
       - name: Unit tests (skipped note)
         if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'none'
         run: echo "No unit-bearing layers changed, so no unit test or coverage gate runs here; the full suite runs after merge, on the push to main."
       - name: Unit tests (full)
         if: github.event_name != 'pull_request' || steps.select.outputs.mode == 'all'
-        run: |
-          mapfile -t coverage_options < "$RUNNER_TEMP/unit-coverage-options"
-          pnpm test "${coverage_options[@]}"
+        run: pnpm test:coverage
       # A selected run gates only the selected layers: the files of the other layers are in the
       # report, but no test of theirs ran.
       - name: Unit coverage gate (selected layers)
