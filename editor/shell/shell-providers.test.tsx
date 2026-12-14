@@ -150,6 +150,7 @@ describe('ShellProviders keyboard', () => {
 
 const UPPER_FLOOR_ID = 'upper'
 const SELECTED_WALL = elementRefOf('wall:selected-wall')
+const OTHER_WALL = elementRefOf('wall:other-wall')
 
 function renderShellProvidersOnTwoFloors() {
   const project = projectWithDrawnWalls()
@@ -199,9 +200,9 @@ describe('ShellProviders selection across floors', () => {
 
     act(() => {
       activeFloor.setActiveFloorId(UPPER_FLOOR_ID)
-      selection.setSelection([SELECTED_WALL])
+      selection.setSelection([OTHER_WALL])
     })
 
-    expect(selection.getSelectedIds().size).toBe(1)
+    expect([...selection.getSelectedIds()]).toEqual(['wall:other-wall'])
   })
 })
