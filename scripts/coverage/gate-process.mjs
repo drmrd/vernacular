@@ -5,7 +5,7 @@
 // caller injects the gate, the deps for a set of facts, and the loader.
 
 /** Thrown by a deps whose Vite facts are not loaded yet, to ask the runner to load them. */
-export class NEEDS_VITE_FACTS extends Error {}
+export class ViteFactsNeeded extends Error {}
 
 /**
  * @typedef {{ buildInputs: string[], setupFiles: string[] }} ViteFacts
@@ -22,7 +22,7 @@ export async function runWithLazyViteFacts(argv, runCoverageGate, { deps, loadVi
   try {
     return runCoverageGate(argv, deps(undefined))
   } catch (error) {
-    if (!(error instanceof NEEDS_VITE_FACTS)) {
+    if (!(error instanceof ViteFactsNeeded)) {
       throw error
     }
     return runCoverageGate(argv, deps(await loadViteFacts()))

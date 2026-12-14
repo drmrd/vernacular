@@ -17,7 +17,7 @@ import { EXTRA_TEST_DIRS } from '../ci/select-tests.mjs'
 import { COVERAGE_METRICS, parseCoveragePolicy, POLICY_PATH } from './coverage-policy.mjs'
 import { exclusionFindings } from './exclusion-findings.mjs'
 import { floorFindings } from './floor-findings.mjs'
-import { NEEDS_VITE_FACTS, runWithLazyViteFacts } from './gate-process.mjs'
+import { ViteFactsNeeded, runWithLazyViteFacts } from './gate-process.mjs'
 import { describeHeadroom, describeReading, stepSummary } from './gate-report.mjs'
 import { layerTotals, relativeEntries } from './layer-totals.mjs'
 import { helperFilesOf, importIndex, trackedSourcesOf, viteFacts } from './repository-facts.mjs'
@@ -271,7 +271,7 @@ if (isDirectInvocation) {
     (importers ??= importIndex(new Map(listSources().map((path) => [path, readText(path)]))))
   const loadedFacts = (facts) => {
     if (facts === undefined) {
-      throw new NEEDS_VITE_FACTS()
+      throw new ViteFactsNeeded()
     }
     return facts
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { NEEDS_VITE_FACTS, runWithLazyViteFacts } from './gate-process.mjs'
+import { ViteFactsNeeded as NEEDS_VITE_FACTS, runWithLazyViteFacts } from './gate-process.mjs'
 
 const ARGV = ['--check']
 const FACTS = { buildInputs: ['index.html'], setupFiles: ['src/test-setup.ts'] }
