@@ -5,9 +5,11 @@ import {
   OPENING_KIND_ID,
   pasteEntities,
   removeElements,
-  translateEntities,
+  translatableElements,
+  translateElements,
   WALL_KIND_ID,
   type ClipboardSnapshot,
+  type ElementKindRegistry,
   type ElementRef,
   type Floor,
   type Point,
@@ -34,6 +36,7 @@ export interface SelectionKeyContext {
   selection: SelectionStore
   clipboard: ClipboardStore
   selectedIds: ReadonlySet<string>
+  kinds: ElementKindRegistry
   /** The floor the clipboard keys read and write; null before any floor is selected. */
   activeFloorId: string | null
 }
@@ -132,11 +135,12 @@ function handleClipboardKey({ event, ctx, floor, ids }: KeyAction): void {
 // Delete and Backspace belong to the delete-selection command, which owns them
 // for the whole editor. A second claim here would dispatch the same removal a
 // second time and cost the user an extra undo, so the arrow keys here only nudge.
-function handleNudgeKey({ event, ctx, floor, ids }: KeyAction): void {
+function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
   const delta = nudgeDelta(event.key, event.shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
-  if (delta !== null) {
+  const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
+  if (delta !== null && movable.length > 0) {
     event.preventDefault()
-    ctx.session.dispatch(translateEntities(floor.id, ids, delta))
+    ctx.session.dispatch(translateElements(movable, delta))
   }
 }
 
@@ -145,16 +149,13 @@ export function handleSelectionKey(event: KeyboardEvent, ctx: SelectionKeyContex
   if (ownsKeystroke(event.target, event.key)) {
     return
   }
+  if (!event.metaKey && !event.ctrlKey) {
+    handleNudgeKey(event, ctx)
+    return
+  }
   const floor = activeFloor(ctx)
   if (floor === undefined) {
     return
   }
-  const action: KeyAction = { event, ctx, floor, ids: selectedEntityIds(ctx.selectedIds) }
-  if (event.metaKey || event.ctrlKey) {
-    handleClipboardKey(action)
-    return
-  }
-  if (action.ids.length > 0) {
-    handleNudgeKey(action)
-  }
+  handleClipboardKey({ event, ctx, floor, ids: selectedEntityIds(ctx.selectedIds) })
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { FurnitureInstance } from '../../core'
 import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { useElementKinds } from './element-kinds-context'
 import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 
 interface SelectionKeyboardDeps {
@@ -47,6 +48,7 @@ function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore)
  */
 export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
   const { session, selection, clipboard, selectedIds, tool, activeFloorId } = deps
+  const kinds = useElementKinds()
   useSelectionScopedToSelectTool(tool, selection)
   useEffect(() => {
     if (tool !== 'select') {
@@ -57,6 +59,7 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
       selection,
       clipboard,
       selectedIds,
+      kinds,
       activeFloorId,
     }
     const listener = (event: KeyboardEvent): void => {
@@ -66,5 +69,5 @@ export function useSelectionKeyboard(deps: SelectionKeyboardDeps): void {
     return () => {
       window.removeEventListener('keydown', listener)
     }
-  }, [session, selection, clipboard, selectedIds, tool, activeFloorId])
+  }, [session, selection, clipboard, selectedIds, kinds, tool, activeFloorId])
 }
