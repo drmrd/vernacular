@@ -3,9 +3,10 @@ import {
   setChimney,
   type Chimney,
   type ChimneyChanges,
+  type Floor,
   type UnitPreferences,
 } from '../../../core'
-import { Stack } from '../../design-system'
+import { Field, Stack } from '../../design-system'
 import { AngleField } from '../../plan/angle-field'
 import { LengthField } from '../../plan/length-field'
 import type { ElementInspectorProps } from '../element-editor'
@@ -52,6 +53,35 @@ function ChimneyMeasureFields({ chimney, preferences, onChange }: ChimneyMeasure
   )
 }
 
+interface BaseFloorFieldProps {
+  chimney: Chimney
+  floors: readonly Floor[]
+  onChange: (changes: ChimneyChanges) => void
+}
+
+function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
+  const selectId = `chimney-base-floor-${chimney.id}`
+  return (
+    <Field htmlFor={selectId} label="Base floor">
+      <select
+        id={selectId}
+        value={chimney.baseFloorId}
+        onChange={(event) => {
+          if (event.target.value !== chimney.baseFloorId) {
+            onChange({ baseFloorId: event.target.value })
+          }
+        }}
+      >
+        {floors.map((floor) => (
+          <option key={floor.id} value={floor.id}>
+            {floor.name}
+          </option>
+        ))}
+      </select>
+    </Field>
+  )
+}
+
 export function ChimneyInspector({ element, project, dispatch }: ElementInspectorProps) {
   // A stack crosses floors, so it lives on the project and needs no floor lookup.
   const chimney = project.chimneys?.find((candidate) => candidate.id === element.id)
@@ -59,6 +89,7 @@ export function ChimneyInspector({ element, project, dispatch }: ElementInspecto
   const change = (changes: ChimneyChanges) => dispatch(setChimney(chimney.id, changes))
   return (
     <Stack gap="space-2">
+      <BaseFloorField chimney={chimney} floors={project.floors} onChange={change} />
       <ChimneyMeasureFields
         chimney={chimney}
         preferences={preferencesForUnits(project.meta.units)}
