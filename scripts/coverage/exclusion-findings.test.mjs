@@ -144,8 +144,8 @@ describe('exclusionFindings: test-setup', () => {
 })
 
 describe.each([
-  ['e2e-only', E2E_ONLY, 'bridge/react/live-view.test.tsx'],
-  ['awaiting-tests', AWAITING_TESTS, 'editor/plan/use-editing.test.ts'],
+  ['e2e-only', E2E_ONLY],
+  ['awaiting-tests', AWAITING_TESTS],
 ])('exclusionFindings: %s', (_kind, entry) => {
   it('finds an entry that has a co-located unit test', () => {
     expect(exclusionFindings([entry], healthyRepository({ exists: () => true }))).toMatchObject([
@@ -299,14 +299,16 @@ describe('exclusionFindings: paths with a leading ./', () => {
   })
 })
 
-it('finds an e2e-only entry whose proof spec does not exist', () => {
-  const deps = healthyRepository({
-    exists: existingExcept('e2e/tests/live-view.spec.ts', 'bridge/react/live-view.test.tsx'),
-  })
+describe('exclusionFindings: e2e-only proof', () => {
+  it('finds an e2e-only entry whose proof spec does not exist', () => {
+    const deps = healthyRepository({
+      exists: existingExcept('e2e/tests/live-view.spec.ts', 'bridge/react/live-view.test.tsx'),
+    })
 
-  expect(exclusionFindings([E2E_ONLY], deps)).toMatchObject([
-    { index: 0, file: 'bridge/react/live-view.tsx', check: 'missing-proof' },
-  ])
+    expect(exclusionFindings([E2E_ONLY], deps)).toMatchObject([
+      { index: 0, file: 'bridge/react/live-view.tsx', check: 'missing-proof' },
+    ])
+  })
 })
 
 describe('exclusionFindings: test helper files', () => {
@@ -410,7 +412,6 @@ describe('exclusionFindings: coverage-excluded claims in source comments', () =>
     const findings = exclusionFindings([{ ...AWAITING_TESTS, file }], deps)
 
     expect(findings).toEqual([])
-    expect(findings.filter((finding) => finding.file.startsWith('./'))).toEqual([])
   })
 
   it('accepts a helper file that has no entry and makes no claim', () => {

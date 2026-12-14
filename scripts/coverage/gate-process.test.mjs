@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ViteFactsNeeded as NEEDS_VITE_FACTS, runWithLazyViteFacts } from './gate-process.mjs'
+import { ViteFactsNeeded, runWithLazyViteFacts } from './gate-process.mjs'
 
 const ARGV = ['--check']
 const FACTS = { buildInputs: ['index.html'], setupFiles: ['src/test-setup.ts'] }
@@ -28,7 +28,7 @@ describe('runWithLazyViteFacts', () => {
   it('loads the Vite facts once, reruns the gate with deps built from them, and returns the second result', async () => {
     const results = [
       () => {
-        throw new NEEDS_VITE_FACTS()
+        throw new ViteFactsNeeded()
       },
       () => 3,
     ]
@@ -59,7 +59,7 @@ describe('runWithLazyViteFacts', () => {
     const failure = new Error('vite config broke')
     const { run, runCoverageGate } = harness({
       gate: () => {
-        throw new NEEDS_VITE_FACTS()
+        throw new ViteFactsNeeded()
       },
       loadViteFacts: vi.fn().mockRejectedValue(failure),
     })
