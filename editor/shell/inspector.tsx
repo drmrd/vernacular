@@ -70,10 +70,7 @@ function activeFloor(project: Readonly<Project>, activeFloorId: string | null) {
   return project.floors.find((floor) => floor.id === activeFloorId) ?? project.floors[0]
 }
 
-/**
- * The single selected room node, or null. A wall and a room are mutually
- * exclusive for a single selection because a node id is either a wall or a room.
- */
+// The single selected room node, or null.
 function singleSelectedRoomNode(
   selectedIds: ReadonlySet<string>,
   graph: SceneGraph,
@@ -279,8 +276,10 @@ interface SelectionInspectorProps {
   dispatch: (command: unknown) => void
 }
 
-// The selection-driven content: the wall, room, opening, or dimension editor for
-// a single selection, otherwise a brief selection summary.
+// The selection-driven content: the room, opening, dimension, furniture, or stair
+// editor for a single selected entity of that kind. Any other selection (walls
+// are edited through their registry entry) renders nothing here; an empty
+// selection shows the first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds, dispatch }: SelectionInspectorProps) {
   const activeFloorId = useActiveFloorId()
   const roomNode = singleSelectedRoomNode(selectedIds, graph)
