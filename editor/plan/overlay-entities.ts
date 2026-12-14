@@ -6,7 +6,7 @@ import {
   type UnitPreferences,
 } from '../../core'
 import type { ElementEditorRegistry } from '../elements/element-editor'
-import { elementAnchor } from './overlay-anchor'
+import { boundsCenter } from './overlay-anchor'
 import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
 export interface OverlayEntity {
@@ -39,7 +39,7 @@ export function overlayEntities(source: OverlaySource): OverlayEntity[] {
         id: key,
         kind: node.kind,
         label: `${labels.get(key) ?? key}${measureClause}`,
-        anchor: elementAnchor(node, kind),
+        anchor: editor?.anchor?.(node) ?? boundsCenter(node, kind),
         selected: selectedKeys.has(key),
       }
     })

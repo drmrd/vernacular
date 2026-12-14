@@ -8,4 +8,5 @@ export const openingEditor: ElementEditor<OpeningSceneNode> = {
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   Inspector: OpeningInspector,
   measure: (node, preferences) => `, ${formatAdaptiveLength(node.width, preferences)} wide`,
+  anchor: (node) => node.center,
 }

@@ -1,4 +1,4 @@
-import { ROOM_KIND_ID, formatArea } from '../../../core'
+import { ROOM_KIND_ID, formatArea, polygonCentroid } from '../../../core'
 import type { Point, RoomSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
 import { RoomInspector } from './room-inspector'
@@ -18,4 +18,5 @@ export const roomEditor: ElementEditor<RoomSceneNode> = {
   Inspector: RoomInspector,
   measure: (room, preferences) =>
     `, ${formatArea(room.area, preferences)}${interiorVoidClause(room.holes)}`,
+  anchor: (room) => polygonCentroid(room.polygon),
 }

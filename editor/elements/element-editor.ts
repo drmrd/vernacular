@@ -4,6 +4,7 @@ import type {
   Command,
   ElementRef,
   ElementSceneNode,
+  Point,
   Project,
   SceneGraph,
   UnitPreferences,
@@ -25,6 +26,8 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   readonly Inspector: ComponentType<ElementInspectorProps>
   /** What a screen reader hears after the label, for example ", 3.2 m". */
   measure?(node: Node, preferences: UnitPreferences): string | null
+  /** Where the proxy of the node sits. Without it, the center of the node's bounds. */
+  anchor?(node: Node): Point
 }
 
 export interface ElementEditorRegistry {
