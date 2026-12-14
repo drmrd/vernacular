@@ -311,8 +311,8 @@ ElementSceneNode>` declares `measure`, `anchor`, and `moveGhost` in method synta
   `tests/architecture/selection-knows-no-kind.test.ts`. The test also refuses a name that
   matches `*_KIND_ID` in those files, so a kind constant cannot slip in under a variable name.
   The file `move-ghost.ts` held two such names before this change.
-- Two test files are new beyond the plan: `editor/plan/use-overlay-entities.test.tsx` shows the
-  hook reads the registry the provider gives it, and a case in
+- One test file and one test case are new beyond the plan: `editor/plan/use-overlay-entities.test.tsx`
+  shows the hook reads the registry the provider gives it, and a case in
   `editor/plan/use-selection-move-drag.test.ts` shows a drag draws the ghost of a custom entry.
   Each pins the line that reads the registry, which no other test covers.
 
