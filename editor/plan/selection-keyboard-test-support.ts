@@ -197,3 +197,14 @@ export function pressKey(key: string, modifiers: KeyModifiers = {}): KeyboardEve
 export async function settlePendingPaste(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0))
 }
+
+/** Replaces the system clipboard with a recording stand-in; pair it with `restoreSystemClipboard`. */
+export function stubSystemClipboard() {
+  const standIn = { writeText: vi.fn(async () => undefined), readText: vi.fn(async () => '') }
+  Object.defineProperty(navigator, 'clipboard', { value: standIn, configurable: true })
+  return standIn
+}
+
+export function restoreSystemClipboard(): void {
+  Reflect.deleteProperty(navigator, 'clipboard')
+}
