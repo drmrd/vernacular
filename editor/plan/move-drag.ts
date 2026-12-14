@@ -98,10 +98,9 @@ export function endMoveDrag(
   commit: MoveDragCommit,
 ): MoveDragResult {
   if (state.phase !== 'dragging') return { state: IDLE_MOVE_DRAG }
+  if (commit.elements.length === 0) return { state: IDLE_MOVE_DRAG }
   const delta = snappedDragDelta(state, pointer, commit.snap)
-  if ((delta.x === 0 && delta.y === 0) || commit.elements.length === 0) {
-    return { state: IDLE_MOVE_DRAG }
-  }
+  if (delta.x === 0 && delta.y === 0) return { state: IDLE_MOVE_DRAG }
   return {
     state: IDLE_MOVE_DRAG,
     command: translateElements(commit.elements, delta),

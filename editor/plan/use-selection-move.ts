@@ -159,11 +159,11 @@ function pointerUp(
 }
 
 /**
- * The select-tool move-drag: a press on a selected entity begins a rigid drag of
- * the whole selection, a move updates the live ghost, and
- * the release commits a `translateElements` of the elements that can move. Each handler reports whether it
- * consumed the pointer so the composed handlers route this beneath the endpoint
- * and opening drags and above the marquee. Inert under any tool but `select`.
+ * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
+ * selection, a move updates the live ghost, and the release commits a `translateElements` of the
+ * elements that can move. Each handler reports whether it consumed the pointer so the composed
+ * handlers route this beneath the endpoint and opening drags and above the marquee. Inert under
+ * any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const stateRef = useRef<MoveDragState>(IDLE_MOVE_DRAG)
