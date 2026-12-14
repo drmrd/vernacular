@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { canvasBox, canvasPoint, webFontsSettled } from './support'
+import { canvasBox, canvasPoint, openPlantedProject } from './support'
 
 // A chimney stack moves like any other element: an arrow key nudges it, a drag moves it, and one
 // undo takes back each move. The stack is observed through its proxy, which stands on it.
@@ -14,14 +14,6 @@ const DRAG_TOLERANCE_PX = 10
 const NUDGE_MIN_PX = 1
 
 type Point = { x: number; y: number }
-
-async function openPlantedProject(page: Page): Promise<void> {
-  await page.goto('/?e2e-storage')
-  await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
-  await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
-  await page.goto('/')
-  await webFontsSettled(page)
-}
 
 async function positionOf(proxy: Locator): Promise<Point> {
   const box = await proxy.boundingBox()

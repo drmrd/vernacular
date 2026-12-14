@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { canvasBox, drawWall, expectWallCount, selectors, gotoEditor } from './support'
+import { marquee } from './marquee'
 
 // Marquee multi-select: the set operation locks from the modifiers held when the
 // marquee begins (ADR-0126, amended for issue #605). Shift alone starts a replace
@@ -12,26 +13,6 @@ import { canvasBox, drawWall, expectWallCount, selectors, gotoEditor } from './s
 
 function selectedWalls(page: Page) {
   return page.getByRole('option', { name: /^Wall \d+,/, selected: true })
-}
-
-interface MarqueeDrag {
-  modifiers: readonly ('Shift' | 'Alt')[]
-  from: { x: number; y: number }
-  to: { x: number; y: number }
-}
-
-async function marquee(page: Page, { modifiers, from, to }: MarqueeDrag): Promise<void> {
-  const box = await canvasBox(page)
-  for (const modifier of modifiers) {
-    await page.keyboard.down(modifier)
-  }
-  await page.mouse.move(box.x + from.x, box.y + from.y)
-  await page.mouse.down()
-  await page.mouse.move(box.x + to.x, box.y + to.y, { steps: 10 })
-  await page.mouse.up()
-  for (const modifier of [...modifiers].reverse()) {
-    await page.keyboard.up(modifier)
-  }
 }
 
 test('marquee modifiers replace, add to, and subtract from the selection', async ({ page }) => {
