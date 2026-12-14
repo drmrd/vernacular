@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_METRIC_PREFERENCES, type Point } from '../../../core'
-import { roomNode } from '../../plan/overlay-element-fixtures-test-support'
+import {
+  L_SHAPED_ROOM_CENTROID,
+  lShapedRoomNode,
+  roomNode,
+} from '../../plan/overlay-element-fixtures-test-support'
 import { roomEditor } from './room-editor'
 
 const ONE_HOLE: Point[][] = [
@@ -35,5 +39,11 @@ describe('roomEditor measure', () => {
     expect(roomEditor.measure?.(roomNode(undefined, TWO_HOLES), DEFAULT_METRIC_PREFERENCES)).toBe(
       ', 12 m², with 2 interior voids',
     )
+  })
+})
+
+describe('roomEditor anchor', () => {
+  it('anchors a room at the centroid of its polygon, not at the center of its bounds', () => {
+    expect(roomEditor.anchor?.(lShapedRoomNode())).toEqual(L_SHAPED_ROOM_CENTROID)
   })
 })

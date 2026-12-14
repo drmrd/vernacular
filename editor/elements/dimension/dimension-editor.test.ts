@@ -7,6 +7,7 @@ import {
 } from '../../../core'
 import {
   DIMENSION_LENGTH_MM,
+  DIMENSION_OFFSET_MM,
   dimensionNode,
 } from '../../plan/overlay-element-fixtures-test-support'
 import { dimensionEditor } from './dimension-editor'
@@ -25,5 +26,14 @@ describe('dimensionEditor measure', () => {
     expect(dimensionEditor.measure?.(dimensionNode(), DEFAULT_IMPERIAL_PREFERENCES)).toBe(
       `, ${imperialLength}`,
     )
+  })
+})
+
+describe('dimensionEditor anchor', () => {
+  it('anchors a dimension at the midpoint of its offset dimension line', () => {
+    expect(dimensionEditor.anchor?.(dimensionNode())).toEqual({
+      x: DIMENSION_LENGTH_MM / 2,
+      y: DIMENSION_OFFSET_MM,
+    })
   })
 })
