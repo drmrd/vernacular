@@ -8,7 +8,8 @@ import { exteriorWalls } from './exterior-walls'
 import { FLOOR_NODE_PREFIX, type SceneGraph, type WallSceneNode } from './scene-graph'
 import { rawWallId } from './wall-id'
 
-export type SurfaceTextureRole = 'exterior' | 'interior' | 'floor' | 'ceiling'
+export const SURFACE_TEXTURE_ROLES = ['exterior', 'interior', 'floor', 'ceiling'] as const
+export type SurfaceTextureRole = (typeof SURFACE_TEXTURE_ROLES)[number]
 export type SurfaceTextureRoleMap = Partial<Record<SurfaceTextureRole, AssetReference>>
 
 export type FaceSide = Extract<SurfaceRef, { kind: 'wall-face' }>['side']

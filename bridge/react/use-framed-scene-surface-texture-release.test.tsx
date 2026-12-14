@@ -3,10 +3,15 @@ import { renderHook, act, cleanup } from '@testing-library/react'
 import type { ReactNode } from 'react'
 
 import type { AssetService } from '../../session'
+import {
+  assignSurfaceTreatment,
+  colorFromHex,
+  tiledImageTreatment,
+  type SurfaceRef,
+} from '../../core'
 import { AssetRegistryProvider } from './asset-registry-context'
-import { SurfaceTextureOverridesProvider } from './surface-texture-overrides'
 import { useFramedScene } from './use-framed-scene'
-import { framedSceneEnvironment } from './use-framed-scene-test-support'
+import { FLOOR_ID, framedSceneEnvironment } from './use-framed-scene-test-support'
 import {
   reference,
   settleTextureLoad,
@@ -14,7 +19,7 @@ import {
   stubImageDecoding,
 } from './use-ground-texture-test-support'
 
-// The lawn texture is kept out, so the only bitmap in play is the surface override's.
+// The lawn texture is kept out, so the only bitmap in play is the finish's.
 vi.mock('./use-ground-grass', () => ({ useGroundGrass: () => ({ status: 'failed' }) }))
 
 afterEach(() => {
@@ -32,19 +37,21 @@ function registryService(): AssetService {
   }
 }
 
-function overrideEnvironment() {
+const floor: SurfaceRef = { kind: 'floor', floorId: FLOOR_ID }
+const finish = tiledImageTreatment(reference, { tint: colorFromHex('#aa6644') })
+
+function imageFinishEnvironment() {
   const env = framedSceneEnvironment()
   let registry = registryService()
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <AssetRegistryProvider registry={registry}>
-      <SurfaceTextureOverridesProvider roles={{ exterior: reference }}>
-        {env.wrapper({ children })}
-      </SurfaceTextureOverridesProvider>
-    </AssetRegistryProvider>
+    <AssetRegistryProvider registry={registry}>{env.wrapper({ children })}</AssetRegistryProvider>
   )
   return {
     env,
     wrapper,
+    showImageFinish() {
+      act(() => env.session.dispatch(assignSurfaceTreatment(floor, finish)))
+    },
     replaceRegistry() {
       registry = registryService()
     },
@@ -54,8 +61,9 @@ function overrideEnvironment() {
 describe('a replaced surface texture with a scene attached', () => {
   it('stays open after the registry changes and is closed once the new scene is attached', async () => {
     const decoded = stubImageDecoding()
-    const { wrapper, replaceRegistry } = overrideEnvironment()
+    const { wrapper, showImageFinish, replaceRegistry } = imageFinishEnvironment()
     const { result, rerender } = renderHook(() => useFramedScene(), { wrapper })
+    showImageFinish()
     await settleTextureLoad()
     expect(result.current.surfaceTextures).toBe('ready')
     expect(decoded).toHaveLength(1)
@@ -82,8 +90,9 @@ describe('a replaced surface texture with a scene attached', () => {
 
   it('is closed a microtask after unmount, not during it, while the scene still draws it', async () => {
     const decoded = stubImageDecoding()
-    const { wrapper } = overrideEnvironment()
+    const { wrapper, showImageFinish } = imageFinishEnvironment()
     const { result, unmount } = renderHook(() => useFramedScene(), { wrapper })
+    showImageFinish()
     await settleTextureLoad()
     act(() => {
       result.current.onSceneAttached(result.current.framed)

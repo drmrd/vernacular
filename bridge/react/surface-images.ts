@@ -64,15 +64,4 @@ export function surfaceTextureStatus(
   return 'ready'
 }
 
-export function sameSurfaceImages(a: SurfaceImages, b: SurfaceImages): boolean {
-  const keys = Object.keys(a)
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every(
-      (key) =>
-        b[key] !== undefined &&
-        a[key]?.appearance === b[key].appearance &&
-        a[key]?.rotationDeg === b[key].rotationDeg,
-    )
-  )
-}
+export { sameSurfaceImages } from '../../engine'
