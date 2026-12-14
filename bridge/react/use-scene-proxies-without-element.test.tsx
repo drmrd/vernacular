@@ -5,30 +5,19 @@ import type { Wall } from '../../core'
 import { entityScreenPositions } from '../../engine'
 import { Mesh, PerspectiveCamera, sceneOnce } from '../../engine/testing'
 import { createEditorSession } from '../../session/testing'
-import { HOUSE, labelsOf, positionsOfIds, proxiesOfSession } from './scene-proxies-test-support'
+import { positionsOfIds, proxiesOfSession } from './scene-proxies-test-support'
 
 afterEach(cleanup)
 
 const FLOOR_ID = 'ground'
 const JUNCTION_X_MM = 1000
 const BRANCH_LENGTH_MM = 1000
+const TEE_WALL_COUNT = 3
 const VIEWPORT = { width: 320, height: 320 }
 const CAMERA_FIELD_OF_VIEW = 50
 const CAMERA_HEIGHT_MM = 5000
 const CAMERA_DISTANCE_MM = 3000
 const CAMERA_FAR_MM = 100000
-
-describe('useSceneProxies gives a proxy only to a position that has a label', () => {
-  it('gives no proxy to the node id of a floor beside the proxy of a wall', async () => {
-    const labels = labelsOf(HOUSE, positionsOfIds(['floor:demo', 'wall:w1']))
-
-    await waitFor(() => expect(labels()).toEqual(new Map([['wall:w1', 'Wall 1']])))
-  })
-})
-
-function wallAt(id: string, start: { x: number; y: number }, end: { x: number; y: number }): Wall {
-  return createWall(start, end, { id })
-}
 
 function sessionOfWalls(walls: readonly Wall[]) {
   const project = createEmptyProject({
@@ -42,9 +31,13 @@ function sessionOfWalls(walls: readonly Wall[]) {
 }
 
 const TEE_WALLS: readonly Wall[] = [
-  wallAt('left', { x: 0, y: 0 }, { x: JUNCTION_X_MM, y: 0 }),
-  wallAt('right', { x: JUNCTION_X_MM, y: 0 }, { x: 2 * JUNCTION_X_MM, y: 0 }),
-  wallAt('branch', { x: JUNCTION_X_MM, y: 0 }, { x: JUNCTION_X_MM, y: BRANCH_LENGTH_MM }),
+  createWall({ x: 0, y: 0 }, { x: JUNCTION_X_MM, y: 0 }, { id: 'left' }),
+  createWall({ x: JUNCTION_X_MM, y: 0 }, { x: 2 * JUNCTION_X_MM, y: 0 }, { id: 'right' }),
+  createWall(
+    { x: JUNCTION_X_MM, y: 0 },
+    { x: JUNCTION_X_MM, y: BRANCH_LENGTH_MM },
+    { id: 'branch' },
+  ),
 ]
 
 // The scene a session draws for three walls that meet at a T-junction, and the positions the
@@ -70,7 +63,7 @@ describe('useSceneProxies for the positions the engine reports for a T-junction'
     expect(positions.some(({ id }) => id.startsWith('floor:'))).toBe(true)
     const proxies = proxiesOfSession(sessionOfWalls(TEE_WALLS), positions)
 
-    await waitFor(() => expect(proxies().length).toBeGreaterThan(0))
+    await waitFor(() => expect(proxies()).toHaveLength(TEE_WALL_COUNT))
 
     expect(proxies().filter(({ id }) => id.startsWith('floor:'))).toEqual([])
     expect(proxies().every(({ label }) => /^Wall \d+$/.test(label))).toBe(true)
