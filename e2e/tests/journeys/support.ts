@@ -163,7 +163,7 @@ export async function placeAndSelectChair(page: Page): Promise<{ x: number; y: n
   await selectors.planCanvas(page).click({ position: drop })
   await selectors.selectTool(page).click()
   await selectors.planCanvas(page).click({ position: drop })
-  await expect(page.getByRole('heading', { name: 'Furniture' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Example chair' })).toBeVisible()
   return drop
 }
 
