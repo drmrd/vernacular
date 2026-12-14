@@ -1,0 +1,164 @@
+import {
+  buildClipboardSnapshot,
+  DIMENSION_KIND_ID,
+  instantiateClipboard,
+  OPENING_KIND_ID,
+  pasteEntities,
+  removeElements,
+  translatableElements,
+  translateElements,
+  WALL_KIND_ID,
+  type ClipboardSnapshot,
+  type ElementKindRegistry,
+  type ElementRef,
+  type Floor,
+  type Point,
+} from '../../core'
+import {
+  readSystemClipboard,
+  writeSystemClipboard,
+  type ClipboardStore,
+  type EditorSession,
+  type SelectionStore,
+} from '../../bridge'
+import { ownsKeystroke } from './keyboard-guard'
+import { selectedEntityIds } from './selection-entities'
+
+// A plain arrow nudge moves by a grid step; holding shift moves by a coarse step.
+const NUDGE_STEP_MM = 100
+const NUDGE_SHIFT_STEP_MM = 1000
+// Paste lands the copy offset from the original so it is visible and distinct;
+// paste-at-pointer is a documented follow-up.
+const PASTE_OFFSET: Point = { x: 300, y: 300 }
+
+export interface SelectionKeyContext {
+  session: EditorSession
+  selection: SelectionStore
+  clipboard: ClipboardStore
+  selectedIds: ReadonlySet<string>
+  kinds: ElementKindRegistry
+  /** The floor the clipboard keys read and write; null before any floor is selected. */
+  activeFloorId: string | null
+}
+
+// The floor the clipboard keys target: the active floor, falling back to the
+// first floor when none is active yet (a single-floor project before any switch).
+function activeFloor(ctx: SelectionKeyContext): Floor | undefined {
+  const project = ctx.session.getProject()
+  return project.floors.find((floor) => floor.id === ctx.activeFloorId) ?? project.floors[0]
+}
+
+// The arrow keys nudge in world space (y increases upward), or null for any other key.
+function nudgeDelta(key: string, step: number): Point | null {
+  switch (key) {
+    case 'ArrowUp':
+      return { x: 0, y: step }
+    case 'ArrowDown':
+      return { x: 0, y: -step }
+    case 'ArrowLeft':
+      return { x: -step, y: 0 }
+    case 'ArrowRight':
+      return { x: step, y: 0 }
+    default:
+      return null
+  }
+}
+
+// The element references of a set of entities: the pasted copies to select, or the copied
+// originals to remove.
+function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
+  return [
+    ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
+    ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
+    ...entities.dimensions.map((dimension) => ({ kind: DIMENSION_KIND_ID, id: dimension.id })),
+  ]
+}
+
+// Writes the selection's snapshot and returns the elements it holds; an empty
+// snapshot is not written, so copying nothing leaves the clipboard as it was.
+function copyElementsToClipboard(
+  ctx: SelectionKeyContext,
+  floor: Floor,
+  ids: string[],
+): ElementRef[] {
+  const snapshot = buildClipboardSnapshot(floor, ids)
+  const copied = elementRefsOf(snapshot)
+  if (copied.length > 0) {
+    ctx.clipboard.write(snapshot)
+    void writeSystemClipboard(snapshot)
+  }
+  return copied
+}
+
+function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
+  copyElementsToClipboard(ctx, floor, ids)
+}
+
+// Cut removes exactly what the clipboard copied, so an opening without its wall stays.
+function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
+  const copied = copyElementsToClipboard(ctx, floor, ids)
+  if (copied.length === 0) {
+    return
+  }
+  ctx.session.dispatch(removeElements(copied))
+  ctx.selection.clear()
+}
+
+// Prefers a valid operating-system payload, falling back to the in-app store, so
+// paste works within a session and across tabs when clipboard access is granted.
+async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promise<void> {
+  const snapshot = (await readSystemClipboard()) ?? ctx.clipboard.read()
+  if (snapshot === undefined) {
+    return
+  }
+  const entities = instantiateClipboard(snapshot, PASTE_OFFSET)
+  ctx.session.dispatch(pasteEntities(floorId, entities))
+  ctx.selection.setSelection(elementRefsOf(entities))
+}
+
+// One clipboard keystroke against a resolved floor and selection.
+interface ClipboardKeyAction {
+  event: KeyboardEvent
+  ctx: SelectionKeyContext
+  floor: Floor
+  ids: string[]
+}
+
+function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): void {
+  const key = event.key.toLowerCase()
+  if (key === 'c') {
+    event.preventDefault()
+    copySelection(ctx, floor, ids)
+  } else if (key === 'x' && ids.length > 0) {
+    event.preventDefault()
+    cutSelection(ctx, floor, ids)
+  } else if (key === 'v') {
+    event.preventDefault()
+    void pasteSelection(ctx, floor.id)
+  }
+}
+
+function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
+  const delta = nudgeDelta(event.key, event.shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
+  const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())
+  if (delta !== null && movable.length > 0) {
+    event.preventDefault()
+    ctx.session.dispatch(translateElements(movable, delta))
+  }
+}
+
+/** One keydown under the select tool: an arrow key nudges; copy, cut, and paste use the clipboard. */
+export function handleSelectionKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
+  if (ownsKeystroke(event.target, event.key)) {
+    return
+  }
+  if (!event.metaKey && !event.ctrlKey) {
+    handleNudgeKey(event, ctx)
+    return
+  }
+  const floor = activeFloor(ctx)
+  if (floor === undefined) {
+    return
+  }
+  handleClipboardKey({ event, ctx, floor, ids: selectedEntityIds(ctx.selectedIds) })
+}

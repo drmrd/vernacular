@@ -26,8 +26,6 @@ export interface PlanHover {
  * the select tool it resolves the element a click would pick (`hoverTarget`) and
  * feeds the renderer's `hoveredId`. Any button down means a drag is in progress, so
  * the hover self-gates off until the button releases and the pointer moves again.
- * Coverage-excluded glue validated by the hover-preview end-to-end spec, since
- * jsdom has no 2D Canvas.
  */
 export function usePlanHover(deps: PlanHoverDeps): PlanHover {
   const kinds = useElementKinds()

@@ -284,7 +284,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     viewport,
     hiddenNodeIds,
     preferences,
-    activeFloorId,
   })
   const underlayMove = useUnderlayMove({
     session,
@@ -302,7 +301,6 @@ function usePlanLayers(canvasRef: CanvasRef, traceEnabled: boolean): PlanLayers 
     selectedIds,
     tool,
     activeFloorId,
-    furniture,
   })
   useEscapeToSelect({ tool, setTool })
   const { placementType } = useOpeningTool()

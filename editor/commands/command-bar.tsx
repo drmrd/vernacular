@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { useEditorSession, useSelection, useActiveFloorId, useSceneGraph } from '../../bridge'
 import { Button } from '../design-system'
 import type { CommandContext, EditorCommand } from './command'
 import { createEditorCommands } from './editor-commands'
 import { useCommandPalette } from './command-context'
+import { useCommandContext } from './use-command-context'
 
 function CommandButton({ command, context }: { command: EditorCommand; context: CommandContext }) {
   return (
@@ -14,19 +14,9 @@ function CommandButton({ command, context }: { command: EditorCommand; context: 
 }
 
 export function CommandBar() {
-  const session = useEditorSession()
-  const selection = useSelection()
-  const activeFloorId = useActiveFloorId()
-  const graph = useSceneGraph()
   const palette = useCommandPalette()
   const commands = useMemo(() => createEditorCommands(), [])
-  const context: CommandContext = {
-    session,
-    selection,
-    graph,
-    activeFloorId,
-    openPalette: palette.open,
-  }
+  const context = useCommandContext(palette.open)
   const undo = commands.find((command) => command.id === 'undo')
   const redo = commands.find((command) => command.id === 'redo')
   const openPalette = commands.find((command) => command.id === 'open-command-palette')

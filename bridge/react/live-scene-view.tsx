@@ -178,7 +178,7 @@ export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
   const nav = useSceneNavigation()
   const viewEnvironment = useSceneEnvironment()
   const site = useProjectSite()
-  const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(graph, ELEMENT_KINDS)
+  const { proxies, selectedIds, onSelect, setPositions } = useSceneProxies(ELEMENT_KINDS)
   const doorway = useDoorwayTarget(graph, selectedIds)
 
   return (

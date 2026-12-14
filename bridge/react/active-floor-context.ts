@@ -3,11 +3,11 @@ import type { ActiveFloorStore } from '../active-floor/active-floor-store'
 
 export const ActiveFloorContext = createContext<ActiveFloorStore | null>(null)
 
-function useActiveFloorStore(): ActiveFloorStore {
+export function useActiveFloorStore(): ActiveFloorStore {
   const store = useContext(ActiveFloorContext)
   if (store === null) {
     throw new Error(
-      'useActiveFloorId and useSetActiveFloorId must be used within an ActiveFloorProvider',
+      'useActiveFloorStore, useActiveFloorId, and useSetActiveFloorId must be used within an ActiveFloorProvider',
     )
   }
   return store

@@ -1,18 +1,16 @@
 import { useCallback, useRef, useState, type PointerEvent } from 'react'
 import {
-  elementKey,
-  UNDERLAY_KIND_ID,
+  translatableElements,
   type ElementKindRegistry,
   type Point,
   type SceneGraph,
   type UnitPreferences,
 } from '../../core'
-import type { EditorSession } from '../../bridge'
+import { useSelection, type EditorSession, type SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
-import { planClickTarget } from './plan-click-target'
 import {
   beginMoveDrag,
   endMoveDrag,
@@ -22,10 +20,8 @@ import {
   moveDragReadoutPoint,
   type MoveDragState,
 } from './move-drag'
-import { selectedEntityIds, selectionGhostSegments } from './selection-entities'
-import { snapPoint } from './snap'
+import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { buildSnapContext } from './use-snapping'
 import { eventToCanvas } from './use-viewport-controls'
 import { screenToWorld, type Viewport } from './viewport'
 
@@ -40,14 +36,6 @@ interface SelectionMoveDeps {
   /** Nodes that are not drawn and so cannot be hit. */
   hiddenNodeIds: ReadonlySet<string>
   preferences: UnitPreferences
-  // The floor a move commits to (the active floor); null before any floor is selected.
-  activeFloorId: string | null
-}
-
-// The floor a move commits to: the active floor, falling back to the first floor
-// when none is active yet (a single-floor project before any switch).
-function moveFloorId(deps: SelectionMoveDeps): string | undefined {
-  return deps.activeFloorId ?? deps.session.getProject().floors[0]?.id
 }
 
 export interface SelectionMove {
@@ -63,9 +51,9 @@ export interface SelectionMove {
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => boolean
 }
 
-// The mutable drag state, the ghost and readout setters, the snap resolver, and the
-// element kind registry, bundled so the
-// handlers stay a single parameter object beside their deps.
+// The mutable drag state, the ghost and readout setters, the snap resolver, the
+// element kind registry, and the selection store, bundled so the handlers stay a
+// single parameter object beside their deps.
 interface MoveHandle {
   stateRef: { current: MoveDragState }
   setGhost: (ghost: readonly PreviewSegment[]) => void
@@ -74,6 +62,7 @@ interface MoveHandle {
   // anchors the whole group on a snapped representative point.
   snap: (point: Point) => Point
   kinds: ElementKindRegistry
+  selection: SelectionStore
 }
 
 function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
@@ -89,35 +78,27 @@ function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport
 function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
   const snapPreferences = useOptionalSnapPreferences()
   return useCallback(
-    (point: Point): Point => {
-      const targets = deps.graph.walls.filter((wall) => !deps.selectedIds.has(wall.id))
-      const context = buildSnapContext(
-        { walls: targets, viewport: deps.viewport, origin: undefined },
-        snapPreferences,
-      )
-      return snapPoint(point, context)?.point ?? point
-    },
+    (point: Point): Point =>
+      moveSnapPoint(
+        {
+          walls: deps.graph.walls,
+          selectedIds: deps.selectedIds,
+          viewport: deps.viewport,
+          preferences: snapPreferences,
+        },
+        point,
+      ),
     [deps.graph, deps.selectedIds, deps.viewport, snapPreferences],
   )
 }
 
-// True when the pointer is over an entity that is already selected, so a press
-// begins a move rather than a fresh selection.
-function grabsSelection(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  const hit = planClickTarget(
+function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
+  const segments = selectionGrabGhost(
     { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
+    deps.selectedIds,
     world,
   )
-  // A press on an underlay is left to the underlay's own move, so it never grabs the selection.
-  return hit !== null && hit.kind !== UNDERLAY_KIND_ID && deps.selectedIds.has(elementKey(hit))
-}
-
-function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
-  if (!grabsSelection(deps, handle, world)) {
-    return false
-  }
-  const segments = selectionGhostSegments(deps.graph, deps.selectedIds)
-  if (segments.length === 0) {
+  if (segments === null) {
     return false
   }
   handle.stateRef.current = beginMoveDrag(world, segments)
@@ -167,13 +148,8 @@ function pointerUp(
   handle.stateRef.current = IDLE_MOVE_DRAG
   handle.setGhost([])
   handle.setReadout(undefined)
-  const floorId = moveFloorId(deps)
-  if (floorId === undefined) {
-    return true
-  }
   const result = endMoveDrag(state, eventToWorld(event, deps.viewport), {
-    floorId,
-    entityIds: selectedEntityIds(deps.selectedIds),
+    elements: translatableElements(handle.kinds, handle.selection.getSelectedElements()),
     snap: handle.snap,
   })
   if (result.command) {
@@ -183,11 +159,11 @@ function pointerUp(
 }
 
 /**
- * The select-tool move-drag: a press on a selected entity begins a rigid drag of
- * the whole selection (walls and dimensions), a move updates the live ghost, and
- * the release commits a `translateEntities`. Each handler reports whether it
- * consumed the pointer so the composed handlers route this beneath the endpoint
- * and opening drags and above the marquee. Inert under any tool but `select`.
+ * The select-tool move-drag: a press on a selected entity begins a rigid drag of the whole
+ * selection, a move updates the live ghost, and the release commits a `translateElements` of the
+ * elements that can move. Each handler reports whether it consumed the pointer so the composed
+ * handlers route this beneath the endpoint and opening drags and above the marquee. Inert under
+ * any tool but `select`.
  */
 export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const stateRef = useRef<MoveDragState>(IDLE_MOVE_DRAG)
@@ -195,7 +171,8 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
-  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds }
+  const selection = useSelection()
+  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds, selection }
   return {
     ghost,
     readout,

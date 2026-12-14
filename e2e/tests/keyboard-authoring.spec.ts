@@ -1,14 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
-import { expectWallCount, gotoEditor, selectWallTool, selectors } from './journeys/support'
+import { armTool, expectWallCount, gotoEditor, selectWallTool, selectors } from './journeys/support'
 
 const WALL_RUN_STEPS = 3
-
-// Arm a tool from its chip, then move focus off the chip: a focused radio owns the
-// arrow keys, so the window-level authoring keys would never see them.
-async function armTool(page: Page, name: string): Promise<void> {
-  await page.getByRole('radio', { name, exact: true }).click()
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-}
 
 async function pressRepeatedly(page: Page, key: string, times: number): Promise<void> {
   for (let press = 0; press < times; press += 1) {

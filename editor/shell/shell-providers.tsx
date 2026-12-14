@@ -1,4 +1,4 @@
-import { useContext, useMemo, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
   ActiveFloorContext,
   createEnvironmentSessionStore,
@@ -9,10 +9,9 @@ import {
   PerceivedColorProvider,
   SceneSessionProvider,
   SurfaceSelectionProvider,
-  useActiveFloorId,
+  useActiveFloorStore,
   useEditorSession,
   useEnvironmentSessionStore,
-  useSceneGraph,
   useSelection,
   useSettingsService,
 } from '../../bridge'
@@ -21,6 +20,7 @@ import {
   CommandPalette,
   CommandPaletteProvider,
   createCommandSet,
+  useCommandContext,
   useCommandPalette,
   useKeybindings,
 } from '../commands'
@@ -52,10 +52,6 @@ interface ShellCommandHandlers {
 // A render-nothing layer that assembles the command context from the editor
 // hooks and registers the global keybindings (undo/redo/delete/deselect/palette).
 function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
-  const session = useEditorSession()
-  const selection = useSelection()
-  const activeFloorId = useActiveFloorId()
-  const graph = useSceneGraph()
   const palette = useCommandPalette()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
@@ -64,7 +60,21 @@ function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
     () => createCommandSet({ view, snapStore, environment, onSave, onOpenSettings }),
     [view, snapStore, environment, onSave, onOpenSettings],
   )
-  useKeybindings(commands, { session, selection, graph, activeFloorId, openPalette: palette.open })
+  const context = useCommandContext(palette.open)
+  useKeybindings(commands, context)
+  return null
+}
+
+// A render-nothing layer that clears the selection when the active floor changes. It listens to the
+// store directly, so the clear runs inside the switch and a selection made after it in the same batch stays.
+function FloorSwitchSelectionClearer() {
+  const selection = useSelection()
+  const activeFloorStore = useActiveFloorStore()
+  useEffect(() => {
+    return activeFloorStore.subscribe(() => {
+      selection.clear()
+    })
+  }, [activeFloorStore, selection])
   return null
 }
 
@@ -113,6 +123,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
       <ToastRegion />
       <SurfaceSelectionProvider store={surfaceSelection}>
         <EntitySurfaceBridge />
+        <FloorSwitchSelectionClearer />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
             <KeybindingLayer onSave={onSave} onOpenSettings={onOpenSettings} />

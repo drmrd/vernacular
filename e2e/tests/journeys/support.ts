@@ -270,3 +270,19 @@ export function observationDateTime(page: Page) {
     .getByRole('status')
     .filter({ hasText: OBSERVATION_DATE_TIME_SHAPE })
 }
+
+// Plants a project with a roof and a chimney stack in the e2e storage, then opens the editor on it.
+export async function openPlantedProject(page: Page): Promise<void> {
+  await page.goto('/?e2e-storage')
+  await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
+  await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
+  await page.goto('/')
+  await webFontsSettled(page)
+}
+
+// Arm a tool from its chip, then move focus off the chip: a focused radio owns the arrow keys,
+// so the window-level authoring keys would never see them.
+export async function armTool(page: Page, name: string): Promise<void> {
+  await page.getByRole('radio', { name, exact: true }).click()
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+}

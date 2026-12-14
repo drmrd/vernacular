@@ -47,7 +47,7 @@ sourceFiles:
     bridge/react/use-catalog-names.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-13
 ---
 
 # ADR-0066: Selection and accessibility for the three-dimensional preview: shared store, pure pick, reconciled luminance outline
@@ -62,6 +62,11 @@ shell ([[ADR-0065-three-dimensional-lighting-and-color-temperature]],
 [[ADR-0061-three-dimensional-wall-shell-junctions-and-visual-tier]]). It is delivered
 in two pull requests (6a selection and highlight, 6b accessibility proxies) against
 one specification (`docs/specs/2026-06-13-three-dimensional-selection-and-accessibility.md`).
+
+Note, 2026-12-13: `useSceneProxies` now takes the element registry only, and it reads the
+building graph from the session. The proxies are numbered in that graph, so a wall has the same
+number in the plan and in the 3D view. A mesh that belongs to no element, such as a junction fill,
+has no proxy (ADR-0262).
 
 ## Context
 

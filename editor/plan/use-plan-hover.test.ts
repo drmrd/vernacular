@@ -14,6 +14,7 @@ import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-sample
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
+import type { ToolId } from '../tools/active-tool-context'
 import { usePlanHover } from './use-plan-hover'
 import type { Viewport } from './viewport'
 
@@ -70,39 +71,62 @@ const OVER_THE_DIMENSION = { x: 2000, y: 2000 }
 
 const porchGraph = sceneGraph({ elements: { porch: [porch] } })
 
-interface HoverScene {
+interface HoverMount {
   graph?: SceneGraph
   selectedIds?: ReadonlySet<string>
   hiddenNodeIds?: ReadonlySet<string>
+  tool?: ToolId
 }
 
-function hoverAt(
-  at: { x: number; y: number },
-  { graph = porchGraph, selectedIds = new Set(), hiddenNodeIds = new Set() }: HoverScene = {},
-) {
+interface HoverEvent extends HoverMount {
+  buttons?: number
+}
+
+type Point = { x: number; y: number }
+
+function mountHover({
+  graph = porchGraph,
+  selectedIds = new Set(),
+  hiddenNodeIds = new Set(),
+  tool = 'select',
+}: HoverMount = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_SIDE_PX
   canvas.height = CANVAS_SIDE_PX
   canvas.getBoundingClientRect = () => new DOMRect(0, 0, CANVAS_SIDE_PX, CANVAS_SIDE_PX)
-  const hook = renderHook(() =>
-    usePlanHover({
-      graph,
-      selectedIds,
-      tool: 'select',
-      viewport: VIEWPORT,
-      hiddenNodeIds,
-    }),
+  const hook = renderHook(
+    (props: { tool: ToolId }) =>
+      usePlanHover({ graph, selectedIds, tool: props.tool, viewport: VIEWPORT, hiddenNodeIds }),
+    { initialProps: { tool } },
   )
-  const event = {
-    clientX: at.x,
-    clientY: at.y,
-    buttons: 0,
-    currentTarget: canvas,
-  } as unknown as PointerEvent<HTMLCanvasElement>
-  act(() => {
-    hook.result.current.onPointerMove(event)
-  })
-  return hook.result.current.hoveredId
+  return {
+    moveTo(at: Point, buttons = 0) {
+      const event = {
+        clientX: at.x,
+        clientY: at.y,
+        buttons,
+        currentTarget: canvas,
+      } as unknown as PointerEvent<HTMLCanvasElement>
+      act(() => {
+        hook.result.current.onPointerMove(event)
+      })
+    },
+    leave() {
+      act(() => {
+        hook.result.current.onPointerLeave()
+      })
+    },
+    switchTool(next: ToolId) {
+      hook.rerender({ tool: next })
+    },
+    hoveredId: () => hook.result.current.hoveredId,
+  }
+}
+
+function hoverAt(at: Point, { buttons = 0, ...scene }: HoverEvent = {}) {
+  const hover = mountHover(scene)
+  hover.moveTo(at, buttons)
+  return hover.hoveredId()
 }
 
 describe('usePlanHover', () => {
@@ -152,6 +176,52 @@ describe('usePlanHover', () => {
       expect(
         hoverAt(OVER_THE_DIMENSION, { graph, hiddenNodeIds: new Set(['dimension:d1']) }),
       ).toBeUndefined()
+    })
+  })
+
+  describe('when the plan hover has to name nothing', () => {
+    const porchKey = `porch:${porch.element.id}`
+    const BUTTON_HELD = 1
+
+    it('names nothing under a drawing tool', () => {
+      expect(hoverAt(OVER_THE_DECK, { tool: 'draw-wall' })).toBeUndefined()
+    })
+
+    it('names nothing while a button is held', () => {
+      expect(hoverAt(OVER_THE_DECK, { buttons: BUTTON_HELD })).toBeUndefined()
+    })
+
+    it('names the porch again once the button is released and the pointer moves', () => {
+      const hover = mountHover()
+      hover.moveTo(OVER_THE_DECK)
+      expect(hover.hoveredId()).toBe(porchKey)
+
+      hover.moveTo(OVER_THE_DECK, BUTTON_HELD)
+      expect(hover.hoveredId()).toBeUndefined()
+
+      hover.moveTo(OVER_THE_DECK)
+      expect(hover.hoveredId()).toBe(porchKey)
+    })
+
+    it('clears the name when the pointer leaves the canvas', () => {
+      const hover = mountHover()
+      hover.moveTo(OVER_THE_DECK)
+      expect(hover.hoveredId()).toBe(porchKey)
+
+      hover.leave()
+
+      expect(hover.hoveredId()).toBeUndefined()
+    })
+
+    it('clears the name on the next move after the tool leaves select', () => {
+      const hover = mountHover()
+      hover.moveTo(OVER_THE_DECK)
+      expect(hover.hoveredId()).toBe(porchKey)
+
+      hover.switchTool('draw-wall')
+      hover.moveTo(OVER_THE_DECK)
+
+      expect(hover.hoveredId()).toBeUndefined()
     })
   })
 })

@@ -1,5 +1,5 @@
 import type { InstantiatedEntities } from '../../clipboard/clipboard'
-import { rotatePoint, translatePoint } from '../../geometry/point'
+import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
@@ -9,7 +9,7 @@ import { mapTargetFloor } from './map-target-floor'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays
-// entity-keyed. Returns a new floor only when at least one entity changed identity.
+// entity-keyed. Always returns a new floor object; only the moved entities are new.
 function transformFloorEntities(
   floor: Floor,
   idSet: ReadonlySet<string>,
@@ -30,32 +30,8 @@ function transformFloorEntities(
   }
 }
 
-// Removes every selected wall, dimension, and opening, and additionally cascades to
-// any opening hosted on a deleted wall so no opening is left without a host.
-function deleteFloorEntities(floor: Floor, idSet: ReadonlySet<string>): Floor {
-  const deletedWallIds = new Set(
-    floor.walls.filter((wall) => idSet.has(wall.id)).map((wall) => wall.id),
-  )
-  return {
-    ...floor,
-    walls: floor.walls.filter((wall) => !idSet.has(wall.id)),
-    openings: floor.openings.filter(
-      (opening) => !idSet.has(opening.id) && !deletedWallIds.has(opening.hostWallId),
-    ),
-    dimensions: floor.dimensions.filter((dimension) => !idSet.has(dimension.id)),
-  }
-}
-
-export const TRANSLATE_ENTITIES = 'floor/translate-entities'
 export const ROTATE_ENTITIES = 'floor/rotate-entities'
-export const DELETE_ENTITIES = 'floor/delete-entities'
 export const PASTE_ENTITIES = 'floor/paste-entities'
-
-export interface TranslateEntitiesParams {
-  floorId: string
-  entityIds: string[]
-  delta: Point
-}
 
 export interface RotateEntitiesParams {
   floorId: string
@@ -64,37 +40,11 @@ export interface RotateEntitiesParams {
   radians: number
 }
 
-export interface DeleteEntitiesParams {
-  floorId: string
-  entityIds: string[]
-}
-
 export interface PasteEntitiesParams {
   floorId: string
   walls: Wall[]
   openings: Opening[]
   dimensions: Dimension[]
-}
-
-export function translateEntities(
-  floorId: string,
-  entityIds: string[],
-  delta: Point,
-): Command<TranslateEntitiesParams> {
-  return {
-    type: TRANSLATE_ENTITIES,
-    params: { floorId, entityIds, delta },
-    description: 'Move',
-  }
-}
-
-const translateEntitiesHandler: CommandHandler<Project, TranslateEntitiesParams> = {
-  apply(state, params) {
-    const idSet = new Set(params.entityIds)
-    mapTargetFloor(state, params.floorId, (floor) =>
-      transformFloorEntities(floor, idSet, (point) => translatePoint(point, params.delta)),
-    )
-  },
 }
 
 // eslint-disable-next-line max-params -- floor, the entity ids, the pivot, and the angle is the natural signature for rotating a selection
@@ -119,24 +69,6 @@ const rotateEntitiesHandler: CommandHandler<Project, RotateEntitiesParams> = {
         rotatePoint(point, params.pivot, params.radians),
       ),
     )
-  },
-}
-
-export function deleteEntities(
-  floorId: string,
-  entityIds: string[],
-): Command<DeleteEntitiesParams> {
-  return {
-    type: DELETE_ENTITIES,
-    params: { floorId, entityIds },
-    description: 'Delete',
-  }
-}
-
-const deleteEntitiesHandler: CommandHandler<Project, DeleteEntitiesParams> = {
-  apply(state, params) {
-    const idSet = new Set(params.entityIds)
-    mapTargetFloor(state, params.floorId, (floor) => deleteFloorEntities(floor, idSet))
   },
 }
 
@@ -205,8 +137,6 @@ export function registerTransformCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
   return registry
-    .register(TRANSLATE_ENTITIES, translateEntitiesHandler)
     .register(ROTATE_ENTITIES, rotateEntitiesHandler)
-    .register(DELETE_ENTITIES, deleteEntitiesHandler)
     .register(PASTE_ENTITIES, pasteEntitiesHandler)
 }
