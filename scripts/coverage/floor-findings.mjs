@@ -22,7 +22,7 @@ const PERCENT = 100
  * @param {{ covered: number, total: number }} tally
  * @returns {number}
  */
-function percentOf(tally) {
+export function percentOf(tally) {
   return tally.total === 0 ? PERCENT : (tally.covered * PERCENT) / tally.total
 }
 

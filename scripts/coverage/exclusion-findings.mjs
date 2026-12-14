@@ -6,17 +6,22 @@
 // English reason. All facts about the repository come in through `deps`, so
 // there is no filesystem access here and no glob matching: the lists of build
 // inputs, setup files, helper files, and source files are supplied by the
-// caller.
+// caller. The module expects a policy already validated by `parseCoveragePolicy`.
 
 import { layerOf } from '../ci/layers.mjs'
+import { percentOf } from './floor-findings.mjs'
 
 const GLOB_CHARACTERS = /[*?[\]{}!]/
 const CLAIM_PATTERN = /coverage[- ]excluded/i
 const BUILD_PAGE = 'index.html'
+const UNIT_TEST_SUFFIXES = ['.test.ts', '.test.tsx', '.browser.test.ts']
+const NON_PRODUCT_IMPORTER = /\.(test|stories)\./
 
 /**
  * @typedef {import('./coverage-policy.mjs').Exclusion} Exclusion
  * @typedef {{ index: number | null, file: string, check: string, reason: string }} Finding
+ * Every path a dep returns or receives is repo-relative; a leading `./` on a
+ * returned path is ignored.
  * @typedef {{
  *   exists: (path: string) => boolean,
  *   readText: (path: string) => string,
@@ -27,8 +32,25 @@ const BUILD_PAGE = 'index.html'
  *   sourceFiles: () => string[],
  *   fileTotals: Record<string, { lines: { covered: number, total: number } }>,
  *   lineFloors: Record<string, number>,
+ *   gatedLayers: string[],
  * }} ExclusionDeps
  */
+
+/**
+ * @param {string} path
+ * @returns {string}
+ */
+function repoRelative(path) {
+  return path.replace(/^\.\//, '')
+}
+
+/**
+ * @param {string[]} paths
+ * @returns {string[]}
+ */
+function repoRelativeAll(paths) {
+  return paths.map(repoRelative)
+}
 
 /**
  * @param {number | null} index
@@ -48,8 +70,8 @@ function finding(index, file, check, reason) {
  * @returns {Finding[]}
  */
 function buildEntryFindings(entry, index, deps) {
-  const page = deps.readText(BUILD_PAGE)
-  const isInput = deps.buildInputs().includes(entry.file)
+  const isInput = repoRelativeAll(deps.buildInputs()).includes(entry.file)
+  const page = isInput ? '' : deps.readText(BUILD_PAGE)
   const isScript = page.includes(`src="${entry.file}"`) || page.includes(`src="/${entry.file}"`)
   return isInput || isScript
     ? []
@@ -63,7 +85,7 @@ function buildEntryFindings(entry, index, deps) {
  * @returns {Finding[]}
  */
 function testSetupFindings(entry, index, deps) {
-  return deps.setupFiles().includes(entry.file)
+  return repoRelativeAll(deps.setupFiles()).includes(entry.file)
     ? []
     : finding(index, entry.file, 'not-a-setup-file', 'The file is not listed in the test setup files.')
 }
@@ -75,8 +97,9 @@ function testSetupFindings(entry, index, deps) {
  * @returns {Finding[]}
  */
 function unitTestFindings(entry, index, deps) {
-  const testFile = entry.file.replace(/\.(tsx?)$/, '.test.$1')
-  return deps.exists(testFile) ? finding(index, entry.file, 'has-unit-test', 'The file has a co-located unit test.') : []
+  const base = entry.file.replace(/\.tsx?$/, '')
+  const hasTest = UNIT_TEST_SUFFIXES.some((suffix) => deps.exists(`${base}${suffix}`))
+  return hasTest ? finding(index, entry.file, 'has-unit-test', 'The file has a co-located unit test.') : []
 }
 
 /**
@@ -91,9 +114,23 @@ function nowCoveredFindings(entry, index, deps) {
   if (lines === undefined || floor === undefined || lines.total === 0) {
     return []
   }
-  const percent = (lines.covered * 100) / lines.total
-  return percent >= floor
+  return percentOf(lines) >= floor
     ? finding(index, entry.file, 'now-covered', 'Measured line coverage reaches the layer floor, so the exclusion is unneeded.')
+    : []
+}
+
+/**
+ * @param {Exclusion} entry
+ * @param {number} index
+ * @param {ExclusionDeps} deps
+ * @returns {Finding[]}
+ */
+function unmeasuredFindings(entry, index, deps) {
+  const layer = layerOf(entry.file) ?? ''
+  const isGated = deps.gatedLayers.includes(layer)
+  const isMeasured = deps.fileTotals[entry.file] !== undefined && deps.lineFloors[layer] !== undefined
+  return isGated && !isMeasured
+    ? finding(index, entry.file, 'unmeasured', 'The file sits in a gated layer but has no coverage totals or no line floor.')
     : []
 }
 
@@ -115,17 +152,22 @@ function proofFindings(entry, index, deps) {
  * @returns {Finding[]}
  */
 function kindFindings(entry, index, deps) {
-  if (entry.kind === 'build-entry') {
-    return buildEntryFindings(entry, index, deps)
+  switch (entry.kind) {
+    case 'build-entry':
+      return buildEntryFindings(entry, index, deps)
+    case 'test-setup':
+      return testSetupFindings(entry, index, deps)
+    case 'e2e-only':
+    case 'awaiting-tests':
+      return [
+        ...proofFindings(entry, index, deps),
+        ...unitTestFindings(entry, index, deps),
+        ...unmeasuredFindings(entry, index, deps),
+        ...nowCoveredFindings(entry, index, deps),
+      ]
+    default:
+      return finding(index, entry.file, 'unknown-kind', 'The exclusion kind is not one of the known kinds.')
   }
-  if (entry.kind === 'test-setup') {
-    return testSetupFindings(entry, index, deps)
-  }
-  return [
-    ...proofFindings(entry, index, deps),
-    ...unitTestFindings(entry, index, deps),
-    ...nowCoveredFindings(entry, index, deps),
-  ]
 }
 
 /**
@@ -145,12 +187,25 @@ function entryFindings(entry, index, deps) {
 }
 
 /**
+ * @param {string} file
+ * @param {string[]} helpers
+ * @param {ExclusionDeps} deps
+ * @returns {string[]}
+ */
+function productImporters(file, helpers, deps) {
+  return repoRelativeAll(deps.importersOf(file)).filter(
+    (importer) => !NON_PRODUCT_IMPORTER.test(importer) && !helpers.includes(importer),
+  )
+}
+
+/**
  * @param {ExclusionDeps} deps
  * @returns {Finding[]}
  */
 function helperFindings(deps) {
-  return deps.helperFiles().flatMap((file) =>
-    deps.importersOf(file).length > 0
+  const helpers = repoRelativeAll(deps.helperFiles())
+  return helpers.flatMap((file) =>
+    productImporters(file, helpers, deps).length > 0
       ? finding(null, file, 'helper-in-product', 'A product file imports this test helper.')
       : [],
   )
