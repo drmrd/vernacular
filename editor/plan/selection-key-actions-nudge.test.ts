@@ -6,6 +6,7 @@ import {
   createFurnitureInstance,
   placeFurniture,
   translateElements,
+  WALL_NODE_PREFIX,
   type ElementKindRegistry,
 } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
@@ -51,7 +52,7 @@ function selectWallSofaAndChimney(editor: Editor): string[] {
   session.dispatch(
     addChimney(createChimney({ id: 'stack', position: { x: 200, y: 200 }, baseFloorId: floorId })),
   )
-  const keys = [`wall:${firstWall(editor).id}`, 'furniture:sofa', 'chimney:stack']
+  const keys = [`${WALL_NODE_PREFIX}${firstWall(editor).id}`, 'furniture:sofa', 'chimney:stack']
   selection.setSelection(keys.map(elementRefOf))
   return keys
 }
@@ -77,7 +78,7 @@ describe('nudging a selection through the element move command', () => {
     { key: 'ArrowDown', shiftKey: true, delta: { x: 0, y: -1000 } },
   ])('moves by $delta for $key with shift $shiftKey', ({ key, shiftKey, delta }) => {
     const editor = buildEditorWithSelectedWall()
-    const wall = elementRefOf(`wall:${firstWall(editor).id}`)
+    const wall = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     press(editor, key, { shiftKey })
@@ -87,7 +88,7 @@ describe('nudging a selection through the element move command', () => {
 
   it('names the wall only when the selection holds a wall and an opening on it', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
-    const wallKey = `wall:${firstWall(editor).id}`
+    const wallKey = `${WALL_NODE_PREFIX}${firstWall(editor).id}`
     editor.selection.setSelection([wallKey, 'opening:door-1'].map(elementRefOf))
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
@@ -115,7 +116,7 @@ describe('nudging a selection through the element move command', () => {
 
   it('dispatches one move command for each press', () => {
     const editor = buildEditorWithSelectedWall()
-    const wall = elementRefOf(`wall:${firstWall(editor).id}`)
+    const wall = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     press(editor, 'ArrowRight')

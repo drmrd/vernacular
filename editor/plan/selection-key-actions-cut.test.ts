@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClipboardStore } from '../../bridge'
-import { addFloor, addRoofs, createRoof, removeElements, type Roof } from '../../core'
+import {
+  WALL_NODE_PREFIX,
+  addFloor,
+  addRoofs,
+  createRoof,
+  removeElements,
+  type Roof,
+} from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   buildEditorWithSelectedWallDoorAndDimension,
@@ -50,7 +57,9 @@ describe('cutting a selection through the element remove command', () => {
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(dispatch).toHaveBeenCalledWith(
       removeElements(
-        [`wall:${wallId}`, 'opening:door-1', 'dimension:dimension-1'].map(elementRefOf),
+        [`${WALL_NODE_PREFIX}${wallId}`, 'opening:door-1', 'dimension:dimension-1'].map(
+          elementRefOf,
+        ),
       ),
     )
   })
@@ -59,13 +68,17 @@ describe('cutting a selection through the element remove command', () => {
     const editor = buildEditorWithSelectedWall()
     const wallId = firstWall(editor).id
     const roof = addRoofTo(editor)
-    editor.selection.setSelection([`wall:${wallId}`, `roof:${roof.id}`].map(elementRefOf))
+    editor.selection.setSelection(
+      [`${WALL_NODE_PREFIX}${wallId}`, `roof:${roof.id}`].map(elementRefOf),
+    )
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     cut(editor)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch).toHaveBeenCalledWith(removeElements([elementRefOf(`wall:${wallId}`)]))
+    expect(dispatch).toHaveBeenCalledWith(
+      removeElements([elementRefOf(`${WALL_NODE_PREFIX}${wallId}`)]),
+    )
     expect(floorOf(editor).roofs).toEqual([roof])
   })
 
@@ -96,14 +109,14 @@ describe('cutting a selection through the element remove command', () => {
   it('removes the hosted door of a selected wall although the door is not selected', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
     const wallId = firstWall(editor).id
-    editor.selection.setSelection([elementRefOf(`wall:${wallId}`)])
+    editor.selection.setSelection([elementRefOf(`${WALL_NODE_PREFIX}${wallId}`)])
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
     cut(editor)
 
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(dispatch).toHaveBeenCalledWith(
-      removeElements([`wall:${wallId}`, 'opening:door-1'].map(elementRefOf)),
+      removeElements([`${WALL_NODE_PREFIX}${wallId}`, 'opening:door-1'].map(elementRefOf)),
     )
     expect(floorOf(editor).openings).toEqual([])
   })
@@ -139,7 +152,7 @@ describe('cutting a selection that copies nothing', () => {
 
   it('leaves the earlier copy on both clipboards when only an opening is selected', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
-    const wallRef = elementRefOf(`wall:${firstWall(editor).id}`)
+    const wallRef = elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)
     editor.selection.setSelection([wallRef])
     const system = stubSystemClipboard()
     const { clipboard, earlier } = copyWallToNewClipboard(editor)

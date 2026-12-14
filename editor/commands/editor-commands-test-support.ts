@@ -62,8 +62,6 @@ export function documentContext(): { context: CommandContext; before: Project } 
   return { context, before: structuredClone(session.getProject()) }
 }
 
-export const WALL_NODE_ID_PREFIX = 'wall:'
-
 export const sofaLibraryItem: LibraryItem = {
   reference: { scope: 'user', contentHash: 'sofa-hash' },
   name: 'Sofa',

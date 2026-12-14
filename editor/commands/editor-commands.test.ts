@@ -2,9 +2,15 @@ import { describe, it, expect, vi } from 'vitest'
 import type { CommandContext } from './command'
 import { createSelectionStore } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { BUILTIN_ELEMENT_KINDS, addFloor, addWall, createEmptyProject } from '../../core'
+import {
+  BUILTIN_ELEMENT_KINDS,
+  WALL_NODE_PREFIX,
+  addFloor,
+  addWall,
+  createEmptyProject,
+} from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { WALL_NODE_ID_PREFIX, buildContext, commandById } from './editor-commands-test-support'
+import { buildContext, commandById } from './editor-commands-test-support'
 
 describe('createEditorCommands', () => {
   it('enables undo only once there is a dispatched command and reverts a wall when run', () => {
@@ -67,7 +73,7 @@ describe('createEditorCommands', () => {
     const { context, wallId } = buildContext()
     const deselect = commandById('deselect')
 
-    context.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
+    context.selection.select(elementRefOf(WALL_NODE_PREFIX + wallId))
     expect(context.selection.getSelectedIds().size).toBe(1)
 
     deselect.run(context)

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ClipboardStore } from '../../bridge'
-import { addFloor } from '../../core'
+import { WALL_NODE_PREFIX, addFloor } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   buildEditorWithoutFloor,
@@ -68,7 +68,7 @@ describe('copying a selection that copies nothing', () => {
 
   it('leaves the earlier copy on both clipboards when only an opening is selected', () => {
     const editor = buildEditorWithSelectedWallDoorAndDimension()
-    editor.selection.setSelection([elementRefOf(`wall:${firstWall(editor).id}`)])
+    editor.selection.setSelection([elementRefOf(`${WALL_NODE_PREFIX}${firstWall(editor).id}`)])
     const system = stubSystemClipboard()
     const { clipboard } = pressOn(editor, 'c')
     const earlier = clipboard.read()

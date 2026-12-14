@@ -1,9 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { addFloor, addWall } from '../../core'
+import { WALL_NODE_PREFIX, addFloor, addWall } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { WALL_NODE_ID_PREFIX } from '../commands/editor-commands-test-support'
 import { renderEditorShell } from './editor-shell-test-support'
 
 const WALL_START = { x: 0, y: 0 }
@@ -19,7 +18,7 @@ async function renderWithGroundWallSelectedThenUpperFloorChosen() {
     session.dispatch(addWall(groundFloorId, WALL_START, WALL_END))
   })
   const wall = session.getProject().floors[0]!.walls[0]!
-  act(() => selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wall.id)))
+  act(() => selection.select(elementRefOf(WALL_NODE_PREFIX + wall.id)))
   await user.click(screen.getByRole('button', { name: /Upper/ }))
   // The clicked tab keeps focus, and a focused control owns the arrow keys.
   act(() => (document.activeElement as HTMLElement).blur())
