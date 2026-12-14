@@ -3,26 +3,16 @@ import {
   useActiveFloorId,
   useEditorSession,
   useSceneGraph,
+  useSelectedElements,
   useSelectionIds,
   type EditorSession,
 } from '../../bridge'
-import {
-  DIMENSION_NODE_PREFIX,
-  elementKey,
-  OPENING_NODE_PREFIX,
-  ROOM_ID_PREFIX,
-  selectionCenter,
-  STAIR_NODE_PREFIX,
-  WALL_NODE_PREFIX,
-  type FurnitureInstance,
-  type Project,
-  type SceneGraph,
-} from '../../core'
+import { elementKey, selectionCenter, type Project, type SceneGraph } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
+import { useElementLabels } from '../elements/use-element-labels'
 import { useSelectedElement } from '../elements/use-selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
-import { furnitureSelectionKey } from '../plan/selected-furniture'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 
@@ -30,37 +20,6 @@ import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 // when the active id is null or no longer names a floor in the project.
 function activeFloor(project: Readonly<Project>, activeFloorId: string | null) {
   return project.floors.find((floor) => floor.id === activeFloorId) ?? project.floors[0]
-}
-
-interface SelectedFurniture {
-  floorId: string
-  furniture: FurnitureInstance
-}
-
-/**
- * The single selected furniture and its floor, or null. The selection holds a
- * furniture piece under its element key; a single key is matched against each
- * floor's furniture. Mutually exclusive with a single selected wall, room,
- * opening, or dimension (each kind's ids carry a different prefix).
- */
-function singleSelectedFurnitureOnAnyFloor(
-  selectedIds: ReadonlySet<string>,
-  project: Readonly<Project>,
-): SelectedFurniture | null {
-  if (selectedIds.size !== 1) {
-    return null
-  }
-  const [onlyId] = selectedIds
-  if (onlyId === undefined) {
-    return null
-  }
-  for (const floor of project.floors) {
-    const furniture = floor.furniture.find((item) => furnitureSelectionKey(item.id) === onlyId)
-    if (furniture !== undefined) {
-      return { floorId: floor.id, furniture }
-    }
-  }
-  return null
 }
 
 // The empty-state copy: a first-run cue when the plan has no geometry, otherwise
@@ -126,23 +85,6 @@ function TransformPanel({ session, selectedIds }: TransformPanelProps) {
   )
 }
 
-function componentTitleFor(
-  selectedIds: ReadonlySet<string>,
-  graph: SceneGraph,
-  project: Readonly<Project>,
-): string | null {
-  if (selectedIds.size !== 1) return null
-  const [id] = selectedIds
-  if (id === undefined) return null
-  if (id.startsWith(WALL_NODE_PREFIX) || graph.walls.some((w) => w.id === id)) return 'Wall'
-  if (id.startsWith(ROOM_ID_PREFIX) || graph.rooms.some((r) => r.id === id)) return 'Room'
-  if (id.startsWith(DIMENSION_NODE_PREFIX)) return 'Dimension'
-  if (id.startsWith(OPENING_NODE_PREFIX)) return 'Opening'
-  if (id.startsWith(STAIR_NODE_PREFIX)) return 'Stair'
-  if (singleSelectedFurnitureOnAnyFloor(selectedIds, project) !== null) return 'Furniture'
-  return null
-}
-
 function EntrySection({
   session,
   graph,
@@ -176,14 +118,20 @@ export function Inspector() {
   const graph = useSceneGraph()
   const selectedIds = useSelectionIds()
   const count = selectedIds.size
-  const title = componentTitleFor(selectedIds, graph, session.getProject())
+  const selectedElements = useSelectedElements()
+  const labels = useElementLabels(graph)
+  const [onlyElement] = selectedElements
+  const title =
+    selectedElements.length === 1 && onlyElement !== undefined
+      ? labels.get(elementKey(onlyElement))
+      : undefined
   return (
     <div className="inspector">
       <div className="inspector__header">
         <SectionLabel>Properties</SectionLabel>
         {count > 0 ? <span className="inspector__count-badge">{count} selected</span> : null}
       </div>
-      {title !== null ? <h3 className="inspector__component-title">{title}</h3> : null}
+      {title !== undefined ? <h3 className="inspector__component-title">{title}</h3> : null}
       <EntrySection session={session} graph={graph}>
         <SelectionInspector graph={graph} selectedIds={selectedIds} />
       </EntrySection>
