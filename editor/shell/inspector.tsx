@@ -111,7 +111,8 @@ interface SelectionInspectorProps {
 
 // The selection-driven content: the stair editor for a single selected stair.
 // Any other selection (walls, rooms, openings, dimensions, and furniture are
-// edited through their registry entries) renders nothing here; an empty selection shows the first-run cue or the nothing-selected hint.
+// edited through their registry entries) renders nothing here; an empty selection shows the
+// first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
   const project = session.getProject()
   const selectedStair = singleSelectedStair(selectedIds, project)
