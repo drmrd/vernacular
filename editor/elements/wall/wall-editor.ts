@@ -1,6 +1,7 @@
 import { WALL_KIND_ID, distance, formatAdaptiveLength, pathEnd, pathStart } from '../../../core'
 import type { WallSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
+import { midpoint } from '../../plan/geometry'
 import { WallInspector } from './wall-inspector'
 
 export const wallEditor: ElementEditor<WallSceneNode> = {
@@ -9,4 +10,5 @@ export const wallEditor: ElementEditor<WallSceneNode> = {
   Inspector: WallInspector,
   measure: ({ path }, preferences) =>
     `, ${formatAdaptiveLength(distance(pathStart(path), pathEnd(path)), preferences)}`,
+  anchor: ({ path }) => midpoint(pathStart(path), pathEnd(path)),
 }
