@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { handleFurnitureKey } from '../plan/authoring-tool-handlers'
-import { createElementKindRegistry, placeFurniture, removeElements } from '../../core'
+import { addFloor, createElementKindRegistry, placeFurniture, removeElements } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { FIXTURE_IDS } from '../../core/commands/testing/extensions-fixture'
@@ -185,5 +185,21 @@ describe('delete-selection with a removable selection', () => {
     commandById('delete-selection').run(context)
 
     expect(context.session.getProject().floors[0]!.furniture).toHaveLength(0)
+  })
+})
+
+describe('delete-selection with another floor active', () => {
+  it('removes a wall selected on a floor that is not active where it is stored, in one undo step', () => {
+    const { context, floorId, wallId } = buildContext()
+    context.session.dispatch(addFloor('Upper'))
+    const upperFloorId = context.session.getProject().floors[1]!.id
+    const before = structuredClone(context.session.getProject())
+    context.selection.select(elementRefOf(WALL_NODE_ID_PREFIX + wallId))
+
+    commandById('delete-selection').run({ ...context, activeFloorId: upperFloorId })
+
+    expect(context.session.getProject().floors.find((f) => f.id === floorId)!.walls).toHaveLength(0)
+    context.session.undo()
+    expect(context.session.getProject()).toEqual(before)
   })
 })
