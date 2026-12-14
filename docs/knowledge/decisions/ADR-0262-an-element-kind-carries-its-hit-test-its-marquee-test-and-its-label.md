@@ -159,6 +159,10 @@ One function in `core/scene/` collects the label of every element by element key
 proxies show the label. The plan proxies show the label and then the measure they read today,
 which stays editor code until the editor registry exists.
 
+Note, 2026-12-13: this is built. The 3D proxies number their labels in the building graph, as the
+plan proxies do, so an element has one name in both views. A position with no label belongs to no
+element, and it gets no proxy.
+
 ### The selection store changes last
 
 The key of every kind except furniture equals the id the selection holds today. The hit test,
@@ -236,6 +240,8 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
 
 - Delete, nudge, and drag for roofs, stacks, porches, stairs, and underlays come with the next
   slice of the element work.
+  Note, 2026-12-13: the next slice closed this. Delete, nudge, and drag now cover those kinds
+  (ADR-0263).
 - The measure clause and the anchors of the plan proxies stay in editor code for four kinds
   until the editor registry.
 - Two finders stay for one tool each: the wall under an opening being placed, and the underlay

@@ -251,17 +251,17 @@ merges. The record commit of pull request 3 updates the porch plan's gate table.
 
 ## Dependencies and gates outside this plan
 
-| Gate                                                                            | State                                                  | Affects                    |
-| ------------------------------------------------------------------------------- | ------------------------------------------------------ | -------------------------- |
-| Element kinds, `SceneGraph.elements`, `nodesOf`, the element reference          | on `main`                                              | everything                 |
-| Plan primitives and the "Roof lines" control (slice 5, ADR-0261)                | on `main`                                              | cycles 21 to 23            |
-| The porch kind, its node, and its plan symbol (#1350)                           | on `main`                                              | cycles 5, 10, 12           |
-| `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`                                              | the journey of request 3   |
-| ADR-0262                                                                        | accepted                                               | pull request 1 starts      |
-| Slice 7 (`elements/remove`, `elements/translate`)                               | planned in `2026-12-13-remove-and-move-any-element.md` | reads cycle 26             |
-| Slice 8 (the editor registry)                                                   | no plan yet                                            | takes over cycle 24's rest |
-| The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8                                      | reads the table above      |
-| Linux story baselines need a workflow run on GitHub, after hours                | at pull request 3                                      | the baseline commits       |
+| Gate                                                                            | State             | Affects                    |
+| ------------------------------------------------------------------------------- | ----------------- | -------------------------- |
+| Element kinds, `SceneGraph.elements`, `nodesOf`, the element reference          | on `main`         | everything                 |
+| Plan primitives and the "Roof lines" control (slice 5, ADR-0261)                | on `main`         | cycles 21 to 23            |
+| The porch kind, its node, and its plan symbol (#1350)                           | on `main`         | cycles 5, 10, 12           |
+| `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`         | the journey of request 3   |
+| ADR-0262                                                                        | accepted          | pull request 1 starts      |
+| Slice 7 (`elements/remove`, `elements/translate`)                               | built             | reads cycle 26             |
+| Slice 8 (the editor registry)                                                   | no plan yet       | takes over cycle 24's rest |
+| The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8 | reads the table above      |
+| Linux story baselines need a workflow run on GitHub, after hours                | at pull request 3 | the baseline commits       |
 
 **Fake kinds in tests.** A required field breaks every test that builds an `ElementKind`. List
 them with `grep -rln 'createNodeDeriver' --include='*.ts*' core engine bridge editor tests`.
@@ -941,6 +941,9 @@ export interface ScenePick {
 - A catalog piece with no name is labeled by its catalog name and number.
 - A position whose id has no label keeps the id as its label, as today.
 
+Note, 2026-12-13: this changed. From cycle 25 of `2026-12-13-remove-and-move-any-element.md`, a
+position with no label gets no proxy.
+
 **GREEN:** `elementLabels(graph, BUILTIN_ELEMENT_KINDS, { assetNames })`, with the registry
 taken as an argument of the hook and named once where the hook is mounted.
 
@@ -1404,6 +1407,10 @@ the key of the nearest ancestor's element, or `null`.
 - The screen position of such an object carries its element key as `id`.
 - An object with neither tag is skipped by both, and the floor group is skipped as today.
 
+Note, 2026-12-13: the floor group was not skipped. A junction fill came back under its id and got
+a proxy. Cycle 25 of `2026-12-13-remove-and-move-any-element.md` drops it in `useSceneProxies`,
+and pull request 4 of this plan keeps that rule when it adds the element tag.
+
 **Commits:** `test: specify that the outline and the screen positions read the element`, `feat: read the element tag in the outline and the screen positions`, `refactor: ...`.
 
 ### Cycle 28: near-wall transparency and the run owner read the element
@@ -1505,6 +1512,8 @@ element reference (spec, section 4).
    `main`, and a release pull request stays unmerged over that span. Cycle 20 pins that Delete
    and a drag on a selection of only such kinds dispatch no command. Pull request 3 lists the
    four behavior changes of ADR-0262 in its body.
+   Built, 2026-12-13: slice 7 is built, so the gap is closed. Delete, nudge, and drag cover every
+   kind that can move or be removed.
 3. **A press on a selected roof.** `use-selection-move` starts a move when the pressed element
    is selected. For a kind that cannot move, the drag does nothing, as for a stair today.
    Cycle 19 pins that it does not throw.

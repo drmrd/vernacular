@@ -1776,8 +1776,23 @@ removing a roof`).
 on a zero move`).
 - A shared floor-list remove helper was tried twice and left out, because it needs an unsafe
   cast.
-- Pull request 2 adds here: the five coverage rows of cycle 16, the names of any test file
-  that was split, and each line that needed a pin beyond the ones this plan lists.
+- Cycle 16 coverage: `use-plan-hover.ts`, `use-selection-keyboard.ts`,
+  `selection-key-actions.ts`, `use-selection-move.ts`, `selection-move-rules.ts`, and the new
+  `snap-context.ts` each show 100 percent of lines and of branches. Two rounds of pins came
+  first: the paste of an opening or a dimension, the move with snapping off, and the origin and
+  open vertices of the snap context (`0d3eec282`), then the trace points and the free angle of
+  the snap context (`bf595bcfd`).
+- The snap context moved out of `use-snapping.ts` into `editor/plan/snap-context.ts`, a module
+  with no React. Its tests live in `snap-context.test.ts`, renamed from `use-snapping.test.ts`.
+- Test files that were split or gained support files: `use-selection-keyboard*.test.ts` and
+  `selection-key-actions-*.test.ts` (with `selection-keyboard-test-support.ts`),
+  `use-selection-move-*.test.ts` (with `selection-move-test-support.ts`),
+  `editor-commands-test-support.ts`, and `use-scene-proxies-building-graph.test.tsx` and
+  `use-scene-proxies-without-element.test.tsx`, whose helpers sit in
+  `bridge/react/scene-proxies-test-support.ts`.
+- Pins beyond this plan: the cycle 22 roof case expects the wall and the four sides of the roof
+  as the grab ghost. Cycle 25 also changed the real-session case of cycle 24, which now expects
+  no proxy for a wall that is not yet added to the building graph.
 
 ## Review focus
 
