@@ -84,6 +84,22 @@ describe('cutting a selection through the element remove command', () => {
 
     expect(dispatch).not.toHaveBeenCalled()
     expect(floorOf(editor).openings.map((opening) => opening.id)).toEqual(['door-1'])
+    expect(editor.selection.getSelectedElements()).toEqual([elementRefOf('opening:door-1')])
+  })
+
+  it('removes the hosted door of a selected wall although the door is not selected', () => {
+    const editor = buildEditorWithSelectedDoorAndDimension()
+    const wallId = firstWall(editor).id
+    editor.selection.setSelection([elementRefOf(`wall:${wallId}`)])
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    cut(editor)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(
+      removeElements([`wall:${wallId}`, 'opening:door-1'].map(elementRefOf)),
+    )
+    expect(floorOf(editor).openings).toEqual([])
   })
 
   it('writes no clipboard and dispatches nothing when only a roof is selected', () => {
