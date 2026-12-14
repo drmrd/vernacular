@@ -30,6 +30,7 @@ const SHARED_FILES: readonly string[] = [
   'editor/commands/editor-commands.ts',
   'editor/plan/draw-plan-primitive-emphasis.ts',
   'editor/plan/overlay-entities.ts',
+  'editor/plan/move-ghost.ts',
   'bridge/selection/selection-store.ts',
   'editor/shell/inspector.tsx',
   'editor/elements/element-editor.ts',
@@ -63,6 +64,7 @@ const KIND_IDS = [
 ]
 const KIND_ID_TEXT_PATTERN = new RegExp(`(['"\`])(${KIND_IDS.join('|')})\\1`)
 const NODE_PREFIX_PATTERN = /\b\w+_NODE_PREFIX\b/
+const KIND_ID_CONSTANT_PATTERN = /\b\w+_KIND_ID\b/
 const LAYERS_OF_SHARED_FILES = ['editor', 'bridge']
 
 function kindFiles(): ReadonlySet<string> {
@@ -121,5 +123,6 @@ describe('the shared selection and hit-test files', () => {
 
     expect(text.match(KIND_ID_TEXT_PATTERN)).toBeNull()
     expect(text.match(NODE_PREFIX_PATTERN)).toBeNull()
+    expect(text.match(KIND_ID_CONSTANT_PATTERN)).toBeNull()
   })
 })

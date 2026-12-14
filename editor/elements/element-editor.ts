@@ -1,6 +1,15 @@
 // editor/elements/element-editor.ts
 import type { ComponentType } from 'react'
-import type { Command, ElementRef, ElementSceneNode, Project, SceneGraph } from '../../core'
+import type {
+  Command,
+  ElementRef,
+  ElementSceneNode,
+  Point,
+  Project,
+  SceneGraph,
+  UnitPreferences,
+} from '../../core'
+import type { PreviewSegment } from '../plan/draw-plan'
 
 export interface ElementInspectorProps {
   readonly element: ElementRef
@@ -12,10 +21,16 @@ export interface ElementInspectorProps {
   readonly dispatch: (command: Command) => void
 }
 
-export interface ElementEditor {
+export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode> {
   readonly kind: string
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
   readonly Inspector: ComponentType<ElementInspectorProps>
+  /** What a screen reader hears after the label, for example ", 3.2 m". */
+  measure?(node: Node, preferences: UnitPreferences): string
+  /** Where the proxy of the node sits. Without it, the center of the node's bounds. */
+  anchor?(node: Node): Point
+  /** What a drag draws for the node. Without it, the box of the bounds of a node that can move. */
+  moveGhost?(node: Node): readonly PreviewSegment[]
 }
 
 export interface ElementEditorRegistry {

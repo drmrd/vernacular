@@ -14,8 +14,10 @@ import {
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { around, sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
+import { builtinMoveGhostOf, testElementEditor } from '../elements/element-editor-test-support'
 import { moveGhostSegments, type MoveGhostScene } from './move-ghost'
-import { selectionGhostSegments } from './selection-entities'
 import {
   boundsOf,
   expectBoxOutlineOf,
@@ -95,10 +97,15 @@ const isUnderlay = (node: ElementSceneNode): node is UnderlaySceneNode => node.k
 const isOpening = (node: ElementSceneNode): node is OpeningSceneNode => node.kind === 'opening'
 const isRoom = (node: ElementSceneNode): node is RoomSceneNode => node.kind === 'room'
 
+interface Registries {
+  kinds?: ElementKindRegistry
+  editors?: ElementEditorRegistry
+}
+
 function sceneOf(
   elements: Record<string, readonly ElementSceneNode[]>,
   hiddenNodeIds: ReadonlySet<string> = new Set(),
-  kinds: ElementKindRegistry = BUILTIN_ELEMENT_KINDS,
+  { kinds = BUILTIN_ELEMENT_KINDS, editors = BUILTIN_ELEMENT_EDITORS }: Registries = {},
 ): MoveGhostScene {
   // The scene graph derives these kinds from its named fields, not from `elements`.
   const named = <Node extends ElementSceneNode>(
@@ -117,6 +124,7 @@ function sceneOf(
       elements,
     }),
     kinds,
+    editors,
     hiddenNodeIds,
   }
 }
@@ -126,23 +134,17 @@ function selectionOf(...nodes: readonly ElementSceneNode[]): ReadonlySet<string>
 }
 
 describe('moveGhostSegments', () => {
-  it('gives a selected wall and dimension exactly the segments the wall and dimension ghost gives', () => {
-    const scene = sceneOf({})
-    const selectedIds = selectionOf(wall, dimension)
+  it('gives a selected wall and dimension exactly the segments of their editor entries', () => {
+    const segments = moveGhostSegments(sceneOf({}), selectionOf(wall, dimension))
 
-    const segments = moveGhostSegments(scene, selectedIds)
-
-    expect(segments).toEqual(selectionGhostSegments(scene.graph, selectedIds))
+    expect(segments).toEqual(builtinMoveGhostOf(wall, dimension))
     expect(segments).toHaveLength(2)
   })
 
   it('adds the four sides of a selected chimney stack after the wall segments', () => {
-    const scene = sceneOf({ chimney: [stack] })
-    const selectedIds = selectionOf(wall, stack)
+    const segments = moveGhostSegments(sceneOf({ chimney: [stack] }), selectionOf(wall, stack))
 
-    const segments = moveGhostSegments(scene, selectedIds)
-
-    const wallSegments = selectionGhostSegments(scene.graph, selectedIds)
+    const wallSegments = builtinMoveGhostOf(wall)
     expect(wallSegments).toHaveLength(1)
     expect(segments.slice(0, wallSegments.length)).toEqual(wallSegments)
     expectBoxOutlineOf(segments.slice(wallSegments.length), boundsOf(stack))
@@ -174,6 +176,22 @@ describe('moveGhostSegments', () => {
     const segments = moveGhostSegments(sceneOf({ [kindId]: [node] }), selectionOf(node))
 
     expect(segments).toEqual([])
+  })
+
+  it('gives a hidden selected dimension no segment', () => {
+    const scene = sceneOf({}, new Set([dimension.id]))
+
+    expect(moveGhostSegments(scene, selectionOf(dimension))).toEqual([])
+  })
+
+  it('gives no segment for a selected room or a key that is not in the graph', () => {
+    const scene = sceneOf({ room: [room] })
+
+    expect(moveGhostSegments(scene, new Set([room.id, 'wall:missing']))).toEqual([])
+  })
+
+  it('gives an empty selection no segment', () => {
+    expect(moveGhostSegments(sceneOf({}), new Set())).toEqual([])
   })
 
   it('gives a hidden node of a kind drawn as a box no segments', () => {
@@ -229,15 +247,32 @@ describe('moveGhostSegments', () => {
     }
 
     it('gives a node of a kind with translate a box', () => {
-      const scene = sceneOf({ fake: [fakeNode] }, new Set(), fakeKinds(true))
+      const scene = sceneOf({ fake: [fakeNode] }, new Set(), { kinds: fakeKinds(true) })
 
       const segments = moveGhostSegments(scene, selectionOf(fakeNode))
 
       expectBoxOutlineOf(segments, fakeBounds)
     })
 
+    it('draws what the entry of a kind gives for a selected node, in place of its box', () => {
+      const ghost = [{ start: { x: 1, y: 2 }, end: { x: 3, y: 4 } }]
+      const editors = createElementEditorRegistry([
+        testElementEditor({ kind: 'fake', moveGhost: () => ghost }),
+      ])
+      const scene = sceneOf({ fake: [fakeNode] }, new Set(), { kinds: fakeKinds(true), editors })
+
+      expect(moveGhostSegments(scene, selectionOf(fakeNode))).toEqual(ghost)
+    })
+
+    it('draws the box of a kind with translate whose entry gives no ghost', () => {
+      const editors = createElementEditorRegistry([testElementEditor({ kind: 'fake' })])
+      const scene = sceneOf({ fake: [fakeNode] }, new Set(), { kinds: fakeKinds(true), editors })
+
+      expectBoxOutlineOf(moveGhostSegments(scene, selectionOf(fakeNode)), fakeBounds)
+    })
+
     it('gives a node of the same kind without translate no box', () => {
-      const scene = sceneOf({ fake: [fakeNode] }, new Set(), fakeKinds(false))
+      const scene = sceneOf({ fake: [fakeNode] }, new Set(), { kinds: fakeKinds(false) })
 
       expect(moveGhostSegments(scene, selectionOf(fakeNode))).toHaveLength(0)
     })

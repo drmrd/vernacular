@@ -7,6 +7,8 @@ import {
   type UnitPreferences,
 } from '../../core'
 import { useSelection, type EditorSession, type SelectionStore } from '../../bridge'
+import type { ElementEditorRegistry } from '../elements/element-editor'
+import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
@@ -62,6 +64,7 @@ interface MoveHandle {
   // anchors the whole group on a snapped representative point.
   snap: (point: Point) => Point
   kinds: ElementKindRegistry
+  editors: ElementEditorRegistry
   selection: SelectionStore
 }
 
@@ -94,7 +97,12 @@ function useMoveSnapResolver(deps: SelectionMoveDeps): (point: Point) => Point {
 
 function beginDrag(deps: SelectionMoveDeps, handle: MoveHandle, world: Point): boolean {
   const segments = selectionGrabGhost(
-    { graph: deps.graph, kinds: handle.kinds, hiddenNodeIds: deps.hiddenNodeIds },
+    {
+      graph: deps.graph,
+      kinds: handle.kinds,
+      editors: handle.editors,
+      hiddenNodeIds: deps.hiddenNodeIds,
+    },
     deps.selectedIds,
     world,
   )
@@ -171,8 +179,9 @@ export function useSelectionMove(deps: SelectionMoveDeps): SelectionMove {
   const [readout, setReadout] = useState<DragReadout | undefined>(undefined)
   const snap = useMoveSnapResolver(deps)
   const kinds = useElementKinds()
+  const editors = useElementEditors()
   const selection = useSelection()
-  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds, selection }
+  const handle: MoveHandle = { stateRef, setGhost, setReadout, snap, kinds, editors, selection }
   return {
     ghost,
     readout,

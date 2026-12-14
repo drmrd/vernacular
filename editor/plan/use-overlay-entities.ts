@@ -1,4 +1,5 @@
 import { type SceneGraph, type UnitPreferences } from '../../core'
+import { useElementEditors } from '../elements/element-editors-context'
 import { useElementLabels } from '../elements/use-element-labels'
 import type { EditLayer } from '../tools/edit-layer-context'
 import { scopeSceneToLayer } from './edit-layer-scope'
@@ -20,10 +21,12 @@ export interface OverlayEntitiesInput {
 export function useOverlayEntities(input: OverlayEntitiesInput): OverlayEntity[] {
   const { graph, buildingGraph, hiddenNodeIds, layer, selectedIds, preferences } = input
   const kinds = useElementKinds()
+  const editors = useElementEditors()
   const labels = useElementLabels(buildingGraph)
   return overlayEntities({
     graph: scopeSceneToLayer(graph, layer),
     kinds,
+    editors,
     hiddenNodeIds,
     labels,
     selectedKeys: selectedIds,

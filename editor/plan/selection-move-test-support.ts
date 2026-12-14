@@ -2,7 +2,12 @@ import { expect, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { createElement, type PointerEvent, type ReactNode } from 'react'
 
-import { createSelectionStore, SelectionProvider, type EditorSession } from '../../bridge'
+import {
+  createSelectionStore,
+  SelectionProvider,
+  type EditorSession,
+  type SelectionStore,
+} from '../../bridge'
 import {
   createFloor,
   DEFAULT_METRIC_PREFERENCES,
@@ -26,6 +31,8 @@ import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../../core/porch/porch-samples-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { ElementEditorsProvider } from '../elements/element-editors-context'
+import type { ElementEditorRegistry } from '../elements/element-editor'
 import type { ToolId } from '../tools/active-tool-context'
 
 import type { PreviewSegment } from './draw-plan'
@@ -161,6 +168,7 @@ export interface PressScene {
 
 export interface SelectionMoveOptions {
   tool?: ToolId
+  editors?: ElementEditorRegistry
 }
 
 function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasElement> {
@@ -177,15 +185,23 @@ function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasEl
   } as unknown as PointerEvent<HTMLCanvasElement>
 }
 
+function providersFor(selection: SelectionStore, editors?: ElementEditorRegistry) {
+  return ({ children }: { children: ReactNode }): ReactNode => {
+    const inner = editors
+      ? createElement(ElementEditorsProvider, { value: editors, children })
+      : children
+    return createElement(SelectionProvider, { store: selection, children: inner })
+  }
+}
+
 /** Mounts the hook once, so a drag can press, move, and release through the same state. */
 export function mountSelectionMove(scene: PressScene, options: SelectionMoveOptions = {}) {
-  const { tool = 'select' } = options
+  const { tool = 'select', editors } = options
   const dispatch = vi.fn()
   const session = { dispatch } as unknown as EditorSession
   const selection = createSelectionStore()
   selection.setSelection([...scene.selectedIds].map(elementRefOf))
-  const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
-    createElement(SelectionProvider, { store: selection, children })
+  const wrapper = providersFor(selection, editors)
   const deps: Parameters<typeof useSelectionMove>[0] = {
     session,
     graph: scene.graph,

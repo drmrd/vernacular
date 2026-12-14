@@ -6,12 +6,10 @@ import {
   linePath,
   pathEnd,
   pathStart,
-  DEFAULT_METRIC_PREFERENCES,
   colorFromHex,
   createEmptyProject,
   createFloor,
   createWall,
-  formatAdaptiveLength,
   solidTreatment,
 } from '../../core'
 import type { OpeningSceneNode, Point, WallSceneNode } from '../../core'
@@ -21,8 +19,6 @@ import { drawEndpointHandles, drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { computeFitViewport, planContentPoints } from './fit'
-import { ownAnchor } from './overlay-anchor'
-import { measureClause } from './overlay-label'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
 import { ViewportProvider, useViewport, type ViewportValue } from './viewport-context'
@@ -195,18 +191,6 @@ describe.each([
       worldToScreen(pathStart(wall.path), VIEWPORT),
       worldToScreen(pathEnd(wall.path), VIEWPORT),
     ])
-  })
-})
-
-describe('wall overlay entry', () => {
-  it.each([
-    { shape: 'sloped', wall: SLOPED, anchor: { x: 1600, y: 2200 }, length: 5000 },
-    { shape: 'zero-length', wall: POINT_WALL, anchor: { x: 100, y: 200 }, length: 0 },
-  ])('anchors a $shape wall midway and reads its length', ({ wall, anchor, length }) => {
-    expect(ownAnchor(wall)).toEqual(anchor)
-    expect(measureClause(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
-      `, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
-    )
   })
 })
 

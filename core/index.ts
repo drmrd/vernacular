@@ -687,7 +687,7 @@ export {
   isMigrationPending,
   migrateProject,
 } from './migrations'
-export { distance, rotatePoint, translatePoint } from './geometry/point'
+export { distance, midpoint, rotatePoint, translatePoint } from './geometry/point'
 export type { PixelSegment } from './geometry/calibration'
 export { applyCalibration, calibrationScale } from './geometry/calibration'
 export type { DimensionGeometry } from './geometry/dimension'

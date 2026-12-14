@@ -11,8 +11,10 @@ import {
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
+import { testElementEditor } from '../elements/element-editor-test-support'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
-import { ownAnchor } from './overlay-anchor'
 import { overlayEntities, type OverlayEntity, type OverlaySource } from './overlay-entities'
 import {
   PLAN_FLOOR_ID,
@@ -30,6 +32,7 @@ function sourceOf(graph: SceneGraph, overrides: Partial<OverlaySource> = {}): Ov
   return {
     graph,
     kinds: BUILTIN_ELEMENT_KINDS,
+    editors: BUILTIN_ELEMENT_EDITORS,
     hiddenNodeIds: new Set<string>(),
     labels: elementLabels(graph, BUILTIN_ELEMENT_KINDS),
     selectedKeys: new Set<string>(),
@@ -185,14 +188,93 @@ describe('overlayEntities labels', () => {
   })
 })
 
+describe('overlayEntities measure clause', () => {
+  const alphaGraph = sceneGraph({ elements: { alpha: [plainNode('alpha', 'a1')] } })
+  const alphaKinds = createElementKindRegistry([testElementKind({ id: 'alpha' })])
+  const alphaLabels = new Map([['alpha:a1', 'Alpha 1']])
+
+  function labelWith(editors: ElementEditorRegistry): string | undefined {
+    const source = sourceOf(alphaGraph, { kinds: alphaKinds, labels: alphaLabels, editors })
+    return overlayEntities(source)[0]?.label
+  }
+
+  it('reads the measure the entry of a kind gives after the label', () => {
+    const editors = createElementEditorRegistry([
+      testElementEditor({ kind: 'alpha', measure: () => ', 7 widgets' }),
+    ])
+
+    expect(labelWith(editors)).toBe('Alpha 1, 7 widgets')
+  })
+
+  it('hands the node and the unit preferences to the measure of the entry', () => {
+    const editors = createElementEditorRegistry([
+      testElementEditor({
+        kind: 'alpha',
+        measure: (node, preferences) => `, ${node.id} in ${preferences.system}`,
+      }),
+    ])
+
+    expect(labelWith(editors)).toBe('Alpha 1, alpha:a1 in metric')
+  })
+
+  it('reads the label alone for a kind whose entry gives no measure', () => {
+    const editors = createElementEditorRegistry([testElementEditor({ kind: 'alpha' })])
+
+    expect(labelWith(editors)).toBe('Alpha 1')
+  })
+
+  it('reads the label alone for a kind with no entry', () => {
+    expect(labelWith(createElementEditorRegistry([]))).toBe('Alpha 1')
+  })
+})
+
 describe('overlayEntities anchors', () => {
+  function entryAnchor(kindId: string, node: ElementSceneNode): Point | undefined {
+    return BUILTIN_ELEMENT_EDITORS.editor(kindId)?.anchor?.(node)
+  }
+
   it('keeps the anchors of a wall, a room, an opening, and a dimension', () => {
     const result = overlayEntities(sourceOf(graphOfEveryKind()))
 
-    expect(entityOf(result, 'wall:w1').anchor).toEqual(ownAnchor(wallNode()))
-    expect(entityOf(result, 'room:r1').anchor).toEqual(ownAnchor(roomNode()))
-    expect(entityOf(result, 'opening:o1').anchor).toEqual(ownAnchor(windowNode()))
-    expect(entityOf(result, 'dimension:d1').anchor).toEqual(ownAnchor(dimensionNode()))
+    expect(entityOf(result, 'wall:w1').anchor).toEqual(entryAnchor('wall', wallNode()))
+    expect(entityOf(result, 'room:r1').anchor).toEqual(entryAnchor('room', roomNode()))
+    expect(entityOf(result, 'opening:o1').anchor).toEqual(entryAnchor('opening', windowNode()))
+    expect(entityOf(result, 'dimension:d1').anchor).toEqual(
+      entryAnchor('dimension', dimensionNode()),
+    )
+  })
+
+  describe('of a kind that is not built in', () => {
+    const alphaGraph = sceneGraph({ elements: { alpha: [plainNode('alpha', 'a1')] } })
+    const alphaKinds = createElementKindRegistry([
+      testElementKind({
+        id: 'alpha',
+        bounds: () => ({ min: { x: 0, y: 0 }, max: { x: 200, y: 100 } }),
+      }),
+    ])
+
+    function anchorWith(editors: ElementEditorRegistry): Point | undefined {
+      const source = sourceOf(alphaGraph, { kinds: alphaKinds, editors })
+      return overlayEntities(source)[0]?.anchor
+    }
+
+    it('anchors a proxy where the entry of its kind says', () => {
+      const editors = createElementEditorRegistry([
+        testElementEditor({ kind: 'alpha', anchor: (node) => ({ x: node.id.length, y: 7 }) }),
+      ])
+
+      expect(anchorWith(editors)).toEqual({ x: 'alpha:a1'.length, y: 7 })
+    })
+
+    it('anchors a proxy whose entry gives no anchor at the center of its bounds', () => {
+      const editors = createElementEditorRegistry([testElementEditor({ kind: 'alpha' })])
+
+      expect(anchorWith(editors)).toEqual({ x: 100, y: 50 })
+    })
+
+    it('anchors a proxy of a kind with no entry at the center of its bounds', () => {
+      expect(anchorWith(createElementEditorRegistry([]))).toEqual({ x: 100, y: 50 })
+    })
   })
 
   it('anchors every other element at the center of its bounds', () => {

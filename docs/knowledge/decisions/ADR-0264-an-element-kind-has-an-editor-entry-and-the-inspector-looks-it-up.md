@@ -29,6 +29,13 @@ sourceFiles:
     editor/elements/stair/stair-inspector.tsx,
     editor/shell/inspector.tsx,
     editor/plan/use-overlay-entities.ts,
+    editor/plan/overlay-entities.ts,
+    editor/plan/move-ghost.ts,
+    editor/plan/use-selection-move.ts,
+    editor/elements/wall/wall-editor.ts,
+    editor/elements/room/room-editor.ts,
+    editor/elements/opening/opening-editor.ts,
+    editor/elements/dimension/dimension-editor.ts,
     editor/plan/opening-inspector-context.ts,
     bridge/react/selection-context.ts,
     tests/architecture/element-registrations.test.ts,
@@ -45,9 +52,10 @@ updated: 2026-12-14
 Accepted on 14 December 2026 as a project decision, together with the plan
 `docs/plans/2026-12-14-editor-registry-and-inspector-entries.md`. This is slice 8 of the element
 work (section 14.2 of the element descriptor spec). Its first pull request is built: the entry
-type, the registry, the entries of six kinds, the title, and the registration test. Two more
-pull requests follow. The second moves the measure clause, the anchor, and the move ghost into
-the entries. The third gives the roof and the chimney stack their inspector sections. Section
+type, the registry, the entries of six kinds, the title, and the registration test. The second
+is built too: the measure clause, the anchor, and the move ghost are now fields of the entries
+(see "The plan fields as built" below). The third gives the roof and the chimney stack their
+inspector sections. Section
 5.7 of the spec is amended under this record, and section 5.6 names the two declared lists.
 
 The plan was written for a default on each of nine open questions ("Decisions for the owner" in
@@ -271,6 +279,42 @@ the slice that owns it.
   for now. Issue #1370 tracks the move.
 - `editor/shell/inspector.tsx` no longer needs lint exceptions, which closes the inspector part
   of #688.
+
+## The plan fields as built
+
+Note, 2026-12-14. The second pull request built the three fields. It follows the record above,
+with these differences.
+
+- The entry type takes the node of its kind. `ElementEditor<Node extends ElementSceneNode =
+ElementSceneNode>` declares `measure`, `anchor`, and `moveGhost` in method syntax with `Node`
+  as the parameter, as the core `ElementKind<Node>` declares `bounds`. The record wrote them as
+  properties that take an `ElementSceneNode`, which made each function cast its node first.
+  Method parameters are bivariant, so an `ElementEditor<WallSceneNode>` still fits the registry's
+  `readonly ElementEditor[]` and the registry did not change. The wall, room, opening, and
+  dimension entries name their node type and read its fields with no cast.
+- `editor/plan/overlay-anchor.ts` is gone, not shortened. Once the four anchors left, its only
+  code was the center of `kind.bounds(node)`, so that fallback is a private `boundsCenter` in
+  `editor/plan/overlay-entities.ts`. `midpoint` is now exported from the `core` barrel, and the
+  overlay and the entries take it from there. `overlay-label.ts` and its test file are gone too.
+- `overlayEntities` looks up the entry once for each kind, before the loop over its nodes, and
+  `useOverlayEntities` reads the registry with `useElementEditors()`.
+- `MoveGhostScene` is `PlanSelectables` plus `editors`, so the ghost reads only `elements` of
+  the graph and not the whole scene graph. `SelectionGrabScene` is the same type, and
+  `useSelectionMove` reads `useElementEditors()` into its handle and passes it to
+  `selectionGrabGhost`. `moveGhostSegments` walks the kinds in registry order and takes the
+  entry's `moveGhost` for each drawn, selected node. A kind that can move and has no entry ghost
+  gets the box of its bounds, and a kind with no `translate` gets nothing. `DRAWN_AS_SEGMENTS`,
+  `selectionGhostSegments`, and `wallSegment` are deleted.
+- A hidden selected dimension draws no ghost segment, as the record said. A test names the case.
+  The move still moves it.
+- `editor/plan/move-ghost.ts` joined the shared files of
+  `tests/architecture/selection-knows-no-kind.test.ts`. The test also refuses a name that
+  matches `*_KIND_ID` in those files, so a kind constant cannot slip in under a variable name.
+  The file `move-ghost.ts` held two such names before this change.
+- One test file and one test case are new beyond the plan: `editor/plan/use-overlay-entities.test.tsx`
+  shows the hook reads the registry the provider gives it, and a case in
+  `editor/plan/use-selection-move-drag.test.ts` shows a drag draws the ghost of a custom entry.
+  Each pins the line that reads the registry, which no other test covers.
 
 ## Known limits and follow-ups
 

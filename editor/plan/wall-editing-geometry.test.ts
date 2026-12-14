@@ -19,7 +19,6 @@ import { openingDragPosition } from './opening-drag'
 import { openingJambs } from './opening-geometry'
 import { placeOpeningTarget } from './place-opening'
 import { createPlanWallGraphMemo, planWallGraph, strippedWallId } from './plan-wall-graph'
-import { selectionGhostSegments } from './selection-entities'
 import { useOpeningResizing } from './use-opening-resizing'
 import { useWallEditing } from './use-wall-editing'
 import { worldToScreen, type Viewport } from './viewport'
@@ -129,18 +128,6 @@ describe('the plan wall graph of sloped and zero-length walls', () => {
 
   it('strips the node prefix from a wall id', () => {
     expect(strippedWallId(SLOPED)).toBe('a')
-  })
-})
-
-describe('ghost segments of sloped and zero-length walls', () => {
-  it.each([
-    { shape: 'sloped', wall: SLOPED },
-    { shape: 'reversed', wall: REVERSED },
-    { shape: 'zero-length', wall: POINT_WALL },
-  ])('runs from the start of a $shape wall to its end', ({ wall }) => {
-    expect(selectionGhostSegments(scene([wall]), new Set([wall.id]))).toEqual([
-      { start: pathStart(wall.path), end: pathEnd(wall.path) },
-    ])
   })
 })
 

@@ -23,6 +23,14 @@ export const WALL_LENGTH_MM = 3000
 export const ROOM_AREA_MM2 = 12_000_000
 export const OPENING_WIDTH_MM = 900
 export const DIMENSION_LENGTH_MM = 2500
+export const DIMENSION_OFFSET_MM = 100
+const L_SHAPED_VERTEX_COUNT = 6
+const L_SHAPED_VERTEX_SUM: Point = { x: 10_000, y: 8000 }
+/** The vertex mean of the L-shaped room, which is not the center of its bounds (2000, 1500). */
+export const L_SHAPED_ROOM_CENTROID: Point = {
+  x: L_SHAPED_VERTEX_SUM.x / L_SHAPED_VERTEX_COUNT,
+  y: L_SHAPED_VERTEX_SUM.y / L_SHAPED_VERTEX_COUNT,
+}
 
 const WALL_THICKNESS_MM = 114
 const OPENING_HEIGHT_MM = 2040
@@ -58,6 +66,25 @@ export function roomNode(name?: string, holes?: Point[][]): RoomSceneNode {
   })
 }
 
+export function lShapedRoomNode(): RoomSceneNode {
+  const polygon: Point[] = [
+    { x: 0, y: 0 },
+    { x: 4000, y: 0 },
+    { x: 4000, y: 1000 },
+    { x: 1000, y: 1000 },
+    { x: 1000, y: 3000 },
+    { x: 0, y: 3000 },
+  ]
+  return sceneNode<RoomSceneNode>({
+    id: 'room:r2',
+    kind: 'room',
+    floorId: PLAN_FLOOR_ID,
+    polygon,
+    clearPolygon: polygon,
+    area: 6_000_000,
+  })
+}
+
 export function windowNode(): OpeningSceneNode {
   return sceneNode<OpeningSceneNode>({
     id: 'opening:o1',
@@ -82,7 +109,7 @@ export function dimensionNode(): DimensionSceneNode {
     floorId: PLAN_FLOOR_ID,
     start: { x: 0, y: 0 },
     end: { x: DIMENSION_LENGTH_MM, y: 0 },
-    offset: 100,
+    offset: DIMENSION_OFFSET_MM,
     length: DIMENSION_LENGTH_MM,
   })
 }
