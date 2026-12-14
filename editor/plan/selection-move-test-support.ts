@@ -10,6 +10,7 @@ import {
   porchSceneNode,
   roofSceneNode,
   type ChimneySceneNode,
+  type FurnitureSceneNode,
   type Point,
   type SceneGraph,
   type StairSceneNode,
@@ -101,6 +102,21 @@ export const porch = porchSceneNode(samplePorch(), {
     defaultCeilingHeight: SAMPLE_PORCH_CONTEXT.floor.defaultCeilingHeight,
   }),
   gradeElevation: SAMPLE_PORCH_CONTEXT.gradeElevation,
+})
+
+export const chair = sceneNode<FurnitureSceneNode>({
+  id: 'furniture:chair',
+  kind: 'furniture',
+  floorId: 'g',
+  footprintCorners: [
+    { x: 1000, y: 500 },
+    { x: 1400, y: 500 },
+    { x: 1400, y: 900 },
+    { x: 1000, y: 900 },
+  ],
+  elevationZ: 0,
+  height: 800,
+  assetRef: { scope: 'project', contentHash: 'deadbeef' },
 })
 
 export interface PressScene {
