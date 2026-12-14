@@ -23,7 +23,7 @@ export function WallInspector({
         floorId={wallNode.floorId}
         wallId={element.id}
         thickness={wallNode.thickness}
-        dispatch={dispatch as (command: unknown) => void}
+        dispatch={dispatch}
         preferences={preferencesForUnits(project.meta.units)}
       />
       <WallFinishSection
