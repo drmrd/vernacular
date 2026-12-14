@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { midpoint } from '../geometry/point'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import {
   bayRoof,
   crossGableRoof,
@@ -35,8 +36,8 @@ const BAY_HIP_PLAN_LENGTH_MM = 974.153
 const WING_RIDGE_LENGTH_MM = 4300
 
 describe('ROOF_LINE_SAMPLE_MM', () => {
-  it('is one millimeter, the distance sampled to each side of an edge', () => {
-    expect(ROOF_LINE_SAMPLE_MM).toBe(1)
+  it('is ten length tolerances, the distance sampled to each side of an edge', () => {
+    expect(ROOF_LINE_SAMPLE_MM).toBe(10 * LENGTH_TOLERANCE_MM)
   })
 })
 
