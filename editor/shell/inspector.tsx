@@ -29,12 +29,6 @@ import { DimensionInspector } from '../plan/dimension-inspector'
 import { FurnitureInspector } from '../plan/furniture-inspector'
 import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
-import { OpeningInspector } from '../plan/opening-inspector'
-import {
-  floorOpenings,
-  selectedOpeningContext,
-  singleSelectedModelOpening,
-} from '../plan/opening-inspector-context'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 import { singleSelectedDimension } from '../plan/selected-dimension'
@@ -141,28 +135,12 @@ interface SelectionInspectorProps {
   selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: the opening, dimension, furniture, or stair
-// editor for a single selected entity of that kind. Any other selection (walls
-// and rooms are edited through their registry entries) renders nothing here; an
+// The selection-driven content: the dimension, furniture, or stair editor for a
+// single selected entity of that kind. Any other selection (walls, rooms, and
+// openings are edited through their registry entries) renders nothing here; an
 // empty selection shows the first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
-  const activeFloorId = useActiveFloorId()
   const project = session.getProject()
-  const selectedOpening = singleSelectedModelOpening(selectedIds, project, activeFloorId)
-  if (selectedOpening !== null) {
-    return (
-      // Key on the opening's editable values so the inspector remounts when the
-      // selected opening changes or an undo restores different ones; its dimension
-      // fields seed from the opening at mount and never re-read it afterwards.
-      <OpeningInspector
-        key={`${selectedOpening.opening.id}:${selectedOpening.opening.width}:${selectedOpening.opening.height}:${selectedOpening.opening.sillHeight}:${selectedOpening.opening.type}`}
-        {...selectedOpeningContext(selectedOpening, graph)}
-        units={project.meta.units}
-        siblingOpenings={floorOpenings(project, selectedOpening.floorId)}
-        dispatch={session.dispatch}
-      />
-    )
-  }
   const dimensionNode = singleSelectedDimension(selectedIds, graph)
   if (dimensionNode !== null) {
     return (
