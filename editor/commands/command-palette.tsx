@@ -1,20 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Button, isComposingKey, useFocusTrap } from '../design-system'
-import {
-  useEditorSession,
-  useSelection,
-  useActiveFloorId,
-  useSceneGraph,
-  useEnvironmentSessionStore,
-} from '../../bridge'
+import { useEnvironmentSessionStore } from '../../bridge'
 import { useViewMode } from '../viewport/view-mode'
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
-import { useElementKinds } from '../plan/element-kinds-context'
 import type { CommandContext, EditorCommand } from './command'
 import { createCommandSet } from './command-set'
 import { OPEN_PALETTE_COMMAND_ID } from './editor-commands'
 import { formatKeybinding, isMacPlatform } from './keybinding'
 import { useCommandPalette, type CommandRegistration } from './command-context'
+import { useCommandContext } from './use-command-context'
 import '../design-system/field.css'
 import '../design-system/menu-surface.css'
 import './command-palette.css'
@@ -177,22 +171,15 @@ export function CommandPaletteDialog({ commands, context, onClose }: CommandPale
  * the editor that owns the project.
  */
 function useUnboundCommandSet(): CommandRegistration {
-  const session = useEditorSession()
-  const selection = useSelection()
-  const activeFloorId = useActiveFloorId()
-  const graph = useSceneGraph()
-  const kinds = useElementKinds()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
   const environment = useEnvironmentSessionStore()
+  const context = useCommandContext(() => {})
   const commands = useMemo(
     () => createCommandSet({ view, snapStore, environment }),
     [view, snapStore, environment],
   )
-  return {
-    commands,
-    context: { session, selection, graph, kinds, activeFloorId, openPalette: () => {} },
-  }
+  return { commands, context }
 }
 
 export function CommandPalette() {

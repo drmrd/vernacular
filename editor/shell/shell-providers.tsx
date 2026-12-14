@@ -9,11 +9,9 @@ import {
   PerceivedColorProvider,
   SceneSessionProvider,
   SurfaceSelectionProvider,
-  useActiveFloorId,
   useActiveFloorStore,
   useEditorSession,
   useEnvironmentSessionStore,
-  useSceneGraph,
   useSelection,
   useSettingsService,
 } from '../../bridge'
@@ -22,6 +20,7 @@ import {
   CommandPalette,
   CommandPaletteProvider,
   createCommandSet,
+  useCommandContext,
   useCommandPalette,
   useKeybindings,
 } from '../commands'
@@ -53,11 +52,6 @@ interface ShellCommandHandlers {
 // A render-nothing layer that assembles the command context from the editor
 // hooks and registers the global keybindings (undo/redo/delete/deselect/palette).
 function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
-  const session = useEditorSession()
-  const selection = useSelection()
-  const activeFloorId = useActiveFloorId()
-  const graph = useSceneGraph()
-  const kinds = useElementKinds()
   const palette = useCommandPalette()
   const view = useViewMode()
   const snapStore = useSnapPreferencesStore()
@@ -66,14 +60,8 @@ function KeybindingLayer({ onSave, onOpenSettings }: ShellCommandHandlers) {
     () => createCommandSet({ view, snapStore, environment, onSave, onOpenSettings }),
     [view, snapStore, environment, onSave, onOpenSettings],
   )
-  useKeybindings(commands, {
-    session,
-    selection,
-    graph,
-    kinds,
-    activeFloorId,
-    openPalette: palette.open,
-  })
+  const context = useCommandContext(palette.open)
+  useKeybindings(commands, context)
   return null
 }
 
