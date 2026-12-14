@@ -1,11 +1,11 @@
 import {
   parseAssetReference,
+  SURFACE_TEXTURE_ROLES,
   type AssetReference,
   type SurfaceTextureRole,
   type SurfaceTextureRoleMap,
 } from '../core'
 
-const ROLES: readonly SurfaceTextureRole[] = ['exterior', 'interior', 'floor', 'ceiling']
 const CONTENT_HASH = /^[0-9a-f]{64}$/
 
 export interface ParsedSurfaceTextureEntries {
@@ -24,7 +24,7 @@ function readReference(text: string): AssetReference | undefined {
 }
 
 function isSurfaceTextureRole(text: string): text is SurfaceTextureRole {
-  return (ROLES as readonly string[]).includes(text)
+  return (SURFACE_TEXTURE_ROLES as readonly string[]).includes(text)
 }
 
 function readEntry(entry: string): [SurfaceTextureRole, AssetReference] | undefined {
