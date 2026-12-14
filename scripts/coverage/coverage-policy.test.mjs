@@ -112,9 +112,7 @@ describe('parseCoveragePolicy', () => {
     ['below zero', -1],
     ['above one hundred', 100.5],
   ])('reports a floor that is %s', (_label, lines) => {
-    const { problems } = parseCoveragePolicy(
-      validPolicy({ floors: { core: { ...FLOOR, lines } } }),
-    )
+    const { problems } = parseCoveragePolicy(validPolicy({ floors: { core: { ...FLOOR, lines } } }))
 
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('core')
@@ -210,9 +208,7 @@ describe('parseCoveragePolicy', () => {
     ['an array', []],
     ['not a number', Number.NaN],
   ])('reports a floor value that is %s instead of a finite number', (_label, lines) => {
-    const { problems } = parseCoveragePolicy(
-      validPolicy({ floors: { core: { ...FLOOR, lines } } }),
-    )
+    const { problems } = parseCoveragePolicy(validPolicy({ floors: { core: { ...FLOOR, lines } } }))
 
     expect(problems).toHaveLength(1)
     expect(problems[0]).toContain('core')
@@ -235,14 +231,20 @@ describe('parseCoveragePolicy', () => {
   it.each(['tests/**/helpers.ts', 'scripts/testing/**', 'core-extras/testing/**'])(
     'reports a test helper pattern %s that does not start in a layer or src',
     (pattern) => {
-      const { problems } = parseCoveragePolicy(validPolicy({ testHelperPatterns: ['**/testing/**', pattern] }))
+      const { problems } = parseCoveragePolicy(
+        validPolicy({ testHelperPatterns: ['**/testing/**', pattern] }),
+      )
 
-      expect(problems).toEqual([`testHelperPatterns[1]: must point into a layer or src: ${pattern}`])
+      expect(problems).toEqual([
+        `testHelperPatterns[1]: must point into a layer or src: ${pattern}`,
+      ])
     },
   )
 
   it.each([...LAYERS, 'src'])('accepts a test helper pattern that starts in %s', (folder) => {
-    const { problems } = parseCoveragePolicy(validPolicy({ testHelperPatterns: [`${folder}/**/helpers.ts`] }))
+    const { problems } = parseCoveragePolicy(
+      validPolicy({ testHelperPatterns: [`${folder}/**/helpers.ts`] }),
+    )
 
     expect(problems).toEqual([])
   })

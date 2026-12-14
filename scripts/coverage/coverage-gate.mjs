@@ -103,7 +103,9 @@ function readInput(deps, path, description) {
   try {
     return deps.readJson(path)
   } catch (error) {
-    throw new BadInput(`Cannot read ${description} ${path}: ${error instanceof Error ? error.message : String(error)}`)
+    throw new BadInput(
+      `Cannot read ${description} ${path}: ${error instanceof Error ? error.message : String(error)}`,
+    )
   }
 }
 
@@ -122,7 +124,9 @@ function hasNumericTotals(totals) {
  */
 function checkSummaryShape(summary, summaryPath) {
   if (typeof summary !== 'object' || summary === null || Array.isArray(summary)) {
-    throw new BadInput(`The coverage summary ${summaryPath} must be a JSON object keyed by file path.`)
+    throw new BadInput(
+      `The coverage summary ${summaryPath} must be a JSON object keyed by file path.`,
+    )
   }
   for (const [path, entry] of Object.entries(summary)) {
     const missing = COVERAGE_METRICS.find((metric) => entry?.[metric] === undefined)
@@ -187,7 +191,8 @@ function computeVerdict(argv, deps) {
   const result = floorFindings(totals, policy.floors, gatedLayers)
   const exclusions = exclusionFindings(policy.exclusions, {
     ...deps.repository,
-    helperFiles: () => helperFilesOf(deps.repository.sourceFiles(), policy.testHelperPatterns, deps.matchGlob),
+    helperFiles: () =>
+      helperFilesOf(deps.repository.sourceFiles(), policy.testHelperPatterns, deps.matchGlob),
     fileTotals: relativeEntries(summary, deps.root),
     lineFloors: lineFloorsOf(policy.floors),
     gatedLayers,
@@ -242,7 +247,8 @@ export function runCoverageGate(argv, deps) {
 
 // Run only when invoked directly, never when imported by a test.
 const invokedPath = process.argv[1]
-const isDirectInvocation = invokedPath !== undefined && fileURLToPath(import.meta.url) === invokedPath
+const isDirectInvocation =
+  invokedPath !== undefined && fileURLToPath(import.meta.url) === invokedPath
 
 if (isDirectInvocation) {
   const root = process.cwd()
@@ -256,8 +262,13 @@ if (isDirectInvocation) {
   // Scanned on first use, so bad input exits 2 before the repository is read.
   let sourceFiles, importers
   const listSources = () =>
-    (sourceFiles ??= trackedSourcesOf(execFileSync('git', ['ls-files', '*.ts', '*.tsx'], { cwd: root, encoding: 'utf8' }).split('\n')))
-  const indexImports = () => (importers ??= importIndex(new Map(listSources().map((path) => [path, readText(path)]))))
+    (sourceFiles ??= trackedSourcesOf(
+      execFileSync('git', ['ls-files', '*.ts', '*.tsx'], { cwd: root, encoding: 'utf8' }).split(
+        '\n',
+      ),
+    ))
+  const indexImports = () =>
+    (importers ??= importIndex(new Map(listSources().map((path) => [path, readText(path)]))))
   const loadedFacts = (facts) => {
     if (facts === undefined) {
       throw new NEEDS_VITE_FACTS()
@@ -267,7 +278,8 @@ if (isDirectInvocation) {
   const realDeps = (facts) => ({
     root,
     readJson: (path) => JSON.parse(readText(path)),
-    writePolicy: (policy) => writeFileSync(join(root, POLICY_PATH), `${JSON.stringify(policy, null, 2)}\n`),
+    writePolicy: (policy) =>
+      writeFileSync(join(root, POLICY_PATH), `${JSON.stringify(policy, null, 2)}\n`),
     writeStepSummary: (markdown) =>
       process.env.GITHUB_STEP_SUMMARY === undefined
         ? process.stdout.write(`${markdown}\n`)
@@ -292,11 +304,16 @@ if (isDirectInvocation) {
       const loaded = await loadConfigFromFile({ command: 'build', mode: 'test' }, undefined, root)
       return viteFacts(loaded?.config ?? {}, root)
     } catch (error) {
-      throw new ViteConfigLoadFailure(`Cannot load the Vite config: ${error instanceof Error ? error.message : String(error)}`)
+      throw new ViteConfigLoadFailure(
+        `Cannot load the Vite config: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
   }
   try {
-    process.exitCode = await runWithLazyViteFacts(process.argv.slice(2), runCoverageGate, { deps: realDeps, loadViteFacts })
+    process.exitCode = await runWithLazyViteFacts(process.argv.slice(2), runCoverageGate, {
+      deps: realDeps,
+      loadViteFacts,
+    })
   } catch (error) {
     if (error instanceof ViteConfigLoadFailure) {
       console.error(error.message)

@@ -60,7 +60,9 @@ function repoRelative(path, root) {
  */
 export function viteFacts(config, root) {
   return {
-    buildInputs: pathsOf(config.build?.rollupOptions?.input).map((path) => repoRelative(path, root)),
+    buildInputs: pathsOf(config.build?.rollupOptions?.input).map((path) =>
+      repoRelative(path, root),
+    ),
     setupFiles: pathsOf(config.test?.setupFiles).map((path) => repoRelative(path, root)),
   }
 }

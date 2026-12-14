@@ -23,7 +23,9 @@ import { COVERAGE_METRICS } from './coverage-policy.mjs'
  * @returns {LayerTotals}
  */
 function addFile(totals, fileMetrics) {
-  const sum = totals ?? Object.fromEntries(COVERAGE_METRICS.map((metric) => [metric, { covered: 0, total: 0 }]))
+  const sum =
+    totals ??
+    Object.fromEntries(COVERAGE_METRICS.map((metric) => [metric, { covered: 0, total: 0 }]))
   for (const metric of COVERAGE_METRICS) {
     sum[metric].covered += fileMetrics[metric].covered
     sum[metric].total += fileMetrics[metric].total

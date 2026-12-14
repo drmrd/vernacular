@@ -4,7 +4,11 @@ import { exclusionFindings } from './exclusion-findings.mjs'
 const GLOB_METACHARACTERS = ['*', '?', '[', ']', '{', '}', '!']
 
 const BUILD_ENTRY = { file: 'src/main.tsx', kind: 'build-entry', reason: 'The page entry.' }
-const TEST_SETUP = { file: 'src/test-setup.ts', kind: 'test-setup', reason: 'Runs before every test.' }
+const TEST_SETUP = {
+  file: 'src/test-setup.ts',
+  kind: 'test-setup',
+  reason: 'Runs before every test.',
+}
 const E2E_ONLY = {
   file: 'bridge/react/live-view.tsx',
   kind: 'e2e-only',
@@ -52,35 +56,51 @@ function linesCovered(covered, total) {
 
 describe('exclusionFindings', () => {
   it('finds nothing when every exclusion still earns its place', () => {
-  const exclusions = [BUILD_ENTRY, TEST_SETUP, E2E_ONLY, AWAITING_TESTS]
+    const exclusions = [BUILD_ENTRY, TEST_SETUP, E2E_ONLY, AWAITING_TESTS]
 
-  const findings = exclusionFindings(exclusions, healthyRepository())
+    const findings = exclusionFindings(exclusions, healthyRepository())
 
-  expect(findings).toEqual([])
-})
+    expect(findings).toEqual([])
+  })
 
   it('names the index, file, and reason of an entry whose file does not exist', () => {
-  const exclusions = [BUILD_ENTRY, TEST_SETUP]
+    const exclusions = [BUILD_ENTRY, TEST_SETUP]
 
-  const findings = exclusionFindings(exclusions, healthyRepository({ exists: existingExcept('src/test-setup.ts') }))
+    const findings = exclusionFindings(
+      exclusions,
+      healthyRepository({ exists: existingExcept('src/test-setup.ts') }),
+    )
 
-  expect(findings).toEqual([
-    { index: 1, file: 'src/test-setup.ts', check: 'missing-file', reason: expect.stringMatching(/\S/) },
-  ])
-})
+    expect(findings).toEqual([
+      {
+        index: 1,
+        file: 'src/test-setup.ts',
+        check: 'missing-file',
+        reason: expect.stringMatching(/\S/),
+      },
+    ])
+  })
 
-  it.each(GLOB_METACHARACTERS)('rejects an entry containing the glob character %s even when a file of that name exists', (character) => {
-  const file = `bridge/react/live${character}view.tsx`
+  it.each(GLOB_METACHARACTERS)(
+    'rejects an entry containing the glob character %s even when a file of that name exists',
+    (character) => {
+      const file = `bridge/react/live${character}view.tsx`
 
-  const findings = exclusionFindings([{ ...E2E_ONLY, file }], healthyRepository())
+      const findings = exclusionFindings([{ ...E2E_ONLY, file }], healthyRepository())
 
-  expect(findings).toContainEqual(expect.objectContaining({ index: 0, file, check: 'glob-pattern' }))
-})
+      expect(findings).toContainEqual(
+        expect.objectContaining({ index: 0, file, check: 'glob-pattern' }),
+      )
+    },
+  )
 })
 
 describe('exclusionFindings: build-entry', () => {
   it('finds an entry that is neither a build input nor a script of index.html', () => {
-    const deps = healthyRepository({ buildInputs: () => ['src/other.tsx'], readText: () => '<html></html>' })
+    const deps = healthyRepository({
+      buildInputs: () => ['src/other.tsx'],
+      readText: () => '<html></html>',
+    })
 
     expect(exclusionFindings([BUILD_ENTRY], deps)).toMatchObject([
       { index: 0, file: 'src/main.tsx', check: 'not-a-build-entry' },
@@ -88,12 +108,17 @@ describe('exclusionFindings: build-entry', () => {
   })
 
   it('accepts an entry that is a build input', () => {
-    expect(exclusionFindings([BUILD_ENTRY], healthyRepository({ buildInputs: () => ['src/main.tsx'] }))).toEqual([])
+    expect(
+      exclusionFindings([BUILD_ENTRY], healthyRepository({ buildInputs: () => ['src/main.tsx'] })),
+    ).toEqual([])
   })
 
   it('accepts an entry that index.html loads with a script tag', () => {
     const html = '<body><script type="module" src="/src/main.tsx"></script></body>'
-    const deps = healthyRepository({ buildInputs: () => [], readText: (path) => (path === 'index.html' ? html : '') })
+    const deps = healthyRepository({
+      buildInputs: () => [],
+      readText: (path) => (path === 'index.html' ? html : ''),
+    })
 
     expect(exclusionFindings([BUILD_ENTRY], deps)).toEqual([])
   })
@@ -109,7 +134,12 @@ describe('exclusionFindings: test-setup', () => {
   })
 
   it('accepts an entry that is a test setup file', () => {
-    expect(exclusionFindings([TEST_SETUP], healthyRepository({ setupFiles: () => ['src/test-setup.ts'] }))).toEqual([])
+    expect(
+      exclusionFindings(
+        [TEST_SETUP],
+        healthyRepository({ setupFiles: () => ['src/test-setup.ts'] }),
+      ),
+    ).toEqual([])
   })
 })
 
@@ -125,7 +155,7 @@ describe.each([
 
   it('finds an entry whose measured line coverage reached its layer floor', () => {
     const deps = healthyRepository({
-        fileTotals: { [entry.file]: linesCovered(91, 100) },
+      fileTotals: { [entry.file]: linesCovered(91, 100) },
     })
 
     expect(exclusionFindings([entry], deps)).toMatchObject([
@@ -135,7 +165,7 @@ describe.each([
 
   it('finds an entry whose measured line coverage exactly equals its layer floor', () => {
     const deps = healthyRepository({
-        fileTotals: { [entry.file]: linesCovered(90, 100) },
+      fileTotals: { [entry.file]: linesCovered(90, 100) },
     })
 
     expect(exclusionFindings([entry], deps)).toMatchObject([
@@ -145,7 +175,7 @@ describe.each([
 
   it('does not call an entry covered when it has no executable lines', () => {
     const deps = healthyRepository({
-        fileTotals: { [entry.file]: linesCovered(0, 0) },
+      fileTotals: { [entry.file]: linesCovered(0, 0) },
     })
 
     expect(exclusionFindings([entry], deps)).toEqual([])
@@ -153,7 +183,7 @@ describe.each([
 
   it('accepts an entry whose measured line coverage is below its layer floor', () => {
     const deps = healthyRepository({
-        fileTotals: { [entry.file]: linesCovered(10, 100) },
+      fileTotals: { [entry.file]: linesCovered(10, 100) },
     })
 
     expect(exclusionFindings([entry], deps)).toEqual([])
@@ -169,10 +199,20 @@ describe.each([
   ['awaiting-tests', 'editor/z.ts', 'editor/z.browser.test.ts'],
 ])('exclusionFindings: co-located test for a %s entry', (kind, file, testFile) => {
   it(`finds ${file} when ${testFile} exists`, () => {
-    const entry = { file, kind, reason: 'Excluded for now.', proof: 'e2e/tests/x.spec.ts', issue: 1 }
-    const deps = healthyRepository({ exists: (path) => path === file || path === testFile || path === 'e2e/tests/x.spec.ts' })
+    const entry = {
+      file,
+      kind,
+      reason: 'Excluded for now.',
+      proof: 'e2e/tests/x.spec.ts',
+      issue: 1,
+    }
+    const deps = healthyRepository({
+      exists: (path) => path === file || path === testFile || path === 'e2e/tests/x.spec.ts',
+    })
 
-    expect(exclusionFindings([entry], deps)).toMatchObject([{ index: 0, file, check: 'has-unit-test' }])
+    expect(exclusionFindings([entry], deps)).toMatchObject([
+      { index: 0, file, check: 'has-unit-test' },
+    ])
   })
 })
 
@@ -188,12 +228,19 @@ describe('exclusionFindings: unknown kinds', () => {
 
 describe('exclusionFindings: gated layers', () => {
   const file = 'editor/plan/use-wall-keyboard.ts'
-  const listed = { file, kind: 'awaiting-tests', reason: 'Tests are tracked in an issue.', issue: 1 }
+  const listed = {
+    file,
+    kind: 'awaiting-tests',
+    reason: 'Tests are tracked in an issue.',
+    issue: 1,
+  }
 
   it('finds a listed file in a gated layer that has no coverage totals', () => {
     const deps = healthyRepository({ gatedLayers: ['editor'], fileTotals: {} })
 
-    expect(exclusionFindings([listed], deps)).toMatchObject([{ index: 0, file, check: 'unmeasured' }])
+    expect(exclusionFindings([listed], deps)).toMatchObject([
+      { index: 0, file, check: 'unmeasured' },
+    ])
   })
 
   it('finds a listed file in a gated layer whose layer has no line floor', () => {
@@ -204,7 +251,9 @@ describe('exclusionFindings: gated layers', () => {
       lineFloors: { bridge: 90 },
     })
 
-    expect(exclusionFindings([listed], deps)).toMatchObject([{ index: 0, file, check: 'unmeasured' }])
+    expect(exclusionFindings([listed], deps)).toMatchObject([
+      { index: 0, file, check: 'unmeasured' },
+    ])
   })
 
   it('accepts a listed file in a gated layer that has totals and a line floor', () => {
@@ -226,7 +275,11 @@ describe('exclusionFindings: gated layers', () => {
 
 describe('exclusionFindings: paths with a leading ./', () => {
   it('accepts a test-setup entry when the setup files are listed with a ./ prefix', () => {
-    const entry = { file: 'src/setupTests.ts', kind: 'test-setup', reason: 'Runs before every test.' }
+    const entry = {
+      file: 'src/setupTests.ts',
+      kind: 'test-setup',
+      reason: 'Runs before every test.',
+    }
     const deps = healthyRepository({ setupFiles: () => ['./src/setupTests.ts'] })
 
     expect(exclusionFindings([entry], deps)).toEqual([])
@@ -247,7 +300,9 @@ describe('exclusionFindings: paths with a leading ./', () => {
 })
 
 it('finds an e2e-only entry whose proof spec does not exist', () => {
-  const deps = healthyRepository({ exists: existingExcept('e2e/tests/live-view.spec.ts', 'bridge/react/live-view.test.tsx') })
+  const deps = healthyRepository({
+    exists: existingExcept('e2e/tests/live-view.spec.ts', 'bridge/react/live-view.test.tsx'),
+  })
 
   expect(exclusionFindings([E2E_ONLY], deps)).toMatchObject([
     { index: 0, file: 'bridge/react/live-view.tsx', check: 'missing-proof' },
@@ -262,7 +317,9 @@ describe('exclusionFindings: test helper files', () => {
       importersOf: (file) => (file === helper ? ['core/plan/build-plan.ts'] : []),
     })
 
-    expect(exclusionFindings([], deps)).toMatchObject([{ index: null, file: helper, check: 'helper-in-product' }])
+    expect(exclusionFindings([], deps)).toMatchObject([
+      { index: null, file: helper, check: 'helper-in-product' },
+    ])
   })
 
   it('ignores importers that are tests, stories, or other helper files', () => {
@@ -271,7 +328,11 @@ describe('exclusionFindings: test helper files', () => {
       helperFiles: () => [helper, 'core/testing/other-helper.ts'],
       importersOf: (file) =>
         file === helper
-          ? ['core/plan/build-plan.test.ts', 'core/plan/build-plan.stories.tsx', 'core/testing/other-helper.ts']
+          ? [
+              'core/plan/build-plan.test.ts',
+              'core/plan/build-plan.stories.tsx',
+              'core/testing/other-helper.ts',
+            ]
           : [],
     })
 
@@ -285,7 +346,9 @@ describe('exclusionFindings: test helper files', () => {
       importersOf: () => ['core/plan/build-plan.test.ts', 'core/plan/build-plan.ts'],
     })
 
-    expect(exclusionFindings([], deps)).toMatchObject([{ index: null, file: helper, check: 'helper-in-product' }])
+    expect(exclusionFindings([], deps)).toMatchObject([
+      { index: null, file: helper, check: 'helper-in-product' },
+    ])
   })
 
   it('ignores an importer that is another helper file listed without a ./ prefix', () => {
@@ -299,7 +362,10 @@ describe('exclusionFindings: test helper files', () => {
   })
 
   it('accepts a helper file that no product file imports', () => {
-    const deps = healthyRepository({ helperFiles: () => ['core/testing/make-plan.ts'], importersOf: () => [] })
+    const deps = healthyRepository({
+      helperFiles: () => ['core/testing/make-plan.ts'],
+      importersOf: () => [],
+    })
 
     expect(exclusionFindings([], deps)).toEqual([])
   })
@@ -331,7 +397,7 @@ describe('exclusionFindings: coverage-excluded claims in source comments', () =>
 
   it('accepts a listed source file that makes no claim', () => {
     const deps = repositoryWithSource(AWAITING_TESTS.file, '// Plain source.\n')
-  
+
     expect(exclusionFindings([AWAITING_TESTS], deps)).toEqual([])
   })
 
@@ -356,8 +422,7 @@ describe('exclusionFindings: coverage-excluded claims in source comments', () =>
 
   it('accepts a source file that claims exclusion and has an entry', () => {
     const deps = repositoryWithSource(AWAITING_TESTS.file, claim)
-  
+
     expect(exclusionFindings([AWAITING_TESTS], deps)).toEqual([])
   })
 })
-

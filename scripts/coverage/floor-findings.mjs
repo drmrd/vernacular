@@ -42,14 +42,16 @@ function isMeasured(totals, layer) {
  * @returns {Reading[]}
  */
 function readings(totals, floors, gatedLayers) {
-  return gatedLayers.filter((layer) => isMeasured(totals, layer)).flatMap((layer) =>
-    COVERAGE_METRICS.map((metric) => ({
-      layer,
-      metric,
-      actual: percentOf(totals[layer][metric]),
-      floor: floors[layer]?.[metric] ?? null,
-    })),
-  )
+  return gatedLayers
+    .filter((layer) => isMeasured(totals, layer))
+    .flatMap((layer) =>
+      COVERAGE_METRICS.map((metric) => ({
+        layer,
+        metric,
+        actual: percentOf(totals[layer][metric]),
+        floor: floors[layer]?.[metric] ?? null,
+      })),
+    )
 }
 
 /**
@@ -78,7 +80,9 @@ export function floorFindings(totals, floors, gatedLayers) {
   const measured = readings(totals, floors, gatedLayers)
   return {
     findings: measured.filter(({ actual, floor }) => floor === null || actual < floor),
-    headroom: measured.filter(({ actual, floor }) => floor !== null && actual - floor >= HEADROOM_POINTS),
+    headroom: measured.filter(
+      ({ actual, floor }) => floor !== null && actual - floor >= HEADROOM_POINTS,
+    ),
     raisedFloors: raise(floors, measured, totals),
     unmeasured: gatedLayers.filter((layer) => !isMeasured(totals, layer)),
   }

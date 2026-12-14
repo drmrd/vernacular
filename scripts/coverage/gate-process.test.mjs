@@ -7,7 +7,12 @@ const FACTS = { buildInputs: ['index.html'], setupFiles: ['src/test-setup.ts'] }
 function harness({ gate, loadViteFacts = vi.fn().mockResolvedValue(FACTS) }) {
   const deps = vi.fn((facts) => ({ builtFrom: facts }))
   const runCoverageGate = vi.fn(gate)
-  return { deps, loadViteFacts, runCoverageGate, run: () => runWithLazyViteFacts(ARGV, runCoverageGate, { deps, loadViteFacts }) }
+  return {
+    deps,
+    loadViteFacts,
+    runCoverageGate,
+    run: () => runWithLazyViteFacts(ARGV, runCoverageGate, { deps, loadViteFacts }),
+  }
 }
 
 describe('runWithLazyViteFacts', () => {
@@ -21,7 +26,12 @@ describe('runWithLazyViteFacts', () => {
   })
 
   it('loads the Vite facts once, reruns the gate with deps built from them, and returns the second result', async () => {
-    const results = [() => { throw new NEEDS_VITE_FACTS() }, () => 3]
+    const results = [
+      () => {
+        throw new NEEDS_VITE_FACTS()
+      },
+      () => 3,
+    ]
     const { run, runCoverageGate, loadViteFacts, deps } = harness({ gate: () => results.shift()() })
 
     await expect(run()).resolves.toBe(3)
@@ -34,7 +44,11 @@ describe('runWithLazyViteFacts', () => {
 
   it('rethrows an error that is not the Vite-facts request without loading the facts', async () => {
     const failure = new Error('policy file unreadable')
-    const { run, loadViteFacts } = harness({ gate: () => { throw failure } })
+    const { run, loadViteFacts } = harness({
+      gate: () => {
+        throw failure
+      },
+    })
 
     await expect(run()).rejects.toBe(failure)
 
@@ -44,7 +58,9 @@ describe('runWithLazyViteFacts', () => {
   it('rejects with the error when loading the Vite facts fails', async () => {
     const failure = new Error('vite config broke')
     const { run, runCoverageGate } = harness({
-      gate: () => { throw new NEEDS_VITE_FACTS() },
+      gate: () => {
+        throw new NEEDS_VITE_FACTS()
+      },
       loadViteFacts: vi.fn().mockRejectedValue(failure),
     })
 

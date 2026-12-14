@@ -16,7 +16,9 @@ const readText = (path) => readFileSync(`${ROOT}${path}`, 'utf8')
 const exists = (path) => statSync(`${ROOT}${path}`, { throwIfNoEntry: false })?.isFile() === true
 const loadPolicy = () => parseCoveragePolicy(JSON.parse(readText(POLICY_PATH)))
 const trackedSources = () =>
-  trackedSourcesOf(execFileSync('git', ['ls-files', '*.ts', '*.tsx'], { cwd: ROOT, encoding: 'utf8' }).split('\n'))
+  trackedSourcesOf(
+    execFileSync('git', ['ls-files', '*.ts', '*.tsx'], { cwd: ROOT, encoding: 'utf8' }).split('\n'),
+  )
 
 describe('the real coverage policy', () => {
   it('is a valid policy', () => {

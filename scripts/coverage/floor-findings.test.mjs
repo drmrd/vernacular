@@ -174,7 +174,9 @@ describe('floorFindings', () => {
   })
 
   it('suggests raised floors rounded down to a whole point for metrics that beat their floors', () => {
-    const totals = { core: totalsAt({ lines: 98.7, statements: 95, functions: 99, branches: 95.9 }) }
+    const totals = {
+      core: totalsAt({ lines: 98.7, statements: 95, functions: 99, branches: 95.9 }),
+    }
 
     const { raisedFloors } = floorFindings(totals, { core: floorsAt(95) }, ['core'])
 

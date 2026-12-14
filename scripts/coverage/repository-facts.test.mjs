@@ -121,7 +121,10 @@ describe('viteFacts', () => {
       test: { setupFiles: '/repo/src/test-setup.ts' },
     }
 
-    expect(viteFacts(config, ROOT)).toEqual({ buildInputs: ['index.html'], setupFiles: ['src/test-setup.ts'] })
+    expect(viteFacts(config, ROOT)).toEqual({
+      buildInputs: ['index.html'],
+      setupFiles: ['src/test-setup.ts'],
+    })
   })
 
   it('reads a list of build inputs and a list of setup files', () => {
@@ -137,7 +140,9 @@ describe('viteFacts', () => {
   })
 
   it('reads the paths of a record of named build inputs', () => {
-    const config = { build: { rollupOptions: { input: { main: '/repo/index.html', sw: '/repo/src/sw.ts' } } } }
+    const config = {
+      build: { rollupOptions: { input: { main: '/repo/index.html', sw: '/repo/src/sw.ts' } } },
+    }
 
     expect(viteFacts(config, ROOT).buildInputs).toEqual(['index.html', 'src/sw.ts'])
   })
@@ -148,7 +153,10 @@ describe('viteFacts', () => {
       test: { setupFiles: ['src/test-setup.ts'] },
     }
 
-    expect(viteFacts(config, ROOT)).toEqual({ buildInputs: ['src/main.tsx'], setupFiles: ['src/test-setup.ts'] })
+    expect(viteFacts(config, ROOT)).toEqual({
+      buildInputs: ['src/main.tsx'],
+      setupFiles: ['src/test-setup.ts'],
+    })
   })
 
   it('relativizes against a root that ends in a slash', () => {
@@ -160,7 +168,10 @@ describe('viteFacts', () => {
   it('gives empty lists when the config sets neither build inputs nor setup files', () => {
     expect(viteFacts({}, ROOT)).toEqual({ buildInputs: [], setupFiles: [] })
     expect(viteFacts({ build: {}, test: {} }, ROOT)).toEqual({ buildInputs: [], setupFiles: [] })
-    expect(viteFacts({ build: { rollupOptions: {} } }, ROOT)).toEqual({ buildInputs: [], setupFiles: [] })
+    expect(viteFacts({ build: { rollupOptions: {} } }, ROOT)).toEqual({
+      buildInputs: [],
+      setupFiles: [],
+    })
   })
 })
 
@@ -168,7 +179,12 @@ describe('helperFilesOf', () => {
   const isMatch = (path, pattern) => path.includes(pattern)
 
   it('keeps the paths that some pattern matches, in their order', () => {
-    const paths = ['core/testing/fixture.ts', 'core/wall.ts', 'session/test-support.ts', 'app/app.tsx']
+    const paths = [
+      'core/testing/fixture.ts',
+      'core/wall.ts',
+      'session/test-support.ts',
+      'app/app.tsx',
+    ]
 
     expect(helperFilesOf(paths, ['/testing/', 'test-support'], isMatch)).toEqual([
       'core/testing/fixture.ts',
@@ -226,7 +242,9 @@ describe('trackedSourcesOf', () => {
   })
 
   it('decides by the whole first segment, not by a shared prefix', () => {
-    expect(trackedSourcesOf(['core-extras/a.ts', 'srcs/a.ts', 'application/a.ts', 'src/a.ts'])).toEqual(['src/a.ts'])
+    expect(
+      trackedSourcesOf(['core-extras/a.ts', 'srcs/a.ts', 'application/a.ts', 'src/a.ts']),
+    ).toEqual(['src/a.ts'])
   })
 
   it('drops blank paths such as the empty last line of a listing', () => {

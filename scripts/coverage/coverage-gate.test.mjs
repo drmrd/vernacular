@@ -22,7 +22,10 @@ function fileEntry(covered, total = 100) {
 /** A json-summary: one file per layer at `/repo/<layer>/index.ts`, keyed by absolute path, plus extras. */
 function summaryOf(percentByLayer, extraFiles = {}) {
   const files = Object.fromEntries(
-    Object.entries(percentByLayer).map(([layer, covered]) => [`${ROOT}/${layer}/index.ts`, fileEntry(covered)]),
+    Object.entries(percentByLayer).map(([layer, covered]) => [
+      `${ROOT}/${layer}/index.ts`,
+      fileEntry(covered),
+    ]),
   )
   return { total: fileEntry(0), ...files, ...extraFiles }
 }
@@ -67,7 +70,12 @@ function policyOf(floorByLayer, exclusions = []) {
  */
 function runGate(
   argv,
-  { summary = summaryOf(uniformly(95)), policy = policyOf(uniformly(90)), repository = {}, ...overrides } = {},
+  {
+    summary = summaryOf(uniformly(95)),
+    policy = policyOf(uniformly(90)),
+    repository = {},
+    ...overrides
+  } = {},
 ) {
   const files = { [SUMMARY_PATH]: summary, [POLICY_PATH]: policy }
   const deps = {
@@ -103,7 +111,12 @@ function tableRows(markdown) {
   return markdown
     .split('\n')
     .filter((line) => line.startsWith('|'))
-    .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()))
+    .map((line) =>
+      line
+        .split('|')
+        .slice(1, -1)
+        .map((cell) => cell.trim()),
+    )
 }
 
 function loggedText(deps) {
@@ -132,7 +145,10 @@ describe('runCoverageGate', () => {
   it('gates only the layers named by --layers, ignoring the test directories select-tests adds', () => {
     const summary = summaryOf({ ...uniformly(95), storage: 80 })
 
-    const { code } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/ editor/ tests/ scripts/'], { summary })
+    const { code } = runGate(
+      ['--summary', SUMMARY_PATH, '--layers', 'core/ editor/ tests/ scripts/'],
+      { summary },
+    )
 
     expect(code).toBe(0)
   })
@@ -140,7 +156,9 @@ describe('runCoverageGate', () => {
   it('exits 1 when a layer named by --layers is below its floor', () => {
     const summary = summaryOf({ ...uniformly(95), storage: 80 })
 
-    const { code } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/ storage/ tests/'], { summary })
+    const { code } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/ storage/ tests/'], {
+      summary,
+    })
 
     expect(code).toBe(1)
   })
@@ -202,7 +220,8 @@ describe('runCoverageGate', () => {
   describe('the test helper files', () => {
     const helper = 'core/testing/make-plan.ts'
     const product = 'core/plan/build-plan.ts'
-    const matchesTestingFolder = (path, pattern) => pattern === '**/testing/**' && path.includes('/testing/')
+    const matchesTestingFolder = (path, pattern) =>
+      pattern === '**/testing/**' && path.includes('/testing/')
 
     it('finds a helper file as a tracked source that matches a helper pattern under the given matcher', () => {
       const repository = {
@@ -213,7 +232,9 @@ describe('runCoverageGate', () => {
       const { code, deps } = runGate(GATE_ALL, { repository, matchGlob: matchesTestingFolder })
 
       expect(code).toBe(1)
-      expect(deps.log.mock.calls).toEqual([[`${helper}: helper-in-product: A product file imports this test helper.`]])
+      expect(deps.log.mock.calls).toEqual([
+        [`${helper}: helper-in-product: A product file imports this test helper.`],
+      ])
     })
 
     it('treats a tracked source that no pattern matches as a product file, not a helper', () => {
@@ -229,7 +250,10 @@ describe('runCoverageGate', () => {
     })
 
     it('asks the matcher about each tracked source with each of the policy helper patterns', () => {
-      const policy = { ...policyOf(uniformly(90)), testHelperPatterns: ['core/first/**', 'core/second/**'] }
+      const policy = {
+        ...policyOf(uniformly(90)),
+        testHelperPatterns: ['core/first/**', 'core/second/**'],
+      }
       const matchGlob = vi.fn(() => false)
 
       runGate(GATE_ALL, { policy, matchGlob, repository: { sourceFiles: () => ['core/wall.ts'] } })
@@ -364,7 +388,9 @@ describe('runCoverageGate', () => {
   describe('the command line', () => {
     it('reads the flags in any order', () => {
       expect(runGate(['--all', '--summary', SUMMARY_PATH]).code).toBe(0)
-      expect(runGate(['--write-floors', '--layers', 'core/', '--summary', SUMMARY_PATH]).code).toBe(0)
+      expect(runGate(['--write-floors', '--layers', 'core/', '--summary', SUMMARY_PATH]).code).toBe(
+        0,
+      )
     })
 
     it('exits 2 with a message naming an unknown flag, and writes nothing', () => {
@@ -430,11 +456,17 @@ describe('runCoverageGate', () => {
         throw 'disk gone'
       }
 
-      expect(badInput(GATE_ALL, { readJson })).toEqual([['Cannot read the policy coverage-policy.json: disk gone']])
+      expect(badInput(GATE_ALL, { readJson })).toEqual([
+        ['Cannot read the policy coverage-policy.json: disk gone'],
+      ])
     })
 
     it('lists each problem of an invalid policy on its own line', () => {
-      const policy = { floors: { core: { lines: 120, statements: 150 } }, testHelperPatterns: [], exclusions: [] }
+      const policy = {
+        floors: { core: { lines: 120, statements: 150 } },
+        testHelperPatterns: [],
+        exclusions: [],
+      }
 
       expect(badInput(GATE_ALL, { policy })).toEqual([
         [
@@ -451,7 +483,9 @@ describe('runCoverageGate', () => {
       ['a string', 'coverage'],
     ])('rejects a summary that is %s', (_name, summary) => {
       expect(badInput(GATE_ALL, { summary })).toEqual([
-        ['The coverage summary coverage/coverage-summary.json must be a JSON object keyed by file path.'],
+        [
+          'The coverage summary coverage/coverage-summary.json must be a JSON object keyed by file path.',
+        ],
       ])
     })
 
@@ -470,7 +504,9 @@ describe('runCoverageGate', () => {
       ['has no covered count', { total: 10 }],
       ['has a covered count that is text', { covered: '5', total: 10 }],
     ])('names the file and the metric of a summary entry whose metric %s', (_name, lines) => {
-      const summary = summaryOf(uniformly(95), { [`${ROOT}/core/wall.ts`]: { ...fileEntry(95), lines } })
+      const summary = summaryOf(uniformly(95), {
+        [`${ROOT}/core/wall.ts`]: { ...fileEntry(95), lines },
+      })
 
       expect(badInput(GATE_ALL, { summary })).toEqual([
         ['The coverage summary entry /repo/core/wall.ts has no numeric lines totals.'],
@@ -485,7 +521,9 @@ describe('runCoverageGate', () => {
 
       const [[message]] = badInput(GATE_ALL, { summary })
 
-      expect(message).toMatch(/^The coverage summary entry \/repo\/core\/wall\.ts has no (numeric )?lines totals\.$/)
+      expect(message).toMatch(
+        /^The coverage summary entry \/repo\/core\/wall\.ts has no (numeric )?lines totals\.$/,
+      )
     })
 
     it('lets an error that is not bad input escape instead of turning it into an exit code', () => {
@@ -501,8 +539,12 @@ describe('runCoverageGate', () => {
     it('says which layer and metric is below its floor and by what numbers', () => {
       const { deps } = runGate(GATE_ALL, { summary: summaryOf({ ...uniformly(95), storage: 80 }) })
 
-      expect(deps.log.mock.calls).toContainEqual(['storage lines is 80.00 percent, below the floor of 90'])
-      expect(deps.log.mock.calls).toContainEqual(['storage branches is 80.00 percent, below the floor of 90'])
+      expect(deps.log.mock.calls).toContainEqual([
+        'storage lines is 80.00 percent, below the floor of 90',
+      ])
+      expect(deps.log.mock.calls).toContainEqual([
+        'storage branches is 80.00 percent, below the floor of 90',
+      ])
     })
 
     it('says that a layer has no floor in the policy', () => {
@@ -541,19 +583,28 @@ describe('runCoverageGate', () => {
       ])
     })
 
-    it.each(['/repo/', '/repo//'])('matches the summary to the exclusions when the root is %s', (root) => {
-      const exclusion = {
-        file: 'bridge/live-view.tsx',
-        kind: 'e2e-only',
-        reason: 'Only the browser suite runs it.',
-        proof: 'e2e/tests/live-view.spec.ts',
-      }
-      const summary = summaryOf(uniformly(95), { [`${ROOT}/bridge/live-view.tsx`]: fileEntry(100) })
+    it.each(['/repo/', '/repo//'])(
+      'matches the summary to the exclusions when the root is %s',
+      (root) => {
+        const exclusion = {
+          file: 'bridge/live-view.tsx',
+          kind: 'e2e-only',
+          reason: 'Only the browser suite runs it.',
+          proof: 'e2e/tests/live-view.spec.ts',
+        }
+        const summary = summaryOf(uniformly(95), {
+          [`${ROOT}/bridge/live-view.tsx`]: fileEntry(100),
+        })
 
-      const { deps } = runGate(GATE_ALL, { summary, root, policy: policyOf(uniformly(90), [exclusion]) })
+        const { deps } = runGate(GATE_ALL, {
+          summary,
+          root,
+          policy: policyOf(uniformly(90), [exclusion]),
+        })
 
-      expect(loggedText(deps)).toContain('bridge/live-view.tsx: now-covered:')
-    })
+        expect(loggedText(deps)).toContain('bridge/live-view.tsx: now-covered:')
+      },
+    )
 
     it('logs nothing on a clean run', () => {
       const { deps } = runGate(GATE_ALL)
@@ -562,7 +613,13 @@ describe('runCoverageGate', () => {
     })
 
     it('logs each metric of a layer with headroom when --write-floors is given', () => {
-      const { code, deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'])
+      const { code, deps } = runGate([
+        '--summary',
+        SUMMARY_PATH,
+        '--layers',
+        'core/',
+        '--write-floors',
+      ])
 
       expect(code).toBe(0)
       expect(deps.log).toHaveBeenCalledTimes(METRICS.length)
@@ -575,15 +632,22 @@ describe('runCoverageGate', () => {
       const summary = summaryOf({ ...uniformly(95), core: 98 })
       const policy = policyOf({ ...uniformly(90), core: 95 })
 
-      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'], { summary, policy })
+      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'], {
+        summary,
+        policy,
+      })
 
-      expect(deps.log.mock.calls).toContainEqual(['core lines is 98.00 percent, 3.00 points above the floor of 95'])
+      expect(deps.log.mock.calls).toContainEqual([
+        'core lines is 98.00 percent, 3.00 points above the floor of 95',
+      ])
     })
 
     it('logs no headroom for a metric less than a point above its floor', () => {
       const summary = summaryOf({ ...uniformly(95), core: 90 })
 
-      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'], { summary })
+      const { deps } = runGate(['--summary', SUMMARY_PATH, '--layers', 'core/', '--write-floors'], {
+        summary,
+      })
 
       expect(deps.log).not.toHaveBeenCalled()
     })

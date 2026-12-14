@@ -46,7 +46,8 @@ export function runUnitCoverage(argv, deps) {
 
 // Run only when invoked directly, never when imported by a test.
 const invokedPath = process.argv[1]
-const isDirectInvocation = invokedPath !== undefined && fileURLToPath(import.meta.url) === invokedPath
+const isDirectInvocation =
+  invokedPath !== undefined && fileURLToPath(import.meta.url) === invokedPath
 
 if (isDirectInvocation) {
   const readPolicy = () => {

@@ -45,6 +45,9 @@ export function stepSummary(totals, floors, gatedLayers) {
         return `| ${layer} | ${metric} | ${actual.toFixed(DECIMALS)} | ${floor ?? 'none'} | ${headroom} |`
       }),
     )
-  return ['| Layer | Metric | Percent | Floor | Headroom |', '| --- | --- | --- | --- | --- |', ...rows].join('\n')
+  return [
+    '| Layer | Metric | Percent | Floor | Headroom |',
+    '| --- | --- | --- | --- | --- |',
+    ...rows,
+  ].join('\n')
 }
-

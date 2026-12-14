@@ -75,7 +75,12 @@ function buildEntryFindings(entry, index, deps) {
   const isScript = page.includes(`src="${entry.file}"`) || page.includes(`src="/${entry.file}"`)
   return isInput || isScript
     ? []
-    : finding(index, entry.file, 'not-a-build-entry', 'The file is neither a build input nor a script of index.html.')
+    : finding(
+        index,
+        entry.file,
+        'not-a-build-entry',
+        'The file is neither a build input nor a script of index.html.',
+      )
 }
 
 /**
@@ -87,7 +92,12 @@ function buildEntryFindings(entry, index, deps) {
 function testSetupFindings(entry, index, deps) {
   return repoRelativeAll(deps.setupFiles()).includes(entry.file)
     ? []
-    : finding(index, entry.file, 'not-a-setup-file', 'The file is not listed in the test setup files.')
+    : finding(
+        index,
+        entry.file,
+        'not-a-setup-file',
+        'The file is not listed in the test setup files.',
+      )
 }
 
 /**
@@ -99,7 +109,9 @@ function testSetupFindings(entry, index, deps) {
 function unitTestFindings(entry, index, deps) {
   const base = entry.file.replace(/\.tsx?$/, '')
   const hasTest = UNIT_TEST_SUFFIXES.some((suffix) => deps.exists(`${base}${suffix}`))
-  return hasTest ? finding(index, entry.file, 'has-unit-test', 'The file has a co-located unit test.') : []
+  return hasTest
+    ? finding(index, entry.file, 'has-unit-test', 'The file has a co-located unit test.')
+    : []
 }
 
 /**
@@ -115,7 +127,12 @@ function nowCoveredFindings(entry, index, deps) {
     return []
   }
   return percentOf(lines) >= floor
-    ? finding(index, entry.file, 'now-covered', 'Measured line coverage reaches the layer floor, so the exclusion is unneeded.')
+    ? finding(
+        index,
+        entry.file,
+        'now-covered',
+        'Measured line coverage reaches the layer floor, so the exclusion is unneeded.',
+      )
     : []
 }
 
@@ -128,9 +145,15 @@ function nowCoveredFindings(entry, index, deps) {
 function unmeasuredFindings(entry, index, deps) {
   const layer = layerOf(entry.file) ?? ''
   const isGated = deps.gatedLayers.includes(layer)
-  const isMeasured = deps.fileTotals[entry.file] !== undefined && deps.lineFloors[layer] !== undefined
+  const isMeasured =
+    deps.fileTotals[entry.file] !== undefined && deps.lineFloors[layer] !== undefined
   return isGated && !isMeasured
-    ? finding(index, entry.file, 'unmeasured', 'The file sits in a gated layer but has no coverage totals or no line floor.')
+    ? finding(
+        index,
+        entry.file,
+        'unmeasured',
+        'The file sits in a gated layer but has no coverage totals or no line floor.',
+      )
     : []
 }
 
@@ -142,7 +165,9 @@ function unmeasuredFindings(entry, index, deps) {
  */
 function proofFindings(entry, index, deps) {
   const lacksProof = entry.kind === 'e2e-only' && !deps.exists(entry.proof ?? '')
-  return lacksProof ? finding(index, entry.file, 'missing-proof', 'The proof spec does not exist.') : []
+  return lacksProof
+    ? finding(index, entry.file, 'missing-proof', 'The proof spec does not exist.')
+    : []
 }
 
 /**
@@ -166,7 +191,12 @@ function kindFindings(entry, index, deps) {
         ...nowCoveredFindings(entry, index, deps),
       ]
     default:
-      return finding(index, entry.file, 'unknown-kind', 'The exclusion kind is not one of the known kinds.')
+      return finding(
+        index,
+        entry.file,
+        'unknown-kind',
+        'The exclusion kind is not one of the known kinds.',
+      )
   }
 }
 
@@ -178,7 +208,12 @@ function kindFindings(entry, index, deps) {
  */
 function entryFindings(entry, index, deps) {
   if (GLOB_CHARACTERS.test(entry.file)) {
-    return finding(index, entry.file, 'glob-pattern', 'An exclusion names one file, not a glob pattern.')
+    return finding(
+      index,
+      entry.file,
+      'glob-pattern',
+      'An exclusion names one file, not a glob pattern.',
+    )
   }
   if (!deps.exists(entry.file)) {
     return finding(index, entry.file, 'missing-file', 'The excluded file does not exist.')
@@ -221,7 +256,12 @@ function claimFindings(exclusions, deps) {
   return repoRelativeAll(deps.sourceFiles())
     .filter((file) => !listed.has(file) && CLAIM_PATTERN.test(deps.readText(file)))
     .flatMap((file) =>
-      finding(null, file, 'unlisted-claim', 'A comment says the file is coverage-excluded but no exclusion lists it.'),
+      finding(
+        null,
+        file,
+        'unlisted-claim',
+        'A comment says the file is coverage-excluded but no exclusion lists it.',
+      ),
     )
 }
 

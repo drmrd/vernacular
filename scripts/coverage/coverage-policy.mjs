@@ -110,7 +110,9 @@ function floorProblems(floors) {
       }
       return isPercent(value)
         ? []
-        : [`floors: ${layer} ${metric} is ${String(value)}, not a number between 0 and ${MAX_PERCENT}`]
+        : [
+            `floors: ${layer} ${metric} is ${String(value)}, not a number between 0 and ${MAX_PERCENT}`,
+          ]
     })
   })
 }
