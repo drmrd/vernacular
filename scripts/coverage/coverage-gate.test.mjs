@@ -231,14 +231,14 @@ describe('runCoverageGate', () => {
     })
 
     it('asks the matcher about each tracked source with each of the policy helper patterns', () => {
-      const policy = { ...policyOf(uniformly(90)), testHelperPatterns: ['first/**', 'second/**'] }
+      const policy = { ...policyOf(uniformly(90)), testHelperPatterns: ['core/first/**', 'core/second/**'] }
       const matchGlob = vi.fn(() => false)
 
       runGate(GATE_ALL, { policy, matchGlob, repository: { sourceFiles: () => ['core/wall.ts'] } })
 
       expect(matchGlob.mock.calls).toEqual([
-        ['core/wall.ts', 'first/**'],
-        ['core/wall.ts', 'second/**'],
+        ['core/wall.ts', 'core/first/**'],
+        ['core/wall.ts', 'core/second/**'],
       ])
     })
   })
