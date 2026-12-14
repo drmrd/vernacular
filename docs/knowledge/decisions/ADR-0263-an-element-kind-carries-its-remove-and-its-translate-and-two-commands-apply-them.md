@@ -143,7 +143,7 @@ their paint entries, and the optional list key goes when the list empties, as th
 commands do today.
 
 A wall that shares an end with a wall outside the selection moves alone. The other wall stays
-where it is. `floor/translate-entities` behaves this way today.
+where it is. `floor/translate-entities` behaved this way, and `elements/translate` keeps it.
 
 An opening has no `translate`. Its position is a distance along its host wall, so it rides the
 wall when the wall moves. A `translate` for openings would see only opening ids. It could not
@@ -193,8 +193,8 @@ command.
 
 ### The older commands
 
-`floor/delete-entities` and `floor/translate-entities` are removed once the editor no longer
-dispatches them. `floor/rotate-entities` and `floor/paste-entities` stay until the copy, paste,
+`floor/delete-entities` and `floor/translate-entities` were removed once the editor no longer
+dispatched them. `floor/rotate-entities` and `floor/paste-entities` stay until the copy, paste,
 and mirror work. The per-kind remove and move commands stay for the inspector, the panels, and
 the single-element drags. A parity test states that `elements/remove` of one element leaves the
 same document as the per-kind command.
@@ -263,17 +263,17 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
   in the session.
 - ADR-0040, ADR-0050, and ADR-0136 name the two removed commands, and
   `docs/specs/2026-06-08-clipboard-and-transforms.md` lists their constants. Each of the four
-  gets a dated note that points here, in the pull request that removes the commands.
+  has a dated note that points here, added in the pull request that removed the commands.
 
 ## Known limits and follow-ups
 
-- A removed wall leaves its paint entries and the overrides of the rooms it bounded. This is the
-  behavior of `floor/delete-entities` today and is not changed here. An issue tracks it.
+- A removed wall leaves its paint entries and the overrides of the rooms it bounded. `floor/delete-entities`
+  did the same, and `elements/remove` does not change it. An issue tracks it.
 - A roof or a porch moved by the shared move is not checked against the walls under it. A porch
   that leaves its wall keeps its attached edge.
 - The reverse also holds. A roof and a porch refer to no wall by id, so a wall moved by the
   shared move leaves the roof over it and a porch attached to it where they were, unless they
-  are selected too. `floor/translate-entities` behaves the same way today.
+  are selected too. `floor/translate-entities` did the same, and `elements/translate` keeps it.
 - Wall, opening, furniture, and stair ids are unique because they are random. Only roofs,
   porches, and chimney stacks are checked across floors. A file edited by hand with one wall id
   on two floors would lose both walls to one delete.

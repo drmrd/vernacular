@@ -5,6 +5,12 @@ Scope owner: the clipboard-and-transforms slice (branch `feat/clipboard-and-tran
 Authoritative parent spec: `docs/specs/2026-06-01-vernacular-design.md`, sections 3.1, 6.1, and the section 10 Phase 1 deliverable "Copy/paste/delete/move/rotate"
 Base: stacked on slice 9 (`feat/dimensions-and-thickness-aware-area`); the project schema is at version 4 and `Floor` carries `walls`, `openings`, `underlays`, and `dimensions`.
 
+Note (2026-12-13): the commands `floor/translate-entities` and `floor/delete-entities`, with
+`translateEntities`, `deleteEntities`, and their constants in sections 5 and 8, were removed.
+`elements/translate` (`translateElements`) and `elements/remove` (`removeElements`) replace them
+on the selection of element references. `floor/rotate-entities` remains. ADR-0263 records the
+change. The text below keeps the slice design as it was approved.
+
 ## 1. Purpose
 
 After slice 9 the user can draw, edit, annotate, and persist a plan, but the
