@@ -190,7 +190,9 @@ one appears, is resolved by keeping both sides.
 
 1. **A body is hidden by every other body, one pair at a time.** No global arrangement is built.
    For `n` bodies the cost is `n * (n - 1)` pair tests, and bodies whose footprints do not touch
-   are skipped by a bounding-box test.
+   are skipped by a bounding-box test. The skip is in the callers (`visibleRoofFaces` first), and
+   it only saves work: `hiddenRegions` reads a surface as a whole plane, and every caller cuts the
+   regions to its own face, soffit, or line.
 2. **`deriveRoofGeometry` keeps its meaning,** the geometry of one body alone. The joined
    geometry is a new function with the same result type, so every consumer of `RoofGeometry`
    reads the joined result without a change of shape. `faces` may then hold several faces with
@@ -356,7 +358,7 @@ export interface HeightPlane {
   base: number
   gradient: Point
 }
-/** A surface of one body: its plane and the body's place in the pass. */
+/** A surface of one body: its plane over the whole plan, and the body's place in the pass. */
 export interface OwnedSurface {
   plane: HeightPlane
   order: number
@@ -376,7 +378,9 @@ export function hiddenRegions(surface: OwnedSurface, other: PlacedRoofBody): Poi
 - Main south plane on `upper` against the wing on `ground`: `[]`, because the wing is lower.
 - A wing plane against main in `twoStory`, with the wing moved to overlap the main outline: the
   overlap is hidden, because the solid of the main body goes down to the ground.
-- A body 20,000 mm away: `[]`.
+- `crossGable` with overhang 0, moved 20,000 mm in x: the same pentagon moved with it,
+  `(23000,-1000) (27000,-1000) (27000,0) (25000,2000) (23000,0)`, area 8,000,000. The surface is a
+  whole plane; the far-away case is cycle 6's.
 
 **GREEN:** start from the plate outline of `other` and clip by one half-plane for each of its
 eave planes, "the surface is below this plane". The half-plane comes from the difference of the
@@ -470,6 +474,9 @@ with one edge id, in the order of the faces of `roofFaces`.
   `2650 + 0.25 * y` and meets `2700 + 0.5 * y` at `y = -200`, height 2600.
 - **L-shaped story.** `legB` has no visible piece whose every corner is inside the outline of
   `legA` on the shared west plane, and the west pieces of `legA` equal its west face.
+- **A body far away.** With `crossGable` moved 20,000 mm in x, the faces of main and of the moved
+  gable equal those of `roofFaces`. `hiddenRegions` of the main south plane against that gable is
+  not empty (cycle 3), so this pins that a region outside a face removes nothing.
 - Every piece is convex, counterclockwise, on the derived grid, and not degenerate. Heights come
   from the face's own plane and are relative to the host floor.
 
@@ -682,9 +689,9 @@ export function deriveJoinedRoofGeometry(
 **RED:** for the cross gable pair, `faces`, `lines`, `gableEndWalls`, `soffits`, `fascias`, and
 `eaveEnds` are those of cycles 6 and 8 to 12, `footprint` and `plateHeight` are the body's own, and
 across both geometries there are two valleys and one gable-end wall (acceptance 1). With no
-others, and with others that do not overlap, the result deep-equals `deriveRoofGeometry` for a hip,
-a gable, and a shed sample, and for 100 roofs of `roofArbitrary` with a pinned seed
-(`ALONE_SEED = 2026121403`).
+others, and with others that do not overlap (the cross gable moved 20,000 mm in x), the result
+deep-equals `deriveRoofGeometry` for a hip, a gable, and a shed sample, and for 100 roofs of
+`roofArbitrary` with a pinned seed (`ALONE_SEED = 2026121403`).
 
 **Commits:** `test: pin the joined geometry of a roof body` /
 `feat: derive the geometry of a roof body among the others` / `refactor: ...`.
