@@ -87,13 +87,15 @@ function BaseFloorField({ chimney, floors, onChange }: BaseFloorFieldProps) {
   )
 }
 
-export function ChimneyInspector({ element, project, dispatch }: ElementInspectorProps) {
+export function ChimneyInspector({ element, nodes, project, dispatch }: ElementInspectorProps) {
   // A stack crosses floors, so it lives on the project and needs no floor lookup.
   const chimney = project.chimneys?.find((candidate) => candidate.id === element.id)
   if (chimney === undefined) return null
   const change = (changes: ChimneyChanges) => dispatch(setChimney(chimney.id, changes))
+  const hasNoRoofOver = nodes.some((node) => 'roofOver' in node && node.roofOver === false)
   return (
     <Stack gap="space-2">
+      {hasNoRoofOver ? <p role="status">A chimney with no roof over it</p> : null}
       <BaseFloorField chimney={chimney} floors={project.floors} onChange={change} />
       <ChimneyMeasureFields
         chimney={chimney}
