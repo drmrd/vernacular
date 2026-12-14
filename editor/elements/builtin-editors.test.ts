@@ -4,6 +4,7 @@ import {
   DIMENSION_KIND_ID,
   FURNITURE_KIND_ID,
   OPENING_KIND_ID,
+  ROOF_KIND_ID,
   ROOM_KIND_ID,
   STAIR_KIND_ID,
   WALL_KIND_ID,
@@ -13,6 +14,7 @@ import { chimneyEditor } from './chimney/chimney-editor'
 import { dimensionEditor } from './dimension/dimension-editor'
 import { furnitureEditor } from './furniture/furniture-editor'
 import { openingEditor } from './opening/opening-editor'
+import { roofEditor } from './roof/roof-editor'
 import { roomEditor } from './room/room-editor'
 import { stairEditor } from './stair/stair-editor'
 import { wallEditor } from './wall/wall-editor'
@@ -44,5 +46,9 @@ describe('BUILTIN_ELEMENT_EDITORS', () => {
 
   it('holds the chimney editor', () => {
     expect(BUILTIN_ELEMENT_EDITORS.editor(CHIMNEY_KIND_ID)).toBe(chimneyEditor)
+  })
+
+  it('holds the roof editor', () => {
+    expect(BUILTIN_ELEMENT_EDITORS.editor(ROOF_KIND_ID)).toBe(roofEditor)
   })
 })

@@ -1,0 +1,124 @@
+import { describe, it, expect, afterEach } from 'vitest'
+import { screen, cleanup, act, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  ROOF_KIND_ID,
+  createEmptyProject,
+  createFloor,
+  roofFormsFor,
+  type Project,
+  type Roof,
+} from '../../../core'
+import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import { renderElementInspector } from '../element-editor-test-support'
+import { roofEditor } from './roof-editor'
+
+afterEach(cleanup)
+
+const ROOF_REF = { kind: ROOF_KIND_ID, id: 'roof-sample' }
+
+function projectWith(roofs: Roof[]): Project {
+  const project = createEmptyProject({
+    name: 'T',
+    units: 'metric',
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+  project.floors = [
+    createFloor('Ground', { id: 'ground' }),
+    { ...createFloor('Upper', { id: 'upper' }), roofs },
+  ]
+  return project
+}
+
+function renderRoof(roof: Roof) {
+  return renderElementInspector(roofEditor, { project: projectWith([roof]), element: ROOF_REF })
+}
+
+function storedKinds(project: Project): string[] {
+  return (project.floors[1]?.roofs?.[0]?.outline ?? []).map((edge) => edge.kind)
+}
+
+function formGroup() {
+  return screen.getByRole('group', { name: 'Form' })
+}
+
+function pressedForms(): string[] {
+  return within(formGroup())
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent ?? '')
+}
+
+describe('Roof editor inspector form buttons', () => {
+  it('offers the forms the outline can take as buttons, in the order hip, gable, shed', () => {
+    renderRoof(sampleRoof())
+
+    expect(
+      within(formGroup())
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Hip', 'Gable', 'Shed'])
+  })
+
+  it.each([
+    { form: 'Hip', kinds: {} },
+    { form: 'Gable', kinds: { east: 'gable', west: 'gable' } as const },
+    { form: 'Shed', kinds: { east: 'gable', north: 'gable', west: 'gable' } as const },
+  ])('shows the form the edges read as, as the pressed button: $form', ({ form, kinds }) => {
+    renderRoof(sampleRoof(kinds))
+
+    expect(pressedForms()).toEqual([form])
+    expect(screen.queryByText('Mixed')).not.toBeInTheDocument()
+  })
+
+  it('presses no button and says "Mixed" for edges that read as no form', () => {
+    renderRoof(sampleRoof({ north: 'gable', west: 'gable' }))
+
+    expect(pressedForms()).toEqual([])
+    expect(screen.getByText('Mixed')).toBeInTheDocument()
+  })
+
+  it('offers no form that the outline cannot take with its abutting edges', () => {
+    const roof = sampleRoof({ south: 'abutting', west: 'abutting' })
+    expect(roofFormsFor(roof.outline)).toEqual(['hip', 'shed'])
+
+    renderRoof(roof)
+
+    expect(
+      within(formGroup())
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Hip', 'Shed'])
+  })
+
+  it('sets the edge kinds of the chosen form with one command', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof())
+
+    await user.click(within(formGroup()).getByRole('button', { name: 'Gable' }))
+
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
+    expect(pressedForms()).toEqual(['Gable'])
+    act(() => session.undo())
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'eave', 'eave', 'eave'])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('dispatches nothing when the pressed form is chosen again', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof())
+
+    await user.click(within(formGroup()).getByRole('button', { name: 'Hip' }))
+
+    expect(session.canUndo()).toBe(false)
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'eave', 'eave', 'eave'])
+  })
+
+  it('shows nothing when the floor of the node holds no roof with the id', () => {
+    renderElementInspector(roofEditor, { project: projectWith([]), element: ROOF_REF })
+
+    expect(screen.queryByRole('group', { name: 'Form' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
