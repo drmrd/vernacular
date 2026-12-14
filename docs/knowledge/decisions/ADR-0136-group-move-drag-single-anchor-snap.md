@@ -12,7 +12,7 @@ related:
   ]
 sourceFiles: [editor/plan/move-drag.ts, editor/plan/use-selection-move.ts]
 status: current
-updated: 2026-06-29
+updated: 2026-12-13
 ---
 
 # ADR-0136: Group move-drag snaps by a single representative anchor
@@ -26,6 +26,10 @@ group move-drag that [[ADR-0126-marquee-crossing-and-set-operations]] and the
 transforms in [[ADR-0040-clipboard-and-transforms]] established, and it reuses
 the snap chain and preferences from [[ADR-0033-drawing-snap-model]] and
 [[ADR-0059-precision-snapping-preferences]].
+
+Note (2026-12-13): the move-drag no longer commits `translateEntities`, which was removed. It
+commits `elements/translate` (`translateElements`) on the selected element references, and every
+element kind that has a translate can be dragged; see ADR-0263. The single-anchor snap described here is unchanged, and an element drawn as a box gives its low corner as the anchor.
 
 ## Context
 

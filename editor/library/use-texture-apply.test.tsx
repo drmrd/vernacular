@@ -18,7 +18,7 @@ import {
   createEmptyProject,
   createFloor,
   createWall,
-  deleteEntities,
+  removeElements,
   solidTreatment,
   surfaceKey,
   surfaceTint,
@@ -268,7 +268,7 @@ describe('useTextureApply once the wall or room that owns the active surface is 
     const harness = mountHook([[WALL_FACE, present]], WALL_FACE)
 
     act(() => {
-      harness.session.dispatch(deleteEntities('g', ['w1']))
+      harness.session.dispatch(removeElements([{ kind: 'wall', id: 'w1' }]))
     })
 
     expectInert(harness)
@@ -297,7 +297,7 @@ describe('useTextureApply once the wall or room that owns the active surface is 
     const harness = mountHook([[FLOOR, present]], FLOOR)
 
     act(() => {
-      harness.session.dispatch(deleteEntities('g', ['w1']))
+      harness.session.dispatch(removeElements([{ kind: 'wall', id: 'w1' }]))
     })
 
     expectInert(harness)

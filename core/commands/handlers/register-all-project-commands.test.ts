@@ -20,11 +20,11 @@ import { ADD_ROOFS } from './roof-commands'
 import { SET_ROOM_NAME } from './room-commands'
 import { SET_SITE_LOCATION } from './site-commands'
 import { ADD_STAIR } from './stair-commands'
-import { TRANSLATE_ENTITIES } from './transform-commands'
+import { ROTATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 89
+const REGISTERED_COMMAND_COUNT = 87
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],
@@ -45,7 +45,7 @@ const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['room-commands', SET_ROOM_NAME],
   ['site-commands', SET_SITE_LOCATION],
   ['stair-commands', ADD_STAIR],
-  ['transform-commands', TRANSLATE_ENTITIES],
+  ['transform-commands', ROTATE_ENTITIES],
   ['underlay-commands', PLACE_UNDERLAY],
   ['wall-commands', ADD_WALL],
 ]

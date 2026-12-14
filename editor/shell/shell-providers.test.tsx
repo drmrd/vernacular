@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, cleanup } from '@testing-library/react'
+import { render, cleanup, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { ShellProviders } from './shell-providers'
 import {
   ActiveFloorProvider,
@@ -11,6 +12,9 @@ import {
 import { createEditorSession } from '../../session/testing'
 import { addRoofs, addWall, createEmptyProject, createFloor, type Project } from '../../core'
 import { sampleRoof } from '../../core/roof/roof-samples-test-support'
+import { schemaFixture } from '../../core/commands/testing/schema-fixture'
+import { FIXTURE_IDS } from '../../core/commands/testing/extensions-fixture'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import { ThemeProvider } from '../design-system'
@@ -111,5 +115,94 @@ describe('ShellProviders', () => {
     expect(eaveCorner.x).toBeLessThanOrEqual(PLAN_WIDTH)
     expect(eaveCorner.y).toBeGreaterThanOrEqual(0)
     expect(eaveCorner.y).toBeLessThanOrEqual(PLAN_HEIGHT)
+  })
+})
+
+describe('ShellProviders keyboard', () => {
+  it('deletes a selected stair with the Delete key, through the element kind registry', async () => {
+    const session = createEditorSession(schemaFixture())
+    const selection = createSelectionStore()
+    selection.select(elementRefOf(`stair:${FIXTURE_IDS.spareStair}`))
+
+    render(
+      <NotificationProvider>
+        <ThemeProvider>
+          <EditorSessionProvider session={session}>
+            <SelectionProvider store={selection}>
+              <ActiveFloorProvider store={createActiveFloorStore(FIXTURE_IDS.groundFloor)}>
+                <ActiveToolProvider>
+                  <EditLayerProvider>
+                    <ShellProviders>{null}</ShellProviders>
+                  </EditLayerProvider>
+                </ActiveToolProvider>
+              </ActiveFloorProvider>
+            </SelectionProvider>
+          </EditorSessionProvider>
+        </ThemeProvider>
+      </NotificationProvider>,
+    )
+    await userEvent.keyboard('{Delete}')
+
+    const stairIds = session.getProject().stairs.map((stair) => stair.id)
+    expect(stairIds).not.toContain(FIXTURE_IDS.spareStair)
+  })
+})
+
+const UPPER_FLOOR_ID = 'upper'
+const SELECTED_WALL = elementRefOf('wall:selected-wall')
+const OTHER_WALL = elementRefOf('wall:other-wall')
+
+function renderShellProvidersOnTwoFloors() {
+  const project = projectWithDrawnWalls()
+  project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID }))
+  const selection = createSelectionStore()
+  const activeFloor = createActiveFloorStore(FLOOR_ID)
+  render(
+    <NotificationProvider>
+      <ThemeProvider>
+        <EditorSessionProvider session={createEditorSession(project)}>
+          <SelectionProvider store={selection}>
+            <ActiveFloorProvider store={activeFloor}>
+              <ActiveToolProvider>
+                <EditLayerProvider>
+                  <ShellProviders>{null}</ShellProviders>
+                </EditLayerProvider>
+              </ActiveToolProvider>
+            </ActiveFloorProvider>
+          </SelectionProvider>
+        </EditorSessionProvider>
+      </ThemeProvider>
+    </NotificationProvider>,
+  )
+  selection.select(SELECTED_WALL)
+  return { selection, activeFloor }
+}
+
+describe('ShellProviders selection across floors', () => {
+  it('clears the selection when the active floor changes', () => {
+    const { selection, activeFloor } = renderShellProvidersOnTwoFloors()
+
+    act(() => activeFloor.setActiveFloorId(UPPER_FLOOR_ID))
+
+    expect(selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('keeps the selection when the floor that is already active is set again', () => {
+    const { selection, activeFloor } = renderShellProvidersOnTwoFloors()
+
+    act(() => activeFloor.setActiveFloorId(FLOOR_ID))
+
+    expect(selection.getSelectedIds().size).toBe(1)
+  })
+
+  it('keeps a selection made in the same update as the floor change', () => {
+    const { selection, activeFloor } = renderShellProvidersOnTwoFloors()
+
+    act(() => {
+      activeFloor.setActiveFloorId(UPPER_FLOOR_ID)
+      selection.setSelection([OTHER_WALL])
+    })
+
+    expect([...selection.getSelectedIds()]).toEqual(['wall:other-wall'])
   })
 })

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { DEFAULT_METRIC_PREFERENCES, TRANSLATE_ENTITIES } from '../../core'
+import { DEFAULT_METRIC_PREFERENCES, translateElements } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import type { Point } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 import { dragReadout } from './drag-readout'
@@ -14,8 +15,7 @@ import {
 
 const ORIGIN = { x: 100, y: 100 }
 const SEGMENTS: readonly PreviewSegment[] = [{ start: { x: 0, y: 0 }, end: { x: 200, y: 0 } }]
-const FLOOR_ID = 'floor-1'
-const ENTITY_IDS = ['w1']
+const ELEMENTS = [elementRefOf('wall:w1')]
 
 const snapToFifties = (point: Point): Point => ({
   x: Math.round(point.x / 50) * 50,
@@ -101,28 +101,25 @@ describe('endMoveDrag', () => {
   it('returns to idle and emits a translate command for the pointer delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
-    const result = endMoveDrag(
-      dragging,
-      { x: 130, y: 100 },
-      {
-        floorId: FLOOR_ID,
-        entityIds: ENTITY_IDS,
-      },
-    )
+    const result = endMoveDrag(dragging, { x: 130, y: 100 }, { elements: ELEMENTS })
 
     expect(result.state.phase).toBe('idle')
-    expect(result.command?.type).toBe(TRANSLATE_ENTITIES)
-    expect(result.command?.params).toEqual({
-      floorId: 'floor-1',
-      entityIds: ['w1'],
-      delta: { x: 30, y: 0 },
-    })
+    expect(result.command).toEqual(translateElements(ELEMENTS, { x: 30, y: 0 }))
   })
 
   it('returns to idle without a command when the drag has zero delta', () => {
     const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
 
-    const result = endMoveDrag(dragging, ORIGIN, { floorId: FLOOR_ID, entityIds: ENTITY_IDS })
+    const result = endMoveDrag(dragging, ORIGIN, { elements: ELEMENTS })
+
+    expect(result.state.phase).toBe('idle')
+    expect(result.command).toBeUndefined()
+  })
+
+  it('returns to idle without a command when no element moves', () => {
+    const dragging = beginMoveDrag(ORIGIN, SEGMENTS)
+
+    const result = endMoveDrag(dragging, { x: 130, y: 100 }, { elements: [] })
 
     expect(result.state.phase).toBe('idle')
     expect(result.command).toBeUndefined()
@@ -135,18 +132,9 @@ describe('endMoveDrag', () => {
     const result = endMoveDrag(
       dragging,
       { x: 130, y: 100 },
-      {
-        floorId: FLOOR_ID,
-        entityIds: ENTITY_IDS,
-        snap: snapToFifties,
-      },
+      { elements: ELEMENTS, snap: snapToFifties },
     )
 
-    expect(result.command?.type).toBe(TRANSLATE_ENTITIES)
-    expect(result.command?.params).toEqual({
-      floorId: 'floor-1',
-      entityIds: ['w1'],
-      delta: { x: 50, y: 0 },
-    })
+    expect(result.command).toEqual(translateElements(ELEMENTS, { x: 50, y: 0 }))
   })
 })

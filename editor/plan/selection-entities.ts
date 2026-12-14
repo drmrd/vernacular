@@ -31,7 +31,7 @@ export function selectedEntityIds(selectedIds: Iterable<string>): string[] {
   return stripMatchingPrefix(selectedIds, ENTITY_NODE_PREFIXES)
 }
 
-/** Selected node ids that the transform commands can actually move or rotate. */
+/** Selected node ids that the rotate control can actually turn. */
 export function transformableEntityIds(selectedIds: Iterable<string>): string[] {
   return stripMatchingPrefix(selectedIds, TRANSFORMABLE_NODE_PREFIXES)
 }
