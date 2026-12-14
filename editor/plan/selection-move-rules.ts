@@ -1,23 +1,14 @@
-import {
-  elementKey,
-  UNDERLAY_KIND_ID,
-  type Point,
-  type SceneGraph,
-  type WallSceneNode,
-} from '../../core'
+import { elementKey, UNDERLAY_KIND_ID, type Point, type WallSceneNode } from '../../core'
 import type { PreviewSegment } from './draw-plan'
 import { planClickTarget } from './plan-click-target'
-import type { PlanSelectables } from './plan-hit-test'
-import { selectionGhostSegments } from './selection-entities'
+import { moveGhostSegments, type MoveGhostScene } from './move-ghost'
 import { snapPoint } from './snap'
 import type { SnapPreferences } from './snap-preferences'
 import { buildSnapContext } from './snap-context'
 import type { Viewport } from './viewport'
 
 /** What a press reads: the selectables of the hit test, with the whole graph. */
-export interface SelectionGrabScene extends PlanSelectables {
-  readonly graph: SceneGraph
-}
+export type SelectionGrabScene = MoveGhostScene
 
 /**
  * The ghost that a press at `world` begins, or null when the press begins no drag of the
@@ -34,7 +25,7 @@ export function selectionGrabGhost(
   if (hit === null || hit.kind === UNDERLAY_KIND_ID || !selectedIds.has(elementKey(hit))) {
     return null
   }
-  const segments = selectionGhostSegments(scene.graph, selectedIds)
+  const segments = moveGhostSegments(scene, selectedIds)
   return segments.length === 0 ? null : segments
 }
 
