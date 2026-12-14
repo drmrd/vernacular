@@ -1,10 +1,10 @@
-import { builtinStyles, setRoomStyle, type StyleTag } from '../../core'
+import { builtinStyles, setRoomStyle, type Command, type StyleTag } from '../../core'
 import { Field } from '../design-system'
 
 export interface RoomStyleEditorProps {
   roomKey: string
   style: StyleTag | undefined
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
 }
 
 /**

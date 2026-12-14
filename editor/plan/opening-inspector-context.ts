@@ -66,7 +66,18 @@ export function singleSelectedModelOpening(
   if (onlyId === undefined || !onlyId.startsWith(OPENING_NODE_PREFIX)) {
     return null
   }
-  const rawId = onlyId.slice(OPENING_NODE_PREFIX.length)
+  return modelOpeningById(onlyId.slice(OPENING_NODE_PREFIX.length), project, activeFloorId)
+}
+
+/**
+ * The raw `Opening` with this bare id and its floor, or null. Opening ids repeat across
+ * floors, so the active floor is searched first, then the others in order.
+ */
+export function modelOpeningById(
+  rawId: string,
+  project: Readonly<Project>,
+  activeFloorId: string | null,
+): SelectedOpening | null {
   const activeFirst = [...project.floors].sort(
     (a, b) => Number(b.id === activeFloorId) - Number(a.id === activeFloorId),
   )

@@ -26,7 +26,7 @@ test('places a starter-pack furniture piece and edits it in the inspector', asyn
 
   // A just-placed piece is selected at once, so the inspector shows it before any
   // second click.
-  await expect(page.getByRole('heading', { name: 'Furniture' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Example chair' })).toBeVisible()
 
   // Select it back: the select tool plus a click where it was dropped lands on the
   // footprint, proving the piece placed and is hit-testable.
@@ -34,7 +34,7 @@ test('places a starter-pack furniture piece and edits it in the inspector', asyn
   await selectors.planCanvas(page).click({ position: drop })
 
   // The inspector shows the furniture editor, so a selected piece is editable.
-  await expect(page.getByRole('heading', { name: 'Furniture' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Example chair' })).toBeVisible()
   await expect(page.getByLabel('Width')).toBeVisible()
   await expect(page.getByLabel('Angle')).toBeVisible()
 })
@@ -60,7 +60,7 @@ test('keeps an inspector edit when a canvas click changes the selection', async 
   await selectors
     .planCanvas(page)
     .click({ position: { x: box.width * 0.85, y: box.height * 0.15 } })
-  await expect(page.getByRole('heading', { name: 'Furniture' })).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Example chair' })).toBeHidden()
 
   // Re-select the piece: the committed rotation survived the canvas click, so the
   // reseeded editor shows the edited value rather than the original.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { BUILTIN_ELEMENT_KINDS } from '../../core'
+import { BUILTIN_ELEMENT_EDITORS } from '../../editor/elements/builtin-editors'
 import { BUILTIN_ELEMENT_BUILDERS } from '../../engine'
 
 // These kinds have a builder in the engine before they have an element kind descriptor in core.
@@ -9,9 +10,15 @@ const BUILT_AHEAD_OF_THEIR_DESCRIPTOR: readonly string[] = []
 // These kinds are drawn in the plan only, so the engine has no builder for them. The stair
 // leaves this list when its 3D builder arrives.
 const DRAWN_IN_THE_PLAN_ONLY = ['dimension', 'stair', 'underlay']
+// These kinds have no inspector section. The underlay is edited by its own panel.
+const HAS_NO_INSPECTOR = ['underlay']
+// These kinds get an inspector section from a later cycle of the editor registry plan. A kind
+// leaves this list when its entry joins the editor list.
+const WAITS_FOR_ITS_INSPECTOR = ['chimney', 'roof', 'porch']
 
 const builderKinds = () => BUILTIN_ELEMENT_BUILDERS.builders.map((builder) => builder.kind)
 const coreKinds = () => BUILTIN_ELEMENT_KINDS.kinds.map((kind) => kind.id)
+const editorKinds = () => BUILTIN_ELEMENT_EDITORS.editors.map((editor) => editor.kind)
 
 describe('the registrations of the built-in element kinds', () => {
   it('has a builder for every kind of the core registry', () => {
@@ -44,5 +51,30 @@ describe('the registrations of the built-in element kinds', () => {
     )
 
     expect(descriptorsArrived).toEqual([])
+  })
+
+  it('has a core kind behind every editor entry', () => {
+    const withoutCoreKind = editorKinds().filter((id) => !coreKinds().includes(id))
+
+    expect(withoutCoreKind).toEqual([])
+  })
+
+  it('has an editor entry or a place on a declared list for every core kind', () => {
+    const unexplained = coreKinds().filter(
+      (id) =>
+        !editorKinds().includes(id) &&
+        !HAS_NO_INSPECTOR.includes(id) &&
+        !WAITS_FOR_ITS_INSPECTOR.includes(id),
+    )
+
+    expect(unexplained).toEqual([])
+  })
+
+  it('keeps no kind on a declared list once the editor list holds its entry', () => {
+    const entriesArrived = [...HAS_NO_INSPECTOR, ...WAITS_FOR_ITS_INSPECTOR].filter((id) =>
+      editorKinds().includes(id),
+    )
+
+    expect(entriesArrived).toEqual([])
   })
 })

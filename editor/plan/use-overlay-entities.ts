@@ -1,6 +1,5 @@
-import { useMemo } from 'react'
-import { useCatalogNames } from '../../bridge'
-import { elementLabels, type SceneGraph, type UnitPreferences } from '../../core'
+import { type SceneGraph, type UnitPreferences } from '../../core'
+import { useElementLabels } from '../elements/use-element-labels'
 import type { EditLayer } from '../tools/edit-layer-context'
 import { scopeSceneToLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
@@ -21,11 +20,7 @@ export interface OverlayEntitiesInput {
 export function useOverlayEntities(input: OverlayEntitiesInput): OverlayEntity[] {
   const { graph, buildingGraph, hiddenNodeIds, layer, selectedIds, preferences } = input
   const kinds = useElementKinds()
-  const assetNames = useCatalogNames()
-  const labels = useMemo(
-    () => elementLabels(buildingGraph, kinds, { assetNames }),
-    [buildingGraph, kinds, assetNames],
-  )
+  const labels = useElementLabels(buildingGraph)
   return overlayEntities({
     graph: scopeSceneToLayer(graph, layer),
     kinds,

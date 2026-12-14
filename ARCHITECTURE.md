@@ -71,6 +71,14 @@ Hard invariants:
   the React wiring, `useOwnedSceneView` in
   `bridge/react/use-owned-scene-view.ts`, which creates a view with the
   built-in builders and disposes it on unmount (ADR-0258).
+- The editor registry lives in `editor/elements/`. Each element kind
+  that has an inspector section has an editor entry in its own folder,
+  `editor/elements/<kind>/`, and `editor/elements/builtin-editors.ts`
+  lists the entries once. The inspector in `editor/shell/inspector.tsx`
+  resolves the one selected element, asks the registry for the entry of
+  its kind, and renders that entry's section. It names no kind, and the
+  title it shows is the element's label. An architecture test compares
+  the editor entries with the core kinds (ADR-0264).
 - `storage/` exposes provider interfaces; multiple implementations
   exist (file system, OPFS, zip bundle, future cloud sync).
 - Browser storage APIs are used only in `storage/`. Lint enforces this

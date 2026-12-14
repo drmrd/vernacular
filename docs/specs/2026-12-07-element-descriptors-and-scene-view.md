@@ -466,26 +466,70 @@ export interface KindBuild {
 
 The built-in builders are listed once, in `engine/scene-view/builtin-builders.ts`. A kind with no
 3D presence, such as a dimension, has no builder. A test compares the three registration lists
-and fails when a kind is in one and not declared in the others.
+and fails when a kind is in one and not declared in the others. For the editor list it declares
+two lists (ADR-0264): `HAS_NO_INSPECTOR` for a kind with no inspector section by design, which
+holds the underlay, and `WAITS_FOR_ITS_INSPECTOR` for a kind whose section a later change builds.
+A kind leaves the second list when its entry joins the editor list.
 
 ### 5.7 Editor: `ElementEditor`
 
+Amended under ADR-0264, 2026-12-14.
+
 ```ts
 // editor/elements/element-editor.ts
+export interface ElementInspectorProps {
+  readonly element: ElementRef
+  /** Every node of the element in the building graph. */
+  readonly nodes: readonly ElementSceneNode[]
+  readonly project: Readonly<Project>
+  readonly graph: SceneGraph
+  readonly activeFloorId: string | null
+  readonly dispatch: (command: Command) => void
+}
+
 export interface ElementEditor {
   readonly kind: string
   /** The inspector section for a selection of this kind. */
   readonly Inspector: ComponentType<ElementInspectorProps>
-  /** A placement tool for this kind, if it has one. */
-  readonly tool?: ElementToolEntry
+  /** What a screen reader hears after the label, for example ", 3.2 m". */
+  readonly measure?: (node: ElementSceneNode, preferences: UnitPreferences) => string | null
+  /** Where the proxy of the node sits. Without it, the center of the node's bounds. */
+  readonly anchor?: (node: ElementSceneNode) => Point
+  /** What a drag draws for the node. Without it, the box of the bounds of a node that can move. */
+  readonly moveGhost?: (node: ElementSceneNode) => readonly PreviewSegment[]
 }
+
+export interface ElementEditorRegistry {
+  readonly editors: readonly ElementEditor[]
+  editor(kindId: string): ElementEditor | undefined
+}
+
+export function createElementEditorRegistry(
+  editors: readonly ElementEditor[],
+): ElementEditorRegistry
 ```
 
-The inspector looks up the editor entry for the kind of the selection. The branches in
-`SelectionInspector` become entries. `tool` holds what the tools panel, the tool labels, the
-cursor, and the pointer handler composition need to offer a tool. The owner ruled that this
-small entry is built now, ahead of the tool contract (decision 5). The plan for slice 9 gives
-its shape.
+The inspector looks up the editor entry for the kind of the one selected element and renders its
+`Inspector`. The branches in `SelectionInspector` became entries. A section receives everything
+it reads as props, so it is a plain function of them. `nodes` holds every node of the element in
+the building graph, and a section edits the node on the active floor, or the first node when the
+active floor has none. The inspector title is the element's label, for any one selected element,
+also for a kind with no entry.
+
+The registry keeps the order it is given and throws for a kind registered twice. The built-in
+entries are listed once, in `editor/elements/builtin-editors.ts`, and a React context gives the
+registry to the editor with that list as its default. Each kind keeps its entry and its section
+in `editor/elements/<kind>/`.
+
+`measure`, `anchor`, and `moveGhost` are optional. The plan proxies read the first two, and the
+drag reads the third, so no shared editor file names a kind for them. The wall, room, opening, and
+dimension entries carry `measure` and `anchor`. The wall and dimension entries carry `moveGhost`,
+and any other kind that can move shows the box of its bounds during a drag (ADR-0263). The three
+fields arrive with the second pull request of the editor registry plan.
+
+`tool?` arrives with slice 9, which gives `ElementToolEntry` its shape. It will hold what the
+tools panel, the tool labels, the cursor, and the pointer handler composition need to offer a
+tool. The owner ruled that the small entry is built ahead of the tool contract (decision 5).
 
 ## 6. How a kind flows through the layers
 

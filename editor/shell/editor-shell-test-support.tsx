@@ -9,12 +9,16 @@ import {
   SettingsProvider,
   createActiveFloorStore,
   createSelectionStore,
+  type EditorSession,
 } from '../../bridge'
 import type { SettingsService } from '../../session'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor } from '../../core'
+import { addWall, createEmptyProject, createFloor, elementKey, WALL_KIND_ID } from '../../core'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
+
+const GROUND_FLOOR_ID = 'g'
+const WALL_LENGTH_MM = 1000
 
 /** Shared set-up of the tests that render the whole editor shell. */
 
@@ -32,7 +36,7 @@ export function renderEditorShell({ props = {}, settingsService }: RenderEditorS
     period: 'modern',
     appVersion: '0.0.0',
   })
-  project.floors = [createFloor('Ground', { id: 'g' })]
+  project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID })]
   const session = createEditorSession(project)
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(session.getProject().floors[0]?.id ?? null)
@@ -61,4 +65,12 @@ export function renderEditorShell({ props = {}, settingsService }: RenderEditorS
     ),
   )
   return { session, selection, container }
+}
+
+/** Draws one wall on the ground floor through the session and gives its key (`wall:<id>`). */
+export function addGroundWall(session: EditorSession): string {
+  session.dispatch(addWall(GROUND_FLOOR_ID, { x: 0, y: 0 }, { x: WALL_LENGTH_MM, y: 0 }))
+  const wall = session.getProject().floors[0]?.walls.at(-1)
+  if (wall === undefined) throw new Error('expected the wall to land on the ground floor')
+  return elementKey({ kind: WALL_KIND_ID, id: wall.id })
 }

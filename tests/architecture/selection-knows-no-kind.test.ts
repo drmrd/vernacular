@@ -31,6 +31,12 @@ const SHARED_FILES: readonly string[] = [
   'editor/plan/draw-plan-primitive-emphasis.ts',
   'editor/plan/overlay-entities.ts',
   'bridge/selection/selection-store.ts',
+  'editor/shell/inspector.tsx',
+  'editor/elements/element-editor.ts',
+  'editor/elements/selected-element.ts',
+  'editor/elements/element-editors-context.ts',
+  'editor/elements/use-element-labels.ts',
+  'editor/elements/use-selected-element.ts',
 ]
 
 const CORE_INDEX = 'core/index.ts'

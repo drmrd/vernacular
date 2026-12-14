@@ -246,6 +246,10 @@ A hovered furniture piece or underlay also stops lighting up the room beneath it
   (ADR-0263).
 - The measure clause and the anchors of the plan proxies stay in editor code for four kinds
   until the editor registry.
+  Note, 2026-12-14: the inspector part of the editor registry is built (ADR-0264). Each of the
+  six kinds of before has an editor entry with its inspector section, and the inspector title is
+  the label. The measure clause and the anchors move into the entries in the next pull request
+  of that plan.
 - Two finders stay for one tool each: the wall under an opening being placed, and the underlay
   being moved. They go with the tool entries.
 - A label that numbers within a type reads its siblings, which costs more as a kind grows. A
