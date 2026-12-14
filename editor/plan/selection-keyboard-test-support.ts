@@ -167,9 +167,9 @@ export function mountSelectionKeyboard(editor: Editor, options: KeyboardMountOpt
  */
 export function keyContextOf(
   editor: Editor,
-  overrides: Partial<SelectionKeyContext & { kinds: ElementKindRegistry }> = {},
+  overrides: Partial<SelectionKeyContext> = {},
 ): SelectionKeyContext {
-  const context = {
+  return {
     session: editor.session,
     selection: editor.selection,
     clipboard: createClipboardStore(),
@@ -178,7 +178,6 @@ export function keyContextOf(
     kinds: BUILTIN_ELEMENT_KINDS,
     ...overrides,
   }
-  return context
 }
 
 export interface KeyModifiers {
