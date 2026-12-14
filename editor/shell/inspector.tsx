@@ -1,7 +1,9 @@
+import type { ReactNode } from 'react'
 import {
   useActiveFloorId,
   useEditorSession,
   useSceneGraph,
+  useSelectedElements,
   useSelectionIds,
   type EditorSession,
 } from '../../bridge'
@@ -12,6 +14,7 @@ import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
   DIMENSION_NODE_PREFIX,
+  elementKey,
   OPENING_NODE_PREFIX,
   resolveSurfacePaint,
   ROOM_ID_PREFIX,
@@ -30,9 +33,12 @@ import {
   type UnitSystem,
   type WallSceneNode,
 } from '../../core'
+import { useElementEditors } from '../elements/element-editors-context'
+import { singleSelectedElement } from '../elements/selected-element'
 import { SectionLabel } from '../design-system'
 import './inspector.css'
 import { DimensionInspector } from '../plan/dimension-inspector'
+import { useElementKinds } from '../plan/element-kinds-context'
 import { FurnitureInspector } from '../plan/furniture-inspector'
 import { furnitureInspectorKey } from '../plan/furniture-inspector-key'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
@@ -462,6 +468,33 @@ function componentTitleFor(
   return null
 }
 
+function EntrySection({
+  session,
+  graph,
+  children,
+}: {
+  session: EditorSession
+  graph: SceneGraph
+  children: ReactNode
+}) {
+  const selected = singleSelectedElement(useSelectedElements(), graph, useElementKinds())
+  const activeFloorId = useActiveFloorId()
+  const entry = useElementEditors().editor(selected?.kind.id ?? '')
+  if (selected === null || entry === undefined) return <>{children}</>
+  const EntryInspector = entry.Inspector
+  return (
+    <EntryInspector
+      key={elementKey(selected.element)}
+      element={selected.element}
+      nodes={selected.nodes}
+      project={session.getProject()}
+      graph={graph}
+      activeFloorId={activeFloorId}
+      dispatch={session.dispatch}
+    />
+  )
+}
+
 export function Inspector() {
   const session = useEditorSession()
   const graph = useSceneGraph()
@@ -481,12 +514,14 @@ export function Inspector() {
         {count > 0 ? <span className="inspector__count-badge">{count} selected</span> : null}
       </div>
       {title !== null ? <h3 className="inspector__component-title">{title}</h3> : null}
-      <SelectionInspector
-        session={session}
-        graph={graph}
-        selectedIds={selectedIds}
-        dispatch={dispatch}
-      />
+      <EntrySection session={session} graph={graph}>
+        <SelectionInspector
+          session={session}
+          graph={graph}
+          selectedIds={selectedIds}
+          dispatch={dispatch}
+        />
+      </EntrySection>
       <TransformPanel session={session} selectedIds={selectedIds} />
     </div>
   )
