@@ -157,7 +157,7 @@ describe('Inspector title of the one selected element', () => {
     expect(screen.getByRole('heading', { ...TITLE, name: 'Wall 1' })).toBeInTheDocument()
   })
 
-  it('titles a named room with its name', () => {
+  it('titles a named room with its room label carrying the name', () => {
     const { walls, room, roomKey } = squareRoom()
     const { selection } = renderInspector({
       walls,

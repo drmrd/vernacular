@@ -36,6 +36,7 @@ const SHARED_FILES: readonly string[] = [
   'editor/elements/selected-element.ts',
   'editor/elements/element-editors-context.ts',
   'editor/elements/use-element-labels.ts',
+  'editor/elements/use-selected-element.ts',
 ]
 
 const CORE_INDEX = 'core/index.ts'
