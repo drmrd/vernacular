@@ -1,3 +1,6 @@
 import { createElementEditorRegistry, type ElementEditorRegistry } from './element-editor'
+import { wallEditor } from './wall/wall-editor'
 
-export const BUILTIN_ELEMENT_EDITORS: ElementEditorRegistry = createElementEditorRegistry([])
+export const BUILTIN_ELEMENT_EDITORS: ElementEditorRegistry = createElementEditorRegistry([
+  wallEditor,
+])

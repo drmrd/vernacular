@@ -30,7 +30,6 @@ import {
   type Stair,
   type UnitPreferences,
   type UnitSystem,
-  type WallSceneNode,
 } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
 import { useSelectedElement } from '../elements/use-selected-element'
@@ -57,8 +56,6 @@ import { SelectionTransformPanel } from '../plan/selection-transform-panel'
 import { singleSelectedDimension } from '../plan/selected-dimension'
 import { RoomFinishSection } from '../plan/room-finish-section'
 import { StairInspector } from '../plan/stair-inspector'
-import { WallFinishSection } from '../plan/wall-finish-section'
-import { WallThicknessEditor } from '../plan/wall-thickness-editor'
 
 // A project-level unit-preferences store is later work; this slice picks the
 // default preferences for the project's units (see the slice deferrals).
@@ -71,22 +68,6 @@ const PREFERENCES_BY_UNITS: Record<UnitSystem, UnitPreferences> = {
 // when the active id is null or no longer names a floor in the project.
 function activeFloor(project: Readonly<Project>, activeFloorId: string | null) {
   return project.floors.find((floor) => floor.id === activeFloorId) ?? project.floors[0]
-}
-
-/**
- * The single selected wall node, or null. Reflects a selected wall regardless of
- * the active tool (unlike the tool-gated `singleSelectedWall` the drag glue uses),
- * since the inspector shows the wall whenever exactly one is selected.
- */
-function singleSelectedWallNode(
-  selectedIds: ReadonlySet<string>,
-  graph: SceneGraph,
-): WallSceneNode | null {
-  if (selectedIds.size !== 1) {
-    return null
-  }
-  const [onlyId] = selectedIds
-  return graph.walls.find((wall) => wall.id === onlyId) ?? null
 }
 
 /**
@@ -161,28 +142,6 @@ function singleSelectedFurnitureOnAnyFloor(
     }
   }
   return null
-}
-
-interface WallInspectorProps {
-  wallNode: WallSceneNode
-  preferences: UnitPreferences
-  dispatch: (command: unknown) => void
-}
-
-function WallInspector({ wallNode, preferences, dispatch }: WallInspectorProps) {
-  return (
-    // Key on the node id and thickness so the editor remounts when the selected
-    // wall changes or an undo restores a different thickness; the editor captures
-    // its initial formatted value at mount.
-    <WallThicknessEditor
-      key={`${wallNode.id}:${wallNode.thickness}`}
-      floorId={wallNode.floorId}
-      wallId={wallNode.id.slice(WALL_NODE_PREFIX.length)}
-      thickness={wallNode.thickness}
-      dispatch={dispatch}
-      preferences={preferences}
-    />
-  )
 }
 
 interface PeriodTagsProps {
@@ -324,21 +283,6 @@ interface SelectionInspectorProps {
 // a single selection, otherwise a brief selection summary.
 function SelectionInspector({ session, graph, selectedIds, dispatch }: SelectionInspectorProps) {
   const activeFloorId = useActiveFloorId()
-  const wallNode = singleSelectedWallNode(selectedIds, graph)
-  if (wallNode !== null) {
-    const preferences = PREFERENCES_BY_UNITS[session.getProject().meta.units]
-    return (
-      <>
-        <WallInspector wallNode={wallNode} preferences={preferences} dispatch={dispatch} />
-        <WallFinishSection
-          wallId={wallNode.id.slice(WALL_NODE_PREFIX.length)}
-          treatmentFor={(ref) => resolveSurfacePaint(session.getProject(), ref)}
-          recent={[]}
-          dispatch={dispatch}
-        />
-      </>
-    )
-  }
   const roomNode = singleSelectedRoomNode(selectedIds, graph)
   if (roomNode !== null) {
     return (
