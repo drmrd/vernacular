@@ -74,11 +74,16 @@ function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
   ]
 }
 
-function copyToClipboard(ctx: SelectionKeyContext, floor: Floor, ids: string[]): ClipboardSnapshot {
+// Writes the selection's snapshot and returns the elements it holds; an empty
+// snapshot is not written, so copying nothing leaves the clipboard as it was.
+function copyToClipboard(ctx: SelectionKeyContext, floor: Floor, ids: string[]): ElementRef[] {
   const snapshot = buildClipboardSnapshot(floor, ids)
-  ctx.clipboard.write(snapshot)
-  void writeSystemClipboard(snapshot)
-  return snapshot
+  const copied = elementRefsOf(snapshot)
+  if (copied.length > 0) {
+    ctx.clipboard.write(snapshot)
+    void writeSystemClipboard(snapshot)
+  }
+  return copied
 }
 
 function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
@@ -90,7 +95,7 @@ function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): v
 
 // Cut removes exactly what the clipboard copied, so an opening without its wall stays.
 function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
-  const copied = elementRefsOf(copyToClipboard(ctx, floor, ids))
+  const copied = copyToClipboard(ctx, floor, ids)
   if (copied.length === 0) {
     return
   }
