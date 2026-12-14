@@ -6,6 +6,7 @@ import {
   createWall,
   deriveRooms,
   ROOM_ID_PREFIX,
+  ROOM_KIND_ID,
   type Project,
   type Wall,
   type RoomOverride,
@@ -100,7 +101,7 @@ describe('Room editor inspector section', () => {
   it('shows nothing when the room has no node', () => {
     renderElementInspector(roomEditor, {
       project: projectWith(square(0)),
-      element: { kind: 'room', id: 'missing' },
+      element: { kind: ROOM_KIND_ID, id: 'missing' },
     })
 
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
