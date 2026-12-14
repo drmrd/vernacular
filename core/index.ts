@@ -1210,6 +1210,8 @@ export {
 export { subtractConvexPolygon } from './geometry/convex-subtract'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies } from './roof/placed-roof-bodies'
+export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
+export { eaveHeightPlane, hiddenRegions } from './roof/roof-hidden-regions'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
