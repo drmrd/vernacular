@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createClipboardStore } from '../../bridge'
 import { addFloor, addRoofs, createRoof, removeElements, type Roof } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { handleSelectionKey } from './selection-key-actions'
@@ -7,11 +8,17 @@ import {
   buildEditorWithSelectedWall,
   firstWall,
   keyContextOf,
+  restoreSystemClipboard,
+  stubSystemClipboard,
   type Editor,
 } from './selection-keyboard-test-support'
 
-function cut(editor: Editor, activeFloorId: string = editor.floorId) {
-  const context = keyContextOf(editor, { activeFloorId })
+function cut(
+  editor: Editor,
+  activeFloorId: string = editor.floorId,
+  clipboard = createClipboardStore(),
+) {
+  const context = keyContextOf(editor, { activeFloorId, clipboard })
   handleSelectionKey(new KeyboardEvent('keydown', { key: 'x', ctrlKey: true }), context)
   return context
 }
@@ -120,5 +127,47 @@ describe('cutting a selection through the element remove command', () => {
     cut(editor)
 
     expect(editor.selection.getSelectedIds().size).toBe(0)
+  })
+})
+
+describe('cutting a selection that copies nothing', () => {
+  afterEach(restoreSystemClipboard)
+
+  function copyWallToNewClipboard(editor: Editor) {
+    const clipboard = createClipboardStore()
+    const context = keyContextOf(editor, { clipboard })
+    handleSelectionKey(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true }), context)
+    return { clipboard, earlier: clipboard.read() }
+  }
+
+  it('leaves the earlier copy on both clipboards when only an opening is selected', () => {
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
+    const wallRef = elementRefOf(`wall:${firstWall(editor).id}`)
+    editor.selection.setSelection([wallRef])
+    const system = stubSystemClipboard()
+    const { clipboard, earlier } = copyWallToNewClipboard(editor)
+    system.writeText.mockClear()
+    editor.selection.setSelection([elementRefOf('opening:door-1')])
+
+    cut(editor, editor.floorId, clipboard)
+
+    expect(earlier).toBeDefined()
+    expect(clipboard.read()).toBe(earlier)
+    expect(system.writeText).not.toHaveBeenCalled()
+  })
+
+  it('leaves the earlier copy on both clipboards when the wall is not on the active floor', () => {
+    const editor = buildEditorWithSelectedWall()
+    const system = stubSystemClipboard()
+    const { clipboard, earlier } = copyWallToNewClipboard(editor)
+    system.writeText.mockClear()
+    editor.session.dispatch(addFloor('Upper'))
+    const upperFloorId = editor.session.getProject().floors[1]!.id
+
+    cut(editor, upperFloorId, clipboard)
+
+    expect(earlier).toBeDefined()
+    expect(clipboard.read()).toBe(earlier)
+    expect(system.writeText).not.toHaveBeenCalled()
   })
 })
