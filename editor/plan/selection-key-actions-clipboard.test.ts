@@ -1,26 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createClipboardStore } from '../../bridge'
 import { addFloor } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { handleSelectionKey, type SelectionKeyContext } from './selection-key-actions'
 import {
   buildEditorWithoutFloor,
   buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
-  keyContextOf,
+  pressOn,
   restoreSystemClipboard,
   stubSystemClipboard,
-  type Editor,
 } from './selection-keyboard-test-support'
-
-function pressOn(editor: Editor, key: string, overrides: Partial<SelectionKeyContext> = {}) {
-  const clipboard = overrides.clipboard ?? createClipboardStore()
-  const context = keyContextOf(editor, { ...overrides, clipboard })
-  const event = new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true })
-  handleSelectionKey(event, context)
-  return { event, clipboard }
-}
 
 describe('copying and pasting through the selection key action', () => {
   it('prevents the default, writes nothing, and dispatches nothing when copying an empty selection', () => {
