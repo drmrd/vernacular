@@ -1,12 +1,14 @@
 import {
   elementKey,
+  midpoint,
   onePerElement,
+  type ElementKind,
   type ElementRef,
+  type ElementSceneNode,
   type Point,
   type UnitPreferences,
 } from '../../core'
 import type { ElementEditorRegistry } from '../elements/element-editor'
-import { boundsCenter } from './overlay-anchor'
 import { drawnNodes, type PlanSelectables } from './plan-hit-test'
 
 export interface OverlayEntity {
@@ -44,4 +46,10 @@ export function overlayEntities(source: OverlaySource): OverlayEntity[] {
       }
     })
   })
+}
+
+/** The center of the bounds of the node, where a proxy sits when the entry of its kind gives no anchor. */
+function boundsCenter(node: ElementSceneNode, kind: ElementKind): Point {
+  const { min, max } = kind.bounds(node)
+  return midpoint(min, max)
 }

@@ -1,7 +1,6 @@
-import { DIMENSION_KIND_ID, dimensionGeometry, formatAdaptiveLength } from '../../../core'
+import { DIMENSION_KIND_ID, dimensionGeometry, formatAdaptiveLength, midpoint } from '../../../core'
 import type { DimensionSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
-import { midpoint } from '../../plan/geometry'
 import { DimensionInspector } from './dimension-inspector'
 
 export const dimensionEditor: ElementEditor<DimensionSceneNode> = {

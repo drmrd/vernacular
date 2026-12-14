@@ -1,7 +1,13 @@
-import { WALL_KIND_ID, distance, formatAdaptiveLength, pathEnd, pathStart } from '../../../core'
+import {
+  WALL_KIND_ID,
+  distance,
+  formatAdaptiveLength,
+  midpoint,
+  pathEnd,
+  pathStart,
+} from '../../../core'
 import type { WallSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
-import { midpoint } from '../../plan/geometry'
 import { WallInspector } from './wall-inspector'
 
 export const wallEditor: ElementEditor<WallSceneNode> = {
