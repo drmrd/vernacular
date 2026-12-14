@@ -48,7 +48,10 @@ export function overlayEntities(source: OverlaySource): OverlayEntity[] {
   })
 }
 
-/** The center of the bounds of the node, where a proxy sits when the entry of its kind gives no anchor. */
+/**
+ * The center of the node's bounds, where a proxy sits when the entry of its kind gives no
+ * anchor.
+ */
 function boundsCenter(node: ElementSceneNode, kind: ElementKind): Point {
   const { min, max } = kind.bounds(node)
   return midpoint(min, max)
