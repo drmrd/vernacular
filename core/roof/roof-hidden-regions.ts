@@ -42,23 +42,27 @@ function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
   return { normal, offset: surface.base - ceiling.base - limit }
 }
 
-/** Below a 1/4-in-12 roof against a level soffit (about 0.021): only near-coplanar planes share. */
+/**
+ * Two planes whose gradients differ by less than this (rise per run) count as one surface. A
+ * 1/4-in-12 roof against a level soffit (about 0.021) stays above it.
+ */
 const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
 
 /**
- * The part of `polygon` where `surface` is at or below `ceiling`. A plane shares the band where the
- * gap is within the length tolerance only when its slope is within the shared-surface tolerance of
- * the other plane's slope; `sharedIsBelow` then gives that band to the hidden or the visible side.
- * Planes that cross at a clear angle are cut at the crossing line.
+ * The part of `polygon` where `surface` is at or below `ceiling`. When the two gradients differ by
+ * less than `SHARED_SURFACE_SLOPE_TOLERANCE`, the planes are one shared surface where their gap is
+ * within the length tolerance, and `sharedIsBelow` gives that band to the hidden or the visible
+ * side. Planes that cross at a clear angle are cut at the crossing line.
  */
 function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   const tieLimit = comparison.sharedIsBelow ? LENGTH_TOLERANCE_MM : -LENGTH_TOLERANCE_MM
   const crossingLine = gapAtMost(comparison, 0)
-  const { x, y } = crossingLine.normal
-  if (x === 0 && y === 0) {
+  const gradientDifference = Math.hypot(crossingLine.normal.x, crossingLine.normal.y)
+  // Equal gradients: the gap is the same everywhere, and the clip cannot divide by a zero normal.
+  if (gradientDifference === 0) {
     return crossingLine.offset <= tieLimit ? polygon : []
   }
-  const limit = Math.hypot(x, y) < SHARED_SURFACE_SLOPE_TOLERANCE ? tieLimit : 0
+  const limit = gradientDifference < SHARED_SURFACE_SLOPE_TOLERANCE ? tieLimit : 0
   return clipConvexPolygon(polygon, gapAtMost(comparison, limit))
 }
 
