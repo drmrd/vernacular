@@ -6,7 +6,7 @@ import type { RoofEdge } from '../model/roof'
 import type { Point } from '../model/types'
 import { nextEdge, outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
 import { type RoofFace, roofFaces } from './roof-faces'
-import { roofThickness } from './roof-thickness'
+import { eaveLineHeight, soffitHeight } from './soffit-height'
 
 /**
  * The level underside of an eave overhang, between the plate line and the eave line. The
@@ -68,11 +68,6 @@ function planPoint(point: RoofPoint): Point {
   return { x: point.x, y: point.y }
 }
 
-/** The height of the roof's top surface along an eave line, the overhang out from the plate. */
-function eaveLineHeight(body: RoofBody): number {
-  return body.plateHeight - body.roof.pitch * body.roof.overhang
-}
-
 function at(point: Point, height: number): RoofPoint {
   return { x: point.x, y: point.y, height }
 }
@@ -112,7 +107,7 @@ function rakeCornersOf(body: RoofBody, edge: RoofEdge, index: number): RakeCorne
  */
 function eaveEndsAt(body: RoofBody, edgeId: string, corner: RakeCorner): RoofEaveEnd[] {
   const top = eaveLineHeight(body)
-  const bottom = top - roofThickness()
+  const bottom = soffitHeight(body)
   const { plate, plateAtRake, eaveAtRake } = corner
   const { plateHeight } = body
   const outward = (...[a, b, c, d]: RoofEaveEndCorners): RoofEaveEndCorners =>
@@ -156,7 +151,7 @@ function fasciasOn(body: RoofBody, face: RoofFace, eaveLine: HalfPlane): RoofFas
     if (!onEaveLine(from) || !onEaveLine(to)) return []
     const { roofId, edgeId } = face
     const fascia = { roofId, edgeId, from: planPoint(from), to: planPoint(to) }
-    return [{ ...fascia, bottom: top - roofThickness(), top }]
+    return [{ ...fascia, bottom: soffitHeight(body), top }]
   })
 }
 
@@ -175,7 +170,7 @@ export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces
     const beyondPlate = halfPlaneLeftOf(nextEdge(body.roof, index, edge).start, edge.start)
     const corners = clipConvexPolygon(face.corners.map(planPoint), beyondPlate)
     if (corners.length === 0) return []
-    const height = eaveLineHeight(body) - roofThickness()
+    const height = soffitHeight(body)
     const soffit = { roofId: body.roof.id, edgeId: edge.id, height, corners }
     const eaveLine = outsetHalfPlane(body.roof, edge, index)
     const ends = rakeCornersOf(body, edge, index).flatMap((corner) =>

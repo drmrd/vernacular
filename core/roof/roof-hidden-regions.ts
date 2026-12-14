@@ -5,7 +5,7 @@ import { dot, negate, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlanes, roofFootprint, type EavePlane } from './roof-body'
-import { roofThickness } from './roof-thickness'
+import { soffitHeight } from './soffit-height'
 
 /** Gradients this close move the height less than one length tolerance anywhere in the plan. */
 const PARALLEL_GRADIENT_LIMIT = LENGTH_TOLERANCE_MM / SUPPORTED_EXTENT_MM
@@ -50,9 +50,7 @@ function clipBelowBody(polygon: Point[], surface: HeightPlane, other: PlacedRoof
 
 /** The level world plane of the soffits of `other`, the roof thickness below its eave line. */
 function soffitHeightPlane(other: PlacedRoofBody): HeightPlane {
-  const { plateHeight, roof } = other.body
-  const eaveLineHeight = plateHeight - roof.pitch * roof.overhang
-  return { base: other.elevation + eaveLineHeight - roofThickness(), gradient: { x: 0, y: 0 } }
+  return { base: other.elevation + soffitHeight(other.body), gradient: { x: 0, y: 0 } }
 }
 
 /**
@@ -68,6 +66,8 @@ function eaveBandRegion(surface: HeightPlane, other: PlacedRoofBody, plane: Eave
 /**
  * The convex plan regions where the surface lies inside the solid of `other` (section 6.2). The
  * surface is a whole plane, so the caller cuts the regions to its own face, soffit, or line.
+ * Two eave bands that meet at a corner both hold the corner square, so regions can overlap:
+ * subtract them, do not sum their areas.
  */
 export function hiddenRegions(surface: OwnedSurface, other: PlacedRoofBody): Point[][] {
   const plateOutline = cornersOf(other.body.roof.outline)
