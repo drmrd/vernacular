@@ -304,7 +304,7 @@ Floors only rise. When the gate shows a layer a point or more above its floor, r
 pnpm coverage:gate --summary coverage/coverage-summary.json --all --write-floors
 ```
 
-It rewrites `coverage-policy.json` with the measured values, cut to whole points, and never lowers one. The floors in the file today are each the runner's value cut to a whole point, minus one, so a normal run passes with a small margin. `--write-floors` does not subtract that point, so the first run on current numbers lifts every floor by about one and uses up the margin. Commit the change; any pull request may raise a floor. Lowering a floor by hand needs a reason in the commit body, and review has to accept it. Take new floors from the CI run, not from a laptop: a busy machine times out tests and under-measures.
+It rewrites `coverage-policy.json` with the measured values, cut to whole points, and never lowers one. The floors in the file today are each the runner's value cut to a whole point, minus one, so a normal run passes with a small margin. `--write-floors` does not subtract that point, so the first run on current numbers lifts every floor by about one and uses up the margin. Commit the change; any pull request may raise a floor. Lowering a floor by hand needs a reason in the commit body, and review has to accept it. Take new floors from the CI run, not from a laptop: a busy machine can time out tests, and a run in which any test fails writes no coverage report.
 
 ## Mutation testing
 
