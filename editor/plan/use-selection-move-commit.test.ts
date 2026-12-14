@@ -1,47 +1,16 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-import { translateElements, type FurnitureSceneNode, type RoomSceneNode } from '../../core'
+import { translateElements } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
-import { mountSelectionMove, ON_THE_WALL, wall } from './selection-move-test-support'
+import { chair, mountSelectionMove, ON_THE_WALL, room, wall } from './selection-move-test-support'
 
 afterEach(cleanup)
 
 const MOVE_BY = { x: 500, y: 300 }
 const AFTER_MOVE = { x: ON_THE_WALL.x + MOVE_BY.x, y: ON_THE_WALL.y + MOVE_BY.y }
-
-const chair = sceneNode<FurnitureSceneNode>({
-  id: 'furniture:chair',
-  kind: 'furniture',
-  floorId: 'g',
-  footprintCorners: [
-    { x: 1000, y: 500 },
-    { x: 1400, y: 500 },
-    { x: 1400, y: 900 },
-    { x: 1000, y: 900 },
-  ],
-  elevationZ: 0,
-  height: 800,
-  assetRef: { scope: 'project', contentHash: 'deadbeef' },
-})
-
-const SQUARE = [
-  { x: 0, y: 0 },
-  { x: 4000, y: 0 },
-  { x: 4000, y: 2000 },
-  { x: 0, y: 2000 },
-]
-
-const room = sceneNode<RoomSceneNode>({
-  id: 'room:r',
-  kind: 'room',
-  floorId: 'g',
-  polygon: SQUARE,
-  clearPolygon: SQUARE,
-  area: 8,
-})
 
 function dragFrom(selectedIds: ReadonlySet<string>) {
   const graph = sceneGraph({ walls: [wall], rooms: [room], furniture: [chair] })

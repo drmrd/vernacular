@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 import { act, renderHook } from '@testing-library/react'
 import { createElement, type PointerEvent, type ReactNode } from 'react'
 
@@ -9,9 +9,14 @@ import {
   linePath,
   porchSceneNode,
   roofSceneNode,
+  BUILTIN_ELEMENT_KINDS,
   type ChimneySceneNode,
+  type DimensionSceneNode,
+  type ElementSceneNode,
   type FurnitureSceneNode,
+  type PlanBounds,
   type Point,
+  type RoomSceneNode,
   type SceneGraph,
   type StairSceneNode,
   type UnderlaySceneNode,
@@ -23,12 +28,15 @@ import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 import type { ToolId } from '../tools/active-tool-context'
 
+import type { PreviewSegment } from './draw-plan'
 import { useSelectionMove } from './use-selection-move'
 import { worldToScreen, type Viewport } from './viewport'
 
 const CANVAS_SIDE_PX = 5000
 const PRIMARY_BUTTON = 0
 const WALL_THICKNESS_MM = 114
+
+export const BOX_SIDE_COUNT = 4
 
 // scale 1 with a y offset of 4000 puts the world point (2000, 2000) at screen point (2000, 2000).
 export const VIEWPORT: Viewport = { scale: 1, offset: { x: 0, y: 4000 } }
@@ -119,6 +127,32 @@ export const chair = sceneNode<FurnitureSceneNode>({
   assetRef: { scope: 'project', contentHash: 'deadbeef' },
 })
 
+export const dimension = sceneNode<DimensionSceneNode>({
+  id: 'dimension:d',
+  kind: 'dimension',
+  floorId: 'g',
+  start: { x: 0, y: 500 },
+  end: { x: 4000, y: 500 },
+  offset: 0,
+  length: 4000,
+})
+
+const ROOM_OUTLINE = [
+  { x: 0, y: 0 },
+  { x: 4000, y: 0 },
+  { x: 4000, y: 2000 },
+  { x: 0, y: 2000 },
+]
+
+export const room = sceneNode<RoomSceneNode>({
+  id: 'room:r',
+  kind: 'room',
+  floorId: 'g',
+  polygon: ROOM_OUTLINE,
+  clearPolygon: ROOM_OUTLINE,
+  area: 8,
+})
+
 export interface PressScene {
   graph: SceneGraph
   selectedIds: ReadonlySet<string>
@@ -193,4 +227,24 @@ export function pressAt(world: Point, graph: SceneGraph, selectedIds: ReadonlySe
 
 export function pressOnWall(selectedIds: ReadonlySet<string>) {
   return pressAt(ON_THE_WALL, sceneGraph({ walls: [wall] }), selectedIds)
+}
+
+export function boundsOf(node: ElementSceneNode, kinds = BUILTIN_ELEMENT_KINDS): PlanBounds {
+  return kinds.kind(node.kind)!.bounds(node)
+}
+
+function cornersOf({ min, max }: PlanBounds): Point[] {
+  return [min, { x: max.x, y: min.y }, max, { x: min.x, y: max.y }]
+}
+
+/** Passes when the four segments walk once around `bounds`, starting at its low corner. */
+export function expectBoxOutlineOf(segments: readonly PreviewSegment[], bounds: PlanBounds): void {
+  const corners = cornersOf(bounds)
+  expect(segments).toHaveLength(BOX_SIDE_COUNT)
+  expect(segments[0]!.start).toEqual(bounds.min)
+  segments.forEach((segment, position) => {
+    expect(segment.end).toEqual(segments[(position + 1) % BOX_SIDE_COUNT]!.start)
+  })
+  expect(corners).toEqual(expect.arrayContaining(segments.map((segment) => segment.start)))
+  expect(new Set(segments.map(({ start }) => `${start.x},${start.y}`)).size).toBe(BOX_SIDE_COUNT)
 }

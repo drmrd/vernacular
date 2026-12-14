@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   BUILTIN_ELEMENT_KINDS,
   linePath,
-  type DimensionSceneNode,
   type ElementSceneNode,
   type Point,
-  type RoomSceneNode,
   type WallSceneNode,
 } from '../../core'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import type { PreviewSegment } from './draw-plan'
 import { selectionGhostSegments } from './selection-entities'
 import {
   moveSnapPoint,
@@ -18,11 +15,14 @@ import {
   type SelectionGrabScene,
 } from './selection-move-rules'
 import {
+  BOX_SIDE_COUNT,
   chair,
+  dimension,
   ON_THE_UNDERLAY,
   ON_THE_WALL,
   porch,
   roof,
+  room,
   SOUTH_EAVE_MIDPOINT,
   stack,
   stair,
@@ -72,34 +72,6 @@ describe('the snap of a moved point', () => {
   })
 })
 
-const BOX_SIDE_COUNT = 4
-
-const dimension = sceneNode<DimensionSceneNode>({
-  id: 'dimension:d',
-  kind: 'dimension',
-  floorId: 'g',
-  start: { x: 0, y: 500 },
-  end: { x: 4000, y: 500 },
-  offset: 0,
-  length: 4000,
-})
-
-const ROOM_OUTLINE = [
-  { x: 0, y: 0 },
-  { x: 4000, y: 0 },
-  { x: 4000, y: 2000 },
-  { x: 0, y: 2000 },
-]
-
-const room = sceneNode<RoomSceneNode>({
-  id: 'room:r',
-  kind: 'room',
-  floorId: 'g',
-  polygon: ROOM_OUTLINE,
-  clearPolygon: ROOM_OUTLINE,
-  area: 8,
-})
-
 type Graph = Parameters<typeof sceneGraph>[0]
 
 function grabSceneOf(graph: Graph): SelectionGrabScene {
@@ -108,10 +80,6 @@ function grabSceneOf(graph: Graph): SelectionGrabScene {
 
 function grab(graph: Graph, selected: readonly string[], world: Point) {
   return selectionGrabGhost(grabSceneOf(graph), new Set(selected), world)
-}
-
-function sideStarts(segments: readonly PreviewSegment[]): Point[] {
-  return segments.map(({ start }) => start)
 }
 
 describe('the ghost of a press on a selection', () => {
@@ -171,7 +139,7 @@ describe('the ghost of a press on a selection', () => {
 
     expect(ghost).toHaveLength(wallSegments.length + BOX_SIDE_COUNT)
     expect(ghost!.slice(0, wallSegments.length)).toEqual(wallSegments)
-    expect(sideStarts(ghost!.slice(wallSegments.length))[0]).toEqual({ x: 1000, y: 500 })
+    expect(ghost![wallSegments.length]!.start).toEqual({ x: 1000, y: 500 })
   })
 
   it('gives a selection of walls and dimensions only the segments of the wall and dimension ghost', () => {
