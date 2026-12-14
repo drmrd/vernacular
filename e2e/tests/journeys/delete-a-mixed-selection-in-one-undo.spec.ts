@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { marquee } from './marquee'
-import { canvasBox, selectors } from './support'
+import { canvasBox, selectors, webFontsSettled } from './support'
 
 // A crossing marquee over the whole planted house selects its walls, its roof, and its chimney
 // stack together. One Delete removes all of them, and one undo brings all of them back.
@@ -12,7 +12,7 @@ async function openPlantedProject(page: Page): Promise<void> {
   await page.waitForFunction(() => window.vernacularE2eStorage !== undefined)
   await page.evaluate(() => window.vernacularE2eStorage!.plantProjectWithRoofAndChimney())
   await page.goto('/')
-  await expect(selectors.planCanvas(page)).toBeVisible()
+  await webFontsSettled(page)
 }
 
 test.describe('Deleting a mixed selection', () => {
