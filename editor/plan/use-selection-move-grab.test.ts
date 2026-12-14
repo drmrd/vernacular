@@ -5,15 +5,21 @@ import { translateElements } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
-import { chair, mountSelectionMove, stack, wall } from './selection-move-test-support'
+import {
+  BOX_SIDE_COUNT,
+  chair,
+  mountSelectionMove,
+  stack,
+  wall,
+} from './selection-move-test-support'
 
 afterEach(cleanup)
 
 const STACK_KEY = 'chimney:stack'
 const ON_THE_STACK = { x: 2000, y: 2000 }
-const BOX_SIDE_COUNT = 4
 const ON_THE_CHAIR = { x: 1200, y: 700 }
 const MOVE_BY = { x: 500, y: 300 }
+const STACK_MOVE_BY = { x: 500, y: 0 }
 
 function selectedStack() {
   const graph = sceneGraph({ elements: { chimney: [stack] } })
@@ -30,7 +36,7 @@ describe('useSelectionMove grab', () => {
 
   it('moves a selected chimney stack by the pointer displacement when it is released', () => {
     const mounted = selectedStack()
-    const after = { x: ON_THE_STACK.x + 500, y: ON_THE_STACK.y }
+    const after = { x: ON_THE_STACK.x + STACK_MOVE_BY.x, y: ON_THE_STACK.y + STACK_MOVE_BY.y }
     mounted.press(ON_THE_STACK)
     mounted.move(after)
 
@@ -38,7 +44,7 @@ describe('useSelectionMove grab', () => {
 
     expect(mounted.dispatch).toHaveBeenCalledTimes(1)
     expect(mounted.dispatch).toHaveBeenCalledWith(
-      translateElements([elementRefOf(STACK_KEY)], { x: 500, y: 0 }),
+      translateElements([elementRefOf(STACK_KEY)], STACK_MOVE_BY),
     )
   })
 

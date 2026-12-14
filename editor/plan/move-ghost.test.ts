@@ -8,20 +8,25 @@ import {
   type ElementSceneNode,
   type FurnitureSceneNode,
   type OpeningSceneNode,
-  type PlanBounds,
-  type Point,
   type RoomSceneNode,
   type StairSceneNode,
   type UnderlaySceneNode,
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { around, sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import type { PreviewSegment } from './draw-plan'
 import { moveGhostSegments, type MoveGhostScene } from './move-ghost'
 import { selectionGhostSegments } from './selection-entities'
-import { porch, roof, stack, stair, underlay, wall } from './selection-move-test-support'
+import {
+  boundsOf,
+  expectBoxOutlineOf,
+  porch,
+  roof,
+  stack,
+  stair,
+  underlay,
+  wall,
+} from './selection-move-test-support'
 
-const BOX_SIDE_COUNT = 4
 const WALL_THICKNESS_MM = 114
 
 const dimension = sceneNode<DimensionSceneNode>({
@@ -114,26 +119,6 @@ function sceneOf(
     kinds,
     hiddenNodeIds,
   }
-}
-
-function boundsOf(node: ElementSceneNode, kinds = BUILTIN_ELEMENT_KINDS): PlanBounds {
-  return kinds.kind(node.kind)!.bounds(node)
-}
-
-function cornersOf({ min, max }: PlanBounds): Point[] {
-  return [min, { x: max.x, y: min.y }, max, { x: min.x, y: max.y }]
-}
-
-/** Passes when the four segments walk once around `bounds`, starting at its low corner. */
-function expectBoxOutlineOf(segments: readonly PreviewSegment[], bounds: PlanBounds): void {
-  const corners = cornersOf(bounds)
-  expect(segments).toHaveLength(BOX_SIDE_COUNT)
-  expect(segments[0]!.start).toEqual(bounds.min)
-  segments.forEach((segment, position) => {
-    expect(segment.end).toEqual(segments[(position + 1) % BOX_SIDE_COUNT]!.start)
-  })
-  expect(corners).toEqual(expect.arrayContaining(segments.map((segment) => segment.start)))
-  expect(new Set(segments.map(({ start }) => `${start.x},${start.y}`)).size).toBe(BOX_SIDE_COUNT)
 }
 
 function selectionOf(...nodes: readonly ElementSceneNode[]): ReadonlySet<string> {

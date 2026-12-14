@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup } from '@testing-library/react'
 
-import type { DimensionSceneNode } from '../../core'
-import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
+import { sceneGraph } from '../../core/scene/scene-node-test-support'
 
 import {
+  BOX_SIDE_COUNT,
+  boundsOf,
+  dimension,
+  expectBoxOutlineOf,
   ON_THE_UNDERLAY,
   pressAmong,
   pressAt,
@@ -45,15 +48,6 @@ describe('useSelectionMove', () => {
     const ROOF_HIDDEN: ReadonlySet<string> = new Set([roof.id])
     const roofAndWall = new Set([roof.id, wall.id])
 
-    const dimension = sceneNode<DimensionSceneNode>({
-      id: 'dimension:d1',
-      kind: 'dimension',
-      floorId: 'g',
-      start: { x: 0, y: 500 },
-      end: { x: 4000, y: 500 },
-      offset: 0,
-      length: 4000,
-    })
     const ON_THE_DIMENSION = { x: 2000, y: 500 }
 
     it('starts a move from a press on a selected roof while its lines are drawn, ghosting the wall and the four sides of the roof', () => {
@@ -62,7 +56,8 @@ describe('useSelectionMove', () => {
       const press = pressAt(SOUTH_EAVE_MIDPOINT, graph, roofAndWall)
 
       expect(press.consumed).toBe(true)
-      expect(press.ghost).toHaveLength(5)
+      expect(press.ghost).toHaveLength(1 + BOX_SIDE_COUNT)
+      expectBoxOutlineOf(press.ghost.slice(1), boundsOf(roof))
       expect(press.ghost[0]).toEqual({ start: { x: 0, y: 2000 }, end: { x: 4000, y: 2000 } })
     })
 
