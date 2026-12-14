@@ -14,6 +14,7 @@ sourceFiles:
     bridge/react/scene-revision.ts,
     bridge/react/drawn-frame-size.ts,
     bridge/react/live-scene-frame-signal.tsx,
+    bridge/react/use-lighting-hold.ts,
     bridge/react/scene-readiness.ts,
     bridge/react/scene-readiness-boundary.tsx,
     bridge/react/live-scene-view.tsx,
@@ -21,7 +22,7 @@ sourceFiles:
     e2e/tests/scene-helpers.ts,
   ]
 status: current
-updated: 2026-11-21
+updated: 2026-12-14
 ---
 
 # ADR-0231: The live 3D readiness signal names the drawn revision
@@ -77,6 +78,29 @@ setting changes the drawn content. So when the drawn revision equals the scene r
 on screen holds the latest scene. A remount after a view switch (ADR-0170) starts again at 1 with
 the drawn revision empty, so a stale value cannot carry over from an earlier mount.
 
+**A counted frame also needs the lighting to have reported ready.** `useLightingHold` in
+`bridge/react/use-lighting-hold.ts` tracks which lighting has reported: the style, plus the
+backdrop in drafting, since daylight ignores the backdrop. From mount until the first report the
+live scene root draws nothing, so the pane shows its backdrop, and the frame signal counts no
+frame. During the hold `data-drawn-revision` is `''` and `data-live-view-ready` is `false`. The
+first counted frame after the release reports its revision again, even one reported before the
+hold.
+
+**`data-harness-ready` latches for the mount, apart from the drawn revision.** It turns `true` at
+the first counted frame and stays `true`. It used to follow whether a revision had been drawn, but
+the revision now empties during a hold, and that would bring back the "Building the scene..."
+overlay of `editor/shell/scene-pane.tsx` on every style switch.
+
+**A style switch holds the readiness signals, not the scene.** The scene stays drawn. In the
+commit that switches the style, `data-live-view-ready` turns `false` and `data-drawn-revision`
+empties. Both return on the first counted frame after the new provider reports ready. This is a
+project decision. Blanking the canvas on every switch would swap a one-time late sky for a flash
+on each press of T, and the sky module is cached after its first load. The late sky can only show
+on the first switch to daylight in a session that opened in drafting. Holding the signals still
+means a test that waits on the drawn revision or the ready marker after a switch cannot pass on a
+frame that lacks the sky. Keeping the outgoing lighting drawn until the incoming provider is ready
+is later work.
+
 **The size check also gates `onDrawnFrame`.** `LiveSceneFrameSignal` runs the check on every frame,
 after the ambient occlusion render and the color sampler. A rejected frame calls neither callback.
 A counted frame calls `onDrawnFrame` each time and reports its revision once, so the state changes
@@ -122,6 +146,17 @@ never assert an exact number.
 - The scene harness keeps its own ready frame and does not run the size check yet. Adopting it
   there is separate work.
 
+## Update (2026-12-14): the first live frame waits for the lighting
+
+Issue #1314. Before this change a counted frame could be drawn before the sky chunk had loaded, so
+the first daylight frame showed the house against a bare clear color while the readiness signals
+already said ready. The decision above covers the lighting hold, the mount-wide
+`data-harness-ready`, and the style switch. The glue is in
+`bridge/react/live-scene-view.tsx`, and the rules are in `use-lighting-hold.ts`,
+`live-scene-root.tsx`, `live-scene-frame-signal.tsx`, and `use-live-view-readiness.ts`.
+[[ADR-0149-harness-lighting-readiness]] describes the readiness callback that the live view now
+uses as well.
+
 ## Alternatives considered
 
 - **The session change count.** It moves on changes the pane never redraws for, such as a
@@ -134,6 +169,9 @@ never assert an exact number.
 - **Keeping `onDrawnFrame` ungated and gating only the revision.** The pane would then have two
   meanings of a drawn frame, and the live-view readiness fact could still settle on a frame from an
   unsized renderer or camera.
+- **Blanking the canvas on every style switch.** It would keep the old lighting off screen, but
+  it flashes on each switch even when the sky is cached, and it detaches and attaches the scene
+  root each time.
 - **Logic in `webgpu-scene-view.tsx`.** The file is excluded from coverage, so a rule placed there
   could not be proven by a test.
 
