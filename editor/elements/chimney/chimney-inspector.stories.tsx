@@ -18,7 +18,7 @@ function sceneOf(chimney: Chimney) {
     period: 'modern',
     appVersion: '0.0.0',
   })
-  project.floors = [createFloor('Ground', { id: 'ground' })]
+  project.floors = [createFloor('Ground', { id: 'ground' }), createFloor('Upper', { id: 'upper' })]
   project.chimneys = [chimney]
   return inspectorStoryScene(
     createEditorSession(project),
@@ -37,6 +37,9 @@ const ROTATED = sceneOf(
     rotation: Math.PI / 2,
     baseFloorId: 'ground',
   }),
+)
+const UPPER_FLOOR_BASE = sceneOf(
+  createChimney({ id: 'c3', position: { x: 2000, y: 1500 }, baseFloorId: 'upper' }),
 )
 
 const meta: Meta<typeof ChimneyInspector> = {
@@ -64,5 +67,14 @@ export const Rotated: Story = {
   play: async ({ canvasElement }) => {
     const screen = within(canvasElement)
     await expect(screen.getByLabelText('Angle (deg)')).toHaveValue('90')
+  },
+}
+
+export const UpperFloorBase: Story = {
+  decorators: UPPER_FLOOR_BASE.decorators,
+  args: UPPER_FLOOR_BASE.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('combobox', { name: 'Base floor' })).toHaveValue('upper')
   },
 }

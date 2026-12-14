@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { screen, cleanup, act } from '@testing-library/react'
+import { screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   CHIMNEY_KIND_ID,
@@ -39,7 +39,7 @@ function projectWith(chimneys: Chimney[]): Project {
     period: 'modern',
     appVersion: '0.0.0',
   })
-  project.floors = [createFloor('Ground', { id: 'ground' })]
+  project.floors = [createFloor('Ground', { id: 'ground' }), createFloor('Upper', { id: 'upper' })]
   project.chimneys = chimneys
   return project
 }
@@ -124,5 +124,38 @@ describe('Chimney editor inspector section', () => {
 
     expect(screen.queryByLabelText('Width')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Height above roof')).not.toBeInTheDocument()
+  })
+
+  it('lists the floors by name under "Base floor", with the base floor of the stack chosen', () => {
+    renderStack()
+
+    const select = screen.getByRole('combobox', { name: 'Base floor' })
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Ground', 'Upper'])
+    expect(select).toHaveValue('ground')
+  })
+
+  it('dispatches one change with the base floor only when another floor is chosen', async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Base floor' }), 'Upper')
+
+    expect(session.getProject().chimneys).toEqual([{ ...stack(), baseFloorId: 'upper' }])
+    act(() => session.undo())
+    expect(session.getProject().chimneys).toEqual([stack()])
+  })
+
+  it('dispatches nothing when the chosen floor is chosen again', async () => {
+    const user = userEvent.setup()
+    const { session } = renderStack()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Base floor' }), 'Ground')
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.getProject().chimneys).toEqual([stack()])
   })
 })
