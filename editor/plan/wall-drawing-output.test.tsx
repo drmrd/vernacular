@@ -7,6 +7,7 @@ import {
   pathEnd,
   pathStart,
   DEFAULT_METRIC_PREFERENCES,
+  WALL_KIND_ID,
   colorFromHex,
   createEmptyProject,
   createFloor,
@@ -16,13 +17,13 @@ import {
 } from '../../core'
 import type { OpeningSceneNode, Point, WallSceneNode } from '../../core'
 import { createEditorSession } from '../../session/testing'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
 import { ZoomControl } from '../shell/zoom-control'
 import { drawEndpointHandles, drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { computeFitViewport, planContentPoints } from './fit'
 import { ownAnchor } from './overlay-anchor'
-import { measureClause } from './overlay-label'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
 import { ViewportProvider, useViewport, type ViewportValue } from './viewport-context'
@@ -204,7 +205,8 @@ describe('wall overlay entry', () => {
     { shape: 'zero-length', wall: POINT_WALL, anchor: { x: 100, y: 200 }, length: 0 },
   ])('anchors a $shape wall midway and reads its length', ({ wall, anchor, length }) => {
     expect(ownAnchor(wall)).toEqual(anchor)
-    expect(measureClause(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
+    const measure = BUILTIN_ELEMENT_EDITORS.editor(WALL_KIND_ID)?.measure
+    expect(measure?.(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
       `, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
     )
   })

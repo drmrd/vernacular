@@ -11,6 +11,9 @@ import {
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
+import { testElementEditor } from '../elements/element-editor-test-support'
 import { hiddenPlanNodeIds } from './hidden-plan-nodes'
 import { ownAnchor } from './overlay-anchor'
 import { overlayEntities, type OverlayEntity, type OverlaySource } from './overlay-entities'
@@ -30,6 +33,7 @@ function sourceOf(graph: SceneGraph, overrides: Partial<OverlaySource> = {}): Ov
   return {
     graph,
     kinds: BUILTIN_ELEMENT_KINDS,
+    editors: BUILTIN_ELEMENT_EDITORS,
     hiddenNodeIds: new Set<string>(),
     labels: elementLabels(graph, BUILTIN_ELEMENT_KINDS),
     selectedKeys: new Set<string>(),
@@ -182,6 +186,46 @@ describe('overlayEntities labels', () => {
     expect(result.map((entity) => [entity.id, entity.label])).toEqual([
       ['chimney:stack', 'Chimney 1'],
     ])
+  })
+})
+
+describe('overlayEntities measure clause', () => {
+  const alphaGraph = sceneGraph({ elements: { alpha: [plainNode('alpha', 'a1')] } })
+  const alphaKinds = createElementKindRegistry([testElementKind({ id: 'alpha' })])
+  const alphaLabels = new Map([['alpha:a1', 'Alpha 1']])
+
+  function labelWith(editors: ElementEditorRegistry): string | undefined {
+    const source = sourceOf(alphaGraph, { kinds: alphaKinds, labels: alphaLabels, editors })
+    return overlayEntities(source)[0]?.label
+  }
+
+  it('reads the measure the entry of a kind gives after the label', () => {
+    const editors = createElementEditorRegistry([
+      testElementEditor({ kind: 'alpha', measure: () => ', 7 widgets' }),
+    ])
+
+    expect(labelWith(editors)).toBe('Alpha 1, 7 widgets')
+  })
+
+  it('hands the node and the unit preferences to the measure of the entry', () => {
+    const editors = createElementEditorRegistry([
+      testElementEditor({
+        kind: 'alpha',
+        measure: (node, preferences) => `, ${node.id} in ${preferences.system}`,
+      }),
+    ])
+
+    expect(labelWith(editors)).toBe('Alpha 1, alpha:a1 in metric')
+  })
+
+  it('reads the label alone for a kind whose entry gives no measure', () => {
+    const editors = createElementEditorRegistry([testElementEditor({ kind: 'alpha' })])
+
+    expect(labelWith(editors)).toBe('Alpha 1')
+  })
+
+  it('reads the label alone for a kind with no entry', () => {
+    expect(labelWith(createElementEditorRegistry([]))).toBe('Alpha 1')
   })
 })
 
