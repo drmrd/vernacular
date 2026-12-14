@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { screen, cleanup, act, within } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
   createEmptyProject,
   createFloor,
@@ -11,7 +12,10 @@ import {
 } from '../../../core'
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
+import { createEditorSession } from '../../../session/testing'
+import { singleSelectedElement } from '../selected-element'
 import { roofEditor } from './roof-editor'
+import { RoofInspector } from './roof-inspector'
 
 afterEach(cleanup)
 
@@ -115,10 +119,44 @@ describe('Roof editor inspector form buttons', () => {
     expect(storedKinds(session.getProject())).toEqual(['eave', 'eave', 'eave', 'eave'])
   })
 
-  it('shows nothing when the floor of the node holds no roof with the id', () => {
+  it('shows nothing when the scene holds no node for the roof', () => {
     renderElementInspector(roofEditor, { project: projectWith([]), element: ROOF_REF })
 
     expect(screen.queryByRole('group', { name: 'Form' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('Roof inspector given a project that disagrees with the scene', () => {
+  function renderWithProject(project: Project) {
+    const session = createEditorSession(projectWith([sampleRoof()]))
+    const graph = session.getSceneGraph()
+    const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
+    expect(nodes).not.toHaveLength(0)
+    render(
+      <RoofInspector
+        element={ROOF_REF}
+        nodes={nodes}
+        project={project}
+        graph={graph}
+        activeFloorId="upper"
+        dispatch={() => undefined}
+      />,
+    )
+  }
+
+  it('shows nothing when the floor of the node holds no roof with the id', () => {
+    renderWithProject(projectWith([]))
+
+    expect(screen.queryByRole('group', { name: 'Form' })).not.toBeInTheDocument()
+  })
+
+  it('shows nothing when the floor of the node is gone', () => {
+    const project = projectWith([sampleRoof()])
+    project.floors = project.floors.filter((floor) => floor.id !== 'upper')
+
+    renderWithProject(project)
+
+    expect(screen.queryByRole('group', { name: 'Form' })).not.toBeInTheDocument()
   })
 })
