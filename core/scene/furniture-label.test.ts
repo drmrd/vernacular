@@ -49,4 +49,13 @@ describe('furnitureLabel', () => {
   it('numbers an unnamed piece by its index when the caller has no catalog names', () => {
     expect(furnitureLabel(siblings[1]!, 1, withoutCatalog)).toBe('Furniture 2')
   })
+
+  it.each([
+    ['whitespace-only', '   '],
+    ['empty', ''],
+  ])('numbers a piece with a %s name as if it had no name', (_description, name) => {
+    const blankNamed = [piece('blank', 'hash-unknown', name)]
+
+    expect(furnitureLabel(blankNamed[0]!, 0, { siblings: blankNamed })).toBe('Furniture 1')
+  })
 })
