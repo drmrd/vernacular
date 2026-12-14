@@ -27,7 +27,7 @@ export function bodySurfacesOf(placed: PlacedRoofBody): BodySurfaces {
   }
 }
 
-export function heightPlaneAt(plane: HeightPlane, point: Point): number {
+function heightPlaneAt(plane: HeightPlane, point: Point): number {
   return plane.base + dot(point, plane.gradient)
 }
 
