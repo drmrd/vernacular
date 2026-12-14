@@ -9,7 +9,8 @@ import { useSceneGraph } from './use-scene-graph'
 /**
  * The 3D proxies: a label and a screen position for each element the engine reports. The
  * labels are numbered in the building graph of the session, as the plan proxies are, so an
- * element has one name in both views. The positions are session view state, like the camera,
+ * element has one name in both views; a mesh with no label belongs to no element and gets no
+ * proxy. The positions are session view state, like the camera,
  * and the proxies read and write the shared selection.
  */
 export function useSceneProxies(kinds: ElementKindRegistry) {
@@ -23,7 +24,11 @@ export function useSceneProxies(kinds: ElementKindRegistry) {
     [graph, kinds, catalogNames],
   )
   const proxies = useMemo(
-    () => positions.map((p) => ({ id: p.id, x: p.x, y: p.y, label: labels.get(p.id) ?? p.id })),
+    () =>
+      positions.flatMap((p) => {
+        const label = labels.get(p.id)
+        return label === undefined ? [] : [{ id: p.id, x: p.x, y: p.y, label }]
+      }),
     [positions, labels],
   )
   const onSelect = useCallback(
