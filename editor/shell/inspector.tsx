@@ -141,10 +141,10 @@ interface SelectionInspectorProps {
   selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: the room, opening, dimension, furniture, or stair
+// The selection-driven content: the opening, dimension, furniture, or stair
 // editor for a single selected entity of that kind. Any other selection (walls
-// are edited through their registry entry) renders nothing here; an empty
-// selection shows the first-run cue or the nothing-selected hint.
+// and rooms are edited through their registry entries) renders nothing here; an
+// empty selection shows the first-run cue or the nothing-selected hint.
 function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
   const activeFloorId = useActiveFloorId()
   const project = session.getProject()

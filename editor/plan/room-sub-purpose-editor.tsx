@@ -1,11 +1,11 @@
 import { useState, type KeyboardEvent } from 'react'
-import { setRoomSubPurpose } from '../../core'
+import { setRoomSubPurpose, type Command } from '../../core'
 import { Field, isComposingKey } from '../design-system'
 
 export interface RoomSubPurposeEditorProps {
   roomKey: string
   subPurpose: string | undefined
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
 }
 
 export function RoomSubPurposeEditor({ roomKey, subPurpose, dispatch }: RoomSubPurposeEditorProps) {

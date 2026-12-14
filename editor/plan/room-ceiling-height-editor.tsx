@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react'
-import { setRoomCeilingHeight, type UnitPreferences } from '../../core'
+import { setRoomCeilingHeight, type Command, type UnitPreferences } from '../../core'
 import { LengthField } from './length-field'
 
 export interface RoomCeilingHeightEditorProps {
   roomKey: string
   ceilingHeight: number
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
   preferences: UnitPreferences
 }
 

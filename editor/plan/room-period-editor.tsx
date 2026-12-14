@@ -1,10 +1,10 @@
-import { builtinPeriods, setRoomPeriod, type PeriodId } from '../../core'
+import { builtinPeriods, setRoomPeriod, type Command, type PeriodId } from '../../core'
 import { Field } from '../design-system'
 
 export interface RoomPeriodEditorProps {
   roomKey: string
   period: PeriodId | undefined
-  dispatch: (command: unknown) => void
+  dispatch: (command: Command) => void
 }
 
 /**
