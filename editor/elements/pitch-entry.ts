@@ -21,11 +21,21 @@ export function formatPitch(pitch: number, units: UnitSystem): string {
   return toDegrees(pitch).toFixed(DEGREE_DECIMALS)
 }
 
-/** The rise over run for the typed text, or null when it is no number or out of range. */
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/
+
+/** The rise over run for the typed text, or null when it is no plain decimal or out of range. */
 export function parsePitch(text: string, units: UnitSystem): number | null {
-  const typed = Number(text)
-  const pitch = units === 'imperial' ? typed / INCHES_PER_FOOT : fromDegrees(typed)
-  return pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH ? pitch : null
+  const trimmed = text.trim()
+  if (!PLAIN_DECIMAL.test(trimmed)) return null
+  const typed = Number(trimmed)
+  if (units === 'imperial') {
+    const pitch = typed / INCHES_PER_FOOT
+    return pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH ? pitch : null
+  }
+  const printedLimit = Number(formatPitch(MAXIMUM_ROOF_PITCH, 'metric'))
+  return typed > 0 && typed <= printedLimit
+    ? Math.min(fromDegrees(typed), MAXIMUM_ROOF_PITCH)
+    : null
 }
 
 /** The sentence for a refused entry, with the range in the unit shown. */
