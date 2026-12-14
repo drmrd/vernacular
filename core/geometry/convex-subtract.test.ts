@@ -75,6 +75,18 @@ const convexPolygonArbitrary = fc
       !isDegenerateFace(Math.abs(polygonArea(hull)), polygonPerimeter(hull)),
   )
 
+const OVERLAPPING_HOLE = square({ x: 3000, y: 1000 }, { x: 5000, y: 3000 })
+const AREA_OUTSIDE_HOLE = 14_000_000
+
+function expectDisjointPiecesCoveringOutsideOfHole(pieces: readonly Point[][]): void {
+  expect(areaSum(pieces)).toBeCloseTo(AREA_OUTSIDE_HOLE, 3)
+  for (const [index, piece] of pieces.entries()) {
+    for (const other of pieces.slice(index + 1)) {
+      expect(overlapOf(piece, other)).toEqual([])
+    }
+  }
+}
+
 describe('subtracting a convex polygon from a convex polygon', () => {
   it('leaves four convex counterclockwise pieces around a hole in the middle of a square', () => {
     const hole = square({ x: 1000, y: 1000 }, { x: 3000, y: 3000 })
@@ -136,18 +148,6 @@ describe('subtracting a convex polygon from a convex polygon', () => {
   })
 
   describe('with a degenerate or clockwise hole', () => {
-    const OVERLAPPING_HOLE = square({ x: 3000, y: 1000 }, { x: 5000, y: 3000 })
-    const AREA_OUTSIDE_HOLE = 14_000_000
-
-    function expectDisjointPiecesCoveringOutsideOfHole(pieces: readonly Point[][]): void {
-      expect(areaSum(pieces)).toBeCloseTo(AREA_OUTSIDE_HOLE, 3)
-      for (const [index, piece] of pieces.entries()) {
-        for (const other of pieces.slice(index + 1)) {
-          expect(overlapOf(piece, other)).toEqual([])
-        }
-      }
-    }
-
     it('ignores a repeated consecutive hole corner', () => {
       const [first, second, third, fourth] = OVERLAPPING_HOLE as [Point, Point, Point, Point]
 
@@ -208,5 +208,40 @@ describe('subtracting a convex polygon from a convex polygon', () => {
       }),
       { numRuns: RUNS, seed: SEED },
     )
+  })
+})
+
+describe('subtracting a convex polygon with corners that drift, backtrack, or repeat out of order', () => {
+  const [a, b, c, d] = OVERLAPPING_HOLE as [Point, Point, Point, Point]
+  const MICROMETER_MM = 0.001
+  const nudged = (corner: Point, dx: number, dy = 0): Point => ({
+    x: corner.x + dx,
+    y: corner.y + dy,
+  })
+
+  it.each([
+    [
+      'a closing corner a couple of micrometers off the first',
+      [a, b, c, d, nudged(a, 1.8 * MICROMETER_MM)],
+    ],
+    [
+      'a seam that drifts in two steps within tolerance',
+      [a, b, c, d, nudged(a, 1.8 * MICROMETER_MM), nudged(a, 0.9 * MICROMETER_MM)],
+    ],
+    [
+      'a corner that backtracks by less than the tolerance',
+      [
+        a,
+        nudged(b, 0.9 * MICROMETER_MM),
+        nudged(b, -0.2 * MICROMETER_MM, 0.3 * MICROMETER_MM),
+        c,
+        d,
+      ],
+    ],
+    ['a corner that backtracks along a side', [a, b, { x: 4000, y: 1000 }, c, d]],
+    ['the first corner repeated after the third', [a, b, c, a, d]],
+    ['the first corner repeated after the second', [a, b, a, c, d]],
+  ])('subtracts a hole with %s the same as the clean hole', (_name, hole) => {
+    expectDisjointPiecesCoveringOutsideOfHole(subtractConvexPolygon(SQUARE, hole))
   })
 })
