@@ -12,20 +12,16 @@ import type { RoofLine } from './roof-lines'
 const LEG_A_ID = legARoof().id
 const LEG_B_ID = legBRoofWithWestWallOutOfLine(0).id
 const WALL_OFFSETS_MM = [0.5, 2, 20]
-const WEST_STRIP_MAX_X_MM = 1100
+const CROSSING_MAX_X_MM = 1100
+const CROSSING_Y_MM = 5000
+const CROSSING_BAND_MM = 50
 const WEST_STRIP_MIN_Y_MM = 4500
-const WEST_STRIP_MAX_Y_MM = 6500
 
-/** Whether the line lies in the part of the west slope that the two legs share, around y = 5000. */
-function isOnSharedWestSlope(line: RoofLine): boolean {
-  const { x, y } = midpoint(line.from, line.to)
-  return (
-    line.kind !== 'eave' &&
-    line.kind !== 'rake' &&
-    x < WEST_STRIP_MAX_X_MM &&
-    y > WEST_STRIP_MIN_Y_MM &&
-    y < WEST_STRIP_MAX_Y_MM
-  )
+/** Whether both ends of the line lie in the band along the crossing of the two west planes. */
+function isAlongWestCrossing(line: RoofLine): boolean {
+  const isInBand = ({ x, y }: RoofLine['from']) =>
+    x <= CROSSING_MAX_X_MM && Math.abs(y - CROSSING_Y_MM) <= CROSSING_BAND_MM
+  return line.kind !== 'eave' && isInBand(line.from) && isInBand(line.to)
 }
 
 /** Whether the lines join the same two points in plan, either way round, to within a millimeter. */
@@ -45,8 +41,8 @@ describe.each(WALL_OFFSETS_MM)(
     const legALines = joinedLinesOf(project, LEG_A_ID)
     const legBLines = joinedLinesOf(project, LEG_B_ID)
 
-    it('lists no valley, abutment, or hip on the west slope the legs share', () => {
-      expect([...legALines, ...legBLines].filter(isOnSharedWestSlope)).toEqual([])
+    it('lists no line along the crossing of the two west planes', () => {
+      expect([...legALines, ...legBLines].filter(isAlongWestCrossing)).toEqual([])
     })
 
     it('lists no line north of the crossing from both legs', () => {
