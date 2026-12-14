@@ -41,7 +41,7 @@ export interface SelectionKeyContext {
   activeFloorId: string | null
 }
 
-// The floor the keyboard actions target: the active floor, falling back to the
+// The floor the clipboard keys target: the active floor, falling back to the
 // first floor when none is active yet (a single-floor project before any switch).
 function activeFloor(ctx: SelectionKeyContext): Floor | undefined {
   const project = ctx.session.getProject()
@@ -110,15 +110,15 @@ async function pasteSelection(ctx: SelectionKeyContext, floorId: string): Promis
   ctx.selection.setSelection(elementRefsOf(entities))
 }
 
-// One keystroke against a resolved floor and selection.
-interface KeyAction {
+// One clipboard keystroke against a resolved floor and selection.
+interface ClipboardKeyAction {
   event: KeyboardEvent
   ctx: SelectionKeyContext
   floor: Floor
   ids: string[]
 }
 
-function handleClipboardKey({ event, ctx, floor, ids }: KeyAction): void {
+function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): void {
   const key = event.key.toLowerCase()
   if (key === 'c') {
     event.preventDefault()

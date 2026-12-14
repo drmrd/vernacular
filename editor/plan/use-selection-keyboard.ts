@@ -39,8 +39,8 @@ function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore)
 }
 
 /**
- * Binds the select-tool editing keystrokes to the window: the arrow keys nudge the
- * selected graph entities and the platform copy, cut, and paste shortcuts drive the
+ * Binds the select-tool editing keystrokes to the window: the arrow keys move every
+ * selected element whose kind can translate and the platform copy, cut, and paste shortcuts drive the
  * clipboard. Delete and Backspace belong to the delete-selection command, which owns
  * them editor-wide. Inert under any tool but `select`, and silent whenever the
  * focused control owns the key: inspector typing is untouched, and an arrow key
