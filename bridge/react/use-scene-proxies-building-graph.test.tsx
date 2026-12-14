@@ -73,10 +73,10 @@ function sessionOfTwoFloors() {
   return createEditorSession(project)
 }
 
-// What the plan list shows for each id, and the id itself for an id the graph does not hold.
+// What the plan list shows for each id; an id the graph does not label gets no entry.
 function planLabelsOf(graph: SceneGraph, ids: readonly string[]): ReadonlyMap<string, string> {
   const labels = elementLabels(graph, BUILTIN_ELEMENT_KINDS, { assetNames: new Map() })
-  return new Map(ids.map((id) => [id, labels.get(id) ?? id]))
+  return new Map(ids.flatMap((id) => (labels.has(id) ? [[id, labels.get(id)!] as const] : [])))
 }
 
 describe('useSceneProxies follows the scene graph of a real session', () => {
@@ -88,6 +88,7 @@ describe('useSceneProxies follows the scene graph of a real session', () => {
     const labels = labelsOfSession(session, positionsOfIds(ids))
 
     await waitFor(() => expect(labels()).toEqual(planLabelsOf(session.getSceneGraph(), ids)))
+    expect(labels().has(addedKey)).toBe(false)
 
     act(() => session.dispatch(added))
 

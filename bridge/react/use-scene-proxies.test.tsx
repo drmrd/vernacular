@@ -137,10 +137,10 @@ describe('useSceneProxies labels from the element kinds', () => {
     )
   })
 
-  it('keeps the id as the label of a position that no element carries', async () => {
-    const labels = labelsOf(HOUSE, positionsOfIds(['mystery:m1']))
+  it('gives no proxy to a position that no element carries', async () => {
+    const labels = labelsOf(HOUSE, positionsOfIds(['mystery:m1', 'wall:w1']))
 
-    await waitFor(() => expect(labels()).toEqual(new Map([['mystery:m1', 'mystery:m1']])))
+    await waitFor(() => expect(labels()).toEqual(new Map([['wall:w1', 'Wall 1']])))
   })
 })
 

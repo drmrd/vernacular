@@ -18,6 +18,8 @@ import { EditorSessionProvider } from './editor-session-provider'
 import { SelectionProvider } from './selection-provider'
 import { useSceneProxies } from './use-scene-proxies'
 
+type SceneProxy = ReturnType<typeof useSceneProxies>['proxies'][number]
+
 // A furniture piece referencing a catalog asset by content hash, with the minimal shape
 // the label tests need since only `id` and `assetRef` drive them.
 export function furnitureFromCatalog(id: string, contentHash: string): FurnitureSceneNode {
@@ -68,12 +70,12 @@ export function sessionHolding(graph: SceneGraph): EditorSession {
   } as unknown as EditorSession
 }
 
-// The labels of the proxies at `positions` for the graph a session holds, read live.
-export function labelsOfSession(
+// The proxies at `positions` for the graph a session holds, read live.
+export function proxiesOfSession(
   session: EditorSession,
   positions: readonly EntityScreenPosition[],
   registry: AssetRegistry = new AssetRegistry([]),
-): () => ReadonlyMap<string, string> {
+): () => readonly SceneProxy[] {
   function withProviders({ children }: { children: ReactNode }) {
     const registryProvider = createElement(AssetRegistryProvider, { registry, children })
     const selectionProvider = createElement(SelectionProvider, {
@@ -88,13 +90,24 @@ export function labelsOfSession(
       useEffect(() => {
         setPositions([...shown])
       }, [shown, setPositions])
-      return new Map(proxies.map(({ id, label }) => [id, label]))
+      return proxies
     },
     { wrapper: withProviders, initialProps: { shown: positions } },
   )
   return () => result.current
 }
 
+// The labels of the proxies at `positions` for the graph a session holds, read live.
+export function labelsOfSession(
+  session: EditorSession,
+  positions: readonly EntityScreenPosition[],
+  registry: AssetRegistry = new AssetRegistry([]),
+): () => ReadonlyMap<string, string> {
+  const proxies = proxiesOfSession(session, positions, registry)
+  return () => new Map(proxies().map(({ id, label }) => [id, label]))
+}
+
+// The labels of the proxies at `positions` for a fixed graph, read live.
 export function labelsOf(
   graph: SceneGraph,
   positions: readonly EntityScreenPosition[],
