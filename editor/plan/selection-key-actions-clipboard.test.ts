@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createClipboardStore } from '../../bridge'
 import { handleSelectionKey } from './selection-key-actions'
 import {
+  buildEditorWithoutFloor,
   buildEditorWithSelectedDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
@@ -27,6 +28,17 @@ describe('copying and pasting through the selection key action', () => {
     expect(event.defaultPrevented).toBe(true)
     expect(clipboard.read()).toBeUndefined()
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('writes nothing, dispatches nothing, and throws nothing when copying in a project with no floor', () => {
+    const editor = buildEditorWithoutFloor()
+    const dispatch = vi.spyOn(editor.session, 'dispatch')
+
+    const copy = () => pressOn(editor, 'c')
+
+    expect(copy).not.toThrow()
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(pressOn(editor, 'c').clipboard.read()).toBeUndefined()
   })
 
   it('writes a snapshot holding the selected wall when copying', () => {

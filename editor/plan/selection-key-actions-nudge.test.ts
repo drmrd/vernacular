@@ -24,9 +24,15 @@ interface PressOptions {
   kinds?: ElementKindRegistry
 }
 
-function press(editor: Editor, key: string, { shiftKey = false, kinds }: PressOptions = {}) {
+function press(
+  editor: Editor,
+  key: string,
+  { shiftKey = false, kinds }: PressOptions = {},
+): KeyboardEvent {
   const context = kinds === undefined ? keyContextOf(editor) : keyContextOf(editor, { kinds })
-  handleSelectionKey(new KeyboardEvent('keydown', { key, shiftKey }), context)
+  const event = new KeyboardEvent('keydown', { key, shiftKey, cancelable: true })
+  handleSelectionKey(event, context)
+  return event
 }
 
 function selectWallSofaAndChimney(editor: Editor): string[] {
@@ -101,9 +107,10 @@ describe('nudging a selection through the element move command', () => {
     editor.selection.setSelection(keys.map(elementRefOf))
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    press(editor, 'ArrowRight')
+    const event = press(editor, 'ArrowRight')
 
     expect(dispatch).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
   })
 
   it('dispatches one move command for each press', () => {
@@ -128,5 +135,23 @@ describe('nudging a selection through the element move command', () => {
     press(editor, 'ArrowRight', { kinds })
 
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('names only the element of a kind of the registry that can move', () => {
+    const editor = buildEditorWithSelectedWall()
+    const kinds = createElementKindRegistry([
+      testElementKind({ id: 'plaque' }),
+      testElementKind({ id: 'sconce', translate: (project) => project }),
+    ])
+    editor.selection.setSelection(['plaque:brass', 'sconce:oil'].map(elementRefOf))
+    // The session's own registry does not know the fake kinds, so the command is only recorded.
+    const dispatch = vi.spyOn(editor.session, 'dispatch').mockImplementation(() => undefined)
+
+    press(editor, 'ArrowRight', { kinds })
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(dispatch).toHaveBeenCalledWith(
+      translateElements([elementRefOf('sconce:oil')], { x: 100, y: 0 }),
+    )
   })
 })
