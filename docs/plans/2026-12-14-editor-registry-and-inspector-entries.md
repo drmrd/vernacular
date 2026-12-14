@@ -36,8 +36,8 @@ differently, so this plan writes "owner item N" for this list and "decision N" f
    show in a story.
 3. **The title is the element's label (decision 6).** Default: the inspector title is the
    label the plan list and the 3D list read ("Wall 3", "Chimney 1", a room's name), for any
-   one selected element. Cost: a named piece of furniture or a named room no longer shows
-   the kind word in the title, and the furniture heading locators of two journey files
+   one selected element. Cost: a named piece of furniture no longer shows the kind word in
+   the title (a named room still does, since its label gives "Room Kitchen"), and the furniture heading locators of two journey files
    change. The title then repeats the text of the plan list and the 3D list. Alternative: a
    fixed `title` word on each entry ("Wall", "Roof"). That field stays the cheap way back if
    the kind word is wanted later, so the default closes nothing.
@@ -966,11 +966,14 @@ to 141, and all three of its lint exceptions are gone.
 - `editor/elements/use-selected-element.ts` is new. The BLUE of cycle 5 moved the three hook
   calls of `EntrySection` into `useSelectedElement(graph)`, so that no hook is called inside an
   argument list and no empty kind id stands in for "no selection". It also kept the inspector
-  under its `max-lines` cap. The file names no kind, but cycle 13 did not add it to
-  `SHARED_FILES`. Pull request 2 can add it, since its fence holds that test.
+  under its `max-lines` cap. The file names no kind.
 - `editor/elements/element-inspector-scene-test-support.tsx` is a second test support file. It
   holds `ElementInspectorScene`, the wrapper through which `renderElementInspector` reads the
-  nodes again after each change.
+  nodes again after each change. It is a test support file with no story, so
+  `scripts/story-coverage/uncovered-components.ts` gained one entry for it. That differs from
+  the story gate, which said no entry is added.
+- A piece of furniture whose name is empty or only whitespace now falls back to the numbered
+  kind label ("Furniture 1"), as a room does (commit 1eb361ed9).
 - `RoomInspector` is split, and the new private `RoomBasicsEditors` holds the name and the
   ceiling height, to meet the 40-line limit for a function.
 - The BLUE of cycles 6 and 7 typed `dispatch` as `Command` in
