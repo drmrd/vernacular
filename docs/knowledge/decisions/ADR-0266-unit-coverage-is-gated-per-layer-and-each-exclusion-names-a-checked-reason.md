@@ -47,9 +47,10 @@ Nothing in CI measured unit coverage. `vite.config.ts` set up the v8 provider an
 threshold, and no CI step ran the report. Coverage could fall across a series of pull requests
 and nobody would see it.
 
-The `coverage.exclude` list in `vite.config.ts` held 29 named files. A review found that 24 of
-them no longer earned their place: each had a unit test, or measured at 77 to 100 percent anyway,
-or was a pure function that a comment called "glue". Eight other files said "coverage-excluded"
+The `coverage.exclude` list in `vite.config.ts` held 28 named files, plus the test and story globs.
+A review found that 23 of them no longer earned their place: each had a unit test, or measured at
+77 to 100 percent anyway, or was a pure function that a comment called "glue". Five stayed, and
+two new entries joined them, for the seven in `coverage-policy.json`. Eight other files said "coverage-excluded"
 in a comment but were not on the list (issue #590). So the list had drifted both ways, and a file
 on it was also exempt from the GREEN proof, because a file with no coverage record has no lines
 to prove.
@@ -71,16 +72,20 @@ it cannot check why a file is excluded.
 patterns, and the exclusions. It has no logic. `scripts/coverage/coverage-policy.mjs` validates it
 (a malformed policy yields a list of problems and never throws), and `vite.config.ts` reads the
 same file to build `coverage.exclude`. `coverage-policy.json` is in the `runAll` list of
-`ci-coupling.json`, so a change to it runs every suite.
+`ci-coupling.json`, so a change to it runs every unit test. Only `scripts/ci/select-tests.mjs`
+reads that list. `scripts/ci/decide.mjs` does not read `ci-coupling.json`, so the end-to-end,
+Lighthouse, and Storybook jobs still follow their own rules and a policy change alone does not
+start them.
 
 ### Floors per layer and metric
 
 Each of the seven layers (`core/`, `storage/`, `session/`, `engine/`, `bridge/`, `editor/`,
 `app/`) has a floor for each of four metrics: lines, statements, functions, and branches. A floor
 is a whole percentage point, at or below the measured value. The gate fails when a layer is below
-a floor, when a gated layer has no floor, and when a gated layer was not measured at all. The
-global number is printed but not gated: it is a weighted sum of the layer numbers, and a selected
-run cannot compute it.
+a floor, when a gated layer has no floor, and when a gated layer was not measured at all. There
+is no global number: nothing prints or gates one, because it would be a weighted sum of the layer
+numbers and a selected run cannot compute it. The job summary lists only the gated layers, and a
+layer that was not measured gets a finding rather than a table row.
 
 Floors only rise. `pnpm coverage:gate --summary <file> --all --write-floors` writes the measured
 values, truncated to whole points, over any floor they beat and never lowers one. It also prints
@@ -88,9 +93,26 @@ each metric that sits at least one point above its floor. Raising a floor is all
 request. Lowering one is a visible diff in `coverage-policy.json`, and review has to accept it;
 the commit body gives the reason.
 
-The floors come from a measurement on the CI runner, not from a laptop. A laptop run under load
-timed out some tests, and a run that fails tests under-measures the layers they cover.
-The runner is also the machine that has to meet the floors.
+The shipped floors were set one step lower than that rule. Each is the runner's value truncated to
+a whole point, minus one, so the gate holds on the runner and still catches a real drop. The
+`--write-floors` command leaves out the "minus one". The first time someone runs it on the current
+numbers, every floor rises by about a point, and the margin is gone. The contributor notes in
+`CONTRIBUTING.md` describe only `--write-floors`, so they do not mention the one-point margin.
+
+The floors come from a measurement on the CI runner, not from a laptop. The runner is the machine
+that has to meet them. A run in which any test fails writes no coverage report, so a loaded laptop
+whose tests time out gives no numbers at all.
+
+The storage floors show why a floor needs a fresh measurement after the policy changes. The
+storage line floor started at 83, taken from a scoping run of 84.54 percent over 110 files. The
+first CI run measured storage at 82.50 percent over 107 files, and the line floor dropped to 81. The machine
+did not cause that gap. Three shared contract suites (`storage/fs/directory-contract.ts`,
+`storage/project-index/project-index-contract.ts`, and
+`storage/settings/settings-port-contract.ts`) moved under the `**/*-contract.ts` helper pattern
+in the same change that derived the exclusions, and nobody measured again. Those files were fully
+covered. Taking 278 covered lines out of both sides moves storage from 84.5 to 82.5 percent
+(2013 of 2381 lines against 1735 of 2103). The commit body that lowered the floors blames the
+runner; the reclassification is the cause.
 
 Storage has the lowest floors. The IndexedDB and File System Access code in `storage/` runs only in
 the `storage-browser` project, which the unit report does not include. The floors state what the
@@ -108,11 +130,19 @@ the coverage arguments to the `unit` project, and then `pnpm coverage:gate`.
   layer, so every in-layer test that can reach a selected layer's files has run. Tests outside
   the layer folders (`scripts/pack/`) that import a layer are selected through `layerConsumers`
   in `ci-coupling.json`.
+- A change under `e2e/` or to `index.html` selects `scripts/coverage/` through `pathConsumers`
+  in `ci-coupling.json`, so the policy checks run. Those paths name the proof specs and the page
+  entry that the exclusion checks read. Without the rule, a renamed spec or a moved script tag
+  would pass the pull request and fail `main`. No layer is gated in that run, because the gate
+  drops `tests/`, `scripts/`, and `.storybook/` entries from `--layers` and reports "No layer
+  gated" when nothing is left.
 - On a pull request whose mode is `all`, and on every push to `main`, the gate takes `--all`.
 - On a pull request whose mode is `none`, no unit test runs and nothing is gated.
 
-The summary file is uploaded as an artifact. The gate also writes a table of each gated layer to
-the job summary.
+The summary file is uploaded as an artifact. The gate also writes a table of each measured, gated
+layer to the job summary. Bad input exits 2 and writes nothing: an unknown option, a stray word
+on the command line, a layer name that does not exist, or a summary or policy file it cannot
+read. Findings exit 1.
 
 ### Exclusions name a kind and a checked reason
 
@@ -123,13 +153,19 @@ sentence. The kind decides what else is required and which check can fail:
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `build-entry`    |             | the file is neither a `rollupOptions.input` value nor a script of `index.html`                                                                                            |
 | `test-setup`     |             | the file is not in `test.setupFiles`                                                                                                                                      |
-| `e2e-only`       | `proof`     | the proof spec does not exist, a co-located unit test exists, or the file's measured line coverage reaches its layer's line floor                                         |
+| `e2e-only`       | `proof`     | the proof spec does not exist, a co-located unit test exists, or the file's measured line coverage reaches its layer's line floor (files in a layer only)                 |
 | `awaiting-tests` | `issue`     | a co-located unit test exists, or the measured line coverage reaches the layer's line floor; the issue number must be a positive integer, and it tracks the missing tests |
+
+Two of the three `e2e-only` entries, `src/e2e-storage-hook.ts` and
+`src/e2e-storage-recovery-copies.ts`, live in `src/`, which is not a layer. They have no layer
+floor, so the "reaches the floor" and "no coverage record" checks skip them. Only the proof-spec
+and no-co-located-test checks apply.
 
 Every entry also fails when the file does not exist, when the same file is listed twice, or when
 a gated layer has no coverage record for an `e2e-only` or `awaiting-tests` file. A source comment
 that matches `coverage-excluded` and names a file with no entry fails as well, which is the
-reverse drift that issue #590 reported. These checks run on every gate run. The static ones also
+reverse drift that issue #590 reported. That scan skips test, spec, and story files and
+`src/setupTests.ts`, because their comments may quote the phrase. These checks run on every gate run. The static ones also
 run as a unit test (`scripts/coverage/policy-holds.test.mjs`) against the real policy, so a bad
 policy fails in the ordinary unit run.
 
@@ -166,11 +202,15 @@ is stale also lets lines escape the proof. Checking the exclusions closes that g
 - A pull request that lowers a layer's coverage below its floor fails `ci-complete`, and the job
   summary shows the numbers.
 - Adding a file to the exclusion list takes a kind, a sentence, and a proof or an issue, and the
-  gate fails later if the reason stops being true. Removing 24 stale entries cost the editor
+  gate fails later if the reason stops being true. Removing 23 stale entries cost the editor
   layer about half a point of line coverage, and the floors state the new numbers.
 - Coverage instrumentation adds time to the unit step of `check`, and it can push a
-  load-sensitive test past its timeout. The floors were set from the same runner, so a slow or
-  failing run shows up there first.
+  load-sensitive test past its timeout. On a full run the unit step took 837 seconds on this
+  branch (run 49270941765) against 659 seconds on the latest `main` push before it (run
+  49251327720), and `Check` took 16 minutes 21 seconds against 13 minutes 16 seconds. That is
+  about three minutes on every full run. Sharding the unit run, or measuring coverage only on
+  `main`, would cut it; neither is decided. The floors were set from the same runner, so a slow
+  or failing run shows up there first.
 - Two follow-ups stay open:
   - Issue #812: there is no merge queue. The `main` ruleset requires a pull request and the
     `ci-complete` check, and no `merge_group` run exists. A pull request in mode `none` runs no
