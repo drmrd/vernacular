@@ -151,7 +151,7 @@ never assert an exact number.
 Issue #1314. Before this change a counted frame could be drawn before the sky chunk had loaded, so
 the first daylight frame showed the house against a bare clear color while the readiness signals
 already said ready. The decision above covers the lighting hold, the mount-wide
-`data-harness-ready`, and the style switch. The glue is in
+`data-harness-ready`, and the style switch. The wiring is in
 `bridge/react/live-scene-view.tsx`, and the rules are in `use-lighting-hold.ts`,
 `live-scene-root.tsx`, `live-scene-frame-signal.tsx`, and `use-live-view-readiness.ts`.
 [[ADR-0149-harness-lighting-readiness]] describes the readiness callback that the live view now

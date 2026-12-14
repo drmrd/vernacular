@@ -168,6 +168,6 @@ baseline. [[ADR-0131-ground-plane-grade-datum]] records how the plane draws the 
 
 ## Update (2026-12-14): the live view waits for readiness too
 
-The statements above that live views omit `onReady` and need not wait no longer hold. The live
-3D view passes `onReady` and holds its first frame, and the frames after a style switch, until the
-lighting reports ready. See [[ADR-0231-the-live-3d-readiness-signal-names-the-drawn-revision]].
+The earlier statements that live views omit `onReady` and need not wait are no longer true. The
+live 3D view passes `onReady` and holds its first frame, and the frames after a style switch, until
+the lighting reports ready. See [[ADR-0231-the-live-3d-readiness-signal-names-the-drawn-revision]].
