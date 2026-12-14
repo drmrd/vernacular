@@ -17,7 +17,6 @@ import {
   type FurnitureInstance,
   type Project,
   type SceneGraph,
-  type Stair,
 } from '../../core'
 import { useElementEditors } from '../elements/element-editors-context'
 import { useSelectedElement } from '../elements/use-selected-element'
@@ -26,33 +25,11 @@ import './inspector.css'
 import { furnitureSelectionKey } from '../plan/selected-furniture'
 import { transformableEntityIds } from '../plan/selection-entities'
 import { SelectionTransformPanel } from '../plan/selection-transform-panel'
-import { StairInspector } from '../plan/stair-inspector'
 
 // The floor the inspector edits: the active floor, falling back to the first floor
 // when the active id is null or no longer names a floor in the project.
 function activeFloor(project: Readonly<Project>, activeFloorId: string | null) {
   return project.floors.find((floor) => floor.id === activeFloorId) ?? project.floors[0]
-}
-
-/**
- * The single selected raw `Stair`, or null. Unlike an opening or a wall, a stair
- * lives on the project rather than a floor (it spans floors), so the selection
- * carries the namespaced scene-node id with no floor id to recover; this strips
- * `STAIR_NODE_PREFIX` and finds the raw project stair by its bare id.
- */
-function singleSelectedStair(
-  selectedIds: ReadonlySet<string>,
-  project: Readonly<Project>,
-): Stair | null {
-  if (selectedIds.size !== 1) {
-    return null
-  }
-  const [onlyId] = selectedIds
-  if (onlyId === undefined || !onlyId.startsWith(STAIR_NODE_PREFIX)) {
-    return null
-  }
-  const rawId = onlyId.slice(STAIR_NODE_PREFIX.length)
-  return project.stairs.find((stair) => stair.id === rawId) ?? null
 }
 
 interface SelectedFurniture {
@@ -104,30 +81,14 @@ function planIsEmpty(graph: SceneGraph): boolean {
 }
 
 interface SelectionInspectorProps {
-  session: EditorSession
   graph: SceneGraph
   selectedIds: ReadonlySet<string>
 }
 
-// The selection-driven content: the stair editor for a single selected stair.
-// Any other selection (walls, rooms, openings, dimensions, and furniture are
-// edited through their registry entries) renders nothing here; an empty selection shows the
-// first-run cue or the nothing-selected hint.
-function SelectionInspector({ session, graph, selectedIds }: SelectionInspectorProps) {
-  const project = session.getProject()
-  const selectedStair = singleSelectedStair(selectedIds, project)
-  if (selectedStair !== null) {
-    return (
-      // Key on the stair id and rotation so the inspector remounts when the
-      // selection changes or an undo restores a different rotation; its angle
-      // field seeds at mount.
-      <StairInspector
-        key={`${selectedStair.id}:${selectedStair.rotation}`}
-        stair={selectedStair}
-        dispatch={session.dispatch}
-      />
-    )
-  }
+// The selection-driven content: any non-empty selection renders nothing here (each kind is
+// edited through its registry entry); an empty selection shows the first-run cue or the
+// nothing-selected hint.
+function SelectionInspector({ graph, selectedIds }: SelectionInspectorProps) {
   if (selectedIds.size > 0) {
     return null
   }
@@ -224,7 +185,7 @@ export function Inspector() {
       </div>
       {title !== null ? <h3 className="inspector__component-title">{title}</h3> : null}
       <EntrySection session={session} graph={graph}>
-        <SelectionInspector session={session} graph={graph} selectedIds={selectedIds} />
+        <SelectionInspector graph={graph} selectedIds={selectedIds} />
       </EntrySection>
       <TransformPanel session={session} selectedIds={selectedIds} />
     </div>
