@@ -1212,7 +1212,7 @@ and `wallSegment` are deleted.
 - `MoveGhostScene` reads only `elements` of the graph, the same narrowing `PlanSelectables`
   has. `useSelectionMove` reads `useElementEditors()`, and `selection-move-rules.ts` changed one
   comment.
-- Two test files beyond the plan: `use-overlay-entities.test.tsx` and a custom-registry case in
+- One test file and one test case beyond the plan: `use-overlay-entities.test.tsx` and a custom-registry case in
   `use-selection-move-drag.test.ts`, each pinning the line that reads the registry.
 - The architecture test also refuses a `*_KIND_ID` name in the shared files, as planned, and
   `move-ghost.ts` is on the list.
