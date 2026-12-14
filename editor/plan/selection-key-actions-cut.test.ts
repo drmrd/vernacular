@@ -3,7 +3,7 @@ import { addFloor, addRoofs, createRoof, removeElements, type Roof } from '../..
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { handleSelectionKey } from './selection-key-actions'
 import {
-  buildEditorWithSelectedDoorAndDimension,
+  buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
   keyContextOf,
@@ -33,7 +33,7 @@ function addRoofTo(editor: Editor): Roof {
 
 describe('cutting a selection through the element remove command', () => {
   it('removes the wall, its copied opening, and the dimension in one command', () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     const wallId = firstWall(editor).id
     const { walls, openings, dimensions } = floorOf(editor)
     const dispatch = vi.spyOn(editor.session, 'dispatch')
@@ -76,7 +76,7 @@ describe('cutting a selection through the element remove command', () => {
   })
 
   it('keeps an opening whose wall is not selected, because nothing was copied', () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     editor.selection.setSelection([elementRefOf('opening:door-1')])
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
@@ -88,7 +88,7 @@ describe('cutting a selection through the element remove command', () => {
   })
 
   it('removes the hosted door of a selected wall although the door is not selected', () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     const wallId = firstWall(editor).id
     editor.selection.setSelection([elementRefOf(`wall:${wallId}`)])
     const dispatch = vi.spyOn(editor.session, 'dispatch')
@@ -115,7 +115,7 @@ describe('cutting a selection through the element remove command', () => {
   })
 
   it('leaves the selection empty after a cut that removed something', () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
 
     cut(editor)
 

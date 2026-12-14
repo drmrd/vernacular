@@ -4,7 +4,7 @@ import { createClipboardStore } from '../../bridge'
 import { serializeClipboard, type ClipboardSnapshot } from '../../core'
 import {
   buildEditorWithoutFloor,
-  buildEditorWithSelectedDoorAndDimension,
+  buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
   mountSelectionKeyboard,
@@ -124,7 +124,7 @@ describe('pasting from the clipboard keys', () => {
   })
 
   it('selects the pasted opening and the pasted dimension, not the originals', async () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     mountSelectionKeyboard(editor)
     pressKey('c', { ctrlKey: true })
 

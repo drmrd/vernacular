@@ -12,7 +12,7 @@ import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
 import { handleSelectionKey } from './selection-key-actions'
 import {
-  buildEditorWithSelectedDoorAndDimension,
+  buildEditorWithSelectedWallDoorAndDimension,
   buildEditorWithSelectedWall,
   firstWall,
   keyContextOf,
@@ -86,7 +86,7 @@ describe('nudging a selection through the element move command', () => {
   })
 
   it('names the wall only when the selection holds a wall and an opening on it', () => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     const wallKey = `wall:${firstWall(editor).id}`
     editor.selection.setSelection([wallKey, 'opening:door-1'].map(elementRefOf))
     const dispatch = vi.spyOn(editor.session, 'dispatch')
@@ -103,7 +103,7 @@ describe('nudging a selection through the element move command', () => {
     { what: 'one opening', keys: ['opening:door-1'] },
     { what: 'rooms only', keys: ['room:parlor', 'room:hall'] },
   ])('dispatches nothing for a selection of $what', ({ keys }) => {
-    const editor = buildEditorWithSelectedDoorAndDimension()
+    const editor = buildEditorWithSelectedWallDoorAndDimension()
     editor.selection.setSelection(keys.map(elementRefOf))
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 

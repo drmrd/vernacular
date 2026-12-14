@@ -49,7 +49,7 @@ export function buildEditorWithSelectedWall(): Editor {
 }
 
 /** A wall with a door in it and a dimension, all three selected. */
-export function buildEditorWithSelectedDoorAndDimension(): Editor {
+export function buildEditorWithSelectedWallDoorAndDimension(): Editor {
   const editor = buildEditorWithSelectedWall()
   const { session, selection, floorId } = editor
   const wallId = firstWall(editor).id
