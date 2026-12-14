@@ -583,7 +583,8 @@ export function joinedRoofLines(
    `ridge` when the two ends are level within `LENGTH_TOLERANCE_MM` and a `hip` otherwise.
 4. If the heights differ across the edge, or no body is on the far side, it is an `abutment`.
 5. A crease between two bodies is listed by the body with the lower order only.
-6. Collinear lines of one kind that share an end are joined.
+6. Lines of one kind that share an end and are collinear in 3D are joined, so a rake or an
+   abutment stays two segments where it bends at a ridge end.
 
 **RED:**
 
@@ -591,16 +592,18 @@ export function joinedRoofLines(
   mirror, plan length 3394.113 each; one ridge, 4000 long at 4200; four hips; and its south eave
   as two lines, `(-400,-400)` to `(2600,-400)` and `(7400,-400)` to `(10400,-400)`, 3000 each. The
   gable lists one ridge from `(5000,-1300)` to `(5000,2000)`, length 3300 at 3700; two eaves of
-  900, on `x = 2600` and `x = 7400` from `y = -1300` to `y = -400`; one rake of 4800 on
-  `y = -1300`; no rake on `y = 3300`; and no valley. Both bodies together list exactly two
+  900, on `x = 2600` and `x = 7400` from `y = -1300` to `y = -400`; two rakes on
+  `y = -1300`, each 2400, `(2600,-1300)` at 2500 to `(5000,-1300)` at 3700 and its mirror, which
+  meet at the ridge end; no rake on `y = 3300`; and no valley. Both bodies together list exactly two
   valleys.
-- **Wing in `twoStory`.** The wing lists an abutment from `(2600, 6000)` to `(7400, 6000)`, a
-  ridge of 4300 at 3700, and no valley. The lines of main equal `roofLines` of main.
+- **Wing in `twoStory`.** The wing lists two abutments on `y = 6000`, each 2400,
+  `(2600,6000)` at 2500 to `(5000,6000)` at 3700 and its mirror, a ridge of 4300 at 3700, and no valley. The lines of main equal `roofLines` of main.
 - **Bay.** Two hips, each from `(900,-900)` at 2700 to `(1272.792, 0)` at 3150 (and the mirror),
   plan length 974.153, and no ridge.
 - **Porch and house roof.** The earlier body lists the concave crease from `(3800,-200)` to
   `(6200,-200)`, level at 2600 and 2400 long, as a `valley`, and the two creases from
-  `(3400,-400)` at 2500 to `(3800,-200)` at 2600 (and the mirror), plan length 447.214.
+  `(3400,-400)` at 2500 to `(3800,-200)` at 2600 (and the mirror), plan length 447.214,
+  each a `valley`.
 - **L-shaped story.** One valley from `(4400, 6400)` at 2500 to `(2000, 4000)` at 3700, plan
   length 3394.113; the ridge of `legA`, 4000 long at 4200; the visible ridge of `legB` from
   `(2000, 4000)` to `(2000, 8000)` at 3700; a hip of `legA` from `(3000, 3000)` to `(2000, 4000)`,
