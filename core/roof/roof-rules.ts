@@ -90,11 +90,22 @@ export function checkedRoof(roof: Roof): Roof {
   return wound
 }
 
-/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
-export function acceptedRoof(roof: Roof): Roof | undefined {
+function checkedOrUndefined(roof: Roof): Roof | undefined {
   try {
     return checkedRoof(roof)
   } catch {
     return undefined
   }
+}
+
+/**
+ * The checks build the roof faces, so the result is kept for each roof object. The memo key is the
+ * identity of the roof, which the model never changes in place.
+ */
+const acceptedByRoof = new WeakMap<Roof, Roof | undefined>()
+
+/** The wound roof that `checkedRoof` gives, or undefined for a roof that it rejects. */
+export function acceptedRoof(roof: Roof): Roof | undefined {
+  if (!acceptedByRoof.has(roof)) acceptedByRoof.set(roof, checkedOrUndefined(roof))
+  return acceptedByRoof.get(roof)
 }
