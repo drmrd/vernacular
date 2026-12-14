@@ -1,12 +1,13 @@
 import { clipConvexPolygon } from '../geometry/convex-clip'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { cornersOf } from '../geometry/convex-loop-rules'
+import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlanes, type EavePlane } from './roof-body'
 
-/** Below this length of their gradient difference, two planes count as parallel. */
-const PARALLEL_GRADIENT_LIMIT = 1e-9
+/** Gradients this close move the height less than one length tolerance anywhere in the plan. */
+const PARALLEL_GRADIENT_LIMIT = LENGTH_TOLERANCE_MM / SUPPORTED_EXTENT_MM
 
 /** A world height over the plan: base + dot(point, gradient). A level surface has a zero gradient. */
 export interface HeightPlane {
@@ -43,7 +44,7 @@ function clipBelow(polygon: Point[], surface: HeightPlane, ceiling: HeightPlane)
  * surface is a whole plane, so the caller cuts the regions to its own face, soffit, or line.
  */
 export function hiddenRegions(surface: OwnedSurface, other: PlacedRoofBody): Point[][] {
-  const plateOutline = other.body.roof.outline.map((edge) => edge.start)
+  const plateOutline = cornersOf(other.body.roof.outline)
   const region = eavePlanes(other.body.roof).reduce(
     (remaining, plane) => clipBelow(remaining, surface.plane, eaveHeightPlane(other, plane)),
     plateOutline,
