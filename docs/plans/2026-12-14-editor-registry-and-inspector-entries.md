@@ -22,7 +22,8 @@
 ## Decisions for the owner
 
 Each item has a default, which the plan below is written for, and the alternative. The
-numbers in parentheses point at "Decisions in this plan".
+numbers in parentheses point at "Decisions in this plan". The two lists number their items
+differently, so this plan writes "owner item N" for this list and "decision N" for the other.
 
 1. **Slice 8 creates `editor/elements/element-editor.ts` (decision 1).** The outline gave the
    file to slice 9, which is not built. Default: slice 8 creates it with `kind` and
@@ -37,7 +38,9 @@ numbers in parentheses point at "Decisions in this plan".
    label the plan list and the 3D list read ("Wall 3", "Chimney 1", a room's name), for any
    one selected element. Cost: a named piece of furniture or a named room no longer shows
    the kind word in the title, and the furniture heading locators of two journey files
-   change. Alternative: a fixed `title` word on each entry ("Wall", "Roof").
+   change. The title then repeats the text of the plan list and the 3D list. Alternative: a
+   fixed `title` word on each entry ("Wall", "Roof"). That field stays the cheap way back if
+   the kind word is wanted later, so the default closes nothing.
 4. **Measure, anchor, and move ghost become optional fields of the editor entry (decisions 7
    and 8).** They go beyond section 5.7 of the spec, so ADR-0264 records them and the spec
    is amended under it. Alternative for the ghost: leave `DRAWN_AS_SEGMENTS` in editor code
@@ -53,8 +56,9 @@ numbers in parentheses point at "Decisions in this plan".
    Evidence against: the first names the clipboard kinds, which slice 13 (copy, paste,
    mirror) makes a descriptor field; the second names the underlay for the press that grabs
    it, which is pointer behavior and belongs to the tool entries of slice 9. Default: both
-   stay off the list of shared files until those slices. Alternative: add an entry field for
-   each here, ahead of the slice that designs it.
+   stay off the list of shared files until those slices. ADR-0264 records the change, and
+   the records of pull request 1 file one issue for each file. Alternative: add an entry
+   field for each here, ahead of the slice that designs it.
 7. **A refused rule reads at the field through a `RuleError` class in core (decision 11).**
    The chimney plan and the porch plan both require the rule's message at the field. Today a
    rule throws a plain `Error`, and the field shows "That change could not be applied".
@@ -95,7 +99,7 @@ their drag ghost.
 **Tech stack:** TypeScript, React, Vitest with Testing Library, Storybook stories with
 Playwright baselines, Playwright journeys.
 
-Line numbers below are as of `docs/editor-registry-plan` at `dac90f5d4`.
+Line numbers below are as of `main` at `99e0f7cdc`, the merge of #1367.
 
 ## What the user sees when this lands
 
@@ -135,9 +139,17 @@ Line numbers below are as of `docs/editor-registry-plan` at `dac90f5d4`.
 - `editor/shell/inspector.tsx` has three lint exceptions at `eslint.config.js:333-335`
   (`max-lines` 403, `max-lines-per-function` 85, `complexity` 11). The test
   `tests/architecture/lint-exceptions.test.ts` fails when a cap is loose or an entry is
-  stale. So every `feat:` or `refactor:` commit that shrinks the file sets each `max` to the
-  measured value in the same commit and removes an entry once the file meets the limit.
+  stale. So every `feat:` or `refactor:` commit that changes the counted lines of the file
+  sets each `max` to the measured value in the same commit, up or down, and removes an entry
+  once the file meets the limit. Cycle 5 is the one commit that raises a value (`max-lines`).
   These edits to `eslint.config.js` are allowed. They carry no logic.
+- `editor/shell/editor-shell.test.tsx` has two tight caps of the same kind
+  (`eslint.config.js:373-379`: `max-lines` 331, `max-lines-per-function` 313). A `test:`
+  commit cannot edit `eslint.config.js`, so the retrofit of cycle 12 leaves the counted lines
+  of that file as they are.
+- An export that a cycle deletes has no caller left in a test. The `test:` commit of the
+  cycle changes every test file that calls it, and each such file is in the lane's fence.
+  Before a GREEN that deletes an export, search the repository for the name.
 - No new entry in `coverage.exclude` of `vite.config.ts`. Cycle 9 removes one
   (`'editor/plan/selected-dimension.ts'`, line 61).
 - Commit rules of `pnpm rgb:audit`: a `test:` commit changes only test assets (`*.test.*`,
@@ -211,11 +223,14 @@ Line numbers below are as of `docs/editor-registry-plan` at `dac90f5d4`.
     for their inspector (`chimney`, `roof`, `porch` at first). A kind leaves the waiting
     list in the `test:` commit of the cycle that builds its entry.
 11. **The rule's message at the field.** Options: (a) a `RuleError` class thrown by
-    `requireRule`, with `assertValidChimney` moved onto `requireRule`; (b) show the message
-    of any `Error` cause; (c) keep the general message. Choice: (a). Option (b) would show
-    the text of a programming error to the user. The class declares its fields and has no
-    constructor parameter properties, because the pack command line tool loads core files
-    under plain node (`scripts/pack/plain-node-load.test.mjs`).
+    `requireRule`, with the two value rules of `assertValidChimney` moved onto
+    `requireRule`; (b) show the message of any `Error` cause; (c) keep the general message.
+    Choice: (a). Option (b) would show the text of a programming error to the user. The
+    check for a missing base floor and the check for finite measures in `assertValidChimney`
+    stay plain errors: the first message carries an id, neither is a sentence for a user,
+    and no field can cause them. The class declares its fields and has no constructor
+    parameter properties, because the pack command line tool loads core files under plain
+    node (`scripts/pack/plain-node-load.test.mjs`).
 12. **The scope of the roof section.** In: the form buttons, "Turn ridge", pitch, overhang,
     rake overhang, plate height with "Use wall height", and the low plate notice. Out, each
     with an issue: the refit notice and "Refit to walls", and the kind of the selected edge.
@@ -268,33 +283,44 @@ Story baselines for Linux are refreshed on CI, not on the developer machine.
 
 ## Test files and the line limit
 
-| File                                                 | Lines | Cycles            | What goes there                               |
-| ---------------------------------------------------- | ----- | ----------------- | --------------------------------------------- |
-| `editor/elements/element-editor.test.ts`             | new   | 1                 | the registry                                  |
-| `editor/elements/element-editor-test-support.tsx`    | new   | 1, 6              | a test entry and a render helper              |
-| `bridge/react/selection-context.test.tsx`            | 43    | 2                 | the hook                                      |
-| `editor/elements/selected-element.test.ts`           | new   | 3                 | the resolver                                  |
-| `editor/shell/inspector-sections.test.tsx`           | new   | 4                 | pins on the six sections                      |
-| `editor/shell/inspector-entries.test.tsx`            | new   | 5, 12             | the lookup and the title                      |
-| `editor/shell/inspector-test-support.tsx`            | 91    | 5                 | a ready project and an editor registry        |
-| `editor/elements/builtin-editors.test.ts`            | new   | 6 to 11, 19, 23   | the list holds each entry                     |
-| `editor/elements/<kind>/<kind>-inspector.test.tsx`   | new   | 6 to 11, 19 to 27 | one file per kind                             |
-| `editor/elements/<kind>/<kind>-editor.test.ts`       | new   | 14 to 16          | measure, anchor, ghost of one kind            |
-| `editor/shell/inspector-selection.test.tsx`          | 293   | 12                | gains no line; one locator changes            |
-| `editor/shell/inspector.test.tsx`                    | 156   | 7, 12             | loses the `PeriodTags` cases                  |
-| `tests/architecture/element-registrations.test.ts`   | 48    | 13, 19, 23        | the third list                                |
-| `tests/architecture/selection-knows-no-kind.test.ts` | 119   | 13, 16            | more shared files, the kind id constants      |
-| `editor/plan/overlay-entities.test.ts`               | 244   | 14, 15            | a test entry gives the measure and the anchor |
-| `editor/plan/overlay-label.test.ts`                  | 168   | 14                | deleted; its cases move to the entries        |
-| `editor/plan/overlay-anchor.test.ts`                 | 90    | 15                | deleted; its cases move to the entries        |
-| `editor/plan/move-ghost.test.ts`                     | 245   | 16                | a test entry gives the ghost                  |
-| `editor/plan/selection-entities.test.ts`             | 144   | 16                | loses the three ghost cases                   |
-| `core/model/require-rule.test.ts`                    | new   | 17                | the error class                               |
-| `editor/plan/length-rejection-message.test.ts`       | 36    | 18                | the rule's message                            |
-| `editor/elements/pitch-entry.test.ts`                | new   | 22                | format and parse                              |
-| `editor/elements/pitch-field.test.tsx`               | new   | 25                | the field                                     |
+| File                                                 | Lines | Cycles            | What goes there                                          |
+| ---------------------------------------------------- | ----- | ----------------- | -------------------------------------------------------- |
+| `editor/elements/element-editor.test.ts`             | new   | 1                 | the registry                                             |
+| `editor/elements/element-editor-test-support.tsx`    | new   | 1, 6, 16          | a test entry, a render helper, the built-in ghost        |
+| `bridge/react/selection-context.test.tsx`            | 43    | 2                 | the hook                                                 |
+| `editor/elements/selected-element.test.ts`           | new   | 3                 | the resolver                                             |
+| `editor/shell/inspector-sections.test.tsx`           | new   | 4                 | pins on the six sections                                 |
+| `editor/shell/inspector-entries.test.tsx`            | new   | 5, 12             | the lookup and the title                                 |
+| `editor/shell/inspector-test-support.tsx`            | 91    | 5                 | a ready project and an editor registry                   |
+| `editor/elements/builtin-editors.test.ts`            | new   | 6 to 11, 19, 23   | the list holds each entry                                |
+| `editor/elements/<kind>/<kind>-inspector.test.tsx`   | new   | 6 to 11, 19 to 27 | one file per kind                                        |
+| `editor/elements/<kind>/<kind>-editor.test.ts`       | new   | 14 to 16          | measure, anchor, ghost of one kind                       |
+| `editor/shell/inspector-selection.test.tsx`          | 293   | 12                | gains no line; two headings read the label               |
+| `editor/shell/inspector.test.tsx`                    | 156   | 7, 12             | loses the `PeriodTags` cases; the title case gets a wall |
+| `editor/shell/editor-shell.test.tsx`                 | 494   | 12                | the title case gets a wall; no line more or less         |
+| `editor/shell/editor-shell-test-support.tsx`         | 64    | 12                | a helper that draws one wall                             |
+| `tests/architecture/element-registrations.test.ts`   | 48    | 13, 19, 23        | the third list                                           |
+| `tests/architecture/selection-knows-no-kind.test.ts` | 119   | 13, 16            | more shared files, the kind id constants                 |
+| `editor/plan/overlay-entities.test.ts`               | 244   | 14, 15            | reads the measure and the anchor from the entries        |
+| `editor/plan/wall-drawing-output.test.tsx`           | 273   | 14, 15            | the wall case reads the wall entry                       |
+| `editor/plan/overlay-label.test.ts`                  | 168   | 14                | deleted; its cases move to the entries                   |
+| `editor/plan/overlay-anchor.test.ts`                 | 90    | 15                | deleted; its cases move to the entries                   |
+| `editor/plan/move-ghost.test.ts`                     | 245   | 16                | a test entry gives the ghost; two cases read the entries |
+| `editor/plan/selection-move-rules.test.ts`           | 154   | 16                | the grab scene holds the entries; two cases read them    |
+| `editor/plan/wall-editing-geometry.test.ts`          | 340   | 16                | the ghost case reads the wall entry                      |
+| `editor/plan/selection-entities.test.ts`             | 144   | 16                | loses the three ghost cases                              |
+| `core/model/require-rule.test.ts`                    | new   | 17                | the error class                                          |
+| `editor/plan/length-rejection-message.test.ts`       | 36    | 18                | the rule's message                                       |
+| `editor/elements/pitch-entry.test.ts`                | new   | 22                | format and parse                                         |
+| `editor/elements/pitch-field.test.tsx`               | new   | 25                | the field                                                |
 
 `inspector-selection.test.tsx` is 7 lines under the limit. No cycle adds a case to it.
+
+`overlay-entities.test.ts` gains about five cases in cycles 14 and 15. If it would pass the
+limit, the new cases go to a new file `editor/plan/overlay-entities-entry-fields.test.ts`,
+which the fence of request 2 covers. The retrofits in `wall-drawing-output.test.tsx`,
+`selection-move-rules.test.ts`, and `wall-editing-geometry.test.ts` change calls and imports
+and add no case.
 
 ## Order
 
@@ -306,11 +332,11 @@ Story baselines for Linux are refreshed on CI, not on the developer machine.
 
 Worktrees are siblings under `vernacular.wt/`, and no worktree name holds the text `scene-`.
 
-| Lane      | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Request 1 | `editor/elements/**`, `editor/shell/inspector*`, `bridge/react/selection-context*`, `bridge/index.ts`, `editor/plan/selected-dimension.ts`, `editor/plan/opening-inspector-context.ts`, `tests/architecture/element-registrations.test.ts`, `tests/architecture/selection-knows-no-kind.test.ts`, `e2e/tests/journeys/support.ts`, `e2e/tests/journeys/place-furniture.spec.ts`                                                                                                    |
-| Request 2 | `editor/elements/element-editor.ts`, `editor/elements/element-editor-test-support.tsx`, the `wall`, `room`, `opening`, and `dimension` folders of `editor/elements/`, `editor/plan/overlay-*`, `editor/plan/use-overlay-entities.ts`, `editor/plan/move-ghost*`, `editor/plan/selection-entities*`, `editor/plan/selection-move-rules.ts`, `editor/plan/use-selection-move.ts`, `editor/plan/selection-move-test-support.ts`, `tests/architecture/selection-knows-no-kind.test.ts` |
-| Request 3 | `core/model/require-rule*`, `core/commands/handlers/chimney-commands*`, `core/index.ts`, `editor/plan/length-rejection-message*`, `editor/elements/pitch-*`, the `chimney` and `roof` folders of `editor/elements/`, `editor/elements/builtin-editors*`, `tests/architecture/element-registrations.test.ts`, `e2e/tests/journeys/**`, `e2e/journey-coverage.json`                                                                                                                  |
+| Lane      | May edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Request 1 | `editor/elements/**`, `editor/shell/inspector*`, `editor/shell/editor-shell.test.tsx`, `editor/shell/editor-shell-test-support.tsx`, `bridge/react/selection-context*`, `bridge/index.ts`, `editor/plan/selected-dimension.ts`, `editor/plan/opening-inspector-context.ts`, `tests/architecture/element-registrations.test.ts`, `tests/architecture/selection-knows-no-kind.test.ts`, `e2e/tests/journeys/support.ts`, `e2e/tests/journeys/place-furniture.spec.ts`                                                                                                                                                     |
+| Request 2 | `editor/elements/element-editor.ts`, `editor/elements/element-editor-test-support.tsx`, the `wall`, `room`, `opening`, and `dimension` folders of `editor/elements/`, `editor/plan/overlay-*`, `editor/plan/use-overlay-entities.ts`, `editor/plan/move-ghost*`, `editor/plan/selection-entities*`, `editor/plan/selection-move-rules.ts`, `editor/plan/selection-move-rules.test.ts`, `editor/plan/wall-editing-geometry.test.ts`, `editor/plan/wall-drawing-output.test.tsx`, `editor/plan/use-selection-move.ts`, `editor/plan/selection-move-test-support.ts`, `tests/architecture/selection-knows-no-kind.test.ts` |
+| Request 3 | `core/model/require-rule*`, `core/commands/handlers/chimney-commands*`, `core/index.ts`, `editor/plan/length-rejection-message*`, `editor/elements/pitch-*`, the `chimney` and `roof` folders of `editor/elements/`, `editor/elements/builtin-editors*`, `tests/architecture/element-registrations.test.ts`, `e2e/tests/journeys/**`, `e2e/journey-coverage.json`                                                                                                                                                                                                                                                       |
 
 A lane that needs a file outside its fence, or a shared config file (`eslint.config.js`,
 `package.json`, a workflow), stops and tells the orchestrating session. `vite.config.ts` is a
@@ -481,7 +507,14 @@ section, the opening on two floors, and the dimension's "Remove". These pins cov
 - 'shows no section for a selected key whose element is not in the document'
 
 The reviewer breaks each one by hand: remove the branch in `SelectionInspector`
-(`editor/shell/inspector.tsx:321`) that the pin reads, and see it fail.
+(`editor/shell/inspector.tsx:321`) that the pin reads, and see it fail. The last two pin an
+absence, so removing a branch leaves them green. They break another way:
+
+- 'shows no section for two selected walls': make `singleSelectedWallNode` (77) ignore the
+  size of the selection and take the first selected id.
+- 'shows no section for a selected key whose element is not in the document': make the same
+  function give the first wall of the graph when it finds no wall with the id. The fixture
+  of this case holds one wall under another id, so that the break has a wall to show.
 
 **Commits:** `test: pin the six sections of the inspector`.
 
@@ -492,7 +525,8 @@ The reviewer breaks each one by hand: remove the branch in `SelectionInspector`
 - Test: `editor/shell/inspector-entries.test.tsx` (new),
   `editor/shell/inspector-test-support.tsx`.
 - Source: `editor/elements/builtin-editors.ts` (new),
-  `editor/elements/element-editors-context.ts` (new), `editor/shell/inspector.tsx`.
+  `editor/elements/element-editors-context.ts` (new), `editor/shell/inspector.tsx`,
+  `eslint.config.js` (the `max-lines` value).
 
 **Interfaces produced:**
 
@@ -528,11 +562,19 @@ probe component that prints its props.
 - 'shows no entry section for two selected elements'
 - 'mounts a new section when another element of the same kind is selected'
 
-**GREEN:** `SelectionInspector` (`editor/shell/inspector.tsx:321`) first resolves the
-selection with `useSelectedElements()`, `useElementKinds()`, and `singleSelectedElement`, and
-asks `useElementEditors()` for the entry. With an entry it renders
-`<Entry.Inspector key={elementKey(element)} ... />`. With none it falls through to the six
-branches of today. `dispatch` is `session.dispatch`.
+**GREEN:** the lookup is a small component `EntrySection` in `editor/shell/inspector.tsx`,
+not exported and outside `SelectionInspector` (321). It takes `session`, `graph`, and
+`children`. It resolves the selection with `useSelectedElements()`, `useElementKinds()`, and
+`singleSelectedElement`, reads `useActiveFloorId()`, and asks `useElementEditors()` for the
+entry. With an entry it renders `<Entry.Inspector key={elementKey(element)} ... />`. With
+none it renders its children. `Inspector` (465) wraps the `<SelectionInspector ... />` it
+renders today (484) in `<EntrySection>`, so the six branches are the fallback and do not
+change. `dispatch` is `session.dispatch`.
+
+The three lint caps of the file are tight (`eslint.config.js:333-335`), and a branch added to
+`SelectionInspector` could pass `complexity` and `max-lines-per-function`. With the lookup in
+its own component those two values do not move. The file itself grows by the component, so
+the `feat:` commit sets `max-lines` to the measured value, and cycles 6 to 11 lower it again.
 
 **Commits:** `test: specify that the inspector shows the entry of the selected kind`,
 `feat: look up the inspector section in the editor registry`, `refactor: ...` or the empty
@@ -711,8 +753,11 @@ the empty marker.
 
 **GREEN:** the section renders `FurnitureInspector` with `floorId`, `furniture`, and `units`,
 keyed by `furnitureInspectorKey(furniture)`. The stored piece is read from the floor of the
-node `nodeForFloor` gives. `SelectedFurniture` (131), `singleSelectedFurnitureOnAnyFloor`
-(142), and the furniture branch leave `inspector.tsx`. The four cases of
+node `nodeForFloor` gives. The furniture branch leaves `inspector.tsx`.
+`SelectedFurniture` (131) and `singleSelectedFurnitureOnAnyFloor` (142) stay in this cycle:
+`componentTitleFor` (448) calls the function at line 461 for the title "Furniture", and the
+title cases (`inspector-selection.test.tsx:157` and `:186`) and the journey locators read
+that title until cycle 12. Cycle 12 deletes both with `componentTitleFor`. The four cases of
 `editor/shell/inspector-furniture.test.tsx` stay green.
 
 **Commits:** `test: specify the furniture editor entry`,
@@ -740,10 +785,10 @@ the empty marker.
 
 **GREEN:** the section renders `StairInspector` with the stair of `project.stairs` and the
 key `${id}:${rotation}`. `singleSelectedStair` (116) and the stair branch leave
-`inspector.tsx`. After this cycle `SelectionInspector` holds the lookup and the two hints
-only. The `max-lines-per-function` and `complexity` entries of `inspector.tsx` in
-`eslint.config.js` are removed in the commit in which the file first meets the plain limit,
-and the `max-lines` entry is removed in the same way.
+`inspector.tsx`. After this cycle `SelectionInspector` holds the two hints only, and
+`EntrySection` holds the lookup. The `max-lines-per-function` and `complexity` entries of
+`inspector.tsx` in `eslint.config.js` are removed in the commit in which the file first
+meets the plain limit, and the `max-lines` entry is removed in the same way.
 
 **Commits:** `test: specify the stair editor entry`,
 `feat: move the stair section of the inspector into its editor entry`, `refactor: ...` or the
@@ -754,7 +799,10 @@ empty marker.
 **Files:**
 
 - Test: `editor/shell/inspector-entries.test.tsx`,
-  `editor/shell/inspector-selection.test.tsx` (line 186: the heading name),
+  `editor/shell/inspector-selection.test.tsx` (lines 157 and 186: the heading names),
+  `editor/shell/inspector.test.tsx` (line 59: a real wall),
+  `editor/shell/editor-shell.test.tsx` (line 203: a real wall),
+  `editor/shell/editor-shell-test-support.tsx`,
   `editor/shell/inspector.stories.tsx` (no change of code; its baseline changes).
 - Source: `editor/elements/use-element-labels.ts` (new), `editor/shell/inspector.tsx`,
   `editor/plan/use-overlay-entities.ts` (in the `refactor:` commit).
@@ -765,6 +813,10 @@ empty marker.
 // editor/elements/use-element-labels.ts
 /** The label of every element of the building graph, by element key. Memoized. */
 export function useElementLabels(buildingGraph: SceneGraph): ReadonlyMap<string, string>
+
+// editor/shell/editor-shell-test-support.tsx
+/** Draws one wall on the ground floor through the session and gives its key (`wall:<id>`). */
+export function addGroundWall(session: EditorSession): string
 ```
 
 It holds what `editor/plan/use-overlay-entities.ts` does today in lines 23 to 28:
@@ -779,15 +831,37 @@ It holds what `editor/plan/use-overlay-entities.ts` does today in lines 23 to 28
 - 'shows no title for two selected elements'
 - 'shows no title for a selected key whose element is not in the document'
 - changed: 'shows the furniture editor for the piece the place-furniture tool just dropped'
-  reads the heading by the label of the piece, not by the exact name 'Furniture'
+  (`inspector-selection.test.tsx:186`) reads the heading by the label of the piece, not by
+  the exact name 'Furniture'
+- changed: 'shows the furniture section and its title for the key furniture:f1'
+  (`inspector-selection.test.tsx:154`) expects the title "Chair" at line 157. `buildFurniture`
+  names the piece (`editor/plan/furniture-inspector-test-support.tsx:22`), and the label of a
+  named piece is its name (`core/scene/furniture-label.ts`).
 
-The cases at `inspector.test.tsx:59`, `inspector-selection.test.tsx:131` and `:154`, and
-`editor-shell.test.tsx:209` match the kind word inside the label ("Wall 1", "Straight Stair
-1", "Furniture 1") and stay as they are.
+Two more cases select a wall that the document does not hold. Today their title comes from
+the key prefix alone, and under the label rule they would lose it. The implementer cannot
+edit a test, so the `test:` commit gives each a real wall. Both pass before and after the
+GREEN.
+
+- 'shows a Wall component title in EB Garamond when a wall is selected'
+  (`inspector.test.tsx:59`): `renderInspector` gets
+  `{ walls: [createWall({ x: 0, y: 0 }, { x: 1000, y: 0 }, { id: 'w1' })] }`. The title
+  "Wall 1" matches `/wall/i`.
+- 'shows the selected state in the inspector' (`editor-shell.test.tsx:203`): the project of
+  `renderEditorShell` has one empty floor (`editor-shell-test-support.tsx:35`). The new
+  helper `addGroundWall` dispatches `addWall` (`core/index.ts:336`) on floor `g` and gives
+  the element key of the new wall. Line 204 also takes `session` from `renderShell()`, line 205
+  becomes `act(() => selection.select(elementRefOf(addGroundWall(session))))`, and the
+  import at line 5 names the helper too. The file has no line more or less, so its two lint
+  caps hold (see "Global constraints").
+
+The case at `inspector-selection.test.tsx:131` selects a real stair, and its label
+("Straight Stair 1") matches `/stair/i`. It stays as it is.
 
 **GREEN:** the `<h3 className="inspector__component-title">` (`inspector.tsx:483`) shows
 `labels.get(elementKey(element))` for the one selected element. `componentTitleFor` (448)
-goes.
+goes, and with it `SelectedFurniture` (131) and `singleSelectedFurnitureOnAnyFloor` (142),
+which cycle 10 kept for the title.
 
 **BLUE:** `use-overlay-entities.ts` reads `useElementLabels(buildingGraph)` in place of its
 own memo.
@@ -821,10 +895,10 @@ The reviewer breaks each by hand: take the stair entry out of the list, add an e
 kind id that core does not have, put `wall` on the waiting list, and write a kind id into
 `inspector.tsx`.
 
-If the architecture test cannot import the entry list in the node environment (a field
-component that reads a DOM global when its module loads), the three cases go to
-`editor/elements/builtin-editors.test.ts` in place of the architecture file, and the plan's
-built notes say so.
+`element-registrations.test.ts` has no environment header, so it runs in jsdom, and the
+import of the entry list with its `.tsx` sections works there.
+`selection-knows-no-kind.test.ts` runs in the node environment, reads the text of the files
+on its list, and imports no entry.
 
 **Commits:** `test: pin the editor entries against the core kinds and the shell free of kinds`.
 
@@ -840,10 +914,13 @@ new feature.
 ### Records for pull request 1 (a `docs:` commit)
 
 - ADR-0264, written with `/adr`: the editor entry and its registry; the props of an
-  inspector entry; the node a section edits; the label as the title; the third registration
-  list with its two declared lists; slice 8 creating the entry type before slice 9; and the
-  three optional fields that pull request 2 adds (measure, anchor, move ghost), with the
-  alternatives of decisions 7 and 8.
+  inspector entry; the node a section edits; the label as the title, with the fixed `title`
+  word as the way back; the third registration list with its two declared lists; slice 8
+  creating the entry type before slice 9; the three optional fields that pull request 2
+  adds (measure, anchor, move ghost), with the alternatives of decisions 7 and 8; the change
+  in behavior that a hidden selected dimension draws no ghost segment; and the new home of
+  the two files of decision 20 of the slice 7 plan (`selection-key-actions.ts` to slice 13,
+  `selection-move-rules.ts` to slice 9), with the evidence of owner item 6.
 - Section 5.7 of the design spec, amended under ADR-0264: `ElementInspectorProps`, the
   registry, the optional fields, and the note that `tool?` arrives with slice 9. Section 5.6
   names the two declared lists.
@@ -854,8 +931,16 @@ new feature.
   `docs/plans/2026-12-11-porch-views.md` line 173.
 - `ARCHITECTURE.md`: one paragraph on `editor/elements/` beside the paragraph on the builder
   registry (line 67).
-- Issue, milestone `1.0`: move the field components of each kind from `editor/plan/` into
-  `editor/elements/<kind>/`.
+- Issues, each with milestone `1.0` unless the owner says it blocks the beta. The plans of
+  slices 13 and 9 cite issues 2 and 3 when they are written.
+  1. Move the field components of each kind from `editor/plan/` into
+     `editor/elements/<kind>/`.
+  2. `editor/plan/selection-key-actions.ts` names the wall, the opening, and the dimension
+     for the clipboard. The names become fields of the kind with copy, paste, and mirror
+     (slice 13), and the file then joins the list of shared files.
+  3. `editor/plan/selection-move-rules.ts` names the underlay for the press that grabs it.
+     The rule moves to the tool entries (slice 9), and the file then joins the list of
+     shared files.
 - A comment on #688: the three lint exceptions of `editor/shell/inspector.tsx` are gone.
 - `pnpm knowledge:index` exits 0.
 
@@ -874,7 +959,8 @@ new feature.
   `editor/elements/room/room-editor.test.ts` (new),
   `editor/elements/opening/opening-editor.test.ts` (new),
   `editor/elements/dimension/dimension-editor.test.ts` (new),
-  `editor/plan/overlay-label.test.ts` (deleted; its eight cases move),
+  `editor/plan/overlay-label.test.ts` (deleted; eight of its nine cases move),
+  `editor/plan/wall-drawing-output.test.tsx`,
   `editor/plan/overlay-element-fixtures-test-support.ts`.
 - Source: `editor/elements/element-editor.ts`, the four `<kind>-editor.ts` files,
   `editor/plan/overlay-entities.ts`, `editor/plan/use-overlay-entities.ts`,
@@ -893,16 +979,26 @@ readonly editors: ElementEditorRegistry
 
 **RED:**
 
-- in `overlay-entities.test.ts`: 'reads the measure the entry of a kind gives after the
-  label', 'reads the label alone for a kind whose entry gives no measure', and 'reads the
-  label alone for a kind with no entry'
-- in the four entry test files, the eight cases of `overlay-label.test.ts` (104 to 147),
+- in `overlay-entities.test.ts`: `sourceOf` (29) gains `editors`, the built-in entries
+  unless a case overrides it. New cases, each with a test registry: 'reads the measure the
+  entry of a kind gives after the label', 'reads the label alone for a kind whose entry
+  gives no measure', and 'reads the label alone for a kind with no entry'
+- in the four entry test files, the eight cases of `overlay-label.test.ts` at 104 to 147,
   each on the entry of its kind: the wall by its length in both unit systems, the room by
   its area with the clause for one and for several interior voids, the opening by its
   width, the dimension by its length in both unit systems
+- rewritten in `wall-drawing-output.test.tsx`: the case 'anchors a $shape wall midway and
+  reads its length' (202) reads the length through the `measure` of the wall entry, which
+  it takes from `BUILTIN_ELEMENT_EDITORS.editor(WALL_KIND_ID)`, in place of `measureClause`
+  (207). The import at line 25 goes. The case fails until the wall entry has the field.
 
-The cases of `overlay-entities.test.ts` at 122, 130, 136, and 149 pass the built-in entries
-and stay green.
+The ninth case of `overlay-label.test.ts`, the `it.each` at 156 (no clause for a roof, a
+stack, a porch, a stair, a piece of furniture, or an underlay), does not move.
+`overlay-entities.test.ts:149` already reads the same six kinds by their labels alone, and
+the new case 'reads the label alone for a kind with no entry' holds the rule.
+
+The cases of `overlay-entities.test.ts` at 122, 130, 136, and 149 take the built-in entries
+through `sourceOf` and stay green.
 
 **GREEN:** `overlayEntities` (`overlay-entities.ts:29`) reads
 `editors.editor(kind.id)?.measure?.(node, preferences)`. `useOverlayEntities` passes
@@ -918,7 +1014,8 @@ empty marker.
 **Files:**
 
 - Test: `editor/plan/overlay-entities.test.ts`, the four `<kind>-editor.test.ts` files,
-  `editor/plan/overlay-anchor.test.ts` (deleted; its four cases move).
+  `editor/plan/overlay-anchor.test.ts` (deleted; its four cases move),
+  `editor/plan/wall-drawing-output.test.tsx`.
 - Source: `editor/elements/element-editor.ts`, the four `<kind>-editor.ts` files,
   `editor/plan/overlay-entities.ts`, `editor/plan/overlay-anchor.ts`.
 
@@ -937,8 +1034,14 @@ readonly anchor?: (node: ElementSceneNode) => Point
 - in the entry test files, the four cases of `overlay-anchor.test.ts` (69 to 81): the wall
   at the midpoint of its endpoints, the opening at its center, the dimension at the midpoint
   of its offset line, the room at the centroid of its polygon
+- rewritten in `overlay-entities.test.ts`: 'keeps the anchors of a wall, a room, an opening,
+  and a dimension' (189) compares each anchor with the `anchor` of the built-in entry of the
+  kind, in place of `ownAnchor` (192 to 195). The import at line 15 goes. The case fails
+  until the four entries have the field.
+- rewritten in `wall-drawing-output.test.tsx`: the case at 202 reads the anchor through the
+  `anchor` of the wall entry, in place of `ownAnchor` (206). The import at line 24 goes.
 
-The cases at `overlay-entities.test.ts:189`, 198, and 211 stay green.
+The cases at `overlay-entities.test.ts:198` and 211 stay green.
 
 **GREEN:** `MeasuredSceneNode` (13), `MEASURED_KINDS` (19), `isMeasuredSceneNode` (22), and
 `ownAnchor` (27) leave `overlay-anchor.ts`. What is left is the fallback, the center of
@@ -956,7 +1059,9 @@ empty marker.
 - Test: `editor/plan/move-ghost.test.ts`, `editor/elements/wall/wall-editor.test.ts`,
   `editor/elements/dimension/dimension-editor.test.ts`,
   `editor/plan/selection-entities.test.ts` (the three cases at 130, 137, and 141 move),
+  `editor/plan/selection-move-rules.test.ts`, `editor/plan/wall-editing-geometry.test.ts`,
   `editor/plan/selection-move-test-support.ts`,
+  `editor/elements/element-editor-test-support.tsx`,
   `tests/architecture/selection-knows-no-kind.test.ts`.
 - Source: `editor/elements/element-editor.ts`, `editor/elements/wall/wall-editor.ts`,
   `editor/elements/dimension/dimension-editor.ts`, `editor/plan/move-ghost.ts`,
@@ -972,25 +1077,49 @@ readonly moveGhost?: (node: ElementSceneNode) => readonly PreviewSegment[]
 
 // editor/plan/move-ghost.ts, added to MoveGhostScene
 readonly editors: ElementEditorRegistry
+
+// editor/elements/element-editor-test-support.tsx
+/** The segments the built-in entries give for the nodes, in the order given. */
+export function builtinMoveGhostOf(...nodes: ElementSceneNode[]): readonly PreviewSegment[]
 ```
 
 **RED:**
 
-- in `move-ghost.test.ts`: 'draws what the entry of a kind gives for a selected node',
-  'draws the box of the bounds for a kind that can move and whose entry gives no ghost',
-  'draws nothing for a kind with no entry ghost and no translate', and 'gives a hidden
-  selected dimension no segment'
+- in `move-ghost.test.ts`: `sceneOf` (98) gains a fourth parameter `editors`, the built-in
+  entries by default. New cases: 'draws what the entry of a kind gives for a selected node,
+  in place of its box' (a test entry on the fake kind that the cases at 231 and 239 use) and
+  'gives a hidden selected dimension no segment'
+- rewritten in `move-ghost.test.ts`: the cases at 129 and 139 compare with
+  `builtinMoveGhostOf(wall, dimension)` and `builtinMoveGhostOf(wall)`, in place of
+  `selectionGhostSegments` (135, 145). The import at line 18 goes. They fail until the wall
+  and dimension entries have the field.
+- rewritten in `selection-move-rules.test.ts`: `grabSceneOf` (77) gains
+  `editors: BUILTIN_ELEMENT_EDITORS`, and the cases at 129 and 145 compare with
+  `builtinMoveGhostOf`, in place of `selectionGhostSegments` (132, 151). The import at line
+  10 goes.
+- rewritten in `wall-editing-geometry.test.ts`: the case 'runs from the start of a $shape
+  wall to its end' (136) reads `builtinMoveGhostOf(wall)`, in place of
+  `selectionGhostSegments` (141). The import at line 22 goes. The file has no line more or
+  less.
 - in the wall and dimension entry tests: the world segment of the wall and the world segment
-  of the dimension (the first case of `selection-entities.test.ts:130`, split by kind)
+  of the dimension (the case at `selection-entities.test.ts:130`, split by kind)
+- moved to `move-ghost.test.ts`, reading `moveGhostSegments`: the cases at
+  `selection-entities.test.ts:137` (no segment for a selected room or a key that is not in
+  the graph) and 141 (nothing for an empty selection). They pass when they land, as moved
+  cases do.
 - in `selection-knows-no-kind.test.ts`: `SHARED_FILES` gains `editor/plan/move-ghost.ts`, and
   the case '%s holds no kind id and no node prefix' also refuses a name that matches
   `/\b\w+_KIND_ID\b/`. No file on the list holds such a name today, and `move-ghost.ts` holds
   two (`DRAWN_AS_SEGMENTS`, line 20), so the new entry fails.
 
-The cases at `move-ghost.test.ts:129`, 139, 151, 179, 185, 193, 231, and 239 pass the
-built-in entries and stay green. Case 129 keeps the order: the registry lists the wall and
-the dimension before every kind that moves as a box, so the first segment, which anchors the
-snap (ADR-0136), is the same.
+Two rules need no new case. A kind that can move and has no entry ghost gets the box of its
+bounds (`move-ghost.test.ts:231`), and the same kind without `translate` gets nothing (239).
+Both cases pass today and stay.
+
+The cases at `move-ghost.test.ts:151`, 179, 185, 193, 231, and 239 take the built-in entries
+through `sceneOf` and stay green. The rewritten cases at 129 and 139 still hold the order:
+the registry lists the wall and the dimension before every kind that moves as a box, so the
+first segment, which anchors the snap (ADR-0136), is the same.
 
 **GREEN:** `moveGhostSegments` (`move-ghost.ts:50`) walks the kinds in registry order and,
 for each selected drawn node, takes `editors.editor(kind.id)?.moveGhost?.(node)`, else the
@@ -1015,7 +1144,7 @@ None. The existing journeys of the drag and of the proxy list must pass unchange
 - A dated note on ADR-0263 "Known limits and follow-ups": the ghost names no kind.
 - Decision 15 of the selection plan and decision 14 of the slice 7 plan: a dated line that
   each is done. Decision 20 of the slice 7 plan: a dated line with the correction of
-  decision 9 here.
+  decision 9 here and the numbers of issues 2 and 3 of pull request 1.
 - A comment on #686: the ghost is now the `moveGhost` field, which goes when live drag
   feedback replaces the ghost.
 
@@ -1038,7 +1167,10 @@ None. The existing journeys of the drag and of the proxy list must pass unchange
 
 ```ts
 // core/model/require-rule.ts
-/** A rule of the document that a change would break. Its message is a sentence for the user. */
+/**
+ * A rule of the document that a change would break. A field shows the message to the user,
+ * so every message given to `requireRule` is a full sentence for the user.
+ */
 export class RuleError extends Error {}
 ```
 
@@ -1047,13 +1179,18 @@ export class RuleError extends Error {}
 - 'throws a RuleError with the message when the rule does not hold'
 - 'throws nothing when the rule holds'
 - 'throws a RuleError from checkNumber for a value that is not finite or not within the rule'
-- in `chimney-commands.test.ts`: 'refuses a width of zero with a RuleError' and 'refuses a
-  base floor that does not exist with a RuleError'
+- in `chimney-commands.test.ts`: 'refuses a width of zero with a RuleError', 'refuses a
+  negative height above the roof with a RuleError', and 'refuses a base floor that does not
+  exist with an error that is no RuleError'
 
 **GREEN:** `requireRule` throws `RuleError`. `assertValidChimney`
-(`chimney-commands.ts:70`) states its four rules through `requireRule` with the same
-messages. `RuleError` is exported from `core/index.ts`. The class has a `name` field set in
-the body and no parameter properties.
+(`core/commands/handlers/chimney-commands.ts:71`) states its two value rules through
+`requireRule` with the same messages: the width and the depth above zero, and the height
+above the roof not negative. Its check for a missing base floor, whose message carries the
+floor id, and its check for finite measures stay plain `Error`s. Neither message is a
+sentence for a user, and no field can cause them. `RuleError` is exported from
+`core/index.ts`. The class has a `name` field set in the body and no parameter properties.
+The comment on the class says that a field shows the message to the user.
 
 **Commits:** `test: specify an error class for a broken document rule`,
 `feat: throw a rule error when a change breaks a document rule`, `refactor: ...` or the empty
@@ -1278,7 +1415,10 @@ export function PitchField(props: PitchFieldProps): JSX.Element
   sentence and commits nothing for a value out of range', and 'shows the new value after the
   pitch changes from outside, when no edit is pending'
 - in `roof-inspector.test.tsx`: 'dispatches the stored parameters with the new pitch only
-  changed' and 'undoes two pitch commits in a row in one step'
+  changed' and 'undoes two pitch commits in a row in one step'. The second case rests on
+  `setRoofParameters` merging by floor id and roof id alone
+  (`core/commands/handlers/roof-commands.ts:98`). It says so in a comment, so that a later
+  change of the merge key explains the failure.
 
 **GREEN:** the field follows the entry rules of `LengthField`
 (`editor/plan/length-field.tsx`, `useEntryText`): the text follows the value unless an edit
@@ -1388,7 +1528,9 @@ files, and `move-ghost.ts`.
 
 **A branch leaves in the commit that adds its entry.** After each of the cycles 6 to 11,
 `inspector.tsx` holds neither the branch nor its helpers, and the lint caps match the
-measured values. A commit that leaves both the entry and the branch alive is a must-fix.
+measured values. The one helper that stays is `singleSelectedFurnitureOnAnyFloor`, which the
+title needs until cycle 12. A commit that leaves both the entry and the branch alive is a
+must-fix.
 
 **The pins are broken by hand.** Cycles 4 and 13 have no `feat:` commit. The review of each
 names the line the reviewer broke for every pinned case.
@@ -1401,6 +1543,12 @@ changes drops keyboard focus in the middle of an edit.
 **Moved test cases keep their bodies.** The `PeriodTags` cases, the eight measure cases, the
 four anchor cases, and the ghost cases move between files in `test:` commits. Their
 assertions do not change, apart from the call that reaches the subject.
+
+**A deleted export has no caller.** Cycles 14 to 16 delete `measureClause`, `ownAnchor`, and
+`selectionGhostSegments`. The `test:` commit of each cycle changes every test that calls the
+name: `wall-drawing-output.test.tsx`, `overlay-entities.test.ts`, `move-ghost.test.ts`,
+`selection-move-rules.test.ts`, and `wall-editing-geometry.test.ts`. A search for the name
+after the GREEN finds nothing.
 
 **One command per commit of a field.** Each chimney field sends one `setChimney` with that
 field only. Each roof field sends one `setRoofParameters` with the stored set and one value
@@ -1435,8 +1583,12 @@ changed. No field dispatches on a blur with unedited text.
    `toThrow('message')` holds. A test that compares the constructor would fail in cycle 17;
    the `test:` commit of that cycle fixes any such case.
 7. **A rule sentence that was not written for the user.** Every `requireRule` message can now
-   reach a field. Those a field can trigger were read for this plan and are sentences. One
-   that reads as an internal text is fixed in core when it is found.
+   reach a field. Those a field can trigger were read for this plan and are sentences.
+   `requireRule` also guards `core/commands/handlers/element-commands.ts:118` ("Translation
+   delta must be finite") and `core/geometry/convex-loop-rules.ts:53`, and no field
+   dispatches those commands today. The comment on `RuleError` tells a later caller that
+   the message is shown. One that reads as an internal text is fixed in core when it is
+   found.
 8. **The node on the active floor.** Decision 3 changes which wall, room, dimension, or piece
    the inspector edits when two floors hold one id. The tests of cycles 6, 7, 9, and 10
    state the rule. If the lane finds that such ids cannot repeat, the case is dropped and
@@ -1456,7 +1608,8 @@ changed. No field dispatches on a blur with unedited text.
   (`editor/plan/hidden-plan-nodes.ts`) read named arrays of the scene graph. They go with
   slice 10.
 - The clipboard kinds of `editor/plan/selection-key-actions.ts` (slice 13) and the underlay
-  press of `editor/plan/selection-move-rules.ts` (slice 9).
+  press of `editor/plan/selection-move-rules.ts` (slice 9). Issues 2 and 3 of pull request 1
+  track them.
 - The transform panel (`TransformPanel`, `editor/shell/inspector.tsx:428`). It names no kind
   and stays in the shell.
 - The porch inspector (porch plan, pull request 4).
@@ -1464,7 +1617,7 @@ changed. No field dispatches on a blur with unedited text.
 - The refit notice, "Refit to walls", and the kind of the selected edge (issues 1 and 2 of
   pull request 3).
 - An inspector for a selection of several elements.
-- The move of the field components out of `editor/plan/` (issue of pull request 1).
+- The move of the field components out of `editor/plan/` (issue 1 of pull request 1).
 
 ## Open conflicts
 
@@ -1477,7 +1630,7 @@ changed. No field dispatches on a blur with unedited text.
    records commit of pull request 1.
 3. **Decision 20 of the slice 7 plan.** It sends two files to this slice. Decision 9 here
    sends them on to slices 9 and 13, with the reason. The owner confirms or overrules it in
-   "Decisions for the owner", item 6.
+   owner item 6. ADR-0264 records it, and issues 2 and 3 of pull request 1 track the files.
 4. **The chimney plan says "nothing is dispatched" for a width of 0.** With cycle 18 the
    command may be dispatched, refused by the rule, and rolled back, and the field shows the
    rule's sentence. The document is unchanged in both readings, and cycle 19 asserts that,
