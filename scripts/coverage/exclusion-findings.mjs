@@ -271,7 +271,12 @@ function helperFindings(deps) {
 function claimFindings(exclusions, deps) {
   const listed = new Set(exclusions.map((entry) => entry.file))
   return withoutDotSlashAll(deps.sourceFiles())
-    .filter((file) => !listed.has(file) && CLAIM_PATTERN.test(deps.readText(file)))
+    .filter(
+      (file) =>
+        !NON_PRODUCT_IMPORTER.test(file) &&
+        !listed.has(file) &&
+        CLAIM_PATTERN.test(deps.readText(file)),
+    )
     .flatMap((file) =>
       oneFinding({
         index: null,

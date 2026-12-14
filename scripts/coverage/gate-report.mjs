@@ -5,7 +5,7 @@
 // access.
 
 import { COVERAGE_METRICS, POLICY_PATH } from './coverage-policy.mjs'
-import { percentOf } from './floor-findings.mjs'
+import { isMeasured, percentOf } from './floor-findings.mjs'
 
 const DECIMALS = 2
 
@@ -36,7 +36,7 @@ export function describeHeadroom({ layer, metric, actual, floor }) {
  */
 export function stepSummary(totals, floors, gatedLayers) {
   const rows = gatedLayers
-    .filter((layer) => totals[layer] !== undefined)
+    .filter((layer) => isMeasured(totals, layer))
     .flatMap((layer) =>
       COVERAGE_METRICS.map((metric) => {
         const actual = percentOf(totals[layer][metric])

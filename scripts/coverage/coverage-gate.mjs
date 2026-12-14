@@ -67,6 +67,12 @@ function rejectUnknownOptions(argv) {
   if (unknown.length > 0) {
     throw new BadInput(`Unknown option: ${unknown.join(', ')}`)
   }
+  const stray = argv.filter(
+    (argument, index) => !argument.startsWith('--') && !VALUE_FLAGS.includes(argv[index - 1]),
+  )
+  if (stray.length > 0) {
+    throw new BadInput(`Unexpected argument: ${stray.join(', ')}`)
+  }
 }
 
 /**

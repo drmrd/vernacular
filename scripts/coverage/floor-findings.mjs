@@ -31,7 +31,7 @@ export function percentOf(tally) {
  * @param {string} layer
  * @returns {boolean}
  */
-function isMeasured(totals, layer) {
+export function isMeasured(totals, layer) {
   return totals[layer] !== undefined && totals[layer].lines.total !== 0
 }
 
