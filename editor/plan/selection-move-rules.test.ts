@@ -148,7 +148,7 @@ describe('the ghost of a press on a selection', () => {
     expect(ghost![wallSegments.length]!.start).toEqual({ x: 1000, y: 500 })
   })
 
-  it('gives a selection of walls and dimensions only the segments of the wall and dimension ghost', () => {
+  it('gives a selection of walls and dimensions only the segments of their editor entries', () => {
     const graph: Graph = { walls: [wall], dimensions: [dimension] }
     const selected = [wall.id, dimension.id]
 

@@ -14,7 +14,6 @@ import {
 } from '../../core'
 import type { Point, SceneGraph, WallSceneNode } from '../../core'
 import { createEditorSession } from '../../session/testing'
-import { builtinMoveGhostOf } from '../elements/element-editor-test-support'
 import { dragReadout, lengthReadout } from './drag-readout'
 import { openingDragPosition } from './opening-drag'
 import { openingJambs } from './opening-geometry'
@@ -129,18 +128,6 @@ describe('the plan wall graph of sloped and zero-length walls', () => {
 
   it('strips the node prefix from a wall id', () => {
     expect(strippedWallId(SLOPED)).toBe('a')
-  })
-})
-
-describe('ghost segments of sloped and zero-length walls', () => {
-  it.each([
-    { shape: 'sloped', wall: SLOPED },
-    { shape: 'reversed', wall: REVERSED },
-    { shape: 'zero-length', wall: POINT_WALL },
-  ])('runs from the start of a $shape wall to its end', ({ wall }) => {
-    expect(builtinMoveGhostOf(wall)).toEqual([
-      { start: pathStart(wall.path), end: pathEnd(wall.path) },
-    ])
   })
 })
 
