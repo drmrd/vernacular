@@ -10,7 +10,6 @@ import {
   type ClipboardSnapshot,
   type ElementRef,
   type Floor,
-  type InstantiatedEntities,
   type Point,
 } from '../../core'
 import {
@@ -64,9 +63,7 @@ function nudgeDelta(key: string, step: number): Point | null {
 
 // The element references of a set of entities: the pasted copies to select, or the copied
 // originals to remove.
-function elementRefsOf(
-  entities: Pick<InstantiatedEntities, keyof ClipboardSnapshot>,
-): ElementRef[] {
+function elementRefsOf(entities: ClipboardSnapshot): ElementRef[] {
   return [
     ...entities.walls.map((wall) => ({ kind: WALL_KIND_ID, id: wall.id })),
     ...entities.openings.map((opening) => ({ kind: OPENING_KIND_ID, id: opening.id })),
@@ -74,24 +71,23 @@ function elementRefsOf(
   ]
 }
 
-function copySelection(
-  ctx: SelectionKeyContext,
-  floor: Floor,
-  ids: string[],
-): ClipboardSnapshot | undefined {
-  if (ids.length === 0) {
-    return undefined
-  }
+function copyToClipboard(ctx: SelectionKeyContext, floor: Floor, ids: string[]): ClipboardSnapshot {
   const snapshot = buildClipboardSnapshot(floor, ids)
   ctx.clipboard.write(snapshot)
   void writeSystemClipboard(snapshot)
   return snapshot
 }
 
+function copySelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
+  if (ids.length === 0) {
+    return
+  }
+  copyToClipboard(ctx, floor, ids)
+}
+
 // Cut removes exactly what the clipboard copied, so an opening without its wall stays.
 function cutSelection(ctx: SelectionKeyContext, floor: Floor, ids: string[]): void {
-  const snapshot = copySelection(ctx, floor, ids)
-  const copied = snapshot === undefined ? [] : elementRefsOf(snapshot)
+  const copied = elementRefsOf(copyToClipboard(ctx, floor, ids))
   if (copied.length === 0) {
     return
   }
