@@ -96,8 +96,7 @@ the commit body gives the reason.
 The shipped floors were set one step lower than that rule. Each is the runner's value truncated to
 a whole point, minus one, so the gate holds on the runner and still catches a real drop. The
 `--write-floors` command leaves out the "minus one". The first time someone runs it on the current
-numbers, every floor rises by about a point, and the margin is gone. The contributor notes in
-`CONTRIBUTING.md` describe only `--write-floors`, so they do not mention the one-point margin.
+numbers, every floor rises by about a point, and the margin is gone. `CONTRIBUTING.md` explains the one-point margin and why `--write-floors` leaves it out.
 
 The floors come from a measurement on the CI runner, not from a laptop. The runner is the machine
 that has to meet them. A run in which any test fails writes no coverage report, so a loaded laptop
@@ -105,14 +104,14 @@ whose tests time out gives no numbers at all.
 
 The storage floors show why a floor needs a fresh measurement after the policy changes. The
 storage line floor started at 83, taken from a scoping run of 84.54 percent over 110 files. The
-first CI run measured storage at 82.50 percent over 107 files, and the line floor dropped to 81. The machine
+first CI run measured storage at 82.50 percent over 107 files, and the line floor dropped to 81. The runner
 did not cause that gap. Three shared contract suites (`storage/fs/directory-contract.ts`,
 `storage/project-index/project-index-contract.ts`, and
 `storage/settings/settings-port-contract.ts`) moved under the `**/*-contract.ts` helper pattern
 in the same change that derived the exclusions, and nobody measured again. Those files were fully
 covered. Taking 278 covered lines out of both sides moves storage from 84.5 to 82.5 percent
-(2013 of 2381 lines against 1735 of 2103). The commit body that lowered the floors blames the
-runner; the reclassification is the cause.
+(2013 of 2381 lines against 1735 of 2103). The commit body that lowered the floors blamed the
+runner, but the reclassification caused the drop.
 
 Storage has the lowest floors. The IndexedDB and File System Access code in `storage/` runs only in
 the `storage-browser` project, which the unit report does not include. The floors state what the
@@ -215,8 +214,8 @@ is stale also lets lines escape the proof. Checking the exclusions closes that g
   - Issue #812: there is no merge queue. The `main` ruleset requires a pull request and the
     `ci-complete` check, and no `merge_group` run exists. A pull request in mode `none` runs no
     unit test before the merge, a `some` pull request runs a subset, and the full suite runs
-    only on the push to `main` after the merge. The comments that said a merge queue backstops
-    this were wrong, and the one in `scripts/ci/decide.mjs` is now fixed. So a coverage drop
+    only on the push to `main` after the merge. Comments claiming a merge queue backstops
+    this were wrong, and the one in `scripts/ci/decide.mjs` has been corrected. So a coverage drop
     that only the full run can see surfaces after the merge, not before it.
   - Issue #1376: `scripts/` is not in the coverage `include` list, so the scripts folder is not
     measured or gated.
