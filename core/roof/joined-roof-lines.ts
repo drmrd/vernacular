@@ -1,5 +1,5 @@
 import { midpoint } from '../geometry/point'
-import { ANGLE_TOLERANCE_RAD } from '../geometry/tolerance'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
@@ -15,8 +15,14 @@ import {
 import { facesSplitAtCorners, joinedCollinearLines } from './roof-line-segments'
 import { creaseKind, type RoofLine, type RoofLineKind, roofLines } from './roof-lines'
 
-/** How far to each side of an edge's middle the surface is sampled to name the edge. */
-export const ROOF_LINE_SAMPLE_MM = 1
+const SAMPLE_LENGTH_TOLERANCES = 10
+
+/**
+ * How far to each side of an edge's middle the surface is sampled to name the edge. The sample
+ * stands for "at the edge": ten length tolerances is clear of the tolerance and of the derived
+ * grid, and a visible piece narrower than this at the middle of its edge is jumped.
+ */
+export const ROOF_LINE_SAMPLE_MM = SAMPLE_LENGTH_TOLERANCES * LENGTH_TOLERANCE_MM
 
 /**
  * Two planes of one body that hold one edge coincide when their gradients differ by less than
