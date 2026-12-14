@@ -131,17 +131,12 @@ function pointerEventAt(world: Point, button: number): PointerEvent<HTMLCanvasEl
 export function mountSelectionMove(scene: PressScene, options: SelectionMoveOptions = {}) {
   const { tool = 'select' } = options
   const dispatch = vi.fn()
-  // The floor list is read only by the hook that still resolves its own floor.
-  const session = {
-    dispatch,
-    getProject: () => ({ floors: [{ id: 'g' }] }),
-  } as unknown as EditorSession
+  const session = { dispatch } as unknown as EditorSession
   const selection = createSelectionStore()
   selection.setSelection([...scene.selectedIds].map(elementRefOf))
   const wrapper = ({ children }: { children: ReactNode }): ReactNode =>
     createElement(SelectionProvider, { store: selection, children })
-  // The cast stands in for the `activeFloorId` the hook still requires until it reads the selection itself.
-  const deps = {
+  const deps: Parameters<typeof useSelectionMove>[0] = {
     session,
     graph: scene.graph,
     selectedIds: selection.getSelectedIds(),
@@ -149,7 +144,7 @@ export function mountSelectionMove(scene: PressScene, options: SelectionMoveOpti
     viewport: VIEWPORT,
     preferences: DEFAULT_METRIC_PREFERENCES,
     hiddenNodeIds: scene.hiddenNodeIds ?? new Set(),
-  } as Parameters<typeof useSelectionMove>[0]
+  }
   const hook = renderHook(() => useSelectionMove(deps), { wrapper })
   const send = (handler: 'onPointerDown' | 'onPointerMove' | 'onPointerUp', event: unknown) => {
     let consumed = false
