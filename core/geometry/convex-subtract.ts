@@ -20,18 +20,13 @@ export function subtractConvexPolygon(
   polygon: readonly Point[],
   hole: readonly Point[],
 ): Point[][] {
-  const halfPlanes = insideHalfPlanes(hole)
-  const overlap = halfPlanes.reduce(
-    (remainder, halfPlane) => clipConvexPolygon(remainder, halfPlane),
-    [...polygon],
-  )
-  if (hole.length === 0 || overlap.length === 0) return [[...polygon]]
+  if (hole.length === 0) return [[...polygon]]
   const pieces: Point[][] = []
-  let remainder = [...polygon]
-  for (const halfPlane of halfPlanes) {
-    const outside = clipConvexPolygon(remainder, reversed(halfPlane))
+  let overlap = [...polygon]
+  for (const halfPlane of insideHalfPlanes(hole)) {
+    const outside = clipConvexPolygon(overlap, reversed(halfPlane))
     if (outside.length > 0) pieces.push(outside)
-    remainder = clipConvexPolygon(remainder, halfPlane)
+    overlap = clipConvexPolygon(overlap, halfPlane)
   }
-  return pieces
+  return overlap.length === 0 ? [[...polygon]] : pieces
 }
