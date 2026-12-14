@@ -1,4 +1,5 @@
 import { createElementEditorRegistry, type ElementEditorRegistry } from './element-editor'
+import { dimensionEditor } from './dimension/dimension-editor'
 import { openingEditor } from './opening/opening-editor'
 import { roomEditor } from './room/room-editor'
 import { wallEditor } from './wall/wall-editor'
@@ -7,4 +8,5 @@ export const BUILTIN_ELEMENT_EDITORS: ElementEditorRegistry = createElementEdito
   wallEditor,
   roomEditor,
   openingEditor,
+  dimensionEditor,
 ])
