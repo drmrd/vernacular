@@ -149,11 +149,24 @@ function lineFloorsOf(floors) {
 }
 
 /**
+ * What the gate has decided and what it must say about it. Computing it only
+ * reads through `deps`, so it can be rerun; `emit` is the one step that writes.
+ *
+ * @typedef {{
+ *   lines: string[],
+ *   markdown: string | undefined,
+ *   headroomLines: string[],
+ *   raisedPolicy: import('./coverage-policy.mjs').CoveragePolicy | undefined,
+ *   failed: boolean,
+ * }} Verdict
+ */
+
+/**
  * @param {string[]} argv
  * @param {GateDeps} deps
- * @returns {number}
+ * @returns {Verdict}
  */
-function evaluate(argv, deps) {
+function computeVerdict(argv, deps) {
   rejectUnknownOptions(argv)
   const summaryPath = flagValue(argv, '--summary')
   if (summaryPath === undefined) {
@@ -161,8 +174,8 @@ function evaluate(argv, deps) {
   }
   const gatedLayers = gatedLayersOf(argv)
   if (gatedLayers.length === 0) {
-    deps.log('No layer gated: the --layers list names only directories outside the layers.')
-    return EXIT_CLEAN
+    const lines = ['No layer gated: the --layers list names only directories outside the layers.']
+    return { lines, markdown: undefined, headroomLines: [], raisedPolicy: undefined, failed: false }
   }
   const summary = readInput(deps, summaryPath, 'the coverage summary')
   checkSummaryShape(summary, summaryPath)
@@ -179,16 +192,35 @@ function evaluate(argv, deps) {
     lineFloors: lineFloorsOf(policy.floors),
     gatedLayers,
   })
-  result.findings.forEach((reading) => deps.log(describeReading(reading)))
-  result.unmeasured.forEach((layer) => deps.log(`${layer} has no coverage measurements`))
-  exclusions.forEach(({ file, check, reason }) => deps.log(`${file}: ${check}: ${reason}`))
-  deps.writeStepSummary(stepSummary(totals, policy.floors, gatedLayers))
-  if (argv.includes('--write-floors')) {
-    result.headroom.forEach((reading) => deps.log(describeHeadroom(reading)))
-    deps.writePolicy({ ...policy, floors: result.raisedFloors })
+  const raising = argv.includes('--write-floors')
+  return {
+    lines: [
+      ...result.findings.map(describeReading),
+      ...result.unmeasured.map((layer) => `${layer} has no coverage measurements`),
+      ...exclusions.map(({ file, check, reason }) => `${file}: ${check}: ${reason}`),
+    ],
+    markdown: stepSummary(totals, policy.floors, gatedLayers),
+    headroomLines: raising ? result.headroom.map(describeHeadroom) : [],
+    raisedPolicy: raising ? { ...policy, floors: result.raisedFloors } : undefined,
+    failed: result.findings.length + result.unmeasured.length + exclusions.length > 0,
   }
-  const failed = result.findings.length + result.unmeasured.length + exclusions.length > 0
-  return failed ? EXIT_FINDINGS : EXIT_CLEAN
+}
+
+/**
+ * @param {Verdict} verdict
+ * @param {GateDeps} deps
+ * @returns {number}
+ */
+function emit(verdict, deps) {
+  verdict.lines.forEach((line) => deps.log(line))
+  if (verdict.markdown !== undefined) {
+    deps.writeStepSummary(verdict.markdown)
+  }
+  verdict.headroomLines.forEach((line) => deps.log(line))
+  if (verdict.raisedPolicy !== undefined) {
+    deps.writePolicy(verdict.raisedPolicy)
+  }
+  return verdict.failed ? EXIT_FINDINGS : EXIT_CLEAN
 }
 
 /**
@@ -198,7 +230,7 @@ function evaluate(argv, deps) {
  */
 export function runCoverageGate(argv, deps) {
   try {
-    return evaluate(argv, deps)
+    return emit(computeVerdict(argv, deps), deps)
   } catch (error) {
     if (!(error instanceof BadInput)) {
       throw error
