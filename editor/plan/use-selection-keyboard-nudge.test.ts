@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup } from '@testing-library/react'
+import { createElementKindRegistry, translateElements } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { testElementKind } from '../../core/elements/element-kind-test-support'
 import {
   buildEditorWithSelectedWall,
   firstWall,
@@ -116,5 +119,21 @@ describe('nudging a selection with the arrow keys', () => {
     pressKey('ArrowRight')
 
     expect(firstWall(editor)).toMatchObject({ start: { x: 100, y: 0 }, end: { x: 600, y: 0 } })
+  })
+
+  it('moves an element of a kind of the mounted registry that can move', () => {
+    const editor = buildEditorWithSelectedWall()
+    const kinds = createElementKindRegistry([
+      testElementKind({ id: 'weathervane', translate: (project) => project }),
+    ])
+    editor.selection.setSelection([elementRefOf('weathervane:rooster')])
+    mountSelectionKeyboard(editor, { kinds })
+    const dispatch = vi.spyOn(editor.session, 'dispatch').mockImplementation(() => {})
+
+    pressKey('ArrowRight')
+
+    expect(dispatch).toHaveBeenCalledWith(
+      translateElements([elementRefOf('weathervane:rooster')], { x: 100, y: 0 }),
+    )
   })
 })
