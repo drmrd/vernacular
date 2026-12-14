@@ -12,8 +12,6 @@
 import { LAYERS } from '../ci/layers.mjs'
 import { COVERAGE_METRICS } from './coverage-policy.mjs'
 
-const TOTAL_KEY = 'total'
-
 /**
  * @typedef {{ covered: number, total: number }} Tally
  * @typedef {Record<string, Tally>} LayerTotals
@@ -34,6 +32,22 @@ function addFile(totals, fileMetrics) {
 }
 
 /**
+ * The summary entries of the files under the root, keyed by repo-relative path.
+ * @template Entry
+ * @param {Record<string, Entry>} summary
+ * @param {string} root absolute repository root
+ * @returns {Record<string, Entry>}
+ */
+export function relativeEntries(summary, root) {
+  const prefix = `${root.replace(/\/+$/, '')}/`
+  return Object.fromEntries(
+    Object.entries(summary)
+      .filter(([path]) => path.startsWith(prefix))
+      .map(([path, entry]) => [path.slice(prefix.length), entry]),
+  )
+}
+
+/**
  * Sums the per-file coverage summary per layer.
  * @param {Record<string, Record<string, { covered: number, total: number }>>} summary
  * @param {string} root absolute repository root
@@ -42,13 +56,8 @@ function addFile(totals, fileMetrics) {
  */
 export function layerTotals(summary, root, policy) {
   const excluded = new Set(policy.exclusions.map((entry) => entry.file))
-  const prefix = `${root.replace(/\/+$/, '')}/`
   const totals = {}
-  for (const [path, fileMetrics] of Object.entries(summary)) {
-    if (path === TOTAL_KEY || !path.startsWith(prefix)) {
-      continue
-    }
-    const relative = path.slice(prefix.length)
+  for (const [relative, fileMetrics] of Object.entries(relativeEntries(summary, root))) {
     const layer = relative.split('/')[0]
     if (LAYERS.includes(layer) && !excluded.has(relative)) {
       totals[layer] = addFile(totals[layer], fileMetrics)
