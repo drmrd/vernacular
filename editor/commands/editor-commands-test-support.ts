@@ -9,6 +9,7 @@ import {
   addWall,
   createEmptyProject,
   createFurnitureInstance,
+  type LibraryItem,
   type Project,
 } from '../../core'
 import { schemaFixture } from '../../core/commands/testing/schema-fixture'
@@ -61,12 +62,24 @@ export function documentContext(): { context: CommandContext; before: Project } 
   return { context, before: structuredClone(session.getProject()) }
 }
 
+export const WALL_NODE_ID_PREFIX = 'wall:'
+
+export const sofaLibraryItem: LibraryItem = {
+  reference: { scope: 'user', contentHash: 'sofa-hash' },
+  name: 'Sofa',
+  kind: 'furniture',
+  categories: [],
+  eras: [],
+  footprint: { width: 800, depth: 900 },
+  height: 750,
+}
+
 export function sofaPiece(id: string) {
   return createFurnitureInstance({
     id,
-    assetRef: { scope: 'user', contentHash: 'sofa-hash' },
+    assetRef: sofaLibraryItem.reference,
     position: { x: 1000, y: 1000 },
-    footprint: { width: 800, depth: 900 },
+    footprint: sofaLibraryItem.footprint,
   })
 }
 
