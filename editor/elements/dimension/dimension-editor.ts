@@ -12,4 +12,5 @@ export const dimensionEditor: ElementEditor<DimensionSceneNode> = {
     const geometry = dimensionGeometry(node.start, node.end, node.offset)
     return midpoint(geometry.lineStart, geometry.lineEnd)
   },
+  moveGhost: ({ start, end }) => [{ start, end }],
 }

@@ -17,4 +17,5 @@ export const wallEditor: ElementEditor<WallSceneNode> = {
   measure: ({ path }, preferences) =>
     `, ${formatAdaptiveLength(distance(pathStart(path), pathEnd(path)), preferences)}`,
   anchor: ({ path }) => midpoint(pathStart(path), pathEnd(path)),
+  moveGhost: ({ path }) => [{ start: pathStart(path), end: pathEnd(path) }],
 }

@@ -9,6 +9,7 @@ import type {
   SceneGraph,
   UnitPreferences,
 } from '../../core'
+import type { PreviewSegment } from '../plan/draw-plan'
 
 export interface ElementInspectorProps {
   readonly element: ElementRef
@@ -28,6 +29,8 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   measure?(node: Node, preferences: UnitPreferences): string | null
   /** Where the proxy of the node sits. Without it, the center of the node's bounds. */
   anchor?(node: Node): Point
+  /** What a drag draws for the node. Without it, the box of the bounds of a node that can move. */
+  moveGhost?(node: Node): readonly PreviewSegment[]
 }
 
 export interface ElementEditorRegistry {
