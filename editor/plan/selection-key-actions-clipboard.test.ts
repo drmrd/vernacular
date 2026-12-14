@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ClipboardStore } from '../../bridge'
 import { addFloor } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
@@ -28,11 +29,14 @@ describe('copying and pasting through the selection key action', () => {
     const editor = buildEditorWithoutFloor()
     const dispatch = vi.spyOn(editor.session, 'dispatch')
 
-    const copy = () => pressOn(editor, 'c')
+    let clipboard: ClipboardStore | undefined
+    const copy = () => {
+      clipboard = pressOn(editor, 'c').clipboard
+    }
 
     expect(copy).not.toThrow()
     expect(dispatch).not.toHaveBeenCalled()
-    expect(pressOn(editor, 'c').clipboard.read()).toBeUndefined()
+    expect(clipboard?.read()).toBeUndefined()
   })
 
   it('writes a snapshot holding the selected wall when copying', () => {
