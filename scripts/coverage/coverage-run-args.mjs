@@ -52,8 +52,7 @@ if (isDirectInvocation) {
   const readPolicy = () => {
     const { policy, problems } = parseCoveragePolicy(JSON.parse(readFileSync(POLICY_PATH, 'utf8')))
     if (problems.length > 0) {
-      console.error(`${POLICY_PATH} has problems:\n${problems.join('\n')}`)
-      process.exit(EXIT_BAD_INPUT)
+      throw new Error(`${POLICY_PATH} has problems: ${problems.join('; ')}`)
     }
     return policy
   }
@@ -63,5 +62,10 @@ if (isDirectInvocation) {
       child.on('error', reject)
       child.on('close', (code) => resolve(code ?? 1))
     })
-  process.exit(await runUnitCoverage(process.argv.slice(2), { readPolicy, spawnVitest }))
+  try {
+    process.exitCode = await runUnitCoverage(process.argv.slice(2), { readPolicy, spawnVitest })
+  } catch (error) {
+    console.error(`coverage run failed: ${error instanceof Error ? error.message : String(error)}`)
+    process.exitCode = EXIT_BAD_INPUT
+  }
 }

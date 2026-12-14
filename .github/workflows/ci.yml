@@ -47,7 +47,7 @@ jobs:
         run: node scripts/ci/select-tests.mjs --base "origin/${{ github.base_ref }}"
       # The unit run keeps the files on the policy's exclusion list in the coverage report, and
       # only the test, story, and helper globs out of it. The gate drops the listed files from the
-      # layer sums itself and checks that each one is still below its layer's line floor.
+      # layer sums itself and checks that each e2e-only or awaiting-tests entry is still below its layer's line floor.
       - name: Unit tests (selected)
         if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'some'
         env:
