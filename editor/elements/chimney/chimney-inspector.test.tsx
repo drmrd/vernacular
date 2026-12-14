@@ -17,7 +17,7 @@ afterEach(cleanup)
 const CHIMNEY_ID = 'c1'
 const CHIMNEY_REF = { kind: CHIMNEY_KIND_ID, id: CHIMNEY_ID }
 const QUARTER_TURN_RADIANS = Math.PI / 2
-const ENTERED_RADIANS = Math.PI / 4
+const FORTY_FIVE_DEGREES_IN_RADIANS = Math.PI / 4
 const WIDTH_RULE_SENTENCE = 'Chimney width and depth must be greater than zero'
 
 function stack(): Chimney {
@@ -68,7 +68,7 @@ describe('Chimney editor inspector section', () => {
       what: 'angle',
       label: 'Angle (deg)',
       entry: '45',
-      changed: { rotation: expect.closeTo(ENTERED_RADIANS) },
+      changed: { rotation: expect.closeTo(FORTY_FIVE_DEGREES_IN_RADIANS) },
     },
     {
       what: 'height above the roof',
@@ -82,7 +82,11 @@ describe('Chimney editor inspector section', () => {
 
     const field = screen.getByLabelText(entered.label)
     await user.clear(field)
-    await user.type(field, `${entered.entry}{Enter}`)
+    await user.type(field, entered.entry)
+
+    expect(session.getProject().chimneys).toEqual([stack()])
+
+    await user.keyboard('{Enter}')
 
     expect(session.getProject().chimneys).toEqual([{ ...stack(), ...entered.changed }])
     act(() => session.undo())
@@ -110,18 +114,6 @@ describe('Chimney editor inspector section', () => {
     await user.type(field, '0{Enter}')
 
     expect(session.getProject().chimneys?.[0]?.heightAboveRoof).toBe(0)
-  })
-
-  it('undoes a committed width in one step', async () => {
-    const user = userEvent.setup()
-    const { session } = renderStack()
-
-    const field = screen.getByLabelText('Width')
-    await user.clear(field)
-    await user.type(field, '1200 mm{Enter}')
-    act(() => session.undo())
-
-    expect(session.getProject().chimneys?.[0]?.width).toBe(stack().width)
   })
 
   it('shows nothing when the project holds no stack with the id', () => {
