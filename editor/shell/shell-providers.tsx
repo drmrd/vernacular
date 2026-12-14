@@ -71,13 +71,8 @@ function FloorSwitchSelectionClearer() {
   const selection = useSelection()
   const activeFloorStore = useActiveFloorStore()
   useEffect(() => {
-    let previousFloorId = activeFloorStore.getActiveFloorId()
     return activeFloorStore.subscribe(() => {
-      const floorId = activeFloorStore.getActiveFloorId()
-      if (floorId !== previousFloorId) {
-        previousFloorId = floorId
-        selection.clear()
-      }
+      selection.clear()
     })
   }, [activeFloorStore, selection])
   return null
