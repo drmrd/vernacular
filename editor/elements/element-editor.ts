@@ -1,0 +1,40 @@
+// editor/elements/element-editor.ts
+import type { ComponentType } from 'react'
+import type { Command, ElementRef, ElementSceneNode, Project, SceneGraph } from '../../core'
+
+export interface ElementInspectorProps {
+  readonly element: ElementRef
+  /** Every node of the element in the building graph. */
+  readonly nodes: readonly ElementSceneNode[]
+  readonly project: Readonly<Project>
+  readonly graph: SceneGraph
+  readonly activeFloorId: string | null
+  readonly dispatch: (command: Command) => void
+}
+
+export interface ElementEditor {
+  readonly kind: string
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
+  readonly Inspector: ComponentType<ElementInspectorProps>
+}
+
+export interface ElementEditorRegistry {
+  readonly editors: readonly ElementEditor[]
+  editor(kindId: string): ElementEditor | undefined
+}
+
+export function createElementEditorRegistry(
+  editors: readonly ElementEditor[],
+): ElementEditorRegistry {
+  const editorsByKind = new Map<string, ElementEditor>()
+  for (const editor of editors) {
+    if (editorsByKind.has(editor.kind)) {
+      throw new Error(`Element editor "${editor.kind}" is registered twice`)
+    }
+    editorsByKind.set(editor.kind, editor)
+  }
+  return {
+    editors: [...editors],
+    editor: (kindId) => editorsByKind.get(kindId),
+  }
+}
