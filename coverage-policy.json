@@ -1,5 +1,5 @@
 {
-  "$comment": "Each floor is the measured per-layer coverage truncated to a whole point, minus 1 point. Floors only rise.",
+  "$comment": "Each floor is a whole point at or below the measured per-layer coverage. Floors only rise: --write-floors raises them, and CI re-measures them.",
   "floors": {
     "core": { "lines": 98, "statements": 97, "functions": 98, "branches": 92 },
     "storage": { "lines": 83, "statements": 83, "functions": 81, "branches": 79 },
