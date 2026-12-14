@@ -1,0 +1,62 @@
+{
+  "$comment": "Each floor is the measured per-layer coverage truncated to a whole point, minus 1 point. Floors only rise.",
+  "floors": {
+    "core": { "lines": 98, "statements": 97, "functions": 98, "branches": 92 },
+    "storage": { "lines": 83, "statements": 83, "functions": 81, "branches": 79 },
+    "session": { "lines": 97, "statements": 97, "functions": 98, "branches": 94 },
+    "engine": { "lines": 98, "statements": 97, "functions": 98, "branches": 92 },
+    "bridge": { "lines": 96, "statements": 94, "functions": 93, "branches": 89 },
+    "editor": { "lines": 95, "statements": 95, "functions": 96, "branches": 90 },
+    "app": { "lines": 96, "statements": 96, "functions": 96, "branches": 90 }
+  },
+  "testHelperPatterns": [
+    "**/*-test-support.{ts,tsx}",
+    "**/*-test-kit.ts",
+    "**/*-test-fixtures.ts",
+    "**/*-parity-fixtures.ts",
+    "**/*-contract.ts",
+    "**/testing/**",
+    "**/*-story-support.{ts,tsx}"
+  ],
+  "exclusions": [
+    {
+      "file": "src/main.tsx",
+      "kind": "build-entry",
+      "reason": "The page entry: index.html loads it, and only the end-to-end suite runs it."
+    },
+    {
+      "file": "src/service-worker.ts",
+      "kind": "build-entry",
+      "reason": "A separate build input that runs only in the browser's service worker scope."
+    },
+    {
+      "file": "src/setupTests.ts",
+      "kind": "test-setup",
+      "reason": "The unit test setup file; it prepares the test environment and is not product code."
+    },
+    {
+      "file": "src/e2e-storage-hook.ts",
+      "kind": "e2e-only",
+      "reason": "Loaded only behind the e2e-storage query parameter, so only the end-to-end storage specs run it.",
+      "proof": "e2e/tests/durable-storage.spec.ts"
+    },
+    {
+      "file": "src/e2e-storage-recovery-copies.ts",
+      "kind": "e2e-only",
+      "reason": "Plants recovery copies for the e2e-storage hook, so only the open-a-recovery-copy journey runs it.",
+      "proof": "e2e/tests/journeys/open-recovery-copy.spec.ts"
+    },
+    {
+      "file": "bridge/react/live-scene-view.tsx",
+      "kind": "e2e-only",
+      "reason": "Mounts the live WebGPU or WebGL canvas, which jsdom cannot provide.",
+      "proof": "e2e/tests/scene-live-view-startup.spec.ts"
+    },
+    {
+      "file": "editor/plan/use-opening-editing.ts",
+      "kind": "awaiting-tests",
+      "reason": "The opening footprint drag hook has no unit test yet; only its pure decision modules are tested.",
+      "issue": 1374
+    }
+  ]
+}

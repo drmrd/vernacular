@@ -211,7 +211,7 @@ function useResizeRelease(
  * jamb and reads the live width near the cursor, and release dispatches an undoable
  * `resizeOpeningEdge`. The decision logic lives in the pure modules
  * (`pickOpeningResizeHandle`, `computeOpeningResize`, `snapJambToWallEnd`); this hook
- * only wires them, so it is coverage-excluded glue mirroring `useWallEditing`.
+ * only wires them, mirroring `useWallEditing`.
  */
 export function useOpeningResizing({
   session,

@@ -7,7 +7,8 @@
     "tsconfig.json",
     "tsconfig.node.json",
     "eslint.config.js",
-    ".nvmrc"
+    ".nvmrc",
+    "coverage-policy.json"
   ],
   "runAllPrefixes": ["src/"],
   "edges": {

@@ -30,8 +30,7 @@ export interface WallFacePlanHighlight {
  * selected), or clears it when nothing is active, so the reverse hover never fights
  * the forward chip->plan highlight or strands a band.
  *
- * Coverage-excluded glue: jsdom has no 2D Canvas, so the live pointer math is not
- * unit-testable here. The face decision is covered by the hit-test-wall-face unit
+ * jsdom has no 2D Canvas, so the live pointer math is not unit-testable here. The face decision is covered by the hit-test-wall-face unit
  * tests and the chip reflection by the wall-finish-section unit tests; the wired
  * behavior is exercised by the plan end-to-end specs.
  */

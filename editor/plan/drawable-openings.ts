@@ -10,7 +10,7 @@ const FALLBACK_SYMBOL = 'cased-opening'
  * element type and the current selection. The symbol, the double flag, and the
  * head shape come from the `builtinElementTypes` entry (with a cased-opening /
  * single-leaf fallback when the type is unknown), and `selected` reflects the
- * selection set. Coverage-excluded glue feeding `drawPlan`.
+ * selection set. Feeds `drawPlan`.
  */
 export function toDrawableOpenings(
   openings: readonly OpeningSceneNode[],

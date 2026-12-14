@@ -75,7 +75,7 @@ function ghostDrawable({ armed, rotation, cursor, tool }: GhostInputs): Drawable
  * for the placed pieces and the live placement ghost, plus the place-furniture
  * pointer handlers. The armed item and ghost rotation come from the shared
  * furniture-placement context; the cursor point is tracked locally so the ghost
- * follows the pointer. Coverage-excluded glue like the layer it parallels.
+ * follows the pointer. Glue like the layer it parallels.
  */
 export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
   const { session, tool, viewport, activeFloorId, furniture, selectedIds, selection } = deps
