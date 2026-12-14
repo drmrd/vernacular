@@ -15,7 +15,15 @@ const GLOB_CHARACTERS = /[*?[\]{}!]/
 const CLAIM_PATTERN = /coverage[- ]excluded/i
 const BUILD_PAGE = 'index.html'
 const UNIT_TEST_SUFFIXES = ['.test.ts', '.test.tsx', '.browser.test.ts']
-const NON_PRODUCT_IMPORTER = /\.(test|spec|stories)\.|^src\/setupTests\.ts$/
+const NON_PRODUCT_FILE = /\.(test|spec|stories)\.|^src\/setupTests\.ts$/
+
+/**
+ * @param {string} file
+ * @returns {boolean}
+ */
+function isNonProductFile(file) {
+  return NON_PRODUCT_FILE.test(file)
+}
 
 /**
  * @typedef {import('./coverage-policy.mjs').Exclusion} Exclusion
@@ -241,7 +249,7 @@ function entryFindings(entry, index, deps) {
  */
 function productImporters(file, helpers, deps) {
   return withoutDotSlashAll(deps.importersOf(file)).filter(
-    (importer) => !NON_PRODUCT_IMPORTER.test(importer) && !helpers.includes(importer),
+    (importer) => !isNonProductFile(importer) && !helpers.includes(importer),
   )
 }
 
@@ -273,9 +281,7 @@ function claimFindings(exclusions, deps) {
   return withoutDotSlashAll(deps.sourceFiles())
     .filter(
       (file) =>
-        !NON_PRODUCT_IMPORTER.test(file) &&
-        !listed.has(file) &&
-        CLAIM_PATTERN.test(deps.readText(file)),
+        !isNonProductFile(file) && !listed.has(file) && CLAIM_PATTERN.test(deps.readText(file)),
     )
     .flatMap((file) =>
       oneFinding({

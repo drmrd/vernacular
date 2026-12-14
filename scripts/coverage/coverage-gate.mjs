@@ -55,20 +55,29 @@ function flagValue(argv, flag) {
 
 /**
  * @param {string[]} argv
+ * @param {number} index
+ * @returns {boolean}
+ */
+function isFlagValue(argv, index) {
+  return VALUE_FLAGS.includes(argv[index - 1])
+}
+
+/**
+ * @param {string[]} argv
  * @returns {void}
  */
-function rejectUnknownOptions(argv) {
+function rejectUnexpectedArguments(argv) {
   const unknown = argv.filter(
     (argument, index) =>
       argument.startsWith('--') &&
-      !VALUE_FLAGS.includes(argv[index - 1]) &&
+      !isFlagValue(argv, index) &&
       ![...VALUE_FLAGS, ...SWITCH_FLAGS].includes(argument),
   )
   if (unknown.length > 0) {
     throw new BadInput(`Unknown option: ${unknown.join(', ')}`)
   }
   const stray = argv.filter(
-    (argument, index) => !argument.startsWith('--') && !VALUE_FLAGS.includes(argv[index - 1]),
+    (argument, index) => !argument.startsWith('--') && !isFlagValue(argv, index),
   )
   if (stray.length > 0) {
     throw new BadInput(`Unexpected argument: ${stray.join(', ')}`)
@@ -177,7 +186,7 @@ function lineFloorsOf(floors) {
  * @returns {Verdict}
  */
 function computeVerdict(argv, deps) {
-  rejectUnknownOptions(argv)
+  rejectUnexpectedArguments(argv)
   const summaryPath = flagValue(argv, '--summary')
   if (summaryPath === undefined) {
     throw new BadInput('Pass --summary <path>.')
