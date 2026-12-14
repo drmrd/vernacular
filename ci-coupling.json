@@ -18,5 +18,9 @@
   },
   "layerConsumers": {
     "core": ["scripts/fixtures/", "scripts/pack/"]
+  },
+  "pathConsumers": {
+    "e2e/": ["scripts/coverage/"],
+    "index.html": ["scripts/coverage/"]
   }
 }

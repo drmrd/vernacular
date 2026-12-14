@@ -22,7 +22,7 @@ export const EXTRA_TEST_DIRS = ['tests', 'scripts', '.storybook']
 /**
  * @typedef {object} SelectDeps
  * @property {(args: readonly string[]) => string} runGit
- * @property {() => { runAll?: string[], runAllPrefixes?: string[], edges?: Record<string, string[]> }} readCoupling
+ * @property {() => { runAll?: string[], runAllPrefixes?: string[], edges?: Record<string, string[]>, pathConsumers?: Record<string, string[]> }} readCoupling
  * @property {(name: string, value: string) => void} setOutput
  * @property {(line: string) => void} log
  */
@@ -61,7 +61,18 @@ function select(argv, deps) {
 
 /**
  * @param {string[]} changed
- * @param {{ edges?: Record<string, string[]>, layerConsumers?: Record<string, string[]> }} coupling
+ * @param {{ pathConsumers?: Record<string, string[]> }} coupling
+ * @returns {string[]} the test directories that read the changed files outside the layers
+ */
+function pathConsumerDirs(changed, coupling) {
+  return Object.entries(coupling.pathConsumers ?? {})
+    .filter(([prefix]) => changed.some((file) => file.startsWith(prefix)))
+    .flatMap(([, dirs]) => dirs)
+}
+
+/**
+ * @param {string[]} changed
+ * @param {{ edges?: Record<string, string[]>, layerConsumers?: Record<string, string[]>, pathConsumers?: Record<string, string[]> }} coupling
  * @returns {string[]} sorted, de-duplicated path filters
  */
 function selectionDirs(changed, coupling) {
@@ -87,6 +98,7 @@ function selectionDirs(changed, coupling) {
   if (dirs.length > 0) {
     dirs.push('tests/')
   }
+  dirs.push(...pathConsumerDirs(changed, coupling))
   for (const dir of EXTRA_TEST_DIRS) {
     if (changed.some((file) => file.startsWith(`${dir}/`))) {
       dirs.push(`${dir}/`)
