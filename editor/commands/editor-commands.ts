@@ -1,6 +1,10 @@
 import { removableElements, removeElements } from '../../core'
 import type { CommandContext, EditorCommand } from './command'
 
+function removableSelection(context: CommandContext) {
+  return removableElements(context.kinds, context.selection.getSelectedElements())
+}
+
 /**
  * The single owner of Delete and Backspace: one keystroke removes every selected
  * element whose kind can be removed, as one history entry, then clears the selection.
@@ -8,7 +12,7 @@ import type { CommandContext, EditorCommand } from './command'
  * the same element twice and a deleted wall comes back on one undo.
  */
 function deleteSelection(context: CommandContext): void {
-  const removable = removableElements(context.kinds, context.selection.getSelectedElements())
+  const removable = removableSelection(context)
   if (removable.length === 0) {
     return
   }
@@ -40,8 +44,7 @@ const deleteSelectionCommand: EditorCommand = {
   id: 'delete-selection',
   label: 'Delete selection',
   keybindings: ['Delete', 'Backspace'],
-  isEnabled: (context) =>
-    removableElements(context.kinds, context.selection.getSelectedElements()).length > 0,
+  isEnabled: (context) => removableSelection(context).length > 0,
   run: deleteSelection,
 }
 
