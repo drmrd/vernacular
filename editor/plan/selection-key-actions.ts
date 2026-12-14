@@ -138,9 +138,6 @@ function handleClipboardKey({ event, ctx, floor, ids }: ClipboardKeyAction): voi
   }
 }
 
-// Delete and Backspace belong to the delete-selection command, which owns them
-// for the whole editor. A second claim here would dispatch the same removal a
-// second time and cost the user an extra undo, so the arrow keys here only nudge.
 function handleNudgeKey(event: KeyboardEvent, ctx: SelectionKeyContext): void {
   const delta = nudgeDelta(event.key, event.shiftKey ? NUDGE_SHIFT_STEP_MM : NUDGE_STEP_MM)
   const movable = translatableElements(ctx.kinds, ctx.selection.getSelectedElements())

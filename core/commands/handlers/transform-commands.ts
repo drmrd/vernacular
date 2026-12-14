@@ -9,7 +9,7 @@ import { mapTargetFloor } from './map-target-floor'
 
 // Moves the start/end of every wall and dimension whose id is in `idSet` through `move`,
 // leaving openings and every unselected entity reference-equal so dirty tracking stays
-// entity-keyed. Returns a new floor only when at least one entity changed identity.
+// entity-keyed. Always returns a new floor object; only the moved entities are new.
 function transformFloorEntities(
   floor: Floor,
   idSet: ReadonlySet<string>,
