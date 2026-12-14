@@ -259,7 +259,7 @@ merges. The record commit of pull request 3 updates the porch plan's gate table.
 | `plantProjectWithRoofAndChimney` and `e2e/tests/roof-lines-in-the-plan.spec.ts` | on `main`         | the journey of request 3   |
 | ADR-0262                                                                        | accepted          | pull request 1 starts      |
 | Slice 7 (`elements/remove`, `elements/translate`)                               | built             | reads cycle 26             |
-| Slice 8 (the editor registry)                                                   | no plan yet       | takes over cycle 24's rest |
+| Slice 8 (the editor registry, ADR-0264)                                         | request 1 built   | takes over cycle 24's rest |
 | The porch plan's fourth pull request (cycles 18 to 21)                          | waits for 6, 7, 8 | reads the table above      |
 | Linux story baselines need a workflow run on GitHub, after hours                | at pull request 3 | the baseline commits       |
 

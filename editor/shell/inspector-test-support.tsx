@@ -19,6 +19,8 @@ import {
   type Project,
   type Wall,
 } from '../../core'
+import { ElementEditorsProvider } from '../elements/element-editors-context'
+import type { ElementEditorRegistry } from '../elements/element-editor'
 import { Inspector } from './inspector'
 
 /** The single-floor plan an inspector test renders against. Every part is optional. */
@@ -64,28 +66,46 @@ function buildFixtureProject({
 }
 
 /**
- * Render the Inspector over a project whose ground floor has id `g` (and, when the
- * fixture asks for one, an upper floor with id `u`), wired through the real session,
- * selection, active-floor, and surface-selection stores, so tests drive it the way
- * the editor does. The ground floor starts active. Returns the selection store and
- * the active-floor store to drive it with, and the editor session, so a test can
- * undo or redo the way the editor does.
+ * Render the Inspector over a ready project, wired through the real session, selection,
+ * active-floor, and surface-selection stores, so tests drive it the way the editor does.
+ * The first floor of the project starts active. With `editors`, the inspector looks the
+ * selected kind up in that registry; without it, the inspector uses the built-in one.
+ * Returns the stores to drive it with and the editor session, so a test can undo or redo
+ * the way the editor does.
  */
-export function renderInspector(fixture: InspectorFixture = {}) {
-  const session = createEditorSession(buildFixtureProject(fixture))
+export function renderInspectorOn(
+  project: Project,
+  options: { editors?: ElementEditorRegistry } = {},
+) {
+  const session = createEditorSession(project)
   const selection = createSelectionStore()
-  const activeFloor = createActiveFloorStore('g')
+  const activeFloor = createActiveFloorStore(project.floors[0]?.id ?? null)
   const surfaceSelection = createSurfaceSelectionStore()
+  const inspector = (
+    <SurfaceSelectionProvider store={surfaceSelection}>
+      <Inspector />
+    </SurfaceSelectionProvider>
+  )
   render(
     <EditorSessionProvider session={session}>
       <SelectionProvider store={selection}>
         <ActiveFloorProvider store={activeFloor}>
-          <SurfaceSelectionProvider store={surfaceSelection}>
-            <Inspector />
-          </SurfaceSelectionProvider>
+          {options.editors === undefined ? (
+            inspector
+          ) : (
+            <ElementEditorsProvider value={options.editors}>{inspector}</ElementEditorsProvider>
+          )}
         </ActiveFloorProvider>
       </SelectionProvider>
     </EditorSessionProvider>,
   )
   return { selection, session, activeFloor }
+}
+
+/**
+ * Render the Inspector over a project whose ground floor has id `g` (and, when the
+ * fixture asks for one, an upper floor with id `u`). The ground floor starts active.
+ */
+export function renderInspector(fixture: InspectorFixture = {}) {
+  return renderInspectorOn(buildFixtureProject(fixture))
 }

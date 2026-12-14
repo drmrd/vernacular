@@ -46,7 +46,7 @@ sourceFiles:
     bridge/selection/selection-store.ts,
   ]
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 ---
 
 # ADR-0263: An element kind carries its remove and its translate, and two commands apply them
@@ -296,6 +296,10 @@ live drag feedback is the job of #686, and a box from `bounds` needs no new fiel
 - The ghost of a roof or a porch during a drag is a box.
 - The file that builds the ghost names the two kinds drawn as segments. It goes with the editor
   registry.
+  Note, 2026-12-14: the inspector part of the editor registry is built (ADR-0264). The ghost
+  becomes the optional `moveGhost` field of the wall and dimension entries in the next pull
+  request of that plan. The selection keys and the selection drag rules go to the copy, paste,
+  and mirror slice and to the tool entries instead (ADR-0264).
 
 ## References
 

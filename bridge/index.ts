@@ -26,7 +26,12 @@ export { useTextureListing } from './react/use-texture-listing'
 export type { TextureListing } from './react/use-texture-listing'
 export { UserAssetSourceProvider, useUserAssetSource } from './react/user-asset-source-context'
 export type { UserAssetSourceProviderProps } from './react/user-asset-source-context'
-export { SelectionContext, useSelection, useSelectionIds } from './react/selection-context'
+export {
+  SelectionContext,
+  useSelectedElements,
+  useSelection,
+  useSelectionIds,
+} from './react/selection-context'
 export type { SelectionProviderProps } from './react/selection-provider'
 export { SelectionProvider } from './react/selection-provider'
 export {
