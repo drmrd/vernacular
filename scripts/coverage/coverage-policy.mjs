@@ -1,0 +1,105 @@
+// scripts/coverage/coverage-policy.mjs
+//
+// Pure helpers for the coverage policy (`coverage-policy.json`): validate its
+// shape and derive the coverage exclude globs from it. No filesystem access.
+
+import { LAYERS } from '../ci/layers.mjs'
+
+const MAX_PERCENT = 100
+const EXCLUSION_KINDS = ['build-entry', 'test-setup', 'e2e-only', 'awaiting-tests']
+const TEST_AND_STORY_GLOBS = ['**/*.test.{ts,tsx}', '**/*.stories.tsx']
+
+/**
+ * @typedef {{ file: string, kind: string, reason: string, proof?: string, issue?: number }} Exclusion
+ * @typedef {{
+ *   floors: Record<string, Record<string, number>>,
+ *   testHelperPatterns: string[],
+ *   exclusions: Exclusion[],
+ * }} CoveragePolicy
+ */
+
+/**
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isBlank(value) {
+  return typeof value !== 'string' || value.trim() === ''
+}
+
+/**
+ * @param {Exclusion} entry
+ * @returns {string[]}
+ */
+function kindProblems(entry) {
+  if (entry.kind === 'e2e-only' && isBlank(entry.proof)) {
+    return [`${entry.file}: an e2e-only exclusion needs a proof spec path`]
+  }
+  if (entry.kind === 'awaiting-tests' && !Number.isInteger(entry.issue)) {
+    return [`${entry.file}: an awaiting-tests exclusion needs an issue number`]
+  }
+  if (entry.kind === 'awaiting-tests' && entry.issue <= 0) {
+    return [`${entry.file}: an awaiting-tests exclusion needs a positive issue number`]
+  }
+  return []
+}
+
+/**
+ * @param {Exclusion} entry
+ * @param {Set<string>} seenFiles
+ * @returns {string[]}
+ */
+function exclusionProblems(entry, seenFiles) {
+  if (seenFiles.has(entry.file)) {
+    return [`${entry.file}: duplicate exclusion`]
+  }
+  seenFiles.add(entry.file)
+  const problems = []
+  if (isBlank(entry.reason)) {
+    problems.push(`${entry.file}: reason is empty`)
+  }
+  if (!EXCLUSION_KINDS.includes(entry.kind)) {
+    problems.push(`${entry.file}: unknown kind ${entry.kind}`)
+    return problems
+  }
+  return [...problems, ...kindProblems(entry)]
+}
+
+/**
+ * @param {Record<string, Record<string, number>>} floors
+ * @returns {string[]}
+ */
+function floorProblems(floors) {
+  return Object.entries(floors).flatMap(([layer, metrics]) => {
+    if (!LAYERS.includes(layer)) {
+      return [`floors: ${layer} is not a layer`]
+    }
+    return Object.entries(metrics)
+      .filter(([, value]) => !(value >= 0 && value <= MAX_PERCENT))
+      .map(([metric, value]) => `floors: ${layer} ${metric} is ${value}, not between 0 and 100`)
+  })
+}
+
+/**
+ * @param {CoveragePolicy} raw
+ * @returns {{ policy: CoveragePolicy, problems: string[] }}
+ */
+export function parseCoveragePolicy(raw) {
+  const seenFiles = new Set()
+  const problems = [
+    ...floorProblems(raw.floors),
+    ...raw.exclusions.flatMap((entry) => exclusionProblems(entry, seenFiles)),
+  ]
+  return { policy: raw, problems }
+}
+
+/**
+ * @param {CoveragePolicy} policy
+ * @returns {string[]}
+ */
+export function excludeGlobs(policy) {
+  return [
+    ...TEST_AND_STORY_GLOBS,
+    ...policy.testHelperPatterns,
+    ...policy.exclusions.map((entry) => entry.file),
+  ]
+}
