@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { pointInPolygon, polygonArea } from '../geometry/polygon'
+import { pointInPolygon } from '../geometry/polygon'
 import type { Roof } from '../model/roof'
-import type { Point, Project } from '../model/types'
-import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
+import type { Point } from '../model/types'
 import {
   crossGableRoof,
   mainRoof,
+  hasVertexNear,
   oneStory,
+  placedOf,
   sampleFloor,
+  surfaceOf,
+  totalArea,
   twoStory,
   UPPER_FLOOR_ELEVATION_MM,
+  VERTEX_TOLERANCE_MM,
   wingRoof,
 } from './joined-roof-samples-test-support'
-import { eavePlanes } from './roof-body'
-import { eaveHeightPlane, hiddenRegions, type OwnedSurface } from './roof-hidden-regions'
+import { hiddenRegions } from './roof-hidden-regions'
 
-const TOLERANCE_MM = 1
 const FAR_AWAY_MM = 20_000
 const WING_OVERLAP_SHIFT_MM = -6000
 /** Inside the main outline and over the wing's west eave, where the wing surface is below 3000. */
@@ -35,30 +37,6 @@ function shifted(roof: Roof, dx: number, dy: number): Roof {
       start: { x: edge.start.x + dx, y: edge.start.y + dy },
     })),
   }
-}
-
-function placedOf(project: Pick<Project, 'floors'>, roofId: string): PlacedRoofBody {
-  const found = placedRoofBodies(project).find(({ body }) => body.roof.id === roofId)
-  if (found === undefined) throw new Error(`no placed body ${roofId}`)
-  return found
-}
-
-function surfaceOf(owner: PlacedRoofBody, edgeId: string): OwnedSurface {
-  const plane = eavePlanes(owner.body.roof).find((candidate) => candidate.edgeId === edgeId)
-  if (plane === undefined) throw new Error(`no eave plane ${edgeId}`)
-  return { plane: eaveHeightPlane(owner, plane), order: owner.order }
-}
-
-function totalArea(regions: readonly Point[][]): number {
-  return regions.reduce((sum, region) => sum + polygonArea(region), 0)
-}
-
-function hasVertexNear(region: readonly Point[], expected: Point): boolean {
-  return region.some(
-    (vertex) =>
-      Math.abs(vertex.x - expected.x) <= TOLERANCE_MM &&
-      Math.abs(vertex.y - expected.y) <= TOLERANCE_MM,
-  )
 }
 
 describe('eaveHeightPlane', () => {
@@ -101,9 +79,9 @@ describe('hiddenRegions', () => {
     expect(regions).toHaveLength(1)
     expect(totalArea(regions)).toBeCloseTo(27_000_000)
     for (const { x, y } of regions[0] ?? []) {
-      expect(y).toBeGreaterThanOrEqual(-TOLERANCE_MM)
-      expect(y).toBeGreaterThanOrEqual(x - 3000 - TOLERANCE_MM)
-      expect(y).toBeLessThanOrEqual(9000 - x + TOLERANCE_MM)
+      expect(y).toBeGreaterThanOrEqual(-VERTEX_TOLERANCE_MM)
+      expect(y).toBeGreaterThanOrEqual(x - 3000 - VERTEX_TOLERANCE_MM)
+      expect(y).toBeLessThanOrEqual(9000 - x + VERTEX_TOLERANCE_MM)
     }
   })
 

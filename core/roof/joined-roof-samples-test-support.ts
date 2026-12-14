@@ -1,9 +1,13 @@
+import { polygonArea } from '../geometry/polygon'
 import { createFloor } from '../model/factories'
 import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Porch } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { createPorch } from '../porch/create-porch'
 import { createRoof } from './create-roof'
+import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
+import { eavePlanes } from './roof-body'
+import { eaveHeightPlane, type OwnedSurface } from './roof-hidden-regions'
 import {
   SAMPLE_OVERHANG_MM,
   SAMPLE_PITCH,
@@ -16,6 +20,8 @@ import {
 export const UPPER_FLOOR_ELEVATION_MM = 3000
 /** The ceiling height of every floor of the sample buildings. */
 export const SAMPLE_CEILING_HEIGHT_MM = 2700
+/** How far a region vertex may sit from an expected corner. */
+export const VERTEX_TOLERANCE_MM = 1
 /** The roof plate of the sample porch above its host floor. */
 export const JOINED_PORCH_PLATE_HEIGHT_MM = 2150
 
@@ -167,4 +173,32 @@ export function twoStory(): Pick<Project, 'floors'> {
 /** One floor at elevation 0 that holds every roof and porch given. */
 export function oneStory(roofs: Roof[], porches: Porch[] = []): Pick<Project, 'floors'> {
   return { floors: [sampleFloor('ground', 0, { roofs, porches })] }
+}
+
+/** The placed body of the roof with the given id. */
+export function placedOf(project: Pick<Project, 'floors'>, roofId: string): PlacedRoofBody {
+  const found = placedRoofBodies(project).find(({ body }) => body.roof.id === roofId)
+  if (found === undefined) throw new Error(`no placed body ${roofId}`)
+  return found
+}
+
+/** The eave plane of the given edge of a placed body, as a surface that body owns. */
+export function surfaceOf(owner: PlacedRoofBody, edgeId: string): OwnedSurface {
+  const plane = eavePlanes(owner.body.roof).find((candidate) => candidate.edgeId === edgeId)
+  if (plane === undefined) throw new Error(`no eave plane ${edgeId}`)
+  return { plane: eaveHeightPlane(owner, plane), order: owner.order }
+}
+
+/** The summed area of the regions. */
+export function totalArea(regions: readonly Point[][]): number {
+  return regions.reduce((sum, region) => sum + polygonArea(region), 0)
+}
+
+/** Whether the region has a vertex within the tolerance of the expected corner. */
+export function hasVertexNear(region: readonly Point[], expected: Point): boolean {
+  return region.some(
+    (vertex) =>
+      Math.abs(vertex.x - expected.x) <= VERTEX_TOLERANCE_MM &&
+      Math.abs(vertex.y - expected.y) <= VERTEX_TOLERANCE_MM,
+  )
 }
