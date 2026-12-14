@@ -25,3 +25,9 @@ describe('wallEditor measure', () => {
     expect(clause).not.toBe(wallEditor.measure?.(wallNode(), DEFAULT_METRIC_PREFERENCES))
   })
 })
+
+describe('wallEditor anchor', () => {
+  it('anchors a wall at the midpoint of its endpoints', () => {
+    expect(wallEditor.anchor?.(wallNode())).toEqual({ x: WALL_LENGTH_MM / 2, y: 0 })
+  })
+})

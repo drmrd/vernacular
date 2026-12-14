@@ -23,7 +23,6 @@ import { drawEndpointHandles, drawPlan } from './draw-plan'
 import { recordingContext } from './draw-plan-test-fixtures'
 import { drawSurfacePaint, type SurfacePaintLayer } from './draw-surface-paint'
 import { computeFitViewport, planContentPoints } from './fit'
-import { ownAnchor } from './overlay-anchor'
 import { DEFAULT_PLAN_PALETTE } from './plan-palette'
 import { DEFAULT_PLAN_SCALE, worldToScreen, type Viewport } from './viewport'
 import { ViewportProvider, useViewport, type ViewportValue } from './viewport-context'
@@ -204,9 +203,9 @@ describe('wall overlay entry', () => {
     { shape: 'sloped', wall: SLOPED, anchor: { x: 1600, y: 2200 }, length: 5000 },
     { shape: 'zero-length', wall: POINT_WALL, anchor: { x: 100, y: 200 }, length: 0 },
   ])('anchors a $shape wall midway and reads its length', ({ wall, anchor, length }) => {
-    expect(ownAnchor(wall)).toEqual(anchor)
-    const measure = BUILTIN_ELEMENT_EDITORS.editor(WALL_KIND_ID)?.measure
-    expect(measure?.(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
+    const entry = BUILTIN_ELEMENT_EDITORS.editor(WALL_KIND_ID)
+    expect(entry?.anchor?.(wall)).toEqual(anchor)
+    expect(entry?.measure?.(wall, DEFAULT_METRIC_PREFERENCES)).toBe(
       `, ${formatAdaptiveLength(length, DEFAULT_METRIC_PREFERENCES)}`,
     )
   })

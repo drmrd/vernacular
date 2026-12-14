@@ -8,3 +8,11 @@ describe('openingEditor measure', () => {
     expect(openingEditor.measure?.(windowNode(), DEFAULT_METRIC_PREFERENCES)).toBe(', 90.0 cm wide')
   })
 })
+
+describe('openingEditor anchor', () => {
+  it('anchors an opening at its own center, verbatim', () => {
+    const node = windowNode()
+
+    expect(openingEditor.anchor?.(node)).toEqual(node.center)
+  })
+})
