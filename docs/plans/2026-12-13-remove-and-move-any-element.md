@@ -255,6 +255,8 @@ change the descriptor, the commands, or what a user sees.
     It needs no new field, and the live drag feedback is the job of #686. The file that joins
     the two lists names the two kinds drawn as segments. It is editor code from before the
     registry and goes with the editor registry (slice 8).
+    Done, 2026-12-14: the wall and dimension entries carry the optional `moveGhost` field, the
+    file reads it for each kind, and `DRAWN_AS_SEGMENTS` is deleted (ADR-0264).
 15. **The single-element drags stay.** A lone furniture piece, a lone stair, and an underlay
     keep their own drag and their own command. Options: (a) keep them; (b) route them through
     the selection drag. Choice: (a). The furniture drag places freely with no wall snap, the
@@ -287,6 +289,11 @@ change the descriptor, the commands, or what a user sees.
     `editor/plan/selection-move-rules.ts` takes the press rule and the snap rule. Both name
     kinds (the clipboard kinds, the underlay), so both stay off the list of shared files and
     go with the editor registry (slice 8), as `move-ghost.ts` does.
+    Corrected, 2026-12-14: `move-ghost.ts` went to the editor entries in slice 8, but these two
+    files did not (decision 9 of the editor entry plan, ADR-0264). The clipboard kinds are a
+    field of the kind with copy, paste, and mirror, so `selection-key-actions.ts` goes to slice
+    13 (#1371). The underlay press is pointer behavior, so `selection-move-rules.ts` goes to
+    the tool entries of slice 9 (#1372).
 21. **No coverage threshold is added.** Issue #1355 says that the coverage thresholds pass
     with the three files counted. `vite.config.ts` has no `thresholds` block and CI runs no
     coverage, so there is nothing to pass. The check of cycle 16 is a coverage run that is
