@@ -1,17 +1,25 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CommandBar } from './command-bar'
+import { CommandPalette } from './command-palette'
 import { CommandPaletteProvider } from './command-context'
 import {
   ActiveFloorProvider,
   EditorSessionProvider,
+  EnvironmentSessionProvider,
   SelectionProvider,
   createActiveFloorStore,
+  createEnvironmentSessionStore,
   createSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { addWall, createEmptyProject, createFloor, type Project } from '../../core'
+import { addWall, createEmptyProject, createFloor, placeFurniture, type Project } from '../../core'
+import { elementRefOf } from '../../core/elements/element-ref-test-support'
+import { ViewModeProvider } from '../viewport/view-mode'
+import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
+import { createSnapPreferencesStore } from '../plan/snap-preferences-store'
+import { sofaPiece } from './editor-commands-test-support'
 
 function projectWithFloor(): Project {
   const project = createEmptyProject({
@@ -32,9 +40,16 @@ function renderCommandBar() {
     <EditorSessionProvider session={session}>
       <SelectionProvider store={selection}>
         <ActiveFloorProvider store={activeFloor}>
-          <CommandPaletteProvider>
-            <CommandBar />
-          </CommandPaletteProvider>
+          <ViewModeProvider>
+            <SnapPreferencesProvider store={createSnapPreferencesStore()}>
+              <EnvironmentSessionProvider store={createEnvironmentSessionStore()}>
+                <CommandPaletteProvider>
+                  <CommandBar />
+                  <CommandPalette />
+                </CommandPaletteProvider>
+              </EnvironmentSessionProvider>
+            </SnapPreferencesProvider>
+          </ViewModeProvider>
         </ActiveFloorProvider>
       </SelectionProvider>
     </EditorSessionProvider>,
@@ -72,5 +87,22 @@ describe('CommandBar', () => {
     })
 
     expect(session.getSceneGraph().walls.length).toBe(0)
+  })
+
+  it('undoes in one click everything one Delete from the palette removed', async () => {
+    const { session, selection } = renderCommandBar()
+    await act(async () => {
+      session.dispatch(placeFurniture('g', sofaPiece('f1')))
+      session.dispatch(placeFurniture('g', sofaPiece('f2')))
+      selection.setSelection(['furniture:f1', 'furniture:f2'].map(elementRefOf))
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Command palette' }))
+    const dialog = screen.getByRole('dialog', { name: 'Command palette' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete selection' }))
+    expect(session.getProject().floors[0]!.furniture).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+    expect(session.getProject().floors[0]!.furniture).toHaveLength(2)
   })
 })
