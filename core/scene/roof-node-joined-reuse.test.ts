@@ -52,11 +52,24 @@ function steeper(roof: Roof): Roof {
 
 const threeBodies = (): Project => projectOf(oneStory([mainRoof(), crossGableRoof(), farRoof()]))
 
-function withRoofSteeper(project: Project, roofId: string): Project {
+function withRoofReplaced(
+  project: Project,
+  roofId: string,
+  replace: (roof: Roof) => Roof,
+): Project {
   const [floor] = project.floors
   if (floor === undefined) throw new Error('no floor')
-  const roofs = (floor.roofs ?? []).map((roof) => (roof.id === roofId ? steeper(roof) : roof))
+  const roofs = (floor.roofs ?? []).map((roof) => (roof.id === roofId ? replace(roof) : roof))
   return { ...project, floors: [{ ...floor, roofs }, ...project.floors.slice(1)] }
+}
+
+function withRoofSteeper(project: Project, roofId: string): Project {
+  return withRoofReplaced(project, roofId, steeper)
+}
+
+function withGroundFloor(project: Project, change: (floor: Floor) => Floor): Project {
+  const floors = project.floors.map((floor) => (floor.id === 'ground' ? change(floor) : floor))
+  return { ...project, floors }
 }
 
 function byId(nodes: readonly RoofSceneNode[], roofId: string): RoofSceneNode {
@@ -71,10 +84,7 @@ function derivedTwice(first: Project, second: Project) {
 }
 
 function withGroundElevation(project: Project, elevation: number): Project {
-  const floors = project.floors.map(
-    (floor): Floor => (floor.id === 'ground' ? { ...floor, elevation } : floor),
-  )
-  return { ...project, floors }
+  return withGroundFloor(project, (floor) => ({ ...floor, elevation }))
 }
 
 function withoutPlateHeight(roof: Roof): Roof {
@@ -152,30 +162,30 @@ describe('reusing the roof nodes of joined roof bodies', () => {
 
   it('gives a new node to main when the far roof moves onto it', () => {
     const project = threeBodies()
-    const [floor] = project.floors
-    if (floor === undefined) throw new Error('no floor')
-    const roofs = (floor.roofs ?? []).map((roof) => (roof.id === 'roof-far' ? farRoof(0) : roof))
-    const moved = { ...project, floors: [{ ...floor, roofs }] }
+    const moved = withRoofReplaced(project, 'roof-far', () => farRoof(0))
     const { before, after } = derivedTwice(project, moved)
     expect(byId(after, 'roof-sample')).not.toBe(byId(before, 'roof-sample'))
   })
 
   it('gives a new node to main when the ceiling height of the wing floor changes', () => {
-    const sample = projectOf(twoStory())
-    const project = {
-      ...sample,
-      floors: sample.floors.map(
-        (floor): Floor =>
-          floor.id === 'ground'
-            ? { ...floor, roofs: (floor.roofs ?? []).map(withoutPlateHeight) }
-            : floor,
-      ),
-    }
-    const floors = project.floors.map(
-      (floor): Floor =>
-        floor.id === 'ground' ? { ...floor, defaultCeilingHeight: TALLER_CEILING_MM } : floor,
-    )
-    const { before, after } = derivedTwice(project, { ...project, floors })
+    const project = withGroundFloor(projectOf(twoStory()), (floor) => ({
+      ...floor,
+      roofs: (floor.roofs ?? []).map(withoutPlateHeight),
+    }))
+    const taller = withGroundFloor(project, (floor) => ({
+      ...floor,
+      defaultCeilingHeight: TALLER_CEILING_MM,
+    }))
+    const { before, after } = derivedTwice(project, taller)
     expect(byId(after, 'roof-sample')).not.toBe(byId(before, 'roof-sample'))
+  })
+
+  it('keeps the nodes of main and the gable when the far roof is listed first', () => {
+    const [main, gable, far] = [mainRoof(), crossGableRoof(), farRoof()]
+    const project = projectOf(oneStory([main, gable, far]))
+    const reordered = projectOf(oneStory([far, main, gable]))
+    const { before, after } = derivedTwice(project, reordered)
+    expect(byId(after, 'roof-sample')).toBe(byId(before, 'roof-sample'))
+    expect(byId(after, 'roof-gable')).toBe(byId(before, 'roof-gable'))
   })
 })
