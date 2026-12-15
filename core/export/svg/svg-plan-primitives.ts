@@ -79,13 +79,25 @@ export function collectDrawnPrimitives(
   kinds: ElementKindRegistry,
   floorIds: readonly string[],
 ): readonly PlacedPlanPrimitive[] {
-  const hostFloorOf = new Map(
+  const hostFloors = hostFloorByNodeId(graph)
+  const drawnFloorIds = new Set(floorIds)
+  return floorIds.flatMap((floorId) =>
+    elementPlanPrimitives(graph, kinds, { floorId }).filter(({ nodeId }) =>
+      drawsOnThisFloor(hostFloors.get(nodeId), floorId, drawnFloorIds),
+    ),
+  )
+}
+
+function hostFloorByNodeId(graph: SceneGraph): ReadonlyMap<string, string> {
+  return new Map(
     Object.values(graph.elements).flatMap((nodes) => nodes.map((node) => [node.id, node.floorId])),
   )
-  return floorIds.flatMap((floorId) =>
-    elementPlanPrimitives(graph, kinds, { floorId }).filter(({ nodeId }) => {
-      const hostFloorId = hostFloorOf.get(nodeId)
-      return hostFloorId === floorId || !floorIds.includes(hostFloorId ?? '')
-    }),
-  )
+}
+
+function drawsOnThisFloor(
+  hostFloorId: string | undefined,
+  floorId: string,
+  drawnFloorIds: ReadonlySet<string>,
+): boolean {
+  return hostFloorId === undefined || hostFloorId === floorId || !drawnFloorIds.has(hostFloorId)
 }
