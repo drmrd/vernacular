@@ -57,7 +57,9 @@ const SPACED_PORCH_IDS = ['porch-a', 'porch-b', 'porch-c']
  * body with an overlapping footprint box changes, whichever floor it is on.
  */
 function spacedPorch(id: string, overrides: Partial<Porch> = {}): Porch {
-  const shift = SPACED_PORCH_IDS.indexOf(id) * CLEAR_OF_NEIGHBOR_OFFSET_MM
+  const slot = SPACED_PORCH_IDS.indexOf(id)
+  if (slot < 0) throw new Error(`no spaced porch slot for ${id}`)
+  const shift = slot * CLEAR_OF_NEIGHBOR_OFFSET_MM
   const sample = samplePorch({ id, ...overrides })
   return {
     ...sample,

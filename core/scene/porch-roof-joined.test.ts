@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createElementKindRegistry } from '../elements/element-kind'
 import { createEmptyProject } from '../model/factories'
 import type { Roof } from '../model/roof'
-import type { Project } from '../model/types'
+import type { Floor, Project } from '../model/types'
 import {
   joinedSamplePorch,
   mainRoof,
@@ -28,6 +28,10 @@ const STEEPER_PITCH = 0.9
 const SOUTH_LIMIT_MM = -200
 const AREA_LOST_MM2 = 560_000
 const AREA_TOLERANCE_MM2 = 1
+const SIDE_FLOOR_LOWERED_MM = -500
+const UNRELATED_FLOOR_MM = -3000
+const UNRELATED_FLOOR_LOWERED_MM = -4000
+const TALLER_CEILING_MM = 3200
 
 const registry = createElementKindRegistry([roofKind, porchKind])
 
@@ -137,5 +141,71 @@ describe('reusing the porch node of a joined porch roof', () => {
     const before = nodesOf(derive(withFar), porchKind)
     const after = nodesOf(derive(steeperRoof(withFar, 'roof-sample')), porchKind)
     expect(after[0]).not.toBe(before[0])
+  })
+})
+
+describe('reusing the porch node when its surroundings change', () => {
+  const porch = joinedSamplePorch()
+  const ground = sampleFloor('ground', 0, { porches: [porch] })
+  const upper = sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM)
+  const side = (contents: { roofs: Roof[] }, change: Partial<Floor> = {}): Floor => ({
+    ...sampleFloor('side', 0, contents),
+    ...change,
+  })
+  const withoutPlate = (): Roof => {
+    const roof: Roof = { ...mainRoof() }
+    delete roof.plateHeight
+    return roof
+  }
+
+  function derivedTwice(first: Floor[], second: Floor[]) {
+    const derive = createSceneGraphDeriver(registry)
+    const porchOf = (floors: Floor[]) => porchNodeInGraph(derive(projectOf({ floors })))
+    return { before: porchOf(first), after: porchOf(second) }
+  }
+
+  function porchNodeInGraph(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>) {
+    const [node] = nodesOf(graph, porchKind)
+    if (node === undefined) throw new Error('no porch node')
+    return node
+  }
+
+  it('gives a new node naming the floor above when one is added', () => {
+    const { before, after } = derivedTwice([ground], [ground, upper])
+    expect(after).not.toBe(before)
+    expect(after.roof?.floorAboveId).toBe('upper')
+  })
+
+  it('gives a new node without a floor above when the floor above is removed', () => {
+    const { before, after } = derivedTwice([ground, upper], [ground])
+    expect(after).not.toBe(before)
+    expect(after.roof?.floorAboveId).toBeUndefined()
+  })
+
+  it('gives a new node when the floor of an overlapping main roof changes elevation', () => {
+    const roofs = [mainRoof()]
+    const { before, after } = derivedTwice(
+      [ground, side({ roofs })],
+      [ground, side({ roofs }, { elevation: SIDE_FLOOR_LOWERED_MM })],
+    )
+    expect(after).not.toBe(before)
+  })
+
+  it('gives a new node when the ceiling height under an overlapping main roof changes', () => {
+    const roofs = [withoutPlate()]
+    const { before, after } = derivedTwice(
+      [ground, side({ roofs })],
+      [ground, side({ roofs }, { defaultCeilingHeight: TALLER_CEILING_MM })],
+    )
+    expect(after).not.toBe(before)
+  })
+
+  it('keeps the node when an unrelated floor changes', () => {
+    const unrelated = sampleFloor('unrelated', UNRELATED_FLOOR_MM)
+    const { before, after } = derivedTwice(
+      [ground, upper, unrelated],
+      [ground, upper, { ...unrelated, elevation: UNRELATED_FLOOR_LOWERED_MM }],
+    )
+    expect(after).toBe(before)
   })
 })
