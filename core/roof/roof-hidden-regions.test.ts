@@ -28,7 +28,7 @@ const LOW_WING_POINT: Point = { x: 3500, y: 3000 }
 const MAIN_SOUTH_BASE_ON_UPPER_FLOOR_MM = 5700
 const HIP_PITCH = 0.5
 const POINT_UNDER_THE_WEST_PLANE_OF_LEG_A: Point = { x: 2000, y: 3000 }
-const LATER_THAN_THE_BODY_ORDER = 1
+const LATER_THAN_EVERY_BODY = 1
 
 function withoutOverhang(roof: Roof): Roof {
   return { ...roof, overhang: 0, rakeOverhang: 0 }
@@ -141,7 +141,7 @@ describe('hiddenRegions of a plane parallel to an eave plane and exactly the len
     }
     const surface: OwnedSurface = {
       plane: { base: LENGTH_TOLERANCE_MM, gradient: { x: HIP_PITCH, y: 0 } },
-      order: LATER_THAN_THE_BODY_ORDER,
+      order: LATER_THAN_EVERY_BODY,
     }
 
     const regions = hiddenRegions(surface, placedOf(project, legARoof().id))

@@ -115,6 +115,8 @@ describe('joinedGableEndWalls of a gabled porch against the main roof', () => {
   const project = oneStory([mainRoof()], [gabledPorchReachingIntoTheHouse()])
   const walls = wallsOf(project, 'porch-joined')
 
+  // Piece columns: from, to, height at each end, bottom at each end. The porch is 6000 mm wide, so
+  // its gable peaks 3000 mm in at the plate (2150) plus 750 (a 0.25 pitch over half the width).
   it('keeps the bottom at the porch plate where no other body is under the wall', () => {
     expectPieces(wallOn(walls, 'south'), [
       [0, 3000, 2150, 2900, 2150, 2150],
@@ -122,6 +124,8 @@ describe('joinedGableEndWalls of a gabled porch against the main roof', () => {
     ])
   })
 
+  // The main south plane is 2800 at the north wall (y = 200), above the 2150 plate, so the wall
+  // starts where the gable reaches 2800 and peaks at 2900 at x = 3000.
   it('raises the bottom to the main south plane under the wall and keeps only the part above it', () => {
     expectPieces(wallOn(walls, 'north'), [
       [2600, 3000, 2800, 2900, 2800, 2800],
