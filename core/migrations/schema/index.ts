@@ -7,7 +7,6 @@ import { addFurnitureHeightMigration } from './add-furniture-height'
 import { addPalettesPaintAndSiteMigration } from './add-palettes-paint-and-site'
 import { addPeriodAndStyleMigration } from './add-period-and-style'
 import { addRoomOverridesMigration } from './add-room-overrides'
-import { addRoomRecordsMigration } from './add-room-records'
 import { addSiteGradeElevationMigration } from './add-site-grade-elevation'
 import { addSiteTimezoneMigration } from './add-site-timezone'
 import { addStairsMigration } from './add-stairs'
@@ -17,6 +16,7 @@ import { addWallConstructionProfileMigration } from './add-wall-construction-pro
 import { addWeatherCloudCoverMigration } from './add-weather-cloud-cover'
 import { exactJunctionsMigration } from './exact-junctions'
 import { rekeyRoomOverridesMigration } from './rekey-room-overrides'
+import { roomRecordsMigration } from './room-records'
 
 export const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
   addRoomOverridesMigration,
@@ -36,5 +36,5 @@ export const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
   addWeatherCloudCoverMigration,
   rekeyRoomOverridesMigration,
   exactJunctionsMigration,
-  addRoomRecordsMigration,
+  roomRecordsMigration,
 ]

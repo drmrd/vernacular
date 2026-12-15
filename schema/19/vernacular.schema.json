@@ -32,13 +32,6 @@
       },
       "description": "Saved environment scenes (named observation conditions). Optional and empty by default: `createEmptyProject` initializes it and the version-15 migration backfills it, so it is present on every version-15-and-later project. Reassigned whole by an undoable command so the inverse-capture proxy records the root-level change. Absent means no saved scenes."
     },
-    "roomOverrides": {
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/definitions/RoomOverride"
-      },
-      "description": "Per-room user metadata keyed by `roomKey(room)`. A sibling of `meta` and `floors` so an undoable command can reassign it whole (the inverse-capture proxy records only the root's own top-level keys). Absent means no overrides."
-    },
     "roomRecords": {
       "type": "array",
       "items": {
@@ -1080,52 +1073,6 @@
       "additionalProperties": false,
       "description": "Non-rendering weather placeholder for an environment scene. A later slice wires a turbidity or cloud-cover dial through this; today it persists verbatim and renders nothing (documented like `Obstruction`)."
     },
-    "RoomOverride": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "User-entered display name for the room; absent means geometry only (no name)."
-        },
-        "customPolygon": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Point"
-          },
-          "description": "Replacement boundary for cases where wall topology cannot infer a room (porch, L-shaped sub-zone)."
-        },
-        "purpose": {
-          "$ref": "#/definitions/RoomPurposeId",
-          "description": "Primary room purpose, a RoomPurposeRegistry id. Absent means untagged."
-        },
-        "subPurpose": {
-          "type": "string",
-          "description": "Optional finer-grained free-text purpose label (for example \"Silver Pantry\"). Never required."
-        },
-        "periodOverride": {
-          "$ref": "#/definitions/PeriodId",
-          "description": "Explicit period override; absent means inherit the floor or project period."
-        },
-        "styleOverride": {
-          "$ref": "#/definitions/StyleTag",
-          "description": "Explicit style override; absent means inherit the floor or project style."
-        },
-        "ceilingHeight": {
-          "type": "number",
-          "description": "Explicit ceiling-height override in millimeters; absent means inherit the floor default."
-        },
-        "extensions": {
-          "$ref": "#/definitions/Extensions",
-          "description": "Third-party extension data; see  {@link  Extensions } ."
-        }
-      },
-      "additionalProperties": false,
-      "description": "User-supplied metadata for a derived room, stored separately from geometry. Held in `Project.roomOverrides`, keyed by `roomKey(room)` (the sorted bounding-wall-id string the room derivation encodes in `Room.id`). An absent map means no overrides.\n\nThe old-house architectural vocabulary fields (`purpose`, `subPurpose`, `periodOverride`, `styleOverride`) live here, each optional, alongside the room name and custom polygon."
-    },
-    "RoomPurposeId": {
-      "type": "string",
-      "description": "References an entry in the RoomPurposeRegistry. Validated at the registry boundary, not by this alias."
-    },
     "RoomRecord": {
       "type": "object",
       "properties": {
@@ -1190,6 +1137,10 @@
       ],
       "additionalProperties": false,
       "description": "A room's user data, stored apart from the room and bound to it by its wall faces and a point."
+    },
+    "RoomPurposeId": {
+      "type": "string",
+      "description": "References an entry in the RoomPurposeRegistry. Validated at the registry boundary, not by this alias."
     },
     "RoomFaceRef": {
       "type": "object",

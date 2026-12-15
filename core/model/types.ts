@@ -368,9 +368,14 @@ export interface Project {
    */
   environmentScenes?: EnvironmentScene[]
   /**
-   * Per-room user metadata keyed by `roomKey(room)`. A sibling of `meta` and
-   * `floors` so an undoable command can reassign it whole (the inverse-capture
-   * proxy records only the root's own top-level keys). Absent means no overrides.
+   * Per-room user metadata keyed by `roomKey(room)`: the form before version 19,
+   * which only in-memory callers still set. The version 19 migration rewrites it as
+   * `roomRecords`, so the published schema leaves it out, and a later change removes
+   * it. A sibling of `meta` and `floors` so an undoable command can reassign it whole
+   * (the inverse-capture proxy records only the root's own top-level keys). Absent
+   * means no overrides.
+   *
+   * @hidden
    */
   roomOverrides?: Record<string, RoomOverride> | undefined
   /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */

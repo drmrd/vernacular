@@ -33,13 +33,6 @@
           "type": "EnvironmentScene"
         }
       },
-      "roomOverrides": {
-        "kind": "map",
-        "value": {
-          "kind": "object",
-          "type": "RoomOverride"
-        }
-      },
       "roomRecords": {
         "kind": "array",
         "item": {
@@ -90,7 +83,6 @@
     "optional": [
       "chimneys",
       "environmentScenes",
-      "roomOverrides",
       "roomRecords",
       "palettes",
       "paint",
@@ -815,49 +807,6 @@
     "optional": [
       "summary",
       "cloudCover",
-      "extensions"
-    ]
-  },
-  "RoomOverride": {
-    "keys": {
-      "name": {
-        "kind": "leaf"
-      },
-      "customPolygon": {
-        "kind": "array",
-        "item": {
-          "kind": "object",
-          "type": "Point"
-        }
-      },
-      "purpose": {
-        "kind": "leaf"
-      },
-      "subPurpose": {
-        "kind": "leaf"
-      },
-      "periodOverride": {
-        "kind": "leaf"
-      },
-      "styleOverride": {
-        "kind": "object",
-        "type": "StyleTag"
-      },
-      "ceilingHeight": {
-        "kind": "leaf"
-      },
-      "extensions": {
-        "kind": "opaque"
-      }
-    },
-    "optional": [
-      "name",
-      "customPolygon",
-      "purpose",
-      "subPurpose",
-      "periodOverride",
-      "styleOverride",
-      "ceilingHeight",
       "extensions"
     ]
   },

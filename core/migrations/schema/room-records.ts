@@ -1,0 +1,65 @@
+import { ROOM_KEY_SEPARATOR } from '../../topology/room-key'
+import type { ProjectShape, SchemaMigration } from '../types'
+
+/**
+ * Migrates a version-18 document to version 19, rewriting each entry of
+ * `roomOverrides` as a room record, in key order. The record's id is the old key,
+ * its boundary is the key's walls with no side, and its floor is the floor that
+ * holds every one of those walls. A dead key, whose walls no single floor holds,
+ * keeps its record with no floor so no user data is dropped. Every override field
+ * carries over, and `roomOverrides` leaves the document. The orchestrator advances
+ * `meta.schemaVersion`, so the migration must not.
+ */
+export const roomRecordsMigration: SchemaMigration = {
+  from: 18,
+  migrate(project) {
+    const overrides = project.roomOverrides
+    if (!isRecord(overrides)) return project
+
+    const floorWallIds = collectFloorWallIds(project)
+    const roomRecords = Object.entries(overrides).map(([key, override]) => {
+      const wallIds = key.split(ROOM_KEY_SEPARATOR)
+      const floorId = floorHoldingAll(wallIds, floorWallIds)
+      return {
+        id: key,
+        ...(floorId === undefined ? {} : { floorId }),
+        boundary: wallIds.map((wallId) => ({ wallId })),
+        ...(isRecord(override) ? override : {}),
+      }
+    })
+    const migrated: ProjectShape = { ...project, roomRecords }
+    delete migrated.roomOverrides
+    return migrated
+  },
+}
+
+/** The id of the first floor whose walls include every one of `wallIds`, or undefined when none does. */
+function floorHoldingAll(
+  wallIds: readonly string[],
+  floorWallIds: ReadonlyMap<string, ReadonlySet<string>>,
+): string | undefined {
+  for (const [floorId, walls] of floorWallIds) {
+    if (wallIds.every((wallId) => walls.has(wallId))) return floorId
+  }
+  return undefined
+}
+
+/** The wall ids of each floor in the document, keyed by floor id. */
+function collectFloorWallIds(project: ProjectShape): Map<string, Set<string>> {
+  const floorWallIds = new Map<string, Set<string>>()
+  const floors = project.floors
+  if (!Array.isArray(floors)) return floorWallIds
+  for (const floor of floors) {
+    if (!isRecord(floor) || typeof floor.id !== 'string') continue
+    const walls = Array.isArray(floor.walls) ? floor.walls : []
+    const wallIds = walls.flatMap((wall) =>
+      isRecord(wall) && typeof wall.id === 'string' ? [wall.id] : [],
+    )
+    floorWallIds.set(floor.id, new Set(wallIds))
+  }
+  return floorWallIds
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
