@@ -385,7 +385,7 @@ export function deriveStairNodes(project: Project): StairSceneNode[] {
 export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNode: deriveWallNode,
-  planGeometry: (floor) => deriveFloorPlanGeometry(floor),
+  planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
   roomNodes: roomNodesFromPlanGeometry,
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
