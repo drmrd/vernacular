@@ -29,6 +29,8 @@ const SLOPE_OF_SURFACE_ACROSS_LEG_A = 0.1
 const LEG_A_LONGEST_SIDE_MM = 10_000
 const LEG_A_HIDDEN_AREA_UNDER_SURFACE_MM2 = 45_000_000
 const POINT_BETWEEN_CROSSING_AND_APEX: Point = { x: 2000, y: 3000 }
+const POINT_UNDER_THE_MIDDLE_OF_LEG_A: Point = { x: 5000, y: 3000 }
+const LEVEL_SURFACE_ABOVE_THE_PLATE_MM = 10
 
 /** The tolerance band of the crossing line, in x, for two planes whose slopes differ by `slope`. */
 function bandWidthAcrossCrossingMm(slope: number): number {
@@ -131,6 +133,30 @@ describe(`hiddenRegions of two planes whose slopes differ by about ${SLOPE_TOLER
 
     expect(Math.abs(leftmostX(region) - CROSSING_LINE_X_MM)).toBeLessThanOrEqual(
       LENGTH_TOLERANCE_MM,
+    )
+  })
+})
+
+describe('hiddenRegions of a level surface under a plane whose slope is exactly the tolerance', () => {
+  it('cuts exactly on the crossing line, as slopes of the tolerance or more do not share a band', () => {
+    const gentleLegA = { ...legARoof(), pitch: SLOPE_TOLERANCE }
+    const project = oneStory([gentleLegA])
+    const surface: OwnedSurface = {
+      plane: {
+        base: SAMPLE_PLATE_HEIGHT_MM + LEVEL_SURFACE_ABOVE_THE_PLATE_MM,
+        gradient: { x: 0, y: 0 },
+      },
+      order: EARLIER_THAN_EVERY_BODY,
+    }
+
+    const regions = hiddenRegions(surface, placedOf(project, gentleLegA.id))
+
+    const region = regions.find((candidate) =>
+      pointInPolygon(POINT_UNDER_THE_MIDDLE_OF_LEG_A, candidate),
+    )
+    expect(leftmostX(region ?? [])).toBeCloseTo(
+      LEVEL_SURFACE_ABOVE_THE_PLATE_MM / SLOPE_TOLERANCE,
+      BAND_EDGE_PRECISION_DIGITS,
     )
   })
 })

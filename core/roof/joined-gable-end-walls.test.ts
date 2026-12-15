@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import type { Porch } from '../model/porch'
+import type { Point } from '../model/types'
 import { gableEndWalls } from './gable-end-walls'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
 import { expectPieces, wallOn, wallsOf } from './joined-gable-end-walls-test-support'
 import {
   crossGableRoof,
   gableAcrossHipRoof,
+  joinedSamplePorch,
   mainRoof,
   oneStory,
   placedOf,
@@ -14,6 +17,32 @@ import {
 
 const NORTH_Y_PAST_THE_MAIN_RIDGE_MM = 5000
 const NORTH_Y_AT_THE_MAIN_NORTH_PLANE_MM = 4000
+const PORCH_SOUTH_Y_MM = -2000
+const PORCH_NORTH_Y_INTO_THE_HOUSE_MM = 200
+const PORCH_WEST_X_MM = 2000
+const PORCH_EAST_X_MM = 8000
+
+/** A porch with a gable on its south and north edges, whose north edge lies 200 mm inside the main roof. */
+function gabledPorchReachingIntoTheHouse(): Porch {
+  const corner = (id: string, start: Point, roofEdge?: 'gable') => ({
+    id,
+    start,
+    kind: 'open' as const,
+    ...(roofEdge ? { roofEdge } : {}),
+  })
+  const southWest = { x: PORCH_WEST_X_MM, y: PORCH_SOUTH_Y_MM }
+  const southEast = { x: PORCH_EAST_X_MM, y: PORCH_SOUTH_Y_MM }
+  const northEast = { x: PORCH_EAST_X_MM, y: PORCH_NORTH_Y_INTO_THE_HOUSE_MM }
+  const northWest = { x: PORCH_WEST_X_MM, y: PORCH_NORTH_Y_INTO_THE_HOUSE_MM }
+  return joinedSamplePorch({
+    outline: [
+      corner('south', southWest, 'gable'),
+      corner('east', southEast),
+      corner('north', northEast, 'gable'),
+      corner('west', northWest),
+    ],
+  })
+}
 
 describe('joinedGableEndWalls of a cross gable on a hip roof', () => {
   const project = oneStory([mainRoof(), crossGableRoof()])
@@ -78,6 +107,25 @@ describe('joinedGableEndWalls of a wall that crosses the hip of the main roof', 
       [2500, 3000, 3950, 3700, 3200, 3200],
       [3000, 4000, 3700, 3200, 3200, 2700],
       [4000, 5000, 3200, 2700, 2700, 2700],
+    ])
+  })
+})
+
+describe('joinedGableEndWalls of a gabled porch against the main roof', () => {
+  const project = oneStory([mainRoof()], [gabledPorchReachingIntoTheHouse()])
+  const walls = wallsOf(project, 'porch-joined')
+
+  it('keeps the bottom at the porch plate where no other body is under the wall', () => {
+    expectPieces(wallOn(walls, 'south'), [
+      [0, 3000, 2150, 2900, 2150, 2150],
+      [3000, 6000, 2900, 2150, 2150, 2150],
+    ])
+  })
+
+  it('raises the bottom to the main south plane under the wall and keeps only the part above it', () => {
+    expectPieces(wallOn(walls, 'north'), [
+      [2600, 3000, 2800, 2900, 2800, 2800],
+      [3000, 3400, 2900, 2800, 2800, 2800],
     ])
   })
 })

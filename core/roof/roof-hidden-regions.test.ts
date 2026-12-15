@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import {
   crossGableRoof,
+  legARoof,
   mainRoof,
   hasVertexNear,
   oneStory,
@@ -16,7 +18,8 @@ import {
   VERTEX_TOLERANCE_MM,
   wingRoof,
 } from './joined-roof-samples-test-support'
-import { hiddenRegions } from './roof-hidden-regions'
+import { hiddenRegions, type OwnedSurface } from './roof-hidden-regions'
+import { SAMPLE_PLATE_HEIGHT_MM } from './roof-samples-test-support'
 
 const FAR_AWAY_MM = 20_000
 const WING_OVERLAP_SHIFT_MM = -6000
@@ -24,6 +27,8 @@ const WING_OVERLAP_SHIFT_MM = -6000
 const LOW_WING_POINT: Point = { x: 3500, y: 3000 }
 const MAIN_SOUTH_BASE_ON_UPPER_FLOOR_MM = 5700
 const HIP_PITCH = 0.5
+const POINT_UNDER_THE_WEST_PLANE_OF_LEG_A: Point = { x: 2000, y: 3000 }
+const LATER_THAN_THE_BODY_ORDER = 1
 
 function withoutOverhang(roof: Roof): Roof {
   return { ...roof, overhang: 0, rakeOverhang: 0 }
@@ -126,5 +131,23 @@ describe('hiddenRegions', () => {
       { x: 23000, y: 0 },
     ]
     for (const corner of pentagon) expect(hasVertexNear(regions[0] ?? [], corner)).toBe(true)
+  })
+})
+
+describe('hiddenRegions of a plane parallel to an eave plane and exactly the length tolerance above it', () => {
+  it('counts the plane as the same surface, so the later body loses what is under the earlier one', () => {
+    const project = {
+      floors: [sampleFloor('sunken', -SAMPLE_PLATE_HEIGHT_MM, { roofs: [legARoof()] })],
+    }
+    const surface: OwnedSurface = {
+      plane: { base: LENGTH_TOLERANCE_MM, gradient: { x: HIP_PITCH, y: 0 } },
+      order: LATER_THAN_THE_BODY_ORDER,
+    }
+
+    const regions = hiddenRegions(surface, placedOf(project, legARoof().id))
+
+    expect(
+      regions.some((region) => pointInPolygon(POINT_UNDER_THE_WEST_PLANE_OF_LEG_A, region)),
+    ).toBe(true)
   })
 })

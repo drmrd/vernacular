@@ -142,6 +142,10 @@ const OVERLAPPING_RAISE_MM = 400
 const OVERLAPPING_LOCAL_PLATE_MM = 2300
 const OVERLAPPING_LOCAL_FASCIA_BOTTOM_MM = 1900
 const OVERLAPPING_LOCAL_FASCIA_TOP_MM = 2100
+const SUNKEN_FLOOR_ELEVATION_MM = -400
+const SUNKEN_LOCAL_PLATE_MM = 3100
+const SUNKEN_LOCAL_FASCIA_BOTTOM_MM = 2700
+const SUNKEN_LOCAL_FASCIA_TOP_MM = 2900
 
 const WHOLE_LOW = { fromX: LOW_WEST_EAVE_X_MM, toX: LOW_EAST_EAVE_X_MM }
 const WHOLE_HIGH = { fromX: HIGH_WEST_EAVE_X_MM, toX: HIGH_EAST_EAVE_X_MM }
@@ -233,6 +237,29 @@ describe.each(['ground first', 'upper first'] as const)(
       expect(southBoards(project, HIGH_BODY_ID)[0]).toMatchObject({
         bottom: OVERLAPPING_LOCAL_FASCIA_BOTTOM_MM,
         top: OVERLAPPING_LOCAL_FASCIA_TOP_MM,
+      })
+    })
+  },
+)
+
+describe.each(['ground first', 'sunken first'] as const)(
+  'joinedRoofEaves south fascias of a body on a floor below the ground, %s',
+  (floorOrder) => {
+    it('keeps the shared stretch on the body listed first when the heights above one level overlap', () => {
+      const ground = sampleFloor('ground', 0, { roofs: [lowBody(LOW_PLATE_MM)] })
+      const sunken = sampleFloor('sunken', SUNKEN_FLOOR_ELEVATION_MM, {
+        roofs: [highBody(SUNKEN_LOCAL_PLATE_MM)],
+      })
+      const project = {
+        floors: floorOrder === 'ground first' ? [ground, sunken] : [sunken, ground],
+      }
+      const groundFirst = floorOrder === 'ground first'
+
+      expect(spansOf(project, LOW_BODY_ID)).toEqual([groundFirst ? WHOLE_LOW : LOW_CUT_AT_HIGH])
+      expect(spansOf(project, HIGH_BODY_ID)).toEqual([groundFirst ? HIGH_CUT_AT_LOW : WHOLE_HIGH])
+      expect(southBoards(project, HIGH_BODY_ID)[0]).toMatchObject({
+        bottom: SUNKEN_LOCAL_FASCIA_BOTTOM_MM,
+        top: SUNKEN_LOCAL_FASCIA_TOP_MM,
       })
     })
   },
