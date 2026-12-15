@@ -21,17 +21,17 @@ vi.mock('@react-three/fiber', async (importOriginal) => {
 
 const noRelease = () => () => {}
 
+type LibraryRoot = Awaited<ReturnType<typeof openLibraryRoot>>
+const openRoots: LibraryRoot[] = []
+
 async function openWithScene(framed: FramedScene, sceneVersion: number) {
   const root = await openLibraryRoot()
+  openRoots.push(root)
   await showScene(root, framed, sceneVersion)
   return root
 }
 
-async function showScene(
-  root: Awaited<ReturnType<typeof openLibraryRoot>>,
-  framed: FramedScene,
-  sceneVersion: number,
-) {
+async function showScene(root: LibraryRoot, framed: FramedScene, sceneVersion: number) {
   await act(async () =>
     root.render(
       <LiveSceneRoot
@@ -46,7 +46,8 @@ async function showScene(
 
 describe('LiveSceneRoot redraw', () => {
   beforeEach(() => setActEnvironment(true))
-  afterEach(() => {
+  afterEach(async () => {
+    for (const root of openRoots.splice(0)) await act(async () => root.unmount())
     setActEnvironment(false)
     redraws.invalidate.mockClear()
   })
@@ -59,7 +60,6 @@ describe('LiveSceneRoot redraw', () => {
     await showScene(root, framed, 1)
 
     expect(redraws.invalidate).toHaveBeenCalledTimes(1)
-    await act(async () => root.unmount())
   })
 
   it('asks for no frame when it renders again with the same scene version', async () => {
@@ -70,6 +70,5 @@ describe('LiveSceneRoot redraw', () => {
     await showScene(root, framed, 3)
 
     expect(redraws.invalidate).not.toHaveBeenCalled()
-    await act(async () => root.unmount())
   })
 })

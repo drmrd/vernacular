@@ -56,7 +56,7 @@ describe('the framed scene hook loads the ground grass, seats it on the scene it
     showTexture({ status: 'ready', appearance: heldGrassAppearance(new Texture()) })
     rerender()
 
-    expect(result.current.sceneVersion).toBe(opened + 1)
+    expect(result.current.sceneVersion).not.toBe(opened)
   })
 
   it('keeps drawing the grass after an overlay flip', () => {

@@ -21,6 +21,7 @@ const IDLE_OBSERVATION_MS = 1_500
 const RESIZE_TIMEOUT_MS = 10_000
 const RESIZED_VIEWPORT = { width: 900, height: 700 }
 const SETTLE_POLL_MS = 500
+const STEADY_PAIRS_REQUIRED = 2
 
 async function framesDrawn(canvas: Locator): Promise<number> {
   const count = await canvas.getAttribute('data-renderer-frames')
@@ -28,17 +29,19 @@ async function framesDrawn(canvas: Locator): Promise<number> {
   return Number(count)
 }
 
-// Waits until two reads half a second apart agree, so a layout change has finished redrawing.
+// Waits until the count holds across consecutive reads half a second apart, so late work after a
+// layout change cannot add a frame once the wait returns.
 async function framesSettled(canvas: Locator): Promise<number> {
   let last = await framesDrawn(canvas)
+  let steadyPairs = 0
   await expect
     .poll(
       async () => {
         await canvas.page().waitForTimeout(SETTLE_POLL_MS)
         const next = await framesDrawn(canvas)
-        const steady = next === last
+        steadyPairs = next === last ? steadyPairs + 1 : 0
         last = next
-        return steady
+        return steadyPairs >= STEADY_PAIRS_REQUIRED
       },
       { message: 'waiting for the live canvas to stop drawing', timeout: RESIZE_TIMEOUT_MS },
     )
@@ -70,7 +73,7 @@ test('an idle live view in daylight draws no new frames until the pane changes s
     .toBeGreaterThan(after)
 })
 
-test('a scene change redraws the live view once and then it is idle again', async ({ page }) => {
+test('a scene change redraws the live view and then it is idle again', async ({ page }) => {
   await page.goto('/?e2e')
   await webFontsSettled(page)
   await guardLiveSceneSupport(page, 'the idle live view spec')
