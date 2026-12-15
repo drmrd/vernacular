@@ -111,21 +111,27 @@ function ringCrossings(ring: readonly Point[], y: number): number[] {
 }
 
 /**
- * A point inside the room's clear outline and outside its holes: the middle of the widest stretch
- * of room along the horizontal line halfway up the outline. The same room gives the same point.
+ * A point strictly inside the room's clear outline and outside its holes: the middle of the widest
+ * stretch of room along a horizontal line near half the outline's height. The line runs halfway
+ * between two vertex heights, so it passes through no vertex and along no edge. The same room
+ * gives the same point.
  */
 export function roomAnchor(room: PlanRoom): Point {
-  const heights = room.clearPolygon.map((point) => point.y)
-  const y = (Math.min(...heights) + Math.max(...heights)) / 2
-  const crossings = [room.clearPolygon, ...(room.holes ?? [])]
+  const rings = [room.clearPolygon, ...(room.holes ?? [])]
+  const vertexHeights = rings.flatMap((ring) => ring.map((point) => point.y))
+  const outlineHeights = room.clearPolygon.map((point) => point.y)
+  const middle = (Math.min(...outlineHeights) + Math.max(...outlineHeights)) / 2
+  const below = Math.max(...vertexHeights.filter((height) => height <= middle))
+  const above = Math.min(...vertexHeights.filter((height) => height > middle))
+  const y = (below + above) / 2
+  const crossings = rings
     .flatMap((ring) => ringCrossings(ring, y))
     .sort((first, second) => first - second)
   const stretches = crossings.flatMap((from, index) =>
     index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
   )
-  const widest = stretches.reduce(
-    (best, stretch) => (stretch.to - stretch.from > best.to - best.from ? stretch : best),
-    { from: 0, to: 0 },
+  const widest = stretches.reduce((best, stretch) =>
+    stretch.to - stretch.from > best.to - best.from ? stretch : best,
   )
   return { x: (widest.from + widest.to) / 2, y }
 }
