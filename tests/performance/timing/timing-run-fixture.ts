@@ -1,12 +1,16 @@
 import { REFERENCE_EDITS } from '../reference-project'
 import type { FrameTiming, TimingRun, TimingSummary } from './timing-record'
 
-/** The names of the four render variants, as the report row labels spell them. */
+/** The names of the eight render variants, as the report row labels spell them. */
 export const RENDER_VARIANT_NAMES = [
-  'floor, drafting',
-  'floor, daylight',
-  'building, drafting',
-  'building, daylight',
+  'floor, daylight, full',
+  'floor, daylight, plain',
+  'floor, drafting, full',
+  'floor, drafting, plain',
+  'building, daylight, full',
+  'building, daylight, plain',
+  'building, drafting, full',
+  'building, drafting, plain',
 ] as const
 
 /** The names of the reference project's edits, as the report row labels spell them. */

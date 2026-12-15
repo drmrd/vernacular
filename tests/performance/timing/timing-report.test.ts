@@ -89,7 +89,7 @@ describe('the timing report of a run with no baseline', () => {
   it('shows n/a in the change cell and not measured in the baseline cell of every time row', () => {
     const rows = allTimeRows(report)
 
-    expect(rows).toHaveLength(27)
+    expect(rows).toHaveLength(35)
     rows.forEach((row) => {
       expect(row.endsWith('n/a')).toBe(true)
       expect(row).toContain('not measured')
@@ -109,7 +109,7 @@ describe('the timing report of a run with no baseline', () => {
       ...rowsStartingWith(report, '3D frame'),
     ]
 
-    expect(rows).toHaveLength(26)
+    expect(rows).toHaveLength(34)
     rows.forEach((row) => expect(row).toContain('8.0'))
   })
 
