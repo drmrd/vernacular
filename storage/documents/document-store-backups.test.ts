@@ -89,9 +89,9 @@ describe('the migration backups of a store', () => {
   it('keeps a backup for each version that a project was migrated from, as the build moves on', async () => {
     const atOlder = versionFixtureBytes(OLDER_VERSION)
     const atNext = versionFixtureBytes(NEXT_VERSION)
-    const root = await rootHolding(atOlder)
-    await storeOver(root, { migration: { targetVersion: NEXT_VERSION } }).read('a')
-    await root.writeFile(DOCUMENT_PATH, atNext)
+    const root = await rootHolding(atNext)
+    const olderBackupName = await backupNameOf('pre-migration', OLDER_VERSION, atOlder)
+    await root.writeFile(`${BACKUP_DIRECTORY}/${olderBackupName}`, atOlder)
 
     await storeOver(root).read('a')
 
