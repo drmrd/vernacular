@@ -69,11 +69,23 @@ export function renderPlanPrimitiveLayer(
   ]
 }
 
-/** The primitives of every kind for each of the drawn floors, collected from the whole graph. */
+/**
+ * The primitives of every kind for each of the drawn floors, collected from the whole graph. A
+ * node draws on another floor (a lower roof seen from the floor above) only when its own floor is
+ * not drawn too, so the export shows it once.
+ */
 export function collectDrawnPrimitives(
   graph: SceneGraph,
   kinds: ElementKindRegistry,
   floorIds: readonly string[],
 ): readonly PlacedPlanPrimitive[] {
-  return floorIds.flatMap((floorId) => elementPlanPrimitives(graph, kinds, { floorId }))
+  const hostFloorOf = new Map(
+    Object.values(graph.elements).flatMap((nodes) => nodes.map((node) => [node.id, node.floorId])),
+  )
+  return floorIds.flatMap((floorId) =>
+    elementPlanPrimitives(graph, kinds, { floorId }).filter(({ nodeId }) => {
+      const hostFloorId = hostFloorOf.get(nodeId)
+      return hostFloorId === floorId || !floorIds.includes(hostFloorId ?? '')
+    }),
+  )
 }
