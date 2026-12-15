@@ -99,10 +99,10 @@ function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
 function updateRoomRecord(state: Project, target: RoomTarget, patch: RoomOverridePatch): void {
   const records = state.roomRecords ?? []
   const existing = records.find((record) => record.id === target.recordId)
+  if (existing === undefined && !holdsAnyField(patch)) return
   const updated = { ...(existing ?? newRoomRecord(state, target)), ...patch } as RoomRecord
-  const others = records.filter((record) => record.id !== target.recordId)
   if (!holdsAnyField(updated)) {
-    state.roomRecords = others
+    state.roomRecords = records.filter((record) => record.id !== target.recordId)
   } else if (existing === undefined) {
     state.roomRecords = [...records, updated]
   } else {
