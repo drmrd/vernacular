@@ -47,12 +47,6 @@
       "proof": "e2e/tests/journeys/open-recovery-copy.spec.ts"
     },
     {
-      "file": "bridge/react/live-scene-view.tsx",
-      "kind": "e2e-only",
-      "reason": "Mounts the live WebGPU or WebGL canvas, which jsdom cannot provide.",
-      "proof": "e2e/tests/scene-live-view-startup.spec.ts"
-    },
-    {
       "file": "editor/plan/use-opening-editing.ts",
       "kind": "awaiting-tests",
       "reason": "The opening footprint drag hook has no unit test yet; only its pure decision modules are tested.",
