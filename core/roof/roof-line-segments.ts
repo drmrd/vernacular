@@ -32,11 +32,15 @@ function cornersInsideEdge(
 }
 
 /**
- * The faces with every corner of another piece that lies inside one of their edges added as a
- * corner, so an edge that is a crease over one part and no line over another is named in parts.
+ * The faces with every corner of another piece, among the faces and the other faces, that lies
+ * inside one of their edges added as a corner, so an edge that is a crease over one part and no
+ * line over another is named in parts.
  */
-export function facesSplitAtCorners(faces: readonly RoofFace[]): RoofFace[] {
-  const corners = faces.flatMap((face) => face.corners)
+export function facesSplitAtCorners(
+  faces: readonly RoofFace[],
+  otherFaces: readonly RoofFace[] = [],
+): RoofFace[] {
+  const corners = [...faces, ...otherFaces].flatMap((face) => face.corners)
   return faces.map((face) => ({
     ...face,
     corners: face.corners.flatMap((from, index) => {

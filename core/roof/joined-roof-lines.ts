@@ -4,6 +4,7 @@ import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import type { RoofPoint } from './roof-body'
+import { creasePairLines, type CreasePart } from './roof-crease-pairs'
 import type { RoofFace } from './roof-faces'
 import { sharesSurface } from './roof-hidden-regions'
 import {
@@ -14,6 +15,7 @@ import {
 } from './roof-line-surfaces'
 import { facesSplitAtCorners, joinedCollinearLines } from './roof-line-segments'
 import { creaseKind, type RoofLine, type RoofLineKind, roofLines } from './roof-lines'
+import { visibleRoofFaces } from './visible-roof-faces'
 
 const SAMPLE_LENGTH_TOLERANCES = 10
 
@@ -35,12 +37,21 @@ const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
 
 const FOOTPRINT_LINE_KINDS: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
 
-/** The surfaces to the left and right of an edge, and its left unit normal. */
+/** The surfaces to the left and right of an edge, its left unit normal, and its world ends. */
 interface EdgeSides {
   left: SampledSurface
   right: SampledSurface
   normal: Point
+  worldEdge: readonly [RoofPoint, RoofPoint]
 }
+
+/** What the edges of one body's visible pieces name: lines of the body, and crease parts. */
+interface NamedEdges {
+  lines: RoofLine[]
+  creaseParts: CreasePart[]
+}
+
+const NO_LINE: NamedEdges = { lines: [], creaseParts: [] }
 
 /** Whether two sampled surfaces are one surface: coincident within a body, shared across two. */
 function coincident(left: SampledSurface, right: SampledSurface): boolean {
@@ -49,14 +60,7 @@ function coincident(left: SampledSurface, right: SampledSurface): boolean {
   return Math.hypot(difference.x, difference.y) < COINCIDENT_GRADIENT_TOLERANCE
 }
 
-/**
- * The kind of the crease between the two sides, or undefined where the edge is no line of this
- * body: one surface on both sides, or a crease that a body earlier in the pass lists.
- */
-function kindAcross(sides: EdgeSides, line: RoofLine, order: number): RoofLineKind | undefined {
-  const { left, right, normal } = sides
-  if (coincident(left, right)) return undefined
-  if (Math.min(left.order, right.order) < order) return undefined
+function kindAcross({ left, right, normal }: EdgeSides, line: RoofLine): RoofLineKind {
   const rise = dot(left.plane.gradient, normal) - dot(right.plane.gradient, normal)
   return rise > 0 ? 'valley' : creaseKind(line.from, line.to)
 }
@@ -65,12 +69,12 @@ function inWorld(point: RoofPoint, elevation: number): RoofPoint {
   return { ...point, height: point.height + elevation }
 }
 
-/** The edge named by the visible surface that holds it to each side of its middle. */
-function sampledLine(
+/** The visible surface that holds the edge to each side of its middle, where both sides have one. */
+function edgeSides(
   line: RoofLine,
   bodies: readonly BodySurfaces[],
   placed: PlacedRoofBody,
-): RoofLine[] {
+): EdgeSides | undefined {
   const middle = midpoint(line.from, line.to)
   const normal = leftNormal(line.from, line.to)
   const worldEdge = [
@@ -83,20 +87,79 @@ function sampledLine(
     worldEdge,
     shift(middle, normal, -ROOF_LINE_SAMPLE_MM),
   )
-  if (left === undefined || right === undefined) return [{ ...line, kind: 'abutment' }]
-  const kind = kindAcross({ left, right, normal }, line, placed.order)
-  return kind === undefined ? [] : [{ ...line, kind }]
+  if (left === undefined || right === undefined) return undefined
+  return { left, right, normal, worldEdge }
 }
 
-/** The lines of one body among the others, from its visible faces (section 6.3). */
+/**
+ * The edge named by the surfaces to its sides: a step where a side has none, nothing on one
+ * surface, a crease part between two bodies, and a line of this body only between its own planes.
+ */
+function namedEdge(
+  line: RoofLine,
+  bodies: readonly BodySurfaces[],
+  placed: PlacedRoofBody,
+): NamedEdges {
+  const sides = edgeSides(line, bodies, placed)
+  if (sides === undefined) return { lines: [{ ...line, kind: 'abutment' }], creaseParts: [] }
+  const { left, right, worldEdge } = sides
+  if (coincident(left, right)) return NO_LINE
+  const kind = kindAcross(sides, line)
+  if (left.order !== right.order)
+    return { lines: [], creaseParts: [{ kind, worldEdge, left, right }] }
+  return left.order === placed.order ? { lines: [{ ...line, kind }], creaseParts: [] } : NO_LINE
+}
+
+/** A body with its visible faces. */
+interface BodyFaces {
+  placed: PlacedRoofBody
+  faces: readonly RoofFace[]
+}
+
+/** The edges of the body's visible pieces, split at the corners of every body's pieces, named. */
+function namedEdgesAmong(
+  body: BodyFaces,
+  allFaces: readonly BodyFaces[],
+  bodies: readonly BodySurfaces[],
+): NamedEdges {
+  const otherFaces = allFaces.filter((other) => other !== body).flatMap((other) => other.faces)
+  const named = roofLines(body.placed.body, facesSplitAtCorners(body.faces, otherFaces)).map(
+    (line) =>
+      FOOTPRINT_LINE_KINDS.has(line.kind)
+        ? { lines: [line], creaseParts: [] }
+        : namedEdge(line, bodies, body.placed),
+  )
+  return {
+    lines: named.flatMap((edges) => edges.lines),
+    creaseParts: named.flatMap((edges) => edges.creaseParts),
+  }
+}
+
+/**
+ * The lines of one body among the others, from its visible faces (section 6.3). A crease between
+ * two bodies runs over the parts that either body's pieces trace, and the body with the lower
+ * order lists it.
+ */
 export function joinedRoofLines(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
   faces: readonly RoofFace[],
 ): RoofLine[] {
-  const bodies = [placed, ...others].map(bodySurfacesOf)
-  const lines = roofLines(placed.body, facesSplitAtCorners(faces)).flatMap((line) =>
-    FOOTPRINT_LINE_KINDS.has(line.kind) ? [line] : sampledLine(line, bodies, placed),
-  )
-  return joinedCollinearLines(lines)
+  const all = [placed, ...others]
+  const bodies = all.map(bodySurfacesOf)
+  const own: BodyFaces = { placed, faces }
+  const othersWithFaces = others.map((other) => ({
+    placed: other,
+    faces: visibleRoofFaces(
+      other,
+      all.filter((body) => body !== other),
+    ),
+  }))
+  const allFaces = [own, ...othersWithFaces]
+  const ownEdges = namedEdgesAmong(own, allFaces, bodies)
+  const ownedParts = [
+    ...ownEdges.creaseParts,
+    ...othersWithFaces.flatMap((other) => namedEdgesAmong(other, allFaces, bodies).creaseParts),
+  ].filter((part) => Math.min(part.left.order, part.right.order) === placed.order)
+  return joinedCollinearLines([...ownEdges.lines, ...creasePairLines(ownedParts, placed.elevation)])
 }
