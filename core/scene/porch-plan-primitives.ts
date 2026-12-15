@@ -50,12 +50,15 @@ function columnPrimitives(node: PorchSceneNode): PlanPrimitive[] {
   }))
 }
 
-/** The deck, piers, columns, railing, steps, and roof lines of a porch, on its host floor. */
+/**
+ * The deck, piers, columns, railing, steps, and roof lines of a porch, on its host floor; on any
+ * other floor, only what its roof draws there.
+ */
 export function porchPlanPrimitives(
   node: PorchSceneNode,
   context: PlanContext,
 ): readonly PlanPrimitive[] {
-  if (node.floorId !== context.floorId) return []
+  if (node.floorId !== context.floorId) return porchRoofPrimitives(node, context)
   return [
     ...deckPrimitives(node),
     ...pierPrimitives(node),

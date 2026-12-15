@@ -1,15 +1,21 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
-import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
 import { floorAboveOf } from '../model/floor-above'
-import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
-import { placedRoofBodies, type PlacedRoofBody } from '../roof/placed-roof-bodies'
-import { nextEdge, roofFootprint } from '../roof/roof-body'
+import { placedRoofBodies } from '../roof/placed-roof-bodies'
+import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
+import {
+  footprintBoundsByBody,
+  joinedBodiesOf,
+  overlappingBodiesOf,
+  sameOverlapping,
+  withFloorAbove,
+  type OverlappingBody,
+} from './overlapping-roof-bodies'
 import { roofPlanPrimitives } from './roof-plan-primitives'
 import { roofSceneNode, type JoinedRoofBodies, type RoofSceneNode } from './roof-scene-node'
 import { sameItems } from './same-items'
@@ -25,18 +31,6 @@ interface RoofAmongBodies {
   joined: JoinedRoofBodies | undefined
   overlapping: readonly OverlappingBody[]
 }
-
-/** What the node reads from a body whose footprint box overlaps the roof's. */
-interface OverlappingBody {
-  /** The stored roof or porch object, compared by identity. */
-  source: Roof | Porch
-  /** Whether the body comes before the roof in the pass, and so keeps a shared surface. */
-  precedes: boolean
-  elevation: number
-  plateHeight: number
-}
-
-type FootprintBounds = ReadonlyMap<PlacedRoofBody, PlanBounds | null>
 
 interface CachedRoofNode {
   roof: Roof
@@ -62,54 +56,6 @@ function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined):
     wallsUnderGableEdges,
     floorAboveId ?? null,
   ])
-}
-
-function footprintBoundsByBody(bodies: readonly PlacedRoofBody[]): FootprintBounds {
-  return new Map(bodies.map((body) => [body, planBoundsOf(roofFootprint(body.body.roof))]))
-}
-
-function sameOverlappingBody(first: OverlappingBody, second: OverlappingBody | undefined): boolean {
-  return (
-    second !== undefined &&
-    first.source === second.source &&
-    first.precedes === second.precedes &&
-    first.elevation === second.elevation &&
-    first.plateHeight === second.plateHeight
-  )
-}
-
-function sameOverlapping(
-  first: readonly OverlappingBody[],
-  second: readonly OverlappingBody[],
-): boolean {
-  return (
-    first.length === second.length &&
-    first.every((body, index) => sameOverlappingBody(body, second[index]))
-  )
-}
-
-function overlappingBodiesOf(
-  joined: JoinedRoofBodies | undefined,
-  footprintBounds: FootprintBounds,
-): OverlappingBody[] {
-  if (joined === undefined) return []
-  const ownBounds = footprintBounds.get(joined.placed) ?? null
-  if (ownBounds === null) return []
-  return joined.others
-    .filter((other) => {
-      const otherBounds = footprintBounds.get(other) ?? null
-      return otherBounds !== null && planBoundsOverlap(ownBounds, otherBounds)
-    })
-    .map((other) => ({
-      source: other.source,
-      precedes: other.order < joined.placed.order,
-      elevation: other.elevation,
-      plateHeight: other.body.plateHeight,
-    }))
-}
-
-function withFloorAbove(node: RoofSceneNode, floorAboveId: string | undefined): RoofSceneNode {
-  return floorAboveId === undefined ? node : { ...node, floorAboveId }
 }
 
 /** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
@@ -139,19 +85,6 @@ function reuseIfUnchanged(
   nodes: readonly RoofSceneNode[],
 ): readonly RoofSceneNode[] {
   return sameItems(previous, nodes) ? previous : nodes
-}
-
-/**
- * The roof's own placed body and the others. Undefined for a roof that the rules reject, which has
- * no placed body.
- */
-function joinedBodiesOf(
-  bodies: readonly PlacedRoofBody[],
-  roof: Roof,
-): JoinedRoofBodies | undefined {
-  const placed = bodies.find(({ source }) => source === roof)
-  if (placed === undefined) return undefined
-  return { placed, others: bodies.filter((body) => body !== placed) }
 }
 
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {

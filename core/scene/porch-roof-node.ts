@@ -5,7 +5,12 @@ import { porchRoof } from '../porch/porch-roof'
 import { acceptedPorch } from '../porch/porch-rules'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
 import type { GableWallNode } from './roof-gable-walls'
-import { roofSceneNode, type RoofPlaneNode, type RoofSceneNode } from './roof-scene-node'
+import {
+  roofSceneNode,
+  type JoinedRoofBodies,
+  type RoofPlaneNode,
+  type RoofSceneNode,
+} from './roof-scene-node'
 
 function porchRoofPlane(plane: RoofPlaneNode, porchId: string): RoofPlaneNode {
   return {
@@ -19,11 +24,18 @@ function porchGableWall(wall: GableWallNode, trim: SurfaceRef): GableWallNode {
   return { ...wall, outside: trim, inside: trim }
 }
 
-/** The roof node of a porch that the rules accept, or undefined for a porch with no roof. */
-export function acceptedPorchRoofNode(porch: Porch, floor: Floor): RoofSceneNode | undefined {
+/**
+ * The roof node of a porch that the rules accept, joined with the other roof bodies of the project
+ * when `joined` gives them, or undefined for a porch with no roof.
+ */
+export function acceptedPorchRoofNode(
+  porch: Porch,
+  floor: Floor,
+  joined?: JoinedRoofBodies,
+): RoofSceneNode | undefined {
   const roof = porchRoof(porch)
   if (roof === undefined) return undefined
-  const node = roofSceneNode(roof, { ...floor, walls: [] })
+  const node = roofSceneNode(roof, { ...floor, walls: [] }, joined)
   const trim = porchPartSurface(porch.id, 'trim')
   return {
     ...node,

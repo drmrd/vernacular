@@ -1,8 +1,17 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Porch } from '../model/porch'
+import { floorAboveOf } from '../model/floor-above'
 import { resolveGradeElevation } from '../model/site'
 import type { Project } from '../model/types'
 import { acceptedPorch } from '../porch/porch-rules'
+import { placedRoofBodies } from '../roof/placed-roof-bodies'
+import {
+  footprintBoundsByBody,
+  joinedBodiesOf,
+  overlappingBodiesOf,
+  sameOverlapping,
+  type OverlappingBody,
+} from './overlapping-roof-bodies'
 import { porchHit } from './porch-hit'
 import { porchEdit } from './porch-edit'
 import { porchLabel } from './porch-label'
@@ -18,21 +27,31 @@ interface CachedPorchNode {
   floorElevation: number
   defaultCeilingHeight: number
   gradeElevation: number
+  floorAboveId: string | undefined
+  overlapping: readonly OverlappingBody[]
   node: PorchSceneNode
 }
 
+/** A porch's node context with the bodies whose footprint boxes overlap the porch roof's. */
+interface PorchAmongBodies extends PorchNodeContext {
+  overlapping: readonly OverlappingBody[]
+}
+
 /**
- * Whether `cached` was built from what the node reads: the same porch object, and the floor's id,
- * elevation, and ceiling height, and grade, by value.
+ * Whether `cached` was built from what the node reads: the same porch object, the floor's id,
+ * elevation, and ceiling height, grade, and the floor above, by value, and the same overlapping
+ * bodies.
  */
-function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchNodeContext): boolean {
+function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchAmongBodies): boolean {
   const { floor, gradeElevation } = context
   return (
     cached.porch === porch &&
     cached.floorId === floor.id &&
     cached.floorElevation === floor.elevation &&
     cached.defaultCeilingHeight === floor.defaultCeilingHeight &&
-    cached.gradeElevation === gradeElevation
+    cached.gradeElevation === gradeElevation &&
+    cached.floorAboveId === context.floorAboveId &&
+    sameOverlapping(cached.overlapping, context.overlapping)
   )
 }
 
@@ -40,18 +59,20 @@ function isCurrent(cached: CachedPorchNode, porch: Porch, context: PorchNodeCont
 function memoizedPorchNode(
   cached: CachedPorchNode | undefined,
   porch: Porch,
-  context: PorchNodeContext,
+  context: PorchAmongBodies,
 ): CachedPorchNode | undefined {
   if (cached !== undefined && isCurrent(cached, porch, context)) return cached
   const accepted = acceptedPorch(porch)
   if (accepted === undefined) return undefined
-  const { floor, gradeElevation } = context
+  const { floor, gradeElevation, floorAboveId, overlapping } = context
   return {
     porch,
     floorId: floor.id,
     floorElevation: floor.elevation,
     defaultCeilingHeight: floor.defaultCeilingHeight,
     gradeElevation,
+    floorAboveId,
+    overlapping,
     node: porchSceneNodeOf(porch, accepted, context),
   }
 }
@@ -62,14 +83,25 @@ function createPorchNodeDeriver(): NodeDeriver<PorchSceneNode> {
   return (project: Project) => {
     const gradeElevation = resolveGradeElevation(project.site)
     const seen = new Map<string, CachedPorchNode>()
-    const nodes = project.floors.flatMap((floor) =>
-      (floor.porches ?? []).flatMap((porch) => {
-        const entry = memoizedPorchNode(cache.get(porch.id), porch, { floor, gradeElevation })
+    const bodies = placedRoofBodies(project)
+    const footprintBounds = footprintBoundsByBody(bodies)
+    const nodes = project.floors.flatMap((floor) => {
+      const floorAboveId = floorAboveOf(project.floors, floor)
+      return (floor.porches ?? []).flatMap((porch) => {
+        const joined = joinedBodiesOf(bodies, porch)
+        const overlapping = overlappingBodiesOf(joined, footprintBounds)
+        const entry = memoizedPorchNode(cache.get(porch.id), porch, {
+          floor,
+          gradeElevation,
+          ...(floorAboveId === undefined ? {} : { floorAboveId }),
+          ...(joined === undefined ? {} : { joined }),
+          overlapping,
+        })
         if (entry === undefined) return []
         seen.set(porch.id, entry)
         return [entry.node]
-      }),
-    )
+      })
+    })
     cache = seen
     previous = sameItems(previous, nodes) ? previous : nodes
     return previous
