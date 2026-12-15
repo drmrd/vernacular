@@ -53,9 +53,9 @@ const SECOND_ROOM: readonly Corner[] = [
 ]
 
 // Opens the split view on the empty floor and returns the settled frame of the empty floor. The
-// pane starts in the drafting look. Only the case that flips the Surface edges toggle needs
-// realistic lighting, because the drafting look disables that toggle. Realistic lighting draws far
-// more slowly under a software renderer, so that case also gets the capture budget that fits it.
+// pane takes the project's opening style. Only the case that flips the Surface edges toggle
+// selects realistic lighting, because the drafting look disables that toggle. Realistic lighting
+// draws far more slowly under a software renderer, so that case also gets the capture budget that fits it.
 async function openSplitView(
   page: Page,
   { realisticLighting = false }: { realisticLighting?: boolean } = {},

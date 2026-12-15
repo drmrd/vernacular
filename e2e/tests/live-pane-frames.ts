@@ -110,8 +110,8 @@ export function liveSceneCanvas(page: Page): Locator {
 
 /**
  * Switches the lighting to Realistic in the Environment panel and waits for the choice to show.
- * A fresh project draws the drafting look, which always draws the surface edges and disables the
- * Surface edges toggle (ADR-0227), so a spec that flips that toggle chooses this first. Call it
+ * The drafting look always draws the surface edges and disables the Surface edges toggle
+ * (ADR-0227), so a spec that flips that toggle chooses this first. Call it
  * before the first frame the spec reads, because the switch changes every frame.
  */
 export async function chooseRealisticLighting(page: Page): Promise<void> {
