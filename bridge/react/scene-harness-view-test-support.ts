@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react'
 import { Children, createElement, Fragment, isValidElement, useEffect, type ReactNode } from 'react'
+import type { QualitySettings } from '../../core'
 import type { HarnessRenderer } from './scene-harness-ready-frame'
 import type { TextureState } from './texture-cache'
 
@@ -61,7 +62,9 @@ export const harness = {
   oneTimeRenderCalls: 0,
   drawnRoot: undefined as object | undefined,
   // The props the lighting stand-in last rendered with, for a test of what the harness hands it.
-  lightingProps: undefined as { backdrop?: string; realistic?: boolean } | undefined,
+  lightingProps: undefined as
+    | { backdrop?: string; realistic?: boolean; qualitySettings?: QualitySettings }
+    | undefined,
   settleLighting: undefined as (() => void) | undefined,
   groundTexture: failedGround as TextureState,
 }
@@ -118,6 +121,7 @@ export function lightingModule() {
       onReady: () => void
       backdrop?: string
       realistic?: boolean
+      qualitySettings?: QualitySettings
     }) => {
       harness.lightingProps = props
       useEffect(() => {

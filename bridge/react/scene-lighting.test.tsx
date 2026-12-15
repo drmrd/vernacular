@@ -8,6 +8,7 @@ import {
   draftingLighting,
   NEUTRAL_REFERENCE_WHITE,
   PLAN_DOWN,
+  qualitySettingsFor,
   referenceLightingInput,
   type EnvironmentLighting,
   type ObservationInstant,
@@ -26,15 +27,6 @@ const collaborators = vi.hoisted(() => ({
   solarOptions: [] as unknown[],
   // Each provider's apply and dispose in order, named by the style its options select.
   lifecycle: [] as string[],
-  shadowMapSize: 2048,
-}))
-
-vi.mock('./use-quality-settings', () => ({
-  useQualitySettings: () => ({
-    occlusionGather: true,
-    shadowMapSize: collaborators.shadowMapSize,
-    maxPixelRatio: undefined,
-  }),
 }))
 
 vi.mock('@react-three/fiber', () => ({
@@ -64,13 +56,15 @@ vi.mock('../../engine', () => ({
   },
 }))
 
+const FULL_QUALITY = qualitySettingsFor('full')
+const PLAIN_QUALITY = qualitySettingsFor('plain')
+
 const OBSERVED_AT: ObservationInstant = { date: '2026-03-20', minutesSinceMidnight: 630 }
 
 beforeEach(() => {
   collaborators.solarUpdates.length = 0
   collaborators.solarOptions.length = 0
   collaborators.lifecycle.length = 0
-  collaborators.shadowMapSize = 2048
 })
 
 afterEach(cleanup)
@@ -86,12 +80,33 @@ function sampleSiteLighting(): EnvironmentLighting {
   })
 }
 
-function renderRealistic(front: PlanDirection, observedAt?: ObservationInstant): void {
-  render(<SceneLighting bounds={null} realistic site={{}} front={front} observedAt={observedAt} />)
+function renderRealistic(
+  front: PlanDirection,
+  observedAt?: ObservationInstant,
+  qualitySettings = FULL_QUALITY,
+): void {
+  render(
+    <SceneLighting
+      bounds={null}
+      realistic
+      site={{}}
+      front={front}
+      observedAt={observedAt}
+      qualitySettings={qualitySettings}
+    />,
+  )
 }
 
 function renderDrafting(front: PlanDirection, extra: Partial<SceneLightingProps> = {}) {
-  return render(<SceneLighting bounds={null} site={{}} front={front} {...extra} />)
+  return render(
+    <SceneLighting
+      bounds={null}
+      site={{}}
+      front={front}
+      qualitySettings={FULL_QUALITY}
+      {...extra}
+    />,
+  )
 }
 
 function latestSunDirection(): Vector3 | undefined {
@@ -115,6 +130,7 @@ describe('SceneLighting', () => {
         site={site}
         front={PLAN_DOWN}
         observedAt={OBSERVED_AT}
+        qualitySettings={FULL_QUALITY}
       />,
     )
 
@@ -157,9 +173,7 @@ describe('SceneLighting', () => {
   })
 
   it('builds the daylight provider with the shadow map size of the quality level', () => {
-    collaborators.shadowMapSize = 1024
-
-    renderRealistic(PLAN_DOWN, OBSERVED_AT)
+    renderRealistic(PLAN_DOWN, OBSERVED_AT, PLAIN_QUALITY)
 
     expect(collaborators.solarOptions).toEqual([
       { sky: true, castShadow: true, shadowMapSize: 1024 },
@@ -200,6 +214,7 @@ describe('SceneLighting', () => {
         front={SIDE_FRONT}
         observedAt={{ date: '2026-12-21', minutesSinceMidnight: 1020 }}
         cloudCover={1}
+        qualitySettings={FULL_QUALITY}
       />,
     )
 
@@ -219,7 +234,15 @@ describe('SceneLighting', () => {
   it('disposes the drafting provider and applies the daylight provider once when the style switches', () => {
     const { rerender } = renderDrafting(PLAN_DOWN)
 
-    rerender(<SceneLighting bounds={null} site={{}} front={PLAN_DOWN} realistic />)
+    rerender(
+      <SceneLighting
+        bounds={null}
+        site={{}}
+        front={PLAN_DOWN}
+        realistic
+        qualitySettings={FULL_QUALITY}
+      />,
+    )
 
     expect(collaborators.lifecycle).toEqual([
       'apply drafting',

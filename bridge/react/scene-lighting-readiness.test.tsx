@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PLAN_DOWN } from '../../core'
+import { PLAN_DOWN, qualitySettingsFor } from '../../core'
 import { SceneLighting } from './scene-lighting'
 
 // What the next provider's whenReady hands back; it resolves at once unless a case replaces it.
@@ -42,6 +42,7 @@ function lightingWith(onReady: () => void, realistic = false) {
       site={{}}
       front={PLAN_DOWN}
       realistic={realistic}
+      qualitySettings={qualitySettingsFor('full')}
       onReady={onReady}
     />
   )
