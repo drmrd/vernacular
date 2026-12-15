@@ -37,7 +37,7 @@ export const roomOverridesToRecordsMigration: SchemaMigration = {
   },
 }
 
-const COMPUTED_FIELDS: ReadonlySet<string> = new Set(['id', 'floorId', 'boundary'])
+const COMPUTED_FIELDS: ReadonlySet<string> = new Set(['id', 'floorId', 'boundary', 'anchor'])
 
 /** The override without the fields the migration computes from the room key. */
 function withoutComputedFields(override: Record<string, unknown>): Record<string, unknown> {

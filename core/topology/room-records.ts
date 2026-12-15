@@ -32,6 +32,17 @@ function faceScore(room: PlanRoom, record: RoomRecord): number {
   return record.boundary.filter((ref) => bearsFace(room, ref)).length / record.boundary.length
 }
 
+/** A record as the version 19 migration writes it: no anchor, and no face with a side. */
+function isVersionEighteenKey(record: RoomRecord): boolean {
+  return record.anchor === undefined && record.boundary.every((ref) => ref.side === undefined)
+}
+
+/** One when the record's walls are exactly the room's walls, as the version 18 key matched. */
+function wallKeyScore(room: PlanRoom, record: RoomRecord): number {
+  const wallIds = new Set(record.boundary.map((ref) => ref.wallId))
+  return wallIds.size === room.wallIds.length && room.wallIds.every((id) => wallIds.has(id)) ? 1 : 0
+}
+
 export function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
   const { anchor } = record
   if (anchor === undefined || !pointInPolygon(anchor, room.clearPolygon)) return false
@@ -44,7 +55,9 @@ function admittedCandidates(
 ): Candidate[] {
   return records.flatMap((record, recordIndex) =>
     rooms.flatMap((room, roomIndex) => {
-      const score = faceScore(room, record)
+      const score = isVersionEighteenKey(record)
+        ? wallKeyScore(room, record)
+        : faceScore(room, record)
       const holds = holdsAnchor(room, record)
       const admitted = score === 1 || (score >= MINIMUM_SCORE_WITH_ANCHOR && holds)
       return admitted
