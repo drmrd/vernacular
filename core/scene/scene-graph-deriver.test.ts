@@ -13,7 +13,7 @@ import {
   createWall,
 } from '../model/factories'
 import type { Floor, Opening, Point, Project, Wall } from '../model/types'
-import { ROOM_ID_PREFIX } from '../topology/rooms'
+import { deriveRooms, roomKey } from '../topology/rooms'
 import { OPENING_NODE_PREFIX } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { pathEnd } from '../geometry/wall-path'
@@ -40,6 +40,12 @@ function enclosedRoomFloor(): Floor {
       createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }, { id: 'w-west' }),
     ],
   })
+}
+
+function overrideKeyOfSoleRoom(floor: Floor): string {
+  const [room] = deriveRooms(floor.walls)
+  if (room === undefined) throw new Error('expected the floor to derive one room')
+  return roomKey(room)
 }
 
 describe('createSceneGraphDeriver', () => {
@@ -162,8 +168,8 @@ describe('createSceneGraphDeriver rooms with overrides', () => {
     return room
   }
 
-  function keyOf(graph: ReturnType<ReturnType<typeof createSceneGraphDeriver>>): string {
-    return onlyRoom(graph).id.slice(ROOM_ID_PREFIX.length)
+  function keyOf(floor: Floor): string {
+    return overrideKeyOfSoleRoom(floor)
   }
 
   it('reuses room nodes when the floor and undefined overrides are unchanged', () => {
@@ -182,7 +188,7 @@ describe('createSceneGraphDeriver rooms with overrides', () => {
     const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
-    const named = projectWithOverrides([floor], { [keyOf(first)]: { name: 'Parlor' } })
+    const named = projectWithOverrides([floor], { [keyOf(floor)]: { name: 'Parlor' } })
     const second = derive(named)
 
     expect(onlyRoom(second)).not.toBe(onlyRoom(first))
@@ -194,7 +200,7 @@ describe('createSceneGraphDeriver rooms with overrides', () => {
     const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
-    const named = projectWithOverrides([floor], { [keyOf(first)]: { name: 'Parlor' } })
+    const named = projectWithOverrides([floor], { [keyOf(floor)]: { name: 'Parlor' } })
     const second = derive(named)
 
     expect(second.walls[0]).toBe(first.walls[0])
@@ -405,10 +411,10 @@ describe('createSceneGraphDeriver room reuse keyed on the floor walls', () => {
     const derive = createSceneGraphDeriver()
 
     const first = derive(projectWith([floor]))
-    const roomKey = onlyRoom(first).id.slice(ROOM_ID_PREFIX.length)
+    const key = overrideKeyOfSoleRoom(floor)
     const named: Project = {
       ...projectWith([floor]),
-      roomOverrides: { [roomKey]: { name: 'Parlor' } },
+      roomOverrides: { [key]: { name: 'Parlor' } },
     }
     const second = derive(named)
 
@@ -509,10 +515,9 @@ describe('createSceneGraphDeriver opening room side', () => {
   it('keeps the node when only the room overrides change', () => {
     const { derive, first } = warmDeriver()
     const floor = floorWith([south, east, north, west])
-    const roomId = derive(projectWith([floor])).rooms[0]!.id
     const named: Project = {
       ...projectWith([floor]),
-      roomOverrides: { [roomId.slice(ROOM_ID_PREFIX.length)]: { name: 'Parlor' } },
+      roomOverrides: { [overrideKeyOfSoleRoom(floor)]: { name: 'Parlor' } },
     }
 
     expect(windowNode(derive(named))).toBe(first)

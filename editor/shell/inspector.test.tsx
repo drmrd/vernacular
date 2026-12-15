@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { screen, cleanup, act } from '@testing-library/react'
-import { createWall, deriveRooms, ROOM_ID_PREFIX } from '../../core'
+import { createWall, deriveRooms, roomKey } from '../../core'
 import { renderInspector } from './inspector-test-support'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 
@@ -110,11 +110,10 @@ describe('Inspector', () => {
     ]
     const [room] = deriveRooms(walls)
     if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
-    const roomKey = room.id.slice(ROOM_ID_PREFIX.length)
     const { selection } = renderInspector({
       walls,
       roomOverrides: {
-        [roomKey]: { styleOverride: { styleId: 'craftsman' } },
+        [roomKey(room)]: { styleOverride: { styleId: 'craftsman' } },
       },
     })
     act(() => {

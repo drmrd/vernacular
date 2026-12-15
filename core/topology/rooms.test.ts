@@ -340,12 +340,6 @@ describe('roomKey', () => {
     expect(roomKey({ wallIds: ['w-a', 'w-b'] })).toBe('w-a|w-b')
   })
 
-  it('equals the room id with the room: prefix stripped', () => {
-    const room = soleDerivedRoom(rectangleEdgesWithIds())
-
-    expect(room.id).toBe(ROOM_ID_PREFIX + roomKey(room))
-  })
-
   it('is stable across two derivations of the same walls', () => {
     const walls = rectangleEdgesWithIds()
 

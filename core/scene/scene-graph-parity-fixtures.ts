@@ -10,8 +10,7 @@ import {
   createWall,
 } from '../model/factories'
 import type { Dimension, Floor, Project, Underlay } from '../model/types'
-import { ROOM_ID_PREFIX } from '../topology/rooms'
-import { deriveSceneGraph } from './scene-graph'
+import { deriveRooms, roomKey } from '../topology/rooms'
 
 /** Ceiling height the fixture's room override sets on the parlor. */
 export const PARLOR_CEILING_HEIGHT_MM = 3200
@@ -93,8 +92,8 @@ export function furnishedGroundFloor(): Floor {
 
 /** The key of the room override of a project built by `twoStoreyProject`. */
 export function parlorRoomKey(project: Project): string {
-  const [roomKey] = Object.keys(project.roomOverrides!)
-  return roomKey!
+  const [key] = Object.keys(project.roomOverrides!)
+  return key!
 }
 
 /**
@@ -115,10 +114,9 @@ export function twoStoreyProject(): Project {
   ]
   project.stairs = [createStair({ id: 's1', connection: { fromFloorId: 'g', toFloorId: 'u' } })]
   project.chimneys = [createChimney({ id: 'c1', position: CHIMNEY_POSITION, baseFloorId: 'g' })]
-  const [room] = deriveSceneGraph(project).rooms
-  const roomKey = room!.id.slice(ROOM_ID_PREFIX.length)
+  const [room] = deriveRooms(project.floors[0]!.walls)
   project.roomOverrides = {
-    [roomKey]: { name: PARLOR_NAME, ceilingHeight: PARLOR_CEILING_HEIGHT_MM },
+    [roomKey(room!)]: { name: PARLOR_NAME, ceilingHeight: PARLOR_CEILING_HEIGHT_MM },
   }
   return project
 }
@@ -134,9 +132,9 @@ export function withParlorOverride(
   project: Project,
   change: Partial<{ name: string; ceilingHeight: number }>,
 ): Project {
-  const roomKey = parlorRoomKey(project)
+  const key = parlorRoomKey(project)
   return {
     ...project,
-    roomOverrides: { [roomKey]: { ...project.roomOverrides![roomKey]!, ...change } },
+    roomOverrides: { [key]: { ...project.roomOverrides![key]!, ...change } },
   }
 }

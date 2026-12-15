@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor, createWall } from '../model/factories'
 import type { Floor, RoomOverride } from '../model/types'
-import { ROOM_ID_PREFIX } from '../topology/rooms'
+import { deriveRooms, roomKey } from '../topology/rooms'
 import { deriveRoomNodesForFloor } from './scene-graph'
 
 const ROOM_WIDTH = 4000
@@ -32,7 +32,9 @@ function soleRoomNode(floor: Floor, overrides?: Readonly<Record<string, RoomOver
 }
 
 function overrideKeyFor(floor: Floor): string {
-  return soleRoomNode(floor).id.slice(ROOM_ID_PREFIX.length)
+  const [room] = deriveRooms(floor.walls)
+  if (room === undefined) throw new Error('expected one derived room')
+  return roomKey(room)
 }
 
 describe('deriveRoomNodesForFloor ceiling height', () => {

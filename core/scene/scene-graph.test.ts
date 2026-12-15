@@ -18,6 +18,8 @@ import {
 } from '../model/factories'
 import { DEFAULT_GRADE_ELEVATION_MM } from '../model/site'
 import type { Floor, Project, RoomOverride, Underlay, Wall } from '../model/types'
+import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { roomIdFromFaces } from '../topology/room-records'
 import { deriveRooms, ROOM_ID_PREFIX, roomKey } from '../topology/rooms'
 import {
   deriveFurnitureNode,
@@ -195,6 +197,24 @@ describe('deriveSceneGraph rooms', () => {
     })
     expect(room.polygon).toHaveLength(4)
   })
+
+  it('gives the room node the id of its faces and an element naming that id without the room prefix', () => {
+    const floor = oneRoomFloor()
+    const [planRoom] = deriveFloorPlanGeometry(floor).rooms
+    const project = createEmptyProject({
+      name: 'House',
+      units: 'metric',
+      period: 'victorian',
+      appVersion: '0.1.0',
+    })
+    project.floors = [floor]
+
+    const [node] = deriveSceneGraph(project).rooms
+
+    const expectedId = roomIdFromFaces(planRoom!.faces)
+    expect(node?.id).toBe(expectedId)
+    expect(node?.element).toEqual({ kind: 'room', id: expectedId.slice(ROOM_ID_PREFIX.length) })
+  })
 })
 
 const ROOM_WIDTH = 4000
@@ -224,8 +244,9 @@ function soleRoomNode(floor: Floor, overrides?: Readonly<Record<string, RoomOver
 }
 
 function overrideKeyFor(floor: Floor): string {
-  const room = soleRoomNode(floor)
-  return room.id.slice(ROOM_ID_PREFIX.length)
+  const [room] = deriveRooms(floor.walls)
+  if (room === undefined) throw new Error('expected one derived room')
+  return roomKey(room)
 }
 
 describe('deriveRoomNodesForFloor with overrides', () => {
@@ -273,7 +294,7 @@ describe('deriveRoomNodesForFloor with overrides', () => {
     const floor = oneRoomFloor()
 
     expect(roomKey({ wallIds: floor.walls.map((wall) => wall.id) })).toBeDefined()
-    expect(soleRoomNode(floor).id).toBe(ROOM_ID_PREFIX + overrideKeyFor(floor))
+    expect(soleRoomNode(floor).id).toBe(deriveRooms(floor.walls)[0]?.id)
   })
 
   it('sets the room node name from a name override, leaving polygon and area unchanged', () => {

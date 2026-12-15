@@ -5,6 +5,8 @@ import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { effectiveWallThickness } from '../scene/construction-profile'
 import { deriveFloorPlanGeometry } from './floor-plan-geometry'
+import { roomIdFromFaces } from './room-records'
+import { deriveRooms } from './rooms'
 import {
   BRICK_PROFILE,
   brickRegistries,
@@ -39,6 +41,15 @@ function thicknessesOfOnlyWall(wall: Wall): {
 describe('deriveFloorPlanGeometry', () => {
   it('carries the id of its floor', () => {
     expect(deriveFloorPlanGeometry(floorOf([singleWall()])).floorId).toBe(FLOOR_ID)
+  })
+
+  it('gives each room the id of the faces that bound it, as deriveRooms does', () => {
+    const walls = brickSquareWalls()
+
+    const [room] = deriveFloorPlanGeometry(floorOf(walls)).rooms
+
+    expect(room?.id).toBe(roomIdFromFaces(room!.faces))
+    expect(deriveRooms(walls)[0]?.id).toBe(room?.id)
   })
 
   it('gives each wall the path of its two ends', () => {
