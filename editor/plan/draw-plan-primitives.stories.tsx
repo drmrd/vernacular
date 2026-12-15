@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 import {
   BUILTIN_ELEMENT_KINDS,
+  createFloor,
   deriveSceneGraph,
   elementKey,
   elementPlanPrimitives,
@@ -28,6 +29,22 @@ const ALL_PRIMITIVES = elementPlanPrimitives(GRAPH, BUILTIN_ELEMENT_KINDS, {
   floorId: HOST_FLOOR_ID,
 })
 
+// A floor above the room, so the hip roof below it draws solid over its filled planes.
+const FLOOR_ABOVE_ID = 'above'
+const FLOOR_ABOVE_ELEVATION_MM = 3000
+const PROJECT_WITH_FLOOR_ABOVE = buildChimneyRoofProject()
+const LOWER_ROOF_PRIMITIVES = elementPlanPrimitives(
+  deriveSceneGraph({
+    ...PROJECT_WITH_FLOOR_ABOVE,
+    floors: [
+      ...PROJECT_WITH_FLOOR_ABOVE.floors,
+      createFloor('Above', { id: FLOOR_ABOVE_ID, elevation: FLOOR_ABOVE_ELEVATION_MM }),
+    ],
+  }),
+  BUILTIN_ELEMENT_KINDS,
+  { floorId: FLOOR_ABOVE_ID },
+)
+
 const STACK_NODE_IDS: ReadonlySet<string> = nodeIdsOfKeys(GRAPH, [
   elementKey({ kind: 'chimney', id: 'stack' }),
 ])
@@ -36,6 +53,7 @@ const ROOF_NODE_IDS: ReadonlySet<string> = nodeIdsOfKeys(GRAPH, [
 ])
 
 interface PlanPrimitivesCanvasProps {
+  primitives?: typeof ALL_PRIMITIVES
   showRoofLines?: boolean
   selectedNodeIds?: ReadonlySet<string>
   hoveredNodeIds?: ReadonlySet<string>
@@ -43,6 +61,7 @@ interface PlanPrimitivesCanvasProps {
 }
 
 function PlanPrimitivesCanvas({
+  primitives = ALL_PRIMITIVES,
   showRoofLines = true,
   selectedNodeIds,
   hoveredNodeIds,
@@ -65,12 +84,12 @@ function PlanPrimitivesCanvas({
       selectedIds: new Set(),
       palette,
       elementPrimitives: showRoofLines
-        ? ALL_PRIMITIVES
-        : planPrimitivesWithoutLayer(ALL_PRIMITIVES, 'aboveWalls'),
+        ? primitives
+        : planPrimitivesWithoutLayer(primitives, 'aboveWalls'),
       ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
       ...(hoveredNodeIds === undefined ? {} : { hoveredNodeIds }),
     })
-  }, [showRoofLines, selectedNodeIds, hoveredNodeIds])
+  }, [primitives, showRoofLines, selectedNodeIds, hoveredNodeIds])
   return (
     <div data-theme={theme} style={{ background: 'var(--color-surface)', display: 'inline-block' }}>
       <canvas
@@ -125,5 +144,11 @@ export const WithTheStackSelected: Story = {
 // A hovered roof is outlined again in the hover color.
 export const WithTheRoofHovered: Story = {
   render: () => <PlanPrimitivesCanvas hoveredNodeIds={ROOF_NODE_IDS} />,
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+}
+
+// On the floor above, the roof below draws its planes filled and its lines solid.
+export const OnTheFloorAbove: Story = {
+  render: () => <PlanPrimitivesCanvas primitives={LOWER_ROOF_PRIMITIVES} />,
   play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
 }

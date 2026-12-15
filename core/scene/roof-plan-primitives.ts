@@ -14,12 +14,13 @@ const STYLE_OF_LINE_KIND: Readonly<Record<RoofLineKind, Readonly<PlanStyle>>> = 
   valley: CREASE_STYLE,
 }
 
-/** Every roof line of a roof, seen from above on its host floor. */
-export function roofPlanPrimitives(
+const LOWER_ROOF_FILL_STYLE: Readonly<PlanStyle> = { fill: 'surfaceFill' }
+const LOWER_ROOF_LINE_STYLE: Readonly<PlanStyle> = { stroke: 'outline' }
+
+function linePrimitives(
   node: RoofSceneNode,
-  context: PlanContext,
-): readonly PlanPrimitive[] {
-  if (node.floorId !== context.floorId) return []
+  styleOf: (kind: RoofLineKind) => Readonly<PlanStyle>,
+): PlanPrimitive[] {
   return node.lines.map((line) => ({
     shape: 'polyline',
     points: [
@@ -27,6 +28,33 @@ export function roofPlanPrimitives(
       { x: line.to.x, y: line.to.y },
     ],
     layer: 'aboveWalls',
-    style: STYLE_OF_LINE_KIND[line.kind],
+    style: styleOf(line.kind),
   }))
+}
+
+/** A roof below the floor, seen from above: each plane piece filled, and every line solid. */
+function lowerRoofPrimitives(node: RoofSceneNode): PlanPrimitive[] {
+  const pieces: PlanPrimitive[] = node.planes.flatMap((plane) =>
+    plane.pieces.map((piece) => ({
+      shape: 'polygon',
+      points: piece.map(({ x, y }) => ({ x, y })),
+      layer: 'aboveWalls',
+      style: LOWER_ROOF_FILL_STYLE,
+    })),
+  )
+  return [...pieces, ...linePrimitives(node, () => LOWER_ROOF_LINE_STYLE)]
+}
+
+/**
+ * Every roof line of a roof, seen from above: hidden on its host floor, and solid over the filled
+ * planes on the floor above.
+ */
+export function roofPlanPrimitives(
+  node: RoofSceneNode,
+  context: PlanContext,
+): readonly PlanPrimitive[] {
+  if (node.floorId === context.floorId)
+    return linePrimitives(node, (kind) => STYLE_OF_LINE_KIND[kind])
+  if (node.floorAboveId === context.floorId) return lowerRoofPrimitives(node)
+  return []
 }

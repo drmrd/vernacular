@@ -20,6 +20,7 @@ export const ROOF_KIND_ID = 'roof'
 interface RoofAmongBodies {
   roof: Roof
   floor: Floor
+  floorAboveId: string | undefined
   joined: JoinedRoofBodies | undefined
   overlapping: readonly OverlappingBody[]
 }
@@ -56,6 +57,13 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
     floor.defaultCeilingHeight,
     wallsUnderGableEdges,
   ])
+}
+
+/** The floor with the lowest elevation above `floor`, the first in the list on a tie. */
+function floorAboveOf(floors: readonly Floor[], floor: Floor): string | undefined {
+  const higher = floors.filter((candidate) => candidate.elevation > floor.elevation)
+  const lowestElevation = Math.min(...higher.map((candidate) => candidate.elevation))
+  return higher.find((candidate) => candidate.elevation === lowestElevation)?.id
 }
 
 function footprintBoundsByBody(bodies: readonly PlacedRoofBody[]): FootprintBounds {
@@ -102,20 +110,29 @@ function overlappingBodiesOf(
     }))
 }
 
+function withFloorAbove(node: RoofSceneNode, floorAboveId: string | undefined): RoofSceneNode {
+  return floorAboveId === undefined ? node : { ...node, floorAboveId }
+}
+
 /** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
-  { roof, floor, joined, overlapping }: RoofAmongBodies,
+  { roof, floor, floorAboveId, joined, overlapping }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
-  const key = floorKeyOf(accepted, floor)
+  const key = JSON.stringify([floorKeyOf(accepted, floor), floorAboveId ?? null])
   return cached !== undefined &&
     cached.roof === roof &&
     cached.key === key &&
     sameOverlapping(cached.overlapping, overlapping)
     ? cached
-    : { roof, key, overlapping, node: roofSceneNode(roof, floor, joined) }
+    : {
+        roof,
+        key,
+        overlapping,
+        node: withFloorAbove(roofSceneNode(roof, floor, joined), floorAboveId),
+      }
 }
 
 /** The previous array when every node is the same object, so consumers can compare by identity. */
@@ -150,7 +167,14 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
       (floor.roofs ?? []).flatMap((roof) => {
         const joined = joinedBodiesOf(bodies, roof)
         const overlapping = overlappingBodiesOf(joined, footprintBounds)
-        const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, joined, overlapping })
+        const floorAboveId = floorAboveOf(project.floors, floor)
+        const entry = memoizedRoofNode(cache.get(roof.id), {
+          roof,
+          floor,
+          floorAboveId,
+          joined,
+          overlapping,
+        })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
         return entry.node.lines.length === 0 ? [] : [entry.node]

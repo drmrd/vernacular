@@ -39,6 +39,8 @@ export interface RoofSceneNode extends ElementSceneNode {
   lines: readonly RoofLine[]
   /** The highest point, in millimeters above the host floor. */
   top: number
+  /** The floor next above the host floor, which draws the roof seen from above; absent on the top floor. */
+  floorAboveId?: string
 }
 
 function snappedSoffit(soffit: RoofSoffit): RoofSoffit {
