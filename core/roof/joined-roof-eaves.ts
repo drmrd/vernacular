@@ -19,22 +19,22 @@ import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofEaves, type RoofEaves, type RoofFascia } from './roof-eaves'
 import { hiddenRegions, keepsShared } from './roof-hidden-regions'
 
-/** Another body, with the fascias it has on its own, derived on first use and then kept. */
+/**
+ * Another body, with the fascias it has on its own, derived on first use and then kept. Their
+ * heights are measured above the elevation of the body being cut, not the other body's own.
+ */
 interface OtherBody extends PlacedRoofBody {
-  ownFascias: () => RoofFascia[]
+  fasciasInCutFrame: () => RoofFascia[]
 }
 
 /** The convex regions where another body hides a level surface, and that body's place in the pass. */
 interface HidingBody {
   order: number
   regions: Point[][]
-  ownFascias: () => RoofFascia[]
+  fasciasInCutFrame: () => RoofFascia[]
 }
 
-/**
- * How each other body hides the level surface at `height` above the body's elevation. Each other
- * body's own fascias are given in heights above this body's elevation.
- */
+/** How each other body hides the level surface at `height` above the body's elevation. */
 function hidingBodiesAtLevel(
   placed: PlacedRoofBody,
   others: readonly OtherBody[],
@@ -47,12 +47,7 @@ function hidingBodiesAtLevel(
   return others.map((other) => ({
     order: other.order,
     regions: hiddenRegions(surface, other),
-    ownFascias: () =>
-      other.ownFascias().map((fascia) => ({
-        ...fascia,
-        bottom: fascia.bottom + other.elevation - placed.elevation,
-        top: fascia.top + other.elevation - placed.elevation,
-      })),
+    fasciasInCutFrame: other.fasciasInCutFrame,
   }))
 }
 
@@ -88,7 +83,7 @@ function overlapInHeight(fascia: RoofFascia, other: RoofFascia): boolean {
 /** The parts of the span where the body has a fascia of its own on the fascia's line and height. */
 function spansSharedWith(fascia: RoofFascia, body: HidingBody, span: SegmentSpan): SegmentSpan[] {
   return body
-    .ownFascias()
+    .fasciasInCutFrame()
     .filter((other) => overlapInHeight(fascia, other))
     .flatMap((other) => extentAlong(fascia, other) ?? [])
     .map((covered) => ({
@@ -175,7 +170,13 @@ export function joinedRoofEaves(
 ): RoofEaves {
   const otherBodies = others.map((other) => ({
     ...other,
-    ownFascias: once(() => roofEaves(other.body).fascias),
+    fasciasInCutFrame: once(() =>
+      roofEaves(other.body).fascias.map((fascia) => ({
+        ...fascia,
+        bottom: fascia.bottom + other.elevation - placed.elevation,
+        top: fascia.top + other.elevation - placed.elevation,
+      })),
+    ),
   }))
   const bodiesByHeight = new Map<number, HidingBody[]>()
   const bodiesAt = (height: number): HidingBody[] => {
