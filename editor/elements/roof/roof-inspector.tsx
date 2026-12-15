@@ -47,6 +47,10 @@ function sameKinds(roof: Roof, turned: ReturnType<typeof edgeKindsWithRidgeTurne
   return roof.outline.every((edge) => turned[edge.id] === edge.kind)
 }
 
+function parametersWithoutPlateHeight({ pitch, overhang, rakeOverhang }: Roof): RoofParameters {
+  return { pitch, overhang, rakeOverhang }
+}
+
 export function RoofInspector({
   element,
   nodes,
@@ -68,6 +72,8 @@ export function RoofInspector({
   const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
   const changeParameters = (changes: Partial<RoofParameters>) =>
     dispatch(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
+  const useWallHeight = () =>
+    dispatch(setRoofParameters(floor.id, roof.id, parametersWithoutPlateHeight(roof)))
   return (
     <Stack direction="horizontal" gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
@@ -78,7 +84,9 @@ export function RoofInspector({
         key={roof.id}
         roof={roof}
         units={project.meta.units}
+        wallHeight={floor.defaultCeilingHeight}
         onChange={changeParameters}
+        onUseWallHeight={useWallHeight}
       />
     </Stack>
   )

@@ -1,14 +1,22 @@
 import { preferencesForUnits, type Roof, type RoofParameters, type UnitSystem } from '../../../core'
 import { LengthField } from '../../plan/length-field'
 import { PitchField } from '../pitch-field'
+import { RoofPlateHeight } from './roof-plate-height'
 
 interface RoofParameterFieldsProps {
   roof: Roof
   units: UnitSystem
+  wallHeight: number
   onChange: (changes: Partial<RoofParameters>) => void
+  onUseWallHeight: () => void
 }
 
-export function RoofParameterFields({ roof, units, onChange }: RoofParameterFieldsProps) {
+export function RoofParameterFields({
+  roof,
+  units,
+  onChange,
+  ...plateHeightProps
+}: RoofParameterFieldsProps) {
   const preferences = preferencesForUnits(units)
   return (
     <>
@@ -32,6 +40,12 @@ export function RoofParameterFields({ roof, units, onChange }: RoofParameterFiel
         valueMm={roof.rakeOverhang}
         preferences={preferences}
         onCommitMm={(rakeOverhang) => onChange({ rakeOverhang })}
+      />
+      <RoofPlateHeight
+        roof={roof}
+        units={units}
+        onCommit={(plateHeight) => onChange({ plateHeight })}
+        {...plateHeightProps}
       />
     </>
   )
