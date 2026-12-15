@@ -42,8 +42,8 @@ type RoomOverrides = Readonly<Record<string, RoomOverride>> | undefined
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
  * Four inputs are not captured by the walls key and so are compared explicitly:
  * the plan geometry's `rooms` reference (a new records list binds new ids over
- * the same walls), the `roomOverrides` reference (a name or custom polygon changes the nodes
- * without changing the walls), `defaultCeilingHeight` (the ceiling-height
+ * the same walls), the `roomOverrides` reference (a name or custom polygon
+ * changes the nodes without changing the walls), `defaultCeilingHeight` (the ceiling-height
  * command spreads the floor and keeps the same walls array, so the ceiling
  * fallback must be compared to avoid serving stale heights), and the floor's
  * id (each room node copies it, and the same walls array can sit under a floor
@@ -237,9 +237,9 @@ function furnitureNodeFor(
  * nothing. The other four entries each store every value that their node reads
  * and that their key does not capture, and compare it on a hit: the wall entry
  * compares the floor's id and `defaultCeilingHeight`; the room entry, the floor's
- * id, `defaultCeilingHeight`, the plan geometry's rooms, and the `roomOverrides` reference; the opening
- * entry, the floor's id, the host wall reference, the owning wall's thickness, and the room side; the
- * furniture entry, the floor's id.
+ * id, `defaultCeilingHeight`, the plan geometry's rooms, and the `roomOverrides`
+ * reference; the opening entry, the floor's id, the host wall reference, the
+ * owning wall's thickness, and the room side; the furniture entry, the floor's id.
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.
  * The WeakMaps are keyed by the source object so dropped entities do not leak.

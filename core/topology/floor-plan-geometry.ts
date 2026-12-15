@@ -168,7 +168,6 @@ function withRecords(
   const binding = bindRoomRecords(geometry.rooms, ofFloor)
   const anyBound = binding.recordByRoom.size > 0
   if (!anyBound && binding.unbound.length === 0) return geometry
-  if (binding.recordByRoom.size === 0 && binding.unbound.length === 0) return geometry
   return {
     ...geometry,
     rooms: anyBound ? roomsWithRecords(geometry.rooms, binding) : geometry.rooms,
