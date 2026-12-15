@@ -83,7 +83,10 @@ function startAmbientOcclusionBuild(build: AmbientOcclusionBuild): void {
       build.pipelineRef.current = pipeline
       build.requestFrame()
     })
-    .catch((reason: unknown) => warnBuildFailedOnce(build.warnedRef, reason))
+    .catch((reason: unknown) => {
+      warnBuildFailedOnce(build.warnedRef, reason)
+      build.requestFrame()
+    })
     .then(() => build.onSettled())
 }
 

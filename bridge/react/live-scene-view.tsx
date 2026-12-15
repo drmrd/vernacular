@@ -212,6 +212,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
           onDrawnRevision={noteDrawnRevision}
           onDrawnFrame={readiness.noteFrameDrawn}
           held={hold.framesHeld}
+          groundTexture={props.groundTexture}
         />
         <RendererMemoryProbe />
       </SceneRendererCanvas>
