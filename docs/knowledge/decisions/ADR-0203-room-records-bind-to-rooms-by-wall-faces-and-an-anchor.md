@@ -6,6 +6,7 @@ tags: [topology, rooms, room-identity, format, schema, migration, commands, kern
 related:
   [
     decisions/ADR-0036-room-metadata-overrides-and-labels,
+    decisions/ADR-0018-scene-graph-derivation,
     decisions/ADR-0026-room-derivation-planar-face-enumeration,
     decisions/ADR-0029-schema-registry-migration-framework,
     decisions/ADR-0178-schema-version-and-revision,
@@ -23,14 +24,19 @@ sourceFiles:
     core/commands/handlers/room-commands.ts,
     core/commands/handlers/register-all-project-commands.ts,
     core/migrations/schema/rekey-room-overrides.ts,
+    core/migrations/schema/room-records.ts,
+    core/topology/room-records.ts,
+    core/topology/room-records-rebind.ts,
+    core/topology/room-ids.ts,
+    core/commands/room-record-binding.ts,
     core/architecture-era/resolve-period.ts,
     core/architecture-era/resolve-style.ts,
     editor/shell/inspector.tsx,
-    tests/format/room-overrides-binding.test.ts,
+    tests/format/room-records-binding.test.ts,
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-14
 ---
 
 # ADR-0203: A room keeps its data in a stored room record that binds to its room by wall faces first and an anchor second
@@ -51,6 +57,31 @@ request that brings the records.
 
 The code arrives in the kernel stage (#687). Until then a room's data is found by the key of its
 bounding walls.
+
+Note (2026-12-14): the records landed with kernel plan step 14, at schema version 19, revision 0.
+`Project.roomRecords` replaces `Project.roomOverrides`, and `applyRoomOverrides` and the lookup by
+the wall key are gone. The format specification (section 4.1), section 3.2 of the design
+specification, ADR-0036, ADR-0026, and ADR-0018 changed with it. The code differs from the text
+below in these points:
+
+- The moment of the first anchoring. The wrapper does not anchor before the handler runs. It keeps
+  the floors as they were, runs the handler, and then anchors the records that have no anchor
+  against those earlier walls. It does this only on the floors whose wall list the handler
+  replaced, and only when the handler left `roomRecords` alone. The rebind step follows. A wall
+  edit gets the same result as the rule below describes, and a command that changes no walls
+  anchors nothing.
+- The modules. The binding rule and the anchor are in `core/topology/room-records.ts`, the rebind
+  step and the anchoring in `core/topology/room-records-rebind.ts`, the two id forms in
+  `core/topology/room-ids.ts`, and the search for a point inside a room in
+  `core/geometry/interior-point.ts`.
+- The migration is `roomOverridesToRecordsMigration` in `core/migrations/schema/room-records.ts`.
+  An override field named `id`, `floorId`, or `boundary` does not overwrite the value the
+  migration computes. A key whose walls no single floor holds gets a record with no floor.
+- A new record's id is a random UUID, fixed when the command is made.
+- `roomKey` was not removed, because the room walk still builds a first id with it. The version 17
+  migration still imports it, so the copy that the migration section below names waits until
+  `roomKey` goes.
+- The format test is `tests/format/room-records-binding.test.ts`.
 
 ## Context
 
