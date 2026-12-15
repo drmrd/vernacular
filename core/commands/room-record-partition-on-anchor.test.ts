@@ -119,7 +119,7 @@ describe('a named room divided by a partition that covers its anchor', () => {
       )
 
       const named = expectTheNameOnExactlyOneRoom(project)
-      expect(named).toBe(roomHolding(project, at))
+      expect(named.id).toBe(roomHolding(project, at)?.id)
     },
   )
 
