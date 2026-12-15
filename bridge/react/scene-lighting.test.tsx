@@ -26,6 +26,15 @@ const collaborators = vi.hoisted(() => ({
   solarOptions: [] as unknown[],
   // Each provider's apply and dispose in order, named by the style its options select.
   lifecycle: [] as string[],
+  shadowMapSize: 2048,
+}))
+
+vi.mock('./use-quality-settings', () => ({
+  useQualitySettings: () => ({
+    occlusionGather: true,
+    shadowMapSize: collaborators.shadowMapSize,
+    maxPixelRatio: undefined,
+  }),
 }))
 
 vi.mock('@react-three/fiber', () => ({
@@ -61,6 +70,7 @@ beforeEach(() => {
   collaborators.solarUpdates.length = 0
   collaborators.solarOptions.length = 0
   collaborators.lifecycle.length = 0
+  collaborators.shadowMapSize = 2048
 })
 
 afterEach(cleanup)
@@ -143,6 +153,16 @@ describe('SceneLighting', () => {
 
     expect(collaborators.solarOptions).toEqual([
       { sky: true, castShadow: true, shadowMapSize: 2048 },
+    ])
+  })
+
+  it('builds the daylight provider with the shadow map size of the quality level', () => {
+    collaborators.shadowMapSize = 1024
+
+    renderRealistic(PLAN_DOWN, OBSERVED_AT)
+
+    expect(collaborators.solarOptions).toEqual([
+      { sky: true, castShadow: true, shadowMapSize: 1024 },
     ])
   })
 
