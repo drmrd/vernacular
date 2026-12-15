@@ -6,11 +6,14 @@ import {
   reloadByScript,
   selectors,
 } from './support'
+import { chooseDrafting } from '../live-pane-frames'
 
 // The owner gives a floor an image texture in the finish controls and sees the 3D view draw it,
 // takes the edit back and forward with undo and redo, and finds the texture still chosen after a
 // reload. A production build ships one texture, the lawn tile ("Mown grass"), so the journey
-// proves the flow and not the look.
+// proves the flow and not the look. A project opens in daylight, and the daylight pane keeps the
+// page so busy that the save after the undo outlasts the wait for it, so the journey selects
+// Drafting before the pane first mounts.
 
 const TEXTURE_NAME = 'Mown grass'
 
@@ -31,6 +34,7 @@ async function openFloorTextureChoices(page: Page): Promise<void> {
 
 test('apply, undo, and keep an image texture on a floor', async ({ page }) => {
   await gotoEditor(page)
+  await chooseDrafting(page)
   await drawClosedRoom(page)
   await selectTheRoom(page)
   await openFloorTextureChoices(page)

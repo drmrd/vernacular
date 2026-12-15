@@ -83,7 +83,6 @@ describe('add-room-overrides schema migration', () => {
     })
 
     expect('roomOverrides' in migrated).toBe(false)
-    expect(migrated.roomOverrides).toBeUndefined()
   })
 
   it('does not set meta.schemaVersion inside the migration step itself', () => {

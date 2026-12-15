@@ -5,8 +5,7 @@ import type { ToolId } from '../tools/active-tool-context'
  * The single editable opening: the select tool must be active, exactly one id
  * must be selected, and that id must name an opening present in the scene graph.
  * Returns that `OpeningSceneNode`, or null when no single opening is editable.
- * Coverage-excluded glue: the opening drag keys off this derivation, mirroring
- * `singleSelectedWall`.
+ * The opening drag keys off this derivation, mirroring `singleSelectedWall`.
  */
 export function singleSelectedOpening(
   tool: ToolId,

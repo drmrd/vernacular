@@ -2,10 +2,13 @@ import { useThree } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react'
 import {
   frontDirection,
+  qualitySettingsFor,
   type Bounds3,
   type CameraPose,
   type ObservationInstant,
   type PlanDirection,
+  type QualityLevel,
+  type QualitySettings,
   type Site,
   type SurfaceTreatment,
 } from '../../core'
@@ -183,17 +186,20 @@ function HarnessLighting({
   front,
   environment,
   backdrop,
+  qualitySettings,
   onReady,
 }: {
   bounds: Bounds3 | null
   front: PlanDirection
   environment?: HarnessEnvironment | undefined
   backdrop: string | undefined
+  qualitySettings: QualitySettings
   onReady: () => void
 }) {
   return (
     <SceneLighting
       bounds={bounds}
+      qualitySettings={qualitySettings}
       realistic={environment?.realistic}
       site={environment?.site}
       front={front}
@@ -225,6 +231,9 @@ interface SceneHarnessViewProps {
   // Draws the scene's fixture, then another, then the first again, and reads the renderer's
   // memory counters before and after, before the harness reports ready.
   revisit?: HarnessRevisit | undefined
+  // The quality level the harness renders at, full unless a spec asks for the plain one. The
+  // harness never reads the device's backend, so a baseline does not depend on the machine.
+  quality?: QualityLevel | undefined
 }
 
 // The framed pose as the Canvas camera props: the fitted position with the near and
@@ -293,12 +302,6 @@ function useHarnessReadiness(
   }
 }
 
-// Whether this state's static frame draws through the ambient-occlusion pass, defaulting the
-// absent realistic flag to schematic. Mirrors the live view's gate (ambientOcclusionActiveFor).
-function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefined): boolean {
-  return ambientOcclusionActiveFor(environment?.realistic ?? false)
-}
-
 // Updates the scene view with the selected fixture, memoized on the scene key, paint, edge
 // overlay, surface images, and ground grass, and frames it from the view's extent. It also loads
 // the ground grass and the textures of the paint's tiled-image finishes, and returns the ground
@@ -352,14 +355,26 @@ function useHarnessStageScene(props: SceneHarnessViewProps) {
   return { ...framed, shownScene, memoryProps, reportReadyFrame }
 }
 
+// The quality settings of the harness's level, and whether this state's static frame draws through
+// the ambient-occlusion pass at them: the live view's gate, with an absent realistic flag taken as
+// schematic.
+function resolveHarnessQuality({ quality = 'full', environment }: SceneHarnessViewProps) {
+  const qualitySettings = qualitySettingsFor(quality)
+  return {
+    qualitySettings,
+    ambientOcclusionActive: ambientOcclusionActiveFor(
+      environment?.realistic ?? false,
+      qualitySettings,
+    ),
+  }
+}
+
 function HarnessStage(props: SceneHarnessViewProps) {
-  const { environment, backdrop } = props
   const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame } =
     useHarnessStageScene(props)
-  const cameraOverride = resolveHarnessCameraPose(shownScene, environment)
-  const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
+  const cameraOverride = resolveHarnessCameraPose(shownScene, props.environment)
+  const { qualitySettings, ambientOcclusionActive } = resolveHarnessQuality(props)
   const readiness = useHarnessReadiness(ambientOcclusionActive, textures, reportReadyFrame)
-
   // React Three Fiber overwrites gl.shadowMap.enabled with !!shadows, so the Canvas
   // `shadows` prop keeps create-renderer's shadowMap setup (and its PCFSoftShadowMap type) alive.
   // forceWebGL pins the WebGL 2 backend so the committed baseline is a hardware-WebGL render
@@ -385,8 +400,9 @@ function HarnessStage(props: SceneHarnessViewProps) {
         <HarnessLighting
           bounds={bounds}
           front={front}
-          environment={environment}
-          backdrop={backdrop}
+          environment={props.environment}
+          backdrop={props.backdrop}
+          qualitySettings={qualitySettings}
           onReady={readiness.handleLightingReady}
         />
         <StaticFrame

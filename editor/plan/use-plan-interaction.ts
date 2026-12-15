@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'rea
 import type { Point } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { eventToWorld } from './plan-pointer'
 import type { DrawPlanOptions } from './draw-plan'
 import type { SnapResult } from './snap'
 import { useDiscardPointerWallRun } from './use-discard-pointer-wall-run'
@@ -9,8 +10,7 @@ import { useHeldAltKey } from './use-held-alt-key'
 import type { WallRun } from './use-wall-run'
 import { useSnapping, type Snapping } from './use-snapping'
 import { useWallPressDrag, type WallPressDrag } from './use-wall-press-drag'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 import {
   drawingVertex,
   wallGhostSegments,
@@ -18,10 +18,6 @@ import {
   type PreviewSegment,
   type WallToolState,
 } from './wall-tool'
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
-}
 
 /**
  * The corners of the active run the cursor can snap back onto, including the corner

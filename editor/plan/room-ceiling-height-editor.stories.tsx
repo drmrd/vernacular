@@ -4,6 +4,7 @@ import {
   DEFAULT_METRIC_PREFERENCES,
   setRoomCeilingHeight,
   type Command,
+  type RoomTarget,
   type SetRoomCeilingHeightParams,
 } from '../../core'
 import { RoomCeilingHeightEditor } from './room-ceiling-height-editor'
@@ -18,14 +19,14 @@ export default meta
 
 type Story = StoryObj<typeof RoomCeilingHeightEditor>
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET: RoomTarget = { roomId: 'room:record:parlor', recordId: 'parlor' }
 // The metric entry unit defaults to metres, so "3" commits 3000 mm.
 const METRE_ENTRY = '3'
 const EXPECTED_PARSED_MM = 3000
 
 export const Default: Story = {
   args: {
-    roomKey: ROOM_KEY,
+    target: TARGET,
     ceilingHeight: 2438,
     dispatch: fn(),
     preferences: DEFAULT_METRIC_PREFERENCES,
@@ -39,7 +40,7 @@ export const Default: Story = {
     await userEvent.clear(input)
     await userEvent.type(input, `${METRE_ENTRY}{Enter}`)
 
-    const expected = setRoomCeilingHeight(ROOM_KEY, EXPECTED_PARSED_MM)
+    const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock
       .calls[0]?.[0] as Command<SetRoomCeilingHeightParams>

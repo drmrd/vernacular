@@ -15,9 +15,11 @@ import { errors, expect, type Locator, type Page } from '@playwright/test'
 // Its attribute data-harness-ready turns "true" once the renderer of this mount has drawn its
 // first counted frame (useDrawnRevision, bridge/react/live-scene-frame-signal.tsx), which is after
 // the stand-in canvas was replaced. The wrapper belongs to one mount of the pane and starts at
-// "false" with each mount. data-live-view-ready is cleared at mount only when the mount starts
-// with the ground texture loading or a pipeline build (bridge/react/use-live-view-readiness.ts);
-// otherwise it can still read true from an earlier open (issue #829).
+// "false" with each mount. data-live-view-ready is cleared at every mount, because the lighting
+// hold (bridge/react/use-lighting-hold.ts) starts each mount unready, and the marker waits for the
+// lighting as well as the ground texture and the pipeline build
+// (bridge/react/use-live-view-readiness.ts). Before that clearing it can still read true from an
+// earlier open (issue #829).
 const LIVE_SCENE_CANVAS_TEST_ID = 'live-scene-canvas'
 
 // The two revisions the wrapper publishes (bridge/react/scene-readiness.ts): the scene revision
@@ -108,8 +110,8 @@ export function liveSceneCanvas(page: Page): Locator {
 
 /**
  * Switches the lighting to Realistic in the Environment panel and waits for the choice to show.
- * A fresh project draws the drafting look, which always draws the surface edges and disables the
- * Surface edges toggle (ADR-0227), so a spec that flips that toggle chooses this first. Call it
+ * The drafting look always draws the surface edges and disables the Surface edges toggle
+ * (ADR-0227), so a spec that flips that toggle chooses this first. Call it
  * before the first frame the spec reads, because the switch changes every frame.
  */
 export async function chooseRealisticLighting(page: Page): Promise<void> {
@@ -119,6 +121,21 @@ export async function chooseRealisticLighting(page: Page): Promise<void> {
     .getByRole('button', { name: 'Daylight' })
   await realistic.click()
   await expect(realistic).toHaveAttribute('aria-pressed', 'true')
+}
+
+/**
+ * Selects the Drafting view style in the Environment panel and waits for the choice to show. A spec
+ * that reads the drafting look (its edges, its paper background, its key light) chooses this first,
+ * so it keeps reading that look whatever style a project opens in. Call it before the first frame
+ * the spec reads, because the switch changes every frame.
+ */
+export async function chooseDrafting(page: Page): Promise<void> {
+  const drafting = page
+    .getByRole('region', { name: /environment/i })
+    .getByRole('group', { name: 'View style' })
+    .getByRole('button', { name: 'Drafting' })
+  await drafting.click()
+  await expect(drafting).toHaveAttribute('aria-pressed', 'true')
 }
 
 /**

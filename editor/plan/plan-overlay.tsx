@@ -287,8 +287,8 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
  * tooltip, the in-progress draw readout, and a polite live region announcing selection,
  * snap, and angle-lock changes. The container is pointer-events: none so pointer
  * selection stays on the Canvas hit-test; only the focusable proxies receive keyboard
- * events. Coverage-excluded glue validated by the accessibility and smart-angle-snap
- * end-to-end specs.
+ * events. The accessibility and smart-angle-snap end-to-end specs also validate the
+ * glue.
  */
 export function PlanOverlay(props: PlanOverlayProps): ReactElement {
   const { viewport, graph, selection, preferences, preview, readout } = props

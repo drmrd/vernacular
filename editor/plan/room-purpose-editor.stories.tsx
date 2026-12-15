@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { setRoomPurpose, type Command, type SetRoomPurposeParams } from '../../core'
+import {
+  setRoomPurpose,
+  type Command,
+  type RoomTarget,
+  type SetRoomPurposeParams,
+} from '../../core'
 import { RoomPurposeEditor } from './room-purpose-editor'
 
 const meta: Meta<typeof RoomPurposeEditor> = {
@@ -13,12 +18,12 @@ export default meta
 
 type Story = StoryObj<typeof RoomPurposeEditor>
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET: RoomTarget = { roomId: 'room:record:parlor', recordId: 'parlor' }
 const SEEDED_PURPOSE = 'parlor'
 const CHOSEN_PURPOSE = 'kitchen'
 
 export const Default: Story = {
-  args: { roomKey: ROOM_KEY, purpose: SEEDED_PURPOSE, dispatch: fn() },
+  args: { target: TARGET, purpose: SEEDED_PURPOSE, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 
@@ -27,7 +32,7 @@ export const Default: Story = {
 
     await userEvent.selectOptions(select, CHOSEN_PURPOSE)
 
-    const expected = setRoomPurpose(ROOM_KEY, CHOSEN_PURPOSE)
+    const expected = setRoomPurpose(TARGET, CHOSEN_PURPOSE)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock
       .calls[0]?.[0] as Command<SetRoomPurposeParams>

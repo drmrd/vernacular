@@ -7,12 +7,20 @@
     "tsconfig.json",
     "tsconfig.node.json",
     "eslint.config.js",
-    ".nvmrc"
+    ".nvmrc",
+    "coverage-policy.json"
   ],
   "runAllPrefixes": ["src/"],
   "edges": {
     "schema/": ["core"],
     "scripts/schema/": ["core"],
     "resources/": ["engine"]
+  },
+  "layerConsumers": {
+    "core": ["scripts/fixtures/", "scripts/pack/"]
+  },
+  "pathConsumers": {
+    "e2e/": ["scripts/coverage/"],
+    "index.html": ["scripts/coverage/"]
   }
 }

@@ -1,11 +1,9 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
 import { moveFurniture, pointInPolygon, type FurnitureInstance, type Point } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { furnitureSymbol } from './draw-furniture'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface FurnitureEditingDeps {
   session: EditorSession
@@ -32,10 +30,6 @@ interface FurnitureDrag {
   grab: Point
 }
 
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
-}
-
 // The instance's new center after the drag, or null when the cursor did not move
 // (a bare click on the selected piece must not dispatch a no-op move command).
 function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
@@ -53,7 +47,7 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
  * cursor's displacement from the grab point. No live preview this slice; the
  * dispatch lands on release only. All decisions live in the pure modules
  * (`pointInPolygon`, `furnitureSymbol`, `moveFurniture`); this hook only wires
- * them, so it is coverage-excluded glue mirroring useOpeningEditing.
+ * them, mirroring useOpeningEditing.
  */
 export function useFurnitureEditing(deps: FurnitureEditingDeps): FurnitureEditing {
   const { session, selectedFurniture, activeFloorId, viewport } = deps

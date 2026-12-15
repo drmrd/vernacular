@@ -21,15 +21,14 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { dragReadout, type DragReadout } from './drag-readout'
 import type { DrawPlanOptions, PreviewSegment } from './draw-plan'
 import { pickWallEndpoint } from './wall-editing'
 import { useHeldAltKey } from './use-held-alt-key'
 import { useSnapping, type Snapping } from './use-snapping'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
-const PRIMARY_BUTTON = 0
 // The wall-node id carries the `wall:` namespace (WALL_NODE_PREFIX from core); the
 // command takes the raw id.
 // A generous grab radius around a handle, in screen pixels, converted to a world
@@ -58,10 +57,6 @@ export interface WallEditing {
   // Returns true while an endpoint drag is in progress and consumed the move.
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 /** The endpoint not being dragged; its position is the snap/preview origin and the fixed end of the wall. */
@@ -203,7 +198,7 @@ function useReresolvePreviewOnFreeAngleToggle(control: DragControl, freeAngle: b
  * cursor (reusing the slice-4 snapping with the fixed endpoint as the origin)
  * and previews the wall, and release dispatches an undoable `moveWallEndpoint`.
  * All decision logic lives in the pure modules (`pickWallEndpoint`, `snapPoint`,
- * `moveWallEndpoint`); this hook only wires them, so it is coverage-excluded glue.
+ * `moveWallEndpoint`); this hook only wires them.
  */
 export function useWallEditing({
   session,

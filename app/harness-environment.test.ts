@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { computeEnvironmentLighting, openingInstant, utcOffsetMinutesFor, type Site } from '../core'
 import {
   harnessEnvironmentState,
+  harnessQualityLevel,
   resolveHarnessScene,
   HARNESS_GEOMETRY_SCENE_KEYS,
 } from './harness-environment'
@@ -319,5 +320,19 @@ describe('HARNESS_GEOMETRY_SCENE_KEYS', () => {
     for (const geometryKey of HARNESS_GEOMETRY_SCENE_KEYS) {
       expect(harnessEnvironmentState(geometryKey)).toBeUndefined()
     }
+  })
+})
+
+describe('harnessQualityLevel', () => {
+  it('names the plain level for the quality=plain query value', () => {
+    expect(harnessQualityLevel('plain')).toBe('plain')
+  })
+
+  it.each([
+    ['an absent query value', null],
+    ['the full query value', 'full'],
+    ['an unknown query value', 'draft'],
+  ])('pins full for %s', (_name, param) => {
+    expect(harnessQualityLevel(param)).toBe('full')
   })
 })

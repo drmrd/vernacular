@@ -44,7 +44,9 @@ import type {
 // derives today (a data-rewriting migration; the stored shape is unchanged).
 // v18 writes the junctions of the old 1 mm graph rule into the wall ends as exact points
 // (a data-rewriting migration; the stored shape is unchanged).
-export const CURRENT_SCHEMA_VERSION = 18
+// v19 rewrites `roomOverrides` into the optional top-level `roomRecords` list and removes the field
+// (a data-rewriting migration).
+export const CURRENT_SCHEMA_VERSION = 19
 
 /**
  * The additive revision of the current schema version that this build publishes. See ADR-0178,
@@ -52,9 +54,10 @@ export const CURRENT_SCHEMA_VERSION = 18
  * of version 17 added the optional `meta.schemaRevision`, Opening.entrance, and
  * Project.openingLight fields. Revisions 1 to 5 of version 18 added the optional
  * FurnitureInstance.fit field, the `tiled-image` surface treatment, the optional Floor.roofs
- * field, the optional Project.chimneys field, and the optional Floor.porches field.
+ * field, the optional Project.chimneys field, and the optional Floor.porches field. Version 19
+ * starts again at revision 0.
  */
-export const CURRENT_SCHEMA_REVISION = 5
+export const CURRENT_SCHEMA_REVISION = 0
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

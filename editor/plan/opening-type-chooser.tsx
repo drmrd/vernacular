@@ -28,8 +28,8 @@ export function OpeningOptionGroup({ label, types }: OpeningOptionGroupProps): R
 /**
  * Picks the element type the place-opening tool places next. Lists every
  * opening-category entry, grouped into doors, windows, and passages, bound to
- * the shared opening-tool context. Coverage-excluded glue rendered while the
- * place-opening tool is active.
+ * the shared opening-tool context. Rendered while the place-opening tool is
+ * active.
  */
 export function OpeningTypeChooser(): ReactElement {
   const { placementType, setPlacementType } = useOpeningTool()

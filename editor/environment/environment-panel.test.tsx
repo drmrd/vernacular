@@ -160,7 +160,7 @@ describe('EnvironmentPanel sun controls under drafting', () => {
   ])(
     'keeps the %s control focusable but unavailable, naming the drafting notice as its reason',
     (_name, find) => {
-      renderPanel(SITE_WITH_TIMEZONE, DEFAULT_ENVIRONMENT_STATE)
+      renderPanel(SITE_WITH_TIMEZONE, { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' })
 
       const control = find()
       const reasonId = control.getAttribute('aria-describedby')

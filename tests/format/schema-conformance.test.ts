@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createDocumentValidator } from '../../core'
+import { migrateProject } from '../../core/migrations/migrate'
 import { SCHEMA_VERSION } from '../../scripts/schema/build-schema.mjs'
 
 const schemaPath = resolve('schema', String(SCHEMA_VERSION), 'vernacular.schema.json')
@@ -20,7 +21,8 @@ describe('VFPF schema conformance', () => {
   })
 
   it('accepts a richer multi-floor Document', () => {
-    expect(validate(fixture('two-floor-cottage.vernacular.json')).valid).toBe(true)
+    const loaded = migrateProject(fixture('two-floor-cottage.vernacular.json'))
+    expect(validate(loaded).valid).toBe(true)
   })
 
   it('accepts a Document carrying namespaced extensions', () => {

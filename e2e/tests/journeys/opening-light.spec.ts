@@ -29,7 +29,7 @@ const openingLightStatus = (page: Page) =>
   page.getByRole('status').filter({ hasText: /^Opens (at|in) / })
 
 // Draws the room, lets the drawing save, and turns on realistic lighting, which enables the time
-// controls (schematic lighting, the default, disables them).
+// controls (drafting disables them).
 async function openRealisticProject(page: Page): Promise<void> {
   await gotoEditor(page)
   await drawClosedRoom(page)

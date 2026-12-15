@@ -1,11 +1,9 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
 import { pointInPolygon, stairFootprintCorners, type Point, type StairSceneNode } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { stairMoveCommand } from './move-stair'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface StairEditingDeps {
   session: EditorSession
@@ -30,18 +28,14 @@ interface StairDrag {
   grab: Point
 }
 
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
-}
-
 /**
  * The footprint-drag lifecycle for the single selected stair under the select
  * tool: a pointer-down inside the footprint grabs it and consumes the pointer,
  * and release dispatches an undoable `moveStair` translating the run by the
  * cursor's displacement from the grab point. No live preview, matching the
  * furniture drag. All decisions live in the pure modules (`pointInPolygon`,
- * `stairFootprintCorners`, `stairMoveCommand`); this hook only wires them, so it
- * is coverage-excluded glue mirroring useFurnitureEditing.
+ * `stairFootprintCorners`, `stairMoveCommand`); this hook only wires them,
+ * mirroring useFurnitureEditing.
  */
 export function useStairEditing(deps: StairEditingDeps): StairEditing {
   const { session, selectedStair, viewport } = deps

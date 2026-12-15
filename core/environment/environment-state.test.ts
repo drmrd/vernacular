@@ -32,13 +32,13 @@ const SCENE_IDENTITY: EnvironmentSceneIdentity = { id: SCENE_ID, name: SCENE_NAM
 
 // A style and color-check value distinct from the defaults, so "preserved" is
 // observable rather than trivially true of the default state.
-const NON_DEFAULT_STYLE: ViewStyle = 'daylight'
+const NON_DEFAULT_STYLE: ViewStyle = 'drafting'
 const NON_DEFAULT_COLOR_CHECK = true
 
 describe('DEFAULT_ENVIRONMENT_STATE', () => {
-  it('starts in the drafting style at the opening instant with no cloud cover or color check', () => {
+  it('starts in the daylight style at the opening instant with no cloud cover or color check', () => {
     expect(DEFAULT_ENVIRONMENT_STATE).toEqual({
-      style: 'drafting',
+      style: 'daylight',
       observedAt: openingInstant({ site: undefined }),
       cloudCover: DEFAULT_CLOUD_COVER,
       colorCheck: false,
@@ -119,7 +119,7 @@ describe('openingStyleFor', () => {
     expect(openingStyleFor(true)).toBe('drafting')
   })
 
-  it('opens in the default style when the device does not ask for drafting', () => {
-    expect(openingStyleFor(false)).toBe(DEFAULT_ENVIRONMENT_STATE.style)
+  it('opens in daylight when the device does not ask for drafting', () => {
+    expect(openingStyleFor(false)).toBe('daylight')
   })
 })

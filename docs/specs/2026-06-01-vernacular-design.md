@@ -119,11 +119,11 @@ Project
 │         registryVersions, packsRequired[], writeHistory[])
 ├── site (optional: latLong, northBearing, obstructions[])
 ├── openingLight (optional: observedAt, weather?; the light the project opens in, stored on the user's click, ADR-0205)
+├── roomRecords[]             (a room's user data: id, floorId, boundary faces, anchor point; purpose, eraOverride?, subPurpose?; section 3.2)
 ├── floors[]
 │   ├── meta (name, elevation, defaultCeilingHeight, eraOverride?)
 │   ├── walls[]
 │   ├── openings[]            (doors, windows, transoms, sidelights; one door may carry entrance: true)
-│   ├── rooms[]               (derived polygons; purpose, eraOverride?, subPurpose?)
 │   ├── trim[]                (hand-placed runs: paths along wall faces; profile reference;
 │   │                          room-owned runs come from the room, ADR-0223)
 │   ├── wallFeatures[]        (built-ins, columns, arches, half-walls, alcoves)
@@ -142,7 +142,7 @@ Project
 
 **Era resolution is a hierarchy with explicit overrides.** Effective era for any element = `room.eraOverride ?? floor.eraOverride ?? project.era`. The data model never stores effective era; only the explicit value at each level.
 
-**Rooms are derived, not authored.** A room's polygon is computed from wall topology. Users name and tag rooms; geometry comes from walls. A `customPolygon` override exists for cases where wall topology can't infer a room (porch, L-shaped sub-zone).
+**Rooms are derived, not authored.** A room's polygon is computed from wall topology. Users name and tag rooms; geometry comes from walls. A `customPolygon` override exists for cases where wall topology can't infer a room (porch, L-shaped sub-zone). What the user enters for a room (its name, purpose, period and style overrides, ceiling height, and custom outline) is stored in a room record, a list at the project level. A record binds to its room by the wall faces that bounded it and by a point inside it, so the data stays with the room when a wall is split, moved, or drawn again, or when a stub wall is added. A record whose room is gone is kept, not deleted. See ADR-0203.
 
 **All third-party content is referenced, not embedded inline.** Furniture, custom 3D models, underlays: every external thing is an `AssetReference`. References resolve through the `AssetRegistry` to concrete sources.
 

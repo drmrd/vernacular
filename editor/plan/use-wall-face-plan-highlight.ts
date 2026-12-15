@@ -4,8 +4,8 @@ import { useSurfaceSelection } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import { eventToWorld } from './plan-pointer'
+import { type Viewport } from './viewport'
 
 interface WallFacePlanHighlightDeps {
   // The single selected wall whose inspector finish section is showing, or null
@@ -30,10 +30,10 @@ export interface WallFacePlanHighlight {
  * selected), or clears it when nothing is active, so the reverse hover never fights
  * the forward chip->plan highlight or strands a band.
  *
- * Coverage-excluded glue: jsdom has no 2D Canvas, so the live pointer math is not
- * unit-testable here. The face decision is covered by the hit-test-wall-face unit
- * tests and the chip reflection by the wall-finish-section unit tests; the wired
- * behavior is exercised by the plan end-to-end specs.
+ * jsdom has no 2D Canvas, so the live pointer math is not unit-testable here. The face
+ * decision is covered by the hit-test-wall-face unit tests and the chip reflection by the
+ * wall-finish-section unit tests; the wired behavior is exercised by the plan end-to-end
+ * specs.
  */
 export function useWallFacePlanHighlight(deps: WallFacePlanHighlightDeps): WallFacePlanHighlight {
   const surfaceSelection = useSurfaceSelection()
@@ -55,7 +55,7 @@ export function useWallFacePlanHighlight(deps: WallFacePlanHighlightDeps): WallF
       if (selectedWall === null || tool !== 'select' || event.buttons !== 0) {
         return
       }
-      const world = screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
+      const world = eventToWorld(event, viewport)
       const hit = hitTestWallFace([selectedWall], world, DEFAULT_HIT_TOLERANCE_MM)
       if (hit === null) {
         restoreActiveFace()

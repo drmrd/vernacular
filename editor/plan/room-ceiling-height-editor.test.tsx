@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import {
   DEFAULT_METRIC_PREFERENCES,
   InvalidLengthError,
+  roomTarget,
   setRoomCeilingHeight,
   type Command,
   type SetRoomCeilingHeightParams,
@@ -12,7 +13,7 @@ import { RoomCeilingHeightEditor } from './room-ceiling-height-editor'
 
 // A single selected room, fixed so the displayed value and the parsed dispatch
 // payload are both deterministic.
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const SEED_CEILING_HEIGHT_MM = 2438
 
 // Metric preferences default the entry unit to metres, so a bare number is read
@@ -29,7 +30,7 @@ const OUT_OF_RANGE_ENTRY = '0'
 function renderEditor(dispatch: (command: unknown) => void) {
   render(
     <RoomCeilingHeightEditor
-      roomKey={ROOM_KEY}
+      target={TARGET}
       ceilingHeight={SEED_CEILING_HEIGHT_MM}
       dispatch={dispatch}
       preferences={PREFERENCES}
@@ -72,7 +73,7 @@ describe('RoomCeilingHeightEditor', () => {
     await user.clear(input)
     await user.type(input, `${METRE_ENTRY}{Enter}`)
 
-    const expected = setRoomCeilingHeight(ROOM_KEY, EXPECTED_PARSED_MM)
+    const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
     const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
     expect(command.type).toBe(expected.type)
@@ -119,7 +120,7 @@ describe('RoomCeilingHeightEditor', () => {
     // stays exact and the blur is the only thing that can commit.
     await user.tab()
 
-    const expected = setRoomCeilingHeight(ROOM_KEY, EXPECTED_PARSED_MM)
+    const expected = setRoomCeilingHeight(TARGET, EXPECTED_PARSED_MM)
     expect(dispatch).toHaveBeenCalledTimes(1)
     const command = dispatch.mock.calls[0]?.[0] as Command<SetRoomCeilingHeightParams>
     expect(command.type).toBe(expected.type)

@@ -9,16 +9,18 @@ import { sceneReadinessProps, sceneRevisionProps } from './scene-readiness'
 export function SceneReadinessBoundary({
   sceneRevision,
   drawnRevision,
+  firstFrameDrawn,
   children,
 }: {
   sceneRevision: number
   drawnRevision: number | null
+  firstFrameDrawn: boolean
   children: ReactNode
 }) {
   return (
     <div
       style={{ width: '100%', height: '100%' }}
-      {...sceneReadinessProps(drawnRevision !== null)}
+      {...sceneReadinessProps(firstFrameDrawn)}
       {...sceneRevisionProps({ sceneRevision, drawnRevision })}
     >
       {children}

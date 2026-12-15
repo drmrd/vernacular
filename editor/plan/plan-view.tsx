@@ -66,8 +66,8 @@ import { useWallRun } from './use-wall-run'
 import { useStairEditing, type StairEditing } from './use-stair-editing'
 import { useStairPlacement, type StairPlacement } from './use-stair-placement'
 import { singleSelectedStair } from './selected-stair'
+import { eventToWorld } from './plan-pointer'
 import {
-  eventToCanvas,
   useFitToContent,
   useViewportControls,
   type ViewportControls,
@@ -79,7 +79,7 @@ import {
   type PlanScene,
 } from './plan-scene'
 import { useViewOverlay } from '../viewport/view-overlay-context'
-import { screenToWorld, type Viewport, type ViewportSize } from './viewport'
+import { type Viewport, type ViewportSize } from './viewport'
 import { useViewport } from './viewport-context'
 import { MIN_PLAN_STAGE_HEIGHT, MIN_PLAN_STAGE_WIDTH } from './plan-stage-size'
 import { usePlanStageSize } from './use-plan-stage-size'
@@ -461,8 +461,8 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
 
 /**
  * Composes the resolved plan layers into the redraw, the canvas cursor, and the
- * pointer handlers. Coverage-excluded glue validated by the wall-drawing
- * end-to-end spec, since jsdom has no 2D Canvas.
+ * pointer handlers. The wall-drawing end-to-end spec validates the drawing,
+ * since jsdom has no 2D Canvas.
  */
 function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanController {
   const layers = usePlanLayers(canvasRef, traceEnabled)
@@ -505,9 +505,8 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
 /**
  * The 2D plan editing surface: the Canvas-and-pointer glue binding the tested pure
  * pieces (viewport projection, pan/zoom, grid, rulers, wall tool, hit testing,
- * drawing) to React, the session, the selection store, and the active tool. It is
- * coverage-excluded and validated by the wall-drawing end-to-end spec, since jsdom
- * has no 2D Canvas.
+ * drawing) to React, the session, the selection store, and the active tool. The
+ * wall-drawing end-to-end spec validates the drawing, since jsdom has no 2D Canvas.
  */
 export function PlanView() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -539,7 +538,7 @@ export function PlanView() {
         style={{ touchAction: 'none', cursor }}
         onPointerDown={pointerHandlers.onPointerDown}
         onPointerMove={(event) => {
-          reportPointer(screenToWorld(eventToCanvas(event, event.currentTarget), overlay.viewport))
+          reportPointer(eventToWorld(event, overlay.viewport))
           pointerHandlers.onPointerMove(event)
         }}
         onPointerUp={pointerHandlers.onPointerUp}

@@ -4,13 +4,12 @@ import {
   FURNITURE_KIND_ID,
   placeFurniture,
   type LibraryItem,
-  type Point,
 } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { eventToWorld } from './plan-pointer'
 import { selectPlacedEntity } from './select-placed-entity'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
 interface FurniturePlacementDeps {
   session: EditorSession
@@ -28,18 +27,14 @@ export interface FurniturePlacement {
   onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => void
 }
 
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
-}
-
 /**
  * The place-furniture tool's pointer-down: when an item is armed, drop a fresh
  * furniture instance of that item at the cursor with the active ghost rotation,
  * then stay armed so repeated clicks place more, selecting the new instance.
  * Inert under any other tool, so the wall, opening, and select flows are
  * untouched. The decisions live in the pure factory (`createFurnitureInstance`);
- * this hook only wires it, so it is coverage-excluded glue validated by the
- * place-furniture end-to-end journey.
+ * this hook only wires it, and the place-furniture end-to-end journey validates
+ * the wiring.
  */
 export function usePlaceFurniture(deps: FurniturePlacementDeps): FurniturePlacement {
   const { session, tool, viewport, activeFloorId, armed, rotation, selection } = deps

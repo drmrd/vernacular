@@ -36,11 +36,11 @@ import type { ElementEditorRegistry } from '../elements/element-editor'
 import type { ToolId } from '../tools/active-tool-context'
 
 import type { PreviewSegment } from './draw-plan'
+import { PRIMARY_BUTTON } from './plan-pointer'
 import { useSelectionMove } from './use-selection-move'
 import { worldToScreen, type Viewport } from './viewport'
 
 const CANVAS_SIDE_PX = 5000
-const PRIMARY_BUTTON = 0
 const WALL_THICKNESS_MM = 114
 
 export const BOX_SIDE_COUNT = 4

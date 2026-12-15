@@ -24,7 +24,7 @@ export interface EnvironmentState {
 }
 
 export const DEFAULT_ENVIRONMENT_STATE: EnvironmentState = {
-  style: 'drafting',
+  style: 'daylight',
   observedAt: openingInstant({ site: undefined }),
   cloudCover: DEFAULT_CLOUD_COVER,
   colorCheck: false,

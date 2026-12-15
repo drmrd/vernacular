@@ -8,6 +8,8 @@ import {
   createEnvironmentSessionStore,
   useEnvironmentSession,
 } from '../../bridge'
+import { useQualitySettings } from '../../bridge/react/use-quality-settings'
+import { QUALITY_SETTING } from '../../bridge/react/quality-setting'
 import { DEFAULT_ENVIRONMENT_STATE, type ViewStyle } from '../../core'
 import { createSettingsService, type SettingsService } from '../../session'
 import { InMemorySettingsPort } from '../../session/testing'
@@ -16,6 +18,10 @@ import { useKeybindings } from '../commands/use-keybindings'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { ThemeProvider } from '../design-system'
 import { SettingsDialog } from './settings-dialog'
+
+// The render backend is a device fact; the quality tests run on a WebGPU device so that the
+// automatic level is full and a pinned plain level is a visible change.
+vi.mock('../../engine', () => ({ detectRenderBackend: () => 'webgpu' }))
 
 afterEach(cleanup)
 
@@ -204,5 +210,65 @@ describe('SettingsDialog focus, modality, and closing', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
     expect(runEscapeCommand).not.toHaveBeenCalled()
+  })
+})
+
+describe('SettingsDialog 3D quality choice', () => {
+  function qualityGroup() {
+    const dialog = screen.getByRole('dialog', { name: 'Settings' })
+    return within(dialog).getByRole('radiogroup', { name: '3D quality' })
+  }
+
+  it('offers Automatic, Full, and Plain as the 3D quality choices', () => {
+    renderDialog(serviceHolding(undefined))
+
+    for (const name of ['Automatic', 'Full', 'Plain']) {
+      expect(within(qualityGroup()).getByRole('radio', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('explains what Automatic chooses in the description of the 3D quality choices', () => {
+    renderDialog(serviceHolding(undefined))
+
+    expect(qualityGroup()).toHaveAccessibleDescription(
+      'Automatic uses Full where the browser supports WebGPU and Plain otherwise.',
+    )
+  })
+
+  it('checks the choice that matches the stored quality', () => {
+    const service = serviceHolding(undefined)
+    service.set(QUALITY_SETTING, 'full')
+    renderDialog(service)
+
+    expect(within(qualityGroup()).getByRole('radio', { name: 'Full' })).toBeChecked()
+    expect(within(qualityGroup()).getByRole('radio', { name: 'Plain' })).not.toBeChecked()
+  })
+
+  it('checks Automatic while no quality is stored', () => {
+    renderDialog(serviceHolding(undefined))
+
+    expect(within(qualityGroup()).getByRole('radio', { name: 'Automatic' })).toBeChecked()
+  })
+
+  it('stores plain, and a reader of the setting sees it without a remount, when Plain is chosen', async () => {
+    const user = userEvent.setup()
+    const service = serviceHolding(undefined)
+    let maxPixelRatio: number | undefined
+    function QualityProbe() {
+      maxPixelRatio = useQualitySettings().maxPixelRatio
+      return null
+    }
+    render(
+      <Providers service={service}>
+        <QualityProbe />
+        <SettingsDialog open onClose={() => {}} />
+      </Providers>,
+    )
+    expect(maxPixelRatio).toBeUndefined()
+
+    await user.click(within(qualityGroup()).getByRole('radio', { name: 'Plain' }))
+
+    expect(service.get(QUALITY_SETTING)).toBe('plain')
+    expect(maxPixelRatio).toBeDefined()
   })
 })

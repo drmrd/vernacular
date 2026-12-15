@@ -35,7 +35,7 @@ const TYPES_WITH_EXTENSIONS = [
   'ProjectMeta',
   'ProjectPalette',
   'Roof',
-  'RoomOverride',
+  'RoomRecord',
   'Stair',
   'Underlay',
   'Wall',
@@ -96,10 +96,6 @@ describe('the table of known keys', () => {
   )
 
   it('treats a map of typed values as a collection the model owns', () => {
-    expect(KNOWN_KEYS.Project.keys.roomOverrides).toMatchObject({
-      kind: 'map',
-      value: { kind: 'object', type: 'RoomOverride' },
-    })
     expect(KNOWN_KEYS.Project.keys.paint).toMatchObject({
       kind: 'map',
       value: { kind: 'union' },
@@ -120,6 +116,7 @@ describe('the table of known keys', () => {
   it('lists the optional keys of a type', () => {
     expect(KNOWN_KEYS.ProjectMeta.optional).toContain('style')
     expect(KNOWN_KEYS.Floor.optional).toContain('periodOverride')
+    expect(KNOWN_KEYS.Project.optional).toContain('roomRecords')
   })
 
   it('names exactly the types that carry extensions, the root included', () => {

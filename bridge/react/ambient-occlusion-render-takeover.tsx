@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useEffect } from 'react'
 
+import type { QualitySettings } from '../../core'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
 
 // Any nonzero useFrame priority disables React Three Fiber's automatic render for a canvas,
@@ -24,14 +25,16 @@ const AO_RENDER_PRIORITY = 1
  */
 export function AmbientOcclusionRenderTakeover({
   realistic,
+  qualitySettings,
   onPipelineBuildStarted,
   onPipelineSettled,
 }: {
   realistic: boolean
+  qualitySettings: QualitySettings
   onPipelineBuildStarted: () => void
   onPipelineSettled: () => void
 }) {
-  const active = ambientOcclusionActiveFor(realistic)
+  const active = ambientOcclusionActiveFor(realistic, qualitySettings)
   const renderFrame = useAmbientOcclusion(active, onPipelineSettled, onPipelineBuildStarted)
   // A build stopped by turning off or unmounting never settles itself, so the cleanup settles it.
   // All cleanups of a flush run before any setup, so the start note of a replacement build lands

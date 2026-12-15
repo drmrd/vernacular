@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { GROUND_GRASS_REFERENCE } from '../../core'
 import { webFontsSettled } from './journeys/support'
 import { waitForLiveViewReady } from './live-pane'
-import { waitForLiveCanvasReady } from './live-pane-frames'
+import { chooseDrafting, waitForLiveCanvasReady } from './live-pane-frames'
 import { drawnSceneCanvas } from './scene-helpers'
 
 // The live three-dimensional pane draws the ground with the mown-grass tile of the starter pack.
@@ -65,11 +65,14 @@ async function refuseGrassRequest(page: Page): Promise<{ readonly requested: Pro
   return { requested: requested.promise }
 }
 
+// Opens the editor in the drafting look. The case is about the grass tile and not about a style,
+// and a project opens in daylight, which draws far more slowly under a software renderer.
 async function openEditorWithGpu(page: Page): Promise<void> {
   await page.goto('/')
   await webFontsSettled(page)
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+  await chooseDrafting(page)
 }
 
 function liveViewMarker(page: Page) {

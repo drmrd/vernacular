@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, type PointerEvent, type RefObject } from 'react'
 import type { Point } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
+import { PRIMARY_BUTTON } from './plan-pointer'
 import type { WallRun } from './use-wall-run'
 import type { ScreenPoint } from './viewport'
 import { repeatsDrawingVertex } from './wall-tool'
 import { pressBecameDrag } from './wall-press-gesture'
 
-const PRIMARY_BUTTON = 0
 const NO_BUTTONS = 0
 
 type CanvasPointerEvent = PointerEvent<HTMLCanvasElement>

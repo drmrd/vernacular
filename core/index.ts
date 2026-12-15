@@ -453,6 +453,7 @@ export {
   selectionCenter,
 } from './commands/handlers/transform-commands'
 export type {
+  RoomTarget,
   SetRoomCeilingHeightParams,
   SetRoomCustomPolygonParams,
   SetRoomNameParams,
@@ -470,6 +471,7 @@ export {
   SET_ROOM_STYLE,
   SET_ROOM_SUB_PURPOSE,
   registerRoomCommands,
+  roomTarget,
   setRoomCeilingHeight,
   setRoomCustomPolygon,
   setRoomName,
@@ -534,6 +536,7 @@ export { junctionFadeGroups } from './scene/junction-fade'
 export type { WallPlace, WallRoomSides, WallStretch } from './scene/wall-room-sides'
 export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
+export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
 export type { ScopedSceneGraph } from './scene/scene-scope'
 export { scopeSceneGraph } from './scene/scene-scope'
@@ -773,7 +776,14 @@ export { junctionFills } from './topology/junction-fill'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
-export { ROOM_ID_PREFIX, applyRoomOverrides, deriveRooms, roomKey } from './topology/rooms'
+export {
+  ROOM_ID_PREFIX,
+  deriveRooms,
+  roomElementOf,
+  roomIdOfElement,
+  roomKey,
+} from './topology/rooms'
+export { ROOM_RECORD_ID_PREFIX } from './topology/room-ids'
 export type {
   FloorPlanGeometry,
   NetworkEdge,

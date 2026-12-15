@@ -64,32 +64,30 @@ describe('the timing report of a run with no baseline', () => {
     })
   })
 
-  it('has a main-thread row and an until-GPU-done row for each render variant', () => {
+  it('has a main-thread row and a GPU-done row for each render variant', () => {
     const rows = rowsStartingWith(report, '3D frame, ')
 
     expect(rows).toHaveLength(RENDER_VARIANT_NAMES.length * 2)
     RENDER_VARIANT_NAMES.forEach((name) => {
       expect(rows.some((row) => row.startsWith(`3D frame, ${name}, main thread`))).toBe(true)
-      expect(rows.some((row) => row.startsWith(`3D frame, ${name}, until GPU done`))).toBe(true)
+      expect(rows.some((row) => row.startsWith(`3D frame, ${name}, GPU done`))).toBe(true)
     })
   })
 
-  it('has a main-thread row and an until-GPU-done row for the frame after each edit', () => {
+  it('has a main-thread row and a GPU-done row for the frame after each edit', () => {
     const rows = rowsStartingWith(report, '3D frame after ')
 
     expect(rows).toHaveLength(REFERENCE_EDIT_NAMES.length * 2)
     REFERENCE_EDIT_NAMES.forEach((name) => {
       expect(rows.some((row) => row.startsWith(`3D frame after ${name}, main thread`))).toBe(true)
-      expect(rows.some((row) => row.startsWith(`3D frame after ${name}, until GPU done`))).toBe(
-        true,
-      )
+      expect(rows.some((row) => row.startsWith(`3D frame after ${name}, GPU done`))).toBe(true)
     })
   })
 
   it('shows n/a in the change cell and not measured in the baseline cell of every time row', () => {
     const rows = allTimeRows(report)
 
-    expect(rows).toHaveLength(27)
+    expect(rows).toHaveLength(35)
     rows.forEach((row) => {
       expect(row.endsWith('n/a')).toBe(true)
       expect(row).toContain('not measured')
@@ -109,7 +107,7 @@ describe('the timing report of a run with no baseline', () => {
       ...rowsStartingWith(report, '3D frame'),
     ]
 
-    expect(rows).toHaveLength(26)
+    expect(rows).toHaveLength(34)
     rows.forEach((row) => expect(row).toContain('8.0'))
   })
 

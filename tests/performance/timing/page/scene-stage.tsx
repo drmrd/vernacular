@@ -114,7 +114,7 @@ function mountView(
     },
   })
   const stores = variantStores(session, variant)
-  root.render(<LiveView stores={stores} />)
+  root.render(<LiveView stores={stores} quality={variant.quality} />)
   const watch = {
     probe: instruments.probe,
     hostFrame: instruments.hostFrame,

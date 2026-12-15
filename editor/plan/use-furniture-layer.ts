@@ -15,8 +15,8 @@ import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
 import { singleSelectedFurniture } from './selected-furniture'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import { eventToWorld } from './plan-pointer'
+import { type Viewport } from './viewport'
 
 // A stable id for the transient placement ghost; it never enters the project.
 const FURNITURE_GHOST_ID = '__furniture-ghost__'
@@ -75,7 +75,7 @@ function ghostDrawable({ armed, rotation, cursor, tool }: GhostInputs): Drawable
  * for the placed pieces and the live placement ghost, plus the place-furniture
  * pointer handlers. The armed item and ghost rotation come from the shared
  * furniture-placement context; the cursor point is tracked locally so the ghost
- * follows the pointer. Coverage-excluded glue like the layer it parallels.
+ * follows the pointer. Glue like the layer it parallels.
  */
 export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
   const { session, tool, viewport, activeFloorId, furniture, selectedIds, selection } = deps
@@ -98,7 +98,7 @@ export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
       if (armedUnderTool(tool, armed) === null) {
         return
       }
-      setCursor(screenToWorld(eventToCanvas(event, event.currentTarget), viewport))
+      setCursor(eventToWorld(event, viewport))
     },
     [tool, armed, viewport],
   )

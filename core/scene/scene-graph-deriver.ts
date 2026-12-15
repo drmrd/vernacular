@@ -13,15 +13,7 @@ import {
 } from './scene-graph'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
-import type {
-  Floor,
-  FurnitureInstance,
-  Opening,
-  Project,
-  RoomOverride,
-  Stair,
-  Wall,
-} from '../model/types'
+import type { Floor, FurnitureInstance, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type {
@@ -34,15 +26,13 @@ import type {
   WallSceneNode,
 } from './scene-graph'
 
-type RoomOverrides = Readonly<Record<string, RoomOverride>> | undefined
-
 /**
  * Cached room nodes plus the inputs they were built from. The room cache is
  * keyed on `floor.walls`, not the floor, so an edit that yields a new `Floor`
  * but keeps the same walls array (such as an opening edit) reuses the rooms.
  * Three inputs are not captured by the walls key and so are compared explicitly:
- * the `roomOverrides` reference (a name or custom polygon changes the nodes
- * without changing the walls), `defaultCeilingHeight` (the ceiling-height
+ * the plan geometry's `rooms` reference (a new records list binds new ids over
+ * the same walls), `defaultCeilingHeight` (the ceiling-height
  * command spreads the floor and keeps the same walls array, so the ceiling
  * fallback must be compared to avoid serving stale heights), and the floor's
  * id (each room node copies it, and the same walls array can sit under a floor
@@ -50,7 +40,7 @@ type RoomOverrides = Readonly<Record<string, RoomOverride>> | undefined
  */
 interface CachedRoomNodes {
   floorId: string
-  overrides: RoomOverrides
+  rooms: FloorPlanGeometry['rooms']
   defaultCeilingHeight: number
   nodes: RoomSceneNode[]
 }
@@ -119,32 +109,31 @@ function openingNodesFor(
 
 /**
  * Derives a floor's room nodes, reusing the cached nodes while the floor's walls
- * array, the `overrides` reference, `defaultCeilingHeight`, and the floor's id
- * are all unchanged. Keying on `floor.walls` lets an edit that yields a new
- * floor with the same walls (an opening edit) reuse the rooms, while an
- * override edit or a ceiling height change still rebuilds them. A miss reads the
- * rooms of the floor's plan geometry. A hit can ignore `geometry`, because those
- * rooms depend only on `floor.walls`, the cache key. Module-scope so the deriver
- * closure stays under its line cap, like `openingNodesFor`.
+ * array, the plan geometry's `rooms` reference, `defaultCeilingHeight`, and the floor's id
+ * are all unchanged. Keying on
+ * `floor.walls` lets an edit that yields a new floor with the same walls (an
+ * opening edit) reuse the rooms, while a record or ceiling height
+ * edit still rebuilds them. A miss reads the rooms of the floor's plan
+ * geometry. Module-scope so the deriver closure stays under its line cap, like
+ * `openingNodesFor`.
  */
 function roomNodesFor(
   roomCache: WeakMap<readonly Wall[], CachedRoomNodes>,
   { floor, geometry }: { floor: Floor; geometry: FloorPlanGeometry },
-  overrides: RoomOverrides,
 ): RoomSceneNode[] {
   const cached = roomCache.get(floor.walls)
   if (
     cached !== undefined &&
-    cached.overrides === overrides &&
+    cached.rooms === geometry.rooms &&
     cached.defaultCeilingHeight === floor.defaultCeilingHeight &&
     cached.floorId === floor.id
   ) {
     return cached.nodes
   }
-  const nodes = roomNodesFromPlanGeometry(floor, geometry, overrides)
+  const nodes = roomNodesFromPlanGeometry(floor, geometry)
   roomCache.set(floor.walls, {
     floorId: floor.id,
-    overrides,
+    rooms: geometry.rooms,
     defaultCeilingHeight: floor.defaultCeilingHeight,
     nodes,
   })
@@ -233,9 +222,8 @@ function furnitureNodeFor(
  * nothing. The other four entries each store every value that their node reads
  * and that their key does not capture, and compare it on a hit: the wall entry
  * compares the floor's id and `defaultCeilingHeight`; the room entry, the floor's
- * id, `defaultCeilingHeight`, and the `roomOverrides` reference; the opening
- * entry, the floor's id, the host wall reference, the owning wall's thickness, and the room side; the
- * furniture entry, the floor's id.
+ * id, `defaultCeilingHeight`, and the plan geometry's rooms; the opening entry, the floor's id, the host wall reference, the
+ * owning wall's thickness, and the room side; the furniture entry, the floor's id.
  * Each registered element kind's node deriver is made once here, so a kind that caches its
  * nodes, such as the chimney kind, keeps its cache from one project to the next.
  * The WeakMaps are keyed by the source object so dropped entities do not leak.
@@ -256,9 +244,8 @@ export function createSceneGraphDeriver(
     ...PURE_NODE_DERIVATIONS,
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
     wallNode: (floor, wall) => wallNodeFor(wallCache, floor, wall),
-    planGeometry: (floor) => planGeometryOfFloor(floor),
-    roomNodes: (floor, geometry, overrides) =>
-      roomNodesFor(roomCache, { floor, geometry }, overrides),
+    planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
+    roomNodes: (floor, geometry) => roomNodesFor(roomCache, { floor, geometry }),
     openingNodes: (floor, rooms, geometry) =>
       openingNodesFor(openingCache, { floor, geometry }, rooms),
     stairNodes: (project) =>

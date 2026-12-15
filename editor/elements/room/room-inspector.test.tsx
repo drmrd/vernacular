@@ -5,12 +5,18 @@ import {
   createFloor,
   createWall,
   deriveRooms,
-  ROOM_ID_PREFIX,
   ROOM_KIND_ID,
+  ROOM_RECORD_ID_PREFIX,
   type Project,
   type Wall,
   type RoomOverride,
 } from '../../../core'
+import {
+  loopFloor,
+  PARLOR_RECORD_ID,
+  recordOfLoopRoom,
+} from '../../../core/commands/testing/room-record-fixtures'
+import type { RoomRecord } from '../../../core/model/types'
 import { elementRefOf } from '../../../core/elements/element-ref-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { PeriodTags } from './room-inspector'
@@ -34,13 +40,13 @@ function square(left: number): Wall[] {
   ]
 }
 
-function roomKeyOf(walls: Wall[]): string {
+function derivedRoomOf(walls: Wall[]) {
   const [room] = deriveRooms(walls)
   if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
-  return room.id.slice(ROOM_ID_PREFIX.length)
+  return room
 }
 
-function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>): Project {
+function projectWith(walls: Wall[], roomRecords?: readonly RoomRecord[]): Project {
   const project = createEmptyProject({
     name: 'T',
     units: 'imperial',
@@ -48,15 +54,29 @@ function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('G', { id: 'g', walls })]
-  project.roomOverrides = roomOverrides
+  if (roomRecords !== undefined) project.roomRecords = roomRecords
   return project
 }
 
+const SQUARE_RECORD_ID = 'square'
+
 function renderRoom(walls: Wall[], override?: RoomOverride) {
-  const key = roomKeyOf(walls)
+  const room = derivedRoomOf(walls)
+  if (override === undefined) {
+    return renderElementInspector(roomEditor, {
+      project: projectWith(walls),
+      element: elementRefOf(room.id),
+    })
+  }
+  const record: RoomRecord = {
+    ...override,
+    id: SQUARE_RECORD_ID,
+    floorId: 'g',
+    boundary: room.wallIds.map((wallId) => ({ wallId })),
+  }
   return renderElementInspector(roomEditor, {
-    project: projectWith(walls, override === undefined ? undefined : { [key]: override }),
-    element: elementRefOf(`${ROOM_ID_PREFIX}${key}`),
+    project: projectWith(walls, [record]),
+    element: elementRefOf(ROOM_RECORD_ID_PREFIX + SQUARE_RECORD_ID),
   })
 }
 
@@ -65,6 +85,20 @@ describe('Room editor inspector section', () => {
     renderRoom(square(0), { name: 'Pantry', ceilingHeight: EIGHT_FEET_MM })
 
     expect(screen.getByLabelText('Name')).toHaveValue('Pantry')
+    expect(screen.getByLabelText('Ceiling height')).toHaveValue('8')
+  })
+
+  it('shows the ceiling height of the room record', () => {
+    const floor = loopFloor('g')
+    const project = projectWith(floor.walls)
+    project.floors = [floor]
+    project.roomRecords = [{ ...recordOfLoopRoom(floor), ceilingHeight: EIGHT_FEET_MM }]
+
+    renderElementInspector(roomEditor, {
+      project,
+      element: elementRefOf(ROOM_RECORD_ID_PREFIX + PARLOR_RECORD_ID),
+    })
+
     expect(screen.getByLabelText('Ceiling height')).toHaveValue('8')
   })
 

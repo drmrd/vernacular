@@ -11,7 +11,8 @@ import {
   firstFloorOf,
   formatFaultsOf,
   patternPaintKey,
-  roomOverridesOf,
+  paintEntriesOf,
+  roomRecordsOf,
   soundDocument,
   twoSolidPaintKeys,
   withFaultLikeExtensions,
@@ -154,32 +155,42 @@ describe('the repair of undefined fields', () => {
 
   it('removes an undefined field inside an array item and inside a map value, and never a key of a map', () => {
     const document = soundDocument()
-    const rooms = roomOverridesOf(document)
-    const [roomKey] = Object.keys(rooms)
-    const room = roomKey === undefined ? undefined : rooms[roomKey]
-    if (room === undefined) throw new Error('The sound document holds no room override')
+    const [paintKey] = twoSolidPaintKeys()
+    const paint = paintEntriesOf(document)
+    const [room] = roomRecordsOf(document)
+    if (room === undefined || paintKey === undefined) {
+      throw new Error('The sound document holds no room record or paint entry')
+    }
     firstWallOf(document)['x-wall'] = 1
     room['x-room'] = 2
-    rooms['x-not-a-field'] = { name: 'Kept' }
+    withPaintEntryFields(document, paintKey, { [OLD_FIELD]: 3 })
+    paint['x-not-a-field'] = structuredClone(paint[paintKey] as Json)
+    delete (paint['x-not-a-field'] as Json)[OLD_FIELD]
     const applied = fieldsRepair.apply(document)
 
     expect(applied.removed).toEqual([
       '/floors/0/walls/0/x-wall',
-      `/roomOverrides/${roomKey}/x-room`,
+      `/paint/${paintKey}/${OLD_FIELD}`,
+      '/roomRecords/0/x-room',
     ])
-    expect(roomOverridesOf(applied.document as Json)['x-not-a-field']).toEqual({ name: 'Kept' })
+    expect(paintEntriesOf(applied.document as Json)['x-not-a-field']).toEqual(
+      paint['x-not-a-field'],
+    )
   })
 
   it('escapes a slash and a tilde in a pointer', () => {
     const document = soundDocument()
     firstFloorOf(document)['a/b'] = 1
     firstFloorOf(document)['c~d'] = 2
-    roomOverridesOf(document)['rooms/a~b'] = { name: 'Odd', [OLD_FIELD]: 3 }
+    paintEntriesOf(document)['paint/a~b'] = {
+      ...structuredClone(paintEntriesOf(document)[twoSolidPaintKeys()[0]] as Json),
+      [OLD_FIELD]: 3,
+    }
 
     expect(fieldsRepair.apply(document).removed).toEqual([
       '/floors/0/a~1b',
       '/floors/0/c~0d',
-      '/roomOverrides/rooms~1a~0b/x-old',
+      '/paint/paint~1a~0b/x-old',
     ])
   })
 
