@@ -16,6 +16,7 @@ vi.mock('@react-three/fiber', () => ({
 
 vi.mock('../../engine', () => ({
   applyToneMappingOperator: () => {},
+  detectRenderBackend: () => 'webgpu',
   // Class exports legitimately keep their PascalCase names in the mock.
   // eslint-disable-next-line @typescript-eslint/naming-convention
   SolarLightingProvider: class {
