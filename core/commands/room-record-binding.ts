@@ -12,41 +12,34 @@ function idsOfFloorsWithReplacedWalls(
     .map((floor) => floor.id)
 }
 
-function idsOfFloorsWithUnanchoredRecords(project: Project): string[] {
-  const floorIds = new Set<string>()
-  for (const { anchor, floorId } of project.roomRecords ?? []) {
-    if (anchor === undefined && floorId !== undefined) floorIds.add(floorId)
-  }
-  return [...floorIds]
-}
-
 /**
- * The handler, preceded by anchoring the unanchored records and followed by rebindRoomRecords for
- * each floor whose walls array the handler replaced, all inside the same command, so one undo
- * reverts the anchoring, the wall change and the rebound records together.
+ * The handler followed by rebindRoomRecords for each floor whose walls array the handler replaced,
+ * all inside the same command, so one undo reverts the wall change and the rebound records
+ * together. When the handler leaves roomRecords alone and an unanchored record sits on an edited
+ * floor, those records are anchored first against the walls from before the edit; other floors keep
+ * their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
 ): CommandHandler<Project, P> {
   return {
     apply(state, params) {
-      const unanchoredFloorIds = idsOfFloorsWithUnanchoredRecords(state)
       const recordsBefore = state.roomRecords
-      const anchoredRecords =
-        unanchoredFloorIds.length === 0
-          ? undefined
-          : anchorUnanchoredRecords(state, unanchoredFloorIds).roomRecords
-      const wallsBefore = new Map(state.floors.map((floor) => [floor.id, floor.walls]))
+      const floorsBefore = state.floors
+      const wallsBefore = new Map(floorsBefore.map((floor) => [floor.id, floor.walls]))
       handler.apply(state, params)
       const changedFloorIds = idsOfFloorsWithReplacedWalls(state.floors, wallsBefore)
       if (changedFloorIds.length === 0) return
-      const editedUnanchoredFloor = changedFloorIds.some((id) => unanchoredFloorIds.includes(id))
-      if (
-        editedUnanchoredFloor &&
-        anchoredRecords !== undefined &&
-        state.roomRecords === recordsBefore
-      ) {
-        state.roomRecords = anchoredRecords
+      const editedFloorHasUnanchoredRecord = (recordsBefore ?? []).some(
+        ({ anchor, floorId }) =>
+          anchor === undefined && changedFloorIds.some((id) => id === floorId),
+      )
+      if (state.roomRecords === recordsBefore && editedFloorHasUnanchoredRecord) {
+        const anchored = anchorUnanchoredRecords(
+          { ...state, floors: floorsBefore },
+          changedFloorIds,
+        )
+        if (anchored.roomRecords !== undefined) state.roomRecords = anchored.roomRecords
       }
       const { roomRecords } = rebindRoomRecords(state, changedFloorIds)
       if (roomRecords !== undefined && roomRecords !== state.roomRecords) {
