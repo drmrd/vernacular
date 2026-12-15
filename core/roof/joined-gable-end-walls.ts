@@ -3,16 +3,11 @@ import { pointInPolygon } from '../geometry/polygon'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { alongEdge, valueAt, type AlongEdge } from './along-edge'
 import { gableEndWalls, type GableEndWall, type GableWallPiece } from './gable-end-walls'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlanes } from './roof-body'
 import { eaveHeightPlane } from './roof-hidden-regions'
-
-/** A height or a signed distance along the wall's edge: start + rise * fraction, fraction 0 to 1. */
-interface AlongEdge {
-  start: number
-  rise: number
-}
 
 /** Another body seen along the wall: its plate outline, its eave planes, and its outline sides. */
 interface OtherAlongEdge {
@@ -37,20 +32,11 @@ interface RaisedPiece {
 
 const LEVEL_ZERO: AlongEdge = { start: 0, rise: 0 }
 
-function valueAt(line: AlongEdge, fraction: number): number {
-  return line.start + line.rise * fraction
-}
-
 function pointAt(wall: GableEndWall, fraction: number): Point {
   return {
     x: wall.from.x + (wall.to.x - wall.from.x) * fraction,
     y: wall.from.y + (wall.to.y - wall.from.y) * fraction,
   }
-}
-
-function alongEdge(wall: GableEndWall, valueOf: (point: Point) => number): AlongEdge {
-  const start = valueOf(wall.from)
-  return { start, rise: valueOf(wall.to) - start }
 }
 
 /** The fraction where two lines meet; not finite, or outside 0 to 1, when they do not. */
@@ -67,11 +53,15 @@ function otherAlongEdge(
   const outline = cornersOf(other.body.roof.outline)
   const planes = eavePlanes(other.body.roof).map((plane) => {
     const world = eaveHeightPlane(other, plane)
-    return alongEdge(wall, (point) => world.base + dot(point, world.gradient) - host.elevation)
+    return alongEdge(
+      wall.from,
+      wall.to,
+      (point) => world.base + dot(point, world.gradient) - host.elevation,
+    )
   })
   const sides = outline.map((corner, index) => {
     const normal = leftNormal(corner, outline[(index + 1) % outline.length] ?? corner)
-    return alongEdge(wall, (point) => dot(subtract(point, corner), normal))
+    return alongEdge(wall.from, wall.to, (point) => dot(subtract(point, corner), normal))
   })
   return { outline, planes, sides }
 }

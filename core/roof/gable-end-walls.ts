@@ -1,6 +1,7 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { alongEdge, valueAt, type AlongEdge } from './along-edge'
 import { eavePlaneHeightAt, eavePlanes, nextEdge, type RoofBody } from './roof-body'
 
 /** One trapezoid of a gable-end wall, between two distances along the edge from its start. */
@@ -22,23 +23,13 @@ export interface GableEndWall {
   pieces: GableWallPiece[]
 }
 
-/** One eave plane's height along the edge: start + rise * fraction, fraction from 0 to 1. */
-interface HeightAlongEdge {
-  start: number
-  rise: number
-}
-
-function heightAt(line: HeightAlongEdge, fraction: number): number {
-  return line.start + line.rise * fraction
-}
-
 /**
  * The line lowest one tolerance along the edge past the fraction, ties going to the smaller rise.
  * Judging there, not at the fraction, gives a tie at the start to the line that stays lowest.
  */
-function lowestLineAt(lines: readonly HeightAlongEdge[], probe: number): HeightAlongEdge {
+function lowestLineAt(lines: readonly AlongEdge[], probe: number): AlongEdge {
   return lines.reduce((best, next) => {
-    const gap = heightAt(next, probe) - heightAt(best, probe)
+    const gap = valueAt(next, probe) - valueAt(best, probe)
     return gap < 0 || (gap === 0 && next.rise < best.rise) ? next : best
   })
 }
@@ -49,10 +40,10 @@ function lowestLineAt(lines: readonly HeightAlongEdge[], probe: number): HeightA
  * probe. A break within a tolerance of the end moves to the end, so no sliver piece remains.
  */
 function nextPiece(
-  lines: readonly HeightAlongEdge[],
+  lines: readonly AlongEdge[],
   fraction: number,
   length: number,
-): { line: HeightAlongEdge; end: number } {
+): { line: AlongEdge; end: number } {
   const probe = fraction + LENGTH_TOLERANCE_MM / length
   const line = lowestLineAt(lines, probe)
   const crossings = lines
@@ -63,10 +54,9 @@ function nextPiece(
 }
 
 function wallPieces(body: RoofBody, from: Point, to: Point): GableWallPiece[] {
-  const lines = eavePlanes(body.roof).map((plane) => {
-    const start = eavePlaneHeightAt(body, plane, from)
-    return { start, rise: eavePlaneHeightAt(body, plane, to) - start }
-  })
+  const lines = eavePlanes(body.roof).map((plane) =>
+    alongEdge(from, to, (point) => eavePlaneHeightAt(body, plane, point)),
+  )
   const offset = subtract(to, from)
   const length = Math.hypot(offset.x, offset.y)
   const pieces: GableWallPiece[] = []
@@ -75,8 +65,8 @@ function wallPieces(body: RoofBody, from: Point, to: Point): GableWallPiece[] {
     pieces.push({
       fromMm: fraction * length,
       toMm: end * length,
-      topAtFrom: heightAt(line, fraction),
-      topAtTo: heightAt(line, end),
+      topAtFrom: valueAt(line, fraction),
+      topAtTo: valueAt(line, end),
       bottomAtFrom: body.plateHeight,
       bottomAtTo: body.plateHeight,
     })
