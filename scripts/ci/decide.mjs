@@ -2,8 +2,9 @@
 // scripts/ci/decide.mjs
 //
 // decide CLI: choose which heavy suites (e2e, visual, lighthouse) a run needs.
-// merge_group and push always get the full set, because the merge queue is the
-// backstop that keeps main green. Pull requests get a selective answer from the
+// merge_group and push always get the full set. There is no merge queue today,
+// so the push to main is where the full set first runs, after the merge (see
+// issue #812). Pull requests get a selective answer from the
 // changed paths, the PR draft state, and override labels (read live so a
 // slash-command label takes effect on a re-run). Dependency-injected for tests.
 

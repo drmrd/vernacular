@@ -1,10 +1,26 @@
 /// <reference types="vitest" />
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
+
+// Mirrors excludeGlobs in scripts/coverage/coverage-policy.mjs, which this composite
+// TypeScript project cannot import.
+const coveragePolicy = JSON.parse(
+  readFileSync(resolve(rootDir, 'coverage-policy.json'), 'utf8'),
+) as {
+  testHelperPatterns: string[]
+  exclusions: { file: string }[]
+}
+const coverageExclude = [
+  '**/*.test.{ts,tsx}',
+  '**/*.stories.tsx',
+  ...coveragePolicy.testHelperPatterns,
+  ...coveragePolicy.exclusions.map((entry) => entry.file),
+]
 
 export default defineConfig({
   plugins: [react()],
@@ -40,38 +56,7 @@ export default defineConfig({
         'editor/**/*.{ts,tsx}',
         'app/**/*.{ts,tsx}',
       ],
-      exclude: [
-        '**/*.test.{ts,tsx}',
-        '**/*.stories.tsx',
-        'src/main.tsx',
-        'src/service-worker.ts',
-        'src/setupTests.ts',
-        'engine/renderer/create-renderer.ts',
-        'bridge/react/live-scene-view.tsx',
-        'bridge/react/use-scene-graph.ts',
-        'editor/plan/plan-view.tsx',
-        'editor/plan/plan-overlay.tsx',
-        'editor/plan/compose-pointer-handlers.ts',
-        'editor/plan/use-overlay-keyboard.ts',
-        'editor/plan/use-viewport-controls.ts',
-        'editor/plan/use-wall-editing.ts',
-        'editor/plan/use-underlay.ts',
-        'editor/plan/selected-wall.ts',
-        'editor/plan/selected-opening.ts',
-        'editor/plan/drawable-openings.ts',
-        'editor/plan/drawable-dimensions.ts',
-        'editor/plan/opening-tool-context.ts',
-        'editor/plan/opening-type-chooser.tsx',
-        'editor/plan/use-opening-placement.ts',
-        'editor/plan/use-opening-editing.ts',
-        'editor/plan/use-opening-layer.ts',
-        'editor/plan/use-plan-interaction.ts',
-        'editor/plan/use-surface-paint-layer.ts',
-        'editor/plan/use-dimension-tool.ts',
-        'storage/indexeddb/indexeddb-project-store.ts',
-        'storage/download/download-blob.ts',
-        'app/resolve-project-store.ts',
-      ],
+      exclude: coverageExclude,
     },
   },
 })

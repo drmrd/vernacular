@@ -53,7 +53,7 @@ function movedPosition(drag: FurnitureDrag, world: Point): Point | null {
  * cursor's displacement from the grab point. No live preview this slice; the
  * dispatch lands on release only. All decisions live in the pure modules
  * (`pointInPolygon`, `furnitureSymbol`, `moveFurniture`); this hook only wires
- * them, so it is coverage-excluded glue mirroring useOpeningEditing.
+ * them, mirroring useOpeningEditing.
  */
 export function useFurnitureEditing(deps: FurnitureEditingDeps): FurnitureEditing {
   const { session, selectedFurniture, activeFloorId, viewport } = deps

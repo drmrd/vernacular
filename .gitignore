@@ -9,6 +9,7 @@ dist/
 # build / cache
 .vite/
 coverage/
+!scripts/coverage/
 *.tsbuildinfo
 
 # emitted by `tsc -b` from the tsconfig.node.json composite project

@@ -40,8 +40,8 @@ function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport
  * and release dispatches an undoable `moveStair` translating the run by the
  * cursor's displacement from the grab point. No live preview, matching the
  * furniture drag. All decisions live in the pure modules (`pointInPolygon`,
- * `stairFootprintCorners`, `stairMoveCommand`); this hook only wires them, so it
- * is coverage-excluded glue mirroring useFurnitureEditing.
+ * `stairFootprintCorners`, `stairMoveCommand`); this hook only wires them,
+ * mirroring useFurnitureEditing.
  */
 export function useStairEditing(deps: StairEditingDeps): StairEditing {
   const { session, selectedStair, viewport } = deps
