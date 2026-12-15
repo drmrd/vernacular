@@ -94,6 +94,43 @@ below in these points:
   with it, as did the format specification (section 4.1).
 - The format test is `tests/format/room-records-binding.test.ts`.
 
+Note (2026-12-14), a wall over the anchor: the wrapper writes a record's anchor at the center of
+its room, and a partition snapped to the midpoints of a room's walls stands on that point. The body
+of the wall covers the anchor, so the clear outline of neither part holds it. Under the rule above
+neither part is admitted at a score of one half, and the record would go unbound on a common edit.
+The binding now treats the wall as part of the room for this one test:
+
+- When no room on the floor holds the anchor in its clear outline, a room whose outer outline (the
+  room plus the bodies of its bounding walls) holds it counts as holding it for the admission at a
+  score of at least one half.
+- Among the admitted rooms, the larger share of faces wins, then the larger room, then the earlier
+  room in the kernel's list. The record's faces and anchor are then rewritten into that part, so
+  later binds score one.
+- The order itself and the last step (a record without a room takes the room that holds its anchor)
+  keep the clear outline. A record that shares no face with a room never binds through a wall.
+- Deleting the end wall of a named room still leaves its record unbound. The anchor then lies in
+  open space, and no outer outline holds it.
+- The format, the schema version, and the format specification do not change.
+
+Limits:
+
+1. A record that is already unbound and a neighbor that bears at least half of its faces: when a
+   wall of that neighbor is moved onto the stale anchor, the neighbor takes the name. The earlier
+   rule did the same once the wall had passed the anchor. The new rule starts one wall thickness
+   sooner. This is the same accepted behavior, not a new kind.
+2. When a wall stands on the anchor and no part bears half of the record's faces, the record stays
+   unbound and kept.
+3. The anchor can lie under the body of a stub wall, because the clear outline ignores stubs. That
+   causes the second limit. It is not part of this change, and a follow-up issue tracks it.
+
+Alternatives not taken: moving the anchor off the center (any single point can be covered by a
+wall, and existing anchors would stay where they are); testing the room's centerline outline (the
+point test on an edge is exact, so on a turned room both parts or neither could claim a point on
+the shared centerline); repairing the binding in the command step from the rooms before and after
+(the binding must be a pure function of the document, and the scene derivation binds with no
+history); admitting any room with half the faces when no room holds the anchor (this undoes the
+2026-11-23 condition: the neighbor of an opened room would take the name).
+
 ## Context
 
 A room's id is the sorted ids of its bounding walls (`core/topology/rooms.ts`). The user's data for a
@@ -130,7 +167,9 @@ The kernel binds records to rooms with one rule, and the binding is a pure funct
 1. The score of a record for a room is the share of the record's boundary faces that bound that room.
 2. A pair is admitted when its score is one, or when its score is at least one half and the room
    holds the record's anchor. The owner decided the condition on the anchor for a score below one on
-   2026-11-23 (see "Decided points").
+   2026-11-23 (see "Decided points"). When a wall stands on the anchor and no room's clear outline
+   holds it, a room whose outer outline holds it counts as holding it for this admission only (see the
+   2026-12-14 note on a wall over the anchor).
 3. Admitted pairs are taken in order: highest score first, then the room that holds the record's
    anchor, then the larger room, then the earlier record. Each record gets at most one room and each
    room at most one record.
@@ -169,17 +208,17 @@ set. ADR-0179 and the command layer redesign the place it is registered.
 
 ### What this gives the user
 
-| Edit                                               | Result                                                                                                                                                   |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A stub or a tee wall is added                      | Nothing changes. Every face of the record still bounds the room.                                                                                         |
-| A wall is deleted and drawn again, or is split     | Nothing changes. The other faces carry the record, and the step then learns the new wall.                                                                |
-| A wall is dragged and the room shrinks or grows    | Nothing changes. Faces do not depend on position.                                                                                                        |
-| The whole plan is moved, turned, or mirrored       | Nothing changes, for the same reason.                                                                                                                    |
-| A partition divides the room                       | The part that keeps the larger share of the record's faces keeps the record. On a tie, the part that holds the anchor. The other part has no record.     |
-| A partition between two named rooms is removed     | The merged room keeps one record. The other is unbound and kept.                                                                                         |
-| That partition is drawn again                      | Both rooms have their records again.                                                                                                                     |
-| Every wall of a room is deleted and new ones drawn | The record is unbound while the room is gone, and its anchor finds the new room.                                                                         |
-| An outside wall of a named room is deleted         | The room is gone and the record is unbound. No neighbor holds its anchor, so none takes it. When a new outside wall closes the room, the record returns. |
+| Edit                                               | Result                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A stub or a tee wall is added                      | Nothing changes. Every face of the record still bounds the room.                                                                                                                                                                                     |
+| A wall is deleted and drawn again, or is split     | Nothing changes. The other faces carry the record, and the step then learns the new wall.                                                                                                                                                            |
+| A wall is dragged and the room shrinks or grows    | Nothing changes. Faces do not depend on position.                                                                                                                                                                                                    |
+| The whole plan is moved, turned, or mirrored       | Nothing changes, for the same reason.                                                                                                                                                                                                                |
+| A partition divides the room                       | The part that keeps the larger share of the record's faces keeps the record. On a tie, the part that holds the anchor. When the partition stands on the anchor, the larger part, then the part the kernel lists first. The other part has no record. |
+| A partition between two named rooms is removed     | The merged room keeps one record. The other is unbound and kept.                                                                                                                                                                                     |
+| That partition is drawn again                      | Both rooms have their records again.                                                                                                                                                                                                                 |
+| Every wall of a room is deleted and new ones drawn | The record is unbound while the room is gone, and its anchor finds the new room.                                                                                                                                                                     |
+| An outside wall of a named room is deleted         | The room is gone and the record is unbound. No neighbor holds its anchor, so none takes it. When a new outside wall closes the room, the record returns.                                                                                             |
 
 ### Room ids and the life of a record
 
