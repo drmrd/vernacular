@@ -1,6 +1,8 @@
 import type { Project } from '../model/types'
 import { joinedRoofEaves } from './joined-roof-eaves'
-import { placedOf } from './joined-roof-samples-test-support'
+import type { Roof } from '../model/roof'
+import type { Point } from '../model/types'
+import { placedOf, roofOfCorners } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { roofEaves, type RoofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { othersOf } from './visible-roof-faces-test-support'
@@ -48,4 +50,22 @@ function leftmostFasciaX({ from, to }: RoofFascia): number {
 
 function southmostFasciaY({ from, to }: RoofFascia): number {
   return Math.min(from.y, to.y)
+}
+
+/** An all-eave rectangle roof with the given plate height, from its south-west to its north-east corner. */
+export function rectangleRoofWithPlate(
+  id: string,
+  corners: { southWest: Point; northEast: Point },
+  plateHeight: number,
+): Roof {
+  const { southWest, northEast } = corners
+  return {
+    ...roofOfCorners(id, [
+      { point: southWest, kind: 'eave' },
+      { point: { x: northEast.x, y: southWest.y }, kind: 'eave' },
+      { point: northEast, kind: 'eave' },
+      { point: { x: southWest.x, y: northEast.y }, kind: 'eave' },
+    ]),
+    plateHeight,
+  }
 }
