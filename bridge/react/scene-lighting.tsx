@@ -22,6 +22,7 @@ import {
   type LightingProvider,
 } from '../../engine'
 import { viewStyleFor } from './environment-session-context'
+import { useQualitySettings } from './use-quality-settings'
 
 interface SceneLightingProps {
   bounds: Bounds3 | null
@@ -135,8 +136,10 @@ function useToneMapping(style: ViewStyle, colorCheck: boolean) {
   }, [renderer, style, colorCheck])
 }
 
-/** The daylight style's provider options: the visible sky and the sun's shadow at full quality. */
-const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 } as const
+/** The daylight style's provider options: the visible sky and the sun's shadow at the quality's size. */
+function daylightProviderOptions(shadowMapSize: number) {
+  return { sky: true, castShadow: true, shadowMapSize }
+}
 
 /** The drafting style's provider options: no visible sky and a sun that casts no shadow. */
 const DRAFTING_PROVIDER_OPTIONS = { sky: false, castShadow: false } as const
@@ -175,12 +178,13 @@ export function SceneLighting({
   const style = viewStyleFor(realistic)
   const solar = style === 'daylight'
   const draftingBackdrop = solar ? undefined : backdrop
+  const { shadowMapSize } = useQualitySettings()
   const provider = useMemo<LightingProvider>(
     () =>
       new SolarLightingProvider(
-        solar ? DAYLIGHT_PROVIDER_OPTIONS : draftingProviderOptions(draftingBackdrop),
+        solar ? daylightProviderOptions(shadowMapSize) : draftingProviderOptions(draftingBackdrop),
       ),
-    [solar, draftingBackdrop],
+    [solar, shadowMapSize, draftingBackdrop],
   )
 
   useLayoutEffect(() => {

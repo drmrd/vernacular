@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BUILTIN_ELEMENT_KINDS, type Site } from '../../core'
+import { BUILTIN_ELEMENT_KINDS, type QualitySettings, type Site } from '../../core'
 import { type EntityScreenPosition, type SceneView } from '../../engine'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
 import type { FramedScene } from '../../engine'
@@ -16,6 +16,7 @@ import { initialCamera } from './scene-camera-seed'
 import { SceneChrome } from './scene-chrome'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
 import { SceneLighting } from './scene-lighting'
+import { canvasPixelRatioFor, useQualitySettings } from './use-quality-settings'
 import { useLightingHold, type LightingHold } from './use-lighting-hold'
 import { ScenePaneShell } from './scene-pane-shell'
 import { SceneProxyOverlay } from './scene-proxy-overlay'
@@ -83,14 +84,18 @@ interface LiveSceneCanvasProps {
   backdrop: string | undefined
 }
 
+type LiveSceneContentsProps = LiveSceneCanvasProps & {
+  readiness: LiveViewReadinessNotes
+  hold: LightingHold
+  qualitySettings: QualitySettings
+}
+
 // The scene-graph elements that render inside the Canvas: the scene root, the
 // lighting, the selection and proxy wiring, the camera rig, and the ambient-occlusion
 // takeover. Grouped apart from LiveSceneCanvas so that function keeps to the Canvas's
 // own setup and its two render-order-sensitive post-processing hooks, the same way
 // SceneCameraRig and ViewSceneLighting group their own slice of the scene.
-function LiveSceneContents(
-  props: LiveSceneCanvasProps & { readiness: LiveViewReadinessNotes; hold: LightingHold },
-) {
+function LiveSceneContents(props: LiveSceneContentsProps) {
   const { framed, nav, viewEnvironment, site, onProxyPositions, doorway, readiness, hold } = props
   const { root, bounds, nearWallTargets, roomPolygons, buildingTopWorld } = framed
   return (
@@ -119,11 +124,28 @@ function LiveSceneContents(
       <SceneCameraRig nav={nav} framed={framed} doorway={doorway} />
       <AmbientOcclusionRenderTakeover
         realistic={viewEnvironment.environment.style === 'daylight'}
+        qualitySettings={props.qualitySettings}
         onPipelineBuildStarted={readiness.notePipelineBuildStarted}
         onPipelineSettled={readiness.notePipelineSettled}
       />
     </>
   )
+}
+
+// The lighting hold and the readiness notes of one live canvas.
+function useLiveCanvasSignals(props: LiveSceneCanvasProps) {
+  const hold = useLightingHold({
+    style: props.viewEnvironment.environment.style,
+    backdrop: props.backdrop,
+  })
+  const readiness = useLiveViewReadiness(props.groundTexture, hold.framesHeld)
+  // The stored session reaches the live view as the Canvas below is constructed: initialCamera
+  // seeds the camera with the position the departing viewer left behind (ADR-0170), and every
+  // other stored field arrives as a prop of this render. The Canvas is built from both once the
+  // renderer module loads, and no frame can count as drawn before that, so readiness never
+  // reports a frame drawn without the session.
+  useEffect(() => readiness.noteSessionApplied(), [readiness])
+  return { hold, readiness }
 }
 
 // The interactive React Three Fiber canvas: the renderer setup (WebGPU or its WebGL 2
@@ -137,19 +159,12 @@ function LiveSceneContents(
 // SceneViewToolbar) and pass straight through to LiveSceneContents.
 function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   const perceivedColor = usePerceivedColorStore()
+  const qualitySettings = useQualitySettings()
+  const pixelRatio = canvasPixelRatioFor(qualitySettings)
   const sceneRevision = useSceneRevision(props.framed)
-  const hold = useLightingHold({
-    style: props.viewEnvironment.environment.style,
-    backdrop: props.backdrop,
-  })
+  const signals = useLiveCanvasSignals(props)
+  const { hold, readiness } = signals
   const { drawnRevision, firstFrameDrawn, noteDrawnRevision } = useDrawnRevision(hold.framesHeld)
-  const readiness = useLiveViewReadiness(props.groundTexture, hold.framesHeld)
-  // The stored session reaches the live view as the Canvas below is constructed: initialCamera
-  // seeds the camera with the position the departing viewer left behind (ADR-0170), and every
-  // other stored field arrives as a prop of this render. The Canvas is built from both once the
-  // renderer module loads, and no frame can count as drawn before that, so readiness never
-  // reports a frame drawn without the session.
-  useEffect(() => readiness.noteSessionApplied(), [readiness])
   return (
     <SceneReadinessBoundary
       sceneRevision={sceneRevision}
@@ -164,8 +179,9 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
         frameloop="always"
         shadows
         camera={initialCamera(props.framed.pose, props.nav.savedCamera?.position ?? null)}
+        {...(pixelRatio === undefined ? {} : { dpr: pixelRatio })}
       >
-        <LiveSceneContents {...props} readiness={readiness} hold={hold} />
+        <LiveSceneContents {...props} {...signals} qualitySettings={qualitySettings} />
         {/* The sampler must live inside the Canvas because it reads the drawing
             buffer from within the per-frame callback, and it runs at a later
             frame priority than the ambient-occlusion takeover in LiveSceneContents

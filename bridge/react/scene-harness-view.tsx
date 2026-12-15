@@ -34,6 +34,7 @@ import type { MemoryInfoRenderer } from './renderer-memory-attributes'
 import { paintAssignments, type SurfaceTextureStatus } from './surface-images'
 import type { TextureStatus } from './texture-cache'
 import { ambientOcclusionActiveFor, useAmbientOcclusion } from './use-ambient-occlusion'
+import { useQualitySettings } from './use-quality-settings'
 import { useGroundGrass } from './use-ground-grass'
 import { useOwnedSceneView } from './use-owned-scene-view'
 import { useSurfaceTextures } from './use-surface-textures'
@@ -295,8 +296,8 @@ function useHarnessReadiness(
 
 // Whether this state's static frame draws through the ambient-occlusion pass, defaulting the
 // absent realistic flag to schematic. Mirrors the live view's gate (ambientOcclusionActiveFor).
-function harnessAmbientOcclusionActive(environment: HarnessEnvironment | undefined): boolean {
-  return ambientOcclusionActiveFor(environment?.realistic ?? false)
+function useHarnessAmbientOcclusionActive(environment: HarnessEnvironment | undefined): boolean {
+  return ambientOcclusionActiveFor(environment?.realistic ?? false, useQualitySettings())
 }
 
 // Updates the scene view with the selected fixture, memoized on the scene key, paint, edge
@@ -357,7 +358,7 @@ function HarnessStage(props: SceneHarnessViewProps) {
   const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame } =
     useHarnessStageScene(props)
   const cameraOverride = resolveHarnessCameraPose(shownScene, environment)
-  const ambientOcclusionActive = harnessAmbientOcclusionActive(environment)
+  const ambientOcclusionActive = useHarnessAmbientOcclusionActive(environment)
   const readiness = useHarnessReadiness(ambientOcclusionActive, textures, reportReadyFrame)
 
   // React Three Fiber overwrites gl.shadowMap.enabled with !!shadows, so the Canvas
