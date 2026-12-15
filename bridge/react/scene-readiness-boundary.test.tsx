@@ -68,6 +68,7 @@ function LiveCanvasStandIn({ revision }: { revision: number }) {
     >
       <LiveSceneFrameSignal
         held={false}
+        groundTexture="ready"
         revision={revision}
         onDrawnRevision={noteDrawnRevision}
         onDrawnFrame={noop}

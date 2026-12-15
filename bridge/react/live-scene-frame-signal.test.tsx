@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FrameSizeState } from './drawn-frame-size'
 import { LiveSceneFrameSignal, useDrawnRevision } from './live-scene-frame-signal'
+import type { TextureStatus } from './texture-cache'
 
 type FrameCallback = (state: FrameSizeState, delta: number) => void
 
@@ -56,21 +57,28 @@ function drawFrame(state: FrameSizeState) {
   })
 }
 
-function renderSignal(initiallyHeld = false) {
+function renderSignal(initiallyHeld = false, initialGround: TextureStatus = 'ready') {
   const onDrawnRevision = vi.fn()
   const onDrawnFrame = vi.fn()
-  const signal = (revision: number, held: boolean) => (
+  const current = { revision: 1, held: initiallyHeld, groundTexture: initialGround }
+  const signal = () => (
     <LiveSceneFrameSignal
-      held={held}
-      revision={revision}
+      held={current.held}
+      revision={current.revision}
+      groundTexture={current.groundTexture}
       onDrawnRevision={onDrawnRevision}
       onDrawnFrame={onDrawnFrame}
     />
   )
-  const view = render(signal(1, initiallyHeld))
-  const showRevision = (revision: number) => view.rerender(signal(revision, false))
-  const setHeld = (held: boolean) => view.rerender(signal(1, held))
-  return { onDrawnRevision, onDrawnFrame, showRevision, setHeld }
+  const view = render(signal())
+  const change = (changes: Partial<typeof current>) => {
+    Object.assign(current, changes)
+    view.rerender(signal())
+  }
+  const showRevision = (revision: number) => change({ revision, held: false })
+  const setHeld = (held: boolean) => change({ held })
+  const setGroundTexture = (groundTexture: TextureStatus) => change({ groundTexture })
+  return { onDrawnRevision, onDrawnFrame, showRevision, setHeld, setGroundTexture }
 }
 
 describe('LiveSceneFrameSignal', () => {
@@ -173,6 +181,24 @@ describe('LiveSceneFrameSignal', () => {
     expect(frameLoop.invalidate).not.toHaveBeenCalled()
 
     setHeld(false)
+
+    expect(frameLoop.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for a frame when the ground texture fails to load, since the scene does not change', () => {
+    const { setGroundTexture } = renderSignal(false, 'loading')
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+
+    setGroundTexture('failed')
+
+    expect(frameLoop.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for a frame when the ground texture finishes loading', () => {
+    const { setGroundTexture } = renderSignal(false, 'loading')
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+
+    setGroundTexture('ready')
 
     expect(frameLoop.invalidate).toHaveBeenCalledTimes(1)
   })

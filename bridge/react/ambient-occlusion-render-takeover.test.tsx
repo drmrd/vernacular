@@ -14,6 +14,7 @@ interface FakePipeline {
 
 interface PendingBuild {
   resolve: (pipeline: FakePipeline) => void
+  reject: (reason: unknown) => void
   pipeline: FakePipeline
 }
 
@@ -43,9 +44,9 @@ vi.mock('../../engine', () => ({
   ambientOcclusionParamsFor: (mode: string) => (mode === 'daylight' ? {} : null),
   renderSceneFrame: () => {},
   buildAmbientOcclusionPipeline: () =>
-    new Promise<FakePipeline>((resolve) => {
+    new Promise<FakePipeline>((resolve, reject) => {
       const pipeline: FakePipeline = { dispose: vi.fn(), setSize: vi.fn() }
-      collaborators.builds.push({ resolve, pipeline })
+      collaborators.builds.push({ resolve, reject, pipeline })
     }),
 }))
 
@@ -100,6 +101,14 @@ async function settleBuild(index: number): Promise<void> {
   const build = buildAt(index)
   await act(async () => {
     build.resolve(build.pipeline)
+    await new Promise((done) => setTimeout(done, 0))
+  })
+}
+
+async function failBuild(index: number): Promise<void> {
+  const build = buildAt(index)
+  await act(async () => {
+    build.reject(new Error('the pipeline chunk failed to load'))
     await new Promise((done) => setTimeout(done, 0))
   })
 }
@@ -243,5 +252,17 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     view.unmount()
 
     expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks the idle view for a frame once the pipeline build fails, so the view draws without it', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mountRealisticWithBuildPending()
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+
+    await failBuild(0)
+
+    expect(settleSpy).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+    warning.mockRestore()
   })
 })
