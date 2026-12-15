@@ -103,7 +103,9 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
         })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
-        return entry.node.lines.length === 0 ? [] : [entry.node]
+        return entry.node.lines.length === 0 && roofSceneNode(roof, floor).lines.length === 0
+          ? []
+          : [entry.node]
       }),
     )
     cache = seen
