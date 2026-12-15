@@ -37,7 +37,7 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
-function lightingWith(onReady: () => void, realistic = false) {
+function lightingWith(onReady: (() => void) | undefined, realistic = false) {
   return (
     <SceneLighting
       bounds={null}
@@ -100,6 +100,23 @@ describe('SceneLighting readiness in the live view', () => {
 
     await waitFor(() =>
       expect(collaborators.invalidate.mock.calls.length).toBeGreaterThan(framesAskedBeforeSky),
+    )
+  })
+
+  it('asks the idle view for a frame once whenReady resolves, with no onReady given', async () => {
+    let resolveLighting: () => void = () => {}
+    collaborators.whenReady = () =>
+      new Promise<void>((resolve) => {
+        resolveLighting = resolve
+      })
+    render(lightingWith(undefined))
+    await Promise.resolve()
+    const framesAskedBeforeReady = collaborators.invalidate.mock.calls.length
+
+    resolveLighting()
+
+    await waitFor(() =>
+      expect(collaborators.invalidate.mock.calls.length).toBeGreaterThan(framesAskedBeforeReady),
     )
   })
 })

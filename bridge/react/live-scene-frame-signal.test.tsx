@@ -10,10 +10,12 @@ type FrameCallback = (state: FrameSizeState, delta: number) => void
 // mounted, and `drawFrame` calls them with a frame state the way a drawn frame does.
 const frameLoop = vi.hoisted(() => {
   const subscribers = new Set<{ current: (state: never, delta: number) => void }>()
-  return { subscribers }
+  return { subscribers, invalidate: vi.fn() }
 })
 
 vi.mock('@react-three/fiber', () => ({
+  useThree: (select: (state: { invalidate: () => void }) => unknown) =>
+    select({ invalidate: frameLoop.invalidate }),
   useFrame: (callback: FrameCallback) => {
     useEffect(() => {
       const subscriber = { current: callback }
@@ -75,6 +77,7 @@ describe('LiveSceneFrameSignal', () => {
   afterEach(() => {
     cleanup()
     frameLoop.subscribers.clear()
+    frameLoop.invalidate.mockClear()
   })
 
   it('reports the drawn revision and the drawn frame once after a counted frame', () => {
@@ -163,6 +166,24 @@ describe('LiveSceneFrameSignal', () => {
 
     expect(onDrawnRevision).toHaveBeenCalledTimes(2)
     expect(onDrawnRevision).toHaveBeenLastCalledWith(1)
+  })
+
+  it('asks for a frame when the hold is released, since the frames drawn during it were skipped', () => {
+    const { setHeld } = renderSignal(true)
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+
+    setHeld(false)
+
+    expect(frameLoop.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for no frame when a rerender keeps the hold off', () => {
+    const { setHeld, showRevision } = renderSignal()
+
+    setHeld(false)
+    showRevision(2)
+
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
   })
 })
 

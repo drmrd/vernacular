@@ -37,11 +37,14 @@ beforeEach(() => {
 
 afterEach(cleanup)
 
+// One site object for every render, so only the prop a case changes reaches the provider.
+const SITE = {}
+
 function lightingFor(front: PlanDirection, colorCheck = false) {
   return (
     <SceneLighting
       bounds={null}
-      site={{}}
+      site={SITE}
       front={front}
       realistic
       colorCheck={colorCheck}
@@ -79,7 +82,8 @@ describe('SceneLighting asks the idle view for a frame', () => {
 
     rerender(lightingFor(PLAN_DOWN, true))
 
-    expect(collaborators.events).toContain('tone mapping applied')
-    expect(frameRequestedAfter('tone mapping applied')).toBe(true)
+    const applied = collaborators.events.indexOf('tone mapping applied')
+    expect(applied).toBeGreaterThanOrEqual(0)
+    expect(collaborators.events[applied + 1]).toBe('frame requested')
   })
 })

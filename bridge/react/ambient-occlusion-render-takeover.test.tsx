@@ -145,6 +145,7 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
 
     await settleBuild(0)
     expect(drawFrame()).toBe(false)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
 
     await settleBuild(1)
     expect(drawFrame()).toBe(true)
@@ -211,14 +212,24 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     expect(settleSpy).toHaveBeenCalledTimes(callsAtUnmount)
     expect(store.getSceneSession().frameDrawnSincePipelineSettled).toBe(false)
     expect(buildAt(0).pipeline.dispose).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
   })
 
   it('asks the idle view for a frame once the pipeline build resolves, and not before', async () => {
     mountRealisticWithBuildPending()
-    collaborators.threeState.invalidate.mockClear()
     expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
 
     await settleBuild(0)
+
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+  })
+
+  it('asks the idle view for a frame when realistic lighting turns off after the pipeline was installed', async () => {
+    const view = mountRealisticWithBuildPending()
+    await settleBuild(0)
+    collaborators.threeState.invalidate.mockClear()
+
+    view.rerender(<ProbeInSession realistic={false} />)
 
     expect(collaborators.threeState.invalidate).toHaveBeenCalled()
   })
