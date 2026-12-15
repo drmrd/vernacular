@@ -9,7 +9,9 @@ import {
   mainRoof,
   oneStory,
   roofOfCorners,
+  sampleFloor,
   twoStory,
+  UPPER_FLOOR_ELEVATION_MM,
 } from '../roof/joined-roof-samples-test-support'
 import { roofKind } from './roof-kind'
 import type { RoofSceneNode } from './roof-scene-node'
@@ -187,5 +189,42 @@ describe('reusing the roof nodes of joined roof bodies', () => {
     const { before, after } = derivedTwice(project, reordered)
     expect(byId(after, 'roof-sample')).toBe(byId(before, 'roof-sample'))
     expect(byId(after, 'roof-gable')).toBe(byId(before, 'roof-gable'))
+  })
+})
+
+describe('reusing the roof node when the floor above changes', () => {
+  const FLOOR_BELOW_MM = -3000
+  const FLOOR_TOP_MM = 6000
+  const ground = sampleFloor('ground', 0, { roofs: [mainRoof()] })
+  const upper = sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM)
+  const top = sampleFloor('top', FLOOR_TOP_MM)
+  const below = sampleFloor('below', FLOOR_BELOW_MM)
+  const sample = (nodes: readonly RoofSceneNode[]) => byId(nodes, 'roof-sample')
+
+  it('gives a new node naming the floor above when one is added', () => {
+    const { before, after } = derivedTwice(
+      projectOf({ floors: [ground] }),
+      projectOf({ floors: [ground, upper] }),
+    )
+    expect(sample(after)).not.toBe(sample(before))
+    expect(sample(after).floorAboveId).toBe('upper')
+  })
+
+  it('gives a new node without a floor above when the floor above is removed', () => {
+    const { before, after } = derivedTwice(
+      projectOf({ floors: [ground, upper] }),
+      projectOf({ floors: [ground] }),
+    )
+    expect(sample(after)).not.toBe(sample(before))
+    expect(sample(after).floorAboveId).toBeUndefined()
+  })
+
+  it('keeps the node when a floor below or a floor not next above is renamed', () => {
+    const project = projectOf({ floors: [ground, upper, top, below] })
+    const renamed = projectOf({
+      floors: [ground, upper, { ...top, name: 'Attic' }, { ...below, name: 'Cellar' }],
+    })
+    const { before, after } = derivedTwice(project, renamed)
+    expect(sample(after)).toBe(sample(before))
   })
 })
