@@ -64,9 +64,10 @@ export interface OpeningTick {
  * Advances every opening one timestep: eases each part toward its target openness
  * and moves that part's meshes to match. An opening
  * already at rest on its target is skipped, so the motion runs only while a door
- * or window is in motion.
+ * or window is in motion. Returns whether any opening moved, so the caller knows to keep drawing.
  */
-export function tickOpenings(tick: OpeningTick, dtSeconds: number): void {
+export function tickOpenings(tick: OpeningTick, dtSeconds: number): boolean {
+  let moving = false
   for (const node of tick.openings) {
     const target = openingTargetPose(node.type, tick.interaction.openParts.get(node.id))
     const current = tick.openness.get(node.id) ?? openingTargetPose(node.type, undefined)
@@ -74,7 +75,9 @@ export function tickOpenings(tick: OpeningTick, dtSeconds: number): void {
     if (next === current) continue
     tick.openness.set(node.id, next)
     applyOpeningPose(tick.root, node, next)
+    moving = true
   }
+  return moving
 }
 
 /**

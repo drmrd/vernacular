@@ -145,10 +145,14 @@ export function useOpeningMotion(root: SceneRoot, storedOpenDoorIds: OpenParts):
 
 /**
  * Swings every opening one frame toward the open parts, in either camera mode. An opening at
- * rest on its target is skipped after its target pose is built.
+ * rest on its target is skipped after its target pose is built. Returns whether any opening moved.
  */
-export function tickOpeningMotion(root: SceneRoot, refs: OpeningMotionRefs, delta: number): void {
-  tickOpenings(
+export function tickOpeningMotion(
+  root: SceneRoot,
+  refs: OpeningMotionRefs,
+  delta: number,
+): boolean {
+  return tickOpenings(
     {
       root,
       openings: refs.shownOpenings.current,
