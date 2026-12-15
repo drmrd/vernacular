@@ -3,7 +3,8 @@ import { pointInPolygon } from '../geometry/polygon'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Floor, Point, Project, RoomRecord } from '../model/types'
 import { deriveFloorPlanGeometry } from './floor-plan-geometry'
-import { anchorUnanchoredRecords, rebindRoomRecords } from './room-records'
+import { anchorUnanchoredRecords, rebindRoomRecords, roomAnchor } from './room-records'
+import type { PlanRoom } from './wall-face-records'
 
 const WIDTH_MM = 4000
 const DEPTH_MM = 3000
@@ -15,6 +16,7 @@ const southEast: Point = { x: WIDTH_MM, y: 0 }
 const northEast: Point = { x: WIDTH_MM, y: DEPTH_MM }
 const northWest: Point = { x: 0, y: DEPTH_MM }
 const eastMiddle: Point = { x: WIDTH_MM, y: DEPTH_MM / 2 }
+const OFF_CENTER_INSIDE_ROOM: Point = { x: 600, y: 700 }
 
 /** A closed loop of four walls, one room. */
 function wholeLoopFloor(floorId: string): Floor {
@@ -89,12 +91,12 @@ describe('rebindRoomRecords', () => {
   })
 
   it('keeps the anchor of a record while it is still inside its room', () => {
-    const record = recordOfRoom(wholeLoopFloor('g'), 'r1')
+    const record = recordOfRoom(wholeLoopFloor('g'), 'r1', OFF_CENTER_INSIDE_ROOM)
     const project = projectOf([splitEastFloor('g')], [record])
 
     const [rebound] = recordsOf(rebindRoomRecords(project, ['g']))
 
-    expect(rebound!.anchor).toEqual(ROOM_CENTER)
+    expect(rebound!.anchor).toBe(record.anchor)
   })
 
   it('moves the anchor of a record into its room when the anchor left the room', () => {
@@ -115,7 +117,7 @@ describe('rebindRoomRecords', () => {
     }
     const project = projectOf([wholeLoopFloor('g')], [lost])
 
-    expect(recordsOf(rebindRoomRecords(project, ['g']))).toEqual([lost])
+    expect(recordsOf(rebindRoomRecords(project, ['g']))[0]).toBe(lost)
   })
 
   it('changes only the records of the floors it is given', () => {
@@ -129,11 +131,21 @@ describe('rebindRoomRecords', () => {
     expect(upper).toBe(staleUpper)
   })
 
-  it('gives back a project equal to the one it was given when every record is current', () => {
+  it('gives back the project it was given when every record is current', () => {
     const floor = wholeLoopFloor('g')
     const project = projectOf([floor], [recordOfRoom(floor, 'r1')])
 
-    expect(rebindRoomRecords(project, ['g'])).toEqual(project)
+    expect(rebindRoomRecords(project, ['g'])).toBe(project)
+  })
+
+  it('gives back the same project on a second rebind of a room with a hole', () => {
+    const floor = floorWithFreeStandingLoop('g')
+    const unanchored: RoomRecord = { id: 'r1', floorId: 'g', boundary: onlyRoomOf(floor).faces }
+    const project = projectOf([floor], [unanchored])
+
+    const first = rebindRoomRecords(project, ['g'])
+
+    expect(rebindRoomRecords(first, ['g'])).toBe(first)
   })
 })
 
@@ -172,6 +184,13 @@ describe('anchorUnanchoredRecords', () => {
     expect(recordsOf(anchorUnanchoredRecords(project, ['g']))).toEqual([record])
   })
 
+  it('gives back the project it was given when every record has an anchor', () => {
+    const floor = wholeLoopFloor('g')
+    const project = projectOf([floor], [recordOfRoom(floor, 'r1', OFF_CENTER_INSIDE_ROOM)])
+
+    expect(anchorUnanchoredRecords(project, ['g'])).toBe(project)
+  })
+
   it('changes only the records of the floors it is given', () => {
     const ground = wholeLoopFloor('g')
     const upper = wholeLoopFloor('u')
@@ -184,3 +203,103 @@ describe('anchorUnanchoredRecords', () => {
     expect(untouchedUpper).toBe(unanchoredUpper)
   })
 })
+
+const HALF_STEP_MM = 1
+
+function ringOf(...corners: readonly (readonly [number, number])[]): Point[] {
+  return corners.map(([x, y]) => ({ x, y }))
+}
+
+function planRoomOf(outline: Point[], holes: Point[][] = []): PlanRoom {
+  return {
+    id: 'room:faces:a',
+    polygon: outline,
+    clearPolygon: outline,
+    outerPolygon: outline,
+    holes,
+    area: 1,
+    wallIds: ['a'],
+    faces: [{ wallId: 'a', side: 'positive' }],
+  }
+}
+
+function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const along = ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy)
+  const t = Math.min(1, Math.max(0, along))
+  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy))
+}
+
+function distanceToRing(point: Point, ring: readonly Point[]): number {
+  return Math.min(
+    ...ring.map((start, index) =>
+      distanceToSegment(point, start, ring[(index + 1) % ring.length]!),
+    ),
+  )
+}
+
+/** The distance from `point` to the nearest edge of the outline or of any hole. */
+function clearanceOf(point: Point, room: PlanRoom): number {
+  return Math.min(
+    ...[room.clearPolygon, ...(room.holes ?? [])].map((r) => distanceToRing(point, r)),
+  )
+}
+
+function expectStrictlyInside(room: PlanRoom, anchor: Point): void {
+  expect(pointInPolygon(anchor, room.clearPolygon)).toBe(true)
+  for (const hole of room.holes ?? []) expect(pointInPolygon(anchor, hole)).toBe(false)
+  expect(clearanceOf(anchor, room)).toBeGreaterThan(HALF_STEP_MM)
+}
+
+describe('roomAnchor', () => {
+  it('puts the anchor of an L-shaped room off its outline at the reflex corner', () => {
+    const room = planRoomOf(
+      ringOf([0, 0], [2000, 0], [2000, 1000], [4000, 1000], [4000, 2000], [0, 2000]),
+    )
+
+    expectStrictlyInside(room, roomAnchor(room))
+  })
+
+  it('puts the anchor of a room outside a hole whose edge lies halfway up the room', () => {
+    const hole = ringOf([1500, 1000], [2500, 1000], [2500, 1500], [1500, 1500])
+    const room = planRoomOf(ringOf([0, 0], [4000, 0], [4000, 3000], [0, 3000]), [hole])
+
+    expectStrictlyInside(room, roomAnchor(room))
+  })
+
+  it('anchors a room at the middle of its widest stretch when a hole splits the middle row', () => {
+    const hole = ringOf([500, 1000], [1500, 1000], [1500, 2000], [500, 2000])
+    const room = planRoomOf(ringOf([0, 0], [4000, 0], [4000, 3000], [0, 3000]), [hole])
+
+    const anchor = roomAnchor(room)
+
+    expectStrictlyInside(room, anchor)
+    expect(anchor.x).toBeCloseTo(2750)
+  })
+})
+
+/** A closed room of four walls around a free-standing loop whose top edge is at mid-height. */
+function floorWithFreeStandingLoop(floorId: string): Floor {
+  const thickness = 100
+  const loopTop = DEPTH_MM / 2
+  const loop = [
+    { x: 1500, y: 1000 },
+    { x: 2500, y: 1000 },
+    { x: 2500, y: loopTop },
+    { x: 1500, y: loopTop },
+  ]
+  const walls = [southWest, southEast, northEast, northWest].map((start, index, corners) =>
+    createWall(start, corners[(index + 1) % corners.length]!, {
+      id: `${floorId}-outer-${index}`,
+      thickness,
+    }),
+  )
+  const loopWalls = loop.map((start, index) =>
+    createWall(start, loop[(index + 1) % loop.length]!, {
+      id: `${floorId}-loop-${index}`,
+      thickness,
+    }),
+  )
+  return createFloor(floorId, { id: floorId, walls: [...walls, ...loopWalls] })
+}
