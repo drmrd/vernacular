@@ -3,8 +3,8 @@ import {
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
   preferencesForUnits,
+  legacyRoomKeyOf,
   resolveSurfacePaint,
-  ROOM_ID_PREFIX,
   type Command,
   type Project,
   type RoomOverride,
@@ -124,7 +124,8 @@ export function RoomInspector({
 }: ElementInspectorProps) {
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
-  const roomKey = roomNode.id.slice(ROOM_ID_PREFIX.length)
+  const roomKey = legacyRoomKeyOf(graph, roomNode)
+  if (roomKey === undefined) return null
   const override = project.roomOverrides?.[roomKey]
   const periodName = resolveDisplayName(builtinPeriods.entries, override?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, override?.styleOverride?.styleId)

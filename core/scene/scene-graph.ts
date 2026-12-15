@@ -29,8 +29,7 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
-import { roomKey } from '../topology/room-key'
-import { applyRoomOverrides } from '../topology/rooms'
+import { ROOM_ID_PREFIX, applyRoomOverrides } from '../topology/rooms'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
@@ -344,7 +343,7 @@ export function roomNodesFromPlanGeometry(
     // than re-prefixed, unlike the locally namespaced floor and wall node ids.
     id: room.id,
     kind: 'room',
-    element: { kind: 'room', id: roomKey(room) },
+    element: { kind: 'room', id: room.id.slice(ROOM_ID_PREFIX.length) },
     floorId: floor.id,
     polygon: room.polygon,
     clearPolygon: room.clearPolygon,

@@ -1,6 +1,7 @@
 import { projectOntoPath, type WallPath } from '../geometry/wall-path'
 import type { Point, WallSide } from '../model/types'
 import type { EdgeSideRooms, RoomWalk } from './room-walk'
+import { roomIdFromFaces } from './room-records'
 import type { Room } from './rooms'
 import type { NetworkEdge, WallNetwork } from './wall-network'
 
@@ -114,5 +115,8 @@ export function planRoomsOf(rooms: readonly Room[], faces: readonly WallFaceReco
       if (roomIndex !== undefined) facesOfRoom[roomIndex]?.push({ wallId, side })
     }
   }
-  return rooms.map((room, roomIndex) => ({ ...room, faces: facesOfRoom[roomIndex] ?? [] }))
+  return rooms.map((room, roomIndex) => {
+    const roomFaces = facesOfRoom[roomIndex] ?? []
+    return { ...room, id: roomIdFromFaces(roomFaces), faces: roomFaces }
+  })
 }
