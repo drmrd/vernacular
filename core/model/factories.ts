@@ -44,7 +44,8 @@ import type {
 // derives today (a data-rewriting migration; the stored shape is unchanged).
 // v18 writes the junctions of the old 1 mm graph rule into the wall ends as exact points
 // (a data-rewriting migration; the stored shape is unchanged).
-// v19 adds the optional top-level `roomRecords` list (a passthrough migration).
+// v19 rewrites `roomOverrides` into the optional top-level `roomRecords` list and removes the field
+// (a data-rewriting migration).
 export const CURRENT_SCHEMA_VERSION = 19
 
 /**
