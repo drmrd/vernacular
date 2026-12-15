@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
 import { PitchField } from './pitch-field'
-import { formatPitch, pitchRangeMessage } from './pitch-entry'
+import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
 
 const INPUT_ID = 'roof-pitch-sample'
 const LABEL = 'Pitch'
@@ -76,6 +76,16 @@ describe('PitchField display', () => {
 
     expect(pitchInput()).toHaveValue('7')
   })
+
+  it('keeps typed text that is not committed when the unit system changes', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderField('imperial')
+    await replaceText(user, '7')
+
+    rerender(fieldElement(HALF_PITCH, 'metric', vi.fn()))
+
+    expect(pitchInput()).toHaveValue('7')
+  })
 })
 
 describe('PitchField entry', () => {
@@ -129,6 +139,32 @@ describe('PitchField entry', () => {
     expect(onCommitPitch).not.toHaveBeenCalled()
     expect(pitchInput()).toHaveValue(formatPitch(0.75, 'imperial'))
     expect(pitchInput()).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('keeps the range sentence and the invalid mark after a refused value is blurred', async () => {
+    const user = userEvent.setup()
+    renderField('imperial')
+
+    await replaceText(user, `${MAXIMUM_ROOF_PITCH * 12 + 1}`)
+    await user.tab()
+
+    expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('keeps the range sentence after blur when the stored pitch is itself refused and is typed again', async () => {
+    const user = userEvent.setup()
+    const refusedPitch = 0
+    const refusedText = formatPitch(refusedPitch, 'imperial')
+    expect(parsePitch(refusedText, 'imperial')).toBeNull()
+    render(fieldElement(refusedPitch, 'imperial', vi.fn()))
+
+    await replaceText(user, `${refusedText}{Enter}`)
+    expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
+    await user.tab()
+
+    expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('shows the metric range sentence and commits nothing for degrees out of range', async () => {
