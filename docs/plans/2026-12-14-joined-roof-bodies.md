@@ -68,7 +68,8 @@ cycle 1 or cycle 2, and work can proceed on every recommendation.
    eave end of one body can lie inside another body: the west soffit of a cross gable runs back
    into the main block at 2,300 mm, below the ceiling, and would show inside the rooms.
    Recommendation: the same solids hide trim. A soffit is a level surface and is cut as a plane
-   is; a fascia is cut to the spans of its line that stay outside; an eave end is kept or dropped
+   is; a fascia is cut to the spans of its line that stay outside, with the two rulings of cycle 11
+   for a board inside another body and for a shared eave line; an eave end is kept or dropped
    whole. Cycles 10 to 12.
 2. **A surface that two bodies share.** Section 6.2 says "below". Two bodies often hold the same
    plane (the bodies of an L-shaped story share their outer planes) or the same soffit level (an
@@ -117,17 +118,17 @@ Waits: the Roof tool and its "Cover this story" button (no tool exists; the func
 it); the inspector row for the notice; "Refit to walls" for several bodies; the other notices of
 section 12.4.
 
-| Acceptance line of section 14.3                        | Where                    |
-| ------------------------------------------------------ | ------------------------ |
-| 1. Two valleys, one gable-end wall, no plane inside    | cycles 3 to 9, 13, 15    |
-| 2. A wing roof runs under the main eave to the wall    | cycles 4, 6, 15          |
-| 3. A trapezoid over a canted bay gives three facets    | cycle 6                  |
-| 4. A porch roof and a one-story roof join              | cycles 6, 8, 16          |
-| 5. Chimney                                             | landed, not in this plan |
+| Acceptance line of section 14.3                         | Where                    |
+| ------------------------------------------------------- | ------------------------ |
+| 1. Two valleys, one gable-end wall, no plane inside     | cycles 3 to 9, 13, 15    |
+| 2. A wing roof runs under the main eave to the wall     | cycles 4, 6, 15          |
+| 3. A trapezoid over a canted bay gives three facets     | cycle 6                  |
+| 4. A porch roof and a one-story roof join               | cycles 6, 8, 16          |
+| 5. Chimney                                              | landed, not in this plan |
 | 6. A fixture of the test building has a baseline (roof) | cycle 21                 |
-| Contents: lower roofs drawn on the floor above         | cycles 17, 18            |
-| Contents: "Cover this story" for right-angle corners   | cycles 19, 20            |
-| Contents: the notice of a gable-end wall above a roof  | cycle 14 (function only) |
+| Contents: lower roofs drawn on the floor above          | cycles 17, 18            |
+| Contents: "Cover this story" for right-angle corners    | cycles 19, 20            |
+| Contents: the notice of a gable-end wall above a roof   | cycle 14 (function only) |
 
 ## Global constraints
 
@@ -583,8 +584,9 @@ export function joinedRoofLines(
 ```
 
 **Rules** (open question 3, decision 4). Each edge of each visible piece is first split at every
-corner of the body's other visible pieces that lies inside it, so that each part has one kind
-along its length. A cut leaves pieces whose corners fall inside a neighbor's edge, and one edge
+corner of every visible piece, of this body and of the other bodies, that lies inside it, so that
+each part has one kind along its length. A part that two pieces of one plane of the body share is
+a cut and is no line. A cut leaves pieces whose corners fall inside a neighbor's edge, and one edge
 can be no line over one part and a crease or a step over another. For each part:
 
 1. On the body's own footprint boundary: `eave`, `rake`, or `abutment`, as `roofLines` names it.
@@ -606,7 +608,13 @@ can be no line over one part and a crease or a step over another. For each part:
    is a `ridge` when the two ends are level within `LENGTH_TOLERANCE_MM` and a `hip` otherwise.
 4. If no surface counts on one side, the edge is a step and is an `abutment`: the piece stops
    against the wall, the fascia, or the soffit of another body.
-5. A crease between two bodies is listed by the body with the lower order only.
+5. A crease between two bodies is one line of the two planes that make it. Its parts are the
+   crease parts that the visible pieces of either body trace between those two planes, of one
+   kind. Parts that overlap or meet within `LENGTH_TOLERANCE_MM` along the line where the planes
+   cross form one line, from the outermost corner to the outermost corner. The body with the
+   lower order lists the line and the other body lists nothing for that pair. The order decides
+   who lists a crease and never how far it runs. A body does not list a crease whose two sides
+   both belong to one other body.
 6. Lines of one kind that share an end and are collinear in 3D are joined, so a rake or an
    abutment stays two segments where it bends at a ridge end.
 
@@ -667,7 +675,35 @@ can be no line over one part and a crease or a step over another. For each part:
   on `y = -400` between `x = 7400` and `x = 8300` or between `x = 1700` and `x = 2600`. The porch
   lists two hips, `(8300,-2300)` at 2075 to `(6200,-200)` at 2600 and its mirror from
   `(1700,-2300)` to `(3800,-200)`, and no valley.
+- **Short gable.** Each of the two valleys runs from `(2600,-400)` at 2500 to `(4300,1300)` at
+  3350 (and the mirror), plan length 2404.163, with main first and with the gable first. The part
+  under the gable's rake overhang is traced by the gable's pieces only and is still listed by the
+  earlier body.
+- **Order of the bodies.** For the cross gable, the short gable, and the L-shaped story, the
+  valleys of all bodies together are the same set when the floors and the roofs are given in
+  reversed order, and no valley is listed twice.
 - A body with no others gives the same line set as `roofLines`.
+
+**Recorded limits.** These are known and accepted for this cycle.
+
+- **(a) Shared surface band.** Where two planes nearly coincide (the out-of-line L story), the
+  lower order keeps the band in which the two planes are within `LENGTH_TOLERANCE_MM` of each
+  other (cycle 5), so a line that ends on that band ends on the side the order gives it. In
+  reversed order the sliver valley and the hip end 28 mm (`d` of 0.5), 7 mm (`d` of 2), and 0.7
+  mm (`d` of 20) short of the forward end. Both ends lie on both planes within the length
+  tolerance, the valley is listed once in both orders, and the pinned samples fix the forward
+  order. An end that does not depend on order needs a change to the shared-surface rule of cycle
+  5, which is out of scope here. (tracking issue: #1584)
+- **(b) Two rake overhangs.** Where a crease runs under the rake overhangs of both bodies at
+  once, neither body's pieces have the edge and no line is listed. This follows from the
+  hidden-region rule by reasoning and no test covers it. (tracking issue: #1585)
+- **(c) Cost.** Each call derives the visible faces of every body once, and naming across calls
+  stays quadratic in the number of bodies until a caller passes all bodies with their faces. The
+  cost note of cycle 16 stays current.
+- **(d) A hip split in one order.** On the L story, in one body order a hip splits at a body
+  corner into two halves that two bodies list, because lines join only within one body's list.
+  The covered span is the same in both orders and only the count differs.
+  (tracking issue: #1586)
 
 **Commits:** `test: pin the valleys and lines of joined roof bodies` /
 `feat: name the lines of joined roof bodies, with valleys` / `refactor: ...`.
@@ -754,6 +790,13 @@ fascias of the wing run to `y = 6000` unchanged. A fascia wholly inside another 
 
 **GREEN:** the level line at the fascia's top height is the surface; cut the segment by each
 hidden region and keep the spans longer than `LENGTH_TOLERANCE_MM`.
+
+**Rulings.** Two rules were decided during this cycle.
+
+- An interior board is dropped where another body holds the plan just outside it.
+- On a shared eave line, the body with the lower order keeps the board only where the other
+  body's own fascia overlaps the span in plan and in height. Height ranges that only touch count
+  as no overlap.
 
 **Commits:** `test: pin a fascia cut where another roof body holds it` /
 `feat: cut a fascia where another roof body holds it` / `refactor: ...`.
