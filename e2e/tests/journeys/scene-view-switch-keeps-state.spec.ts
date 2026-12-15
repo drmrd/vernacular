@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './support'
 import {
   captureLiveFrame,
+  chooseDrafting,
   chooseRealisticLighting,
   frameChangeTimeoutMs,
   settledLiveFrame,
@@ -87,10 +88,11 @@ async function expectKeptFrame(
 }
 
 // Opens the split view on the empty floor, draws a closed room, and returns the settled frame of
-// the room. That frame differs from the empty floor, so the pane has drawn the room. The pane
-// starts in the drafting look. Only the case that flips the Surface edges toggle needs realistic
-// lighting, because the drafting look disables that toggle. Realistic lighting draws far more
-// slowly under a software renderer, so that case also gets the capture budget that fits it.
+// the room. That frame differs from the empty floor, so the pane has drawn the room. A project
+// opens in daylight, so every case selects its style before the pane first mounts: Drafting, except
+// the case that flips the Surface edges toggle, which keeps daylight because the drafting look
+// disables that toggle. Daylight draws far more slowly under a software renderer, so that case also
+// gets the capture budget that fits it.
 async function openDrawnRoom(
   page: Page,
   { realisticLighting = false }: { realisticLighting?: boolean } = {},
@@ -100,6 +102,7 @@ async function openDrawnRoom(
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
+  if (!realisticLighting) await chooseDrafting(page)
   await page.getByRole('button', { name: 'Split view' }).click()
   if (realisticLighting) {
     allowDaylightCaptureTimes(page)

@@ -71,9 +71,9 @@ function shellAround(session: Session, onValue: (value: EnvironmentState) => voi
   return shellProvidersAround(session, <EnvironmentProbe onValue={onValue} />)
 }
 
-function expectSchematicAt(environment: EnvironmentState | undefined, observedAt: object) {
+function expectOpenedInDaylightAt(environment: EnvironmentState | undefined, observedAt: object) {
   expect(environment?.observedAt).toEqual(observedAt)
-  expect(environment?.style).toBe('drafting')
+  expect(environment?.style).toBe('daylight')
   expect(environment?.colorCheck).toBe(false)
 }
 
@@ -83,12 +83,12 @@ describe('ShellProviders opening light', () => {
     const session = sessionWithClosedRoom(NORTH_UP)
     const { rerender } = render(shellAround(session, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
 
     session.dispatch(setSiteNorthBearing(QUARTER_TURN))
     rerender(shellAround(session, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
   })
 
   it('gives a second project its own opening light from its own site', () => {
@@ -97,7 +97,7 @@ describe('ShellProviders opening light', () => {
 
     render(shellAround(turnedSession, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, WEST_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, WEST_FRONT_OPENING)
   })
 
   it('opens in the light the project stored, with its cloud cover', () => {
@@ -107,7 +107,7 @@ describe('ShellProviders opening light', () => {
 
     render(shellAround(session, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, STORED_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, STORED_OPENING)
     expect(latestEnvironment?.cloudCover).toBe(STORED_CLOUD_COVER)
   })
 
@@ -116,13 +116,13 @@ describe('ShellProviders opening light', () => {
     const session = sessionWithClosedRoom(NORTH_UP)
     session.dispatch(setOpeningLight(STORED_LIGHT))
     const { unmount } = render(shellAround(session, (value) => (latestEnvironment = value)))
-    expectSchematicAt(latestEnvironment, STORED_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, STORED_OPENING)
     unmount()
 
     session.dispatch(clearOpeningLight())
     render(shellAround(session, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
     expect(latestEnvironment?.cloudCover).toBe(DEFAULT_CLOUD_COVER)
   })
 
@@ -134,7 +134,7 @@ describe('ShellProviders opening light', () => {
     session.dispatch(setOpeningLight(STORED_LIGHT))
     rerender(shellAround(session, (value) => (latestEnvironment = value)))
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
     expect(latestEnvironment?.cloudCover).toBe(DEFAULT_CLOUD_COVER)
   })
 
@@ -150,13 +150,13 @@ describe('ShellProviders opening light', () => {
     session.dispatch(clearOpeningLight())
     rerenderShell()
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
     expect(latestEnvironment?.cloudCover).toBe(DEFAULT_CLOUD_COVER)
 
     session.undo()
     rerenderShell()
 
-    expectSchematicAt(latestEnvironment, SOUTH_FRONT_OPENING)
+    expectOpenedInDaylightAt(latestEnvironment, SOUTH_FRONT_OPENING)
     expect(latestEnvironment?.cloudCover).toBe(DEFAULT_CLOUD_COVER)
   })
 })

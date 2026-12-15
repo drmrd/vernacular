@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
-import { settledLiveFrame, waitForDrawnSceneChange } from './live-pane-frames'
+import { chooseDrafting, settledLiveFrame, waitForDrawnSceneChange } from './live-pane-frames'
 
 // This exercises the editor's LIVE three-dimensional preview pane (`LiveSceneView`),
 // not the deterministic `?fixture=scene-harness` render harness. It reproduces the
@@ -53,6 +53,10 @@ test.describe('Live three-dimensional preview pane', () => {
 
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+
+    // The case is about the pane reacting to the plan, not about a style. A project opens in
+    // daylight, which draws slowly under a software renderer, so it selects Drafting first.
+    await chooseDrafting(page)
 
     // Split view keeps the plan and the 3D pane mounted together, so drawing a wall and
     // the 3D pane reacting happen without a remount (which is the user's scenario).
