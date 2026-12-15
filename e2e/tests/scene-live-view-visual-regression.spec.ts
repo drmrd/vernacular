@@ -95,6 +95,21 @@ test.describe('Live three-dimensional view visual baseline', () => {
     })
   })
 
+  test('pins the live daylight frame to a committed baseline', async ({ page }) => {
+    await openLiveViewOnWebGpu(page)
+
+    // No style is chosen, so the frame is the look a fresh project opens in: daylight.
+    const canvas = await drawnRoomCanvas(page)
+
+    await waitForLiveViewReady(page)
+    await stableFrame(canvas)
+
+    await expect(canvas).toHaveScreenshot('live-view-daylight-default-webgpu.png', {
+      threshold: LIVE_VIEW_THRESHOLD,
+      maxDiffPixelRatio: LIVE_VIEW_MAX_DIFF_PIXEL_RATIO,
+    })
+  })
+
   test('captures the first view of a room under a roof with a stack through it', async ({
     page,
   }) => {
