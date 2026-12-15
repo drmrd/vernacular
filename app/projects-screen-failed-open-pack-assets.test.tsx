@@ -58,6 +58,14 @@ function referencesIn(value: unknown): AssetReference[] {
   return [...own, ...Object.values(value).flatMap(referencesIn)]
 }
 
+/** The references of `value`, one for each distinct asset (scope plus content hash). */
+function distinctAssetsIn(value: unknown): AssetReference[] {
+  const byAsset = new Map(
+    referencesIn(value).map((ref) => [`${ref.scope}|${ref.contentHash}`, ref]),
+  )
+  return [...byAsset.values()]
+}
+
 /** Moves the assets of the user to the pack, which no folder holds, so that a pack can supply them. */
 function userAssetsAsPackAssets(key: string, value: unknown): unknown {
   return key === 'scope' && value === 'user' ? PACK_SCOPE : value
@@ -75,7 +83,7 @@ async function portsWithAFolderProjectReferringToPackAssets(): Promise<{
   const { bytes } = await mixedPaintReferringTo(IMAGE, PACK_SCOPE)
   const document: unknown = JSON.parse(new TextDecoder().decode(bytes), userAssetsAsPackAssets)
   await placeFolderProject(ports, bytesOf(document))
-  return { ports, supplies: referencesIn(document).map(furnitureItem) }
+  return { ports, supplies: distinctAssetsIn(document).map(furnitureItem) }
 }
 
 /** Opens the dialog from the card of the project, chooses the repair, and opens it as a new project. */
