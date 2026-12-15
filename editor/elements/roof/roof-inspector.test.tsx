@@ -13,6 +13,10 @@ import {
 import {
   GABLE_KINDS,
   HIP_KINDS,
+  SAMPLE_OVERHANG_MM,
+  SAMPLE_PITCH,
+  SAMPLE_PLATE_HEIGHT_MM,
+  SAMPLE_RAKE_OVERHANG_MM,
   SHED_KINDS,
   sampleRoof,
 } from '../../../core/roof/roof-samples-test-support'
@@ -200,6 +204,49 @@ describe('Roof editor inspector ridge turn', () => {
     act(() => session.undo())
 
     expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
+    expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('Roof editor inspector pitch field', () => {
+  const THIRTY_DEGREES_AS_PITCH = Math.tan(Math.PI / 6)
+  const TWENTY_DEGREES_AS_PITCH = Math.tan(Math.PI / 9)
+
+  function storedRoof(project: Project): Roof | undefined {
+    return project.floors[1]?.roofs?.[0]
+  }
+
+  async function enterPitch(user: ReturnType<typeof userEvent.setup>, degrees: string) {
+    const input = screen.getByLabelText('Pitch')
+    await user.clear(input)
+    await user.type(input, `${degrees}{Enter}`)
+  }
+
+  it('dispatches the stored parameters with the new pitch only changed', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof())
+
+    await enterPitch(user, '30')
+
+    const stored = storedRoof(session.getProject())
+    expect(stored?.pitch).toBeCloseTo(THIRTY_DEGREES_AS_PITCH, 10)
+    expect(stored?.overhang).toBe(SAMPLE_OVERHANG_MM)
+    expect(stored?.rakeOverhang).toBe(SAMPLE_RAKE_OVERHANG_MM)
+    expect(stored?.plateHeight).toBe(SAMPLE_PLATE_HEIGHT_MM)
+  })
+
+  it('undoes two pitch commits in a row in one step', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof())
+
+    await enterPitch(user, '30')
+    await enterPitch(user, '20')
+    expect(storedRoof(session.getProject())?.pitch).toBeCloseTo(TWENTY_DEGREES_AS_PITCH, 10)
+    act(() => session.undo())
+
+    // One undo step rests on setRoofParameters merging by floor id and roof id alone
+    // (core/commands/handlers/roof-commands.ts). A change of that merge key fails this case.
+    expect(storedRoof(session.getProject())?.pitch).toBe(SAMPLE_PITCH)
     expect(session.canUndo()).toBe(false)
   })
 })
