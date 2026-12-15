@@ -1,8 +1,9 @@
 import { pathLength, pointAlong } from '../geometry/wall-path'
-import type { Floor, Opening, WallSide } from '../model/types'
+import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
+import { bindRoomRecords, ROOM_RECORD_ID_PREFIX, type RoomBinding } from './room-records'
 import {
   isLoopEdge,
   type PlanRoom,
@@ -135,6 +136,23 @@ export function deriveOpeningSpans(
   })
 }
 
+/**
+ * The rooms with the id of the record bound to each. A room that no record matches stays the same
+ * object, and when no record binds, the input array itself comes back.
+ */
+export function roomsWithRecords(
+  rooms: readonly PlanRoom[],
+  binding: RoomBinding,
+): readonly PlanRoom[] {
+  if (binding.recordByRoom.size === 0) return rooms
+  return rooms.map((room, index) => {
+    const recordId = binding.recordByRoom.get(index)
+    return recordId === undefined
+      ? room
+      : { ...room, id: ROOM_RECORD_ID_PREFIX + recordId, recordId }
+  })
+}
+
 function geometryOf(
   floor: Floor,
   network: WallNetwork,
@@ -149,12 +167,36 @@ function geometryOf(
   }
 }
 
+function withRecords(
+  geometry: FloorPlanGeometry,
+  records: readonly RoomRecord[],
+): FloorPlanGeometry {
+  const ofFloor = records.filter((record) => record.floorId === geometry.floorId)
+  const binding = bindRoomRecords(geometry.rooms, ofFloor)
+  if (binding.recordByRoom.size === 0 && binding.unbound.length === 0) return geometry
+  return {
+    ...geometry,
+    rooms: roomsWithRecords(geometry.rooms, binding),
+    setAside:
+      binding.unbound.length === 0
+        ? geometry.setAside
+        : { ...geometry.setAside, unboundRecordIds: binding.unbound },
+  }
+}
+
+export interface FloorPlanGeometryInputs {
+  readonly registries?: PlanGeometryRegistries
+  /** The room records of the document. Only the records of the floor count. */
+  readonly records?: readonly RoomRecord[]
+}
+
 export function deriveFloorPlanGeometry(
   floor: Floor,
-  registries?: PlanGeometryRegistries,
+  inputs: FloorPlanGeometryInputs = {},
 ): FloorPlanGeometry {
-  const network = wallNetworkFor(floor.walls, registries)
-  return geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
+  const network = wallNetworkFor(floor.walls, inputs.registries)
+  const geometry = geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
+  return inputs.records === undefined ? geometry : withRecords(geometry, inputs.records)
 }
 
 /**
