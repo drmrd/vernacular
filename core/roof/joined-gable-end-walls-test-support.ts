@@ -3,15 +3,8 @@ import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Point, Project } from '../model/types'
 import type { GableEndWall } from './gable-end-walls'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
-import { placedOf } from './joined-roof-samples-test-support'
-import { createRoof } from './create-roof'
+import { placedOf, roofOfCorners } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
-import {
-  SAMPLE_OVERHANG_MM,
-  SAMPLE_PITCH,
-  SAMPLE_PLATE_HEIGHT_MM,
-  SAMPLE_RAKE_OVERHANG_MM,
-} from './roof-samples-test-support'
 import { othersOf } from './visible-roof-faces-test-support'
 
 /** One piece of a wall: from, to, top at both ends, then bottom at both ends, all in mm. */
@@ -38,19 +31,12 @@ export function rectangleRoof(
   { southWest, northEast }: { southWest: Point; northEast: Point },
   [south, east, north, west]: RectangleKinds,
 ): Roof {
-  return createRoof({
-    id,
-    edges: [
-      { id: 'south', start: southWest, kind: south },
-      { id: 'east', start: { x: northEast.x, y: southWest.y }, kind: east },
-      { id: 'north', start: northEast, kind: north },
-      { id: 'west', start: { x: southWest.x, y: northEast.y }, kind: west },
-    ],
-    pitch: SAMPLE_PITCH,
-    overhang: SAMPLE_OVERHANG_MM,
-    rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
-    plateHeight: SAMPLE_PLATE_HEIGHT_MM,
-  })
+  return roofOfCorners(id, [
+    { point: southWest, kind: south },
+    { point: { x: northEast.x, y: southWest.y }, kind: east },
+    { point: northEast, kind: north },
+    { point: { x: southWest.x, y: northEast.y }, kind: west },
+  ])
 }
 
 /** The joined gable-end walls of the roof with the given id among the other bodies of the project. */

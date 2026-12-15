@@ -35,13 +35,14 @@ const PORCH_PITCH = 0.25
 const PORCH_OVERHANG_MM = 300
 const PORCH_DECK_DROP_MM = 450
 
-interface Corner {
+/** One corner of a roof outline, with the kind of the edge that starts there. */
+export interface Corner {
   point: Point
   kind: RoofEdgeKind
 }
 
 /** A roof of the sample pitch and overhangs whose edges start at the given corners, in order. */
-function roofOfCorners(
+export function roofOfCorners(
   id: string,
   corners: readonly Corner[],
   overhang = SAMPLE_OVERHANG_MM,

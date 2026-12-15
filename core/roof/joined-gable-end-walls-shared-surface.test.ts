@@ -65,6 +65,16 @@ describe('joinedGableEndWalls of a gable end on the outline of another body', ()
       expect(walls.map(({ edgeId }) => edgeId)).toEqual(['south'])
     },
   )
+
+  it('keeps the wall, as for one off the outline, when it is 0.01 mm off the outline', () => {
+    const walls = wallsOf(underMain([crossGableRoof(-0.01)]), 'roof-gable')
+
+    expect(walls.map(({ edgeId }) => edgeId)).toEqual(['south', 'north'])
+    expectPieces(wallOn(walls, 'north'), [
+      [0, 2000, 2700, 3700, 2700, 2700],
+      [2000, 4000, 3700, 2700, 2700, 2700],
+    ])
+  })
 })
 
 describe('joinedGableEndWalls of a body on a raised story', () => {
