@@ -205,4 +205,13 @@ test.describe('Solar environment visual baseline', () => {
       snapshot: 'scene-sample-daylight-webgl.png',
     })
   })
+
+  test('renders the equinox-noon solar environment at the plain quality level', async ({
+    page,
+  }) => {
+    await captureShell(page, {
+      query: '&scene=equinox-noon&quality=plain',
+      snapshot: 'scene-equinox-noon-plain-webgl.png',
+    })
+  })
 })
