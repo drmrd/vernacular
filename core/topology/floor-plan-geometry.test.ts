@@ -229,6 +229,26 @@ describe('rooms with records', () => {
     expect(rooms[0]?.recordId).toBe(RECORD_ID)
     expect(rooms[1]).toBe(without[1])
     expect(rooms[1]).not.toHaveProperty('recordId')
+    expect(without[0]?.id).toBe(roomIdFromFaces(without[0]!.faces))
+    expect(without[0]).not.toHaveProperty('recordId')
+  })
+
+  it('leaves a later plain derivation of the floor untouched by an earlier call with records', () => {
+    const floor = floorOf(twoRoomWalls())
+    const stray: RoomRecord = {
+      id: 'stray',
+      floorId: FLOOR_ID,
+      boundary: [{ wallId: 'removed-wall', side: 'positive' }],
+    }
+    deriveFloorPlanGeometry(floor, {
+      records: [recordOfFirstRoom(floor, FLOOR_ID), stray],
+    })
+
+    const { rooms, setAside } = deriveFloorPlanGeometry(floor)
+
+    expect(rooms[0]?.id).toBe(roomIdFromFaces(rooms[0]!.faces))
+    expect(rooms[0]).not.toHaveProperty('recordId')
+    expect(setAside.unboundRecordIds).toEqual([])
   })
 
   it('ignores the records of other floors and records with no floor', () => {
