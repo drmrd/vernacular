@@ -873,7 +873,8 @@ cross gable gives `[]`; the short gable and the gable with its inner end at `y =
 **Files:** modify `core/scene/roof-scene-node.ts`, `core/scene/roof-kind.ts`. Test:
 `core/scene/roof-node-joined.test.ts` (new; do not edit the scene graph deriver tests).
 
-**Interface:** `roofSceneNode(roof, floor, others: readonly PlacedRoofBody[] = [])`. The roof
+**Interface:** `roofSceneNode(roof, floor, joined?: { placed, others })` (the code takes the placed body and the
+others together; ADR-0267 records why). The roof
 kind's deriver calls `placedRoofBodies(project)` once for each project and passes each roof the
 other bodies.
 
@@ -1019,7 +1020,7 @@ unless the rules accept every one.
 
 ### Cycle 21: a scene fixture of a whole house, with a baseline
 
-**Files:** modify `bridge/react/roof-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts`,
+**Files:** modify `bridge/react/roof-harness-fixtures.ts`, `app/harness-environment.ts`,
 `e2e/tests/scene-visual-regression.spec.ts`; add the baselines under
 `e2e/tests/scene-visual-regression.spec.ts-snapshots/`. If the fixtures file would pass 300 lines,
 the new scene goes in `bridge/react/joined-roof-harness-fixtures.ts`.
