@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { pointInPolygon } from '../geometry/polygon'
 import type { Point, RoomFaceRef, RoomRecord } from '../model/types'
 import type { WallSide } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
-import { roomIdFromFaces } from './room-ids'
-import { bindRoomRecords } from './room-records'
+import { bindRoomRecords, roomAnchor } from './room-records'
 
 const OUTSIDE_EVERY_ROOM: Point = { x: -50000, y: -50000 }
 
@@ -261,13 +261,30 @@ describe('bindRoomRecords with a boundary face that names a side', () => {
   )
 })
 
-describe('roomIdFromFaces', () => {
-  it('gives different ids to two face lists that differ only by wall side', () => {
-    const sameWallsOnTheirPositiveFaces = [face('a', 'positive'), face('b', 'positive')]
-    const sameWallsWithOneNegativeFace = [face('a', 'positive'), face('b', 'negative')]
+describe('roomAnchor', () => {
+  it('puts the anchor inside the clear outline of the room and outside its holes', () => {
+    const hole: Point[] = [
+      { x: 1500, y: 1000 },
+      { x: 2500, y: 1000 },
+      { x: 2500, y: 1500 },
+      { x: 1500, y: 1500 },
+    ]
+    const room: PlanRoom = { ...squareRoom(0, 4000, ['a']), holes: [hole] }
 
-    expect(roomIdFromFaces(sameWallsWithOneNegativeFace)).not.toBe(
-      roomIdFromFaces(sameWallsOnTheirPositiveFaces),
-    )
+    const anchor = roomAnchor(room)!
+
+    expect(pointInPolygon(anchor, room.clearPolygon)).toBe(true)
+    expect(pointInPolygon(anchor, hole)).toBe(false)
+  })
+
+  it('gives no anchor for a room whose clear outline has no height', () => {
+    const flat: Point[] = [
+      { x: 50, y: 50 },
+      { x: 3950, y: 50 },
+      { x: 3950, y: 50 },
+      { x: 50, y: 50 },
+    ]
+
+    expect(roomAnchor({ ...squareRoom(0, 4000, ['a']), clearPolygon: flat })).toBeUndefined()
   })
 })

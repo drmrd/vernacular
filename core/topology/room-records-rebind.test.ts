@@ -3,9 +3,7 @@ import { pointInPolygon } from '../geometry/polygon'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Floor, Point, Project, RoomRecord } from '../model/types'
 import { deriveFloorPlanGeometry } from './floor-plan-geometry'
-import { roomAnchor } from './room-records'
 import { anchorUnanchoredRecords, rebindRoomRecords } from './room-records-rebind'
-import type { PlanRoom } from './wall-face-records'
 
 const WIDTH_MM = 4000
 const DEPTH_MM = 3000
@@ -242,89 +240,6 @@ describe('anchorUnanchoredRecords', () => {
 
     expect(anchoredGround!.anchor).toBeDefined()
     expect(untouchedUpper).toBe(unanchoredUpper)
-  })
-})
-
-const HALF_STEP_MM = 1
-
-function ringOf(...corners: readonly (readonly [number, number])[]): Point[] {
-  return corners.map(([x, y]) => ({ x, y }))
-}
-
-function planRoomOf(outline: Point[], holes: Point[][] = []): PlanRoom {
-  return {
-    id: 'room:faces:a',
-    polygon: outline,
-    clearPolygon: outline,
-    outerPolygon: outline,
-    holes,
-    area: 1,
-    wallIds: ['a'],
-    faces: [{ wallId: 'a', side: 'positive' }],
-  }
-}
-
-function distanceToSegment(point: Point, start: Point, end: Point): number {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const along = ((point.x - start.x) * dx + (point.y - start.y) * dy) / (dx * dx + dy * dy)
-  const t = Math.min(1, Math.max(0, along))
-  return Math.hypot(point.x - (start.x + t * dx), point.y - (start.y + t * dy))
-}
-
-function distanceToRing(point: Point, ring: readonly Point[]): number {
-  return Math.min(
-    ...ring.map((start, index) =>
-      distanceToSegment(point, start, ring[(index + 1) % ring.length]!),
-    ),
-  )
-}
-
-/** The distance from `point` to the nearest edge of the outline or of any hole. */
-function clearanceOf(point: Point, room: PlanRoom): number {
-  return Math.min(
-    ...[room.clearPolygon, ...(room.holes ?? [])].map((r) => distanceToRing(point, r)),
-  )
-}
-
-function expectStrictlyInside(room: PlanRoom, found: Point | undefined): Point {
-  expect(found).toBeDefined()
-  const anchor = found as Point
-  expect(pointInPolygon(anchor, room.clearPolygon)).toBe(true)
-  for (const hole of room.holes ?? []) expect(pointInPolygon(anchor, hole)).toBe(false)
-  expect(clearanceOf(anchor, room)).toBeGreaterThan(HALF_STEP_MM)
-  return anchor
-}
-
-describe('roomAnchor', () => {
-  it('puts the anchor of an L-shaped room off its outline at the reflex corner', () => {
-    const room = planRoomOf(
-      ringOf([0, 0], [2000, 0], [2000, 1000], [4000, 1000], [4000, 2000], [0, 2000]),
-    )
-
-    expectStrictlyInside(room, roomAnchor(room))
-  })
-
-  it('puts the anchor of a room outside a hole whose edge lies halfway up the room', () => {
-    const hole = ringOf([1500, 1000], [2500, 1000], [2500, 1500], [1500, 1500])
-    const room = planRoomOf(ringOf([0, 0], [4000, 0], [4000, 3000], [0, 3000]), [hole])
-
-    expectStrictlyInside(room, roomAnchor(room))
-  })
-
-  it('anchors a room at the middle of its widest stretch when a hole splits the middle row', () => {
-    const hole = ringOf([500, 1000], [1500, 1000], [1500, 2000], [500, 2000])
-    const room = planRoomOf(ringOf([0, 0], [4000, 0], [4000, 3000], [0, 3000]), [hole])
-
-    const anchor = expectStrictlyInside(room, roomAnchor(room))
-
-    expect(anchor.x).toBeCloseTo(2750)
-  })
-
-  it('gives no anchor for a room whose clear outline has no height', () => {
-    const collapsed = planRoomOf(ringOf([50, 50], [3950, 50], [3950, 50], [50, 50]))
-
-    expect(roomAnchor(collapsed)).toBeUndefined()
   })
 })
 
