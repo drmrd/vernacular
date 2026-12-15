@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Point, RoomOverride, Wall } from '../model/types'
+import type { Point, Wall } from '../model/types'
 import { createWall, DEFAULT_WALL_THICKNESS_MM } from '../model/factories'
-import { polygonArea } from '../geometry/polygon'
 import type { Room } from './rooms'
-import { applyRoomOverrides, deriveRooms, ROOM_ID_PREFIX, roomKey } from './rooms'
+import { deriveRooms, ROOM_ID_PREFIX, roomKey } from './rooms'
 
 const RECTANGLE_CORNERS: Point[] = [
   { x: 0, y: 0 },
@@ -220,118 +219,6 @@ describe('deriveRooms outer (gross) boundary', () => {
       { x: 2100, y: 1100 },
       { x: -100, y: 1100 },
     ])
-  })
-})
-
-const CUSTOM_POLYGON: Point[] = [
-  { x: 0, y: 0 },
-  { x: 2000, y: 0 },
-  { x: 2000, y: 2000 },
-  { x: 0, y: 2000 },
-]
-
-const RECTANGLE_NAME = 'Parlor'
-const STALE_OVERRIDE_KEY = 'wall-absent-a|wall-absent-b'
-const FOUR_WALL_OVERRIDE_KEY = 'w-east|w-north|w-south|w-west'
-
-function deriveRectangleRoom(): Room {
-  return soleDerivedRoom(rectangleEdgesWithIds())
-}
-
-function appliedRectangleRoom(overrides: Record<string, RoomOverride> | undefined): Room {
-  const room = deriveRectangleRoom()
-  const applied = applyRoomOverrides([room], overrides)
-  const result = applied[0]
-  if (result === undefined) {
-    throw new Error('expected the room to survive the merge')
-  }
-  return result
-}
-
-describe('applyRoomOverrides', () => {
-  it('attaches a name-only override while leaving polygon and area unchanged', () => {
-    const room = deriveRectangleRoom()
-    const overrides = { [roomKey(room)]: { name: RECTANGLE_NAME } }
-
-    const merged = appliedRectangleRoom(overrides)
-
-    expect(merged.name).toBe(RECTANGLE_NAME)
-    expect(merged.polygon).toEqual(room.polygon)
-    expect(merged.area).toBe(room.area)
-  })
-
-  it('replaces the polygon and recomputes a non-negative area for a custom-polygon override', () => {
-    const room = deriveRectangleRoom()
-    const overrides = { [roomKey(room)]: { customPolygon: CUSTOM_POLYGON } }
-
-    const merged = appliedRectangleRoom(overrides)
-
-    expect(merged.polygon).toEqual(CUSTOM_POLYGON)
-    expect(merged.area).toBe(Math.abs(polygonArea(CUSTOM_POLYGON)))
-  })
-
-  it('sets the clear polygon to the custom polygon with its shoelace area and no inset', () => {
-    const room = deriveRectangleRoom()
-    const overrides = { [roomKey(room)]: { customPolygon: CUSTOM_POLYGON } }
-
-    const merged = appliedRectangleRoom(overrides)
-
-    expect(merged.clearPolygon).toEqual(CUSTOM_POLYGON)
-    expect(merged.area).toBe(Math.abs(polygonArea(CUSTOM_POLYGON)))
-  })
-
-  it('sets the outer polygon to the custom polygon for a custom-polygon override', () => {
-    const room = deriveRectangleRoom()
-    const overrides = { [roomKey(room)]: { customPolygon: CUSTOM_POLYGON } }
-
-    const merged = appliedRectangleRoom(overrides)
-
-    expect(merged.outerPolygon).toEqual(CUSTOM_POLYGON)
-  })
-
-  it('returns a room with no matching override unchanged', () => {
-    const room = deriveRectangleRoom()
-
-    const merged = appliedRectangleRoom({})
-
-    expect(merged.id).toBe(room.id)
-    expect(merged.wallIds).toEqual(room.wallIds)
-    expect(merged.polygon).toEqual(room.polygon)
-    expect(merged.area).toBe(room.area)
-  })
-
-  it('returns the input rooms unchanged when overrides is undefined', () => {
-    const room = deriveRectangleRoom()
-
-    const merged = appliedRectangleRoom(undefined)
-
-    expect(merged.id).toBe(room.id)
-    expect(merged.polygon).toEqual(room.polygon)
-    expect(merged.area).toBe(room.area)
-  })
-
-  it('ignores a stale override key that matches no current room', () => {
-    const room = deriveRectangleRoom()
-    const overrides = { [STALE_OVERRIDE_KEY]: { name: RECTANGLE_NAME } }
-
-    const merged = applyRoomOverrides([room], overrides)
-
-    expect(merged).toHaveLength(1)
-    expect(merged[0]?.name).toBeUndefined()
-  })
-
-  it('binds a pipe-joined override key onto the room derived from those four walls', () => {
-    const walls = [
-      createWall({ x: 0, y: 0 }, { x: 4000, y: 0 }, { id: 'w-south' }),
-      createWall({ x: 4000, y: 0 }, { x: 4000, y: 3000 }, { id: 'w-east' }),
-      createWall({ x: 4000, y: 3000 }, { x: 0, y: 3000 }, { id: 'w-north' }),
-      createWall({ x: 0, y: 3000 }, { x: 0, y: 0 }, { id: 'w-west' }),
-    ]
-    const rooms = deriveRooms(walls)
-    expect(rooms.map(roomKey)).toEqual([FOUR_WALL_OVERRIDE_KEY])
-
-    const overrides = { [FOUR_WALL_OVERRIDE_KEY]: { name: 'Living Room' } }
-    expect(applyRoomOverrides(rooms, overrides)[0]?.name).toBe('Living Room')
   })
 })
 

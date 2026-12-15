@@ -20,7 +20,7 @@ import { DEFAULT_GRADE_ELEVATION_MM } from '../model/site'
 import type { Floor, Project, RoomOverride, RoomRecord, Underlay, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { roomIdFromFaces } from '../topology/room-ids'
-import { deriveRooms, ROOM_ID_PREFIX, roomKey } from '../topology/rooms'
+import { deriveRooms, ROOM_ID_PREFIX } from '../topology/rooms'
 import {
   deriveFurnitureNode,
   deriveRoomNodesForFloor,
@@ -300,10 +300,9 @@ describe('deriveRoomNodesForFloor with overrides', () => {
     expect(soleRoomNode(floor).outerPolygon).toEqual(room?.outerPolygon)
   })
 
-  it('keys correctly: the override key matches the derived room id', () => {
+  it('gives the room node the id of the derived room', () => {
     const floor = oneRoomFloor()
 
-    expect(roomKey({ wallIds: floor.walls.map((wall) => wall.id) })).toBeDefined()
     expect(soleRoomNode(floor).id).toBe(deriveRooms(floor.walls)[0]?.id)
   })
 

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { elementKey } from '../elements/element-ref'
 import type { Floor, RoomRecord } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
-import { roomKey } from '../topology/rooms'
 import { brickSquareWalls, floorOf } from '../topology/plan-geometry-test-support'
 import { roomNodesFromPlanGeometry } from './scene-graph'
 
@@ -32,12 +31,12 @@ describe('the room scene node of a room bound to a record', () => {
 })
 
 describe('the room scene node of a named room bound to a record', () => {
-  it('keeps the record id and takes the name of the override', () => {
+  it('keeps the record id and takes the name of the record', () => {
     const floor = floorOf(brickSquareWalls())
-    const geometry = deriveFloorPlanGeometry(floor, { records: [recordOfFirstRoom(floor)] })
-    const overrides = { [roomKey(geometry.rooms[0]!)]: { name: 'Parlor' } }
+    const record = { ...recordOfFirstRoom(floor), name: 'Parlor' }
+    const geometry = deriveFloorPlanGeometry(floor, { records: [record] })
 
-    const [node] = roomNodesFromPlanGeometry(floor, geometry, overrides)
+    const [node] = roomNodesFromPlanGeometry(floor, geometry, undefined)
 
     expect(node).toMatchObject({ id: 'room:record:r1', recordId: RECORD_ID, name: 'Parlor' })
   })
