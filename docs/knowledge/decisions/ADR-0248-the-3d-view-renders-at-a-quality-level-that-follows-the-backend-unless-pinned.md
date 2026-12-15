@@ -75,8 +75,8 @@ that "sampling cost" does not describe.
 - Occlusion. At plain the whole occlusion pipeline is off, not only its gather, because the
   takeover that draws through it is inactive (`ambientOcclusionActiveFor`). Contact and corner
   shading is missing. Room darkening is not in the engine yet. When it arrives through the
-  occlusion context, the spec's risk row has plain keep the scene pass with the gather held at 1,
-  and that work is still owed.
+  occlusion context, its spike runs at plain. If the spike fails there, the spec's risk row has
+  plain keep the scene pass with the gather held at 1.
 
 `qualityLevelFor(input)` picks the level. A pinned level always wins. With no pin, WebGPU starts
 at full and WebGL 2 starts at plain. The input also carries `frameTimeMs`, which the function does
