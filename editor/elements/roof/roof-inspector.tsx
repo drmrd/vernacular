@@ -73,6 +73,7 @@ export function RoofInspector({
         Turn ridge
       </Button>
       <PitchField
+        key={roof.id}
         inputId={`roof-pitch-${roof.id}`}
         label="Pitch"
         pitch={roof.pitch}
