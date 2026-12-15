@@ -32,7 +32,9 @@ function faceScore(room: PlanRoom, record: RoomRecord): number {
 }
 
 function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
-  return record.anchor !== undefined && pointInPolygon(record.anchor, room.clearPolygon)
+  const { anchor } = record
+  if (anchor === undefined || !pointInPolygon(anchor, room.clearPolygon)) return false
+  return !(room.holes ?? []).some((hole) => pointInPolygon(anchor, hole))
 }
 
 function admittedCandidates(
