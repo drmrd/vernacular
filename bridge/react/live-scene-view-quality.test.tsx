@@ -15,6 +15,7 @@ import { SettingsProvider } from './settings-context'
 const seen = vi.hoisted(() => ({
   canvasProps: undefined as Record<string, unknown> | undefined,
   takeoverProps: undefined as Record<string, unknown> | undefined,
+  lightingProps: undefined as Record<string, unknown> | undefined,
 }))
 
 vi.mock('../../engine', () => ({ detectRenderBackend: () => 'webgl2' }))
@@ -105,7 +106,12 @@ vi.mock('./scene-view-toolbar', () => ({ SceneViewToolbar: inert }))
 vi.mock('./scene-proxy-overlay', () => ({ SceneProxyOverlay: inert }))
 vi.mock('./furniture-model-signals', () => ({ FurnitureModelSignals: inert }))
 vi.mock('./live-scene-root', () => ({ LiveSceneRoot: inert }))
-vi.mock('./scene-lighting', () => ({ SceneLighting: inert }))
+vi.mock('./scene-lighting', () => ({
+  SceneLighting: (props: Record<string, unknown>) => {
+    seen.lightingProps = props
+    return null
+  },
+}))
 vi.mock('./scene-selection', () => ({ SceneSelection: inert }))
 vi.mock('./scene-proxies', () => ({ SceneProxyProjector: inert }))
 vi.mock('./near-wall-fade', () => ({ NearWallFade: inert, nearWallFadeMode: () => 'off' }))
@@ -116,6 +122,7 @@ vi.mock('./renderer-memory-probe', () => ({ RendererMemoryProbe: inert }))
 beforeEach(() => {
   seen.canvasProps = undefined
   seen.takeoverProps = undefined
+  seen.lightingProps = undefined
 })
 afterEach(cleanup)
 
@@ -145,5 +152,15 @@ describe('LiveSceneView quality level', () => {
   it('hands the occlusion takeover the full settings when full is stored on WebGL 2', () => {
     renderLiveViewAt('full')
     expect(seen.takeoverProps?.['qualitySettings']).toEqual(qualitySettingsFor('full'))
+  })
+
+  it('hands the lighting the settings of the stored level', () => {
+    renderLiveViewAt('plain')
+    expect(seen.lightingProps?.['qualitySettings']).toEqual(qualitySettingsFor('plain'))
+  })
+
+  it('hands the lighting the full settings when full is stored on WebGL 2', () => {
+    renderLiveViewAt('full')
+    expect(seen.lightingProps?.['qualitySettings']).toEqual(qualitySettingsFor('full'))
   })
 })
