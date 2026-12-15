@@ -109,11 +109,22 @@ describe('coverStoryRoofs', () => {
     expect(shapeOf(roof)).toEqual(shapeOf(onlyRoof([SAMPLE_RECTANGLE])))
   })
 
-  it('gives no roof for two rooms that form an L, which no single hip roof covers', () => {
+  it('covers two rooms that form an L with two roofs, the larger first', () => {
     const lengthRoom = rectangle({ x: 0, y: 0 }, { x: 10000, y: 3000 })
     const wingRoom = rectangle({ x: 0, y: 3000 }, { x: 4000, y: 6000 })
 
-    expect(coverStoryRoofs([lengthRoom, wingRoom], VALUES)).toEqual([])
+    const roofs = coverStoryRoofs([lengthRoom, wingRoom], VALUES)
+
+    expect(roofs).toHaveLength(2)
+    expect(shapeOf(roofs[0] as Roof).corners).toEqual(
+      rectangle({ x: 0, y: 0 }, { x: 10000, y: 3000 }),
+    )
+    expect(shapeOf(roofs[1] as Roof).corners).toEqual(
+      rectangle({ x: 0, y: 0 }, { x: 4000, y: 6000 }),
+    )
+    for (const roof of roofs) {
+      expect(checkedRoof(roof)).toEqual(roof)
+    }
   })
 
   it('gives no roof for two rooms with a gap along one side of their hull', () => {
