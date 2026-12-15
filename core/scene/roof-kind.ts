@@ -88,6 +88,15 @@ function reuseIfUnchanged(
   return sameItems(previous, nodes) ? previous : nodes
 }
 
+/**
+ * A roof with no lines of its own (too thin or rejected) gives no node; a roof that other roofs
+ * cover entirely keeps its empty joined node so it can still be selected. The joined check comes
+ * first only to skip building the roof alone, since joined lines are part of its own lines.
+ */
+function hasNoRoofToShow(joinedNode: RoofSceneNode, roof: Roof, floor: Floor): boolean {
+  return joinedNode.lines.length === 0 && roofSceneNode(roof, floor).lines.length === 0
+}
+
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
@@ -103,9 +112,7 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
         })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
-        return entry.node.lines.length === 0 && roofSceneNode(roof, floor).lines.length === 0
-          ? []
-          : [entry.node]
+        return hasNoRoofToShow(entry.node, roof, floor) ? [] : [entry.node]
       }),
     )
     cache = seen
