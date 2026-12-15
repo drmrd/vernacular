@@ -156,6 +156,40 @@ describe('room-records schema migration', () => {
       ],
     })
   })
+})
+
+describe('room-records schema migration computed fields', () => {
+  it.each([
+    ['id', 'other'],
+    ['floorId', UPPER_ID],
+    ['boundary', 'x'],
+  ])('keeps a dead key free of a stray %s from its override', (field, stray) => {
+    const result = migrated({ [DEAD_KEY]: { name: 'Lost room', [field]: stray } })
+
+    expect(recordsOf(result)[0]).toEqual({
+      id: DEAD_KEY,
+      name: 'Lost room',
+      boundary: [{ wallId: 'wall-x' }, { wallId: 'wall-y' }],
+    })
+  })
+
+  it('keeps all three computed values when a live key override holds all three stray keys', () => {
+    const result = migrated({
+      [HALL_KEY]: { name: 'Hall', id: 'other', floorId: UPPER_ID, boundary: 'x' },
+    })
+
+    expect(recordsOf(result)[0]).toEqual({
+      id: HALL_KEY,
+      name: 'Hall',
+      floorId: GROUND_ID,
+      boundary: [
+        { wallId: 'wall-a' },
+        { wallId: 'wall-b' },
+        { wallId: 'wall-c' },
+        { wallId: 'wall-d' },
+      ],
+    })
+  })
 
   it('still binds a room to its floor when another floor has no walls list', () => {
     const floors = [floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']), { id: 'attic' }]
