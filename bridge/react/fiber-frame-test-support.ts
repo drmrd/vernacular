@@ -6,10 +6,10 @@ type FrameCallback = (state: never, delta: number) => void
 
 const IDENTITY_MATRIX = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
-/** The frame callbacks of the mounted controls, kept so a test can draw a frame through them. */
+/** The frame callbacks of the mounted components, kept so a test can draw a frame through them. */
 export const frameSubscribers = new Set<{ current: FrameCallback }>()
 
-/** The fake state `useThree` selects from; its spies record what the controls ask of the scene. */
+/** The fake state `useThree` selects from; its spies record what the components ask of the scene. */
 export const threeState = {
   camera: {
     position: { x: 0, y: 0, z: 0, set: vi.fn() },

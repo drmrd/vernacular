@@ -9,10 +9,10 @@ import {
   type TwoFloorEnvironment,
 } from './use-opening-motion-floors-test-support'
 import { WalkCameraControls } from './walk-camera-controls'
-import { drawFrame, frameSubscribers, threeState } from './walk-frame-fiber-test-support'
+import { drawFrame, frameSubscribers, threeState } from './fiber-frame-test-support'
 
 vi.mock('@react-three/fiber', async () =>
-  (await import('./walk-frame-fiber-test-support')).fiberStandIn(),
+  (await import('./fiber-frame-test-support')).fiberStandIn(),
 )
 
 interface DrawnOutline {
