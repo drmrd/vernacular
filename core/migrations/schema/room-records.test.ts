@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectShape } from '../../index'
 import { migrateProject } from '../migrate'
-import { roomRecordsMigration } from './room-records'
+import { roomOverridesToRecordsMigration as roomRecordsMigration } from './room-records'
 
 const VERSION_EIGHTEEN = 18
 const VERSION_NINETEEN = 19

@@ -9,10 +9,12 @@ const VERSION_EIGHTEEN_KEY_SEPARATOR = '|'
  * its boundary is the key's walls with no side, and its floor is the floor that
  * holds every one of those walls. A dead key, whose walls no single floor holds,
  * keeps its record with no floor so no user data is dropped. Every other override
- * field carries over, and `roomOverrides` leaves the document. The orchestrator advances
+ * field carries over, and `roomOverrides` leaves the document. A `roomOverrides` value that
+ * is not an object stays in the document unchanged. A hand-written `roomRecords` key in a
+ * version-18 document is replaced by the migrated records. The orchestrator advances
  * `meta.schemaVersion`, so the migration must not.
  */
-export const roomRecordsMigration: SchemaMigration = {
+export const roomOverridesToRecordsMigration: SchemaMigration = {
   from: 18,
   migrate(project) {
     const overrides = project.roomOverrides
