@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import { selectionStatusOf, waitForLiveViewReady } from './live-pane'
+import { chooseDrafting } from './live-pane-frames'
 import {
   drawnRoomCanvas,
   drawnRoomWithSouthDoorCanvas,
@@ -60,6 +61,7 @@ test.describe('Live three-dimensional view visual baseline', () => {
     // The closed rectangular room is the deterministic fixture the live-view specs share: it
     // derives a floor slab that fills the framed view, so the whole canvas carries geometry.
     const canvas = await drawnRoomCanvas(page)
+    await chooseDrafting(page)
 
     // A named preset pins the camera, so the baseline does not depend on the fitted default.
     await page.getByRole('button', { name: 'Top down' }).click()
@@ -79,6 +81,7 @@ test.describe('Live three-dimensional view visual baseline', () => {
     // The door in the south wall marks the front, and no preset is chosen, so the frame is the
     // view the project opens on: the front seen from outside, not the top-down preset above.
     const canvas = await drawnRoomWithSouthDoorCanvas(page)
+    await chooseDrafting(page)
     // Placing the door selects it; the first view shows the room, not the selection outline.
     await page.keyboard.press('Escape')
     await expect(selectionStatusOf(page)).toHaveText('No entity selected')
@@ -102,6 +105,7 @@ test.describe('Live three-dimensional view visual baseline', () => {
     await openLiveViewOnWebGpu(page)
 
     const canvas = await settledSceneCanvas(page)
+    await chooseDrafting(page)
 
     // Roofs draw only in the whole-building view, and the roof toggle is pressed by default.
     const wholeBuilding = page.getByRole('button', { name: 'Whole building' })
