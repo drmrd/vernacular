@@ -144,6 +144,9 @@ describe('Roof editor inspector ridge turn', () => {
     await user.click(turnRidgeButton())
 
     expect(storedKinds(session.getProject())).toEqual(['gable', 'eave', 'gable', 'eave'])
+    act(() => session.undo())
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
+    expect(session.canUndo()).toBe(false)
   })
 
   it('moves the eave of a shed roof to the next free edge', async () => {
@@ -153,15 +156,40 @@ describe('Roof editor inspector ridge turn', () => {
     await user.click(turnRidgeButton())
 
     expect(storedKinds(session.getProject())).toEqual(['gable', 'eave', 'gable', 'gable'])
+    act(() => session.undo())
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'gable', 'gable'])
+    expect(session.canUndo()).toBe(false)
   })
 
   it.each([
     { roof: 'hip', kinds: HIP_KINDS },
+    // A mixed roof has no ridge to turn, so the turn maps its edges onto themselves.
     { roof: 'mixed', kinds: { ...HIP_KINDS, north: 'gable' } as const },
   ])('offers "Turn ridge" disabled for a $roof roof the turn leaves unchanged', ({ kinds }) => {
     renderRoof(sampleRoof(kinds))
 
     expect(turnRidgeButton()).toBeDisabled()
+  })
+
+  it('dispatches nothing when the disabled button is clicked', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof(HIP_KINDS))
+
+    await user.click(turnRidgeButton())
+
+    expect(session.canUndo()).toBe(false)
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'eave', 'eave', 'eave'])
+  })
+
+  it('enables the button again after a turn and restores the kinds with a second turn', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof(GABLE_KINDS))
+
+    await user.click(turnRidgeButton())
+    expect(turnRidgeButton()).toBeEnabled()
+    await user.click(turnRidgeButton())
+
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
   })
 
   it('undoes a turn in one step', async () => {
