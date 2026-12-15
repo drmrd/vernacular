@@ -39,8 +39,7 @@ function RoofFormPicker({ roof, currentForm, onChoose }: RoofFormPickerProps) {
   )
 }
 
-function turnsNothing(roof: Roof): boolean {
-  const turned = edgeKindsWithRidgeTurned(roof.outline)
+function sameKinds(roof: Roof, turned: ReturnType<typeof edgeKindsWithRidgeTurned>): boolean {
   return roof.outline.every((edge) => turned[edge.id] === edge.kind)
 }
 
@@ -61,12 +60,12 @@ export function RoofInspector({
     if (form === currentForm) return
     dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsForForm(roof.outline, form)))
   }
-  const turnRidge = () =>
-    dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsWithRidgeTurned(roof.outline)))
+  const turned = edgeKindsWithRidgeTurned(roof.outline)
+  const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
   return (
     <Stack direction="horizontal" gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
-      <Button disabled={turnsNothing(roof)} onClick={turnRidge}>
+      <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
       </Button>
     </Stack>
