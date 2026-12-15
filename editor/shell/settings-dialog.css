@@ -24,3 +24,12 @@
   align-items: center;
   gap: var(--space-1);
 }
+
+.settings-dialog__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

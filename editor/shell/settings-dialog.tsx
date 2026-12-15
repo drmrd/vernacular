@@ -1,5 +1,6 @@
 import { useId } from 'react'
-import { useSetting } from '../../bridge'
+import { QUALITY_SETTING, useSetting } from '../../bridge'
+import type { QualitySetting } from '../../bridge'
 import { answerOnEscape, Button, DIALOG_SHADE_CLASS, useFocusTrap } from '../design-system'
 import { OPEN_IN_DRAFTING_SETTING } from '../environment/open-in-drafting-setting'
 import { ThemeToggle } from './theme-toggle'
@@ -9,6 +10,12 @@ interface SettingsDialogProps {
   open: boolean
   onClose: () => void
 }
+
+const QUALITY_CHOICES: ReadonlyArray<{ value: QualitySetting; label: string }> = [
+  { value: 'automatic', label: 'Automatic' },
+  { value: 'full', label: 'Full' },
+  { value: 'plain', label: 'Plain' },
+]
 
 export function SettingsDialog({ open, onClose }: SettingsDialogProps) {
   if (!open) {
@@ -41,8 +48,29 @@ function SettingsPanel({ onClose }: Pick<SettingsDialogProps, 'onClose'>) {
           <span aria-hidden="true">Theme</span>
           <ThemeToggle />
         </div>
+        <QualityChoice />
         <Button onClick={onClose}>Close</Button>
       </div>
     </div>
+  )
+}
+
+function QualityChoice() {
+  const [quality, setQuality] = useSetting(QUALITY_SETTING)
+  return (
+    <fieldset role="radiogroup" className="settings-dialog__group">
+      <legend>3D quality</legend>
+      {QUALITY_CHOICES.map(({ value, label }) => (
+        <label key={value} className="settings-dialog__choice">
+          <input
+            type="radio"
+            name="quality"
+            checked={quality === value}
+            onChange={() => setQuality(value)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
   )
 }
