@@ -39,6 +39,7 @@ const THICK_MM = 230
 const STEEPER_PITCH = 0.75
 const STEEPER_TOP_MM = 4950
 const TALLER_CEILING_STEP_MM = 300
+const CLEAR_OF_FIRST_ROOF_OFFSET_MM = 20000
 
 function projectOf(floors: Floor[]): Project {
   const project = createEmptyProject({
@@ -300,9 +301,16 @@ describe('roof node reuse by the roof deriver', () => {
   })
 
   it('gives a new array that keeps the first node and renews the second when only the second roof changes', () => {
+    const farB = sampleRoof(GABLE_KINDS, { id: 'roof-b' })
     const roofs = [
       sampleRoof(GABLE_KINDS, { id: 'roof-a' }),
-      sampleRoof(GABLE_KINDS, { id: 'roof-b' }),
+      {
+        ...farB,
+        outline: farB.outline.map((edge) => ({
+          ...edge,
+          start: { x: edge.start.x + CLEAR_OF_FIRST_ROOF_OFFSET_MM, y: edge.start.y },
+        })),
+      },
     ]
     const project = projectOf([floorOf(FIRST, roofs)])
     const derive = createSceneGraphDeriver()
