@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point, RoomFaceRef, RoomRecord } from '../model/types'
 import type { WallSide } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
-import { bindRoomRecords } from './room-records'
+import { bindRoomRecords, roomIdFromFaces } from './room-records'
 
 const OUTSIDE_EVERY_ROOM: Point = { x: -50000, y: -50000 }
 
@@ -258,4 +258,15 @@ describe('bindRoomRecords with a boundary face that names a side', () => {
       expect(binding.recordByRoom.get(0)).toBe('r1')
     },
   )
+})
+
+describe('roomIdFromFaces', () => {
+  it('gives different ids to two face lists that differ only by wall side', () => {
+    const sameWallsOnTheirPositiveFaces = [face('a', 'positive'), face('b', 'positive')]
+    const sameWallsWithOneNegativeFace = [face('a', 'positive'), face('b', 'negative')]
+
+    expect(roomIdFromFaces(sameWallsWithOneNegativeFace)).not.toBe(
+      roomIdFromFaces(sameWallsOnTheirPositiveFaces),
+    )
+  })
 })
