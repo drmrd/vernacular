@@ -8,8 +8,8 @@ const VERSION_EIGHTEEN_KEY_SEPARATOR = '|'
  * `roomOverrides` as a room record, in key order. The record's id is the old key,
  * its boundary is the key's walls with no side, and its floor is the floor that
  * holds every one of those walls. A dead key, whose walls no single floor holds,
- * keeps its record with no floor so no user data is dropped. Every override field
- * carries over, and `roomOverrides` leaves the document. The orchestrator advances
+ * keeps its record with no floor so no user data is dropped. Every other override
+ * field carries over, and `roomOverrides` leaves the document. The orchestrator advances
  * `meta.schemaVersion`, so the migration must not.
  */
 export const roomRecordsMigration: SchemaMigration = {
@@ -23,16 +23,23 @@ export const roomRecordsMigration: SchemaMigration = {
       const wallIds = key.split(VERSION_EIGHTEEN_KEY_SEPARATOR)
       const floorId = floorHoldingAll(wallIds, floorWallIds)
       return {
+        ...(isRecord(override) ? withoutComputedFields(override) : {}),
         id: key,
         ...(floorId === undefined ? {} : { floorId }),
         boundary: wallIds.map((wallId) => ({ wallId })),
-        ...(isRecord(override) ? override : {}),
       }
     })
     const migrated: ProjectShape = { ...project, roomRecords }
     delete migrated.roomOverrides
     return migrated
   },
+}
+
+const COMPUTED_FIELDS: ReadonlySet<string> = new Set(['id', 'floorId', 'boundary'])
+
+/** The override without the fields the migration computes from the room key. */
+function withoutComputedFields(override: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(override).filter(([name]) => !COMPUTED_FIELDS.has(name)))
 }
 
 /** The id of the first floor whose walls include every one of `wallIds`, or undefined when none does. */
