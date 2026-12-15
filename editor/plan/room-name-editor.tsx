@@ -1,19 +1,19 @@
 import { useState, type KeyboardEvent } from 'react'
-import { setRoomName } from '../../core'
+import { setRoomName, type RoomTarget } from '../../core'
 import { Field, isComposingKey } from '../design-system'
 
 export interface RoomNameEditorProps {
-  roomKey: string
+  target: RoomTarget
   name: string
   dispatch: (command: ReturnType<typeof setRoomName>) => void
 }
 
-export function RoomNameEditor({ roomKey, name, dispatch }: RoomNameEditorProps) {
+export function RoomNameEditor({ target, name, dispatch }: RoomNameEditorProps) {
   const [text, setText] = useState(name)
-  const inputId = `room-name-${roomKey}`
+  const inputId = `room-name-${target.roomId}`
 
   function commit() {
-    dispatch(setRoomName(roomKey, text))
+    dispatch(setRoomName(target, text))
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {

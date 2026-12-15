@@ -1,19 +1,19 @@
 import { useState, type KeyboardEvent } from 'react'
-import { setRoomSubPurpose, type Command } from '../../core'
+import { setRoomSubPurpose, type Command, type RoomTarget } from '../../core'
 import { Field, isComposingKey } from '../design-system'
 
 export interface RoomSubPurposeEditorProps {
-  roomKey: string
+  target: RoomTarget
   subPurpose: string | undefined
   dispatch: (command: Command) => void
 }
 
-export function RoomSubPurposeEditor({ roomKey, subPurpose, dispatch }: RoomSubPurposeEditorProps) {
+export function RoomSubPurposeEditor({ target, subPurpose, dispatch }: RoomSubPurposeEditorProps) {
   const [text, setText] = useState(subPurpose ?? '')
-  const inputId = `room-sub-purpose-${roomKey}`
+  const inputId = `room-sub-purpose-${target.roomId}`
 
   function commit() {
-    dispatch(setRoomSubPurpose(roomKey, text === '' ? undefined : text))
+    dispatch(setRoomSubPurpose(target, text === '' ? undefined : text))
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {

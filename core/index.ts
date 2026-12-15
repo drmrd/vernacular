@@ -450,6 +450,7 @@ export {
   selectionCenter,
 } from './commands/handlers/transform-commands'
 export type {
+  RoomTarget,
   SetRoomCeilingHeightParams,
   SetRoomCustomPolygonParams,
   SetRoomNameParams,
@@ -467,6 +468,7 @@ export {
   SET_ROOM_STYLE,
   SET_ROOM_SUB_PURPOSE,
   registerRoomCommands,
+  roomTarget,
   setRoomCeilingHeight,
   setRoomCustomPolygon,
   setRoomName,
@@ -772,6 +774,7 @@ export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-e
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
 export { ROOM_ID_PREFIX, applyRoomOverrides, deriveRooms, roomKey } from './topology/rooms'
+export { ROOM_RECORD_ID_PREFIX } from './topology/room-ids'
 export type {
   FloorPlanGeometry,
   NetworkEdge,

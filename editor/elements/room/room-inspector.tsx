@@ -1,14 +1,20 @@
+import { useContext } from 'react'
+import { SelectionContext, type SelectionStore } from '../../../bridge'
 import {
+  ROOM_ID_PREFIX,
+  ROOM_RECORD_ID_PREFIX,
   builtinPeriods,
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
-  preferencesForUnits,
   legacyRoomKeyOf,
+  preferencesForUnits,
   resolveSurfacePaint,
+  roomTarget,
   type Command,
   type Project,
   type RoomOverride,
   type RoomSceneNode,
+  type RoomTarget,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
 import '../../shell/inspector.css'
@@ -45,29 +51,29 @@ export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
 }
 
 interface RoomMetadataEditorsProps {
-  roomKey: string
+  target: RoomTarget
   override: RoomOverride | undefined
   dispatch: (command: Command) => void
 }
 
 // The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
-// each reading its value from the room's stored override.
-function RoomMetadataEditors({ roomKey, override, dispatch }: RoomMetadataEditorsProps) {
+// each reading its value from the room's record.
+function RoomMetadataEditors({ target, override, dispatch }: RoomMetadataEditorsProps) {
   return (
     <section className="inspector__character">
       <SectionLabel>Character and period</SectionLabel>
-      <RoomPurposeEditor roomKey={roomKey} purpose={override?.purpose} dispatch={dispatch} />
-      {/* Key on the room key and sub-purpose so the editor remounts when the
+      <RoomPurposeEditor target={target} purpose={override?.purpose} dispatch={dispatch} />
+      {/* Key on the room id and sub-purpose so the editor remounts when the
           selected room changes or an undo restores a different value; the editor
           seeds its input from the sub-purpose at mount. */}
       <RoomSubPurposeEditor
-        key={`${roomKey}:sub:${override?.subPurpose ?? ''}`}
-        roomKey={roomKey}
+        key={`${target.roomId}:sub:${override?.subPurpose ?? ''}`}
+        target={target}
         subPurpose={override?.subPurpose}
         dispatch={dispatch}
       />
-      <RoomPeriodEditor roomKey={roomKey} period={override?.periodOverride} dispatch={dispatch} />
-      <RoomStyleEditor roomKey={roomKey} style={override?.styleOverride} dispatch={dispatch} />
+      <RoomPeriodEditor target={target} period={override?.periodOverride} dispatch={dispatch} />
+      <RoomStyleEditor target={target} style={override?.styleOverride} dispatch={dispatch} />
     </section>
   )
 }
@@ -83,14 +89,21 @@ function resolveDisplayName(
 
 interface RoomBasicsEditorsProps {
   roomNode: RoomSceneNode
-  roomKey: string
+  target: RoomTarget
+  fields: RoomOverride | undefined
   project: Readonly<Project>
   dispatch: (command: Command) => void
 }
 
 // The name and ceiling-height editors of a room.
-function RoomBasicsEditors({ roomNode, roomKey, project, dispatch }: RoomBasicsEditorsProps) {
-  const height = resolveCeilingHeight(roomNode)
+function RoomBasicsEditors({
+  roomNode,
+  target,
+  fields,
+  project,
+  dispatch,
+}: RoomBasicsEditorsProps) {
+  const height = fields?.ceilingHeight ?? resolveCeilingHeight(roomNode)
   return (
     <>
       {/* Key on the node id and name so the editor remounts when the selected room
@@ -98,7 +111,7 @@ function RoomBasicsEditors({ roomNode, roomKey, project, dispatch }: RoomBasicsE
           from the effective name at mount. */}
       <RoomNameEditor
         key={`${roomNode.id}:${roomNode.name ?? ''}`}
-        roomKey={roomKey}
+        target={target}
         name={roomNode.name ?? ''}
         dispatch={dispatch}
       />
@@ -106,13 +119,28 @@ function RoomBasicsEditors({ roomNode, roomKey, project, dispatch }: RoomBasicsE
           selected room changes or an undo restores a different height. */}
       <RoomCeilingHeightEditor
         key={`${roomNode.id}:ceiling:${height}`}
-        roomKey={roomKey}
+        target={target}
         ceilingHeight={height}
         dispatch={dispatch}
         preferences={preferencesForUnits(project.meta.units)}
       />
     </>
   )
+}
+
+// Giving a room its first record changes the room's id to the record's, so the selection moves to
+// the new id to keep the room selected.
+function dispatchKeepingSelection(
+  selection: SelectionStore | null,
+  target: RoomTarget,
+  dispatch: (command: Command) => void,
+): (command: Command) => void {
+  const recordRoomId = ROOM_RECORD_ID_PREFIX + target.recordId
+  return (command) => {
+    dispatch(command)
+    if (target.roomId === recordRoomId) return
+    selection?.setSelection([{ kind: 'room', id: recordRoomId.slice(ROOM_ID_PREFIX.length) }])
+  }
 }
 
 export function RoomInspector({
@@ -122,23 +150,28 @@ export function RoomInspector({
   activeFloorId,
   dispatch,
 }: ElementInspectorProps) {
+  const selection = useContext(SelectionContext)
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
-  const roomKey = legacyRoomKeyOf(graph, roomNode)
-  if (roomKey === undefined) return null
-  const override = project.roomOverrides?.[roomKey]
-  const periodName = resolveDisplayName(builtinPeriods.entries, override?.periodOverride)
-  const styleName = resolveDisplayName(builtinStyles.entries, override?.styleOverride?.styleId)
+  const target = roomTarget(roomNode)
+  const roomDispatch = dispatchKeepingSelection(selection, target, dispatch)
+  const legacyKey = legacyRoomKeyOf(graph, roomNode)
+  const fields =
+    project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId) ??
+    (legacyKey === undefined ? undefined : project.roomOverrides?.[legacyKey])
+  const periodName = resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
+  const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
   return (
     <>
       <PeriodTags periodName={periodName} styleName={styleName} />
       <RoomBasicsEditors
         roomNode={roomNode}
-        roomKey={roomKey}
+        target={target}
+        fields={fields}
         project={project}
-        dispatch={dispatch}
+        dispatch={roomDispatch}
       />
-      <RoomMetadataEditors roomKey={roomKey} override={override} dispatch={dispatch} />
+      <RoomMetadataEditors target={target} override={fields} dispatch={roomDispatch} />
       <RoomFinishSection
         floorId={roomNode.floorId}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}

@@ -43,3 +43,8 @@ export function bindRoomRecordsInEveryHandler(registry: CommandRegistry<Project>
     if (handler !== undefined) registry.register(type, withRoomRecordBinding(handler))
   }
 }
+
+/** A fresh id for a room record, unique across documents. */
+export function newRoomRecordId(): string {
+  return globalThis.crypto.randomUUID()
+}
