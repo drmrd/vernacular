@@ -251,9 +251,8 @@ export function WalkCameraControls(props: WalkCameraControlsProps) {
       { ...walkRefs, floorElevationMm: collisionInputs.floorElevationMm },
       enabled && aimGuide,
     )
-    // The seam for animation sources: any one of them still running keeps the on-demand loop
-    // drawing, and when none is, the view goes idle.
-    if ([walking, openingsMoving].some(Boolean)) requestFrame()
+    // Walking or a door still swinging keeps the loop going; otherwise the view goes idle.
+    if (walking || openingsMoving) requestFrame()
   })
 
   return null
