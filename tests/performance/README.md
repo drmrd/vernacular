@@ -149,10 +149,13 @@ The rows come in four groups:
   while the end of the ground floor's first wall moves on a circle of 500 mm, as a drag does.
 - 3D update, one row for each of the six reference edits: from just before the command is
   dispatched to just after the scene of the whole building is reconciled.
-- 3D frame, for each of four views (floor or building, daylight or drafting), in two
-  rows: `main thread` is the work of the frame on the main thread, and `GPU done` runs from
+- 3D frame, for each of eight views (floor or building, daylight or drafting, full or plain), in
+  two rows: `main thread` is the work of the frame on the main thread, and `GPU done` runs from
   the start of the frame until the GPU reports that its work is finished. Each frame starts with an
-  idle GPU, so the figure is the time of one isolated frame.
+  idle GPU, so the figure is the time of one isolated frame. The `Canvas` header line gives one
+  drawing buffer, the one of the last mounted view, which is a full-level view. The plain rows
+  render at a pixel ratio of 1, so on a display with a ratio of 2 they draw a quarter of those
+  pixels.
 - 3D frame after an edit: the first frame after each of the six edits, in the building view in
   the drafting style, in the same two rows. The page holds its frame callbacks from just before
   the edit until the 3D scene has taken it, so the timed frame is the first frame that can draw

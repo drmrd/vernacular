@@ -36,17 +36,18 @@ updated: 2026-12-14
 ## Status
 
 Current. This record lands with the quality-level pull request of the plan
-`docs/plans/2026-12-04-daylight-default-view.md`. It carries out rows 17 to 19 of
-`docs/specs/2026-11-15-daylight-and-shadow.md` and section 6.7 of the same file. The automatic
-step-down (spec row 10) is not built. No timing figure is recorded yet; the "Timing" section says
-what is missing.
+`docs/plans/2026-12-04-daylight-default-view.md`. It carries out rows 17 and 18 of
+`docs/specs/2026-11-15-daylight-and-shadow.md` and section 6.7 of the same file. It carries out
+row 19 except for one sentence: the owner's ruling of 4 December 2026 replaces the sentence that
+holds the default switch on a missed budget (see "Timing"). The automatic step-down (spec row 10)
+is not built. No timing figure is recorded yet; the "Timing" section says what is missing.
 
 ## Context
 
 With daylight as the default view, every frame can pay for a shadow depth pass, the occlusion
 prepass with its 16-sample gather, and multisampling. The WebGL 2 fallback of
-[[ADR-0174-live-pane-webgl-fallback]] has to show the same sun, sky, shadows, and white point as
-WebGPU without paying for the costly passes. The spec asks for one policy that decides how much of
+[[ADR-0174-live-pane-webgl-fallback]] has to show the same sun, sky, and white point as WebGPU
+without paying for the costly passes. The spec asks for one policy that decides how much of
 that a view pays for, a user setting that can pin it, and a harness that does not drift when a
 machine or a setting changes.
 
@@ -62,9 +63,20 @@ There are two levels, `QualityLevel = 'full' | 'plain'`, and one table in
 | full  | on               | 2048            | none            |
 | plain | off              | 1024            | 1               |
 
-`qualitySettingsFor(level)` returns the row. A level changes how many samples a view pays for. The light
-model is the same at both, so plain shows the same sun, sky, shadows, white point, and room
-darkening as full.
+`qualitySettingsFor(level)` returns the row. The light model is the same at both levels: the sun,
+the sky, and the white point do not change. Plain still looks different from full in two ways
+that "sampling cost" does not describe.
+
+- Shadow reach. The cap on the shadow fit follows the map size (`MAX_SHADOW_TEXEL_MM * size / 2`
+  in `engine/lighting/solar-lighting-provider.ts`), so plain caps the fit radius at 7,936 mm where
+  full allows 15,872 mm. The casters of the reference project have a radius near 12.7 m, so at
+  plain the fit is the casters alone, and at a low sun the far end of the lawn shadow gives way
+  (`core/environment/shadow-fit.ts`). The plan chose this cap.
+- Occlusion. At plain the whole occlusion pipeline is off, not only its gather, because the
+  takeover that draws through it is inactive (`ambientOcclusionActiveFor`). Contact and corner
+  shading is missing. Room darkening is not in the engine yet. When it arrives through the
+  occlusion context, the spec's risk row has plain keep the scene pass with the gather held at 1,
+  and that work is still owed.
 
 `qualityLevelFor(input)` picks the level. A pinned level always wins. With no pin, WebGPU starts
 at full and WebGL 2 starts at plain. The input also carries `frameTimeMs`, which the function does
@@ -80,9 +92,9 @@ occlusion gather in `use-ambient-occlusion.ts`, and the pixel-ratio range of the
 
 The setting is `QUALITY_SETTING` in `bridge/react/quality-setting.ts`. Its stored name is
 `renderQuality`, its choices are `'automatic'`, `'full'`, and `'plain'`, and its default is
-`'automatic'`. Anything else counts as not stored. The plan text named a different key; the name
-in code is the decision. The setting goes through the settings port of
-[[ADR-0180-one-settings-port]] like the other device settings.
+`'automatic'`. Anything else counts as not stored. The plan names the same key; only the type
+name differs (`QualityChoice` in the plan, `QualitySetting` in code). The setting goes through the
+settings port of [[ADR-0180-one-settings-port]] like the other device settings.
 
 Automatic means no pin, so the level follows the backend. A pin of Full on a WebGL 2 browser
 renders at full, and a pin of Plain on a WebGPU browser renders at plain, with no reload.
@@ -91,17 +103,21 @@ renders at full, and a pin of Plain on a WebGPU browser renders at plain, with n
 
 The Settings dialog (`editor/shell/settings-dialog.tsx`) holds a radio group labeled "3D quality"
 with "Automatic", "Full", and "Plain". Its hint reads "Automatic uses Full where the browser
-supports WebGPU and Plain otherwise." The WebGL 2 notice of the scene pane keeps its wording and says nothing about quality, at plain on
-WebGL 2 or with Plain pinned on WebGPU.
+supports WebGPU and Plain otherwise." The WebGL 2 notice of the scene pane keeps its wording and
+says nothing about quality, at plain on WebGL 2 or with Plain pinned on WebGPU.
 
 ### The harness pin
 
 The scene harness renders at full unless the URL asks otherwise, so its baselines do not move with
 the machine, the backend, or a stored setting (`bridge/react/scene-harness-view.tsx`,
 `app/harness-environment.ts`). The query `?quality=plain` renders at plain. One harness state uses
-it: `scene-equinox-noon-plain`, the equinox-noon daylight state at the plain level, with darwin
-and linux baselines under the tolerances of [[ADR-0171-live-view-ci-render-lane]]. The nine
-solar baselines and the color gates stay at full.
+it: the `equinox-noon` daylight state at `quality=plain`. Its screenshot is named
+`scene-equinox-noon-plain-webgl.png`, which is a snapshot name and not a harness state. The gate
+has its own tolerance pair in `e2e/tests/scene-solar.spec.ts`, derived by the two-probe midpoint of
+ADR-0157's amendment against the full-quality frame of the same state, because the standing
+shell tolerances cannot tell the two levels apart. Only the darwin baseline is committed; the
+Linux baseline comes from CI after the push, and the Linux counts of the derivation are repeated
+then. The nine solar baselines and the color gates stay at full.
 
 ### What stays WebGPU-only
 
@@ -140,13 +156,16 @@ specification (Intel Iris-class integrated GPUs and Apple M1), so its result say
 the floor. And no Intel-class integrated GPU has been measured; #740 and #851 track that.
 
 The owner ruled on 4 December 2026 that the timing run does not gate the switch to daylight as
-the default. A miss of the 8 ms render budget at full on that machine is a performance defect with
-its own issue. The starting levels do not change: full on WebGPU and plain on WebGL 2, with the
-manual setting.
+the default. That ruling replaces the sentence of spec row 19, and the last bullet of section 6.7,
+which say that a miss of the budget holds the default switch until the defect is corrected. The
+spec table of slices records the ruling. A miss of the 8 ms render budget at full on
+that machine is a performance defect with its own issue. The starting levels do not change: full
+on WebGPU and plain on WebGL 2, with the manual setting.
 
 ## Consequences
 
-- The WebGL 2 fallback and WebGPU show one light model. They differ only in sample counts.
+- The WebGL 2 fallback and WebGPU show one light model. They differ in sample counts, in how far
+  the lawn shadow reaches at a low sun, and in contact and corner shading, which plain lacks.
 - A user can pin either level in Settings, and the setting survives a reload through the settings
   port.
 - The harness stays deterministic. A baseline moves only when the policy table or the light model
