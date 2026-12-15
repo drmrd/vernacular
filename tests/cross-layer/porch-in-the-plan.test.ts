@@ -50,6 +50,10 @@ const onHostFloor = primitivesOn(GROUND_ID)
 const roofLines = onHostFloor.filter(({ primitive }) => primitive.layer === 'aboveWalls')
 const decks = onHostFloor.filter(({ primitive }) => primitive.style.fill === 'surfaceFill')
 const columns = onHostFloor.filter(({ primitive }) => primitive.style.fill === 'cutFill')
+const onFloorAbove = primitivesOn(UPPER_ID)
+const roofPieces = onFloorAbove.filter(({ primitive }) => primitive.shape === 'polygon')
+const roofFills = onFloorAbove.filter(({ primitive }) => primitive.style.fill === 'surfaceFill')
+const roofOutlines = onFloorAbove.filter(({ primitive }) => primitive.style.stroke === 'outline')
 const raisedPierCount = porch!.piers.filter((pier) => pier.top > porch!.levels.deckTop).length
 const treadCount = porch!.flights.reduce((count, flight) => count + flight.treads.length, 0)
 const unfilledPolygonCount = treadCount + raisedPierCount
@@ -61,12 +65,16 @@ const treads = onHostFloor.filter(
 )
 
 describe('the porch fixture of the plan pins', () => {
-  it('has a deck, columns, treads, and roof lines on the ground floor only', () => {
+  it('has a deck, columns, and treads on the ground floor only, and its roof in the floor-above style on the floor above', () => {
     expect(decks).toHaveLength(1)
     expect(columns.length).toBeGreaterThan(0)
     expect(treads.length).toBeGreaterThan(0)
     expect(roofLines.length).toBeGreaterThan(0)
-    expect(primitivesOn(UPPER_ID)).toEqual([])
+    expect(onFloorAbove.length).toBeGreaterThan(0)
+    expect(onFloorAbove.every(({ primitive }) => primitive.layer === 'aboveWalls')).toBe(true)
+    expect(roofFills).toHaveLength(roofPieces.length)
+    expect(roofOutlines.length).toBeGreaterThan(0)
+    expect(roofFills.length + roofOutlines.length).toBe(onFloorAbove.length)
   })
 })
 
@@ -100,12 +108,13 @@ describe('a porch in the plan canvas, on its host floor', () => {
   })
 })
 
-describe('a porch in the plan canvas, on another floor', () => {
-  it('draws nothing', () => {
-    const recorder = drawn(UPPER_ID)
+describe('a porch in the plan canvas, on the floor above', () => {
+  const recorder = drawn(UPPER_ID)
 
-    expect(recorder.strokes).toEqual([])
-    expect(recorder.fills).toEqual([])
+  it('draws only its roof, in the floor-above style: filled planes and solid outlines', () => {
+    expect(recorder.fills).toEqual(roofFills.map(() => PALETTE.surfaceFill))
+    expect(dashedStrokeCount(recorder)).toBe(0)
+    expect(recorder.strokes.map(({ style }) => style)).toEqual(roofOutlines.map(() => PALETTE.wall))
   })
 })
 
