@@ -18,6 +18,11 @@ const northWest: Point = { x: 0, y: DEPTH_MM }
 const eastMiddle: Point = { x: WIDTH_MM, y: DEPTH_MM / 2 }
 const OFF_CENTER_INSIDE_ROOM: Point = { x: 600, y: 700 }
 
+interface LoopShape {
+  readonly depth: number
+  readonly thickness: number
+}
+
 /** A closed loop of four walls, one room. */
 function wholeLoopFloor(floorId: string): Floor {
   return createFloor(floorId, {
@@ -44,6 +49,21 @@ function splitEastFloor(floorId: string): Floor {
       whole.walls[3]!,
     ],
   }
+}
+
+/** The loop of `wholeLoopFloor` with the given depth and wall thickness, under the same wall ids. */
+function loopFloor(floorId: string, { depth, thickness }: LoopShape): Floor {
+  const north = { x: WIDTH_MM, y: depth }
+  const northWestCorner = { x: 0, y: depth }
+  return createFloor(floorId, {
+    id: floorId,
+    walls: [
+      createWall(southWest, southEast, { id: `${floorId}-south`, thickness }),
+      createWall(southEast, north, { id: `${floorId}-east`, thickness }),
+      createWall(north, northWestCorner, { id: `${floorId}-north`, thickness }),
+      createWall(northWestCorner, southWest, { id: `${floorId}-west`, thickness }),
+    ],
+  })
 }
 
 function projectOf(floors: readonly Floor[], records: readonly RoomRecord[]): Project {
@@ -120,6 +140,16 @@ describe('rebindRoomRecords', () => {
     expect(recordsOf(rebindRoomRecords(project, ['g']))[0]).toBe(lost)
   })
 
+  it('drops the anchor of a record whose room has no clear interior after a wall edit', () => {
+    const record = recordOfRoom(wholeLoopFloor('g'), 'r1')
+    const project = projectOf([loopFloor('g', { depth: 100, thickness: 100 })], [record])
+
+    const first = rebindRoomRecords(project, ['g'])
+
+    expect(recordsOf(first)[0]!.anchor).toBeUndefined()
+    expect(rebindRoomRecords(first, ['g'])).toBe(first)
+  })
+
   it('changes only the records of the floors it is given', () => {
     const staleGround = recordOfRoom(wholeLoopFloor('g'), 'ground')
     const staleUpper = recordOfRoom(wholeLoopFloor('u'), 'upper')
@@ -191,6 +221,16 @@ describe('anchorUnanchoredRecords', () => {
     expect(anchorUnanchoredRecords(project, ['g'])).toBe(project)
   })
 
+  it('leaves a record without an anchor when its room has no clear interior', () => {
+    const thin = loopFloor('g', { depth: 100, thickness: 100 })
+    const project = projectOf(
+      [thin],
+      [{ id: 'r1', floorId: 'g', boundary: onlyRoomOf(thin).faces }],
+    )
+
+    expect(anchorUnanchoredRecords(project, ['g'])).toBe(project)
+  })
+
   it('changes only the records of the floors it is given', () => {
     const ground = wholeLoopFloor('g')
     const upper = wholeLoopFloor('u')
@@ -246,10 +286,13 @@ function clearanceOf(point: Point, room: PlanRoom): number {
   )
 }
 
-function expectStrictlyInside(room: PlanRoom, anchor: Point): void {
+function expectStrictlyInside(room: PlanRoom, found: Point | undefined): Point {
+  expect(found).toBeDefined()
+  const anchor = found as Point
   expect(pointInPolygon(anchor, room.clearPolygon)).toBe(true)
   for (const hole of room.holes ?? []) expect(pointInPolygon(anchor, hole)).toBe(false)
   expect(clearanceOf(anchor, room)).toBeGreaterThan(HALF_STEP_MM)
+  return anchor
 }
 
 describe('roomAnchor', () => {
@@ -272,10 +315,15 @@ describe('roomAnchor', () => {
     const hole = ringOf([500, 1000], [1500, 1000], [1500, 2000], [500, 2000])
     const room = planRoomOf(ringOf([0, 0], [4000, 0], [4000, 3000], [0, 3000]), [hole])
 
-    const anchor = roomAnchor(room)
+    const anchor = expectStrictlyInside(room, roomAnchor(room))
 
-    expectStrictlyInside(room, anchor)
     expect(anchor.x).toBeCloseTo(2750)
+  })
+
+  it('gives no anchor for a room whose clear outline has no height', () => {
+    const collapsed = planRoomOf(ringOf([50, 50], [3950, 50], [3950, 50], [50, 50]))
+
+    expect(roomAnchor(collapsed)).toBeUndefined()
   })
 })
 
