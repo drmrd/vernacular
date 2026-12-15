@@ -3,8 +3,9 @@ import type { RoomSceneNode, SceneGraph } from './scene-graph'
 
 /**
  * Transitional: the key under which the project stores a room's overrides, which is the
- * wall-id key of the room and no longer the room node's id. Room commands take the id of the
- * room record instead, and this function goes away with that change (kernel plan step 14.6).
+ * wall-id key of the room and no longer the room node's id. Its one remaining use is the room
+ * inspector's fallback to a project's `roomOverrides`; it goes away with them when the migration
+ * removes `roomOverrides` (kernel plan step 14.8).
  * It returns undefined when the graph holds no plan room for the node, which only a
  * hand-built graph without plan geometry (fixtures, stories) does: the running app always
  * sets `planGeometry`.
