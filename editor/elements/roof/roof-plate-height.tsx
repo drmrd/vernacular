@@ -5,7 +5,8 @@ import { LengthField } from '../../plan/length-field'
 interface RoofPlateHeightProps {
   roof: Roof
   units: UnitSystem
-  wallHeight: number
+  plateHeight: number
+  belowWalls: boolean
   onCommit: (plateHeight: number) => void
   onUseWallHeight: () => void
 }
@@ -13,11 +14,11 @@ interface RoofPlateHeightProps {
 export function RoofPlateHeight({
   roof,
   units,
-  wallHeight,
+  plateHeight,
+  belowWalls,
   onCommit,
   onUseWallHeight,
 }: RoofPlateHeightProps) {
-  const plateHeight = roof.plateHeight ?? wallHeight
   return (
     <>
       <LengthField
@@ -30,7 +31,7 @@ export function RoofPlateHeight({
       <Button disabled={roof.plateHeight === undefined} onClick={onUseWallHeight}>
         Use wall height
       </Button>
-      {plateHeight < wallHeight ? (
+      {belowWalls ? (
         <p role="status">
           The plate height is below the wall height, so the walls show through the roof.
         </p>

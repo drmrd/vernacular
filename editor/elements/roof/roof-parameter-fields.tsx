@@ -6,27 +6,20 @@ import { RoofPlateHeight } from './roof-plate-height'
 interface RoofParameterFieldsProps {
   roof: Roof
   units: UnitSystem
-  wallHeight: number
+  plateHeight: number
+  plateBelowWalls: boolean
   onChange: (changes: Partial<RoofParameters>) => void
   onUseWallHeight: () => void
 }
 
-export function RoofParameterFields({
+function RoofOverhangFields({
   roof,
   units,
   onChange,
-  ...plateHeightProps
-}: RoofParameterFieldsProps) {
+}: Pick<RoofParameterFieldsProps, 'roof' | 'units' | 'onChange'>) {
   const preferences = preferencesForUnits(units)
   return (
     <>
-      <PitchField
-        inputId={`roof-pitch-${roof.id}`}
-        label="Pitch"
-        pitch={roof.pitch}
-        units={units}
-        onCommitPitch={(pitch) => onChange({ pitch })}
-      />
       <LengthField
         inputId={`roof-overhang-${roof.id}`}
         label="Overhang"
@@ -41,11 +34,35 @@ export function RoofParameterFields({
         preferences={preferences}
         onCommitMm={(rakeOverhang) => onChange({ rakeOverhang })}
       />
+    </>
+  )
+}
+
+export function RoofParameterFields({
+  roof,
+  units,
+  plateHeight,
+  plateBelowWalls,
+  onChange,
+  onUseWallHeight,
+}: RoofParameterFieldsProps) {
+  return (
+    <>
+      <PitchField
+        inputId={`roof-pitch-${roof.id}`}
+        label="Pitch"
+        pitch={roof.pitch}
+        units={units}
+        onCommitPitch={(pitch) => onChange({ pitch })}
+      />
+      <RoofOverhangFields roof={roof} units={units} onChange={onChange} />
       <RoofPlateHeight
         roof={roof}
         units={units}
-        onCommit={(plateHeight) => onChange({ plateHeight })}
-        {...plateHeightProps}
+        plateHeight={plateHeight}
+        belowWalls={plateBelowWalls}
+        onCommit={(committed) => onChange({ plateHeight: committed })}
+        onUseWallHeight={onUseWallHeight}
       />
     </>
   )

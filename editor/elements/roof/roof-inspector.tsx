@@ -4,6 +4,9 @@ import {
   roofFormOf,
   roofFormsFor,
   roofParametersOf,
+  roofParametersWithoutPlateHeight,
+  roofPlateBelowWalls,
+  roofPlateHeight,
   setRoofEdgeKinds,
   setRoofParameters,
   type Roof,
@@ -47,22 +50,19 @@ function sameKinds(roof: Roof, turned: ReturnType<typeof edgeKindsWithRidgeTurne
   return roof.outline.every((edge) => turned[edge.id] === edge.kind)
 }
 
-function parametersWithoutPlateHeight({ pitch, overhang, rakeOverhang }: Roof): RoofParameters {
-  return { pitch, overhang, rakeOverhang }
-}
-
-export function RoofInspector({
-  element,
-  nodes,
-  activeFloorId,
-  project,
-  dispatch,
-}: ElementInspectorProps) {
+function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
   const node = nodeForFloor(nodes, activeFloorId)
-  if (node === undefined) return null
+  if (node === undefined) return undefined
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const roof = floor?.roofs?.find((candidate) => candidate.id === element.id)
-  if (floor === undefined || roof === undefined) return null
+  return floor === undefined || roof === undefined ? undefined : { floor, roof }
+}
+
+export function RoofInspector(props: ElementInspectorProps) {
+  const { project, dispatch } = props
+  const hosted = hostedRoof(props)
+  if (hosted === undefined) return null
+  const { floor, roof } = hosted
   const currentForm = roofFormOf(roof.outline)
   const choose = (form: RoofForm) => {
     if (form === currentForm) return
@@ -73,7 +73,7 @@ export function RoofInspector({
   const changeParameters = (changes: Partial<RoofParameters>) =>
     dispatch(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
   const useWallHeight = () =>
-    dispatch(setRoofParameters(floor.id, roof.id, parametersWithoutPlateHeight(roof)))
+    dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack direction="horizontal" gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
@@ -84,7 +84,8 @@ export function RoofInspector({
         key={roof.id}
         roof={roof}
         units={project.meta.units}
-        wallHeight={floor.defaultCeilingHeight}
+        plateHeight={roofPlateHeight(roof, floor)}
+        plateBelowWalls={roofPlateBelowWalls(roof, floor)}
         onChange={changeParameters}
         onUseWallHeight={useWallHeight}
       />

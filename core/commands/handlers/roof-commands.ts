@@ -88,6 +88,15 @@ export function roofParametersOf(source: RoofParameters): RoofParameters {
   return parameters
 }
 
+/** The roof parameters of a source with no plate height, so the roof follows the wall height. */
+export function roofParametersWithoutPlateHeight({
+  pitch,
+  overhang,
+  rakeOverhang,
+}: RoofParameters): RoofParameters {
+  return { pitch, overhang, rakeOverhang }
+}
+
 export interface SetRoofParametersParams {
   floorId: string
   roofId: string
