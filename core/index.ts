@@ -534,6 +534,7 @@ export type { WallPlace, WallRoomSides, WallStretch } from './scene/wall-room-si
 export { roomSidesAt, wallStretches } from './scene/wall-room-sides'
 export { createSceneGraphDeriver } from './scene/scene-graph-deriver'
 export { legacyRoomKeyOf } from './scene/legacy-room-key'
+export { roomAfterChange } from './scene/room-after-change'
 export { sceneGraphForFloor } from './scene/scene-graph-for-floor'
 export type { ScopedSceneGraph } from './scene/scene-scope'
 export { scopeSceneGraph } from './scene/scene-scope'
@@ -773,9 +774,15 @@ export { junctionFills } from './topology/junction-fill'
 export type { OpeningPlacement, ResolvedOpeningEdge } from './topology/opening-edge'
 export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
-export { ROOM_ID_PREFIX, applyRoomOverrides, deriveRooms, roomKey } from './topology/rooms'
+export {
+  ROOM_ID_PREFIX,
+  applyRoomOverrides,
+  deriveRooms,
+  roomElementOf,
+  roomIdOfElement,
+  roomKey,
+} from './topology/rooms'
 export { ROOM_RECORD_ID_PREFIX } from './topology/room-ids'
-export { roomAfterChange } from './topology/room-after-change'
 export type {
   FloorPlanGeometry,
   NetworkEdge,

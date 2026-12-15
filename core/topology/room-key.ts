@@ -1,7 +1,18 @@
+import type { ElementRef } from '../elements/element-ref'
 import type { Room } from './rooms'
 
 /** Namespace prefix that distinguishes a room id from its stable key. */
 export const ROOM_ID_PREFIX = 'room:'
+
+/** The element reference that selects the room node `roomId`: the id without its namespace. */
+export function roomElementOf(roomId: string): ElementRef {
+  return { kind: 'room', id: roomId.slice(ROOM_ID_PREFIX.length) }
+}
+
+/** The room node id that the element reference `room` names. Inverse of `roomElementOf`. */
+export function roomIdOfElement(room: ElementRef): string {
+  return ROOM_ID_PREFIX + room.id
+}
 
 /**
  * The key under which a room's overrides are stored: the pre-sorted bounding-wall ids

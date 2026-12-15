@@ -1,10 +1,10 @@
 import { polygonArea } from '../geometry/polygon'
 import type { Point, RoomOverride, Wall } from '../model/types'
-import { ROOM_ID_PREFIX, roomKey } from './room-key'
+import { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey } from './room-key'
 import { derivePlanRooms } from './wall-network'
 import { wallNetworkFor } from './wall-network-memo'
 
-export { ROOM_ID_PREFIX, roomKey }
+export { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey }
 
 /** A bounded region of floor enclosed by walls, derived from the wall topology. */
 export interface Room {
