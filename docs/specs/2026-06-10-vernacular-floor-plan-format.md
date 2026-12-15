@@ -237,10 +237,14 @@ surface of the format.
   `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`, `periodOverride`,
   `styleOverride`, `ceilingHeight`, and `extensions`. A reader binds each record to a derived room
   by its faces first and its anchor second, and a record that binds no room is kept (ADR-0203).
-  A face with no `side` matches either face of its wall. Schema version 19, revision 0. Version 19
+  A face with no `side` matches either face of its wall when a reader scores faces. A record
+  whose faces all lack a `side` and that has no `anchor` is the exception: it binds only to the
+  room whose set of wall ids equals the record's set of wall ids exactly. A room's wall ids
+  include the walls of dead-end stubs, so a writer counts those ids too. Any other record binds
+  by the share of its faces that the room bears, and an anchor decides first. Schema version 19, revision 0. Version 19
   removes the `roomOverrides` map of version 18, which was keyed by the sorted ids of a room's
   bounding walls. The migration turns each entry into a record whose `id` is the old key and whose
-  `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, and it binds only to the room whose wall ids are exactly its own, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
+  `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
