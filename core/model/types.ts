@@ -260,15 +260,21 @@ export interface StairConnection {
 
 /** One wall face that bounded a room: a wall id and, once bound, the side of the wall. */
 export interface RoomFaceRef {
+  /** Id of the wall whose face bounded the room. */
   readonly wallId: string
-  readonly side?: WallSide // absent matches either side (migrated records)
+  /** Which face of the wall; absent matches either face (migrated records). */
+  readonly side?: WallSide
 }
 
 /** A room's user data, stored apart from the room and bound to it by its wall faces and a point. */
 export interface RoomRecord extends RoomOverride {
+  /** Stable identity of the record; it survives edits to the room's walls. */
   readonly id: string
+  /** Id of the floor the room is on; absent means the floor is not known. */
   readonly floorId?: string
+  /** The wall faces that bounded the room when the record was last bound to it. */
   readonly boundary: readonly RoomFaceRef[]
+  /** A plan point inside the room in world millimeters; absent means none is recorded yet. */
   readonly anchor?: Point
 }
 

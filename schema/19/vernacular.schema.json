@@ -1165,19 +1165,23 @@
           "description": "Third-party extension data; see  {@link  Extensions } ."
         },
         "id": {
-          "type": "string"
+          "type": "string",
+          "description": "Stable identity of the record; it survives edits to the room's walls."
         },
         "floorId": {
-          "type": "string"
+          "type": "string",
+          "description": "Id of the floor the room is on; absent means the floor is not known."
         },
         "boundary": {
           "type": "array",
           "items": {
             "$ref": "#/definitions/RoomFaceRef"
-          }
+          },
+          "description": "The wall faces that bounded the room when the record was last bound to it."
         },
         "anchor": {
-          "$ref": "#/definitions/Point"
+          "$ref": "#/definitions/Point",
+          "description": "A plan point inside the room in world millimeters; absent means none is recorded yet."
         }
       },
       "required": [
@@ -1191,10 +1195,12 @@
       "type": "object",
       "properties": {
         "wallId": {
-          "type": "string"
+          "type": "string",
+          "description": "Id of the wall whose face bounded the room."
         },
         "side": {
-          "$ref": "#/definitions/WallSide"
+          "$ref": "#/definitions/WallSide",
+          "description": "Which face of the wall; absent matches either face (migrated records)."
         }
       },
       "required": [
