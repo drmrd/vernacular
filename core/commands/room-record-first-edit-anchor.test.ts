@@ -4,10 +4,15 @@ import { migrateProject } from '../migrations'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Floor, Point, Project, RoomOverride } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
+import { CommandRegistry } from './command-registry'
+import { Dispatcher } from './dispatcher'
 import { removeElements } from './handlers/element-commands'
 import { addWall } from './handlers/wall-commands'
+import { withRoomRecordBinding } from './room-record-binding'
 import {
   GROUND_FLOOR_ID,
+  PARTITION_END,
+  PARTITION_START,
   UPPER_FLOOR_ID,
   dispatcherFor,
   drawPartition,
@@ -150,12 +155,13 @@ describe('room records of a migrated document at its first edit, floor by floor'
       ({ floorId }) => floorId === UPPER_FLOOR_ID,
     )
 
+    expect(upperRecords).toHaveLength(1)
+
     dispatcherFor(project).dispatch(drawPartition())
 
     const upperRecordsAfter = (project.roomRecords ?? []).filter(
       ({ floorId }) => floorId === UPPER_FLOOR_ID,
     )
-    expect(upperRecords).toHaveLength(1)
     expect(upperRecordsAfter).toHaveLength(upperRecords.length)
     upperRecordsAfter.forEach((record, index) => expect(record).toBe(upperRecords[index]))
   })
@@ -192,15 +198,57 @@ describe('room records of a migrated document at its first edit, floor by floor'
     expect(nameOfRoomHolding(project, WEST_ROOM_POINT)).toBe(ROOM_NAME)
   })
 
+  it('builds one wall network when the only unanchored record sits on a floor the edit left alone', () => {
+    const upper = loopFloor(UPPER_FLOOR_ID)
+    const project = migratedDocument([loopFloor(GROUND_FLOOR_ID), upper], {
+      [roomKeyAlong(upper, `${UPPER_FLOOR_ID}-west`)]: { name: 'Landing' },
+    })
+    const buildsBefore = wallNetworkBuildCount()
+
+    dispatcherFor(project).dispatch(drawPartition())
+
+    expect(wallNetworkBuildCount() - buildsBefore).toBe(1)
+  })
+
+  it('builds one wall network when the edit itself replaces the records of an unanchored floor', () => {
+    const ground = loopFloor(GROUND_FLOOR_ID)
+    const project = migratedDocument([ground, loopFloor(UPPER_FLOOR_ID)], {
+      [roomKeyAlong(ground, `${GROUND_FLOOR_ID}-west`)]: { name: 'Hall' },
+    })
+    const registry = new CommandRegistry<Project>()
+    registry.register(
+      'draw-partition-and-copy-records',
+      withRoomRecordBinding<undefined>({
+        apply(state) {
+          state.floors = state.floors.map((floor) =>
+            floor.id === GROUND_FLOOR_ID
+              ? { ...floor, walls: [...floor.walls, createWall(PARTITION_START, PARTITION_END)] }
+              : floor,
+          )
+          state.roomRecords = [...(state.roomRecords ?? [])]
+        },
+      }),
+    )
+    const buildsBefore = wallNetworkBuildCount()
+
+    new Dispatcher(project, registry).dispatch({
+      type: 'draw-partition-and-copy-records',
+      params: undefined,
+      description: 'Draw a partition and copy the records',
+    })
+
+    expect(wallNetworkBuildCount() - buildsBefore).toBe(1)
+  })
+
   it('restores the migrated records without anchors when the first edit is undone', () => {
     const project = migratedDocumentNamingBothLoops()
     const recordsBefore = structuredClone(project.roomRecords)
     const dispatcher = dispatcherFor(project)
+    expect(recordsBefore?.every((record) => record.anchor === undefined)).toBe(true)
 
     dispatcher.dispatch(drawPartition())
     dispatcher.undo()
 
-    expect(recordsBefore?.every((record) => record.anchor === undefined)).toBe(true)
     expect(project.roomRecords).toStrictEqual(recordsBefore)
   })
 })
