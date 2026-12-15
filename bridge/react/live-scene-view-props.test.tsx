@@ -4,15 +4,19 @@ import { cleanup, render } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { qualitySettingsFor } from '../../core'
 import { createSettingsService } from '../../session'
 import { LiveSceneView } from './live-scene-view'
+import { QUALITY_SETTING } from './quality-setting'
 import { SceneCanvas } from './scene-canvas'
 import { SettingsProvider } from './settings-context'
 
-// The live view hands its frame loop mode to the renderer canvas. Everything around the canvas is
-// an inert stand-in, so the test sees only the props that the canvas gets.
+// The live view hands the quality level to the renderer. Everything around the canvas is an
+// inert stand-in, so the test sees only the props that the canvas and the occlusion takeover get.
 const seen = vi.hoisted(() => ({
   canvasProps: undefined as Record<string, unknown> | undefined,
+  takeoverProps: undefined as Record<string, unknown> | undefined,
+  lightingProps: undefined as Record<string, unknown> | undefined,
 }))
 
 vi.mock('../../engine', () => ({ detectRenderBackend: () => 'webgl2' }))
@@ -25,7 +29,10 @@ vi.mock('./scene-renderer-canvas', () => ({
   },
 }))
 vi.mock('./ambient-occlusion-render-takeover', () => ({
-  AmbientOcclusionRenderTakeover: () => null,
+  AmbientOcclusionRenderTakeover: (props: Record<string, unknown>) => {
+    seen.takeoverProps = props
+    return null
+  },
 }))
 
 const FRAMED = vi.hoisted(() => ({
@@ -103,7 +110,12 @@ vi.mock('./scene-view-toolbar', () => ({ SceneViewToolbar: inert }))
 vi.mock('./scene-proxy-overlay', () => ({ SceneProxyOverlay: inert }))
 vi.mock('./furniture-model-signals', () => ({ FurnitureModelSignals: inert }))
 vi.mock('./live-scene-root', () => ({ LiveSceneRoot: inert }))
-vi.mock('./scene-lighting', () => ({ SceneLighting: inert }))
+vi.mock('./scene-lighting', () => ({
+  SceneLighting: (props: Record<string, unknown>) => {
+    seen.lightingProps = props
+    return null
+  },
+}))
 vi.mock('./scene-selection', () => ({ SceneSelection: inert }))
 vi.mock('./scene-proxies', () => ({ SceneProxyProjector: inert }))
 vi.mock('./near-wall-fade', () => ({ NearWallFade: inert, nearWallFadeMode: () => 'off' }))
@@ -113,12 +125,49 @@ vi.mock('./renderer-memory-probe', () => ({ RendererMemoryProbe: inert }))
 
 beforeEach(() => {
   seen.canvasProps = undefined
+  seen.takeoverProps = undefined
+  seen.lightingProps = undefined
 })
 afterEach(cleanup)
 
-// The frame loop prop is new on both components, so the props travel as a plain object that
-// the weak prop types of the two components accept.
-const ALWAYS_FRAMELOOP = { frameloop: 'always' } as object
+function renderLiveViewAt(pin: 'full' | 'plain'): void {
+  const service = createSettingsService()
+  service.set(QUALITY_SETTING, pin)
+  render(createElement(SettingsProvider, { service, children: createElement(LiveSceneView, {}) }))
+}
+
+describe('LiveSceneView props', () => {
+  it('caps the canvas pixel ratio at the plain level', () => {
+    renderLiveViewAt('plain')
+    expect(seen.canvasProps?.['dpr']).toEqual([1, qualitySettingsFor('plain').maxPixelRatio])
+  })
+
+  it('leaves the canvas pixel ratio uncapped at the full level', () => {
+    renderLiveViewAt('full')
+    expect(seen.canvasProps).toBeDefined()
+    expect(seen.canvasProps).not.toHaveProperty('dpr')
+  })
+
+  it('hands the occlusion takeover the settings of the stored level', () => {
+    renderLiveViewAt('plain')
+    expect(seen.takeoverProps?.['qualitySettings']).toEqual(qualitySettingsFor('plain'))
+  })
+
+  it('hands the occlusion takeover the full settings when full is stored on WebGL 2', () => {
+    renderLiveViewAt('full')
+    expect(seen.takeoverProps?.['qualitySettings']).toEqual(qualitySettingsFor('full'))
+  })
+
+  it('hands the lighting the settings of the stored level', () => {
+    renderLiveViewAt('plain')
+    expect(seen.lightingProps?.['qualitySettings']).toEqual(qualitySettingsFor('plain'))
+  })
+
+  it('hands the lighting the full settings when full is stored on WebGL 2', () => {
+    renderLiveViewAt('full')
+    expect(seen.lightingProps?.['qualitySettings']).toEqual(qualitySettingsFor('full'))
+  })
+})
 
 function renderInSettings(view: ReactNode): void {
   const service = createSettingsService()
@@ -132,12 +181,12 @@ describe('LiveSceneView frame loop', () => {
   })
 
   it('draws every frame when the caller asks for the always mode', () => {
-    renderInSettings(createElement(LiveSceneView, ALWAYS_FRAMELOOP))
+    renderInSettings(createElement(LiveSceneView, { frameloop: 'always' }))
     expect(seen.canvasProps?.['frameloop']).toBe('always')
   })
 
   it('forwards the always mode asked of the 3D viewport to the renderer canvas', () => {
-    renderInSettings(createElement(SceneCanvas, ALWAYS_FRAMELOOP))
+    renderInSettings(createElement(SceneCanvas, { frameloop: 'always' }))
     expect(seen.canvasProps?.['frameloop']).toBe('always')
   })
 })
