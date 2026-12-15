@@ -23,8 +23,6 @@ import {
 const MIDDLE_BUTTON = 1
 const FIT_TO_CONTENT_KEY = 'f'
 
-export { eventToCanvas }
-
 /** True when a keyboard target is a control that owns its own space/typing behavior. */
 export function isEditableTarget(target: EventTarget | null): boolean {
   return (
