@@ -42,10 +42,9 @@ updated: 2026-12-14
 
 Current. Issue #788. This record lands with the drafting-provider pull request of the plan
 `docs/plans/2026-12-04-daylight-default-view.md`. The owner decided the `T` key and its scope on
-4 December 2026. One part is decided and not built yet: the default view style switches from
-drafting to daylight in a later pull request. The owner ruled on 4 December 2026 that the timing
-run does not gate the switch. It is marked pending below, and this record is amended when it
-lands.
+4 December 2026. The default view style switches from drafting to daylight in a later pull
+request. The owner ruled on 4 December 2026 that the timing run does not gate the switch. That
+switch has since landed (see the update of 2026-12-14 below).
 
 Update, 2026-12-11: the style control's pull request delivered the color check's unavailable
 state, the `T` binding, and the device setting that opens the 3D view in drafting (issues #1313
@@ -241,9 +240,8 @@ Environment panel choice away, and the `openInDrafting` device setting still ope
 drafting. The `T` key, the legibility gate, and the paper background are unchanged.
 
 The owner ruled on 4 December 2026 that the timing run does not gate the switch, so this record
-carries no timing figures. The quality record keeps
-its Timing section as it was. Baselines
-that read the drafting look now select drafting by name, and the harness states with no realistic
+carries no timing figures. The quality record keeps its Timing section as it was. Baselines that
+read the drafting look now select drafting by name, and the harness states with no realistic
 environment still draw drafting, as the harness section above says.
 
 ## Consequences
