@@ -77,15 +77,24 @@ describe('joinedRoofEaves fascias of a cross gable on a hip roof', () => {
     })
   })
 
-  it('keeps the height of every fascia it cuts', () => {
-    const fascias = fasciasOn(joinedEavesOf(project, MAIN_ID).fascias, 'south')
+  it('keeps the height, roof, and edge of every fascia it cuts, on both roofs', () => {
+    for (const roofId of [MAIN_ID, GABLE_ID]) {
+      const alone = eavesAlone(project, roofId).fascias
+      const joined = joinedEavesOf(project, roofId).fascias
 
-    expect(fascias).toHaveLength(2)
-    for (const fascia of fascias) {
-      expect(fascia.bottom).toBe(FASCIA_BOTTOM_MM)
-      expect(fascia.top).toBe(FASCIA_TOP_MM)
-      expect(fascia.roofId).toBe(MAIN_ID)
+      expect(joined.length).toBeGreaterThan(0)
+      for (const fascia of joined) {
+        const source = alone.find(({ edgeId }) => edgeId === fascia.edgeId)
+        expect(fascia.bottom).toBe(FASCIA_BOTTOM_MM)
+        expect(fascia.top).toBe(FASCIA_TOP_MM)
+        expect(fascia).toMatchObject({
+          roofId,
+          bottom: source?.bottom,
+          top: source?.top,
+        })
+      }
     }
+    expect(fasciasOn(joinedEavesOf(project, MAIN_ID).fascias, 'south')).toHaveLength(2)
   })
 
   it('cuts only the south fascia of the main roof, and keeps its other fascias whole', () => {

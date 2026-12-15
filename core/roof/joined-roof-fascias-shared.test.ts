@@ -23,6 +23,10 @@ const LEG_A_EAST_EAVE_X_MM = LEG_A_WIDTH_MM + EAVE_MM
 const LEG_A_NORTH_EAVE_Y_MM = LEG_A_DEPTH_MM + EAVE_MM
 const LEG_B_NORTH_EAVE_Y_MM = LEG_B_DEPTH_MM + EAVE_MM
 const WEST_WALL_X_MM = 0
+const GRAZE_DEPTH_MM = 0.0005
+const REACHING_DEPTH_MM = 0.0006
+const DIAMOND_RADIUS_MM = 2000
+const DIAMOND_X_MM = 5000
 
 function ends({ from, to }: RoofFascia): { from: Point; to: Point } {
   return { from, to }
@@ -129,24 +133,38 @@ describe('joinedRoofEaves fascias of two roofs back to back on one eave line', (
   })
 })
 
-describe('joinedRoofEaves fascias where a corner of another roof only grazes the fascia line', () => {
-  const MITER_MM = EAVE_MM * Math.SQRT2
-  const GRAZE_DEPTH_MM = 0.0005
-  const DIAMOND_RADIUS_MM = 2000
-  const DIAMOND_X_MM = 5000
-  const top = SOUTH_EAVE_Y_MM - MITER_MM + GRAZE_DEPTH_MM
-  const diamond = roofOfCorners('roof-diamond', [
+function diamondRoof(grazeDepth: number): ReturnType<typeof roofOfCorners> {
+  const top = SOUTH_EAVE_Y_MM - EAVE_MM * Math.SQRT2 + grazeDepth
+  return roofOfCorners('roof-diamond', [
     { point: { x: DIAMOND_X_MM, y: top }, kind: 'eave' },
     { point: { x: DIAMOND_X_MM + DIAMOND_RADIUS_MM, y: top - DIAMOND_RADIUS_MM }, kind: 'eave' },
     { point: { x: DIAMOND_X_MM, y: top - 2 * DIAMOND_RADIUS_MM }, kind: 'eave' },
     { point: { x: DIAMOND_X_MM - DIAMOND_RADIUS_MM, y: top - DIAMOND_RADIUS_MM }, kind: 'eave' },
   ])
-  const project = oneStory([mainRoof(), diamond])
+}
 
-  it('leaves the fascia as one piece', () => {
+describe('joinedRoofEaves fascias where a corner of another roof only grazes the fascia line', () => {
+  it('leaves the fascia as one piece when the corner reaches over it by the tolerance', () => {
+    const project = oneStory([mainRoof(), diamondRoof(GRAZE_DEPTH_MM)])
     const joined = fasciasOn(joinedEavesOf(project, mainRoof().id).fascias, 'south')
 
     expect(joined).toEqual(fasciasOn(eavesAlone(project, mainRoof().id).fascias, 'south'))
     expect(joined).toHaveLength(1)
+  })
+
+  it('cuts the fascia at the corner once it reaches over the line by more than the tolerance', () => {
+    const project = oneStory([mainRoof(), diamondRoof(REACHING_DEPTH_MM)])
+    const joined = fasciasOn(joinedEavesOf(project, mainRoof().id).fascias, 'south')
+
+    expect(joined.map(ends)).toEqual([
+      {
+        from: { x: WEST_EAVE_X_MM, y: SOUTH_EAVE_Y_MM },
+        to: { x: DIAMOND_X_MM - REACHING_DEPTH_MM, y: SOUTH_EAVE_Y_MM },
+      },
+      {
+        from: { x: DIAMOND_X_MM + REACHING_DEPTH_MM, y: SOUTH_EAVE_Y_MM },
+        to: { x: LEG_A_EAST_EAVE_X_MM, y: SOUTH_EAVE_Y_MM },
+      },
+    ])
   })
 })

@@ -31,13 +31,21 @@ function leftmostX(soffit: RoofSoffit): number {
   return Math.min(...soffit.corners.map(({ x }) => x))
 }
 
-/** The fascias of the given edge, from west to east, whichever way each runs. */
+/** The fascias of the given edge, from west to east and then from south to north, whichever way each runs. */
 export function fasciasOn(fascias: readonly RoofFascia[], edgeId: string): RoofFascia[] {
   return fascias
     .filter((fascia) => fascia.edgeId === edgeId)
-    .sort((first, second) => leftmostFasciaX(first) - leftmostFasciaX(second))
+    .sort(
+      (first, second) =>
+        leftmostFasciaX(first) - leftmostFasciaX(second) ||
+        southmostFasciaY(first) - southmostFasciaY(second),
+    )
 }
 
 function leftmostFasciaX({ from, to }: RoofFascia): number {
   return Math.min(from.x, to.x)
+}
+
+function southmostFasciaY({ from, to }: RoofFascia): number {
+  return Math.min(from.y, to.y)
 }
