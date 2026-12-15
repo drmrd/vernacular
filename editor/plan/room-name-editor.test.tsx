@@ -1,17 +1,17 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setRoomName, type Command, type SetRoomNameParams } from '../../core'
+import { roomTarget, setRoomName, type Command, type SetRoomNameParams } from '../../core'
 import { RoomNameEditor } from './room-name-editor'
 
 // A single selected room, fixed so the displayed value and the dispatched
 // command payload are both deterministic.
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const CURRENT_NAME = 'Parlor'
 const ENTERED_NAME = 'Front Parlor'
 
 function renderEditor(name: string, dispatch: (command: unknown) => void) {
-  render(<RoomNameEditor roomKey={ROOM_KEY} name={name} dispatch={dispatch} />)
+  render(<RoomNameEditor target={TARGET} name={name} dispatch={dispatch} />)
 }
 
 function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomNameParams> {
@@ -36,7 +36,7 @@ describe('RoomNameEditor', () => {
     await user.clear(input)
     await user.type(input, `${ENTERED_NAME}{Enter}`)
 
-    const expected = setRoomName(ROOM_KEY, ENTERED_NAME)
+    const expected = setRoomName(TARGET, ENTERED_NAME)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)
@@ -52,7 +52,7 @@ describe('RoomNameEditor', () => {
     await user.type(input, ENTERED_NAME)
     await user.tab()
 
-    const expected = setRoomName(ROOM_KEY, ENTERED_NAME)
+    const expected = setRoomName(TARGET, ENTERED_NAME)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)
@@ -67,7 +67,7 @@ describe('RoomNameEditor', () => {
     await user.clear(input)
     await user.type(input, '{Enter}')
 
-    const expected = setRoomName(ROOM_KEY, '')
+    const expected = setRoomName(TARGET, '')
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)

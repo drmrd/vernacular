@@ -247,7 +247,18 @@ function roomOverride(): RoomOverride {
 function roomRecord(id: string, anchor: { x: number; y: number }): RoomRecord {
   const boundary = [{ wallId: FIXTURE_IDS.mainWall, side: 'positive' as const }]
   return probed(
-    { id, floorId: FIXTURE_IDS.groundFloor, boundary, anchor, name: `Record ${id}` },
+    {
+      id,
+      floorId: FIXTURE_IDS.groundFloor,
+      boundary,
+      anchor,
+      name: `Record ${id}`,
+      purpose: 'parlor',
+      subPurpose: 'Front parlor',
+      periodOverride: FIXTURE_PERIOD,
+      styleOverride: { styleId: FIXTURE_STYLE_ID },
+      ceilingHeight: ROOM_CEILING_HEIGHT_MM,
+    },
     id,
   )
 }

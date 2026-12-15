@@ -1,7 +1,8 @@
 import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import { createEmptyProject, createFloor, createWall } from '../../model/factories'
-import type { Floor, Point, Project, RoomRecord } from '../../model/types'
+import type { Floor, Point, Project, RoomOverride, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
+import type { PlanRoom } from '../../topology/wall-face-records'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { addWall } from '../handlers/wall-commands'
@@ -50,18 +51,8 @@ export function recordOfLoopRoom(floor: Floor): RoomRecord {
 
 /** Two floors of one room each, with a record of the ground floor room. */
 export function twoLoopsWithOneRecord(): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-  const ground = loopFloor(GROUND_FLOOR_ID)
-  return {
-    ...project,
-    floors: [ground, loopFloor(UPPER_FLOOR_ID)],
-    roomRecords: [recordOfLoopRoom(ground)],
-  }
+  const project = twoLoopsWithoutRecords()
+  return { ...project, roomRecords: [recordOfLoopRoom(loopFloor(GROUND_FLOOR_ID))] }
 }
 
 /** A dispatcher over every project command, the way the application wires it. */
@@ -91,4 +82,31 @@ export function twoLoopsWithSideLessRecords(): Project {
     ...twoLoopsWithOneRecord(),
     roomRecords: [sideLessRecordOn(GROUND_FLOOR_ID), sideLessRecordOn(UPPER_FLOOR_ID)],
   }
+}
+
+/** The ground floor loop and the upper floor loop, with no record on either. */
+export function twoLoopsWithoutRecords(): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  return { ...project, floors: [loopFloor(GROUND_FLOOR_ID), loopFloor(UPPER_FLOOR_ID)] }
+}
+
+/** The one room of a floor, derived against the records of the project. */
+export function onlyRoomOn(project: Project, floorId: string): PlanRoom {
+  const floor = project.floors.find((candidate) => candidate.id === floorId)
+  if (floor === undefined) throw new Error(`expected floor ${floorId}`)
+  const [room] = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms
+  if (room === undefined) throw new Error(`expected a room on floor ${floorId}`)
+  return room
+}
+
+/** Two loop floors with one record on the ground floor room that holds these fields and no others. */
+export function twoLoopsWithRecordHolding(fields: RoomOverride): Project {
+  const project = twoLoopsWithoutRecords()
+  const ground = loopFloor(GROUND_FLOOR_ID)
+  return { ...project, roomRecords: [{ ...recordOfLoopRoom(ground), ...fields }] }
 }
