@@ -4,6 +4,7 @@ import type { Vector3 } from '../../core'
 import { createOrbitController, type OrbitController } from '../../engine'
 import type { SavedCamera } from '../scene-session/scene-session-store'
 import { cameraPositionOf } from './scene-camera-seed'
+import { useRequestFrame } from './use-request-frame'
 
 interface OrbitCameraControlsProps {
   enabled: boolean
@@ -19,15 +20,22 @@ interface OrbitCameraControlsProps {
 }
 
 /**
- * Calls `notify` on a pointer press or a wheel turn on the canvas. Returns a function that
- * removes both listeners.
+ * Calls `notify` on a pointer press or a wheel turn on the canvas, and `redraw` whenever the
+ * controls move the camera. Returns a function that removes every listener.
  */
-function listenForUserControl(domElement: HTMLElement, notify: () => void): () => void {
+function listenForCameraActivity(
+  controller: OrbitController,
+  domElement: HTMLElement,
+  listeners: { notify: () => void; redraw: () => void },
+): () => void {
+  const { notify, redraw } = listeners
   domElement.addEventListener('pointerdown', notify)
   domElement.addEventListener('wheel', notify, { passive: true })
+  const stopRedrawing = controller.onChange(redraw)
   return () => {
     domElement.removeEventListener('pointerdown', notify)
     domElement.removeEventListener('wheel', notify)
+    stopRedrawing()
   }
 }
 
@@ -52,11 +60,12 @@ export function OrbitCameraControls({
 }: OrbitCameraControlsProps) {
   const camera = useThree((state) => state.camera)
   const domElement = useThree((state) => state.gl.domElement)
+  const redraw = useRequestFrame()
   const controllerRef = useRef<OrbitController | null>(null)
   // Held in refs so a new identity of these props never rebuilds the controller.
   const callbacksRef = useRef({ onLeave, onUserControl })
   callbacksRef.current = { onLeave, onUserControl }
-  const notifyUserControl = () => callbacksRef.current.onUserControl()
+  const notify = () => callbacksRef.current.onUserControl()
   // The next controller starts here; each cleanup stores the pivot it held, so a camera or
   // canvas change inside one mount does not reset a panned pivot.
   const startTargetRef = useRef(initialTarget)
@@ -73,7 +82,7 @@ export function OrbitCameraControls({
     const controller = createOrbitController(camera, domElement)
     controller.setTarget(startTargetRef.current)
     controllerRef.current = controller
-    const stopListening = listenForUserControl(domElement, notifyUserControl)
+    const stopListening = listenForCameraActivity(controller, domElement, { notify, redraw })
     return () => {
       stopListening()
       const pivot = controller.getTarget()
@@ -82,7 +91,7 @@ export function OrbitCameraControls({
       controller.dispose()
       controllerRef.current = null
     }
-  }, [camera, domElement])
+  }, [camera, domElement, redraw])
 
   // Move the pivot only when the pane asks for a new one. Null keeps the controller's own
   // pivot, so a scene rebuild leaves a panned pivot alone; the null is still recorded, so

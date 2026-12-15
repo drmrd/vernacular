@@ -14,6 +14,8 @@ export interface OrbitController {
   getTarget(): Vector3
   setEnabled(enabled: boolean): void
   update(): void
+  /** Calls `listener` when the controls move the camera. Returns a function that stops listening. */
+  onChange(listener: () => void): () => void
   dispose(): void
 }
 
@@ -40,6 +42,10 @@ export function createOrbitController(camera: Camera, domElement: HTMLElement): 
     },
     update() {
       controls.update()
+    },
+    onChange(listener) {
+      controls.addEventListener('change', listener)
+      return () => controls.removeEventListener('change', listener)
     },
     dispose() {
       controls.dispose()

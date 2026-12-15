@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import {
   boundsRadius,
@@ -15,6 +15,7 @@ import {
   type NearWallTarget,
 } from '../../engine'
 import type { RevealInteriorMode, SceneSessionState } from '../scene-session/scene-session-store'
+import { useRequestFrame } from './use-request-frame'
 
 const RADII_PER_DIAGONAL = 2
 
@@ -69,6 +70,11 @@ export function NearWallFade({
 }) {
   // The set this component last drove, so a rebuild that drops a wall can be seen here.
   const previousTargets = useRef(targets)
+  const requestFrame = useRequestFrame()
+  // A new mode or a new wall set changes what the walls show, so an idle view draws it.
+  useEffect(() => {
+    requestFrame()
+  }, [mode, targets, requestFrame])
   useFrame(({ camera }) => {
     restoreUnenrolledNearWallTargets(previousTargets.current, targets)
     previousTargets.current = targets

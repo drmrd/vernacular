@@ -13,6 +13,7 @@ import {
 import { applyCameraPose, cameraViewport, type FittableCamera } from './fit-camera'
 import type { FramingBoxes } from '../../engine'
 import type { PresetChoice } from './scene-nav-toolbar'
+import { useRequestFrame } from './use-request-frame'
 import type { DoorwayTarget } from './use-doorway-target'
 
 // The R3F camera-effect helpers (framing and preset snapping) extracted from the scene
@@ -44,6 +45,7 @@ export function FrameCamera({
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
+  const requestFrame = useRequestFrame()
   const { framingBounds, bounds } = boxes
   useLayoutEffect(() => {
     if (!active) return
@@ -53,7 +55,8 @@ export function FrameCamera({
         ? frameSceneCamera(framingBounds, viewport)
         : entryPose(framingBounds, front, side, viewport)
     applyCameraPose(camera, withDepthRangeOf(fit, bounds))
-  }, [camera, framingBounds, bounds, active, size, front, side])
+    requestFrame()
+  }, [camera, framingBounds, bounds, active, size, front, side, requestFrame])
   return null
 }
 
@@ -124,6 +127,7 @@ export function PresetCamera({
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
+  const requestFrame = useRequestFrame()
   const latest = useRef<PresetView>({ camera, size, boxes, doorway, front, side })
   latest.current = { camera, size, boxes, doorway, front, side }
   // Held in a ref alongside the view inputs so reporting the applied pose cannot become a
@@ -135,7 +139,8 @@ export function PresetCamera({
     const pose = poseForRequest(request, latest.current)
     if (pose === null) return
     applyCameraPose(latest.current.camera, pose)
+    requestFrame()
     report.current(pose)
-  }, [request])
+  }, [request, requestFrame])
   return null
 }
