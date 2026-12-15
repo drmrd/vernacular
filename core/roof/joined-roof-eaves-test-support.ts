@@ -3,7 +3,13 @@ import { joinedRoofEaves } from './joined-roof-eaves'
 import type { Roof } from '../model/roof'
 import { placedOf, roofOfCorners } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
-import { roofEaves, type RoofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
+import {
+  roofEaves,
+  type RoofEaveEnd,
+  type RoofEaves,
+  type RoofFascia,
+  type RoofSoffit,
+} from './roof-eaves'
 import { othersOf } from './visible-roof-faces-test-support'
 
 /** The boxed eave of the roof with the given id when it stands alone. */
@@ -67,4 +73,17 @@ export function rectangleRoofWithPlate(
     ]),
     plateHeight,
   }
+}
+
+/** The eave ends and returns that touch the plan line `y`, sorted by edge id and then kind. */
+export function eaveEndsAt(eaves: RoofEaves, y: number): RoofEaveEnd[] {
+  const rank = (end: RoofEaveEnd): string => `${end.edgeId}-${end.kind}`
+  return eaves.eaveEnds
+    .filter(({ corners }) => corners.some((corner) => corner.y === y))
+    .sort((first, second) => rank(first).localeCompare(rank(second)))
+}
+
+/** The corners of an eave end as `[x, y, height]` triples, for exact comparison. */
+export function cornerTriples(end: RoofEaveEnd): number[][] {
+  return end.corners.map(({ x, y, height }) => [x, y, height])
 }

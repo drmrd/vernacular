@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+import {
+  cornerTriples,
+  eaveEndsAt,
+  eavesAlone,
+  joinedEavesOf,
+} from './joined-roof-eaves-test-support'
+import {
+  crossGableRoof,
+  mainRoof,
+  oneStory,
+  twoStory,
+  wingRoof,
+} from './joined-roof-samples-test-support'
+
+const GABLE_ID = crossGableRoof().id
+const WING_ID = wingRoof().id
+const GABLE_SOUTH_RAKE_CORNER_Y_MM = -1300
+const GABLE_NORTH_RAKE_CORNER_Y_MM = 3300
+const WING_NORTH_RAKE_CORNER_Y_MM = 10300
+const EAVES_PER_RAKE_CORNER_PAIR = 4
+
+/** The `end` and `return` at both the east and west rake corners on the south line of the gable. */
+const SOUTH_RAKE_CORNER_PARTS = [
+  [
+    'east-end',
+    [
+      [7400, -1300, 2500],
+      [7000, -1300, 2700],
+      [7000, -1300, 2300],
+      [7400, -1300, 2300],
+    ],
+  ],
+  [
+    'east-return',
+    [
+      [7000, -1300, 2700],
+      [7000, -1000, 2700],
+      [7000, -1000, 2300],
+      [7000, -1300, 2300],
+    ],
+  ],
+  [
+    'west-end',
+    [
+      [2600, -1300, 2300],
+      [3000, -1300, 2300],
+      [3000, -1300, 2700],
+      [2600, -1300, 2500],
+    ],
+  ],
+  [
+    'west-return',
+    [
+      [3000, -1300, 2300],
+      [3000, -1000, 2300],
+      [3000, -1000, 2700],
+      [3000, -1300, 2700],
+    ],
+  ],
+] as const
+
+const NORTH_RAKE_CORNER_PARTS = [
+  [
+    'east-end',
+    [
+      [7400, 3300, 2300],
+      [7000, 3300, 2300],
+      [7000, 3300, 2700],
+      [7400, 3300, 2500],
+    ],
+  ],
+  [
+    'east-return',
+    [
+      [7000, 3300, 2300],
+      [7000, 3000, 2300],
+      [7000, 3000, 2700],
+      [7000, 3300, 2700],
+    ],
+  ],
+  [
+    'west-end',
+    [
+      [2600, 3300, 2500],
+      [3000, 3300, 2700],
+      [3000, 3300, 2300],
+      [2600, 3300, 2300],
+    ],
+  ],
+  [
+    'west-return',
+    [
+      [3000, 3300, 2700],
+      [3000, 3000, 2700],
+      [3000, 3000, 2300],
+      [3000, 3300, 2300],
+    ],
+  ],
+] as const
+
+const WING_NORTH_RAKE_CORNER_PARTS = [
+  [
+    'east-end',
+    [
+      [7400, 10300, 2300],
+      [7000, 10300, 2300],
+      [7000, 10300, 2700],
+      [7400, 10300, 2500],
+    ],
+  ],
+  [
+    'east-return',
+    [
+      [7000, 10300, 2300],
+      [7000, 10000, 2300],
+      [7000, 10000, 2700],
+      [7000, 10300, 2700],
+    ],
+  ],
+  [
+    'west-end',
+    [
+      [2600, 10300, 2500],
+      [3000, 10300, 2700],
+      [3000, 10300, 2300],
+      [2600, 10300, 2300],
+    ],
+  ],
+  [
+    'west-return',
+    [
+      [3000, 10300, 2700],
+      [3000, 10000, 2700],
+      [3000, 10000, 2300],
+      [3000, 10300, 2300],
+    ],
+  ],
+] as const
+
+type Parts = ReadonlyArray<readonly [string, readonly (readonly number[])[]]>
+
+function partsAt(eaves: Parameters<typeof eaveEndsAt>[0], y: number): Array<[string, number[][]]> {
+  return eaveEndsAt(eaves, y).map((end) => [`${end.edgeId}-${end.kind}`, cornerTriples(end)])
+}
+
+function expectedParts(parts: Parts): Array<[string, number[][]]> {
+  return parts.map(([name, corners]) => [name, corners.map((corner) => [...corner])])
+}
+
+describe('joinedRoofEaves eave ends of a cross gable on a hip roof', () => {
+  const project = oneStory([mainRoof(), crossGableRoof()])
+
+  it('gives the gable alone an end and a return at each of its four rake corners', () => {
+    const alone = eavesAlone(project, GABLE_ID)
+
+    expect(alone.eaveEnds).toHaveLength(2 * EAVES_PER_RAKE_CORNER_PAIR)
+    expect(partsAt(alone, GABLE_SOUTH_RAKE_CORNER_Y_MM)).toEqual(
+      expectedParts(SOUTH_RAKE_CORNER_PARTS),
+    )
+    expect(partsAt(alone, GABLE_NORTH_RAKE_CORNER_Y_MM)).toEqual(
+      expectedParts(NORTH_RAKE_CORNER_PARTS),
+    )
+  })
+
+  it('keeps the gable ends and returns at the south corners and drops those inside the main roof', () => {
+    const joined = joinedEavesOf(project, GABLE_ID)
+
+    expect(partsAt(joined, GABLE_SOUTH_RAKE_CORNER_Y_MM)).toEqual(
+      expectedParts(SOUTH_RAKE_CORNER_PARTS),
+    )
+    expect(partsAt(joined, GABLE_NORTH_RAKE_CORNER_Y_MM)).toEqual([])
+    expect(joined.eaveEnds).toHaveLength(EAVES_PER_RAKE_CORNER_PAIR)
+  })
+})
+
+describe('joinedRoofEaves eave ends of a wing under the main roof', () => {
+  const project = twoStory()
+
+  it('keeps the ends and returns at both north rake corners of the wing', () => {
+    const joined = joinedEavesOf(project, WING_ID)
+
+    expect(partsAt(joined, WING_NORTH_RAKE_CORNER_Y_MM)).toEqual(
+      expectedParts(WING_NORTH_RAKE_CORNER_PARTS),
+    )
+    expect(joined.eaveEnds).toEqual(eavesAlone(project, WING_ID).eaveEnds)
+  })
+})
