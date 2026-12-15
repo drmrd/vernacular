@@ -59,3 +59,14 @@ export function subtractConvexPolygon(
   }
   return overlap.length === 0 ? [outer] : pieces
 }
+
+/** The convex pieces of `polygon` left after every hole is subtracted in turn. */
+export function subtractConvexPolygons(
+  polygon: readonly Point[],
+  holes: readonly (readonly Point[])[],
+): Point[][] {
+  return holes.reduce<Point[][]>(
+    (remaining, hole) => remaining.flatMap((piece) => subtractConvexPolygon(piece, hole)),
+    [[...polygon]],
+  )
+}

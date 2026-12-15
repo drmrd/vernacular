@@ -1,4 +1,4 @@
-import { subtractConvexPolygon } from '../geometry/convex-subtract'
+import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { distance } from '../geometry/point'
 import { DERIVED_COORDINATE_GRID_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
@@ -39,10 +39,7 @@ function visiblePieces(
   others: readonly PlacedRoofBody[],
 ): RoofFace[] {
   const regions = hiddenRegionsOfPlane(placed, plane, others)
-  const pieces = regions.reduce<Point[][]>(
-    (remaining, region) => remaining.flatMap((piece) => subtractConvexPolygon(piece, region)),
-    [face.corners],
-  )
+  const pieces = subtractConvexPolygons(face.corners, regions)
   return pieces.map((piece) => ({
     ...face,
     corners: piece.map((point) => ({
