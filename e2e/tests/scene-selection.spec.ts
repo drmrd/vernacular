@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
+import { chooseDrafting } from './live-pane-frames'
 import { drawnRoomCanvas, stableFrame } from './scene-helpers'
 
 // Scope to the selection live region of the 3D preview by its vocabulary ("No entity
@@ -22,6 +23,9 @@ function selectionStatusOf(page: Page) {
 // the settled frame report whether the click wrote the shared selection. That proves the
 // default-on pointer pick (and its opt-out) without depending on the non-deterministic
 // WebGPU backend's exact pixels.
+//
+// The cases are about selection and not about a style. A project opens in daylight, which draws
+// slowly under a software renderer, so each case selects Drafting before the pane first mounts.
 
 test.describe('Live three-dimensional default-on selection', () => {
   test('clicking an entity selects it by default (the settled frame changes)', async ({ page }) => {
@@ -29,6 +33,7 @@ test.describe('Live three-dimensional default-on selection', () => {
     await webFontsSettled(page)
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    await chooseDrafting(page)
 
     const canvas = await drawnRoomCanvas(page)
     const region = page.getByRole('region', { name: /3d preview/i })
@@ -59,6 +64,7 @@ test.describe('Live three-dimensional default-on selection', () => {
     await webFontsSettled(page)
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    await chooseDrafting(page)
 
     const canvas = await drawnRoomCanvas(page)
     const region = page.getByRole('region', { name: /3d preview/i })
@@ -92,6 +98,7 @@ test.describe('Live three-dimensional default-on selection', () => {
     await webFontsSettled(page)
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    await chooseDrafting(page)
 
     const canvas = await drawnRoomCanvas(page)
     const selectionStatus = selectionStatusOf(page)
