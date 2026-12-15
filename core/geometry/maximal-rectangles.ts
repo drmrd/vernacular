@@ -1,0 +1,175 @@
+import type { Point } from '../model/types'
+import { distance, rotatePoint } from './point'
+import { pointInPolygon } from './polygon'
+import { directionAngle, subtract } from './vector'
+
+const ORIGIN: Point = { x: 0, y: 0 }
+
+/** A rectangle of grid cells, given by the indices of its bounding grid lines. */
+interface LineRange {
+  readonly left: number
+  readonly right: number
+  readonly bottom: number
+  readonly top: number
+}
+
+/** A rectangle in the frame of the longest side, with its corners in that frame. */
+interface FrameRectangle {
+  readonly corners: Point[]
+  readonly area: number
+}
+
+function polygonSides(polygon: readonly Point[]): [Point, Point][] {
+  return polygon.map((from, index) => [from, polygon[(index + 1) % polygon.length] ?? from])
+}
+
+/** The direction of the longest side; a side within the tolerance of a longer one loses to it. */
+function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: number): number {
+  let longestLength = -Infinity
+  let angle = 0
+  for (const [from, to] of polygons.flatMap(polygonSides)) {
+    const length = distance(from, to)
+    if (length > longestLength + tolerance) {
+      longestLength = length
+      angle = directionAngle(subtract(to, from))
+    }
+  }
+  return angle
+}
+
+function isRightAngled(polygons: readonly (readonly Point[])[], tolerance: number): boolean {
+  return polygons
+    .flatMap(polygonSides)
+    .every(
+      ([from, to]) => Math.abs(to.x - from.x) <= tolerance || Math.abs(to.y - from.y) <= tolerance,
+    )
+}
+
+/** The distinct values in ascending order, where values within the tolerance of a line join it. */
+function gridLines(values: readonly number[], tolerance: number): number[] {
+  const lines: number[] = []
+  for (const value of [...values].sort((a, b) => a - b)) {
+    const last = lines.at(-1)
+    if (last === undefined || value - last > tolerance) {
+      lines.push(value)
+    }
+  }
+  return lines
+}
+
+function lineAt(lines: readonly number[], index: number): number {
+  return lines[index] ?? Number.NaN
+}
+
+/** For each column and row of grid cells, whether the cell's middle lies in a polygon. */
+function markedCells(
+  polygons: readonly (readonly Point[])[],
+  xs: number[],
+  ys: number[],
+): boolean[][] {
+  return xs.slice(1).map((right, column) =>
+    ys.slice(1).map((top, row) => {
+      const middle = { x: (lineAt(xs, column) + right) / 2, y: (lineAt(ys, row) + top) / 2 }
+      return polygons.some((polygon) => pointInPolygon(middle, polygon))
+    }),
+  )
+}
+
+function isMarked(marked: readonly (readonly boolean[])[], range: LineRange): boolean {
+  for (let column = range.left; column < range.right; column++) {
+    for (let row = range.bottom; row < range.top; row++) {
+      if (marked[column]?.[row] !== true) {
+        return false
+      }
+    }
+  }
+  return true
+}
+
+function isMaximal(marked: readonly (readonly boolean[])[], range: LineRange): boolean {
+  const extensions: LineRange[] = [
+    { ...range, left: range.left - 1 },
+    { ...range, right: range.right + 1 },
+    { ...range, bottom: range.bottom - 1 },
+    { ...range, top: range.top + 1 },
+  ]
+  return isMarked(marked, range) && !extensions.some((extension) => isMarked(marked, extension))
+}
+
+/** Every pair of grid line indices `[start, end]` with `start < end` around `cellCount` cells. */
+function lineSpans(cellCount: number): [number, number][] {
+  const spans: [number, number][] = []
+  for (let start = 0; start < cellCount; start++) {
+    for (let end = start + 1; end <= cellCount; end++) {
+      spans.push([start, end])
+    }
+  }
+  return spans
+}
+
+function maximalRanges(marked: readonly (readonly boolean[])[]): LineRange[] {
+  const rowSpans = lineSpans(marked[0]?.length ?? 0)
+  return lineSpans(marked.length)
+    .flatMap(([left, right]) => rowSpans.map(([bottom, top]) => ({ left, right, bottom, top })))
+    .filter((range) => isMaximal(marked, range))
+}
+
+function frameRectangle(
+  range: LineRange,
+  xs: readonly number[],
+  ys: readonly number[],
+): FrameRectangle {
+  const left = lineAt(xs, range.left)
+  const right = lineAt(xs, range.right)
+  const bottom = lineAt(ys, range.bottom)
+  const top = lineAt(ys, range.top)
+  return {
+    corners: [
+      { x: left, y: bottom },
+      { x: right, y: bottom },
+      { x: right, y: top },
+      { x: left, y: top },
+    ],
+    area: (right - left) * (top - bottom),
+  }
+}
+
+function lowestCorner(rectangle: FrameRectangle): Point {
+  return rectangle.corners[0] ?? ORIGIN
+}
+
+function largestFirst(a: FrameRectangle, b: FrameRectangle): number {
+  const lowestA = lowestCorner(a)
+  const lowestB = lowestCorner(b)
+  return b.area - a.area || lowestA.y - lowestB.y || lowestA.x - lowestB.x
+}
+
+/**
+ * The maximal rectangles inside the union of the polygons, largest first, or `[]` when a side is
+ * neither parallel nor square to the longest side within the tolerance.
+ */
+export function maximalRectangles(
+  polygons: readonly (readonly Point[])[],
+  tolerance: number,
+): Point[][] {
+  const angle = longestSideAngle(polygons, tolerance)
+  const framed = polygons.map((polygon) =>
+    polygon.map((point) => rotatePoint(point, ORIGIN, -angle)),
+  )
+  if (!isRightAngled(framed, tolerance)) {
+    return []
+  }
+  const corners = framed.flat()
+  const xs = gridLines(
+    corners.map((point) => point.x),
+    tolerance,
+  )
+  const ys = gridLines(
+    corners.map((point) => point.y),
+    tolerance,
+  )
+  return maximalRanges(markedCells(framed, xs, ys))
+    .map((range) => frameRectangle(range, xs, ys))
+    .sort(largestFirst)
+    .map((rectangle) => rectangle.corners.map((corner) => rotatePoint(corner, ORIGIN, angle)))
+}
