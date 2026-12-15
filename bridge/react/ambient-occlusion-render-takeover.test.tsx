@@ -133,6 +133,7 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     expect(drawFrame()).toBe(true)
     expect(settleSpy).toHaveBeenCalledTimes(1)
     expect(buildAt(0).pipeline.dispose).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
   })
 
   it('keeps waiting for the replacement build when a camera change replaces a build in flight', async () => {
@@ -232,5 +233,15 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     view.rerender(<ProbeInSession realistic={false} />)
 
     expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+  })
+
+  it('asks the idle view for no frame when the takeover unmounts after the pipeline was installed', async () => {
+    const view = mountRealisticWithBuildPending()
+    await settleBuild(0)
+    collaborators.threeState.invalidate.mockClear()
+
+    view.unmount()
+
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
   })
 })
