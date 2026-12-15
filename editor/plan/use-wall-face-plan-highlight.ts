@@ -4,7 +4,7 @@ import { useSurfaceSelection } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
-import { eventToCanvas } from './use-viewport-controls'
+import { eventToCanvas } from './plan-pointer'
 import { screenToWorld, type Viewport } from './viewport'
 
 interface WallFacePlanHighlightDeps {

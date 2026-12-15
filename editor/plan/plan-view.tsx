@@ -66,8 +66,8 @@ import { useWallRun } from './use-wall-run'
 import { useStairEditing, type StairEditing } from './use-stair-editing'
 import { useStairPlacement, type StairPlacement } from './use-stair-placement'
 import { singleSelectedStair } from './selected-stair'
+import { eventToCanvas } from './plan-pointer'
 import {
-  eventToCanvas,
   useFitToContent,
   useViewportControls,
   type ViewportControls,

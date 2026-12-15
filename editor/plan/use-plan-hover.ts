@@ -3,7 +3,7 @@ import { elementKey, type SceneGraph } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
 import { useElementKinds } from './element-kinds-context'
 import { hoverTarget } from './hover-target'
-import { eventToCanvas } from './use-viewport-controls'
+import { eventToCanvas } from './plan-pointer'
 import { screenToWorld, type Viewport } from './viewport'
 
 interface PlanHoverDeps {

@@ -15,7 +15,7 @@ import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
 import { singleSelectedFurniture } from './selected-furniture'
-import { eventToCanvas } from './use-viewport-controls'
+import { eventToCanvas } from './plan-pointer'
 import { screenToWorld, type Viewport } from './viewport'
 
 // A stable id for the transient placement ghost; it never enters the project.

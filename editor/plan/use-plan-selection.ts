@@ -2,7 +2,6 @@ import { useRef, useState, type Dispatch, type PointerEvent, type SetStateAction
 import { type ElementKindRegistry, type PlanBounds, type Point, type SceneGraph } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
-import { PRIMARY_BUTTON } from './plan-pointer'
 import { useElementKinds } from './element-kinds-context'
 import { resolveMarqueeSelection } from './marquee-selection'
 import { planClickTarget } from './plan-click-target'
@@ -15,7 +14,7 @@ import {
   type SelectEndEffect,
   type SelectGestureState,
 } from './select-gesture'
-import { eventToCanvas } from './use-viewport-controls'
+import { eventToCanvas, PRIMARY_BUTTON } from './plan-pointer'
 import { panBy, screenToWorld, type Viewport } from './viewport'
 
 interface PlanSelectionDeps {
