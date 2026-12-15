@@ -1,7 +1,6 @@
-import type { Project } from '../model/types'
+import type { Point, Project } from '../model/types'
 import { joinedRoofEaves } from './joined-roof-eaves'
 import type { Roof } from '../model/roof'
-import type { Point } from '../model/types'
 import { placedOf, roofOfCorners } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { roofEaves, type RoofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
