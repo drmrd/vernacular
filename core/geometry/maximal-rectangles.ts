@@ -23,7 +23,7 @@ function polygonSides(polygon: readonly Point[]): [Point, Point][] {
   return polygon.map((from, index) => [from, polygon[(index + 1) % polygon.length] ?? from])
 }
 
-/** The direction of the longest side; a side within the tolerance of a longer one loses to it. */
+/** The direction of the first side within the tolerance of the longest side's length. */
 function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: number): number {
   let longestLength = -Infinity
   let angle = 0
@@ -64,8 +64,8 @@ function lineAt(lines: readonly number[], index: number): number {
 /** For each column and row of grid cells, whether the cell's middle lies in a polygon. */
 function markedCells(
   polygons: readonly (readonly Point[])[],
-  xs: number[],
-  ys: number[],
+  xs: readonly number[],
+  ys: readonly number[],
 ): boolean[][] {
   return xs.slice(1).map((right, column) =>
     ys.slice(1).map((top, row) => {
@@ -75,25 +75,53 @@ function markedCells(
   )
 }
 
-function isMarked(marked: readonly (readonly boolean[])[], range: LineRange): boolean {
-  for (let column = range.left; column < range.right; column++) {
-    for (let row = range.bottom; row < range.top; row++) {
-      if (marked[column]?.[row] !== true) {
-        return false
-      }
-    }
-  }
-  return true
+/** Counts of marked cells below and left of each grid line crossing, for constant-time range sums. */
+type SummedAreaTable = readonly (readonly number[])[]
+
+function summedAreaTable(marked: readonly (readonly boolean[])[]): SummedAreaTable {
+  const rowCount = marked[0]?.length ?? 0
+  const table: number[][] = [Array.from({ length: rowCount + 1 }, () => 0)]
+  marked.forEach((column, columnIndex) => {
+    const previous = table[columnIndex] ?? []
+    const sums = [0]
+    column.forEach((isCellMarked, row) => {
+      sums.push((previous[row + 1] ?? 0) + (sums[row] ?? 0) - (previous[row] ?? 0) + +isCellMarked)
+    })
+    table.push(sums)
+  })
+  return table
 }
 
-function isMaximal(marked: readonly (readonly boolean[])[], range: LineRange): boolean {
+function tableAt(table: SummedAreaTable, column: number, row: number): number {
+  return table[column]?.[row] ?? 0
+}
+
+function isWithinGrid(table: SummedAreaTable, range: LineRange): boolean {
+  const columnCount = table.length - 1
+  const rowCount = (table[0]?.length ?? 1) - 1
+  return range.left >= 0 && range.bottom >= 0 && range.right <= columnCount && range.top <= rowCount
+}
+
+function isMarked(table: SummedAreaTable, range: LineRange): boolean {
+  if (!isWithinGrid(table, range)) {
+    return false
+  }
+  const markedCount =
+    tableAt(table, range.right, range.top) -
+    tableAt(table, range.left, range.top) -
+    tableAt(table, range.right, range.bottom) +
+    tableAt(table, range.left, range.bottom)
+  return markedCount === (range.right - range.left) * (range.top - range.bottom)
+}
+
+function isMaximal(table: SummedAreaTable, range: LineRange): boolean {
   const extensions: LineRange[] = [
     { ...range, left: range.left - 1 },
     { ...range, right: range.right + 1 },
     { ...range, bottom: range.bottom - 1 },
     { ...range, top: range.top + 1 },
   ]
-  return isMarked(marked, range) && !extensions.some((extension) => isMarked(marked, extension))
+  return isMarked(table, range) && !extensions.some((extension) => isMarked(table, extension))
 }
 
 /** Every pair of grid line indices `[start, end]` with `start < end` around `cellCount` cells. */
@@ -108,10 +136,11 @@ function lineSpans(cellCount: number): [number, number][] {
 }
 
 function maximalRanges(marked: readonly (readonly boolean[])[]): LineRange[] {
+  const table = summedAreaTable(marked)
   const rowSpans = lineSpans(marked[0]?.length ?? 0)
   return lineSpans(marked.length)
     .flatMap(([left, right]) => rowSpans.map(([bottom, top]) => ({ left, right, bottom, top })))
-    .filter((range) => isMaximal(marked, range))
+    .filter((range) => isMaximal(table, range))
 }
 
 function frameRectangle(
