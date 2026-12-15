@@ -1151,7 +1151,7 @@
         },
         "side": {
           "$ref": "#/definitions/WallSide",
-          "description": "Which face of the wall; absent matches either face (migrated records)."
+          "description": "Which face of the wall. A face without a side matches either face of the wall when faces are scored; a record whose faces all lack a side and that has no anchor binds by its exact wall set instead."
         }
       },
       "required": [

@@ -25,7 +25,10 @@ export interface Room {
   outerPolygon: Point[]
   /** Clear (thickness-aware) floor area, in squared millimeters. */
   area: number
-  /** Sorted, unique ids of the walls that enclose the room. */
+  /**
+   * Sorted, unique ids of the walls that enclose the room, dead-end stubs included. This is a
+   * compatibility contract: migrated version 18 room keys bind against this exact set.
+   */
   wallIds: string[]
   /**
    * User-entered display name merged in from a stored `RoomOverride`. Absent on a

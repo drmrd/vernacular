@@ -261,7 +261,11 @@ export interface StairConnection {
 export interface RoomFaceRef {
   /** Id of the wall whose face bounded the room. */
   readonly wallId: string
-  /** Which face of the wall; absent matches either face (migrated records). */
+  /**
+   * Which face of the wall. A face without a side matches either face of the wall when faces
+   * are scored; a record whose faces all lack a side and that has no anchor binds by its exact
+   * wall set instead.
+   */
   readonly side?: WallSide
 }
 
