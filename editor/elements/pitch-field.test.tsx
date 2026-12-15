@@ -3,7 +3,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
 import { PitchField } from './pitch-field'
-import { pitchRangeMessage } from './pitch-entry'
+import { formatPitch, pitchRangeMessage } from './pitch-entry'
 
 const INPUT_ID = 'roof-pitch-sample'
 const LABEL = 'Pitch'
@@ -58,6 +58,24 @@ describe('PitchField display', () => {
 
     expect(pitchInput()).toHaveValue('9')
   })
+
+  it('shows the pitch in the new units when the unit system changes and no edit is pending', () => {
+    const { rerender } = renderField('imperial')
+
+    rerender(fieldElement(HALF_PITCH, 'metric', vi.fn()))
+
+    expect(pitchInput()).toHaveValue(formatPitch(HALF_PITCH, 'metric'))
+  })
+
+  it('keeps typed text that is not committed when the pitch changes from outside', async () => {
+    const user = userEvent.setup()
+    const { rerender } = renderField('imperial')
+    await replaceText(user, '7')
+
+    rerender(fieldElement(0.75, 'imperial', vi.fn()))
+
+    expect(pitchInput()).toHaveValue('7')
+  })
 })
 
 describe('PitchField entry', () => {
@@ -95,6 +113,33 @@ describe('PitchField entry', () => {
     await replaceText(user, `${MAXIMUM_ROOF_PITCH * 12 + 1}{Enter}`)
 
     expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
+    expect(onCommitPitch).not.toHaveBeenCalled()
+  })
+
+  it('shows the stored pitch after a refused value is blurred and the pitch changes from outside', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn()
+    const { rerender } = renderField('imperial', onCommitPitch)
+    await replaceText(user, `${MAXIMUM_ROOF_PITCH * 12 + 1}`)
+    await user.tab()
+
+    rerender(fieldElement(0.75, 'imperial', onCommitPitch))
+
+    expect(onCommitPitch).not.toHaveBeenCalled()
+    expect(pitchInput()).toHaveValue(formatPitch(0.75, 'imperial'))
+    expect(pitchInput()).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('shows the metric range sentence and commits nothing for degrees out of range', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn()
+    renderField('metric', onCommitPitch)
+    const beyondLimit = Number(formatPitch(MAXIMUM_ROOF_PITCH, 'metric')) + 1
+
+    await replaceText(user, `${beyondLimit}{Enter}`)
+
+    expect(screen.getByText(pitchRangeMessage('metric'))).toBeInTheDocument()
     expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
     expect(onCommitPitch).not.toHaveBeenCalled()
   })
