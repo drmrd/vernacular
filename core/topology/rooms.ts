@@ -62,7 +62,7 @@ export function applyRoomOverrides<T extends Room>(
 }
 
 /** Apply one room's override, or return it unchanged when there is no override. */
-function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
+export function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
   if (override === undefined) return room
   const merged: T = { ...room }
   if (override.name !== undefined) merged.name = override.name

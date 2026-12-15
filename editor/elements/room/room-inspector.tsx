@@ -91,20 +91,13 @@ function resolveDisplayName(
 interface RoomBasicsEditorsProps {
   roomNode: RoomSceneNode
   target: RoomTarget
-  fields: RoomOverride | undefined
   project: Readonly<Project>
   dispatch: (command: Command) => void
 }
 
 // The name and ceiling-height editors of a room.
-function RoomBasicsEditors({
-  roomNode,
-  target,
-  fields,
-  project,
-  dispatch,
-}: RoomBasicsEditorsProps) {
-  const height = fields?.ceilingHeight ?? resolveCeilingHeight(roomNode)
+function RoomBasicsEditors({ roomNode, target, project, dispatch }: RoomBasicsEditorsProps) {
+  const height = resolveCeilingHeight(roomNode)
   return (
     <>
       {/* Key on the node id and name so the editor remounts when the selected room
@@ -177,7 +170,6 @@ export function RoomInspector({
       <RoomBasicsEditors
         roomNode={roomNode}
         target={target}
-        fields={fields}
         project={project}
         dispatch={roomDispatch}
       />

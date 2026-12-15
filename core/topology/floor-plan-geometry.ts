@@ -5,6 +5,7 @@ import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
 import { ROOM_RECORD_ID_PREFIX } from './room-ids'
 import { bindRoomRecords, type RoomBinding } from './room-records'
+import { mergeOverride } from './rooms'
 import {
   isLoopEdge,
   type PlanRoom,
@@ -138,7 +139,7 @@ export function deriveOpeningSpans(
 }
 
 /**
- * The rooms with the id and the name of the record bound to each. A room that no record matches
+ * The rooms with the id and the fields of the record bound to each. A room that no record matches
  * stays the same object.
  */
 function roomsWithRecords(
@@ -149,9 +150,8 @@ function roomsWithRecords(
   return rooms.map((room, index) => {
     const recordId = binding.recordByRoom.get(index)
     if (recordId === undefined) return room
-    const name = records.find((record) => record.id === recordId)?.name
-    const bound = { ...room, id: ROOM_RECORD_ID_PREFIX + recordId, recordId }
-    return name === undefined ? bound : { ...bound, name }
+    const record = records.find((candidate) => candidate.id === recordId)
+    return mergeOverride({ ...room, id: ROOM_RECORD_ID_PREFIX + recordId, recordId }, record)
   })
 }
 
