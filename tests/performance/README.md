@@ -141,7 +141,7 @@ Then comes a table with one row for each time:
 
 The table keeps every line at 100 characters or fewer for ordinary times. A larger figure is printed
 in full and makes its row longer: a time of 1000 ms or more, a baseline median of 100 ms or more,
-or, in the rows with the longest names, a change of 10 ms or more.
+or a change of 100 ms or more.
 
 The rows come in four groups:
 
@@ -150,7 +150,7 @@ The rows come in four groups:
 - 3D update, one row for each of the six reference edits: from just before the command is
   dispatched to just after the scene of the whole building is reconciled.
 - 3D frame, for each of four views (floor or building, daylight or drafting), in two
-  rows: `main thread` is the work of the frame on the main thread, and `until GPU done` runs from
+  rows: `main thread` is the work of the frame on the main thread, and `GPU done` runs from
   the start of the frame until the GPU reports that its work is finished. Each frame starts with an
   idle GPU, so the figure is the time of one isolated frame.
 - 3D frame after an edit: the first frame after each of the six edits, in the building view in

@@ -17,8 +17,8 @@ const LINE_WIDTH = 100
 const HEADER_LABEL_WIDTH = 13
 /** The width of the Budget column, in characters. */
 const BUDGET_WIDTH = 6
-/** The width of the Median column, in characters. */
-const MEDIAN_WIDTH = 6
+/** The width of the Median and p95 columns, in characters; wide enough for 99.99. */
+const TIME_WIDTH = 6
 /** The width of the Base med/p95 column, in characters; wide enough for "not measured". */
 const BASE_WIDTH = 12
 /** The space between two columns of the table. */
@@ -70,7 +70,7 @@ function frameRows(prefix: string, frame: FrameTiming, baseline?: FrameTiming): 
       baseline: baseline?.mainThread,
     },
     {
-      label: `${prefix}, until GPU done`,
+      label: `${prefix}, GPU done`,
       budget,
       current: frame.untilGpuDone,
       baseline: baseline?.untilGpuDone,
@@ -126,12 +126,12 @@ function baseCell(baseline: TimingSummary | undefined): string {
     : [baseline.medianMs, baseline.p95Ms].map(milliseconds).join(MEDIAN_P95_SEPARATOR)
 }
 
-function formatRow(row: TimingRow, labelWidth: number, p95Width: number): string {
+function formatRow(row: TimingRow, labelWidth: number): string {
   return [
     row.label.padEnd(labelWidth),
     row.budget.padStart(BUDGET_WIDTH),
-    milliseconds(row.current.medianMs).padStart(MEDIAN_WIDTH),
-    milliseconds(row.current.p95Ms).padStart(p95Width),
+    milliseconds(row.current.medianMs).padStart(TIME_WIDTH),
+    milliseconds(row.current.p95Ms).padStart(TIME_WIDTH),
     baseCell(row.baseline).padStart(BASE_WIDTH),
     changeCell(row.current, row.baseline),
   ].join(COLUMN_GAP)
@@ -140,20 +140,15 @@ function formatRow(row: TimingRow, labelWidth: number, p95Width: number): string
 function formatTable(run: TimingRun, baseline: TimingRun | undefined): string[] {
   const rows = timingRows(run, baseline)
   const labelWidth = Math.max('Time'.length, ...rows.map((row) => row.label.length))
-  // The p95 column is as wide as its widest cell, so the long labels of the render variants fit a line.
-  const p95Width = Math.max(
-    'p95'.length,
-    ...rows.map((row) => milliseconds(row.current.p95Ms).length),
-  )
   const heading = [
     'Time'.padEnd(labelWidth),
     'Budget'.padStart(BUDGET_WIDTH),
-    'Median'.padStart(MEDIAN_WIDTH),
-    'p95'.padStart(p95Width),
+    'Median'.padStart(TIME_WIDTH),
+    'p95'.padStart(TIME_WIDTH),
     BASE_HEADING.padStart(BASE_WIDTH),
     'Change',
   ].join(COLUMN_GAP)
-  return [heading, ...rows.map((row) => formatRow(row, labelWidth, p95Width))]
+  return [heading, ...rows.map((row) => formatRow(row, labelWidth))]
 }
 
 /** Breaks the text over lines of at most the line width; later lines are indented like the prefix. */
