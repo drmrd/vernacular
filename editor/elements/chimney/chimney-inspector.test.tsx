@@ -101,6 +101,21 @@ describe('Chimney editor inspector section', () => {
     expect(session.canUndo()).toBe(false)
   })
 
+  it('dispatches nothing when focus passes through "Width" of a width the shown meters cannot hold', async () => {
+    const user = userEvent.setup()
+    const untidy = { ...stack(), width: 804.8 }
+    const { session } = renderElementInspector(chimneyEditor, {
+      project: projectWith([untidy]),
+      element: CHIMNEY_REF,
+    })
+
+    await user.click(screen.getByLabelText('Width'))
+    await user.tab()
+
+    expect(session.canUndo()).toBe(false)
+    expect(session.getProject().chimneys).toEqual([untidy])
+  })
+
   it("shows the rule's sentence at the width field for a width of 0 and leaves the stack as it was", async () => {
     const user = userEvent.setup()
     const { session } = renderStack()

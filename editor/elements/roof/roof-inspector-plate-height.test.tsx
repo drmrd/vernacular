@@ -88,6 +88,31 @@ function plateHeightRuleSentence(): string {
   throw new Error('The roof rules accepted a plate height of zero')
 }
 
+function renderImperialAtDefaultCeiling(roof: Roof) {
+  const project = createEmptyProject({
+    name: 'T',
+    units: 'imperial',
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+  project.floors = [{ ...createFloor('Upper', { id: 'upper' }), roofs: [roof] }]
+  const session = createEditorSession(project)
+  const graph = session.getSceneGraph()
+  const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
+  const dispatch = vi.fn<(command: Command) => void>()
+  render(
+    <RoofInspector
+      element={ROOF_REF}
+      nodes={nodes}
+      project={project}
+      graph={graph}
+      activeFloorId="upper"
+      dispatch={dispatch}
+    />,
+  )
+  return dispatch
+}
+
 function roofWithPlate(plateHeight: number): Roof {
   return sampleRoof({}, { plateHeight })
 }
@@ -152,6 +177,17 @@ describe('Roof inspector plate height', () => {
     await user.tab()
 
     expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('dispatches nothing and keeps "Use wall height" disabled when focus passes through "Plate height" at the default ceiling height in an imperial project', async () => {
+    const dispatch = renderImperialAtDefaultCeiling(sampleRoofWithoutPlateHeight())
+    const user = userEvent.setup()
+
+    await user.click(screen.getByLabelText('Plate height'))
+    await user.tab()
+
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Use wall height' })).toBeDisabled()
   })
 
   it('marks "Plate height" invalid and leaves the roof as it was for a plate height the rule refuses', async () => {
