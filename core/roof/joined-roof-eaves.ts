@@ -2,25 +2,33 @@ import { halfPlaneLeftOf } from '../geometry/convex-clip'
 import { convexHull } from '../geometry/convex-hull'
 import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
+import { pointInPolygon } from '../geometry/polygon'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
-import { dot } from '../geometry/vector'
+import { dot, leftNormal, shift } from '../geometry/vector'
 import type { Point } from '../model/types'
+import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import type { RoofEaves, RoofFascia } from './roof-eaves'
 import { hiddenRegions } from './roof-hidden-regions'
 
-/** The parts of the level surface at `height` above the body's elevation that lie inside any other body. */
-export function hiddenRegionsAtLevel(
+/** The convex regions where another body hides a level surface, and that body's place in the pass. */
+interface HidingBody {
+  order: number
+  regions: Point[][]
+}
+
+/** How each other body hides the level surface at `height` above the body's elevation. */
+function hidingBodiesAtLevel(
   placed: PlacedRoofBody,
   others: readonly PlacedRoofBody[],
   height: number,
-): Point[][] {
+): HidingBody[] {
   const surface = {
     plane: { base: placed.elevation + height, gradient: { x: 0, y: 0 } },
     order: placed.order,
   }
-  return others.flatMap((other) => hiddenRegions(surface, other))
+  return others.map((other) => ({ order: other.order, regions: hiddenRegions(surface, other) }))
 }
 
 /** A part of a segment, as fractions of its length from its start. */
@@ -29,15 +37,24 @@ interface Span {
   to: number
 }
 
-/** The span of the segment that lies inside the convex region by more than the length tolerance. */
-function spanInside(from: Point, to: Point, region: readonly Point[]): Span | undefined {
+/** A span of a segment in a convex region, and whether the segment lies on a side of the region. */
+interface RegionSpan extends Span {
+  onSide: boolean
+}
+
+/** The span of the segment that lies in the convex region, inside it or on one of its sides. */
+function spanInside(from: Point, to: Point, region: readonly Point[]): RegionSpan | undefined {
   const hull = convexHull(region)
-  const span = { from: 0, to: 1 }
+  const span = { from: 0, to: 1, onSide: false }
   for (const [index, corner] of hull.entries()) {
     const side = halfPlaneLeftOf(corner, nextOf(hull, index, corner))
     const normalLength = Math.hypot(side.normal.x, side.normal.y)
     const atFrom = (dot(from, side.normal) - side.offset) / normalLength
     const atTo = (dot(to, side.normal) - side.offset) / normalLength
+    if (Math.max(Math.abs(atFrom), Math.abs(atTo)) <= LENGTH_TOLERANCE_MM) {
+      span.onSide = true
+      continue
+    }
     if (Math.max(atFrom, atTo) <= LENGTH_TOLERANCE_MM) return undefined
     if (atFrom < 0) span.from = Math.max(span.from, atFrom / (atFrom - atTo))
     if (atTo < 0) span.to = Math.min(span.to, atFrom / (atFrom - atTo))
@@ -45,10 +62,38 @@ function spanInside(from: Point, to: Point, region: readonly Point[]): Span | un
   return span.from < span.to ? span : undefined
 }
 
-/** The spans of the segment outside every region, each longer than the length tolerance. */
-function spansOutside(from: Point, to: Point, regions: readonly Point[][]): Span[] {
-  const hidden = regions
-    .flatMap((region) => spanInside(from, to, region) ?? [])
+/** Whether the body holds the plan just outside the fascia, to the right of it, at the span's middle. */
+function holdsOutside(body: HidingBody, fascia: RoofFascia, span: Span): boolean {
+  const fraction = (span.from + span.to) / 2
+  const middle = {
+    x: fascia.from.x + (fascia.to.x - fascia.from.x) * fraction,
+    y: fascia.from.y + (fascia.to.y - fascia.from.y) * fraction,
+  }
+  const outside = shift(middle, leftNormal(fascia.from, fascia.to), -ROOF_LINE_SAMPLE_MM)
+  return body.regions.some((region) => pointInPolygon(outside, region))
+}
+
+/**
+ * The spans of the fascia that the body hides: those inside its regions, and those on a side of
+ * a region where the body holds the plan outside the fascia or, with a lower order, keeps the
+ * eave line the two bodies share, as it keeps the shared soffit.
+ */
+function spansHiddenBy(fascia: RoofFascia, body: HidingBody, order: number): Span[] {
+  return body.regions
+    .flatMap((region) => spanInside(fascia.from, fascia.to, region) ?? [])
+    .filter((span) => !span.onSide || body.order < order || holdsOutside(body, fascia, span))
+}
+
+/**
+ * The spans of the segment outside the hidden spans. A span within the tolerance, measured on the
+ * derived grid the cut ends snap to, is ignored: a corner that grazes the line does not cut it.
+ */
+function spansOutside(from: Point, to: Point, hiddenSpans: readonly Span[]): Span[] {
+  const length = distance(from, to)
+  const longerThanTolerance = (span: Span): boolean =>
+    snapToDerivedGrid((span.to - span.from) * length) > LENGTH_TOLERANCE_MM
+  const hidden = hiddenSpans
+    .filter(longerThanTolerance)
     .sort((first, second) => first.from - second.from)
   const spans: Span[] = []
   let start = 0
@@ -57,8 +102,7 @@ function spansOutside(from: Point, to: Point, regions: readonly Point[][]): Span
     start = Math.max(start, span.to)
   }
   spans.push({ from: start, to: 1 })
-  const length = distance(from, to)
-  return spans.filter((span) => (span.to - span.from) * length > LENGTH_TOLERANCE_MM)
+  return spans.filter(longerThanTolerance)
 }
 
 function pointAt(from: Point, to: Point, fraction: number): Point {
@@ -70,9 +114,10 @@ function pointAt(from: Point, to: Point, fraction: number): Point {
   }
 }
 
-/** The parts of the fascia outside the regions, cut on the level line at its top. */
-function cutFascia(fascia: RoofFascia, regions: readonly Point[][]): RoofFascia[] {
-  return spansOutside(fascia.from, fascia.to, regions).map((span) => ({
+/** The parts of the fascia that no other body hides, cut on the level line at its top. */
+function cutFascia(fascia: RoofFascia, bodies: readonly HidingBody[], order: number): RoofFascia[] {
+  const hidden = bodies.flatMap((body) => spansHiddenBy(fascia, body, order))
+  return spansOutside(fascia.from, fascia.to, hidden).map((span) => ({
     ...fascia,
     from: pointAt(fascia.from, fascia.to, span.from),
     to: pointAt(fascia.from, fascia.to, span.to),
@@ -88,14 +133,15 @@ export function joinedRoofEaves(
   others: readonly PlacedRoofBody[],
   eaves: RoofEaves,
 ): RoofEaves {
-  const soffitRegions = new Map<number, Point[][]>()
-  const regionsAt = (height: number): Point[][] => {
-    const known = soffitRegions.get(height)
+  const bodiesByHeight = new Map<number, HidingBody[]>()
+  const bodiesAt = (height: number): HidingBody[] => {
+    const known = bodiesByHeight.get(height)
     if (known !== undefined) return known
-    const regions = hiddenRegionsAtLevel(placed, others, height)
-    soffitRegions.set(height, regions)
-    return regions
+    const bodies = hidingBodiesAtLevel(placed, others, height)
+    bodiesByHeight.set(height, bodies)
+    return bodies
   }
+  const regionsAt = (height: number): Point[][] => bodiesAt(height).flatMap((body) => body.regions)
   return {
     ...eaves,
     soffits: eaves.soffits.flatMap((soffit) =>
@@ -104,6 +150,8 @@ export function joinedRoofEaves(
         corners,
       })),
     ),
-    fascias: eaves.fascias.flatMap((fascia) => cutFascia(fascia, regionsAt(fascia.top))),
+    fascias: eaves.fascias.flatMap((fascia) =>
+      cutFascia(fascia, bodiesAt(fascia.top), placed.order),
+    ),
   }
 }
