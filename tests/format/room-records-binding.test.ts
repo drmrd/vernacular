@@ -1,16 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Project, RoomOverride, RoomSceneNode } from '../../core'
+import type { Floor, Project, RoomOverride, RoomSceneNode } from '../../core'
 import type { RoomRecord } from '../../core/model/types'
 import {
+  addWall,
   BUILTIN_ELEMENT_KINDS,
   CommandRegistry,
   deriveSceneGraph,
   decodeDocument,
+  deriveFloorPlanGeometry,
   Dispatcher,
   registerAllProjectCommands,
-  renameProject,
   resolvePeriod,
   resolveStyle,
 } from '../../core'
@@ -61,10 +62,28 @@ function roomNodeOfRecord(project: Project, recordId: string): RoomSceneNode | u
   return deriveSceneGraph(project).rooms.find((room) => room.recordId === recordId)
 }
 
-function editOnce(project: Project): Project {
+/** A distance that puts the edit's wall clear of every room of the floor. */
+const CLEARANCE_MM = 10000
+const FREE_WALL_LENGTH_MM = 1000
+
+/** Draws one free wall beyond the east end of each floor: a wall edit that joins no room. */
+function editEveryFloorOnce(project: Project): Project {
   const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
-  new Dispatcher(project, registry).dispatch(renameProject('Renamed after the migration'))
+  const dispatcher = new Dispatcher(project, registry)
+  for (const floor of [...project.floors]) {
+    const east = Math.max(0, ...floor.walls.flatMap((wall) => [wall.start.x, wall.end.x]))
+    const start = { x: east + CLEARANCE_MM, y: 0 }
+    const end = { x: start.x, y: FREE_WALL_LENGTH_MM }
+    dispatcher.dispatch(addWall(floor.id, start, end))
+  }
   return project
+}
+
+function wallKeyOfRecordRoom(project: Project, record: RoomRecord): string | undefined {
+  const floor = project.floors.find((candidate: Floor) => candidate.id === record.floorId)
+  if (floor === undefined) return undefined
+  const geometry = deriveFloorPlanGeometry(floor, { records: project.roomRecords })
+  return geometry.rooms.find((room) => room.recordId === record.id)?.wallIds.join('|')
 }
 
 function expectRecordKeepsOverride(record: RoomRecord | undefined, override: RoomOverride): void {
@@ -125,10 +144,27 @@ describe('stored room data binds to derived rooms', () => {
     'every room of $label keeps its name, purpose, period, style, ceiling height and outline after one edit',
     ({ path }) => {
       const overrides = loadFixture(path).roomOverrides ?? {}
-      const project = editOnce(loadProject(path))
+      const project = editEveryFloorOnce(loadProject(path))
 
       for (const [key, override] of Object.entries(overrides)) {
         expectRoomKeepsOverride(project, key, override)
+      }
+    },
+  )
+
+  it.each(recordFixtures)(
+    'every record of $label sits on the room of its old key and is anchored after a wall edit on each floor',
+    ({ path }) => {
+      const project = loadProject(path)
+      const records = project.roomRecords ?? []
+      expect(records.length).toBeGreaterThan(0)
+      for (const record of records) expect(wallKeyOfRecordRoom(project, record)).toBe(record.id)
+
+      editEveryFloorOnce(project)
+
+      for (const record of project.roomRecords ?? []) {
+        expect(wallKeyOfRecordRoom(project, record)).toBe(record.id)
+        if (record.floorId !== undefined) expect(record.anchor).toBeDefined()
       }
     },
   )
