@@ -86,6 +86,19 @@ export function crossGableRoof(northY = MAIN_RIDGE_END_Y_MM): Roof {
   ])
 }
 
+/**
+ * A gable body whose north wall, on y = 1000 from x = 4000 to x = -1000, crosses the hip of the
+ * main roof at x = 1000 and the west wall of main at x = 0. Its own ridge is on x = 1500.
+ */
+export function gableAcrossHipRoof(): Roof {
+  return roofOfCorners('roof-gable', [
+    { point: { x: -1000, y: -1000 }, kind: 'gable' },
+    { point: { x: 4000, y: -1000 }, kind: 'eave' },
+    { point: { x: 4000, y: SHORT_GABLE_NORTH_Y_MM }, kind: 'gable' },
+    { point: { x: -1000, y: SHORT_GABLE_NORTH_Y_MM }, kind: 'eave' },
+  ])
+}
+
 /** The cross gable with its north edge at y = 1000, so it stops short of the main ridge. */
 export function shortGableRoof(): Roof {
   return crossGableRoof(SHORT_GABLE_NORTH_Y_MM)
