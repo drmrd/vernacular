@@ -67,15 +67,17 @@ export function islandWalls(): Wall[] {
 
 interface RoomOutline {
   readonly clearPolygon: readonly Point[]
-  readonly area: number
+  readonly holes?: readonly (readonly Point[])[]
 }
 
-/** The smallest room whose outline holds the point, so an island wins over the room around it. */
+/** The room whose clear outline holds the point and none of whose holes does, so an island wins. */
 export function roomHolding<Room extends RoomOutline>(
   rooms: readonly Room[],
   at: Point,
 ): Room | undefined {
-  return rooms
-    .filter((room) => pointInPolygon(at, room.clearPolygon))
-    .sort((first, second) => first.area - second.area)[0]
+  return rooms.find(
+    (room) =>
+      pointInPolygon(at, room.clearPolygon) &&
+      !(room.holes ?? []).some((hole) => pointInPolygon(at, hole)),
+  )
 }

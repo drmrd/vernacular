@@ -117,6 +117,7 @@ function expectRecordsSidedAndAnchoredInTheirOwnRooms(project: Project): void {
   for (const record of project.roomRecords ?? []) {
     expect(record.boundary.every((face) => face.side !== undefined)).toBe(true)
     const own = rooms.find((room) => room.recordId === record.id)
+    expect(own).toBeDefined()
     expect(record.anchor).toBeDefined()
     expect(roomHolding(rooms, record.anchor!)).toBe(own)
   }
