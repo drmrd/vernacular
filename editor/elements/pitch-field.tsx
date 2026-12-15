@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
 import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
+import { useFollowingText } from './use-following-text'
 
 export interface PitchFieldProps {
   inputId: string
@@ -12,37 +13,31 @@ export interface PitchFieldProps {
   onCommitPitch: (pitch: number) => void
 }
 
-// Holds the editable text. The text follows the pitch unless an edit is pending, so an undo or
-// a commit from elsewhere shows at once while a half-typed value survives a re-render.
+// Holds the editable text, which follows the formatted pitch unless an edit is pending. A refused
+// value is settled on blur, so the next outside change shows the stored pitch; the range hint
+// stays until then.
 function usePitchEntry({
   pitch,
   units,
   onCommitPitch,
 }: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
-  const [text, setText] = useState(() => formatPitch(pitch, units))
-  const [edited, setEdited] = useState(false)
+  const shown = formatPitch(pitch, units)
+  const { text, edited, typeText, settle } = useFollowingText(shown)
   const [refused, setRefused] = useState(false)
-  const [seenPitch, setSeenPitch] = useState(pitch)
-  if (seenPitch !== pitch) {
-    setSeenPitch(pitch)
-    if (!edited) {
-      setText(formatPitch(pitch, units))
-      setRefused(false)
-    }
-  }
+  if (refused && !edited && text === shown) setRefused(false)
   const commit = () => {
     if (!edited) return
     const parsed = parsePitch(text, units)
     setRefused(parsed === null)
     if (parsed === null) return
     onCommitPitch(parsed)
-    setEdited(false)
+    settle()
   }
-  const typeText = (typed: string) => {
-    setText(typed)
-    setEdited(true)
+  const blur = () => {
+    commit()
+    settle()
   }
-  return { text, refused, commit, typeText }
+  return { text, refused, commit, blur, typeText }
 }
 
 /**
@@ -73,7 +68,7 @@ export function PitchField(props: PitchFieldProps): ReactElement {
           aria-invalid={entry.refused ? 'true' : undefined}
           onChange={(event) => entry.typeText(event.target.value)}
           onKeyDown={handleKeyDown}
-          onBlur={entry.commit}
+          onBlur={entry.blur}
         />
       </Field>
       {units === 'imperial' ? <span>in 12</span> : null}
