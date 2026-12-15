@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { polygonArea } from '../geometry/polygon'
 import { createEmptyProject } from '../model/factories'
 import type { Project } from '../model/types'
 import {
@@ -7,6 +6,7 @@ import {
   mainRoof,
   oneStory,
   sampleFloor,
+  totalArea,
   twoStory,
   UPPER_FLOOR_ELEVATION_MM,
 } from '../roof/joined-roof-samples-test-support'
@@ -20,14 +20,14 @@ const GABLE_TOP_MM = 3700
 const MAIN_WALL_Y_MM = 6000
 const AREA_TOLERANCE_MM2 = 1
 
-function projectOf(floors: Pick<Project, 'floors'>): Project {
+function projectOf(building: Pick<Project, 'floors'>): Project {
   const empty = createEmptyProject({
     name: 'House',
     units: 'metric',
     period: 'victorian',
     appVersion: '0.1.0',
   })
-  return { ...empty, ...floors }
+  return { ...empty, ...building }
 }
 
 function nodeOf(project: Project, roofId: string): RoofSceneNode {
@@ -36,7 +36,7 @@ function nodeOf(project: Project, roofId: string): RoofSceneNode {
   return node
 }
 
-function nearestPlanePlanY(node: RoofSceneNode): number {
+function smallestPlanY(node: RoofSceneNode): number {
   return Math.min(...node.planes.flatMap((plane) => plane.pieces.flat().map((p) => p.y)))
 }
 
@@ -45,7 +45,7 @@ describe('the roof scene node of joined roof bodies', () => {
 
   it('keeps the part of the main south plane that the cross gable leaves uncovered', () => {
     const south = nodeOf(crossGabled, 'roof-sample').planes.find((p) => p.edgeId === 'south')
-    const area = (south?.pieces ?? []).reduce((sum, piece) => sum + polygonArea(piece), 0)
+    const area = totalArea((south?.pieces ?? []).map((piece) => [...piece]))
     expect(Math.abs(area - MAIN_SOUTH_AREA_MM2)).toBeLessThanOrEqual(AREA_TOLERANCE_MM2)
   })
 
@@ -62,7 +62,7 @@ describe('the roof scene node of joined roof bodies', () => {
 
   it('runs the wing planes under the main eave to the wall at y = 6000', () => {
     const wing = nodeOf(projectOf(twoStory()), 'roof-wing')
-    expect(nearestPlanePlanY(wing)).toBe(MAIN_WALL_Y_MM)
+    expect(smallestPlanY(wing)).toBe(MAIN_WALL_Y_MM)
   })
 
   it('leaves a roof that nothing joins as it is without the other bodies', () => {
