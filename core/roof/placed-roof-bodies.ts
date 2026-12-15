@@ -24,7 +24,7 @@ interface RoofCandidate {
   roof: Roof
 }
 
-function porchRoofsOf(floor: Floor): RoofCandidate[] {
+function porchCandidatesOf(floor: Floor): RoofCandidate[] {
   return (floor.porches ?? []).flatMap((porch) => {
     const accepted = acceptedPorch(porch)
     const roof = accepted === undefined ? undefined : porchRoof(accepted)
@@ -39,8 +39,8 @@ function porchRoofsOf(floor: Floor): RoofCandidate[] {
 export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBody[] {
   const placed: PlacedRoofBody[] = []
   for (const floor of project.floors) {
-    const roofs = (floor.roofs ?? []).map((roof) => ({ source: roof, roof }))
-    for (const candidate of [...roofs, ...porchRoofsOf(floor)]) {
+    const roofCandidates = (floor.roofs ?? []).map((roof) => ({ source: roof, roof }))
+    for (const candidate of [...roofCandidates, ...porchCandidatesOf(floor)]) {
       const roof = acceptedRoof(candidate.roof)
       if (roof === undefined) continue
       placed.push({
