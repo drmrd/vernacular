@@ -14,7 +14,11 @@ export interface PitchFieldProps {
 
 // Holds the editable text. The text follows the pitch unless an edit is pending, so an undo or
 // a commit from elsewhere shows at once while a half-typed value survives a re-render.
-function usePitchEntry({ pitch, units, onCommitPitch }: PitchFieldProps) {
+function usePitchEntry({
+  pitch,
+  units,
+  onCommitPitch,
+}: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
   const [text, setText] = useState(() => formatPitch(pitch, units))
   const [edited, setEdited] = useState(false)
   const [refused, setRefused] = useState(false)
@@ -34,11 +38,11 @@ function usePitchEntry({ pitch, units, onCommitPitch }: PitchFieldProps) {
     onCommitPitch(parsed)
     setEdited(false)
   }
-  const type = (typed: string) => {
+  const typeText = (typed: string) => {
     setText(typed)
     setEdited(true)
   }
-  return { text, refused, commit, type }
+  return { text, refused, commit, typeText }
 }
 
 /**
@@ -47,7 +51,8 @@ function usePitchEntry({ pitch, units, onCommitPitch }: PitchFieldProps) {
  */
 export function PitchField(props: PitchFieldProps): ReactElement {
   const { inputId, label, units } = props
-  const entry = usePitchEntry(props)
+  const { pitch, onCommitPitch } = props
+  const entry = usePitchEntry({ pitch, units, onCommitPitch })
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.
@@ -66,7 +71,7 @@ export function PitchField(props: PitchFieldProps): ReactElement {
           type="text"
           value={entry.text}
           aria-invalid={entry.refused ? 'true' : undefined}
-          onChange={(event) => entry.type(event.target.value)}
+          onChange={(event) => entry.typeText(event.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={entry.commit}
         />
