@@ -58,7 +58,7 @@ request that brings the records.
 The code arrives in the kernel stage (#687). Until then a room's data is found by the key of its
 bounding walls.
 
-Note (2026-12-14): the records landed with kernel plan step 14, at schema version 19, revision 0.
+Note (2026-12-14): the records landed at schema version 19, revision 0.
 `Project.roomRecords` replaces `Project.roomOverrides`, and `applyRoomOverrides` and the lookup by
 the wall key are gone. The format specification (section 4.1), section 3.2 of the design
 specification, ADR-0036, ADR-0026, and ADR-0018 changed with it. The code differs from the text
@@ -78,9 +78,20 @@ below in these points:
   An override field named `id`, `floorId`, or `boundary` does not overwrite the value the
   migration computes. A key whose walls no single floor holds gets a record with no floor.
 - A new record's id is a random UUID, fixed when the command is made.
-- `roomKey` was not removed, because the room walk still builds a first id with it. The version 17
-  migration still imports it, so the copy that the migration section below names waits until
-  `roomKey` goes.
+- `roomKey` stays, because the room walk still builds a first id with it. The version 17 migration
+  has its own copy of the room key (`localRoomKey`) and imports nothing from the kernel, so the
+  copy that the migration section below names has landed. A room keeps its `wallIds`, because a
+  migrated record is matched against them.
+- An override field named `anchor` does not overwrite the computed value either, so a migrated
+  record carries no anchor.
+- A version 18 key binds by its exact wall set (decided 2026-12-14). The key of a corner closet or
+  an island room is a subset of the walls of the room around it, and a key that holds a stub id is
+  covered by no room's faces. Scoring such a record by faces would move its name to the larger room
+  or lose it, and the first wall edit would make that permanent. The exact match is the rule version
+  18 used, so it cannot put the record on a different room than version 18 did. It ends at the
+  floor's first wall edit, which writes the record's sides and anchor. The rule for a record that
+  has an anchor does not change, and the kernel specification (section 5.6, points 3 and 10) changed
+  with it, as did the format specification (section 4.1).
 - The format test is `tests/format/room-records-binding.test.ts`.
 
 ## Context
@@ -125,6 +136,12 @@ The kernel binds records to rooms with one rule, and the binding is a pure funct
    room at most one record.
 4. A record still without a room takes the room that holds its anchor, if that room has no record.
 5. A record still left over is unbound. It is kept and listed.
+
+Item 1 and item 2 do not apply to a record in the form the version 19 migration writes (no anchor,
+and no face with a side). It is a version 18 room key, and it binds the way that key did: only to the
+room whose wall ids, dead-end stubs included, are exactly the record's wall ids. Every other room
+scores zero for it. Before its floor's first wall edit it sits on the room it had at version 18 and
+on no other. A key that matched no room at version 18 stays unbound.
 
 ### One step after wall edits
 
@@ -189,8 +206,10 @@ a migration that loses nothing:
 
 - a record's id is its old key, which is unique in the map and needs no random value;
 - its boundary is the wall ids of the key, with no side, because finding the side needs a derivation
-  and a migration must not depend on the live kernel. A face with no side matches either side, and
-  the first wall command on that floor writes the sides and the anchor before its handler runs;
+  and a migration must not depend on the live kernel. Such a record binds by its exact wall set (see
+  "The binding rule"). In a record that has an anchor, a face with no side matches either side. The
+  first wall command on that floor writes the sides and the anchor after its handler runs, against
+  the walls from before the edit;
 - its floor is the floor that holds its walls;
 - a key whose walls no longer exist becomes a record with no floor. It was already dead under the old
   rule, and it is kept, as the migration to version 17 kept such keys;
@@ -213,6 +232,14 @@ past the point: the neighbor takes the name.
 Faces alone, with no point. A room rebuilt with new walls loses its record. Faces and a point each
 cover the other's gap.
 
+A tie-break on the fewest other faces, with the faces of stub walls added to a room's faces, for
+a migrated record. It fixes the known cases, but it changes the fixed order for every record, changes
+the faces that name unnamed rooms, and stays a guess where the exact answer is known.
+
+The anchor computed in the migration. It needs the rooms of the version 18 walls, which means the
+live kernel inside a migration or a frozen copy of the whole room derivation. A cheap point such as
+the center of the walls falls inside an island room for the room around it.
+
 Keep today's key and repair it after each edit. Not weighed further, because the key cannot tell the
 two halves of a divided round room apart.
 
@@ -229,6 +256,8 @@ two halves of a divided round room apart.
 - During an end drag the step derives the changed floor's rooms once per pointer move, and the scene
   graph can derive the rooms part a second time after the step rewrote the records. Both run on the
   network the memo already holds. No time was measured.
+- A version 18 key that was already dead stays unbound and listed. It does not come back by a face
+  match.
 - The room commands, the inspector, and the lookups in `core/architecture-era/` move from the wall
   key to the record id.
 

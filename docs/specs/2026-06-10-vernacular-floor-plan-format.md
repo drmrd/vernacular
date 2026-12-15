@@ -240,7 +240,7 @@ surface of the format.
   A face with no `side` matches either face of its wall. Schema version 19, revision 0. Version 19
   removes the `roomOverrides` map of version 18, which was keyed by the sorted ids of a room's
   bounding walls. The migration turns each entry into a record whose `id` is the old key and whose
-  `boundary` is the key's walls with no side, and it keeps every field.
+  `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, and it binds only to the room whose wall ids are exactly its own, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
