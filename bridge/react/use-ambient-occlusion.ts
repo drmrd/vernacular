@@ -41,7 +41,8 @@ export type RenderFrame = (
 // keeps the failure warning to once. onSettled fires once the build promise settles, however
 // it settles (install, stale-discard, or failure), so a consumer gating work on it (the render
 // harness's captured frame) is never left waiting on a build that will not install. requestFrame
-// draws the idle live view once a pipeline installs. disposedRef records that a teardown disposed an installed pipeline, so turning AO off redraws without it.
+// draws the idle live view once a pipeline installs. redrawPendingRef records that a teardown
+// disposed an installed pipeline, so turning AO off redraws without it.
 interface AmbientOcclusionBuild {
   renderer: Parameters<typeof buildAmbientOcclusionPipeline>[0]
   scene: Parameters<typeof buildAmbientOcclusionPipeline>[1]
@@ -49,7 +50,7 @@ interface AmbientOcclusionBuild {
   pipelineRef: RefObject<AmbientOcclusionPipeline | null>
   buildTokenRef: RefObject<number>
   warnedRef: RefObject<boolean>
-  disposedRef: RefObject<boolean>
+  redrawPendingRef: RefObject<boolean>
   onSettled: () => void
   requestFrame: () => void
 }
@@ -104,7 +105,7 @@ function runAmbientOcclusionBuild(
   return () => {
     cancelled = true
     build.buildTokenRef.current += 1
-    if (build.pipelineRef.current) build.disposedRef.current = true
+    if (build.pipelineRef.current) build.redrawPendingRef.current = true
     build.pipelineRef.current?.dispose()
     build.pipelineRef.current = null
   }
@@ -113,13 +114,12 @@ function runAmbientOcclusionBuild(
 // Turning AO off after a pipeline was installed leaves a drawn frame that still shows the
 // occlusion, so one more frame is requested; unmount never reaches this, and neither does a
 // view that never installed a pipeline.
-function redrawWithoutPipeline(
-  disposedRef: RefObject<boolean>,
+function redrawIfPipelineDisposed(
+  redrawPendingRef: RefObject<boolean>,
   requestFrame: () => void,
-): undefined {
-  if (disposedRef.current) requestFrame()
-  disposedRef.current = false
-  return undefined
+): void {
+  if (redrawPendingRef.current) requestFrame()
+  redrawPendingRef.current = false
 }
 
 /**
@@ -150,17 +150,16 @@ export function useAmbientOcclusion(
   const scene = useThree((state) => state.scene)
   const camera = useThree((state) => state.camera)
   const gl = useThree((state) => state.gl)
-  const width = useThree((state) => state.size.width)
-  const height = useThree((state) => state.size.height)
+  const { width, height } = useThree((state) => state.size)
 
   const pipelineRef = useRef<AmbientOcclusionPipeline | null>(null)
   const buildTokenRef = useRef(0)
   const warnedRef = useRef(false)
-  const disposedRef = useRef(false)
+  const redrawPendingRef = useRef(false)
   const requestFrame = useRequestFrame()
 
   useEffect(() => {
-    if (!active) return redrawWithoutPipeline(disposedRef, requestFrame)
+    if (!active) return void redrawIfPipelineDisposed(redrawPendingRef, requestFrame)
     onBuildStarted?.()
     return runAmbientOcclusionBuild(
       {
@@ -170,7 +169,7 @@ export function useAmbientOcclusion(
         pipelineRef,
         buildTokenRef,
         warnedRef,
-        disposedRef,
+        redrawPendingRef,
         requestFrame,
       },
       onSettled,

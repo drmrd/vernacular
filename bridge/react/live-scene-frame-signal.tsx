@@ -48,11 +48,12 @@ export interface LiveSceneFrameSignalProps {
 }
 
 // Reports each counted frame to the two readers that wait on one. The drawn revision is
-// reported once per revision per hold, so the ref keeps every later frame from updating state. The
-// live-view readiness fact re-arms instead: a pipeline build clears it and the first
+// reported once per revision per hold, so the ref keeps every later frame from updating state.
+// The live-view readiness fact re-arms instead: a pipeline build clears it and the first
 // counted frame after that build settles has to set it again, so onDrawnFrame fires on
 // every counted frame. A frame the size check rejects reports nothing. Releasing the hold
-// requests one frame, since a frame drawn before the release committed was skipped and an idle canvas draws no other.
+// requests one frame, since a frame drawn before the release committed was skipped and an idle
+// canvas draws no other.
 export function LiveSceneFrameSignal({
   revision,
   onDrawnRevision,

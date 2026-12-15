@@ -39,6 +39,8 @@ function useFrameOnInPlaceUpdate(sceneVersion: number) {
 }
 
 // Releasing the lighting hold puts the scene root into the view, so the view draws a frame.
+// The frame signal's hold release usually requests the same frame and R3F merges the two; the
+// root keeps its own request so its contract does not depend on the signal.
 function useFrameOnHoldRelease(held: boolean) {
   const requestFrame = useRequestFrame()
   const wasHeld = useRef(held)

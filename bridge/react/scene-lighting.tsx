@@ -199,12 +199,10 @@ export function SceneLighting({
     [solar, shadowMapSize, draftingBackdrop],
   )
 
-  const requestFrame = useRequestFrame()
   useLayoutEffect(() => {
     provider.apply(scene)
-    requestFrame()
     return () => provider.dispose(scene)
-  }, [provider, scene, requestFrame])
+  }, [provider, scene])
 
   useLightingReadiness(provider, onReady)
 
