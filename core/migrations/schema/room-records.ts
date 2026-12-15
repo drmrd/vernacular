@@ -1,5 +1,7 @@
-import { ROOM_KEY_SEPARATOR } from '../../topology/room-key'
 import type { ProjectShape, SchemaMigration } from '../types'
+
+/** Separator a version-18 room key joins its wall ids with. */
+const VERSION_EIGHTEEN_KEY_SEPARATOR = '|'
 
 /**
  * Migrates a version-18 document to version 19, rewriting each entry of
@@ -18,7 +20,7 @@ export const roomRecordsMigration: SchemaMigration = {
 
     const floorWallIds = collectFloorWallIds(project)
     const roomRecords = Object.entries(overrides).map(([key, override]) => {
-      const wallIds = key.split(ROOM_KEY_SEPARATOR)
+      const wallIds = key.split(VERSION_EIGHTEEN_KEY_SEPARATOR)
       const floorId = floorHoldingAll(wallIds, floorWallIds)
       return {
         id: key,

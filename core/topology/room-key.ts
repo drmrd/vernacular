@@ -4,9 +4,6 @@ import type { Room } from './rooms'
 /** Namespace prefix that distinguishes a room id from its stable key. */
 export const ROOM_ID_PREFIX = 'room:'
 
-/** Separator `roomKey` joins a room's bounding wall ids with. */
-export const ROOM_KEY_SEPARATOR = '|'
-
 /** The element reference that selects the room node `roomId`: the id without its namespace. */
 export function roomElementOf(roomId: string): ElementRef {
   return { kind: 'room', id: roomId.slice(ROOM_ID_PREFIX.length) }
@@ -27,5 +24,5 @@ export function roomIdOfElement(room: ElementRef): string {
  * different insertion order yield the same key.
  */
 export function roomKey(room: Pick<Room, 'wallIds'>): string {
-  return room.wallIds.join(ROOM_KEY_SEPARATOR)
+  return room.wallIds.join('|')
 }
