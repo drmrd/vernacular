@@ -57,6 +57,7 @@ function SettingsPanel({ onClose }: Pick<SettingsDialogProps, 'onClose'>) {
 
 function QualityChoice() {
   const [quality, setQuality] = useSetting(QUALITY_SETTING)
+  const groupName = useId()
   return (
     <fieldset role="radiogroup" className="settings-dialog__group">
       <legend>3D quality</legend>
@@ -64,7 +65,8 @@ function QualityChoice() {
         <label key={value} className="settings-dialog__choice">
           <input
             type="radio"
-            name="quality"
+            name={groupName}
+            value={value}
             checked={quality === value}
             onChange={() => setQuality(value)}
           />
