@@ -16,8 +16,8 @@ function idsOfFloorsWithReplacedWalls(
  * The handler followed by rebindRoomRecords for each floor whose walls array the handler replaced,
  * all inside the same command, so one undo reverts the wall change and the rebound records
  * together. When the handler leaves roomRecords alone and an unanchored record sits on an edited
- * floor, those records are anchored first against the walls from before the edit; other floors keep
- * their records untouched.
+ * floor, the unanchored records of the edited floors are anchored against the walls from before the
+ * edit, before the rebind; one undo reverts that as well. Other floors keep their records untouched.
  */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
