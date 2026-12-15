@@ -114,9 +114,9 @@ function ringCrossings(ring: readonly Point[], y: number): number[] {
  * A point strictly inside the room's clear outline and outside its holes: the middle of the widest
  * stretch of room along a horizontal line near half the outline's height. The line runs halfway
  * between two vertex heights, so it passes through no vertex and along no edge. The same room
- * gives the same point.
+ * gives the same point. Undefined when the clear outline has no height, so the room has no interior.
  */
-export function roomAnchor(room: PlanRoom): Point {
+export function roomAnchor(room: PlanRoom): Point | undefined {
   const rings = [room.clearPolygon, ...(room.holes ?? [])]
   const vertexHeights = rings.flatMap((ring) => ring.map((point) => point.y))
   const outlineHeights = room.clearPolygon.map((point) => point.y)
@@ -130,6 +130,7 @@ export function roomAnchor(room: PlanRoom): Point {
   const stretches = crossings.flatMap((from, index) =>
     index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
   )
+  if (stretches.length === 0) return undefined
   const widest = stretches.reduce((best, stretch) =>
     stretch.to - stretch.from > best.to - best.from ? stretch : best,
   )
@@ -182,12 +183,13 @@ function updateBoundRecords(
 }
 
 function reboundRecord(record: RoomRecord, room: PlanRoom): RoomRecord {
+  const { anchor: previousAnchor, ...unanchored } = record
   const faces = boundaryOf(room)
   const boundary = sameBoundary(record.boundary, faces) ? record.boundary : faces
   const anchor =
-    record.anchor !== undefined && holdsAnchor(room, record) ? record.anchor : roomAnchor(room)
-  if (boundary === record.boundary && anchor === record.anchor) return record
-  return { ...record, boundary, anchor }
+    previousAnchor !== undefined && holdsAnchor(room, record) ? previousAnchor : roomAnchor(room)
+  if (boundary === record.boundary && anchor === previousAnchor) return record
+  return anchor === undefined ? { ...unanchored, boundary } : { ...unanchored, boundary, anchor }
 }
 
 /**
@@ -203,9 +205,9 @@ export function rebindRoomRecords(project: Project, floorIds: readonly string[])
  * floors as they are.
  */
 export function anchorUnanchoredRecords(project: Project, floorIds: readonly string[]): Project {
-  return updateBoundRecords(project, floorIds, (record, room) =>
-    record.anchor === undefined
-      ? { ...record, boundary: boundaryOf(room), anchor: roomAnchor(room) }
-      : record,
-  )
+  return updateBoundRecords(project, floorIds, (record, room) => {
+    if (record.anchor !== undefined) return record
+    const anchor = roomAnchor(room)
+    return anchor === undefined ? record : { ...record, boundary: boundaryOf(room), anchor }
+  })
 }
