@@ -11,6 +11,7 @@ import {
   type NamedFrame,
 } from './live-pane-camera-drags'
 import {
+  chooseDrafting,
   chooseRealisticLighting,
   settledLiveFrame,
   allowDaylightCaptureTimes,
@@ -52,10 +53,11 @@ const SECOND_ROOM: readonly Corner[] = [
   { x: 340, y: 120 },
 ]
 
-// Opens the split view on the empty floor and returns the settled frame of the empty floor. The
-// pane starts in the drafting look. Only the case that flips the Surface edges toggle needs
-// realistic lighting, because the drafting look disables that toggle. Realistic lighting draws far
-// more slowly under a software renderer, so that case also gets the capture budget that fits it.
+// Opens the split view on the empty floor and returns the settled frame of the empty floor. A
+// project opens in daylight, so every case selects its style before the pane first mounts:
+// Drafting, except the case that flips the Surface edges toggle, which keeps daylight because the
+// drafting look disables that toggle. Daylight draws far more slowly under a software renderer, so
+// that case also gets the capture budget that fits it.
 async function openSplitView(
   page: Page,
   { realisticLighting = false }: { realisticLighting?: boolean } = {},
@@ -64,6 +66,7 @@ async function openSplitView(
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
+  if (!realisticLighting) await chooseDrafting(page)
   await page.getByRole('button', { name: 'Split view' }).click()
   if (realisticLighting) {
     allowDaylightCaptureTimes(page)

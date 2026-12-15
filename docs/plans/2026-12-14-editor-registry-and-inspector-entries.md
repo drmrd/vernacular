@@ -1584,7 +1584,10 @@ one, in the form of the entries there, and the audit exits 0.
 
 ### Built notes
 
-(The lane fills this in.)
+- Built in pull request #1596.
+- The planned issues were filed: #1591 (refit notice), #1592 (edge kind), #1593 (parameter edits
+  merge), and #1594 (rule sentences in millimeters).
+- Follow-ups: #1383, #1589, #1590, and #1595.
 
 ## Review focus
 

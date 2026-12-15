@@ -13,6 +13,7 @@ related:
     decisions/ADR-0058-donut-and-courtyard-rooms-via-hole-rings,
     decisions/ADR-0097-evaluate-doubly-connected-edge-list-for-plan-geometry,
     decisions/ADR-0202-overlapping-walls-share-one-edge-and-drawing-over-a-wall-merges,
+    decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
   ]
 sourceFiles:
   [
@@ -28,7 +29,7 @@ sourceFiles:
     core/geometry/tolerance.ts,
   ]
 status: current
-updated: 2026-12-01
+updated: 2026-12-14
 ---
 
 # ADR-0026: Room derivation via planar-face enumeration over wall topology
@@ -137,6 +138,12 @@ spatial index is the deferred optimization behind the same signature.
 - The room id is `room:` followed by the sorted, unique bounding wall ids joined by
   `-`, so the id is stable across re-derivations and independent of traversal order.
   Downstream selection (a later slice) can rely on that stability.
+  Note (2026-12-14): the rooms the scene graph shows no longer carry this id. The plan
+  geometry gives a room bound to a room record the id `room:record:<recordId>`, and a room
+  without one `room:faces:<faces>`, the sorted `<wallId>:<side>` list joined by `|`
+  (`core/topology/room-ids.ts`, ADR-0203). The record id survives wall edits, and the faces id
+  tells apart two rooms bounded by the same walls on different sides. `deriveRooms` still builds
+  the wall-id form, now joined by `|` rather than `-`.
 
 ### Scene-graph projection (`core/scene/`)
 

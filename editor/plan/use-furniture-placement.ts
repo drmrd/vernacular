@@ -4,13 +4,12 @@ import {
   FURNITURE_KIND_ID,
   placeFurniture,
   type LibraryItem,
-  type Point,
 } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { eventToWorld } from './plan-pointer'
 import { selectPlacedEntity } from './select-placed-entity'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
 interface FurniturePlacementDeps {
   session: EditorSession
@@ -26,10 +25,6 @@ interface FurniturePlacementDeps {
 
 export interface FurniturePlacement {
   onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 /**

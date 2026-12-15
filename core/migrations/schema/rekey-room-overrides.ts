@@ -1,4 +1,3 @@
-import { roomKey } from '../../topology/rooms'
 import type { ProjectShape, SchemaMigration } from '../types'
 
 /** Separator an early build joined a room's bounding wall ids with. */
@@ -6,7 +5,7 @@ const DASH_ERA_SEPARATOR = '-'
 
 /**
  * Migrates a version-16 document to version 17, rebinding each room override
- * still filed under a dash-era key to the key `roomKey` derives today, when no
+ * still filed under a dash-era key to the key the kernel's `roomKey` derives today, when no
  * other entry already holds that key.
  *
  * An early build keyed `Project.roomOverrides` by the room's sorted bounding wall
@@ -46,13 +45,21 @@ export const rekeyRoomOverridesMigration: SchemaMigration = {
 }
 
 /**
- * The key `roomKey` derives for the room a dash-era key names, or `storedKey`
+ * The key `localRoomKey` derives for the room a dash-era key names, or `storedKey`
  * unchanged when it does not segment into known wall ids (so it names no room).
  */
 function roomKeyFor(storedKey: string, wallIds: ReadonlySet<string>): string {
   const segments = segmentIntoWallIds(storedKey, wallIds)
   if (segments === undefined) return storedKey
-  return roomKey({ wallIds: [...new Set(segments)].sort() })
+  return localRoomKey([...new Set(segments)].sort())
+}
+
+/**
+ * This migration's own copy of the kernel's `roomKey` (pre-sorted wall ids joined with
+ * `|`), so a later change to the kernel key cannot change what version 17 produces.
+ */
+function localRoomKey(sortedWallIds: readonly string[]): string {
+  return sortedWallIds.join('|')
 }
 
 /**

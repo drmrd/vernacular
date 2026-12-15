@@ -4,7 +4,6 @@ import { pathEnd, pathStart, wallPath } from '../geometry/wall-path'
 import { createDimension, createOpening, createWall } from '../model/factories'
 import { solidTreatment, surfaceKey } from '../model/paint'
 import type { Dimension, Opening, Point, Project, Wall } from '../model/types'
-import { roomKey } from '../topology/room-key'
 import { deepFreeze, floorWith, projectWith } from '../elements/edit-test-support'
 import { wallEdit } from './wall-edit'
 
@@ -22,7 +21,14 @@ function dimension(id: string): Dimension {
 
 const plaster = solidTreatment(colorFromHex('#e8e0d0'), 'plaster')
 const paintMap = { [surfaceKey({ kind: 'wall-face', wallId: 'a', side: 'left' })]: plaster }
-const roomOverrides = { [roomKey({ wallIds: ['a', 'b', 'c'] })]: { name: 'Parlor' } }
+const roomRecords = [
+  {
+    id: 'parlor',
+    floorId: 'ground',
+    boundary: ['a', 'b', 'c'].map((wallId) => ({ wallId })),
+    name: 'Parlor',
+  },
+]
 
 function remove(project: Project, ...ids: string[]): Project {
   const result = wallEdit.remove?.(project, ids)
@@ -81,16 +87,16 @@ describe('removing a wall as an element', () => {
     expect(result.floors[2]).toBe(attic)
   })
 
-  it('leaves the paint and the room overrides as the same objects', () => {
+  it('leaves the paint and the room records as the same objects', () => {
     const project: Project = {
       ...projectWith([floorWith('ground', { walls: [wall('a')] })], paintMap),
-      roomOverrides,
+      roomRecords,
     }
 
     const result = remove(project, 'a')
 
     expect(result.paint).toBe(paintMap)
-    expect(result.roomOverrides).toBe(roomOverrides)
+    expect(result.roomRecords).toBe(roomRecords)
   })
 
   it('returns the project it received when the id names no wall', () => {

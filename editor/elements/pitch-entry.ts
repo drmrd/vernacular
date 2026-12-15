@@ -1,0 +1,46 @@
+import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
+
+const INCHES_PER_FOOT = 12
+const DEGREES_PER_HALF_TURN = 180
+const RISE_DECIMALS = 2
+const DEGREE_DECIMALS = 1
+
+function toDegrees(pitch: number): number {
+  return (Math.atan(pitch) * DEGREES_PER_HALF_TURN) / Math.PI
+}
+
+function fromDegrees(degrees: number): number {
+  return Math.tan((degrees * Math.PI) / DEGREES_PER_HALF_TURN)
+}
+
+/** The stored rise over run as the text of the field: a rise in 12, or degrees. */
+export function formatPitch(pitch: number, units: UnitSystem): string {
+  if (units === 'imperial') {
+    return String(Number((pitch * INCHES_PER_FOOT).toFixed(RISE_DECIMALS)))
+  }
+  return toDegrees(pitch).toFixed(DEGREE_DECIMALS)
+}
+
+const PLAIN_DECIMAL = /^\d+(\.\d+)?$/
+
+/** The rise over run for the typed text, or null when it is no plain decimal or out of range. */
+export function parsePitch(text: string, units: UnitSystem): number | null {
+  const trimmed = text.trim()
+  if (!PLAIN_DECIMAL.test(trimmed)) return null
+  const typed = Number(trimmed)
+  if (units === 'imperial') {
+    const pitch = typed / INCHES_PER_FOOT
+    return pitch > 0 && pitch <= MAXIMUM_ROOF_PITCH ? pitch : null
+  }
+  const printedLimit = Number(formatPitch(MAXIMUM_ROOF_PITCH, 'metric'))
+  return typed > 0 && typed <= printedLimit
+    ? Math.min(fromDegrees(typed), MAXIMUM_ROOF_PITCH)
+    : null
+}
+
+/** The sentence for a refused entry, with the range in the unit shown. */
+export function pitchRangeMessage(units: UnitSystem): string {
+  const printedLimit = formatPitch(MAXIMUM_ROOF_PITCH, units)
+  const limit = units === 'imperial' ? `${printedLimit} in 12` : `${printedLimit} degrees`
+  return `The pitch must be above 0 and at most ${limit}`
+}

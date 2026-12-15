@@ -1,8 +1,14 @@
-import { builtinRoomPurposes, setRoomPurpose, type Command, type RoomPurposeId } from '../../core'
+import {
+  builtinRoomPurposes,
+  setRoomPurpose,
+  type Command,
+  type RoomPurposeId,
+  type RoomTarget,
+} from '../../core'
 import { Field } from '../design-system'
 
 export interface RoomPurposeEditorProps {
-  roomKey: string
+  target: RoomTarget
   purpose: RoomPurposeId | undefined
   dispatch: (command: Command) => void
 }
@@ -13,12 +19,12 @@ export interface RoomPurposeEditorProps {
  * leading "Untagged" option that clears the purpose, and dispatches a
  * set-purpose command on change.
  */
-export function RoomPurposeEditor({ roomKey, purpose, dispatch }: RoomPurposeEditorProps) {
-  const inputId = `room-purpose-${roomKey}`
+export function RoomPurposeEditor({ target, purpose, dispatch }: RoomPurposeEditorProps) {
+  const inputId = `room-purpose-${target.roomId}`
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const value = event.target.value
-    dispatch(setRoomPurpose(roomKey, value === '' ? undefined : value))
+    dispatch(setRoomPurpose(target, value === '' ? undefined : value))
   }
 
   return (

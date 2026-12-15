@@ -1,17 +1,22 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setRoomSubPurpose, type Command, type SetRoomSubPurposeParams } from '../../core'
+import {
+  roomTarget,
+  setRoomSubPurpose,
+  type Command,
+  type SetRoomSubPurposeParams,
+} from '../../core'
 import { RoomSubPurposeEditor } from './room-sub-purpose-editor'
 
 // A single selected room, fixed so the displayed value and the dispatched
 // command payload are both deterministic.
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const SEEDED_SUB_PURPOSE = 'Silver Pantry'
 const ENTERED_SUB_PURPOSE = 'Cold Pantry'
 
 function renderEditor(subPurpose: string | undefined, dispatch: (command: unknown) => void) {
-  render(<RoomSubPurposeEditor roomKey={ROOM_KEY} subPurpose={subPurpose} dispatch={dispatch} />)
+  render(<RoomSubPurposeEditor target={TARGET} subPurpose={subPurpose} dispatch={dispatch} />)
 }
 
 function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomSubPurposeParams> {
@@ -36,7 +41,7 @@ describe('RoomSubPurposeEditor', () => {
     await user.clear(input)
     await user.type(input, `${ENTERED_SUB_PURPOSE}{Enter}`)
 
-    const expected = setRoomSubPurpose(ROOM_KEY, ENTERED_SUB_PURPOSE)
+    const expected = setRoomSubPurpose(TARGET, ENTERED_SUB_PURPOSE)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)
@@ -51,7 +56,7 @@ describe('RoomSubPurposeEditor', () => {
     await user.clear(input)
     await user.type(input, '{Enter}')
 
-    const expected = setRoomSubPurpose(ROOM_KEY, undefined)
+    const expected = setRoomSubPurpose(TARGET, undefined)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { eavePlanes, roofBody, roofBodyHeightAt, roofFootprint } from './roof-body'
+import {
+  eavePlanes,
+  roofBody,
+  roofBodyHeightAt,
+  roofFootprint,
+  roofPlateBelowWalls,
+  roofPlateHeight,
+} from './roof-body'
 import {
   GABLE_KINDS,
   HIP_KINDS,
@@ -18,6 +25,30 @@ describe('roofBody', () => {
 
   it("falls back to the floor's default ceiling height", () => {
     expect(roofBody(sampleRoofWithoutPlateHeight(), FLOOR).plateHeight).toBe(2438)
+  })
+})
+
+describe('roofPlateHeight', () => {
+  it('is the plate height the roof stores', () => {
+    expect(roofPlateHeight(sampleRoof(), FLOOR)).toBe(2700)
+  })
+
+  it("is the floor's default ceiling height for a roof with no stored plate height", () => {
+    expect(roofPlateHeight(sampleRoofWithoutPlateHeight(), FLOOR)).toBe(2438)
+  })
+})
+
+describe('roofPlateBelowWalls', () => {
+  it.each([
+    ['below', 2000, true],
+    ['equal to', 2438, false],
+    ['above', 3000, false],
+  ])('is %s for a stored plate height %s the wall height', (_relation, plateHeight, expected) => {
+    expect(roofPlateBelowWalls(sampleRoof({}, { plateHeight }), FLOOR)).toBe(expected)
+  })
+
+  it('is false for a roof with no stored plate height', () => {
+    expect(roofPlateBelowWalls(sampleRoofWithoutPlateHeight(), FLOOR)).toBe(false)
   })
 })
 

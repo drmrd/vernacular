@@ -26,6 +26,7 @@ related:
     decisions/ADR-0027-units-module-targets-millimeter-storage,
     decisions/ADR-0029-schema-registry-migration-framework,
     decisions/ADR-0035-wall-editing-endpoint-move-and-thickness,
+    decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
   ]
 sourceFiles:
   [
@@ -43,12 +44,21 @@ sourceFiles:
     editor/plan/room-name-editor.tsx,
   ]
 status: current
-updated: 2026-06-06
+updated: 2026-12-14
 ---
 
 # ADR-0036: Room metadata as a top-level overrides slice keyed by a stable room key, with Canvas labels
 
 ## Status
+
+Note (2026-12-14): the key this ADR decides is gone. Room data now lives in room records,
+`Project.roomRecords` at schema version 19, which bind to their room by wall faces and an anchor
+point ([[ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor]]). The
+`Project.roomOverrides` map, `applyRoomOverrides`, and the key lookup that the room commands, the
+scene graph, and the period and style lookups used are removed. The room commands take a
+`RoomTarget` (the room id and the record id). The top-level placement of the store, the commands
+that reassign it whole, and the labels still stand as written below. The text below describes
+the design as it was in 2026-06.
 
 Accepted, landed. Rooms stay a derived projection of wall topology (ADR-0026), but
 a user can now name a room and override its derived polygon, and the 2D plan paints
@@ -97,6 +107,12 @@ roomKey(room)` is pinned by the topology tests, so the key cannot silently diver
 from the id. The unprefixed key is used by the override map and the command params;
 the `room:` prefix stays on `Room.id` and `RoomSceneNode.id` so selection and the
 override key stay aligned.
+
+Note (2026-12-14): no override map is keyed by `roomKey` any more. A room's id now comes from the
+plan geometry: `room:record:<recordId>` for a room bound to a record, and `room:faces:<faces>` for
+one without, where `<faces>` is the sorted `<wallId>:<side>` list joined by `|`
+(`core/topology/room-ids.ts`). `roomKey` still exists and now joins with `|`, not `-`. The room
+walk uses it for a first id that the plan geometry replaces, and the version 17 migration uses it.
 
 ### A new additive top-level `Project.roomOverrides` slice
 
@@ -215,6 +231,10 @@ polygon). The orphaned entry stays in `roomOverrides` harmlessly, since
 (for example a stable per-room identifier assigned on first naming, plus
 orphan-reconciliation) is a follow-up once wall editing's effect on room identity is
 observable. `roomKey` is the single seam that follow-up changes.
+
+Note (2026-12-14): that follow-up landed as the room records of ADR-0203. A record has an id of its
+own and binds to its room by wall faces and an anchor, so a name survives an added stub, a split,
+and a redrawn wall. A record that binds no room is kept, not deleted.
 
 ## Deferred refinements and explicit non-goals
 

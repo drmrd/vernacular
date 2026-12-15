@@ -3,7 +3,7 @@ import { webFontsSettled } from './journeys/support'
 import { expectSameView, frameAfterChange, navButton } from './journeys/close-openings-support'
 import { frameReader } from './frame-pixels'
 import { waitForLiveViewReady } from './live-pane'
-import { waitForDrawnSceneChange } from './live-pane-frames'
+import { chooseDrafting, waitForDrawnSceneChange } from './live-pane-frames'
 import {
   drawnRoomCanvas,
   drawnRoomWithDoorCanvas,
@@ -77,11 +77,14 @@ function floorButton(page: Page, name: string): Locator {
   return page.getByRole('navigation', { name: 'Floors' }).getByRole('button', { name, exact: true })
 }
 
-// Opens the editor and waits until the web fonts have settled, so that no late face moves the
-// plan canvas under a pointer action.
+// Opens the editor, waits until the web fonts have settled, so that no late face moves the plan
+// canvas under a pointer action, and selects Drafting before the pane first mounts. The cases are
+// about the camera and not about a style, and a project opens in daylight, which draws slowly
+// under a software renderer.
 async function openEditor(page: Page): Promise<void> {
   await page.goto('/')
   await webFontsSettled(page)
+  await chooseDrafting(page)
 }
 
 // Opens the app on the plan view, where the plan stage has the whole viewport to draw on, and

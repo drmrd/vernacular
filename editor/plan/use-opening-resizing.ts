@@ -24,6 +24,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { lengthReadout, type DragReadout } from './drag-readout'
 import { projectPointOntoWall, rawOpeningId } from './opening-geometry'
 import {
@@ -33,10 +34,8 @@ import {
   type OpeningResize,
   type OpeningResizeEdge,
 } from './opening-resize'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
-const PRIMARY_BUTTON = 0
 // A generous grab radius around a jamb handle, in screen pixels, converted to a world
 // tolerance so it stays a fixed on-screen target across zoom. It doubles as the
 // snap-to-wall-end tolerance, matching the wall-editing handle grab.
@@ -61,10 +60,6 @@ export interface OpeningResizing {
   // Returns true while a jamb resize is in progress and consumed the move.
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 // The opening's host wall in the scene graph (its full start-to-end span), matched by

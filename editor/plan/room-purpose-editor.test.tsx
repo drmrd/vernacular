@@ -1,12 +1,12 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setRoomPurpose, type Command, type SetRoomPurposeParams } from '../../core'
+import { roomTarget, setRoomPurpose, type Command, type SetRoomPurposeParams } from '../../core'
 import { RoomPurposeEditor } from './room-purpose-editor'
 
 // A single tagged room, fixed so the displayed value and any dispatched command
 // payload are both deterministic.
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const SEEDED_PURPOSE = 'parlor'
 const CHOSEN_PURPOSE = 'kitchen'
 
@@ -14,7 +14,7 @@ function renderEditor(
   purpose: 'parlor' | 'kitchen' | undefined,
   dispatch: (command: unknown) => void,
 ) {
-  render(<RoomPurposeEditor roomKey={ROOM_KEY} purpose={purpose} dispatch={dispatch} />)
+  render(<RoomPurposeEditor target={TARGET} purpose={purpose} dispatch={dispatch} />)
 }
 
 function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomPurposeParams> {
@@ -47,7 +47,7 @@ describe('RoomPurposeEditor', () => {
 
     await user.selectOptions(screen.getByLabelText('Purpose'), CHOSEN_PURPOSE)
 
-    const expected = setRoomPurpose(ROOM_KEY, CHOSEN_PURPOSE)
+    const expected = setRoomPurpose(TARGET, CHOSEN_PURPOSE)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)
@@ -60,7 +60,7 @@ describe('RoomPurposeEditor', () => {
 
     await user.selectOptions(screen.getByLabelText('Purpose'), '')
 
-    const expected = setRoomPurpose(ROOM_KEY, undefined)
+    const expected = setRoomPurpose(TARGET, undefined)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)

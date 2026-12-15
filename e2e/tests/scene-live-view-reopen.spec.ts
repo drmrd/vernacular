@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
 import {
+  chooseDrafting,
   liveSceneCanvas,
   settledLiveFrame,
   waitForLiveCanvasReady,
@@ -161,7 +162,10 @@ test.describe('Live three-dimensional pane opened and closed again', () => {
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
     // First open, on the empty floor, then one wall: the frame that holds the wall is the proof of
-    // what a drawn pane looks like for this project.
+    // what a drawn pane looks like for this project. A project opens in daylight, and the console
+    // allow-list above is the one the drafting look prints, so Drafting is selected before the
+    // pane first mounts.
+    await chooseDrafting(page)
     await page.getByRole('button', { name: 'Split view' }).click()
     await waitForLiveCanvasReady(page)
     const emptyFloor = await settledLiveFrame(page)

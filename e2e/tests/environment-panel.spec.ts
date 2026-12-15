@@ -6,7 +6,7 @@ import { test, expect, type Page } from '@playwright/test'
 // (scene-solar.spec.ts); this journey pins the panel-to-session wiring end to end.
 
 // The exact copy the panel shows in realistic mode while the site has no location: the view
-// is lit at a sample place instead of falling back to schematic lighting.
+// is lit at a sample place instead of falling back to drafting light.
 const SAMPLE_DAYLIGHT_NOTICE =
   'Sample daylight. Set the location and north in the Site panel for true sun angles.'
 
@@ -18,7 +18,7 @@ async function gotoEditor(page: Page): Promise<void> {
 }
 
 test.describe('Journey: drive the environment panel', () => {
-  test('toggles lighting mode, resolves the site location, scrubs weather, and manages scenes', async ({
+  test('opens in daylight, resolves the site location, scrubs weather, and manages scenes', async ({
     page,
   }) => {
     await gotoEditor(page)
@@ -26,24 +26,14 @@ test.describe('Journey: drive the environment panel', () => {
     const environment = page.getByRole('region', { name: /environment/i })
     const site = page.getByRole('region', { name: /site/i })
 
-    // 1. A fresh project boots in schematic lighting.
-    await expect(
-      environment
-        .getByRole('group', { name: 'View style' })
-        .getByRole('button', { name: 'Drafting' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-
-    // 2. Switching to realistic lighting before the site has a location lights the view at a
-    //    sample place and surfaces the sample daylight notice.
-    await environment
+    // 1. A fresh project opens in daylight.
+    const daylight = environment
       .getByRole('group', { name: 'View style' })
       .getByRole('button', { name: 'Daylight' })
-      .click()
-    await expect(
-      environment
-        .getByRole('group', { name: 'View style' })
-        .getByRole('button', { name: 'Daylight' }),
-    ).toHaveAttribute('aria-pressed', 'true')
+    await expect(daylight).toHaveAttribute('aria-pressed', 'true')
+
+    // 2. Before the site has a location, daylight lights the view at a sample place and
+    //    surfaces the sample daylight notice.
     await expect(
       environment.getByRole('status').filter({ hasText: SAMPLE_DAYLIGHT_NOTICE }),
     ).toBeVisible()

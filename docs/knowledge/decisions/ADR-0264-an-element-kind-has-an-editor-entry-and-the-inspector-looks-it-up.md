@@ -76,6 +76,9 @@ may revisit any of them:
 Items 7 and 8 belong to the third pull request, and item 9 is about the size of the plan. This
 record covers items 1 to 6.
 
+Note (2026-12-15): the roof and chimney inspector entries exist, so the waiting list holds one
+kind, `porch`. The text below keeps the decision as it was made.
+
 ## Context
 
 Before this slice, `editor/shell/inspector.tsx` held one branch for each of six kinds: wall,

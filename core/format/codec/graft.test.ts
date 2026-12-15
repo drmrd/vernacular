@@ -57,13 +57,16 @@ describe('graftUnknown id-array reconciliation', () => {
 })
 
 describe('graftUnknown keyed-collection maps', () => {
-  it('does not resurrect a deleted roomOverrides entry but enriches survivors', () => {
+  it('does not resurrect a deleted roomRecords entry but enriches survivors', () => {
     const previous = {
-      roomOverrides: { a: { name: 'A', extra: 1 }, b: { name: 'B' } },
+      roomRecords: [
+        { id: 'a', name: 'A', extra: 1 },
+        { id: 'b', name: 'B' },
+      ],
     }
-    const next = { roomOverrides: { a: { name: 'A2' } } }
+    const next = { roomRecords: [{ id: 'a', name: 'A2' }] }
     expect(graftUnknown(previous, next)).toEqual({
-      roomOverrides: { a: { name: 'A2', extra: 1 } },
+      roomRecords: [{ id: 'a', name: 'A2', extra: 1 }],
     })
   })
 

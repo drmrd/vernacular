@@ -114,7 +114,7 @@ surface of the format.
 
 ### 4.1 Entities
 
-- **Project**: `meta`, `floors[]`, optional `roomOverrides` (a map keyed by room key), optional
+- **Project**: `meta`, `floors[]`, optional `roomRecords[]` (see RoomRecord below), optional
   `chimneys[]` (see Chimney below), and optional `openingLight` (`observedAt`, optional `weather`,
   optional `extensions`), the light the project opens in. `observedAt` is a civil datetime `YYYY-MM-DDThh:mm`. The record is written only when
   the user stores it, and a cleared light removes the key (schema version 17, revision 3;
@@ -230,8 +230,21 @@ surface of the format.
   finish for a stack is a `paint` entry under the key `chimney:<id>`. Schema version 18,
   revision 4. A reader at revision 3 or below reads a revision 4 file tolerantly and keeps the
   array (ADR-0245, ADR-0254).
-- **RoomOverride**: optional `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`,
-  `periodOverride`, `styleOverride`. Held in `Project.roomOverrides`, keyed by room key.
+- **RoomRecord**: the user's data for one room, stored apart from the room. It has an `id` that
+  never changes, an optional `floorId`, a `boundary` of the wall faces that bounded the room when
+  the record was last bound (each a `wallId` and an optional `side`, `positive` or `negative`), and
+  an optional `anchor`, a point inside the room in plan millimeters. It holds the optional fields
+  `name`, `customPolygon`, `purpose` (a registry id), `subPurpose`, `periodOverride`,
+  `styleOverride`, `ceilingHeight`, and `extensions`. A reader binds each record to a derived room
+  by its faces first and its anchor second, and a record that binds no room is kept (ADR-0203).
+  A face with no `side` matches either face of its wall when a reader scores faces. A record
+  whose faces all lack a `side` and that has no `anchor` is the exception: it binds only to the
+  room whose set of wall ids equals the record's set of wall ids exactly. A room's wall ids
+  include the walls of dead-end stubs, so a writer counts those ids too. Any other record binds
+  by the share of its faces that the room bears, and an anchor decides first. Schema version 19, revision 0. Version 19
+  removes the `roomOverrides` map of version 18, which was keyed by the sorted ids of a room's
+  bounding walls. The migration turns each entry into a record whose `id` is the old key and whose
+  `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
   `colors`. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
@@ -247,9 +260,8 @@ surface of the format.
 - **Geometry is millimeters.** Every coordinate and length is an integer or real number of
   millimeters. A `Point` is `{ x, y }` with x increasing rightward and y increasing upward.
 - **Rooms are derived, not stored.** A Document never contains room polygons. Rooms are
-  computed from wall topology by the reader; only user metadata for a room persists, in
-  `roomOverrides`, keyed by the sorted bounding-wall-id string the derivation assigns as the
-  room key. A `customPolygon` supplies a boundary where wall topology cannot infer a room.
+  computed from wall topology by the reader; only user metadata for a room persists, in a
+  record of `roomRecords` that names the room by its wall faces and a point. A `customPolygon` supplies a boundary where wall topology cannot infer a room.
 - **Openings are wall-hosted.** An opening's geometry derives from its host wall, its position
   along that wall, and its orientation. An opening MUST reference an existing wall id on the
   same floor.
@@ -301,7 +313,7 @@ colonizing a name the project intends to define. The reserved-namespace registry
 
 ### 6.3 Third-party vendor extensions
 
-Any object in the entity tree (the project, a floor, a wall, an opening, a room override, and so
+Any object in the entity tree (the project, a floor, a wall, an opening, a room record, and so
 on) MAY carry an `extensions` member: a JSON object whose keys are reverse-DNS-namespaced
 identifiers and whose values are arbitrary JSON owned by that namespace. Example:
 
@@ -467,7 +479,7 @@ This format is the contract for the project test-fixture corpus.
   `Underlay`. This is exactly the smallest fixture the floor-plan corpus needs (a scanned plan
   loaded as a calibrated background to trace over), so the format defines the floor of "a valid
   floor plan."
-- Richer fixtures add walls, openings, dimensions, and room overrides, across one or more
+- Richer fixtures add walls, openings, dimensions, and room records, across one or more
   floors. Multi-floor and staggered-elevation states are expressible today (a Document may carry
   several `Floor` entries at different elevations).
 - A fixture that needs the actual raster ships as a `.building` Archive carrying the underlay as

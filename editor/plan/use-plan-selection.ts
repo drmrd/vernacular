@@ -14,10 +14,8 @@ import {
   type SelectEndEffect,
   type SelectGestureState,
 } from './select-gesture'
-import { eventToCanvas } from './use-viewport-controls'
+import { eventToCanvas, eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { panBy, screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
 
 interface PlanSelectionDeps {
   graph: SceneGraph
@@ -171,7 +169,7 @@ function pointerUp(
   if (gesture === null) {
     return
   }
-  const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
+  const world = eventToWorld(event, deps.viewport)
   applyEndEffect(
     deps,
     handle.kinds,

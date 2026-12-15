@@ -1,14 +1,16 @@
 import { pathLength, pointAlong } from '../geometry/wall-path'
-import type { Floor, Opening } from '../model/types'
+import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
+import { roomIdFromRecord } from './room-ids'
+import { bindRoomRecords, type RoomBinding } from './room-records'
+import { mergeOverride } from './rooms'
 import {
   isLoopEdge,
   type PlanRoom,
   type WallFaceRecord,
   type WallFaceStretch,
-  type WallSide,
 } from './wall-face-records'
 import {
   deriveWallNetwork,
@@ -136,6 +138,23 @@ export function deriveOpeningSpans(
   })
 }
 
+/**
+ * The rooms with the id and the fields of the record bound to each. A room that no record matches
+ * stays the same object.
+ */
+function roomsWithRecords(
+  rooms: readonly PlanRoom[],
+  binding: RoomBinding,
+  records: readonly RoomRecord[],
+): readonly PlanRoom[] {
+  return rooms.map((room, index) => {
+    const recordId = binding.recordByRoom.get(index)
+    if (recordId === undefined) return room
+    const record = records.find((candidate) => candidate.id === recordId)
+    return mergeOverride({ ...room, id: roomIdFromRecord(recordId), recordId }, record)
+  })
+}
+
 function geometryOf(
   floor: Floor,
   network: WallNetwork,
@@ -150,21 +169,89 @@ function geometryOf(
   }
 }
 
+function withRecords(
+  geometry: FloorPlanGeometry,
+  records: readonly RoomRecord[],
+): FloorPlanGeometry {
+  const ofFloor = records.filter((record) => record.floorId === geometry.floorId)
+  const binding = bindRoomRecords(geometry.rooms, ofFloor)
+  const anyBound = binding.recordByRoom.size > 0
+  if (!anyBound && binding.unbound.length === 0) return geometry
+  return {
+    ...geometry,
+    rooms: anyBound ? roomsWithRecords(geometry.rooms, binding, ofFloor) : geometry.rooms,
+    setAside:
+      binding.unbound.length === 0
+        ? geometry.setAside
+        : { ...geometry.setAside, unboundRecordIds: binding.unbound },
+  }
+}
+
+export interface FloorPlanGeometryInputs {
+  readonly registries?: PlanGeometryRegistries
+  /** The room records of the document. Only the records of the floor count. */
+  readonly records?: readonly RoomRecord[] | undefined
+}
+
 export function deriveFloorPlanGeometry(
   floor: Floor,
-  registries?: PlanGeometryRegistries,
+  inputs: FloorPlanGeometryInputs = {},
 ): FloorPlanGeometry {
-  const network = wallNetworkFor(floor.walls, registries)
-  return geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
+  const network = wallNetworkFor(floor.walls, inputs.registries)
+  const geometry = geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
+  return inputs.records === undefined ? geometry : withRecords(geometry, inputs.records)
+}
+
+/** A floor's plan geometry and the records list it was bound against. */
+interface GeometryOfFloor {
+  readonly records: readonly RoomRecord[]
+  readonly geometry: FloorPlanGeometry
+}
+
+/** The rooms and set-aside of a network bound to one records list, on the floor that bound them. */
+interface BoundRooms {
+  readonly floorId: string
+  readonly rooms: readonly PlanRoom[]
+  readonly setAside: SetAside
+}
+
+const NO_RECORDS: readonly RoomRecord[] = []
+
+export type PlanGeometryDeriver = (
+  floor: Floor,
+  records?: readonly RoomRecord[],
+) => FloorPlanGeometry
+
+/**
+ * Binds records to a plan geometry, keeping the bound rooms per network and records list, so an
+ * edit that keeps both (an opening edit) keeps the rooms array.
+ */
+function createRecordBinder(): (
+  geometry: FloorPlanGeometry,
+  records: readonly RoomRecord[],
+) => FloorPlanGeometry {
+  const boundByNetwork = new WeakMap<WallNetwork, WeakMap<readonly RoomRecord[], BoundRooms>>()
+  return (geometry, records) => {
+    const boundByRecords = getOrCreate(boundByNetwork, geometry.network, () => new WeakMap())
+    const kept = boundByRecords.get(records)
+    if (kept?.floorId === geometry.floorId) {
+      return { ...geometry, rooms: kept.rooms, setAside: kept.setAside }
+    }
+    const bound = withRecords(geometry, records)
+    const { floorId, rooms, setAside } = bound
+    boundByRecords.set(records, { floorId, rooms, setAside })
+    return bound
+  }
 }
 
 /**
- * A deriver that keeps the plan geometry of each floor object and the opening spans of each network
- * and openings list, so an edit rebuilds only what it changed. It resolves wall thickness with the
- * built-in registry, as `deriveRooms` does, so the scene graph reuses the networks it builds.
+ * A deriver that keeps the plan geometry of each floor object and records list, the opening spans
+ * of each network and openings list, and the bound rooms of each network and records list, so an
+ * edit rebuilds only what it changed. It resolves wall thickness with the built-in registry, as
+ * `deriveRooms` does, so the scene graph reuses the networks it builds.
  */
-export function createPlanGeometryDeriver(): (floor: Floor) => FloorPlanGeometry {
-  const geometryByFloor = new WeakMap<Floor, FloorPlanGeometry>()
+export function createPlanGeometryDeriver(): PlanGeometryDeriver {
+  const geometryByFloor = new WeakMap<Floor, GeometryOfFloor>()
   const spansByNetwork = new WeakMap<
     WallNetwork,
     WeakMap<readonly Opening[], readonly OpeningSpan[]>
@@ -173,9 +260,14 @@ export function createPlanGeometryDeriver(): (floor: Floor) => FloorPlanGeometry
     const spansByOpenings = getOrCreate(spansByNetwork, network, () => new WeakMap())
     return getOrCreate(spansByOpenings, openings, () => deriveOpeningSpans(network, openings))
   }
-  return (floor) =>
-    getOrCreate(geometryByFloor, floor, () => {
-      const network = wallNetworkFor(floor.walls)
-      return geometryOf(floor, network, spansFor(network, floor.openings))
-    })
+  const bindRecords = createRecordBinder()
+  return (floor, records = NO_RECORDS) => {
+    const kept = geometryByFloor.get(floor)
+    if (kept?.records === records) return kept.geometry
+    const network = wallNetworkFor(floor.walls)
+    const plain = geometryOf(floor, network, spansFor(network, floor.openings))
+    const geometry = bindRecords(plain, records)
+    geometryByFloor.set(floor, { records, geometry })
+    return geometry
+  }
 }

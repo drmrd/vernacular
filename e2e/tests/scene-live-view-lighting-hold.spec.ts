@@ -3,6 +3,7 @@ import { webFontsSettled } from './journeys/support'
 import {
   allowDaylightCaptureTimes,
   captureLiveFrame,
+  chooseDrafting,
   chooseRealisticLighting,
   liveSceneCanvas,
   liveSceneRevisions,
@@ -86,13 +87,16 @@ async function isOneColor(page: Page, frame: Buffer): Promise<boolean> {
   return page.evaluate(decodesToOneColor, `data:image/png;base64,${frame.toString('base64')}`)
 }
 
-// Opens the split view on the empty floor and draws a closed room, in the drafting look.
+// Opens the split view on the empty floor and draws a closed room, in the drafting look. A project
+// opens in daylight, whose first mount waits for the held sky chunk, so the Environment panel in
+// the plan view selects Drafting before the live pane first mounts.
 async function openSplitViewWithRoom(page: Page): Promise<void> {
   await page.goto('/?e2e=1')
   await webFontsSettled(page)
   const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
   test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
 
+  await chooseDrafting(page)
   await page.getByRole('button', { name: 'Split view' }).click()
   await waitForLiveCanvasReady(page)
   const plan = page.getByLabel('Floor plan')

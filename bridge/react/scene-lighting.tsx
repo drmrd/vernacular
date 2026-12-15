@@ -157,7 +157,7 @@ function draftingProviderOptions(backdrop: string | undefined) {
  * per provider, then keeps it current without rebuilding geometry. Both styles run the solar
  * provider, each with its own options, and a style switch swaps the provider (dispose + apply,
  * keyed on the provider instance). The daylight style drives its sun from the site and
- * observation instant; the drafting default lights it with the fixed drafting light. The
+ * observation instant; the drafting style lights it with the fixed drafting light. The
  * lights live on the render scene rather than on the keyed geometry group, so a rebuild does
  * not discard them and a lighting change does not rebuild the geometry.
  * Reports the provider's readiness through the optional onReady callback (the harness

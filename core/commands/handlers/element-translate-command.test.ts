@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ElementRef } from '../../elements/element-ref'
 import type { Point, Project } from '../../model/types'
+import { roomIdFromRecord } from '../../topology/room-ids'
 import { translateElements } from './element-commands'
 import {
   elementDispatcher,
@@ -115,13 +116,13 @@ describe('the elements/translate command', () => {
 
   it('skips a room reference and moves the others', () => {
     const project = elementDocument()
-    const { roomOverrides } = project
+    const { roomRecords } = project
     const wallBefore = pointsOf(project, { kind: 'wall', id: ids.mainWall })
 
     elementDispatcher(project).dispatch(
       translateElements(
         [
-          { kind: 'room', id: ids.roomKey },
+          { kind: 'room', id: roomIdFromRecord(ids.mainRoomRecord) },
           { kind: 'wall', id: ids.mainWall },
         ],
         DELTA,
@@ -129,7 +130,7 @@ describe('the elements/translate command', () => {
     )
 
     expect(pointsOf(project, { kind: 'wall', id: ids.mainWall })).toEqual(moved(wallBefore, DELTA))
-    expect(project.roomOverrides).toBe(roomOverrides)
+    expect(project.roomRecords).toBe(roomRecords)
   })
 
   it.each([

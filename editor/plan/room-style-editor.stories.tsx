@@ -1,6 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { setRoomStyle, type Command, type SetRoomStyleParams, type StyleTag } from '../../core'
+import {
+  setRoomStyle,
+  type Command,
+  type RoomTarget,
+  type SetRoomStyleParams,
+  type StyleTag,
+} from '../../core'
 import { RoomStyleEditor } from './room-style-editor'
 
 const meta: Meta<typeof RoomStyleEditor> = {
@@ -13,12 +19,12 @@ export default meta
 
 type Story = StoryObj<typeof RoomStyleEditor>
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET: RoomTarget = { roomId: 'room:record:parlor', recordId: 'parlor' }
 const SEEDED_STYLE: StyleTag = { styleId: 'queen-anne' }
 const CHOSEN_STYLE_ID = 'craftsman'
 
 export const Default: Story = {
-  args: { roomKey: ROOM_KEY, style: SEEDED_STYLE, dispatch: fn() },
+  args: { target: TARGET, style: SEEDED_STYLE, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 
@@ -27,7 +33,7 @@ export const Default: Story = {
 
     await userEvent.selectOptions(select, CHOSEN_STYLE_ID)
 
-    const expected = setRoomStyle(ROOM_KEY, { styleId: CHOSEN_STYLE_ID })
+    const expected = setRoomStyle(TARGET, { styleId: CHOSEN_STYLE_ID })
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock
       .calls[0]?.[0] as Command<SetRoomStyleParams>

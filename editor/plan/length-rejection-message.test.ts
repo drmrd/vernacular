@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { InvalidLengthError } from '../../core'
+import { InvalidLengthError, RuleError } from '../../core'
 import { lengthRejectionMessage } from './length-rejection-message'
 
 describe('lengthRejectionMessage', () => {
@@ -32,5 +32,21 @@ describe('lengthRejectionMessage', () => {
 
     expect(message).not.toBe('Enter a number, or a length such as 2.4 m or 8 ft 6 in.')
     expect(message).toBe('That change could not be applied. Your entry was not saved.')
+  })
+
+  it('gives the message of a rule the document refused', () => {
+    const cause = new RuleError('A chimney stack needs a width above 0.')
+    const rejection = new Error('Command "update-chimney" failed and was rolled back', { cause })
+
+    expect(lengthRejectionMessage(rejection)).toBe('A chimney stack needs a width above 0.')
+  })
+
+  it('still gives the general sentence for a cause that is no rule and no length error', () => {
+    const cause = new RangeError('out of range')
+    const rejection = new Error('Command "update-chimney" failed and was rolled back', { cause })
+
+    expect(lengthRejectionMessage(rejection)).toBe(
+      'That change could not be applied. Your entry was not saved.',
+    )
   })
 })

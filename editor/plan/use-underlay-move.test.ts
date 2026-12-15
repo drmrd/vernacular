@@ -10,6 +10,7 @@ import {
 } from '../../core'
 import type { DrawableUnderlay } from './draw-underlay'
 import type { ToolId } from '../tools/active-tool-context'
+import { PRIMARY_BUTTON } from './plan-pointer'
 import { useUnderlayMove } from './use-underlay-move'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -19,7 +20,6 @@ const UNDERLAY_ID = 'a'
 const FLOOR_ID = 'floor-1'
 const CANVAS_SIDE_PX = 8000
 const IDENTITY_VIEWPORT = { scale: 1 }
-const PRIMARY_BUTTON = 0
 const PRESS_ON_UNDERLAY = { x: 3000, y: 1000 }
 const FIRST_MOVE = { x: 3040, y: 1030 }
 const RELEASE = { x: 3100, y: 1050 }

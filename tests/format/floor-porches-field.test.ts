@@ -5,6 +5,7 @@ import { HIGHER_REVISION, bytesOf, metaOf } from '../fixtures/projects/versions/
 import type { Json } from '../fixtures/projects/versions/fixture-documents'
 import {
   CURRENT_SCHEMA_REVISION,
+  CURRENT_SCHEMA_VERSION,
   createEmptyProject,
   createFloor,
   createTolerantValidator,
@@ -87,15 +88,26 @@ function withoutThePorches(schema: Json): Json {
 }
 
 describe('the porches of a floor', () => {
-  it('survive an encode and a decode, and the written bytes name the revision that adds them', () => {
+  it('survive an encode and a decode, and the written bytes name the revision of this build', () => {
     const project = projectWith([STORED_PORCH])
 
     const decoded = valueOf(decodeDocument(encodeDocument(project, undefined).bytes))
 
     expect(decoded.project.floors[0]?.porches).toEqual([STORED_PORCH])
     expect(decoded.project.floors).toEqual(project.floors)
-    expect(metaOf(writtenDocument(project)).schemaRevision).toBe(REVISION_WITH_THE_PORCHES)
-    expect(CURRENT_SCHEMA_REVISION).toBe(REVISION_WITH_THE_PORCHES)
+    expect(metaOf(writtenDocument(project)).schemaRevision).toBe(CURRENT_SCHEMA_REVISION)
+  })
+
+  it('are kept when a document of the version that added them is migrated to this build', () => {
+    const document = writtenDocument(projectWith([STORED_PORCH]))
+    metaOf(document).schemaVersion = VERSION_WITH_THE_PORCHES
+    metaOf(document).schemaRevision = REVISION_WITH_THE_PORCHES
+
+    const decoded = valueOf(decodeDocument(bytesOf(document)))
+
+    expect(decoded.migratedFrom).toBe(VERSION_WITH_THE_PORCHES)
+    expect(decoded.project.meta.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
+    expect(decoded.project.floors[0]?.porches).toEqual([STORED_PORCH])
   })
 
   it('keep an unknown key of a porch when a newer revision wrote the document', () => {

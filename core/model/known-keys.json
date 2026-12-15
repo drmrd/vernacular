@@ -33,11 +33,11 @@
           "type": "EnvironmentScene"
         }
       },
-      "roomOverrides": {
-        "kind": "map",
-        "value": {
+      "roomRecords": {
+        "kind": "array",
+        "item": {
           "kind": "object",
-          "type": "RoomOverride"
+          "type": "RoomRecord"
         }
       },
       "palettes": {
@@ -83,7 +83,7 @@
     "optional": [
       "chimneys",
       "environmentScenes",
-      "roomOverrides",
+      "roomRecords",
       "palettes",
       "paint",
       "site",
@@ -810,7 +810,7 @@
       "extensions"
     ]
   },
-  "RoomOverride": {
+  "RoomRecord": {
     "keys": {
       "name": {
         "kind": "leaf"
@@ -840,6 +840,23 @@
       },
       "extensions": {
         "kind": "opaque"
+      },
+      "id": {
+        "kind": "leaf"
+      },
+      "floorId": {
+        "kind": "leaf"
+      },
+      "boundary": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "RoomFaceRef"
+        }
+      },
+      "anchor": {
+        "kind": "object",
+        "type": "Point"
       }
     },
     "optional": [
@@ -850,7 +867,22 @@
       "periodOverride",
       "styleOverride",
       "ceilingHeight",
-      "extensions"
+      "extensions",
+      "floorId",
+      "anchor"
+    ]
+  },
+  "RoomFaceRef": {
+    "keys": {
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "side"
     ]
   },
   "ProjectPalette": {

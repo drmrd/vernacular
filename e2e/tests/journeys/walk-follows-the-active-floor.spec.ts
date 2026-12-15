@@ -13,6 +13,7 @@ import {
   settledLiveFrame,
   walkToDoor,
 } from './close-openings-support'
+import { chooseDrafting } from '../live-pane-frames'
 import { stableFrame } from '../scene-helpers'
 import { frameReader } from '../frame-pixels'
 import { gotoEditor, selectors } from './support'
@@ -67,6 +68,14 @@ function floorButton(page: Page, name: string): Locator {
   return page.getByRole('button', { name, exact: true })
 }
 
+// Opens the editor, skips where the runner has no live 3D support, and selects Drafting before the
+// first frame. A project opens in daylight, and these journeys compare frames of the drafting look.
+async function openEditorInDrafting(page: Page): Promise<void> {
+  await gotoEditor(page)
+  await guardLiveSceneSupport(page, 'the walk-follows-the-active-floor journey')
+  await chooseDrafting(page)
+}
+
 // Draws a closed room with one door on the north wall, on the active floor.
 async function drawRoomWithDoor(page: Page): Promise<void> {
   const plan = page.getByLabel('Floor plan')
@@ -113,8 +122,7 @@ test("keeps the walker's view and reach when the upper floor becomes active mid-
   page,
 }) => {
   test.setTimeout(TEST_TIMEOUT_MS)
-  await gotoEditor(page)
-  await guardLiveSceneSupport(page, 'the walk-follows-the-active-floor journey')
+  await openEditorInDrafting(page)
 
   // Both floors hold the same room and the same door.
   await drawRoomWithDoor(page)
@@ -172,8 +180,7 @@ test('opens the door of the upper floor with the open key on a walk that starts 
   page,
 }) => {
   test.setTimeout(TEST_TIMEOUT_MS)
-  await gotoEditor(page)
-  await guardLiveSceneSupport(page, 'the walk-follows-the-active-floor journey')
+  await openEditorInDrafting(page)
 
   // Only the upper floor holds a room with a door, and it is the active floor when the walk starts.
   await selectors.addFloorButton(page).click()
@@ -200,8 +207,7 @@ test('draws a basement that the whole-building view hides while the walker stand
   page,
 }) => {
   test.setTimeout(TEST_TIMEOUT_MS)
-  await gotoEditor(page)
-  await guardLiveSceneSupport(page, 'the walk-follows-the-active-floor journey')
+  await openEditorInDrafting(page)
 
   // The room and its door are on the basement, which is the active floor.
   await page.getByRole('button', { name: 'Add basement' }).click()

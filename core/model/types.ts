@@ -6,6 +6,9 @@ import type { Porch } from './porch'
 import type { Roof } from './roof'
 import type { Site } from './site'
 
+/** `'positive'` is the left of a wall from its start to its end, as `leftNormal` has it. */
+export type WallSide = 'positive' | 'negative'
+
 /**
  * Third-party extension data. Keys are reverse-DNS namespaces (for example
  * "com.example.solar"); values are arbitrary JSON owned by that namespace. The
@@ -200,9 +203,8 @@ export interface Floor {
 
 /**
  * User-supplied metadata for a derived room, stored separately from geometry.
- * Held in `Project.roomOverrides`, keyed by `roomKey(room)` (the sorted
- * bounding-wall-id string the room derivation encodes in `Room.id`). An absent
- * map means no overrides.
+ * Held in a room record of `Project.roomRecords`, which binds the room to its wall faces
+ * and a point. A room without a record has no overrides.
  *
  * The old-house architectural vocabulary fields (`purpose`, `subPurpose`,
  * `periodOverride`, `styleOverride`) live here, each optional, alongside the
@@ -253,6 +255,30 @@ export type StairRunType = 'straight' | 'l-turn' | 'u-turn' | 'winder' | 'spiral
 export interface StairConnection {
   fromFloorId: string
   toFloorId: string
+}
+
+/** One wall face that bounded a room: a wall id and, once bound, the side of the wall. */
+export interface RoomFaceRef {
+  /** Id of the wall whose face bounded the room. */
+  readonly wallId: string
+  /**
+   * Which face of the wall. A face without a side matches either face of the wall when faces
+   * are scored; a record whose faces all lack a side and that has no anchor binds by its exact
+   * wall set instead.
+   */
+  readonly side?: WallSide
+}
+
+/** A room's user data, stored apart from the room and bound to it by its wall faces and a point. */
+export interface RoomRecord extends RoomOverride {
+  /** Stable identity of the record; it survives edits to the room's walls. */
+  readonly id: string
+  /** Id of the floor the room is on; absent means the floor is not known. */
+  readonly floorId?: string
+  /** The wall faces that bounded the room when the record was last bound to it. */
+  readonly boundary: readonly RoomFaceRef[]
+  /** A plan point inside the room in world millimeters; absent means none is recorded yet. */
+  readonly anchor?: Point
 }
 
 /**
@@ -344,12 +370,8 @@ export interface Project {
    * means no saved scenes.
    */
   environmentScenes?: EnvironmentScene[]
-  /**
-   * Per-room user metadata keyed by `roomKey(room)`. A sibling of `meta` and
-   * `floors` so an undoable command can reassign it whole (the inverse-capture
-   * proxy records only the root's own top-level keys). Absent means no overrides.
-   */
-  roomOverrides?: Record<string, RoomOverride> | undefined
+  /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */
+  roomRecords?: readonly RoomRecord[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
   palettes?: ProjectPalette[] | undefined
   /** Surface paint assignments keyed by surfaceKey(ref). Absent means none. */

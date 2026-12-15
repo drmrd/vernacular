@@ -1,11 +1,9 @@
 import { projectOntoPath, type WallPath } from '../geometry/wall-path'
-import type { Point } from '../model/types'
+import type { Point, WallSide } from '../model/types'
 import type { EdgeSideRooms, RoomWalk } from './room-walk'
+import { roomIdFromFaces } from './room-ids'
 import type { Room } from './rooms'
 import type { NetworkEdge, WallNetwork } from './wall-network'
-
-/** `'positive'` is the left of a wall from its start to its end, as `leftNormal` has it. */
-export type WallSide = 'positive' | 'negative'
 
 /** A stretch of one wall face along which the same room lies. */
 export interface WallFaceStretch {
@@ -27,6 +25,8 @@ export interface WallFaceRecord {
 export interface PlanRoom extends Room {
   /** Each wall face that has a stretch along this room, once. */
   readonly faces: readonly { readonly wallId: string; readonly side: WallSide }[]
+  /** The id of the stored room record bound to this room, set only on a bound room. */
+  readonly recordId?: string
 }
 
 const SIDES: readonly WallSide[] = ['positive', 'negative']
@@ -117,5 +117,8 @@ export function planRoomsOf(rooms: readonly Room[], faces: readonly WallFaceReco
       if (roomIndex !== undefined) facesOfRoom[roomIndex]?.push({ wallId, side })
     }
   }
-  return rooms.map((room, roomIndex) => ({ ...room, faces: facesOfRoom[roomIndex] ?? [] }))
+  return rooms.map((room, roomIndex) => {
+    const roomFaces = facesOfRoom[roomIndex] ?? []
+    return { ...room, id: roomIdFromFaces(roomFaces), faces: roomFaces }
+  })
 }

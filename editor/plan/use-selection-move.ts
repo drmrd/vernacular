@@ -10,6 +10,7 @@ import { useSelection, type EditorSession, type SelectionStore } from '../../bri
 import type { ElementEditorRegistry } from '../elements/element-editor'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { useElementKinds } from './element-kinds-context'
@@ -24,10 +25,7 @@ import {
 } from './move-drag'
 import { moveSnapPoint, selectionGrabGhost } from './selection-move-rules'
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface SelectionMoveDeps {
   session: EditorSession
@@ -66,10 +64,6 @@ interface MoveHandle {
   kinds: ElementKindRegistry
   editors: ElementEditorRegistry
   selection: SelectionStore
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 /**

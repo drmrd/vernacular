@@ -176,6 +176,9 @@ merged on 2026-12-12).
 | Finishes for the porch references (#1272)                              | later                                                                                        | nothing here         |
 | Linux scene baselines need a workflow run on GitHub, after hours       | at pull request 2                                                                            | the baseline commits |
 
+**The gate of slice 8 is open (2026-12-15).** Cycle 19 uses `PitchField` (`editor/elements/pitch-field.tsx`) and
+the `RuleError` message (cycle 18 of `2026-12-14-editor-registry-and-inspector-entries.md`), which the length and pitch fields show.
+
 **Slice 9 has no plan yet.** Slices 5 to 8 each have one (see the table). Cycles 15 to 21, 24 to 27, and 28 are written against sections
 5.3 to 5.7 of the element spec and the outline at the end of the element plan. Each of pull
 requests 3 to 5 starts with a check: read the contract that landed, list each difference from

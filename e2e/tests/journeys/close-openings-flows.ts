@@ -24,7 +24,7 @@ import {
 import { viewsOf, type Views } from './close-openings-views'
 import { gotoEditor } from './support'
 import { guardLiveSceneSupport } from '../live-webgpu'
-import { chooseRealisticLighting } from '../live-pane-frames'
+import { chooseDrafting, chooseRealisticLighting } from '../live-pane-frames'
 
 // Longer flows that put the room into a state a journey then examines: a door open as seen from
 // orbit mode, and the search that walks the camera to an opening.
@@ -214,9 +214,10 @@ export async function shutReadingWithEdges(
 // Opens the editor, skips or fails where the runner has no WebGPU adapter, builds the room with
 // its door and window, and returns the settled 3D canvas and the frame reader of the page. It
 // chooses Always, so the south view in orbit mode shows the north wall through the south wall.
-// A fresh project draws the drafting look, which always draws the surface edges and disables
-// their toggle (ADR-0227), so a journey that flips the toggle asks for realistic lighting, where
-// the overlay starts off. That choice is made before the first frame the journey reads.
+// The drafting look always draws the surface edges and disables their toggle (ADR-0227), so a
+// journey that flips the toggle asks for realistic lighting, where the overlay starts off. Every
+// other journey selects Drafting, whatever style a project opens in. Either choice is made before
+// the first frame the journey reads.
 export async function startOnLiveRoom(
   page: Page,
   subject: string,
@@ -226,6 +227,7 @@ export async function startOnLiveRoom(
   await guardLiveSceneSupport(page, subject)
   const canvas = await openRoomIn3d(page)
   if (lighting === 'realistic') await chooseRealisticLighting(page)
+  else await chooseDrafting(page)
   await revealAlways(page, canvas)
   return { canvas, views: viewsOf(page) }
 }

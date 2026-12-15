@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { webFontsSettled } from './journeys/support'
+import { chooseDrafting } from './live-pane-frames'
 import { drawnSceneCanvas, stableFrame } from './scene-helpers'
 
 // Exercises the live three-dimensional pane's navigation (orbit drag and walk keys).
@@ -11,6 +12,9 @@ import { drawnSceneCanvas, stableFrame } from './scene-helpers'
 // through the non-deterministic WebGPU backend (ADR-0045 explains why a WebGPU pixel
 // baseline is not pinned). Each test settles the canvas to a stable frame, performs a
 // navigation gesture, settles again, and requires the frame to change.
+//
+// The cases are about navigation and not about a style. A project opens in daylight, which draws
+// slowly under a software renderer, so each case selects Drafting before the pane first mounts.
 
 test.describe('Live three-dimensional navigation', () => {
   test('orbit drag changes the settled frame', async ({ page }) => {
@@ -18,6 +22,7 @@ test.describe('Live three-dimensional navigation', () => {
     await webFontsSettled(page)
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    await chooseDrafting(page)
 
     const canvas = await drawnSceneCanvas(page)
     const before = await stableFrame(canvas)
@@ -40,6 +45,7 @@ test.describe('Live three-dimensional navigation', () => {
     await webFontsSettled(page)
     const hasWebGpu = await page.evaluate(() => 'gpu' in navigator)
     test.skip(!hasWebGpu, 'The live 3D preview requires WebGPU; self-skips without navigator.gpu.')
+    await chooseDrafting(page)
 
     const canvas = await drawnSceneCanvas(page)
 

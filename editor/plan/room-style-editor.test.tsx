@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  roomTarget,
   setRoomStyle,
   builtinStyles,
   type Command,
@@ -12,7 +13,7 @@ import { RoomStyleEditor } from './room-style-editor'
 
 // A single tagged room, fixed so the displayed value and any dispatched command
 // payload are both deterministic.
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const SEEDED_STYLE_ID = 'queen-anne'
 const SEEDED_STYLE_NAME = 'Queen Anne'
 const CHOSEN_STYLE_ID = 'craftsman'
@@ -20,7 +21,7 @@ const CHOSEN_STYLE_ID = 'craftsman'
 const SEEDED_STYLE: StyleTag = { styleId: SEEDED_STYLE_ID }
 
 function renderEditor(style: StyleTag | undefined, dispatch: (command: unknown) => void) {
-  render(<RoomStyleEditor roomKey={ROOM_KEY} style={style} dispatch={dispatch} />)
+  render(<RoomStyleEditor target={TARGET} style={style} dispatch={dispatch} />)
 }
 
 function lastCommand(dispatch: ReturnType<typeof vi.fn>): Command<SetRoomStyleParams> {
@@ -55,7 +56,7 @@ describe('RoomStyleEditor', () => {
 
     await user.selectOptions(screen.getByLabelText('Style'), CHOSEN_STYLE_ID)
 
-    const expected = setRoomStyle(ROOM_KEY, { styleId: CHOSEN_STYLE_ID })
+    const expected = setRoomStyle(TARGET, { styleId: CHOSEN_STYLE_ID })
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)
@@ -68,7 +69,7 @@ describe('RoomStyleEditor', () => {
 
     await user.selectOptions(screen.getByLabelText('Style'), '')
 
-    const expected = setRoomStyle(ROOM_KEY, undefined)
+    const expected = setRoomStyle(TARGET, undefined)
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(lastCommand(dispatch).type).toBe(expected.type)
     expect(lastCommand(dispatch).params).toEqual(expected.params)

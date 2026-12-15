@@ -1,8 +1,14 @@
-import { builtinPeriods, setRoomPeriod, type Command, type PeriodId } from '../../core'
+import {
+  builtinPeriods,
+  setRoomPeriod,
+  type Command,
+  type PeriodId,
+  type RoomTarget,
+} from '../../core'
 import { Field } from '../design-system'
 
 export interface RoomPeriodEditorProps {
-  roomKey: string
+  target: RoomTarget
   period: PeriodId | undefined
   dispatch: (command: Command) => void
 }
@@ -13,12 +19,12 @@ export interface RoomPeriodEditorProps {
  * "Inherit" option that clears the override so the room inherits its period, and
  * dispatches a set-period command on change.
  */
-export function RoomPeriodEditor({ roomKey, period, dispatch }: RoomPeriodEditorProps) {
-  const inputId = `room-period-${roomKey}`
+export function RoomPeriodEditor({ target, period, dispatch }: RoomPeriodEditorProps) {
+  const inputId = `room-period-${target.roomId}`
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const value = event.target.value
-    dispatch(setRoomPeriod(roomKey, value === '' ? undefined : value))
+    dispatch(setRoomPeriod(target, value === '' ? undefined : value))
   }
 
   return (
