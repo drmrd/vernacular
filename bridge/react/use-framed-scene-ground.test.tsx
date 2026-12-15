@@ -43,6 +43,22 @@ describe('the framed scene hook loads the ground grass, seats it on the scene it
     expect(groundPlaneDrawsWith(onlyGroundPlane(result.current.framed.root), appearance)).toBe(true)
   })
 
+  it('advances the scene version when the grass seats on the scene it already shows, and not on a render that changes nothing', () => {
+    showTexture({ status: 'loading' })
+    const { result, rerender } = renderHook(() => useFramedScene(), {
+      wrapper: framedSceneEnvironment().wrapper,
+    })
+    const opened = result.current.sceneVersion
+
+    rerender()
+    expect(result.current.sceneVersion).toBe(opened)
+
+    showTexture({ status: 'ready', appearance: heldGrassAppearance(new Texture()) })
+    rerender()
+
+    expect(result.current.sceneVersion).toBe(opened + 1)
+  })
+
   it('keeps drawing the grass after an overlay flip', () => {
     const appearance = heldGrassAppearance(new Texture())
     showTexture({ status: 'ready', appearance })

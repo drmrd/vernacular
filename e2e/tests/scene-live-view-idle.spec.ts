@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test'
-import { webFontsSettled } from './journeys/support'
+import { drawWallAndWaitForSave, webFontsSettled } from './journeys/support'
 import { waitForLiveViewReady } from './live-pane'
 import { guardLiveSceneSupport } from './live-webgpu'
 import { settledSceneCanvas } from './scene-helpers'
@@ -20,11 +20,30 @@ import { settledSceneCanvas } from './scene-helpers'
 const IDLE_OBSERVATION_MS = 1_500
 const RESIZE_TIMEOUT_MS = 10_000
 const RESIZED_VIEWPORT = { width: 900, height: 700 }
+const SETTLE_POLL_MS = 500
 
 async function framesDrawn(canvas: Locator): Promise<number> {
   const count = await canvas.getAttribute('data-renderer-frames')
   if (count === null) throw new Error('the live canvas carries no frame count')
   return Number(count)
+}
+
+// Waits until two reads half a second apart agree, so a layout change has finished redrawing.
+async function framesSettled(canvas: Locator): Promise<number> {
+  let last = await framesDrawn(canvas)
+  await expect
+    .poll(
+      async () => {
+        await canvas.page().waitForTimeout(SETTLE_POLL_MS)
+        const next = await framesDrawn(canvas)
+        const steady = next === last
+        last = next
+        return steady
+      },
+      { message: 'waiting for the live canvas to stop drawing', timeout: RESIZE_TIMEOUT_MS },
+    )
+    .toBe(true)
+  return last
 }
 
 test('an idle live view in daylight draws no new frames until the pane changes size', async ({
@@ -49,4 +68,27 @@ test('an idle live view in daylight draws no new frames until the pane changes s
       timeout: RESIZE_TIMEOUT_MS,
     })
     .toBeGreaterThan(after)
+})
+
+test('a scene change redraws the live view once and then it is idle again', async ({ page }) => {
+  await page.goto('/?e2e')
+  await webFontsSettled(page)
+  await guardLiveSceneSupport(page, 'the idle live view spec')
+
+  const canvas = await settledSceneCanvas(page)
+  await waitForLiveViewReady(page)
+  await page.getByRole('button', { name: 'Split view' }).click()
+  const before = await framesSettled(canvas)
+
+  await drawWallAndWaitForSave(page)
+
+  await expect
+    .poll(() => framesDrawn(canvas), {
+      message: 'frames drawn after the scene changed',
+      timeout: RESIZE_TIMEOUT_MS,
+    })
+    .toBeGreaterThan(before)
+  const redrawn = await framesSettled(canvas)
+  await page.waitForTimeout(IDLE_OBSERVATION_MS)
+  expect(await framesDrawn(canvas), 'frames drawn after the redraw settled').toBe(redrawn)
 })

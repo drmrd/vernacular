@@ -61,6 +61,7 @@ vi.mock('./use-framed-scene', () => ({
     toggleEdgeOverlay: () => {},
     framed: FRAMED,
     modelsVersion: 0,
+    sceneVersion: 0,
     surfaceTextures: 'off',
     onSceneAttached: () => () => {},
     pick: () => undefined,
