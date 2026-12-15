@@ -367,6 +367,8 @@ export interface Project {
    * proxy records only the root's own top-level keys). Absent means no overrides.
    */
   roomOverrides?: Record<string, RoomOverride> | undefined
+  /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */
+  roomRecords?: readonly RoomRecord[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */
   palettes?: ProjectPalette[] | undefined
   /** Surface paint assignments keyed by surfaceKey(ref). Absent means none. */

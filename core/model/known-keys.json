@@ -40,6 +40,13 @@
           "type": "RoomOverride"
         }
       },
+      "roomRecords": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "RoomRecord"
+        }
+      },
       "palettes": {
         "kind": "array",
         "item": {
@@ -84,6 +91,7 @@
       "chimneys",
       "environmentScenes",
       "roomOverrides",
+      "roomRecords",
       "palettes",
       "paint",
       "site",
@@ -851,6 +859,81 @@
       "styleOverride",
       "ceilingHeight",
       "extensions"
+    ]
+  },
+  "RoomRecord": {
+    "keys": {
+      "name": {
+        "kind": "leaf"
+      },
+      "customPolygon": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "Point"
+        }
+      },
+      "purpose": {
+        "kind": "leaf"
+      },
+      "subPurpose": {
+        "kind": "leaf"
+      },
+      "periodOverride": {
+        "kind": "leaf"
+      },
+      "styleOverride": {
+        "kind": "object",
+        "type": "StyleTag"
+      },
+      "ceilingHeight": {
+        "kind": "leaf"
+      },
+      "extensions": {
+        "kind": "opaque"
+      },
+      "id": {
+        "kind": "leaf"
+      },
+      "floorId": {
+        "kind": "leaf"
+      },
+      "boundary": {
+        "kind": "array",
+        "item": {
+          "kind": "object",
+          "type": "RoomFaceRef"
+        }
+      },
+      "anchor": {
+        "kind": "object",
+        "type": "Point"
+      }
+    },
+    "optional": [
+      "name",
+      "customPolygon",
+      "purpose",
+      "subPurpose",
+      "periodOverride",
+      "styleOverride",
+      "ceilingHeight",
+      "extensions",
+      "floorId",
+      "anchor"
+    ]
+  },
+  "RoomFaceRef": {
+    "keys": {
+      "wallId": {
+        "kind": "leaf"
+      },
+      "side": {
+        "kind": "leaf"
+      }
+    },
+    "optional": [
+      "side"
     ]
   },
   "ProjectPalette": {

@@ -45,6 +45,9 @@ Revision 5 adds the optional `porches` of a floor, each an outline of attached a
 with a deck drop, optional supports, railing, roof, plate height, and wall tie, and its flights
 of steps.
 
+Version 19 adds the optional `roomRecords` list of the project. Each record holds a room's user
+data and binds it to the room by the wall faces that bound it and an optional anchor point.
+
 ## `$id`
 
 Each version's schema carries a stable, versioned `$id`. A resolvable hosting URL is optional; a
