@@ -33,7 +33,7 @@ sourceFiles:
     e2e/tests/scene-drafting-legibility.spec.ts,
   ]
 status: current
-updated: 2026-12-11
+updated: 2026-12-14
 ---
 
 # ADR-0247: Drafting is a view style of the one daylight provider, held by a legibility gate
@@ -50,6 +50,9 @@ lands.
 Update, 2026-12-11: the style control's pull request delivered the color check's unavailable
 state, the `T` binding, and the device setting that opens the 3D view in drafting (issues #1313
 and #1315). Only the default switch to daylight remains.
+
+Update, 2026-12-14: the default switch to daylight has landed (issue #1312). Nothing in this
+record is pending now.
 
 It supersedes [[ADR-0079-three-dimensional-lighting-legibility]] (the schematic rig) and locked
 decision 2 of `docs/specs/2026-07-01-realistic-environmental-lighting.md` (two coexisting
@@ -83,11 +86,10 @@ The 3D view has a style, `ViewStyle = 'daylight' | 'drafting'`, held in `Environ
 It replaces the old lighting mode field and its type in one rename. The style is per-view
 session state and stays out of undo, as the lighting mode was.
 
-The default stays drafting for now, so it ships today's opening look. The device setting that
-opens the 3D view in drafting is delivered: the `openInDrafting` key in
+The default is daylight (see the amendment of 2026-12-14). The device setting that opens the 3D
+view in drafting is delivered: the `openInDrafting` key in
 `editor/environment/open-in-drafting-setting.ts`, set from the Settings dialog
-(`editor/shell/settings-dialog.tsx`). Pending: a later pull request switches the default to
-daylight.
+(`editor/shell/settings-dialog.tsx`).
 
 ### Drafting is a configuration of the one provider
 
@@ -230,6 +232,19 @@ narrows from "the 3D view shows" to the model's Interior-pane focus.
   outside its tests.
 - [[ADR-0132-surface-edge-overlay-opt-in-view-toggle]]: see the harness and the edge overlay rule
   above.
+
+## Amendment 2026-12-14: daylight is the default view style
+
+Issue #1312. `DEFAULT_ENVIRONMENT_STATE.style` in `core/environment/environment-state.ts` is now
+`'daylight'`, so a new project opens its 3D view in daylight. Drafting stays one key press or one
+Environment panel choice away, and the `openInDrafting` device setting still opens the view in
+drafting. The `T` key, the legibility gate, and the paper background are unchanged.
+
+The owner ruled on 4 December 2026 that the timing run does not gate the switch, so this record
+carries no timing figures. The quality record keeps
+its Timing section as it was. Baselines
+that read the drafting look now select drafting by name, and the harness states with no realistic
+environment still draw drafting, as the harness section above says.
 
 ## Consequences
 
