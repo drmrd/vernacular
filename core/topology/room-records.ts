@@ -11,6 +11,7 @@ export interface RoomBinding {
 
 interface Candidate {
   readonly recordIndex: number
+  readonly recordId: string
   readonly roomIndex: number
   readonly score: number
   readonly holdsAnchor: boolean
@@ -44,7 +45,16 @@ function admittedCandidates(
       const holds = holdsAnchor(room, record)
       const admitted = score === 1 || (score >= MINIMUM_SCORE_WITH_ANCHOR && holds)
       return admitted
-        ? [{ recordIndex, roomIndex, score, holdsAnchor: holds, area: room.area }]
+        ? [
+            {
+              recordIndex,
+              recordId: record.id,
+              roomIndex,
+              score,
+              holdsAnchor: holds,
+              area: room.area,
+            },
+          ]
         : []
     }),
   )
@@ -63,28 +73,24 @@ export function bindRoomRecords(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
 ): RoomBinding {
-  const roomByRecord = new Map<number, number>()
-  const takenRooms = new Set<number>()
-  const assign = (recordIndex: number, roomIndex: number): void => {
-    roomByRecord.set(recordIndex, roomIndex)
-    takenRooms.add(roomIndex)
+  const boundRecords = new Set<number>()
+  const recordByRoom = new Map<number, string>()
+  const assign = (recordIndex: number, recordId: string, roomIndex: number): void => {
+    boundRecords.add(recordIndex)
+    recordByRoom.set(roomIndex, recordId)
   }
   for (const candidate of admittedCandidates(rooms, records).sort(byPriority)) {
-    if (!roomByRecord.has(candidate.recordIndex) && !takenRooms.has(candidate.roomIndex)) {
-      assign(candidate.recordIndex, candidate.roomIndex)
+    if (!boundRecords.has(candidate.recordIndex) && !recordByRoom.has(candidate.roomIndex)) {
+      assign(candidate.recordIndex, candidate.recordId, candidate.roomIndex)
     }
   }
   records.forEach((record, recordIndex) => {
-    if (roomByRecord.has(recordIndex)) return
+    if (boundRecords.has(recordIndex)) return
     const roomIndex = rooms.findIndex(
-      (room, index) => !takenRooms.has(index) && holdsAnchor(room, record),
+      (room, index) => !recordByRoom.has(index) && holdsAnchor(room, record),
     )
-    if (roomIndex >= 0) assign(recordIndex, roomIndex)
+    if (roomIndex >= 0) assign(recordIndex, record.id, roomIndex)
   })
-  const recordByRoom = new Map<number, string>()
-  for (const [recordIndex, roomIndex] of roomByRecord) {
-    recordByRoom.set(roomIndex, records[recordIndex]!.id)
-  }
-  const unbound = records.filter((_, index) => !roomByRecord.has(index)).map((record) => record.id)
+  const unbound = records.filter((_, index) => !boundRecords.has(index)).map((record) => record.id)
   return { recordByRoom, unbound }
 }

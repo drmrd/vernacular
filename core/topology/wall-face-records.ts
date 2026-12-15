@@ -1,11 +1,8 @@
 import { projectOntoPath, type WallPath } from '../geometry/wall-path'
-import type { Point } from '../model/types'
+import type { Point, WallSide } from '../model/types'
 import type { EdgeSideRooms, RoomWalk } from './room-walk'
 import type { Room } from './rooms'
 import type { NetworkEdge, WallNetwork } from './wall-network'
-
-/** `'positive'` is the left of a wall from its start to its end, as `leftNormal` has it. */
-export type WallSide = 'positive' | 'negative'
 
 /** A stretch of one wall face along which the same room lies. */
 export interface WallFaceStretch {

@@ -5,7 +5,9 @@ import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
 import type { Roof } from './roof'
 import type { Site } from './site'
-import type { WallSide } from '../topology/wall-face-records'
+
+/** `'positive'` is the left of a wall from its start to its end, as `leftNormal` has it. */
+export type WallSide = 'positive' | 'negative'
 
 /**
  * Third-party extension data. Keys are reverse-DNS namespaces (for example

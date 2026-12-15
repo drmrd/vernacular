@@ -1,5 +1,5 @@
 import { pathLength, pointAlong } from '../geometry/wall-path'
-import type { Floor, Opening } from '../model/types'
+import type { Floor, Opening, WallSide } from '../model/types'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
@@ -8,7 +8,6 @@ import {
   type PlanRoom,
   type WallFaceRecord,
   type WallFaceStretch,
-  type WallSide,
 } from './wall-face-records'
 import {
   deriveWallNetwork,
