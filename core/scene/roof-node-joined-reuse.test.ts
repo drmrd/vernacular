@@ -24,6 +24,7 @@ const PORCH_OVERHANG_MM = 300
 const SHALLOWER_PITCH = 0.2
 const SHALLOWER_DECK_DROP_MM = 300
 const TALLER_CEILING_MM = 3200
+const MOVED_CORNER_Y_MM = -1000
 const NO_PLAN_GEOMETRY = { planGeometry: [] }
 
 function projectOf(building: Pick<Project, 'floors'>): Project {
@@ -161,6 +162,19 @@ describe('reusing the roof nodes of joined roof bodies', () => {
     const changed = withPorchesOnFloor(project, [{ ...porch, deckDrop: SHALLOWER_DECK_DROP_MM }])
     const { before, after } = derivedTwice(project, changed)
     expect(byId(after, 'roof-sample')).toBe(byId(before, 'roof-sample'))
+  })
+
+  it('rebuilds a roof node when an overlapping porch moves only one corner of its roof', () => {
+    const porch = joinedSamplePorch()
+    const project = projectOf(oneStory([mainRoof()], [porch]))
+    const outline = porch.outline.map((edge, index) =>
+      index === porch.outline.length - 1
+        ? { ...edge, start: { ...edge.start, y: MOVED_CORNER_Y_MM } }
+        : edge,
+    )
+    const changed = withPorchesOnFloor(project, [{ ...porch, outline }])
+    const { before, after } = derivedTwice(project, changed)
+    expect(byId(after, 'roof-sample')).not.toBe(byId(before, 'roof-sample'))
   })
 
   it('gives a new node to main when a porch sharing the id of main changes', () => {
