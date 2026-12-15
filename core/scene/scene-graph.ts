@@ -81,6 +81,8 @@ export interface RoomSceneNode extends ElementSceneNode {
   outerPolygon?: Point[]
   area: number
   name?: string
+  /** The id of the room record the room is bound to; absent for a room with no record. */
+  recordId?: string
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
   /**
@@ -353,6 +355,7 @@ export function roomNodesFromPlanGeometry(
     // Omit the optional name when absent so the no-overrides projection stays
     // identical to slice 1 under exactOptionalPropertyTypes.
     ...(room.name !== undefined && { name: room.name }),
+    ...(room.recordId !== undefined && { recordId: room.recordId }),
     // Omit holes for a plain room so its projection stays identical under
     // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
     ...(room.holes !== undefined && { holes: room.holes }),

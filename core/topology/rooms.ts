@@ -53,18 +53,18 @@ export interface Room {
  * returned unchanged. An absent `overrides` map returns the input rooms unchanged.
  * Iteration is over `rooms`, so a stale override key never synthesizes a room.
  */
-export function applyRoomOverrides(
-  rooms: readonly Room[],
+export function applyRoomOverrides<T extends Room>(
+  rooms: readonly T[],
   overrides: Readonly<Record<string, RoomOverride>> | undefined,
-): Room[] {
+): T[] {
   if (overrides === undefined) return [...rooms]
   return rooms.map((room) => mergeOverride(room, overrides[roomKey(room)]))
 }
 
 /** Apply one room's override, or return it unchanged when there is no override. */
-function mergeOverride(room: Room, override: RoomOverride | undefined): Room {
+function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
   if (override === undefined) return room
-  const merged: Room = { ...room }
+  const merged: T = { ...room }
   if (override.name !== undefined) merged.name = override.name
   if (override.ceilingHeight !== undefined) merged.ceilingHeight = override.ceilingHeight
   if (override.customPolygon !== undefined) {
