@@ -22,11 +22,11 @@ function usePitchEntry({
   onCommitPitch,
 }: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
   const shown = formatPitch(pitch, units)
-  const { text, edited, followed, typeText, settle } = useFollowingText(shown)
+  const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
   const [refused, setRefused] = useState(false)
-  const [seenFollowed, setSeenFollowed] = useState(followed)
-  if (seenFollowed !== followed) {
-    setSeenFollowed(followed)
+  const [seenFollowCount, setSeenFollowCount] = useState(followCount)
+  if (seenFollowCount !== followCount) {
+    setSeenFollowCount(followCount)
     setRefused(false)
   }
   const commit = () => {
