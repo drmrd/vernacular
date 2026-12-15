@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { UNDERLAY_NODE_PREFIX, type Point, type SceneGraph } from '../../core'
 import type { EditorSession } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import type { DrawableUnderlay } from './draw-underlay'
 import { hitTestUnderlay } from './hit-test-underlay'
 import {
@@ -12,10 +13,7 @@ import {
   updateUnderlayMoveDrag,
   type UnderlayMoveDragState,
 } from './underlay-move-drag'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface UnderlayMoveDeps {
   session: EditorSession
@@ -41,10 +39,6 @@ interface MoveHandle {
   stateRef: { current: UnderlayMoveDragState }
   // Re-renders the canvas so `previewUnderlays` repaints from the current drag state.
   refreshPreview: () => void
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 // The floor a move commits to: the active floor, falling back to the first floor

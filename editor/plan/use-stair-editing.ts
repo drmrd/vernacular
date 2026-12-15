@@ -1,11 +1,9 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
 import { pointInPolygon, stairFootprintCorners, type Point, type StairSceneNode } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { stairMoveCommand } from './move-stair'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface StairEditingDeps {
   session: EditorSession
@@ -28,10 +26,6 @@ export interface StairEditing {
 interface StairDrag {
   stair: StairSceneNode
   grab: Point
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 /**

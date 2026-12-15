@@ -25,6 +25,7 @@ import {
 import { useAssetCache, useEditorSession, useSceneGraph, type EditorSession } from '../../bridge'
 import { useNotifications } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
+import { eventToWorld } from './plan-pointer'
 import type { PreviewSegment } from './draw-plan'
 import type { DrawableUnderlay } from './draw-underlay'
 import type { NotifyUser } from './notify-user'
@@ -36,8 +37,7 @@ import {
   IDLE_CALIBRATION_TOOL,
 } from './calibration-tool'
 import { useCalibrationArming, type CalibrationArming } from './use-calibration-arming'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
 // The decoded-bitmap cache and the calibration arming live only in memory for
 // the editing session. The underlay's source bytes are persisted through the
@@ -224,10 +224,6 @@ export function commitCalibration(segment: PreviewSegment, commit: CalibrationCo
   const next = applyCalibration(node.placement, scale)
   commit.session.dispatch(calibrateUnderlay(node.floorId, commit.armedUnderlayId, next))
   return true
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 export interface CalibrationInteractionDeps {
