@@ -10,6 +10,7 @@ import {
   type AmbientOcclusionPipeline,
 } from '../../engine'
 import { viewStyleFor } from './environment-session-context'
+import { useRequestFrame } from './use-request-frame'
 
 /**
  * Whether the ambient-occlusion pass runs for a view: true only in the daylight style, with or
@@ -48,6 +49,7 @@ interface AmbientOcclusionBuild {
   buildTokenRef: RefObject<number>
   warnedRef: RefObject<boolean>
   onSettled: () => void
+  requestFrame: () => void
 }
 
 // Warns once (subsequent build failures stay quiet) that the pipeline build rejected, so a
@@ -76,6 +78,7 @@ function startAmbientOcclusionBuild(build: AmbientOcclusionBuild): void {
         return
       }
       build.pipelineRef.current = pipeline
+      build.requestFrame()
     })
     .catch((reason: unknown) => warnBuildFailedOnce(build.warnedRef, reason))
     .then(() => build.onSettled())
@@ -138,6 +141,7 @@ export function useAmbientOcclusion(
   const pipelineRef = useRef<AmbientOcclusionPipeline | null>(null)
   const buildTokenRef = useRef(0)
   const warnedRef = useRef(false)
+  const requestFrame = useRequestFrame()
 
   useEffect(() => {
     if (!active) return undefined
@@ -150,10 +154,11 @@ export function useAmbientOcclusion(
         pipelineRef,
         buildTokenRef,
         warnedRef,
+        requestFrame,
       },
       onSettled,
     )
-  }, [active, gl, scene, camera, onSettled, onBuildStarted])
+  }, [active, gl, scene, camera, onSettled, onBuildStarted, requestFrame])
 
   // Presently inert on r184: the pipeline's setSize is a no-op because its PassNode
   // self-reconciles its render target to the renderer size every frame. Kept as the call

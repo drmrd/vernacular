@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import type { FramedScene } from '../../engine'
 import { useRequestFrame } from './use-request-frame'
@@ -21,6 +21,7 @@ export interface LiveSceneRootProps {
  */
 export function LiveSceneRoot({ framed, onAttached, held, sceneVersion }: LiveSceneRootProps) {
   useFrameOnInPlaceUpdate(sceneVersion)
+  useFrameOnHoldRelease(held)
   useLayoutEffect(() => (held ? undefined : onAttached(framed)), [framed, onAttached, held])
   if (held) return null
   // Key the primitive on the rebuilt group so a new scene replaces the old one: React Three
@@ -35,4 +36,14 @@ function useFrameOnInPlaceUpdate(sceneVersion: number) {
   useEffect(() => {
     requestFrame()
   }, [sceneVersion, requestFrame])
+}
+
+// Releasing the lighting hold puts the scene root into the view, so the view draws a frame.
+function useFrameOnHoldRelease(held: boolean) {
+  const requestFrame = useRequestFrame()
+  const wasHeld = useRef(held)
+  useEffect(() => {
+    if (wasHeld.current && !held) requestFrame()
+    wasHeld.current = held
+  }, [held, requestFrame])
 }
