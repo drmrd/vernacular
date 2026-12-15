@@ -30,7 +30,6 @@ import type {
   Opening,
   Project,
   ProjectPalette,
-  RoomOverride,
   RoomRecord,
   Stair,
   Underlay,
@@ -232,18 +231,6 @@ function palette(id: string): ProjectPalette {
   return probed({ id, name: `Palette ${id}`, periods: [FIXTURE_PERIOD], colors }, id)
 }
 
-function roomOverride(): RoomOverride {
-  const override: RoomOverride = {
-    name: 'Parlor',
-    purpose: 'parlor',
-    subPurpose: 'Front parlor',
-    periodOverride: FIXTURE_PERIOD,
-    styleOverride: { styleId: FIXTURE_STYLE_ID },
-    ceilingHeight: ROOM_CEILING_HEIGHT_MM,
-  }
-  return probed(override, FIXTURE_IDS.roomKey)
-}
-
 function roomRecord(id: string, anchor: { x: number; y: number }): RoomRecord {
   const boundary = [{ wallId: FIXTURE_IDS.mainWall, side: 'positive' as const }]
   return probed(
@@ -296,7 +283,6 @@ export function createExtensionsFixture(): Project {
       stairs: [stair(ids.mainStair, 0), stair(ids.spareStair, STAIR_SPARE_X_MM)],
       chimneys: [chimney(ids.mainChimney, 0), chimney(ids.spareChimney, CHIMNEY_SPARE_X_MM)],
       environmentScenes: [scene(ids.mainScene), scene(ids.spareScene)],
-      roomOverrides: { [ids.roomKey]: roomOverride() },
       roomRecords: [
         roomRecord(ids.mainRoomRecord, { x: FURNITURE_X_MM, y: FURNITURE_Y_MM }),
         roomRecord(ids.spareRoomRecord, { x: STAIR_SPARE_X_MM, y: FURNITURE_Y_MM }),

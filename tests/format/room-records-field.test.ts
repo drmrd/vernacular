@@ -47,7 +47,7 @@ describe('the room records of a document', () => {
     expect(decoded.project.roomRecords).toEqual([STORED_RECORD])
   })
 
-  it('stay absent when a version 18 document is read, which keeps its room overrides', () => {
+  it('replace the room overrides of a version 18 document that is read', () => {
     const document = documentOfTheEmptyHouse()
     metaOf(document).schemaVersion = VERSION_BEFORE_THE_ROOM_RECORDS
     document.roomOverrides = STORED_OVERRIDES
@@ -56,7 +56,9 @@ describe('the room records of a document', () => {
 
     expect(decoded.migratedFrom).toBe(VERSION_BEFORE_THE_ROOM_RECORDS)
     expect(decoded.project.meta.schemaVersion).toBe(VERSION_WITH_THE_ROOM_RECORDS)
-    expect(decoded.project.roomOverrides).toEqual(STORED_OVERRIDES)
-    expect('roomRecords' in decoded.project).toBe(false)
+    expect(decoded.project.roomRecords).toEqual([
+      { id: ROOM_KEY, boundary: [{ wallId: 'wall-a' }, { wallId: 'wall-b' }], name: 'Hall' },
+    ])
+    expect('roomOverrides' in decoded.project).toBe(false)
   })
 })

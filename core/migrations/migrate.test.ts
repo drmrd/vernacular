@@ -319,12 +319,13 @@ function soleDerivedRoomKey(walls: Wall[]): string {
 }
 
 describe('migrateProject dash-era room override keys', () => {
-  it('rebinds a dash-joined override key to the pipe key roomKey derives for the same walls', () => {
+  it('rebinds a dash-joined override key to the pipe key roomKey derives, which names the room record', () => {
     const migrated = migrateProject(makeDashEraOverrideDocument())
 
     const pipeKey = soleDerivedRoomKey(parlorWalls())
-    expect(migrated.roomOverrides?.[pipeKey]).toEqual(PARLOR_OVERRIDE)
-    expect(migrated.roomOverrides?.[DASH_ERA_ROOM_KEY]).toBeUndefined()
+    const recordIds = (migrated.roomRecords ?? []).map((record) => record.id)
+    expect(recordIds).toEqual([pipeKey])
+    expect(migrated.roomRecords?.[0]).toMatchObject(PARLOR_OVERRIDE)
   })
 })
 

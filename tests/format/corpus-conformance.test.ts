@@ -6,6 +6,7 @@ import {
   createStrictValidator,
   type ExtensionSchemaRegistry,
 } from '../../core'
+import { migrateProject } from '../../core/migrations/migrate'
 import { SCHEMA_VERSION } from '../../scripts/schema/build-schema.mjs'
 
 const schemaPath = resolve('schema', String(SCHEMA_VERSION), 'vernacular.schema.json')
@@ -13,6 +14,11 @@ const schema = JSON.parse(readFileSync(schemaPath, 'utf8'))
 const validate = createDocumentValidator(schema)
 
 const corpusDir = resolve('tests/fixtures/projects/corpus')
+
+/** The corpus fixture as a loaded document is: migrated from its own version to the current one. */
+function loadedCorpusDocument(fixtureName: string): unknown {
+  return migrateProject(JSON.parse(readFileSync(resolve(corpusDir, fixtureName), 'utf8')))
+}
 
 function discoverCorpusFixtures(): string[] {
   let entries: string[]
@@ -34,7 +40,7 @@ describe('VFPF corpus conformance gate', () => {
   })
 
   it.each(corpusFixtures)('validates %s against the CORE profile', (fixtureName) => {
-    const document = JSON.parse(readFileSync(resolve(corpusDir, fixtureName), 'utf8'))
+    const document = loadedCorpusDocument(fixtureName)
     const result = validate(document)
     expect(
       result.valid,
@@ -98,7 +104,7 @@ function declaresCoveredOutdoorNamespace(document: unknown): boolean {
 
 describe('VFPF corpus conformance gate (Strict profile)', () => {
   it.each(corpusFixtures)('validates %s against the Strict profile', (fixtureName) => {
-    const document = JSON.parse(readFileSync(resolve(corpusDir, fixtureName), 'utf8'))
+    const document = loadedCorpusDocument(fixtureName)
     const result = validateStrict(document)
     expect(
       result.valid,

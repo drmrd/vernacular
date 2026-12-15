@@ -15,13 +15,16 @@ function graftDocument(previous: unknown, next: unknown): unknown {
 }
 
 describe('graftWithTable typed maps of the real document', () => {
-  it('leaves a deleted roomOverrides entry deleted and keeps an unknown key on a survivor', () => {
+  it('leaves a deleted roomRecords entry deleted and keeps an unknown key on a survivor', () => {
     const previous = {
-      roomOverrides: { a: { name: 'A', fromANewerBuild: 1 }, b: { name: 'B' } },
+      roomRecords: [
+        { id: 'a', name: 'A', fromANewerBuild: 1 },
+        { id: 'b', name: 'B' },
+      ],
     }
-    const next = { roomOverrides: { a: { name: 'A2' } } }
+    const next = { roomRecords: [{ id: 'a', name: 'A2' }] }
     expect(graftDocument(previous, next)).toEqual({
-      roomOverrides: { a: { name: 'A2', fromANewerBuild: 1 } },
+      roomRecords: [{ id: 'a', name: 'A2', fromANewerBuild: 1 }],
     })
   })
 

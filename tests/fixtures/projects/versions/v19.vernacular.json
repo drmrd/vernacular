@@ -554,52 +554,6 @@
       "cloudCover": 0.8
     }
   },
-  "roomOverrides": {
-    "0c87bf96-3a82-47ed-9892-af81fea8fa56|34531aec-7a16-437f-a6d3-23cc8779f148|4f569a60-0c63-4ad1-8232-9a5507bf31d9|c005f9d3-82f6-48aa-acc7-c2070a4ff040": {
-      "name": "Front Parlor",
-      "purpose": "parlor",
-      "subPurpose": "Reception Room",
-      "periodOverride": "victorian",
-      "styleOverride": {
-        "styleId": "gothic-revival",
-        "vernacular": true
-      },
-      "ceilingHeight": 3200
-    },
-    "222db53c-e011-4447-9f97-f3034604a310|59cf9bea-cece-4125-b0ae-9e25ac857a79|834a70ec-fac1-431f-8402-bfaf772f74aa|aa66b9c7-ff81-458e-8de2-56ff36fe8b04": {
-      "name": "Primary Bedroom",
-      "purpose": "primary-bedroom",
-      "styleOverride": {
-        "styleId": "queen-anne"
-      },
-      "customPolygon": [
-        {
-          "x": 0,
-          "y": 0
-        },
-        {
-          "x": 7200,
-          "y": 0
-        },
-        {
-          "x": 7200,
-          "y": 3900
-        },
-        {
-          "x": 5400,
-          "y": 3900
-        },
-        {
-          "x": 5400,
-          "y": 5400
-        },
-        {
-          "x": 0,
-          "y": 5400
-        }
-      ]
-    }
-  },
   "palettes": [
     {
       "id": "3eb5b7ea-cf6d-4046-84d6-3929b8ff8083",
@@ -792,7 +746,7 @@
   ],
   "roomRecords": [
     {
-      "id": "room-record-parlor",
+      "id": "0c87bf96-3a82-47ed-9892-af81fea8fa56|34531aec-7a16-437f-a6d3-23cc8779f148|4f569a60-0c63-4ad1-8232-9a5507bf31d9|c005f9d3-82f6-48aa-acc7-c2070a4ff040",
       "floorId": "e25a35bb-afd2-41c1-be6a-ae1a568c0c44",
       "boundary": [
         {
@@ -801,6 +755,12 @@
         },
         {
           "wallId": "0c87bf96-3a82-47ed-9892-af81fea8fa56"
+        },
+        {
+          "wallId": "34531aec-7a16-437f-a6d3-23cc8779f148"
+        },
+        {
+          "wallId": "4f569a60-0c63-4ad1-8232-9a5507bf31d9"
         }
       ],
       "anchor": {
@@ -808,20 +768,6 @@
         "y": 1500
       },
       "name": "Front Parlor",
-      "customPolygon": [
-        {
-          "x": 0,
-          "y": 0
-        },
-        {
-          "x": 4000,
-          "y": 0
-        },
-        {
-          "x": 4000,
-          "y": 3000
-        }
-      ],
       "purpose": "parlor",
       "subPurpose": "Reception Room",
       "periodOverride": "victorian",
@@ -835,6 +781,55 @@
           "note": "kept"
         }
       }
+    },
+    {
+      "id": "222db53c-e011-4447-9f97-f3034604a310|59cf9bea-cece-4125-b0ae-9e25ac857a79|834a70ec-fac1-431f-8402-bfaf772f74aa|aa66b9c7-ff81-458e-8de2-56ff36fe8b04",
+      "floorId": "adb775f8-015f-4c9c-bd13-45b0f35375fe",
+      "boundary": [
+        {
+          "wallId": "222db53c-e011-4447-9f97-f3034604a310"
+        },
+        {
+          "wallId": "59cf9bea-cece-4125-b0ae-9e25ac857a79"
+        },
+        {
+          "wallId": "834a70ec-fac1-431f-8402-bfaf772f74aa"
+        },
+        {
+          "wallId": "aa66b9c7-ff81-458e-8de2-56ff36fe8b04"
+        }
+      ],
+      "name": "Primary Bedroom",
+      "purpose": "primary-bedroom",
+      "styleOverride": {
+        "styleId": "queen-anne"
+      },
+      "customPolygon": [
+        {
+          "x": 0,
+          "y": 0
+        },
+        {
+          "x": 7200,
+          "y": 0
+        },
+        {
+          "x": 7200,
+          "y": 3900
+        },
+        {
+          "x": 5400,
+          "y": 3900
+        },
+        {
+          "x": 5400,
+          "y": 5400
+        },
+        {
+          "x": 0,
+          "y": 5400
+        }
+      ]
     }
   ]
 }
