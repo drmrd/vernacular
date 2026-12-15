@@ -358,7 +358,7 @@ function useHarnessStageScene(props: SceneHarnessViewProps) {
 // The quality settings of the harness's level, and whether this state's static frame draws through
 // the ambient-occlusion pass at them: the live view's gate, with an absent realistic flag taken as
 // schematic.
-function harnessQuality({ quality = 'full', environment }: SceneHarnessViewProps) {
+function resolveHarnessQuality({ quality = 'full', environment }: SceneHarnessViewProps) {
   const qualitySettings = qualitySettingsFor(quality)
   return {
     qualitySettings,
@@ -373,7 +373,7 @@ function HarnessStage(props: SceneHarnessViewProps) {
   const { root, pose, bounds, front, textures, shownScene, memoryProps, reportReadyFrame } =
     useHarnessStageScene(props)
   const cameraOverride = resolveHarnessCameraPose(shownScene, props.environment)
-  const { qualitySettings, ambientOcclusionActive } = harnessQuality(props)
+  const { qualitySettings, ambientOcclusionActive } = resolveHarnessQuality(props)
   const readiness = useHarnessReadiness(ambientOcclusionActive, textures, reportReadyFrame)
   // React Three Fiber overwrites gl.shadowMap.enabled with !!shadows, so the Canvas
   // `shadows` prop keeps create-renderer's shadowMap setup (and its PCFSoftShadowMap type) alive.
