@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
+import type { Roof } from '../model/roof'
 import type { RoofFascia } from './roof-eaves'
 import { eavesAlone, fasciasOn, joinedEavesOf, soffitsOn } from './joined-roof-eaves-test-support'
 import {
@@ -168,3 +169,87 @@ describe('joinedRoofEaves fascias where a corner of another roof only grazes the
     ])
   })
 })
+
+const LOW_GABLE_ID = 'roof-low'
+const HIGH_HIP_ID = 'roof-high'
+const GABLE_WIDTH_MM = 6000
+const GABLE_DEPTH_MM = 4000
+const RAKE_MM = 300
+const HIP_EAST_X_MM = 8000
+
+function lowGableRoof() {
+  return roofOfCorners(LOW_GABLE_ID, [
+    { point: { x: 0, y: 0 }, kind: 'eave' },
+    { point: { x: GABLE_WIDTH_MM, y: 0 }, kind: 'gable' },
+    { point: { x: GABLE_WIDTH_MM, y: GABLE_DEPTH_MM }, kind: 'eave' },
+    { point: { x: 0, y: GABLE_DEPTH_MM }, kind: 'gable' },
+  ])
+}
+
+function highHipWithWestPlateAt(westX: number, southY: number, northY: number) {
+  return rectangle(HIGH_HIP_ID, { x: westX, y: southY }, { x: HIP_EAST_X_MM, y: northY })
+}
+
+function westSpans(project: ReturnType<typeof oneStory>) {
+  return fasciasOn(joinedEavesOf(project, HIGH_HIP_ID).fascias, 'west').map(({ from, to }) => ({
+    x: from.x,
+    fromY: Math.min(from.y, to.y),
+    toY: Math.max(from.y, to.y),
+  }))
+}
+
+const BOTH_ORDERS = [
+  { name: 'low body first', order: (low: Roof, high: Roof) => [low, high] },
+  { name: 'high body first', order: (low: Roof, high: Roof) => [high, low] },
+]
+
+describe.each(BOTH_ORDERS)(
+  'joinedRoofEaves west fascia of a high body beside a low gable body with $name',
+  ({ order }) => {
+    const GABLE_WALL_PLATE_X_MM = 400
+    const GABLE_WALL_PLATE_SOUTH_Y_MM = 1000
+    const GABLE_WALL_PLATE_NORTH_Y_MM = 3000
+    const RAKE_PLATE_X_MM = 100
+    const RAKE_PLATE_SOUTH_Y_MM = -3000
+    const RAKE_PLATE_NORTH_Y_MM = 2000
+
+    it('keeps whole the fascia that lies on the gable wall line when the other body has no fascia there', () => {
+      const project = oneStory(
+        order(
+          lowGableRoof(),
+          highHipWithWestPlateAt(
+            GABLE_WALL_PLATE_X_MM,
+            GABLE_WALL_PLATE_SOUTH_Y_MM,
+            GABLE_WALL_PLATE_NORTH_Y_MM,
+          ),
+        ),
+      )
+
+      expect(westSpans(project)).toEqual([
+        {
+          x: GABLE_WALL_PLATE_X_MM - EAVE_MM,
+          fromY: GABLE_WALL_PLATE_SOUTH_Y_MM - EAVE_MM,
+          toY: GABLE_WALL_PLATE_NORTH_Y_MM + EAVE_MM,
+        },
+      ])
+    })
+
+    it('keeps whole the fascia that lies on the end of the rake band of the gable body', () => {
+      const project = oneStory(
+        order(
+          lowGableRoof(),
+          highHipWithWestPlateAt(RAKE_PLATE_X_MM, RAKE_PLATE_SOUTH_Y_MM, RAKE_PLATE_NORTH_Y_MM),
+        ),
+      )
+
+      expect(RAKE_PLATE_X_MM - EAVE_MM).toBe(-RAKE_MM)
+      expect(westSpans(project)).toEqual([
+        {
+          x: -RAKE_MM,
+          fromY: RAKE_PLATE_SOUTH_Y_MM - EAVE_MM,
+          toY: RAKE_PLATE_NORTH_Y_MM + EAVE_MM,
+        },
+      ])
+    })
+  },
+)
