@@ -13,6 +13,16 @@ vi.mock('@react-three/fiber', async () =>
 vi.mock('./scene-renderer-canvas', async () =>
   (await import('./scene-harness-view-test-support')).rendererCanvasModule(),
 )
+vi.mock('./use-ambient-occlusion', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./use-ambient-occlusion')>()
+  return {
+    ...actual,
+    useAmbientOcclusion: (...args: Parameters<typeof actual.useAmbientOcclusion>) => {
+      occlusionGates.push(args[0])
+      return actual.useAmbientOcclusion(...args)
+    },
+  }
+})
 vi.mock('./scene-lighting', async () =>
   (await import('./scene-harness-view-test-support')).lightingModule(),
 )
@@ -26,7 +36,13 @@ vi.mock('../../engine', async (importOriginal) => ({
   detectRenderBackend: () => 'webgl2',
 }))
 
-beforeEach(resetHarness)
+// The first argument each render passed to the occlusion hook: the harness's gate.
+const occlusionGates = vi.hoisted((): boolean[] => [])
+
+beforeEach(() => {
+  resetHarness()
+  occlusionGates.length = 0
+})
 
 afterEach(cleanup)
 
@@ -51,5 +67,19 @@ describe('the scene harness quality level', () => {
     render(<SceneHarnessView environment={DAYLIGHT} quality="plain" />)
 
     expect(harness.lightingProps?.qualitySettings).toEqual(qualitySettingsFor('plain'))
+  })
+
+  it('turns the occlusion pass off at the plain level in daylight', () => {
+    render(<SceneHarnessView environment={DAYLIGHT} quality="plain" />)
+
+    expect(occlusionGates.length).toBeGreaterThan(0)
+    expect(occlusionGates.every((gate) => !gate)).toBe(true)
+  })
+
+  it('turns the occlusion pass on at the full level in daylight', () => {
+    render(<SceneHarnessView environment={DAYLIGHT} quality="full" />)
+
+    expect(occlusionGates.length).toBeGreaterThan(0)
+    expect(occlusionGates.every((gate) => gate)).toBe(true)
   })
 })
