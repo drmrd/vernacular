@@ -1,5 +1,5 @@
 import type { HarnessScene } from '../bridge'
-import type { CameraPose, ObservationInstant, Site } from '../core'
+import type { CameraPose, ObservationInstant, QualityLevel, Site } from '../core'
 import { openingInstant, referenceLightingInput } from '../core'
 
 /**
@@ -394,4 +394,9 @@ export function resolveHarnessScene(sceneParam: string | undefined): HarnessScen
     }
   }
   return harnessEnvironmentState(sceneParam ?? null)?.scene
+}
+
+/** The quality level the `?quality=` query param names: `plain`, or full for anything else. */
+export function harnessQualityLevel(param: string | null): QualityLevel {
+  return param === 'plain' ? 'plain' : 'full'
 }

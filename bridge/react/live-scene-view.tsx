@@ -41,6 +41,7 @@ interface ViewSceneLightingProps {
   site: Site | undefined
   bounds: FramedScene['bounds']
   backdrop: string | undefined
+  qualitySettings: QualitySettings
   onReady: () => void
 }
 
@@ -52,6 +53,7 @@ function ViewSceneLighting({
   site,
   bounds,
   backdrop,
+  qualitySettings,
   onReady,
 }: ViewSceneLightingProps) {
   const { environment } = viewEnvironment
@@ -59,6 +61,7 @@ function ViewSceneLighting({
   return (
     <SceneLighting
       bounds={bounds}
+      qualitySettings={qualitySettings}
       realistic={environment.style === 'daylight'}
       site={site}
       front={front}
@@ -106,6 +109,7 @@ function LiveSceneContents(props: LiveSceneContentsProps) {
         site={site}
         bounds={hold.sceneHeld ? null : bounds}
         backdrop={props.backdrop}
+        qualitySettings={props.qualitySettings}
         onReady={hold.onLightingReady}
       />
       <SceneSelection
