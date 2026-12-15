@@ -81,8 +81,8 @@ test.describe('Three-dimensional scene visual baseline', () => {
 
   // The joined-roofs fixture is an invented two-story house, 10000 by 7000 mm, built through the
   // real derive pipeline. Its upper floor has a hip roof joined by a 4000 mm wide cross gable on
-  // the front, and a one-story wing on the back has its own lower gable roof that meets the
-  // upper walls. The baseline shows the hip, the cross gable with its two valleys, and the wing
+  // the front, and a one-story wing on the east side has its own lower gable roof that meets
+  // the main walls. The baseline shows the hip, the cross gable with its two valleys, and the wing
   // roof with nothing missing or floating.
   test('renders a house with a hip roof, a cross gable, and a lower wing roof to a stable canvas', async ({
     page,
