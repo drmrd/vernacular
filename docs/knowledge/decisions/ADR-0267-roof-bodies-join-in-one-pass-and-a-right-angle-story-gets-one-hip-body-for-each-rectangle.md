@@ -176,10 +176,19 @@ A roof node is reused while all of these stay the same, and a porch node likewis
 - The floor inputs: the floor id, its elevation, and its default ceiling height. A roof also reads
   the wall under each gable edge, and a porch reads the grade elevation.
 - `floorAboveId`.
-- For each overlapping body, in pass order, the tuple `{ source, elevation, plateHeight, precedes }`
-  (`OverlappingBody` in `core/scene/overlapping-roof-bodies.ts`). `source` is the stored roof or
-  porch object, compared by identity. `elevation` is the elevation of its floor. `plateHeight` is
-  its resolved plate height. `precedes` says whether it comes before this body in the pass.
+- For each overlapping body, in pass order, the tuple
+  `{ source, roof, elevation, plateHeight, precedes }` (`OverlappingBody` in
+  `core/scene/overlapping-roof-bodies.ts`). `source` is the stored roof or porch object, and `roof`
+  is the roof that the joined pass reads from it. Two bodies match when `source` is the same object
+  or, failing that, when the two roofs have the same shape: the same id, pitch, overhang, rake
+  overhang, and outline edges (id, kind, and start point). An edit that leaves the roof alone, such
+  as a new deck drop on a porch, makes a new stored object but rebuilds no other node. `elevation`
+  is the elevation of its floor. `plateHeight` is its resolved plate height. `precedes` says whether
+  it comes before this body in the pass.
+
+A roof that earlier bodies cover entirely has a joined node with no faces and no lines. It keeps
+that node, so the user can still select it, inspect it, and see its label. Only a roof that has no
+lines on its own, because it is too thin or rejected, gives no node.
 
 A body overlaps when the bounding box of its footprint overlaps the bounding box of this body's
 footprint. Boxes that only touch count as overlapping, and the body may be on any floor.
