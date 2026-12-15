@@ -51,6 +51,7 @@ export const harness = {
     gl: renderer,
     scene: {},
     camera: {},
+    invalidate: () => {},
     // The real library replaces `size` with a new, equal object on each parent render.
     get size() {
       return { width: CANVAS_WIDTH, height: CANVAS_HEIGHT }

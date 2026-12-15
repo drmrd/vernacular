@@ -44,6 +44,14 @@ async function showScene(root: LibraryRoot, framed: FramedScene, sceneVersion: n
   )
 }
 
+async function showHeldness(root: LibraryRoot, framed: FramedScene, held: boolean) {
+  await act(async () =>
+    root.render(
+      <LiveSceneRoot framed={framed} onAttached={noRelease} held={held} sceneVersion={0} />,
+    ),
+  )
+}
+
 describe('LiveSceneRoot redraw', () => {
   beforeEach(() => setActEnvironment(true))
   afterEach(async () => {
@@ -70,5 +78,17 @@ describe('LiveSceneRoot redraw', () => {
     await showScene(root, framed, 3)
 
     expect(redraws.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks for one frame when the lighting hold releases the scene root', async () => {
+    const framed = emptyScene()
+    const root = await openLibraryRoot()
+    openRoots.push(root)
+    await showHeldness(root, framed, true)
+    redraws.invalidate.mockClear()
+
+    await showHeldness(root, framed, false)
+
+    expect(redraws.invalidate).toHaveBeenCalledTimes(1)
   })
 })

@@ -30,8 +30,8 @@ const collaborators = vi.hoisted(() => ({
 }))
 
 vi.mock('@react-three/fiber', () => ({
-  useThree: (select: (state: { scene: object; gl: object }) => unknown) =>
-    select({ scene: {}, gl: {} }),
+  useThree: (select: (state: { scene: object; gl: object; invalidate: () => void }) => unknown) =>
+    select({ scene: {}, gl: {}, invalidate: () => {} }),
 }))
 
 vi.mock('../../engine', () => ({

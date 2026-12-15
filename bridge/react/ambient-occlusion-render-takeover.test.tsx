@@ -26,7 +26,8 @@ const collaborators = vi.hoisted(() => ({
     camera: {},
     gl: {},
     size: { width: 800, height: 600 },
-  } as Record<string, unknown>,
+    invalidate: vi.fn(),
+  } as Record<string, unknown> & { invalidate: ReturnType<typeof vi.fn> },
   builds: [] as PendingBuild[],
 }))
 
@@ -115,6 +116,7 @@ beforeEach(() => {
   settleSpy.mockClear()
   collaborators.builds.length = 0
   collaborators.threeState.camera = {}
+  collaborators.threeState.invalidate.mockClear()
 })
 
 afterEach(cleanup)
@@ -209,5 +211,15 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     expect(settleSpy).toHaveBeenCalledTimes(callsAtUnmount)
     expect(store.getSceneSession().frameDrawnSincePipelineSettled).toBe(false)
     expect(buildAt(0).pipeline.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the idle view for a frame once the pipeline build resolves, and not before', async () => {
+    mountRealisticWithBuildPending()
+    collaborators.threeState.invalidate.mockClear()
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+
+    await settleBuild(0)
+
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
   })
 })
