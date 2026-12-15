@@ -7,10 +7,16 @@ import {
   deriveRooms,
   roomKey,
   ROOM_KIND_ID,
+  ROOM_RECORD_ID_PREFIX,
   type Project,
   type Wall,
   type RoomOverride,
 } from '../../../core'
+import {
+  loopFloor,
+  PARLOR_RECORD_ID,
+  recordOfLoopRoom,
+} from '../../../core/commands/testing/room-record-fixtures'
 import { elementRefOf } from '../../../core/elements/element-ref-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { PeriodTags } from './room-inspector'
@@ -66,6 +72,20 @@ describe('Room editor inspector section', () => {
     renderRoom(square(0), { name: 'Pantry', ceilingHeight: EIGHT_FEET_MM })
 
     expect(screen.getByLabelText('Name')).toHaveValue('Pantry')
+    expect(screen.getByLabelText('Ceiling height')).toHaveValue('8')
+  })
+
+  it('shows the ceiling height of the room record', () => {
+    const floor = loopFloor('g')
+    const project = projectWith(floor.walls)
+    project.floors = [floor]
+    project.roomRecords = [{ ...recordOfLoopRoom(floor), ceilingHeight: EIGHT_FEET_MM }]
+
+    renderElementInspector(roomEditor, {
+      project,
+      element: elementRefOf(ROOM_RECORD_ID_PREFIX + PARLOR_RECORD_ID),
+    })
+
     expect(screen.getByLabelText('Ceiling height')).toHaveValue('8')
   })
 

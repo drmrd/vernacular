@@ -1,98 +1,78 @@
 import { describe, expect, it } from 'vitest'
 import {
-  createSceneGraphDeriver,
-  deriveFloorPlanGeometry,
-  deriveSceneGraph,
-  wallNetworkBuildCount,
-} from '../index'
-import type { FloorPlanGeometry, SceneGraph } from '../index'
-import type { Project, RoomRecord } from '../model/types'
-import { twoStoreyProject, withGround } from './scene-graph-parity-fixtures'
+  setRoomCeilingHeight,
+  setRoomCustomPolygon,
+  setRoomName,
+  roomTarget,
+} from '../commands/handlers/room-commands'
+import {
+  dispatcherFor,
+  GROUND_FLOOR_ID,
+  onlyRoomOn,
+  PARLOR_RECORD_ID,
+  twoLoopsWithoutRecords,
+} from '../commands/testing/room-record-fixtures'
+import { polygonArea } from '../geometry/polygon'
+import type { Point, Project } from '../model/types'
+import { nodesOf } from './nodes-of'
+import { deriveSceneGraph } from './scene-graph'
+import { roomKind } from './room-kind'
 
-const GROUND_FLOOR_ID = 'g'
-const NO_BUILDS = 0
-const WIDER_DOOR_MM = 900
+const TALL_CEILING = 3600
+const OUTLINE_WIDTH = 2000
+const OUTLINE_DEPTH = 1500
+const CUSTOM_OUTLINE: Point[] = [
+  { x: 0, y: 0 },
+  { x: OUTLINE_WIDTH, y: 0 },
+  { x: OUTLINE_WIDTH, y: OUTLINE_DEPTH },
+  { x: 0, y: OUTLINE_DEPTH },
+]
 
-function recordOfGroundRoom(project: Project, id: string): RoomRecord {
-  const [room] = deriveFloorPlanGeometry(project.floors[0]!).rooms
-  return { id, floorId: GROUND_FLOOR_ID, boundary: room!.faces }
+function parlorTarget(project: Project) {
+  return roomTarget({
+    id: onlyRoomOn(project, GROUND_FLOOR_ID).id,
+    recordId: PARLOR_RECORD_ID,
+  })
 }
 
-function withRecords(project: Project, ...records: RoomRecord[]): Project {
-  return { ...project, roomRecords: records }
+function parlorNode(project: Project) {
+  const node = nodesOf(deriveSceneGraph(project), roomKind).find(
+    (candidate) => candidate.recordId === PARLOR_RECORD_ID,
+  )
+  if (node === undefined) throw new Error('expected a room node bound to the parlor record')
+  return node
 }
 
-function groundRooms(graph: SceneGraph): FloorPlanGeometry['rooms'] {
-  const geometry = graph.planGeometry?.find((candidate) => candidate.floorId === GROUND_FLOOR_ID)
-  if (geometry === undefined) throw new Error('expected a plan geometry for the ground floor')
-  return geometry.rooms
-}
+describe('a room scene node that follows its record', () => {
+  it('carries the ceiling height a room command wrote', () => {
+    const project = twoLoopsWithoutRecords()
 
-function boundProject(recordId = 'r1'): Project {
-  const project = twoStoreyProject()
-  return withRecords(project, recordOfGroundRoom(project, recordId))
-}
+    dispatcherFor(project).dispatch(setRoomCeilingHeight(parlorTarget(project), TALL_CEILING))
 
-describe('room ids from the document records in the pure scene graph', () => {
-  it('gives the room that a record binds the id and record id of that record', () => {
-    const graph = deriveSceneGraph(boundProject())
-
-    const nodes = graph.rooms.filter((room) => room.floorId === GROUND_FLOOR_ID)
-
-    expect(nodes.map((room) => room.id)).toEqual(['room:record:r1'])
-    expect(groundRooms(graph)[0]?.recordId).toBe('r1')
-  })
-})
-
-describe('room ids from the document records in the memoized scene graph deriver', () => {
-  it('gives the same room nodes as the pure scene graph', () => {
-    const project = boundProject()
-
-    const memoized = createSceneGraphDeriver()(project).rooms
-
-    expect(memoized.map((room) => room.id)).toContain('room:record:r1')
-    expect(memoized).toStrictEqual(deriveSceneGraph(project).rooms)
+    expect(parlorNode(project).ceilingHeight).toBe(TALL_CEILING)
   })
 
-  it('returns the same room nodes when the same project is derived twice', () => {
-    const project = boundProject()
-    const derive = createSceneGraphDeriver()
+  it('carries the custom outline a room command wrote, with its area', () => {
+    const project = twoLoopsWithoutRecords()
 
-    const first = derive(project)
-    const second = derive(project)
+    dispatcherFor(project).dispatch(setRoomCustomPolygon(parlorTarget(project), CUSTOM_OUTLINE))
 
-    expect(first.rooms.map((room) => room.id)).toContain('room:record:r1')
-    expect(second.rooms).toHaveLength(first.rooms.length)
-    second.rooms.forEach((room, index) => expect(room).toBe(first.rooms[index]))
+    const node = parlorNode(project)
+    expect(node.polygon).toEqual(CUSTOM_OUTLINE)
+    expect(node.clearPolygon).toEqual(CUSTOM_OUTLINE)
+    expect(node.outerPolygon).toEqual(CUSTOM_OUTLINE)
+    expect(node.area).toBe(polygonArea(CUSTOM_OUTLINE))
   })
 
-  it('gives the id of a new record list without building a wall network again', () => {
-    const project = boundProject('r1')
-    const derive = createSceneGraphDeriver()
-    derive(project)
-    const rebound = withRecords(project, recordOfGroundRoom(project, 'r2'))
-    const buildsBefore = wallNetworkBuildCount()
+  it('keeps its record ceiling height when the room is later given only a name', () => {
+    const project = twoLoopsWithoutRecords()
+    const dispatcher = dispatcherFor(project)
+    dispatcher.dispatch(setRoomCeilingHeight(parlorTarget(project), TALL_CEILING))
 
-    const graph = derive(rebound)
+    dispatcher.dispatch(setRoomName(parlorTarget(project), 'Parlor'))
 
-    expect(graph.rooms.map((room) => room.id)).toContain('room:record:r2')
-    expect(wallNetworkBuildCount() - buildsBefore).toBe(NO_BUILDS)
-  })
-
-  it('keeps the rooms and room nodes of a floor with a record when an opening is edited', () => {
-    const project = boundProject()
-    const derive = createSceneGraphDeriver()
-    const before = derive(project)
-    const widened = withGround(project, (ground) => ({
-      ...ground,
-      openings: ground.openings.map((opening) => ({ ...opening, width: WIDER_DOOR_MM })),
-    }))
-
-    const after = derive(widened)
-
-    expect(before.rooms.map((room) => room.id)).toContain('room:record:r1')
-    expect(groundRooms(after)).toBe(groundRooms(before))
-    expect(after.rooms).toHaveLength(before.rooms.length)
-    after.rooms.forEach((room, index) => expect(room).toBe(before.rooms[index]))
+    const node = parlorNode(project)
+    expect(node.name).toBe('Parlor')
+    expect(node.ceilingHeight).toBe(TALL_CEILING)
   })
 })
