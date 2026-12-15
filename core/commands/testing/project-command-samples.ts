@@ -18,6 +18,7 @@ import * as projects from '../handlers/project-commands'
 import * as rooms from '../handlers/room-commands'
 import * as sites from '../handlers/site-commands'
 import * as stairs from '../handlers/stair-commands'
+import { ROOM_RECORD_ID_PREFIX } from '../../topology/room-ids'
 import {
   FIXTURE_COLOR_HEX,
   FIXTURE_FINISH_ID,
@@ -88,16 +89,22 @@ const ROOM_POLYGON = [
   { x: 0, y: ROOM_POLYGON_EDGE_MM },
 ]
 
+const MAIN_ROOM_TARGET = rooms.roomTarget({
+  id: `${ROOM_RECORD_ID_PREFIX}${ids.mainRoomRecord}`,
+  recordId: ids.mainRoomRecord,
+})
+
 // The samples for the optional room tags clear the tag, the path that removes a key.
 const ROOM_SAMPLES: CommandSamples = {
-  [rooms.SET_ROOM_NAME]: () => rooms.setRoomName(ids.roomKey, 'Sitting room').params,
+  [rooms.SET_ROOM_NAME]: () => rooms.setRoomName(MAIN_ROOM_TARGET, 'Sitting room').params,
   [rooms.SET_ROOM_CUSTOM_POLYGON]: () =>
-    rooms.setRoomCustomPolygon(ids.roomKey, ROOM_POLYGON).params,
-  [rooms.SET_ROOM_PURPOSE]: () => rooms.setRoomPurpose(ids.roomKey, undefined).params,
-  [rooms.SET_ROOM_SUB_PURPOSE]: () => rooms.setRoomSubPurpose(ids.roomKey, undefined).params,
-  [rooms.SET_ROOM_PERIOD]: () => rooms.setRoomPeriod(ids.roomKey, undefined).params,
-  [rooms.SET_ROOM_STYLE]: () => rooms.setRoomStyle(ids.roomKey, undefined).params,
-  [rooms.SET_ROOM_CEILING_HEIGHT]: () => rooms.setRoomCeilingHeight(ids.roomKey, undefined).params,
+    rooms.setRoomCustomPolygon(MAIN_ROOM_TARGET, ROOM_POLYGON).params,
+  [rooms.SET_ROOM_PURPOSE]: () => rooms.setRoomPurpose(MAIN_ROOM_TARGET, undefined).params,
+  [rooms.SET_ROOM_SUB_PURPOSE]: () => rooms.setRoomSubPurpose(MAIN_ROOM_TARGET, undefined).params,
+  [rooms.SET_ROOM_PERIOD]: () => rooms.setRoomPeriod(MAIN_ROOM_TARGET, undefined).params,
+  [rooms.SET_ROOM_STYLE]: () => rooms.setRoomStyle(MAIN_ROOM_TARGET, undefined).params,
+  [rooms.SET_ROOM_CEILING_HEIGHT]: () =>
+    rooms.setRoomCeilingHeight(MAIN_ROOM_TARGET, undefined).params,
 }
 
 const ADDED_STAIR = createStair({

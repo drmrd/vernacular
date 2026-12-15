@@ -1,17 +1,29 @@
 import { describe, it, expect } from 'vitest'
-import { setRoomName, setRoomCustomPolygon, registerRoomCommands } from './room-commands'
-import { setRoomPeriod, setRoomPurpose, setRoomStyle, setRoomSubPurpose } from './room-commands'
-import { setRoomCeilingHeight } from './room-commands'
+import { pointInPolygon } from '../../geometry/polygon'
+import type { Point } from '../../index'
+import type { Project, RoomRecord } from '../../model/types'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
-import { createEmptyProject } from '../../model/factories'
-import type { Point } from '../../index'
-import { InvalidLengthError } from '../../index'
-import type { Project } from '../../model/types'
+import {
+  GROUND_FLOOR_ID,
+  NEW_RECORD_ID,
+  newRecordTarget,
+  onlyRoomOn,
+  PARLOR_RECORD_ID,
+  sideLessRecordOn,
+  twoLoopsWithoutRecords,
+  twoLoopsWithRecordHolding,
+  UPPER_FLOOR_ID,
+} from '../testing/room-record-fixtures'
+import {
+  registerRoomCommands,
+  roomTarget,
+  setRoomCustomPolygon,
+  setRoomName,
+  setRoomPurpose,
+} from './room-commands'
 
-const TARGET_KEY = 'room:wall-a|wall-b'
-const SIBLING_KEY = 'room:wall-c|wall-d'
-const SIBLING_NAME = 'Parlor'
+const SIBLING_NAME = 'Attic'
 
 const POLYGON_MIN = 0
 const POLYGON_MAX = 1000
@@ -21,250 +33,202 @@ const CUSTOM_POLYGON: Point[] = [
   { x: POLYGON_MAX, y: POLYGON_MAX },
   { x: POLYGON_MIN, y: POLYGON_MAX },
 ]
-const SIBLING_POLYGON: Point[] = [
-  { x: POLYGON_MIN, y: POLYGON_MIN },
-  { x: POLYGON_MAX, y: POLYGON_MIN },
-  { x: POLYGON_MIN, y: POLYGON_MAX },
-]
 
-function newProject(): Project {
-  return createEmptyProject({
-    name: 'House',
-    units: 'metric',
-    period: 'victorian',
-    appVersion: '0.1.0',
-  })
-}
-
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
   const registry = new CommandRegistry<Project>()
   registerRoomCommands(registry)
   return new Dispatcher<Project>(project, registry)
 }
 
+function recordNamed(project: Project, id: string): RoomRecord | undefined {
+  return project.roomRecords?.find((record) => record.id === id)
+}
+
+function withNamedSiblingOnUpperFloor(project: Project): Project {
+  const sibling = { ...sideLessRecordOn(UPPER_FLOOR_ID), name: SIBLING_NAME }
+  return { ...project, roomRecords: [...(project.roomRecords ?? []), sibling] }
+}
+
+describe('roomTarget', () => {
+  it('keeps the record id of a room that has a record', () => {
+    expect(roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })).toEqual({
+      roomId: 'room:record:parlor',
+      recordId: 'parlor',
+    })
+  })
+
+  it('gives a room that has no record a fresh record id each time', () => {
+    const first = roomTarget({ id: 'room:faces:g-south' })
+    const second = roomTarget({ id: 'room:faces:g-south' })
+
+    expect(first.roomId).toBe('room:faces:g-south')
+    expect(first.recordId).not.toBe('')
+    expect(second.recordId).not.toBe(first.recordId)
+  })
+})
+
 describe('setRoomName', () => {
-  it('creates the overrides map and entry when none exists', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
+  it('creates a record with the target id, bound to the room it names', () => {
+    const project = twoLoopsWithoutRecords()
+    const room = onlyRoomOn(project, GROUND_FLOOR_ID)
 
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Kitchen'))
+    roomCommandDispatcherFor(project).dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Kitchen')
+    const record = recordNamed(project, NEW_RECORD_ID)
+    expect(record).toMatchObject({
+      floorId: GROUND_FLOOR_ID,
+      name: 'Kitchen',
+      boundary: room.faces,
+    })
+    expect(record?.anchor).toBeDefined()
+    expect(pointInPolygon(record?.anchor as Point, room.clearPolygon)).toBe(true)
+    expect(onlyRoomOn(project, GROUND_FLOOR_ID).recordId).toBe(NEW_RECORD_ID)
   })
 
-  it('renames a room while leaving a sibling override untouched', () => {
-    const project = newProject()
-    project.roomOverrides = {
-      [TARGET_KEY]: { name: 'Kitchen' },
-      [SIBLING_KEY]: { name: SIBLING_NAME },
-    }
-    const dispatcher = dispatcherFor(project)
+  it('gives the record the same id when the command is undone and redone', () => {
+    const project = twoLoopsWithoutRecords()
+    const dispatcher = roomCommandDispatcherFor(project)
+    dispatcher.dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Scullery'))
+    dispatcher.undo()
+    dispatcher.redo()
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Scullery')
-    expect(project.roomOverrides?.[SIBLING_KEY]?.name).toBe(SIBLING_NAME)
+    expect(project.roomRecords?.map((record) => record.id)).toEqual([NEW_RECORD_ID])
   })
 
-  it('restores absent overrides on undo when none existed before', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Kitchen'))
+  it('leaves the room without a record on undo when it had none before', () => {
+    const project = twoLoopsWithoutRecords()
+    const dispatcher = roomCommandDispatcherFor(project)
+    dispatcher.dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
     dispatcher.undo()
 
-    expect(project.roomOverrides).toBeUndefined()
+    expect(project.roomRecords ?? []).toEqual([])
   })
 
-  it('restores the prior name on undo when an override existed before', () => {
-    const project = newProject()
-    project.roomOverrides = { [TARGET_KEY]: { name: 'Kitchen' } }
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Scullery'))
+  it('renames a room through its record while leaving a sibling record untouched', () => {
+    const project = withNamedSiblingOnUpperFloor(twoLoopsWithRecordHolding({ name: 'Kitchen' }))
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
+
+    roomCommandDispatcherFor(project).dispatch(setRoomName(target, 'Scullery'))
+
+    expect(project.roomRecords).toHaveLength(2)
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Scullery')
+    expect(recordNamed(project, sideLessRecordOn(UPPER_FLOOR_ID).id)?.name).toBe(SIBLING_NAME)
+  })
+
+  it('restores the prior name on undo when a record existed before', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const dispatcher = roomCommandDispatcherFor(project)
+    dispatcher.dispatch(setRoomName(roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID)), 'Scullery'))
 
     dispatcher.undo()
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Kitchen')
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Kitchen')
   })
 })
 
 describe('setRoomCustomPolygon', () => {
-  it('creates the overrides map and entry when none exists', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
+  it('creates a record holding the polygon when the room has none', () => {
+    const project = twoLoopsWithoutRecords()
 
-    dispatcher.dispatch(setRoomCustomPolygon(TARGET_KEY, CUSTOM_POLYGON))
+    roomCommandDispatcherFor(project).dispatch(
+      setRoomCustomPolygon(newRecordTarget(project), CUSTOM_POLYGON),
+    )
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.customPolygon).toEqual(CUSTOM_POLYGON)
+    expect(recordNamed(project, NEW_RECORD_ID)?.customPolygon).toEqual(CUSTOM_POLYGON)
   })
 
-  it('sets the polygon while preserving an existing name on the entry', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Kitchen'))
+  it('sets the polygon while preserving the name on the record', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcher.dispatch(setRoomCustomPolygon(TARGET_KEY, CUSTOM_POLYGON))
+    roomCommandDispatcherFor(project).dispatch(setRoomCustomPolygon(target, CUSTOM_POLYGON))
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Kitchen')
-    expect(project.roomOverrides?.[TARGET_KEY]?.customPolygon).toEqual(CUSTOM_POLYGON)
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Kitchen')
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.customPolygon).toEqual(CUSTOM_POLYGON)
   })
 
-  it('sets the polygon while leaving a sibling override untouched', () => {
-    const project = newProject()
-    project.roomOverrides = {
-      [SIBLING_KEY]: { name: SIBLING_NAME, customPolygon: SIBLING_POLYGON },
-    }
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setRoomCustomPolygon(TARGET_KEY, CUSTOM_POLYGON))
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.customPolygon).toEqual(CUSTOM_POLYGON)
-    expect(project.roomOverrides?.[SIBLING_KEY]?.name).toBe(SIBLING_NAME)
-    expect(project.roomOverrides?.[SIBLING_KEY]?.customPolygon).toEqual(SIBLING_POLYGON)
-  })
-
-  it('restores absent overrides on undo when none existed before', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomCustomPolygon(TARGET_KEY, CUSTOM_POLYGON))
+  it('restores the prior record on undo', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
+    const dispatcher = roomCommandDispatcherFor(project)
+    dispatcher.dispatch(setRoomCustomPolygon(target, CUSTOM_POLYGON))
 
     dispatcher.undo()
 
-    expect(project.roomOverrides).toBeUndefined()
-  })
-
-  it('restores the prior entry on undo when an override existed before', () => {
-    const project = newProject()
-    project.roomOverrides = { [TARGET_KEY]: { name: 'Kitchen' } }
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomCustomPolygon(TARGET_KEY, CUSTOM_POLYGON))
-
-    dispatcher.undo()
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Kitchen')
-    expect(project.roomOverrides?.[TARGET_KEY]?.customPolygon).toBeUndefined()
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Kitchen')
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.customPolygon).toBeUndefined()
   })
 })
 
-describe('setRoomPurpose', () => {
-  it('tags a room with a purpose while preserving an existing name and leaving sub-purpose absent', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomName(TARGET_KEY, 'Kitchen'))
+describe('clearing the last field of a room record', () => {
+  it('removes the record', () => {
+    const project = twoLoopsWithRecordHolding({ purpose: 'kitchen' })
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcher.dispatch(setRoomPurpose(TARGET_KEY, 'kitchen'))
+    roomCommandDispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
 
-    expect(project.roomOverrides?.[TARGET_KEY]?.name).toBe('Kitchen')
-    expect(project.roomOverrides?.[TARGET_KEY]?.purpose).toBe('kitchen')
-    expect(project.roomOverrides?.[TARGET_KEY]?.subPurpose).toBeUndefined()
+    expect(project.roomRecords ?? []).toEqual([])
+    expect(onlyRoomOn(project, GROUND_FLOOR_ID).recordId).toBeUndefined()
   })
 
-  it('restores absent overrides on undo when none existed before', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomPurpose(TARGET_KEY, 'kitchen'))
+  it('keeps the record while another field is set', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen', purpose: 'kitchen' })
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
+
+    roomCommandDispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
+
+    expect(recordNamed(project, PARLOR_RECORD_ID)).toMatchObject({ name: 'Kitchen' })
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.purpose).toBeUndefined()
+  })
+
+  it('brings the record back on undo', () => {
+    const project = twoLoopsWithRecordHolding({ purpose: 'kitchen' })
+    const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
+    const dispatcher = roomCommandDispatcherFor(project)
+    dispatcher.dispatch(setRoomPurpose(target, undefined))
 
     dispatcher.undo()
 
-    expect(project.roomOverrides).toBeUndefined()
+    expect(recordNamed(project, PARLOR_RECORD_ID)?.purpose).toBe('kitchen')
   })
 })
 
-describe('setRoomSubPurpose', () => {
-  it('records an optional free-text sub-purpose and clears it on undo', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomPurpose(TARGET_KEY, 'butlers-pantry'))
+describe('a clear on a room that has no record', () => {
+  it('clearing a field of a room with no record leaves roomRecords as it was', () => {
+    const absent = twoLoopsWithoutRecords()
+    roomCommandDispatcherFor(absent).dispatch(setRoomPurpose(newRecordTarget(absent), undefined))
+    expect(absent.roomRecords).toBeUndefined()
 
-    dispatcher.dispatch(setRoomSubPurpose(TARGET_KEY, 'Silver Pantry'))
-    expect(project.roomOverrides?.[TARGET_KEY]?.subPurpose).toBe('Silver Pantry')
-
-    dispatcher.undo()
-    expect(project.roomOverrides?.[TARGET_KEY]?.subPurpose).toBeUndefined()
-    expect(project.roomOverrides?.[TARGET_KEY]?.purpose).toBe('butlers-pantry')
+    const listed = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const recordsBefore = structuredClone(listed.roomRecords)
+    const upperRoom = onlyRoomOn(listed, UPPER_FLOOR_ID)
+    const target = roomTarget({ id: upperRoom.id, recordId: NEW_RECORD_ID })
+    roomCommandDispatcherFor(listed).dispatch(setRoomPurpose(target, undefined))
+    expect(listed.roomRecords).toEqual(recordsBefore)
   })
 })
 
-describe('setRoomPeriod', () => {
-  it('overrides a room period and restores the prior value on undo', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-    dispatcher.dispatch(setRoomPeriod(TARGET_KEY, 'edwardian'))
-    expect(project.roomOverrides?.[TARGET_KEY]?.periodOverride).toBe('edwardian')
+describe('a room command whose target names no room', () => {
+  it('a room command whose target names no room is rejected and leaves the records as they were', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const recordsBefore = structuredClone(project.roomRecords)
+    const stranger = roomTarget({ id: 'room:faces:nowhere', recordId: NEW_RECORD_ID })
+    let thrown: unknown
 
-    dispatcher.undo()
+    expect(() => {
+      try {
+        roomCommandDispatcherFor(project).dispatch(setRoomName(stranger, 'Kitchen'))
+      } catch (error) {
+        thrown = error
+        throw error
+      }
+    }).toThrow(/rolled back/)
 
-    expect(project.roomOverrides).toBeUndefined()
-  })
-})
-
-describe('setRoomCeilingHeight', () => {
-  const CEILING_HEIGHT_MM = 2700
-
-  it('records a per-room ceiling height and clears it on undo', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setRoomCeilingHeight(TARGET_KEY, CEILING_HEIGHT_MM))
-    expect(project.roomOverrides?.[TARGET_KEY]?.ceilingHeight).toBe(CEILING_HEIGHT_MM)
-
-    dispatcher.undo()
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.ceilingHeight).toBeUndefined()
-  })
-
-  it('clears the override when set to undefined', () => {
-    const project = newProject()
-    project.roomOverrides = { [TARGET_KEY]: { ceilingHeight: CEILING_HEIGHT_MM } }
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setRoomCeilingHeight(TARGET_KEY, undefined))
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.ceilingHeight).toBeUndefined()
-  })
-
-  it('rejects a non-positive ceiling height but still allows undefined to clear the override', () => {
-    const rejectedHeights = [0, -100]
-
-    for (const rejected of rejectedHeights) {
-      const project = newProject()
-      project.roomOverrides = { [TARGET_KEY]: { ceilingHeight: CEILING_HEIGHT_MM } }
-      const dispatcher = dispatcherFor(project)
-
-      let thrown: unknown
-      expect(() => {
-        try {
-          dispatcher.dispatch(setRoomCeilingHeight(TARGET_KEY, rejected))
-        } catch (error) {
-          thrown = error
-          throw error
-        }
-      }).toThrow(/rolled back/)
-      expect((thrown as Error).cause).toBeInstanceOf(InvalidLengthError)
-
-      expect(project.roomOverrides?.[TARGET_KEY]?.ceilingHeight).toBe(CEILING_HEIGHT_MM)
-    }
-
-    const project = newProject()
-    project.roomOverrides = { [TARGET_KEY]: { ceilingHeight: CEILING_HEIGHT_MM } }
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setRoomCeilingHeight(TARGET_KEY, undefined))
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.ceilingHeight).toBeUndefined()
-  })
-})
-
-describe('setRoomStyle', () => {
-  it('tags a room with a style and the vernacular modifier', () => {
-    const project = newProject()
-    const dispatcher = dispatcherFor(project)
-
-    dispatcher.dispatch(setRoomStyle(TARGET_KEY, { styleId: 'italianate', vernacular: true }))
-
-    expect(project.roomOverrides?.[TARGET_KEY]?.styleOverride).toEqual({
-      styleId: 'italianate',
-      vernacular: true,
-    })
+    expect((thrown as Error).cause).toEqual(
+      expect.objectContaining({ message: expect.stringContaining('No room has the id') }),
+    )
+    expect(project.roomRecords).toEqual(recordsBefore)
   })
 })

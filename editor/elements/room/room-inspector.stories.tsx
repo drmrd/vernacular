@@ -10,10 +10,9 @@ import {
   createEmptyProject,
   createFloor,
   createWall,
-  deriveRooms,
-  ROOM_ID_PREFIX,
-  ROOM_KIND_ID,
+  ROOM_RECORD_ID_PREFIX,
 } from '../../../core'
+import { elementRefOf } from '../../../core/elements/element-ref-test-support'
 import { createEditorSession } from '../../../session/testing'
 import '../../shell/inspector.css'
 import { singleSelectedElement } from '../selected-element'
@@ -27,9 +26,8 @@ const WALLS = [
   createWall({ x: SIDE_MM, y: SIDE_MM }, { x: 0, y: SIDE_MM }),
   createWall({ x: 0, y: SIDE_MM }, { x: 0, y: 0 }),
 ]
-const [ROOM] = deriveRooms(WALLS)
-const ROOM_KEY = (ROOM?.id ?? '').slice(ROOM_ID_PREFIX.length)
-const ROOM_REF = { kind: ROOM_KIND_ID, id: ROOM_KEY }
+const RECORD_ID = 'parlor'
+const ROOM_REF = elementRefOf(ROOM_RECORD_ID_PREFIX + RECORD_ID)
 
 const project = createEmptyProject({
   name: 'Sample plan',
@@ -38,13 +36,16 @@ const project = createEmptyProject({
   appVersion: '0.0.0',
 })
 project.floors = [createFloor('Ground', { id: FLOOR_ID, walls: WALLS })]
-project.roomOverrides = {
-  [ROOM_KEY]: {
+project.roomRecords = [
+  {
+    id: RECORD_ID,
+    floorId: FLOOR_ID,
+    boundary: WALLS.map((wall) => ({ wallId: wall.id })),
     name: 'Parlor',
     periodOverride: 'victorian',
     styleOverride: { styleId: 'craftsman' },
   },
-}
+]
 const session = createEditorSession(project)
 const graph = session.getSceneGraph()
 const selected = singleSelectedElement([ROOM_REF], graph, BUILTIN_ELEMENT_KINDS)

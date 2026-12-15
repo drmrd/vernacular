@@ -26,7 +26,7 @@ import { Inspector } from './inspector'
 /** The single-floor plan an inspector test renders against. Every part is optional. */
 export interface InspectorFixture {
   walls?: Wall[]
-  roomOverrides?: Project['roomOverrides']
+  roomRecords?: Project['roomRecords']
   stairs?: Project['stairs']
   dimensions?: Dimension[]
   openings?: Opening[]
@@ -36,7 +36,7 @@ export interface InspectorFixture {
 
 function buildFixtureProject({
   walls = [],
-  roomOverrides,
+  roomRecords,
   stairs = [],
   dimensions = [],
   openings = [],
@@ -60,7 +60,7 @@ function buildFixtureProject({
     upper.openings = upperFloor.openings ?? []
     project.floors.push(upper)
   }
-  project.roomOverrides = roomOverrides
+  if (roomRecords !== undefined) project.roomRecords = roomRecords
   project.stairs = stairs
   return project
 }

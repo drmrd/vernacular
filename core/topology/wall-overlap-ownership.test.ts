@@ -26,7 +26,9 @@ it('gives each shared wall stretch the geometry of the first wall that covers it
 
   for (const { owner, covered, startX, endX, thickness } of orders) {
     const walls = [owner, ...otherSides, ...covered, dot, merged]
-    const { network, rooms, setAside } = deriveFloorPlanGeometry(floorOf(walls), brickRegistries())
+    const { network, rooms, setAside } = deriveFloorPlanGeometry(floorOf(walls), {
+      registries: brickRegistries(),
+    })
     const coveredIds = covered.map((each) => each.id)
     const southernEdges = network.edges.filter(
       (edge) => edge.from !== edge.to && pathStart(edge.path).y === 0 && pathEnd(edge.path).y === 0,

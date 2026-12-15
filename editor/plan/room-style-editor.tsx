@@ -1,8 +1,14 @@
-import { builtinStyles, setRoomStyle, type Command, type StyleTag } from '../../core'
+import {
+  builtinStyles,
+  setRoomStyle,
+  type Command,
+  type RoomTarget,
+  type StyleTag,
+} from '../../core'
 import { Field } from '../design-system'
 
 export interface RoomStyleEditorProps {
-  roomKey: string
+  target: RoomTarget
   style: StyleTag | undefined
   dispatch: (command: Command) => void
 }
@@ -13,12 +19,12 @@ export interface RoomStyleEditorProps {
  * leading "Inherit" option that clears the override so the room inherits its
  * style, and dispatches a set-style command on change.
  */
-export function RoomStyleEditor({ roomKey, style, dispatch }: RoomStyleEditorProps) {
-  const inputId = `room-style-${roomKey}`
+export function RoomStyleEditor({ target, style, dispatch }: RoomStyleEditorProps) {
+  const inputId = `room-style-${target.roomId}`
 
   function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const value = event.target.value
-    dispatch(setRoomStyle(roomKey, value === '' ? undefined : { styleId: value }))
+    dispatch(setRoomStyle(target, value === '' ? undefined : { styleId: value }))
   }
 
   return (

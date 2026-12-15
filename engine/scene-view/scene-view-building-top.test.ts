@@ -6,7 +6,6 @@ import {
   createFloor,
   createWall,
   deriveSceneGraph,
-  roomKey,
   DEFAULT_CEILING_HEIGHT_MM,
   type Project,
 } from '../../core'
@@ -70,9 +69,14 @@ function tallCeilingRoomProject(): Project {
   return {
     ...project,
     floors: [createFloor('ground', { id: 'ground', elevation: 0, walls })],
-    roomOverrides: {
-      [roomKey({ wallIds: ['w0', 'w1', 'w2', 'w3'] })]: { ceilingHeight: TALL_CEILING_MM },
-    },
+    roomRecords: [
+      {
+        id: 'tall-room',
+        floorId: 'ground',
+        boundary: ['w0', 'w1', 'w2', 'w3'].map((wallId) => ({ wallId })),
+        ceilingHeight: TALL_CEILING_MM,
+      },
+    ],
   }
 }
 

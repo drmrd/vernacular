@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setRoomSubPurpose } from '../../core'
+import { roomTarget, setRoomSubPurpose } from '../../core'
 import { RoomSubPurposeEditor } from './room-sub-purpose-editor'
 
 afterEach(cleanup)
@@ -9,12 +9,12 @@ afterEach(cleanup)
 // Some engines report a key of a composition as key code 229 instead of isComposing.
 const COMPOSITION_KEY_CODE = 229
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const TYPED_SUB_PURPOSE = 'Cold Pantry'
 
 function renderEditedField() {
   const commit = vi.fn()
-  render(<RoomSubPurposeEditor roomKey={ROOM_KEY} subPurpose="Silver Pantry" dispatch={commit} />)
+  render(<RoomSubPurposeEditor target={TARGET} subPurpose="Silver Pantry" dispatch={commit} />)
   const input = screen.getByLabelText('Sub-purpose')
   input.focus()
   fireEvent.change(input, { target: { value: TYPED_SUB_PURPOSE } })
@@ -47,7 +47,7 @@ describe('a key of a text composition in the room sub-purpose field', () => {
     await userEvent.keyboard('{Enter}')
 
     expect(commit).toHaveBeenCalledTimes(1)
-    const expected = setRoomSubPurpose(ROOM_KEY, TYPED_SUB_PURPOSE)
+    const expected = setRoomSubPurpose(TARGET, TYPED_SUB_PURPOSE)
     expect(commit).toHaveBeenCalledWith(
       expect.objectContaining({ type: expected.type, params: expected.params }),
     )

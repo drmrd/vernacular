@@ -1,14 +1,14 @@
 import { polygonArea } from '../geometry/polygon'
 import type { Point, RoomOverride, Wall } from '../model/types'
-import { ROOM_ID_PREFIX, roomKey } from './room-key'
+import { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey } from './room-key'
 import { derivePlanRooms } from './wall-network'
 import { wallNetworkFor } from './wall-network-memo'
 
-export { ROOM_ID_PREFIX, roomKey }
+export { ROOM_ID_PREFIX, roomElementOf, roomIdOfElement, roomKey }
 
 /** A bounded region of floor enclosed by walls, derived from the wall topology. */
 export interface Room {
-  /** Stable identifier built from the sorted ids of the walls that enclose the room. */
+  /** Stable identifier derived from the faces that bound the room, or taken from its record. */
   id: string
   /** Corner points of the room boundary, in floor-plan space. */
   polygon: Point[]
@@ -25,7 +25,10 @@ export interface Room {
   outerPolygon: Point[]
   /** Clear (thickness-aware) floor area, in squared millimeters. */
   area: number
-  /** Sorted, unique ids of the walls that enclose the room. */
+  /**
+   * Sorted, unique ids of the walls that enclose the room, dead-end stubs included. This is a
+   * compatibility contract: migrated version 18 room keys bind against this exact set.
+   */
   wallIds: string[]
   /**
    * User-entered display name merged in from a stored `RoomOverride`. Absent on a
@@ -46,25 +49,10 @@ export interface Room {
   holes?: Point[][]
 }
 
-/**
- * Merge stored overrides onto derived rooms, keyed by `roomKey`. A stored `name`
- * is attached; a stored `customPolygon` replaces the derived polygon and recomputes
- * the area as the non-negative shoelace area. Rooms without a matching override are
- * returned unchanged. An absent `overrides` map returns the input rooms unchanged.
- * Iteration is over `rooms`, so a stale override key never synthesizes a room.
- */
-export function applyRoomOverrides(
-  rooms: readonly Room[],
-  overrides: Readonly<Record<string, RoomOverride>> | undefined,
-): Room[] {
-  if (overrides === undefined) return [...rooms]
-  return rooms.map((room) => mergeOverride(room, overrides[roomKey(room)]))
-}
-
 /** Apply one room's override, or return it unchanged when there is no override. */
-function mergeOverride(room: Room, override: RoomOverride | undefined): Room {
+export function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
   if (override === undefined) return room
-  const merged: Room = { ...room }
+  const merged: T = { ...room }
   if (override.name !== undefined) merged.name = override.name
   if (override.ceilingHeight !== undefined) merged.ceilingHeight = override.ceilingHeight
   if (override.customPolygon !== undefined) {

@@ -21,6 +21,7 @@ const SCHEMA_BUILD_TIMEOUT_MS = 30_000
 // values are fixed once released and count as revision 0.
 const FIRST_FIXED_VERSION = 8
 const LAST_FIXED_VERSION = 17
+const VERSION_OF_THIS_BUILD = 19
 const FIXED_VERSIONS = Array.from(
   { length: LAST_FIXED_VERSION - FIRST_FIXED_VERSION + 1 },
   (_, index) => FIRST_FIXED_VERSION + index,
@@ -57,9 +58,9 @@ describe('the revision of this build', () => {
 
   // A deliberate reminder: this case changes at every version or revision bump, so that the
   // schema of the new number is published before the bump lands.
-  it('is revision 5 while the version is 18', () => {
-    expect(SCHEMA_VERSION).toBe(LAST_FIXED_VERSION + 1)
-    expect(SCHEMA_REVISION).toBe(5)
+  it('is revision 0 while the version is 19', () => {
+    expect(SCHEMA_VERSION).toBe(VERSION_OF_THIS_BUILD)
+    expect(SCHEMA_REVISION).toBe(0)
   })
 })
 

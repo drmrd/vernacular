@@ -1,6 +1,7 @@
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
+import { bindRoomRecordsInEveryHandler } from '../room-record-binding'
 import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
 import { registerElementCommands } from './element-commands'
@@ -46,5 +47,6 @@ export function registerAllProjectCommands(
   registerEntranceCommands(registry)
   registerOpeningLightCommands(registry)
   registerElementCommands(registry, kinds)
+  bindRoomRecordsInEveryHandler(registry)
   return registry
 }

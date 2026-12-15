@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { within, expect, userEvent, fn } from 'storybook/test'
-import { setRoomPeriod, type Command, type SetRoomPeriodParams } from '../../core'
+import { setRoomPeriod, type Command, type RoomTarget, type SetRoomPeriodParams } from '../../core'
 import { RoomPeriodEditor } from './room-period-editor'
 
 const meta: Meta<typeof RoomPeriodEditor> = {
@@ -13,12 +13,12 @@ export default meta
 
 type Story = StoryObj<typeof RoomPeriodEditor>
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET: RoomTarget = { roomId: 'room:record:parlor', recordId: 'parlor' }
 const SEEDED_PERIOD = 'victorian'
 const CHOSEN_PERIOD = 'edwardian'
 
 export const Default: Story = {
-  args: { roomKey: ROOM_KEY, period: SEEDED_PERIOD, dispatch: fn() },
+  args: { target: TARGET, period: SEEDED_PERIOD, dispatch: fn() },
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
 
@@ -27,7 +27,7 @@ export const Default: Story = {
 
     await userEvent.selectOptions(select, CHOSEN_PERIOD)
 
-    const expected = setRoomPeriod(ROOM_KEY, CHOSEN_PERIOD)
+    const expected = setRoomPeriod(TARGET, CHOSEN_PERIOD)
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock
       .calls[0]?.[0] as Command<SetRoomPeriodParams>

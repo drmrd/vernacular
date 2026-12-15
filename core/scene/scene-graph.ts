@@ -19,7 +19,6 @@ import type {
   OpeningOrientation,
   Point,
   Project,
-  RoomOverride,
   StairRunType,
   Underlay,
   UnderlayPlacement,
@@ -29,8 +28,7 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
-import { roomKey } from '../topology/room-key'
-import { applyRoomOverrides } from '../topology/rooms'
+import { roomElementOf } from '../topology/rooms'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
@@ -82,6 +80,8 @@ export interface RoomSceneNode extends ElementSceneNode {
   outerPolygon?: Point[]
   area: number
   name?: string
+  /** The id of the room record the room is bound to; absent for a room with no record. */
+  recordId?: string
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
   /**
@@ -328,32 +328,31 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
 
 export function deriveRoomNodesForFloor(
   floor: Floor,
-  overrides?: Readonly<Record<string, RoomOverride>>,
+  records?: Project['roomRecords'],
 ): RoomSceneNode[] {
-  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor), overrides)
+  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor, { records }))
 }
 
 export function roomNodesFromPlanGeometry(
   floor: Floor,
   geometry: FloorPlanGeometry,
-  overrides: Readonly<Record<string, RoomOverride>> | undefined,
 ): RoomSceneNode[] {
-  return applyRoomOverrides(geometry.rooms, overrides).map((room) => ({
+  return geometry.rooms.map((room) => ({
     // room.id already carries the `room:` namespace prefix from the topology
     // layer (see core/topology/rooms.ts), so it is used directly here rather
     // than re-prefixed, unlike the locally namespaced floor and wall node ids.
     id: room.id,
     kind: 'room',
-    element: { kind: 'room', id: roomKey(room) },
+    element: roomElementOf(room.id),
     floorId: floor.id,
     polygon: room.polygon,
     clearPolygon: room.clearPolygon,
     outerPolygon: room.outerPolygon,
     area: room.area,
     ceilingHeight: room.ceilingHeight ?? floor.defaultCeilingHeight,
-    // Omit the optional name when absent so the no-overrides projection stays
-    // identical to slice 1 under exactOptionalPropertyTypes.
+    // Omit the optional name when absent under exactOptionalPropertyTypes.
     ...(room.name !== undefined && { name: room.name }),
+    ...(room.recordId !== undefined && { recordId: room.recordId }),
     // Omit holes for a plain room so its projection stays identical under
     // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
     ...(room.holes !== undefined && { holes: room.holes }),
@@ -383,7 +382,7 @@ export function deriveStairNodes(project: Project): StairSceneNode[] {
 export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNode: deriveWallNode,
-  planGeometry: (floor) => deriveFloorPlanGeometry(floor),
+  planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
   roomNodes: roomNodesFromPlanGeometry,
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,

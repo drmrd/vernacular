@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor, createWall } from '../model/factories'
-import type { Floor, RoomOverride } from '../model/types'
-import { ROOM_ID_PREFIX } from '../topology/rooms'
+import type { Floor, RoomOverride, RoomRecord } from '../model/types'
 import { deriveRoomNodesForFloor } from './scene-graph'
 
 const ROOM_WIDTH = 4000
@@ -22,8 +21,22 @@ function oneRoomFloor(): Floor {
   })
 }
 
-function soleRoomNode(floor: Floor, overrides?: Readonly<Record<string, RoomOverride>>) {
-  const nodes = deriveRoomNodesForFloor(floor, overrides)
+function recordsFor(floor: Floor, override: RoomOverride): RoomRecord[] {
+  return [
+    {
+      id: 'room-record',
+      floorId: floor.id,
+      boundary: floor.walls.map((wall) => ({ wallId: wall.id })),
+      ...override,
+    },
+  ]
+}
+
+function soleRoomNode(floor: Floor, override?: RoomOverride) {
+  const nodes = deriveRoomNodesForFloor(
+    floor,
+    override === undefined ? undefined : recordsFor(floor, override),
+  )
   const node = nodes[0]
   if (node === undefined) {
     throw new Error('expected one room node')
@@ -31,26 +44,20 @@ function soleRoomNode(floor: Floor, overrides?: Readonly<Record<string, RoomOver
   return node
 }
 
-function overrideKeyFor(floor: Floor): string {
-  return soleRoomNode(floor).id.slice(ROOM_ID_PREFIX.length)
-}
-
 describe('deriveRoomNodesForFloor ceiling height', () => {
   it('applies a stored ceiling-height override to the derived room node', () => {
     const floor = oneRoomFloor()
-    const key = overrideKeyFor(floor)
 
-    const node = soleRoomNode(floor, { [key]: { ceilingHeight: OVERRIDE_CEILING_HEIGHT_MM } })
+    const node = soleRoomNode(floor, { ceilingHeight: OVERRIDE_CEILING_HEIGHT_MM })
 
     expect(node.ceilingHeight).toBe(OVERRIDE_CEILING_HEIGHT_MM)
   })
 
   it('falls back to the floor default ceiling height when no override carries one', () => {
     const floor = oneRoomFloor()
-    const key = overrideKeyFor(floor)
 
     const withoutOverride = soleRoomNode(floor)
-    const withNamedOnlyOverride = soleRoomNode(floor, { [key]: { name: 'Parlor' } })
+    const withNamedOnlyOverride = soleRoomNode(floor, { name: 'Parlor' })
 
     expect(withoutOverride.ceilingHeight).toBe(FLOOR_DEFAULT_CEILING_HEIGHT_MM)
     expect(withNamedOnlyOverride.ceilingHeight).toBe(FLOOR_DEFAULT_CEILING_HEIGHT_MM)

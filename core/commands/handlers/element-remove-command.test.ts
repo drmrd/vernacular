@@ -84,7 +84,7 @@ describe('the elements/remove command', () => {
     )
 
     expect(elementKeysOf(project)).not.toContain(`wall:${ids.sideWall}`)
-    expect(project.roomOverrides).toBeDefined()
+    expect(project.roomRecords).toEqual(elementDocument().roomRecords)
   })
 
   it('throws for a reference whose kind is not registered and leaves the document unchanged', () => {

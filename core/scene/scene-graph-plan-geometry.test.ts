@@ -59,7 +59,9 @@ describe('the plan geometry of the pure scene graph', () => {
 
     expect(carried).toHaveLength(project.floors.length)
     project.floors.forEach((floor, index) => {
-      expect(carried[index]).toEqual(deriveFloorPlanGeometry(floor))
+      expect(carried[index]).toEqual(
+        deriveFloorPlanGeometry(floor, { records: project.roomRecords }),
+      )
     })
   })
 
@@ -69,7 +71,7 @@ describe('the plan geometry of the pure scene graph', () => {
 
     for (const floor of project.floors) {
       const nodes = graph.rooms.filter((room) => room.floorId === floor.id)
-      const geometryRooms = deriveFloorPlanGeometry(floor).rooms
+      const geometryRooms = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms
 
       expect(nodes).toHaveLength(geometryRooms.length)
       for (const node of nodes) {
@@ -83,8 +85,8 @@ describe('the plan geometry of the pure scene graph', () => {
     const graph = deriveSceneGraph(project)
 
     for (const floor of project.floors) {
-      const nodes = deriveRoomNodesForFloor(floor)
-      const geometryRooms = deriveFloorPlanGeometry(floor).rooms
+      const nodes = deriveRoomNodesForFloor(floor, project.roomRecords)
+      const geometryRooms = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms
 
       const inGraph = graph.rooms.filter((room) => room.floorId === floor.id)
 

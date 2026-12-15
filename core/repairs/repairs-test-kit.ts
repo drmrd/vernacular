@@ -16,7 +16,7 @@ export const OLDER_FIELD = 'x-older'
 /** The hash of an asset that no document holds, for an underlay source. */
 const ASSET = { scope: 'project', contentHash: 'sha256-0' }
 
-/** A value that is a number and no map, for a place that holds a map. */
+/** A value that is a number and no map or list, for a place that holds one. */
 const NOT_A_MAP = 7
 
 /** A namespace that no build knows, so its data is kept whole. */
@@ -153,9 +153,14 @@ export function withoutRequiredField(document: Json = soundDocument()): Json {
   return document
 }
 
-/** The room overrides of the document, keyed as the document keys them. */
-export function roomOverridesOf(document: Json): Record<string, Json> {
-  return document.roomOverrides as Record<string, Json>
+/** The room records of the document, in the order the document lists them. */
+export function roomRecordsOf(document: Json): Json[] {
+  return document.roomRecords as Json[]
+}
+
+/** The paint entries of the document, by their keys. */
+export function paintEntriesOf(document: Json): Record<string, Json> {
+  return document.paint as Record<string, Json>
 }
 
 /** The document, with a paint entry added under `key`. */
@@ -168,7 +173,7 @@ export function withPaintEntry(document: Json, key: string, entry: Json): Json {
 export function withWrongShapedValues(document: Json = soundDocument()): Json {
   document.paint = ['not', 'a', 'map']
   document.floors = 'none'
-  document.roomOverrides = NOT_A_MAP
+  document.roomRecords = NOT_A_MAP
   document.site = null
   return document
 }

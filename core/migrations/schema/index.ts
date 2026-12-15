@@ -16,6 +16,7 @@ import { addWallConstructionProfileMigration } from './add-wall-construction-pro
 import { addWeatherCloudCoverMigration } from './add-weather-cloud-cover'
 import { exactJunctionsMigration } from './exact-junctions'
 import { rekeyRoomOverridesMigration } from './rekey-room-overrides'
+import { roomOverridesToRecordsMigration } from './room-records'
 
 export const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
   addRoomOverridesMigration,
@@ -35,4 +36,5 @@ export const SCHEMA_MIGRATIONS: readonly SchemaMigration[] = [
   addWeatherCloudCoverMigration,
   rekeyRoomOverridesMigration,
   exactJunctionsMigration,
+  roomOverridesToRecordsMigration,
 ]

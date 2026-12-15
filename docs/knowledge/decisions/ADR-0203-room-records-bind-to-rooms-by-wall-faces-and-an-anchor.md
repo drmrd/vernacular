@@ -6,6 +6,7 @@ tags: [topology, rooms, room-identity, format, schema, migration, commands, kern
 related:
   [
     decisions/ADR-0036-room-metadata-overrides-and-labels,
+    decisions/ADR-0018-scene-graph-derivation,
     decisions/ADR-0026-room-derivation-planar-face-enumeration,
     decisions/ADR-0029-schema-registry-migration-framework,
     decisions/ADR-0178-schema-version-and-revision,
@@ -23,14 +24,19 @@ sourceFiles:
     core/commands/handlers/room-commands.ts,
     core/commands/handlers/register-all-project-commands.ts,
     core/migrations/schema/rekey-room-overrides.ts,
+    core/migrations/schema/room-records.ts,
+    core/topology/room-records.ts,
+    core/topology/room-records-rebind.ts,
+    core/topology/room-ids.ts,
+    core/commands/room-record-binding.ts,
     core/architecture-era/resolve-period.ts,
     core/architecture-era/resolve-style.ts,
     editor/shell/inspector.tsx,
-    tests/format/room-overrides-binding.test.ts,
+    tests/format/room-records-binding.test.ts,
     docs/specs/2026-11-18-geometric-kernel-and-first-arc-wall.md,
   ]
 status: current
-updated: 2026-11-23
+updated: 2026-12-14
 ---
 
 # ADR-0203: A room keeps its data in a stored room record that binds to its room by wall faces first and an anchor second
@@ -51,6 +57,79 @@ request that brings the records.
 
 The code arrives in the kernel stage (#687). Until then a room's data is found by the key of its
 bounding walls.
+
+Note (2026-12-14): the records landed at schema version 19, revision 0.
+`Project.roomRecords` replaces `Project.roomOverrides`, and `applyRoomOverrides` and the lookup by
+the wall key are gone. The format specification (section 4.1), section 3.2 of the design
+specification, ADR-0036, ADR-0026, and ADR-0018 changed with it. The code differs from the text
+below in these points:
+
+- The moment of the first anchoring. The wrapper does not anchor before the handler runs. It keeps
+  the floors as they were, runs the handler, and then anchors the records that have no anchor
+  against those earlier walls. It does this only on the floors whose wall list the handler
+  replaced, and only when the handler left `roomRecords` alone. The rebind step follows. A wall
+  edit gets the same result as the rule below describes, and a command that changes no walls
+  anchors nothing.
+- The modules. The binding rule and the anchor are in `core/topology/room-records.ts`, the rebind
+  step and the anchoring in `core/topology/room-records-rebind.ts`, the two id forms in
+  `core/topology/room-ids.ts`, and the search for a point inside a room in
+  `core/geometry/interior-point.ts`.
+- The migration is `roomOverridesToRecordsMigration` in `core/migrations/schema/room-records.ts`.
+  An override field named `id`, `floorId`, or `boundary` does not overwrite the value the
+  migration computes. A key whose walls no single floor holds gets a record with no floor.
+- A new record's id is a random UUID, fixed when the command is made.
+- `roomKey` stays, because the room walk still builds a first id with it. The version 17 migration
+  has its own copy of the room key (`localRoomKey`) and imports nothing from the kernel, so the
+  copy that the migration section below names has landed. A room keeps its `wallIds`, because a
+  migrated record is matched against them.
+- An override field named `anchor` does not overwrite the computed value either, so a migrated
+  record carries no anchor.
+- A version 18 key binds by its exact wall set (decided 2026-12-14). The key of a corner closet or
+  an island room is a subset of the walls of the room around it, and a key that holds a stub id is
+  covered by no room's faces. Scoring such a record by faces would move its name to the larger room
+  or lose it, and the first wall edit would make that permanent. The exact match is the rule version
+  18 used, so it cannot put the record on a different room than version 18 did. It ends at the
+  floor's first wall edit, which writes the record's sides and anchor. The rule for a record that
+  has an anchor does not change, and the kernel specification (section 5.6, points 3 and 10) changed
+  with it, as did the format specification (section 4.1).
+- The format test is `tests/format/room-records-binding.test.ts`.
+
+Note (2026-12-14), a wall over the anchor: the wrapper writes a record's anchor at the center of
+its room, and a partition snapped to the midpoints of a room's walls stands on that point. The body
+of the wall covers the anchor, so the clear outline of neither part holds it. Under the rule above
+neither part is admitted at a score of one half, and the record would go unbound on a common edit.
+The binding now treats the wall as part of the room for this one test:
+
+- When no room on the floor holds the anchor in its clear outline, a room whose outer outline (the
+  room plus the bodies of its bounding walls) holds it counts as holding it for the admission at a
+  score of at least one half.
+- Among the admitted rooms, the larger share of faces wins, then the larger room, then the earlier
+  room in the kernel's list. The record's faces and anchor are then rewritten into that part, so
+  later binds score one.
+- The order itself and the last step (a record without a room takes the room that holds its anchor)
+  keep the clear outline. A record that shares no face with a room never binds through a wall.
+- Deleting the end wall of a named room still leaves its record unbound. The anchor then lies in
+  open space, and no outer outline holds it.
+- The format, the schema version, and the format specification do not change.
+
+Limits:
+
+1. A record that is already unbound and a neighbor that bears at least half of its faces: when a
+   wall of that neighbor is moved onto the stale anchor, the neighbor takes the name. The earlier
+   rule did the same once the wall had passed the anchor. The new rule starts one wall thickness
+   sooner. This is the same accepted behavior, not a new kind.
+2. When a wall stands on the anchor and no part bears half of the record's faces, the record stays
+   unbound and kept.
+3. The anchor can lie under the body of a stub wall, because the clear outline ignores stubs. That
+   causes the second limit. It is not part of this change, and a follow-up issue tracks it.
+
+Alternatives not taken: moving the anchor off the center (any single point can be covered by a
+wall, and existing anchors would stay where they are); testing the room's centerline outline (the
+point test on an edge is exact, so on a turned room both parts or neither could claim a point on
+the shared centerline); repairing the binding in the command step from the rooms before and after
+(the binding must be a pure function of the document, and the scene derivation binds with no
+history); admitting any room with half the faces when no room holds the anchor (this undoes the
+2026-11-23 condition: the neighbor of an opened room would take the name).
 
 ## Context
 
@@ -88,12 +167,20 @@ The kernel binds records to rooms with one rule, and the binding is a pure funct
 1. The score of a record for a room is the share of the record's boundary faces that bound that room.
 2. A pair is admitted when its score is one, or when its score is at least one half and the room
    holds the record's anchor. The owner decided the condition on the anchor for a score below one on
-   2026-11-23 (see "Decided points").
+   2026-11-23 (see "Decided points"). When a wall stands on the anchor and no room's clear outline
+   holds it, a room whose outer outline holds it counts as holding it for this admission only (see the
+   2026-12-14 note on a wall over the anchor).
 3. Admitted pairs are taken in order: highest score first, then the room that holds the record's
    anchor, then the larger room, then the earlier record. Each record gets at most one room and each
    room at most one record.
 4. A record still without a room takes the room that holds its anchor, if that room has no record.
 5. A record still left over is unbound. It is kept and listed.
+
+Item 1 and item 2 do not apply to a record in the form the version 19 migration writes (no anchor,
+and no face with a side). It is a version 18 room key, and it binds the way that key did: only to the
+room whose wall ids, dead-end stubs included, are exactly the record's wall ids. Every other room
+scores zero for it. Before its floor's first wall edit it sits on the room it had at version 18 and
+on no other. A key that matched no room at version 18 stays unbound.
 
 ### One step after wall edits
 
@@ -121,17 +208,17 @@ set. ADR-0179 and the command layer redesign the place it is registered.
 
 ### What this gives the user
 
-| Edit                                               | Result                                                                                                                                                   |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A stub or a tee wall is added                      | Nothing changes. Every face of the record still bounds the room.                                                                                         |
-| A wall is deleted and drawn again, or is split     | Nothing changes. The other faces carry the record, and the step then learns the new wall.                                                                |
-| A wall is dragged and the room shrinks or grows    | Nothing changes. Faces do not depend on position.                                                                                                        |
-| The whole plan is moved, turned, or mirrored       | Nothing changes, for the same reason.                                                                                                                    |
-| A partition divides the room                       | The part that keeps the larger share of the record's faces keeps the record. On a tie, the part that holds the anchor. The other part has no record.     |
-| A partition between two named rooms is removed     | The merged room keeps one record. The other is unbound and kept.                                                                                         |
-| That partition is drawn again                      | Both rooms have their records again.                                                                                                                     |
-| Every wall of a room is deleted and new ones drawn | The record is unbound while the room is gone, and its anchor finds the new room.                                                                         |
-| An outside wall of a named room is deleted         | The room is gone and the record is unbound. No neighbor holds its anchor, so none takes it. When a new outside wall closes the room, the record returns. |
+| Edit                                               | Result                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A stub or a tee wall is added                      | Nothing changes. Every face of the record still bounds the room.                                                                                                                                                                                     |
+| A wall is deleted and drawn again, or is split     | Nothing changes. The other faces carry the record, and the step then learns the new wall.                                                                                                                                                            |
+| A wall is dragged and the room shrinks or grows    | Nothing changes. Faces do not depend on position.                                                                                                                                                                                                    |
+| The whole plan is moved, turned, or mirrored       | Nothing changes, for the same reason.                                                                                                                                                                                                                |
+| A partition divides the room                       | The part that keeps the larger share of the record's faces keeps the record. On a tie, the part that holds the anchor. When the partition stands on the anchor, the larger part, then the part the kernel lists first. The other part has no record. |
+| A partition between two named rooms is removed     | The merged room keeps one record. The other is unbound and kept.                                                                                                                                                                                     |
+| That partition is drawn again                      | Both rooms have their records again.                                                                                                                                                                                                                 |
+| Every wall of a room is deleted and new ones drawn | The record is unbound while the room is gone, and its anchor finds the new room.                                                                                                                                                                     |
+| An outside wall of a named room is deleted         | The room is gone and the record is unbound. No neighbor holds its anchor, so none takes it. When a new outside wall closes the room, the record returns.                                                                                             |
 
 ### Room ids and the life of a record
 
@@ -158,8 +245,10 @@ a migration that loses nothing:
 
 - a record's id is its old key, which is unique in the map and needs no random value;
 - its boundary is the wall ids of the key, with no side, because finding the side needs a derivation
-  and a migration must not depend on the live kernel. A face with no side matches either side, and
-  the first wall command on that floor writes the sides and the anchor before its handler runs;
+  and a migration must not depend on the live kernel. Such a record binds by its exact wall set (see
+  "The binding rule"). In a record that has an anchor, a face with no side matches either side. The
+  first wall command on that floor writes the sides and the anchor after its handler runs, against
+  the walls from before the edit;
 - its floor is the floor that holds its walls;
 - a key whose walls no longer exist becomes a record with no floor. It was already dead under the old
   rule, and it is kept, as the migration to version 17 kept such keys;
@@ -182,6 +271,14 @@ past the point: the neighbor takes the name.
 Faces alone, with no point. A room rebuilt with new walls loses its record. Faces and a point each
 cover the other's gap.
 
+A tie-break on the fewest other faces, with the faces of stub walls added to a room's faces, for
+a migrated record. It fixes the known cases, but it changes the fixed order for every record, changes
+the faces that name unnamed rooms, and stays a guess where the exact answer is known.
+
+The anchor computed in the migration. It needs the rooms of the version 18 walls, which means the
+live kernel inside a migration or a frozen copy of the whole room derivation. A cheap point such as
+the center of the walls falls inside an island room for the room around it.
+
 Keep today's key and repair it after each edit. Not weighed further, because the key cannot tell the
 two halves of a divided round room apart.
 
@@ -198,6 +295,8 @@ two halves of a divided round room apart.
 - During an end drag the step derives the changed floor's rooms once per pointer move, and the scene
   graph can derive the rooms part a second time after the step rewrote the records. Both run on the
   network the memo already holds. No time was measured.
+- A version 18 key that was already dead stays unbound and listed. It does not come back by a face
+  match.
 - The room commands, the inspector, and the lookups in `core/architecture-era/` move from the wall
   key to the record id.
 

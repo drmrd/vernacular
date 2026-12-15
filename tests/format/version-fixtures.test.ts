@@ -57,15 +57,15 @@ function describeDecodeFailure(version: number, result: DecodeResult): string {
   return [`${heading} ${failure.kind}`, ...lines].join('\n')
 }
 
-function decodedRoomKeys(version: number): string[] {
+function decodedRoomRecordIds(version: number): string[] {
   const result = decodeFixture(version)
   if (!result.ok) throw new Error(describeDecodeFailure(version, result))
-  return Object.keys(result.value.project.roomOverrides ?? {}).sort()
+  return (result.value.project.roomRecords ?? []).map((record) => record.id).sort()
 }
 
-function currentRoomKeys(): string[] {
-  const rooms = loadFixture(CURRENT_SCHEMA_VERSION).roomOverrides as object | undefined
-  return Object.keys(rooms ?? {}).sort()
+function currentRoomRecordIds(): string[] {
+  const records = loadFixture(CURRENT_SCHEMA_VERSION).roomRecords as { id: string }[] | undefined
+  return (records ?? []).map((record) => record.id).sort()
 }
 
 function describeMissingPaths(version: number, missing: readonly string[]): string {
@@ -106,10 +106,10 @@ describe('the fixtures for every schema version', () => {
       expect(result.value.project.meta.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     })
 
-    it('decodes to the room override keys of the current fixture', () => {
-      const actual = decodedRoomKeys(version)
-      const expected = currentRoomKeys()
-      const message = `The version ${version} fixture decodes to room override keys [${actual.join(', ')}], and the version ${CURRENT_SCHEMA_VERSION} fixture holds [${expected.join(', ')}]`
+    it('decodes to the room record ids of the current fixture', () => {
+      const actual = decodedRoomRecordIds(version)
+      const expected = currentRoomRecordIds()
+      const message = `The version ${version} fixture decodes to room record ids [${actual.join(', ')}], and the version ${CURRENT_SCHEMA_VERSION} fixture holds [${expected.join(', ')}]`
       expect(actual, message).toEqual(expected)
     })
 

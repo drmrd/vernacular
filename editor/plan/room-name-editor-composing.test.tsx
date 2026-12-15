@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { setRoomName } from '../../core'
+import { roomTarget, setRoomName } from '../../core'
 import { RoomNameEditor } from './room-name-editor'
 
 afterEach(cleanup)
@@ -9,12 +9,12 @@ afterEach(cleanup)
 // Some engines report a key of a composition as key code 229 instead of isComposing.
 const COMPOSITION_KEY_CODE = 229
 
-const ROOM_KEY = 'wall-1|wall-2|wall-3'
+const TARGET = roomTarget({ id: 'room:record:parlor', recordId: 'parlor' })
 const TYPED_NAME = 'Front Parlor'
 
 function renderEditedField() {
   const commit = vi.fn()
-  render(<RoomNameEditor roomKey={ROOM_KEY} name="Parlor" dispatch={commit} />)
+  render(<RoomNameEditor target={TARGET} name="Parlor" dispatch={commit} />)
   const input = screen.getByLabelText(/name/i)
   input.focus()
   fireEvent.change(input, { target: { value: TYPED_NAME } })
@@ -47,7 +47,7 @@ describe('a key of a text composition in the room name field', () => {
     await userEvent.keyboard('{Enter}')
 
     expect(commit).toHaveBeenCalledTimes(1)
-    const expected = setRoomName(ROOM_KEY, TYPED_NAME)
+    const expected = setRoomName(TARGET, TYPED_NAME)
     expect(commit).toHaveBeenCalledWith(
       expect.objectContaining({ type: expected.type, params: expected.params }),
     )

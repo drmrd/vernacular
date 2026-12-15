@@ -1567,22 +1567,24 @@ export function bindRoomRecords(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
 ): RoomBinding
-export function roomAnchor(room: PlanRoom): Point // inside the clear outline, same for same input
+export function roomAnchor(room: PlanRoom): Point | undefined // inside the clear outline, same for same input
+// core/topology/room-ids.ts
 export function roomIdFromFaces(
   faces: readonly { readonly wallId: string; readonly side: WallSide }[],
 ): string
+export const ROOM_RECORD_ID_PREFIX = 'room:record:'
+export const ROOM_FACES_ID_PREFIX = 'room:faces:'
+// core/topology/room-records-rebind.ts
 /** Rewrites the faces and, when it left the room, the anchor of each bound record of these floors. Reads networks through wallNetworkFor. */
 export function rebindRoomRecords(project: Project, floorIds: readonly string[]): Project
 /** Gives each record of these floors that has no anchor its sides and anchor, bound against the floors as they are. */
 export function anchorUnanchoredRecords(project: Project, floorIds: readonly string[]): Project
 // core/commands/room-record-binding.ts
-/** Before the handler: anchorUnanchoredRecords for floors with an unanchored record. After it: rebindRoomRecords for each floor whose walls array the handler replaced. */
+/** After the handler, for each floor whose walls array it replaced: anchorUnanchoredRecords against the walls from before the edit (only when the handler left roomRecords alone), then rebindRoomRecords. */
 export function withRoomRecordBinding<P>(
   handler: CommandHandler<Project, P>,
 ): CommandHandler<Project, P>
 export function newRoomRecordId(): string
-export const ROOM_RECORD_ID_PREFIX = 'room:record:'
-export const ROOM_FACES_ID_PREFIX = 'room:faces:'
 // core/commands/handlers/room-commands.ts
 export interface RoomTarget {
   readonly roomId: string
@@ -1594,53 +1596,54 @@ export function setRoomName(target: RoomTarget, name: string): Command<SetRoomNa
 // setRoomCeilingHeight take a RoomTarget in place of the room key
 // RoomSceneNode gains recordId?: string
 // core/migrations/schema/room-records.ts
-export const roomRecordsMigration: SchemaMigration
+export const roomOverridesToRecordsMigration: SchemaMigration
 ```
 
 ### Cycles
 
-- [ ] 14.1 RED: `bindRoomRecords` admits a pair with score one, or with score at least one half when
+- [x] 14.1 RED: `bindRoomRecords` admits a pair with score one, or with score at least one half when
       the room holds the record's anchor (the anchor condition decided on 2026-11-23, spec 5.6 point 3);
       takes admitted pairs by score, then anchor, then larger room, then earlier record; gives at most
       one record per room; falls back to the anchor; leaves the rest unbound. One test per rule.
       `feat: bind room records to rooms by wall faces and a point`.
-- [ ] 14.2 RED: a room with a record has id `room:record:<id>`, one without `room:faces:<faces>`
+- [x] 14.2 RED: a room with a record has id `room:record:<id>`, one without `room:faces:<faces>`
       (decision 9); `roomIdFromFaces` gives different ids for two face lists that differ only by side.
       The integration test "the two halves of a divided round room have different ids" needs arcs: it
       lands here if pull request 15 has merged, and otherwise in cycle 15.5.
       `feat: give rooms ids from their record or their faces`.
-- [ ] 14.3 RED: `rebindRoomRecords` rewrites each bound record's faces and moves its anchor only when
+- [x] 14.3 RED: `rebindRoomRecords` rewrites each bound record's faces and moves its anchor only when
       it left the room; unbound records are equal before and after; `anchorUnanchoredRecords` writes
       sides and an anchor for a side-less record against the floor as it is, and leaves an anchored
       record equal. `feat: keep bound room records current`.
-- [ ] 14.4 RED in `core/commands/room-record-binding.test.ts` and a dispatcher test: a command that
+- [x] 14.4 RED in `core/commands/room-record-binding.test.ts` and a dispatcher test: a command that
       replaces a floor's `walls` runs the step inside the command, and one undo reverts both; a command
       that leaves every `walls` array the same object does not run it; with the deriver of the editor
       session's kind (`createSceneGraphDeriver`) deriving after the command, `wallNetworkBuildCount()`
       rises by exactly one for the changed floor across the command and the derivation.
       `feat: rebind room records after every wall change`.
-- [ ] 14.5 RED: one test per row of spec 5.6 point 5, through commands: the divided room in two cases
+- [x] 14.5 RED: one test per row of spec 5.6 point 5, through commands: the divided room in two cases
       (a closet with the anchor inside: the main part keeps the record; a full partition: the anchor
       decides), and `no neighbor takes the record of a room whose outside wall was deleted` (three
       rooms under one long wall, the end room named and its neighbor unnamed: deleting the end room's
       outside wall unbinds the record and the neighbor stays unnamed; drawing a new outside wall binds
       the record again). `test:` passes after 14.4, or `fix:` for a row that fails.
-- [ ] 14.6 RED: room commands take a `RoomTarget`; the first field creates a record with the target's
+- [x] 14.6 RED: room commands take a `RoomTarget`; the first field creates a record with the target's
       id and redo gives the same id; clearing the last field removes the record; naming a room keeps it
       selected (inspector test). `feat: create and remove room records through the room commands`.
-- [ ] 14.7 RED: `resolvePeriod` and `resolveStyle` find a room's override by record id.
+- [x] 14.7 RED: `resolvePeriod` and `resolveStyle` find a room's override by record id.
       `feat: resolve a room's period and style from its record`.
-- [ ] 14.8 RED: the migration rewrites `roomOverrides` as records (id = old key, boundary from the key
+- [x] 14.8 RED: the migration rewrites `roomOverrides` as records (id = old key, boundary from the key
       with no side, floor from the walls, a dead key kept with no floor), every field kept; the reminder
       case of `schema-drift.test.ts` names the new version; the v17 to v19 path of every version
       fixture passes; after the migration and one edit, every room keeps its name, purpose, period,
       style, ceiling height, and custom outline. `feat: migrate room overrides to room records` (with
       `build:` for the generated files).
-- [ ] 14.9 RED: a migrated document whose first edit deletes and redraws every wall of a named room
-      keeps the name on the new room (the wrapper anchored the record before the handler ran); one whose
-      first edit deletes the room's outside wall unbinds the record and names no neighbor.
+- [x] 14.9 RED: a migrated document whose first edit deletes and redraws every wall of a named room
+      keeps the name on the new room (the wrapper anchored the record against the walls from before
+      the edit). In one whose first edit deletes the room's outside wall, the room opens to the
+      exterior and is gone, the record is unbound, and no neighbor takes the name.
       `feat: anchor migrated room records before their first edit`.
-- [ ] 14.10 RED (fast-check): splitting any wall keeps every record on the room that holds its anchor;
+- [x] 14.10 RED (fast-check): splitting any wall keeps every record on the room that holds its anchor;
       binding does not depend on wall order apart from the last tie-break. `test:` or `fix:`.
 
 **Pins:** paint keys (wall id and side, floor id) unchanged; every room fixture's names.

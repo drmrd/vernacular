@@ -12,6 +12,7 @@ related:
     decisions/ADR-0036-room-metadata-overrides-and-labels,
     decisions/ADR-0037-image-underlay-and-calibration,
     decisions/ADR-0200-half-edge-trial-result-and-the-inner-form-of-the-plan-geometry,
+    decisions/ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor,
   ]
 sourceFiles:
   [
@@ -34,7 +35,7 @@ sourceFiles:
     core/topology/openings.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-14
 ---
 
 # ADR-0018: Scene-graph derivation as a memoized projection
@@ -319,3 +320,21 @@ The deriver builds its networks with the built-in registries, as `deriveRooms` d
 
 `sceneGraphForBuilding` in `bridge/react/view-scene-graph.ts` still leaves the field out
 when it narrows a graph, like the other hand-listed copies noted above.
+
+## Update (2026-12-14): the plan geometry binds the room records, and the room cache compares its rooms
+
+The room overrides map is gone. A room's data now lives in the room records of
+[[ADR-0203-room-records-bind-to-rooms-by-wall-faces-and-an-anchor]], and the plan geometry
+binds them. The `planGeometry` member of `SceneNodeDerivations` takes the floor and
+`project.roomRecords`. A room bound to a record gets the record's id and fields there, and the
+ids of unbound records are listed in the set-aside part. `roomNodes` lost its third argument and
+reads only the floor and the geometry. `applyRoomOverrides` no longer exists.
+
+The caches follow the same rule as before: each entry stores the inputs its key does not
+capture. The plan geometry deriver keeps a geometry for each `Floor` object and records list,
+and keeps the bound rooms for each network and records list, so an opening edit with the same
+walls and records keeps the same rooms array. The room cache still keys on `floor.walls`, but in
+place of the `roomOverrides` reference it now compares the geometry's `rooms` array, which
+changes whenever new records bind new ids or fields over the same walls. The update of
+2026-11-18 above, which says the room cache compares the room overrides, describes the cache as it
+was then. The parity fixture now names its parlor through a room record, not an override.

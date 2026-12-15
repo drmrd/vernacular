@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Floor, Point, Project, Wall } from '../model/types'
-import { ROOM_ID_PREFIX } from '../topology/rooms'
+import { roomIdFromRecord } from '../topology/room-ids'
 import { deriveSceneGraph } from './scene-graph'
 import { createSceneGraphDeriver } from './scene-graph-deriver'
 import {
@@ -8,7 +8,7 @@ import {
   PARLOR_NAME,
   createRoomDimension,
   createTracingUnderlay,
-  parlorRoomKey,
+  parlorRecord,
   twoStoreyProject,
   withGround,
   withParlorOverride,
@@ -112,7 +112,7 @@ describe('the scene graph of a project that fills every field', () => {
   })
 
   it('applies the room override of the fixture to the room it targets', () => {
-    const roomId = ROOM_ID_PREFIX + parlorRoomKey(project)
+    const roomId = roomIdFromRecord(parlorRecord(project).id)
     const room = deriveSceneGraph(project).rooms.find((node) => node.id === roomId)
 
     expect(room).toMatchObject({ name: PARLOR_NAME, ceilingHeight: PARLOR_CEILING_HEIGHT_MM })
