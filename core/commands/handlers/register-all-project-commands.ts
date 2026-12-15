@@ -1,7 +1,7 @@
 import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { Project } from '../../model/types'
 import type { CommandRegistry } from '../command-registry'
-import { withRoomRecordBinding } from '../room-record-binding'
+import { bindRoomRecordsInEveryHandler } from '../room-record-binding'
 import { registerChimneyCommands } from './chimney-commands'
 import { registerDimensionCommands } from './dimension-commands'
 import { registerElementCommands } from './element-commands'
@@ -47,9 +47,6 @@ export function registerAllProjectCommands(
   registerEntranceCommands(registry)
   registerOpeningLightCommands(registry)
   registerElementCommands(registry, kinds)
-  for (const type of registry.types()) {
-    const handler = registry.handlerFor(type)
-    if (handler !== undefined) registry.register(type, withRoomRecordBinding(handler))
-  }
+  bindRoomRecordsInEveryHandler(registry)
   return registry
 }
