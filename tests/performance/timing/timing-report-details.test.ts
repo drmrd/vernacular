@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { comparisonWarnings, formatTimingReport } from './timing-report'
-import { aTimingRun, summary } from './timing-run-fixture'
+import { RENDER_VARIANT_NAMES, aTimingRun, frame, summary } from './timing-run-fixture'
 import type { TimingRun } from './timing-record'
 
 const MAX_LINE_LENGTH = 100
@@ -252,5 +252,28 @@ describe('the note on a 3D frame figure at the end of the timing report', () => 
 
     expect(lines.length).toBeGreaterThan(0)
     lines.forEach((line) => expect(line.length).toBeLessThanOrEqual(MAX_LINE_LENGTH))
+  })
+})
+
+describe('the render variant rows of a slower run against a baseline', () => {
+  const UNTIL_GPU_DONE_MS = 20
+  const BASELINE_UNTIL_GPU_DONE_MS = 5
+
+  function runWithFrames(untilGpuDoneMs: number): TimingRun {
+    return withEdit((run) => {
+      run.times.renderFrame = Object.fromEntries(
+        RENDER_VARIANT_NAMES.map((name) => [name, frame(1.2, untilGpuDoneMs)]),
+      )
+    })
+  }
+
+  it('keep every line within 100 characters and still name every variant', () => {
+    const report = formatTimingReport(
+      runWithFrames(UNTIL_GPU_DONE_MS),
+      runWithFrames(BASELINE_UNTIL_GPU_DONE_MS),
+    )
+
+    report.split('\n').forEach((line) => expect(line.length).toBeLessThanOrEqual(MAX_LINE_LENGTH))
+    RENDER_VARIANT_NAMES.forEach((name) => expect(report).toContain(name))
   })
 })
