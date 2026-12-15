@@ -18,6 +18,12 @@ describe('requireRule', () => {
     expect((error as Error).message).toBe('The width must be above zero.')
   })
 
+  it('names the error RuleError so a caller can tell a refusal from a failure', () => {
+    const error = thrownBy(() => requireRule(false, 'The width must be above zero.'))
+
+    expect((error as Error).name).toBe('RuleError')
+  })
+
   it('throws nothing when the rule holds', () => {
     expect(() => requireRule(true, 'Never shown.')).not.toThrow()
   })

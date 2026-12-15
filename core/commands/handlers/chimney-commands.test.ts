@@ -139,6 +139,18 @@ describe('adding a chimney stack', () => {
     expect(failure.cause).toBeInstanceOf(RuleError)
   })
 
+  it('tells the user a negative height above the roof is not allowed', () => {
+    const project = chimneyProject()
+
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { heightAboveRoof: -1 }))),
+    )
+
+    expect((failure.cause as Error).message).toBe(
+      'Chimney height above the roof must not be negative',
+    )
+  })
+
   it('refuses a base floor that does not exist with an error that is no RuleError', () => {
     const project = chimneyProject()
 
