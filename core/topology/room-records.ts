@@ -56,13 +56,19 @@ function admittedCandidates(
   rooms: readonly PlanRoom[],
   records: readonly RoomRecord[],
 ): Candidate[] {
-  return records.flatMap((record, recordIndex) =>
-    rooms.flatMap((room, roomIndex) => {
+  return records.flatMap((record, recordIndex) => {
+    const heldByARoom = rooms.some((room) => holdsAnchor(room, record))
+    return rooms.flatMap((room, roomIndex) => {
       const score = bindsByWallIdsOnly(record)
         ? exactWallSetScore(room, record)
         : faceScore(room, record)
       const holds = holdsAnchor(room, record)
-      const admitted = score === 1 || (score >= MINIMUM_SCORE_WITH_ANCHOR && holds)
+      const wallOnAnchor =
+        record.anchor !== undefined &&
+        !heldByARoom &&
+        pointInPolygon(record.anchor, room.outerPolygon)
+      const admitted =
+        score === 1 || (score >= MINIMUM_SCORE_WITH_ANCHOR && (holds || wallOnAnchor))
       return admitted
         ? [
             {
@@ -75,8 +81,8 @@ function admittedCandidates(
             },
           ]
         : []
-    }),
-  )
+    })
+  })
 }
 
 function byPriority(first: Candidate, second: Candidate): number {
