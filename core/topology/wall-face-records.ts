@@ -1,7 +1,7 @@
 import { projectOntoPath, type WallPath } from '../geometry/wall-path'
 import type { Point, WallSide } from '../model/types'
 import type { EdgeSideRooms, RoomWalk } from './room-walk'
-import { roomIdFromFaces } from './room-records'
+import { roomIdFromFaces } from './room-ids'
 import type { Room } from './rooms'
 import type { NetworkEdge, WallNetwork } from './wall-network'
 

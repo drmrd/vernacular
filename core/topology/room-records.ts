@@ -1,6 +1,10 @@
 import { pointInPolygon } from '../geometry/polygon'
-import type { RoomFaceRef, RoomRecord, WallSide } from '../model/types'
+import type { Point, Project, RoomFaceRef, RoomRecord } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
+import { derivePlanRooms } from './wall-network'
+import { wallNetworkFor } from './wall-network-memo'
+
+export { ROOM_FACES_ID_PREFIX, ROOM_RECORD_ID_PREFIX, roomIdFromFaces } from './room-ids'
 
 export interface RoomBinding {
   /** The id of the record bound to each room, by room index. */
@@ -19,23 +23,6 @@ interface Candidate {
 }
 
 const MINIMUM_SCORE_WITH_ANCHOR = 0.5
-
-/** Prefix of a room id derived from the wall faces that bound the room. */
-export const ROOM_FACES_ID_PREFIX = 'room:faces:'
-
-/** Prefix of a room id that comes from a stored room record. */
-export const ROOM_RECORD_ID_PREFIX = 'room:record:'
-
-/**
- * The id of a room bounded by the given wall faces. The id does not depend on
- * the order of the faces.
- */
-export function roomIdFromFaces(
-  faces: readonly { readonly wallId: string; readonly side: WallSide }[],
-): string {
-  const keys = faces.map((face) => `${face.wallId}:${face.side}`).sort()
-  return ROOM_FACES_ID_PREFIX + keys.join('|')
-}
 
 function bearsFace(room: PlanRoom, ref: RoomFaceRef): boolean {
   return room.faces.some(
@@ -112,4 +99,107 @@ export function bindRoomRecords(
   })
   const unbound = records.filter((_, index) => !boundRecords.has(index)).map((record) => record.id)
   return { recordByRoom, unbound }
+}
+
+/** The x of each crossing of a ring's edges with the horizontal line at `y`, each vertex once. */
+function ringCrossings(ring: readonly Point[], y: number): number[] {
+  return ring.flatMap((current, index) => {
+    const previous = ring[(index + ring.length - 1) % ring.length] ?? current
+    if (current.y > y === previous.y > y) return []
+    return [previous.x + ((y - previous.y) * (current.x - previous.x)) / (current.y - previous.y)]
+  })
+}
+
+/**
+ * A point inside the room's clear outline and outside its holes: the middle of the widest stretch
+ * of room along the horizontal line halfway up the outline. The same room gives the same point.
+ */
+export function roomAnchor(room: PlanRoom): Point {
+  const heights = room.clearPolygon.map((point) => point.y)
+  const y = (Math.min(...heights) + Math.max(...heights)) / 2
+  const crossings = [room.clearPolygon, ...(room.holes ?? [])]
+    .flatMap((ring) => ringCrossings(ring, y))
+    .sort((first, second) => first - second)
+  const stretches = crossings.flatMap((from, index) =>
+    index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
+  )
+  const widest = stretches.reduce(
+    (best, stretch) => (stretch.to - stretch.from > best.to - best.from ? stretch : best),
+    { from: 0, to: 0 },
+  )
+  return { x: (widest.from + widest.to) / 2, y }
+}
+
+/** The faces of a room as record faces, each with its side. */
+function boundaryOf(room: PlanRoom): RoomFaceRef[] {
+  return room.faces.map(({ wallId, side }) => ({ wallId, side }))
+}
+
+function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRef[]): boolean {
+  return (
+    first.length === second.length &&
+    first.every(
+      (face, index) => face.wallId === second[index]?.wallId && face.side === second[index]?.side,
+    )
+  )
+}
+
+/** The room each record of the given floors binds to, by record id, on the floors as they are. */
+function roomsOfBoundRecords(project: Project, floorIds: readonly string[]): Map<string, PlanRoom> {
+  const roomByRecord = new Map<string, PlanRoom>()
+  for (const floor of project.floors.filter((candidate) => floorIds.includes(candidate.id))) {
+    const rooms = derivePlanRooms(wallNetworkFor(floor.walls))
+    const records = (project.roomRecords ?? []).filter((record) => record.floorId === floor.id)
+    bindRoomRecords(rooms, records).recordByRoom.forEach((recordId, roomIndex) => {
+      const room = rooms[roomIndex]
+      if (room !== undefined) roomByRecord.set(recordId, room)
+    })
+  }
+  return roomByRecord
+}
+
+/** The project with each bound record of the given floors updated; the same project when none changed. */
+function updateBoundRecords(
+  project: Project,
+  floorIds: readonly string[],
+  update: (record: RoomRecord, room: PlanRoom) => RoomRecord,
+): Project {
+  const roomByRecord = roomsOfBoundRecords(project, floorIds)
+  let changed = false
+  const roomRecords = (project.roomRecords ?? []).map((record) => {
+    const room = roomByRecord.get(record.id)
+    const updated = room === undefined ? record : update(record, room)
+    changed ||= updated !== record
+    return updated
+  })
+  return changed ? { ...project, roomRecords } : project
+}
+
+function reboundRecord(record: RoomRecord, room: PlanRoom): RoomRecord {
+  const faces = boundaryOf(room)
+  const boundary = sameBoundary(record.boundary, faces) ? record.boundary : faces
+  const anchor =
+    record.anchor !== undefined && holdsAnchor(room, record) ? record.anchor : roomAnchor(room)
+  if (boundary === record.boundary && anchor === record.anchor) return record
+  return { ...record, boundary, anchor }
+}
+
+/**
+ * Rewrites the faces and, when it left the room, the anchor of each bound record of these floors.
+ * Reads networks through wallNetworkFor.
+ */
+export function rebindRoomRecords(project: Project, floorIds: readonly string[]): Project {
+  return updateBoundRecords(project, floorIds, reboundRecord)
+}
+
+/**
+ * Gives each record of these floors that has no anchor its sides and anchor, bound against the
+ * floors as they are.
+ */
+export function anchorUnanchoredRecords(project: Project, floorIds: readonly string[]): Project {
+  return updateBoundRecords(project, floorIds, (record, room) =>
+    record.anchor === undefined
+      ? { ...record, boundary: boundaryOf(room), anchor: roomAnchor(room) }
+      : record,
+  )
 }
