@@ -1,6 +1,7 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
+import { placedRoofBodies, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
@@ -12,6 +13,13 @@ import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
+
+/** A roof on its host floor, with every other roof body of the project. */
+interface RoofAmongBodies {
+  roof: Roof
+  floor: Floor
+  others: readonly PlacedRoofBody[]
+}
 
 interface CachedRoofNode {
   roof: Roof
@@ -37,15 +45,14 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
 /** The roof's cache entry, reusing `cached` while the roof and its floor inputs are unchanged. */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
-  roof: Roof,
-  floor: Floor,
+  { roof, floor, others }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
   const key = floorKeyOf(accepted, floor)
   return cached !== undefined && cached.roof === roof && cached.key === key
     ? cached
-    : { roof, key, node: roofSceneNode(roof, floor) }
+    : { roof, key, node: roofSceneNode(roof, floor, others) }
 }
 
 /** The previous array when every node is the same object, so consumers can compare by identity. */
@@ -61,9 +68,11 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let previous: readonly RoofSceneNode[] = []
   return (project: Project) => {
     const seen = new Map<string, CachedRoofNode>()
+    const bodies = placedRoofBodies(project)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
-        const entry = memoizedRoofNode(cache.get(roof.id), roof, floor)
+        const others = bodies.filter(({ body }) => body.roof.id !== roof.id)
+        const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, others })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
         return entry.node.lines.length === 0 ? [] : [entry.node]
