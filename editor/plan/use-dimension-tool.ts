@@ -9,17 +9,13 @@ import {
   IDLE_DIMENSION_TOOL,
   type DimensionToolState,
 } from './dimension-tool'
+import { eventToWorld } from './plan-pointer'
 import type { PreviewSegment } from './draw-plan'
 import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from './keyboard-guard'
 import type { RunScope } from './run-scope'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
+import type { Viewport } from './viewport'
 
 const ESCAPE_KEY = 'Escape'
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
-}
 
 interface DimensionPointerContext {
   session: EditorSession

@@ -1,11 +1,9 @@
 import { useCallback, useRef, type PointerEvent } from 'react'
 import { moveFurniture, pointInPolygon, type FurnitureInstance, type Point } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { furnitureSymbol } from './draw-furniture'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface FurnitureEditingDeps {
   session: EditorSession
@@ -30,10 +28,6 @@ export interface FurnitureEditing {
 interface FurnitureDrag {
   instance: FurnitureInstance
   grab: Point
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 // The instance's new center after the drag, or null when the cursor did not move

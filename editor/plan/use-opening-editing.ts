@@ -11,12 +11,10 @@ import {
   type Wall,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { openingCorners, rawOpeningId } from './opening-geometry'
 import { openingDragPosition } from './opening-drag'
-import { eventToCanvas } from './use-viewport-controls'
-import { screenToWorld, type Viewport } from './viewport'
-
-const PRIMARY_BUTTON = 0
+import type { Viewport } from './viewport'
 
 interface OpeningEditingDeps {
   session: EditorSession
@@ -33,10 +31,6 @@ export interface OpeningEditing {
   onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => boolean
   onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => void
-}
-
-function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport): Point {
-  return screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
 }
 
 interface MoveTarget {
