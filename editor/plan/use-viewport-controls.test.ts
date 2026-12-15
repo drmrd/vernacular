@@ -4,7 +4,8 @@ import { BUILTIN_ELEMENT_KINDS, createFloor, linePath, roofSceneNode } from '../
 import type { WallSceneNode } from '../../core'
 import { HIP_KINDS, sampleRoof } from '../../core/roof/roof-samples-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
-import { eventToCanvas, useFitToContent } from './use-viewport-controls'
+import { eventToCanvas } from './plan-pointer'
+import { useFitToContent } from './use-viewport-controls'
 import { worldToScreen, type Viewport } from './viewport'
 
 interface FakeCanvasRect {
