@@ -1,3 +1,4 @@
+import { interiorPoint } from '../geometry/interior-point'
 import { pointInPolygon } from '../geometry/polygon'
 import type { Point, Project, RoomFaceRef, RoomRecord } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
@@ -101,40 +102,12 @@ export function bindRoomRecords(
   return { recordByRoom, unbound }
 }
 
-/** The x of each crossing of a ring's edges with the horizontal line at `y`, each vertex once. */
-function ringCrossings(ring: readonly Point[], y: number): number[] {
-  return ring.flatMap((current, index) => {
-    const previous = ring[(index + ring.length - 1) % ring.length] ?? current
-    if (current.y > y === previous.y > y) return []
-    return [previous.x + ((y - previous.y) * (current.x - previous.x)) / (current.y - previous.y)]
-  })
-}
-
 /**
- * A point strictly inside the room's clear outline and outside its holes: the middle of the widest
- * stretch of room along a horizontal line near half the outline's height. The line runs halfway
- * between two vertex heights, so it passes through no vertex and along no edge. The same room
- * gives the same point. Undefined when the clear outline has no height, so the room has no interior.
+ * A point strictly inside the room's clear outline and outside its holes, the same for the same
+ * room. Undefined when the clear outline has no height, so the room has no interior.
  */
 export function roomAnchor(room: PlanRoom): Point | undefined {
-  const rings = [room.clearPolygon, ...(room.holes ?? [])]
-  const vertexHeights = rings.flatMap((ring) => ring.map((point) => point.y))
-  const outlineHeights = room.clearPolygon.map((point) => point.y)
-  const middle = (Math.min(...outlineHeights) + Math.max(...outlineHeights)) / 2
-  const below = Math.max(...vertexHeights.filter((height) => height <= middle))
-  const above = Math.min(...vertexHeights.filter((height) => height > middle))
-  const y = (below + above) / 2
-  const crossings = rings
-    .flatMap((ring) => ringCrossings(ring, y))
-    .sort((first, second) => first - second)
-  const stretches = crossings.flatMap((from, index) =>
-    index % 2 === 0 ? [{ from, to: crossings[index + 1] ?? from }] : [],
-  )
-  if (stretches.length === 0) return undefined
-  const widest = stretches.reduce((best, stretch) =>
-    stretch.to - stretch.from > best.to - best.from ? stretch : best,
-  )
-  return { x: (widest.from + widest.to) / 2, y }
+  return interiorPoint(room.clearPolygon, room.holes)
 }
 
 /** The faces of a room as record faces, each with its side. */
