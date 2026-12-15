@@ -10,7 +10,12 @@ import {
   type Project,
   type Roof,
 } from '../../../core'
-import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
+import {
+  GABLE_KINDS,
+  HIP_KINDS,
+  SHED_KINDS,
+  sampleRoof,
+} from '../../../core/roof/roof-samples-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { singleSelectedElement } from '../selected-element'
@@ -124,6 +129,50 @@ describe('Roof editor inspector form buttons', () => {
 
     expect(screen.queryByRole('group', { name: 'Form' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('Roof editor inspector ridge turn', () => {
+  function turnRidgeButton() {
+    return screen.getByRole('button', { name: 'Turn ridge' })
+  }
+
+  it('swaps the eaves and the gables of a gable roof with one command', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof(GABLE_KINDS))
+
+    await user.click(turnRidgeButton())
+
+    expect(storedKinds(session.getProject())).toEqual(['gable', 'eave', 'gable', 'eave'])
+  })
+
+  it('moves the eave of a shed roof to the next free edge', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof(SHED_KINDS))
+
+    await user.click(turnRidgeButton())
+
+    expect(storedKinds(session.getProject())).toEqual(['gable', 'eave', 'gable', 'gable'])
+  })
+
+  it.each([
+    { roof: 'hip', kinds: HIP_KINDS },
+    { roof: 'mixed', kinds: { ...HIP_KINDS, north: 'gable' } as const },
+  ])('offers "Turn ridge" disabled for a $roof roof the turn leaves unchanged', ({ kinds }) => {
+    renderRoof(sampleRoof(kinds))
+
+    expect(turnRidgeButton()).toBeDisabled()
+  })
+
+  it('undoes a turn in one step', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof(GABLE_KINDS))
+
+    await user.click(turnRidgeButton())
+    act(() => session.undo())
+
+    expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
+    expect(session.canUndo()).toBe(false)
   })
 })
 
