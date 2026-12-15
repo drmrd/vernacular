@@ -75,7 +75,7 @@ export function RoofInspector(props: ElementInspectorProps) {
   const useWallHeight = () =>
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
-    <Stack direction="horizontal" gap="space-2">
+    <Stack gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
       <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
