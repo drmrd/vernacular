@@ -80,6 +80,7 @@ export type SceneFrameloop = 'always' | 'demand'
 interface LiveSceneCanvasProps {
   frameloop: SceneFrameloop
   framed: FramedScene
+  sceneVersion: number
   nav: SceneNavigationState
   viewEnvironment: SceneEnvironmentState
   site: Site | undefined
@@ -97,25 +98,38 @@ type LiveSceneContentsProps = LiveSceneCanvasProps & {
   qualitySettings: QualitySettings
 }
 
+// The lighting rig, which waits for the scene while the lighting hold keeps it out.
+function HeldSceneLighting(props: LiveSceneContentsProps) {
+  const { viewEnvironment, site, hold, framed } = props
+  return (
+    <ViewSceneLighting
+      viewEnvironment={viewEnvironment}
+      site={site}
+      bounds={hold.sceneHeld ? null : framed.bounds}
+      backdrop={props.backdrop}
+      qualitySettings={props.qualitySettings}
+      onReady={hold.onLightingReady}
+    />
+  )
+}
+
 // The scene-graph elements that render inside the Canvas: the scene root, the
 // lighting, the selection and proxy wiring, the camera rig, and the ambient-occlusion
 // takeover. Grouped apart from LiveSceneCanvas so that function keeps to the Canvas's
 // own setup and its two render-order-sensitive post-processing hooks, the same way
 // SceneCameraRig and ViewSceneLighting group their own slice of the scene.
 function LiveSceneContents(props: LiveSceneContentsProps) {
-  const { framed, nav, viewEnvironment, site, onProxyPositions, doorway, readiness, hold } = props
-  const { root, bounds, nearWallTargets, roomPolygons, buildingTopWorld } = framed
+  const { framed, nav, viewEnvironment, onProxyPositions, doorway, readiness, hold } = props
+  const { root, nearWallTargets, roomPolygons, buildingTopWorld } = framed
   return (
     <>
-      <LiveSceneRoot framed={framed} onAttached={props.onSceneAttached} held={hold.sceneHeld} />
-      <ViewSceneLighting
-        viewEnvironment={viewEnvironment}
-        site={site}
-        bounds={hold.sceneHeld ? null : bounds}
-        backdrop={props.backdrop}
-        qualitySettings={props.qualitySettings}
-        onReady={hold.onLightingReady}
+      <LiveSceneRoot
+        framed={framed}
+        onAttached={props.onSceneAttached}
+        held={hold.sceneHeld}
+        sceneVersion={props.sceneVersion}
       />
+      <HeldSceneLighting {...props} />
       <SceneSelection
         root={root}
         pick={props.pick}
@@ -246,6 +260,7 @@ export function LiveSceneView({ backdrop, frameloop = 'demand' }: LiveSceneViewP
         <LiveSceneCanvas
           frameloop={frameloop}
           framed={framed}
+          sceneVersion={framedScene.sceneVersion}
           nav={nav}
           viewEnvironment={viewEnvironment}
           site={site}
