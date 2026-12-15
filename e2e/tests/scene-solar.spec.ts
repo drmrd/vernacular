@@ -101,6 +101,26 @@ const FINISH_CONTRAST_MAX_DIFF_PIXEL_RATIO = 0.304
 const AMBIENT_OCCLUSION_THRESHOLD = 0
 const AMBIENT_OCCLUSION_MAX_DIFF_PIXEL_RATIO = 0.047
 
+// The plain-level baseline gates the quality level as pixels (issue #1316, spec section 6.7): a
+// harness that ignores `quality=plain`, or a plain level that gets its occlusion pass back, draws
+// the full frame, and the standing shell tolerances above cannot tell the two apart. The pair
+// below is derived per the two-probe midpoint variant recorded in ADR-0157's amendment.
+//
+// Derived on 2026-12-14 on the development Mac (darwin Metal, WebGL 2 harness, 320x240 canvas,
+// 76800 pixels), with Playwright's own image comparator, against the committed plain baseline:
+//
+//   noise: five consecutive captures of the plain build passed at threshold 0 and ratio 0, so
+//   the render is deterministic and the noise band is 0.000000.
+//   defect probe, the full-quality frame of the same state (`quality=full`): pixels differing at
+//   threshold 0.2 / 0.1 / 0.05 / 0.02 / 0 were 2 / 16 / 120 / 232 / 1235.
+//   Linux: not yet recorded for this derivation; repeat the counts when CI produces that baseline.
+//
+// Threshold 0 is the largest at which the probe still moves at least one percent of the frame
+// (1235 pixels, ratio 0.01608; at 0.02 only 232 pixels, ratio 0.0030). The ratio gate goes at
+// the midpoint between the zero noise band and that signal, rounded down: 0.008.
+const PLAIN_LEVEL_THRESHOLD = 0
+const PLAIN_LEVEL_MAX_DIFF_PIXEL_RATIO = 0.008
+
 // One harness capture: the query string that selects the state, the snapshot it must
 // match, and optional per-capture overrides of the standing shell tolerances.
 interface ShellCapture {
@@ -203,6 +223,17 @@ test.describe('Solar environment visual baseline', () => {
     await captureShell(page, {
       query: '&scene=sample-daylight',
       snapshot: 'scene-sample-daylight-webgl.png',
+    })
+  })
+
+  test('renders the equinox-noon solar environment at the plain quality level', async ({
+    page,
+  }) => {
+    await captureShell(page, {
+      query: '&scene=equinox-noon&quality=plain',
+      snapshot: 'scene-equinox-noon-plain-webgl.png',
+      threshold: PLAIN_LEVEL_THRESHOLD,
+      maxDiffPixelRatio: PLAIN_LEVEL_MAX_DIFF_PIXEL_RATIO,
     })
   })
 })

@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PLAN_DOWN, type ToneMappingOperator } from '../../core'
+import { PLAN_DOWN, qualitySettingsFor, type ToneMappingOperator } from '../../core'
 import { applyToneMappingOperator } from '../../engine'
 import { SceneLighting } from './scene-lighting'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
@@ -109,6 +109,7 @@ function mountCanvas(lighting: Pick<ViewStyleCase, 'realistic' | 'colorCheck'>) 
         front={PLAN_DOWN}
         realistic={lighting.realistic}
         colorCheck={lighting.colorCheck}
+        qualitySettings={qualitySettingsFor('full')}
       />
     </SceneRendererCanvas>
   )

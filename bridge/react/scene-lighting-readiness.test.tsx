@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { PLAN_DOWN } from '../../core'
+import { PLAN_DOWN, qualitySettingsFor } from '../../core'
 import { SceneLighting } from './scene-lighting'
 
 // What the next provider's whenReady hands back; it resolves at once unless a case replaces it.
@@ -16,6 +16,7 @@ vi.mock('@react-three/fiber', () => ({
 
 vi.mock('../../engine', () => ({
   applyToneMappingOperator: () => {},
+  detectRenderBackend: () => 'webgpu',
   // Class exports legitimately keep their PascalCase names in the mock.
   // eslint-disable-next-line @typescript-eslint/naming-convention
   SolarLightingProvider: class {
@@ -41,6 +42,7 @@ function lightingWith(onReady: () => void, realistic = false) {
       site={{}}
       front={PLAN_DOWN}
       realistic={realistic}
+      qualitySettings={qualitySettingsFor('full')}
       onReady={onReady}
     />
   )

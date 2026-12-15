@@ -5,7 +5,9 @@ import {
   EnvironmentSessionProvider,
   PerceivedColorProvider,
   SceneSessionProvider,
+  QUALITY_SETTING,
   SelectionProvider,
+  SettingsProvider,
   SurfaceSelectionProvider,
   createActiveFloorStore,
   createPerceivedColorStore,
@@ -15,6 +17,8 @@ import {
   type EnvironmentSessionStore,
   type SceneSessionStore,
 } from '../../../bridge'
+import type { QualityLevel } from '../../../core'
+import { createSettingsService } from '../../../session'
 
 const ACTIVE_FLOOR_ID = 'floor-1'
 
@@ -28,6 +32,8 @@ export interface ReferenceSceneStores {
 /** The props of {@link ReferenceSceneProviders}. */
 export interface ReferenceSceneProvidersProps {
   readonly stores: ReferenceSceneStores
+  /** The render quality the live view is pinned to; timing never follows the device. */
+  readonly quality: QualityLevel
   readonly children: ReactNode
 }
 
@@ -42,25 +48,35 @@ export interface ReferenceSceneProvidersProps {
  */
 export function ReferenceSceneProviders({
   stores,
+  quality,
   children,
 }: ReferenceSceneProvidersProps): ReactElement {
   const selection = useMemo(() => createSelectionStore(), [])
   const activeFloor = useMemo(() => createActiveFloorStore(ACTIVE_FLOOR_ID), [])
   const surfaceSelection = useMemo(() => createSurfaceSelectionStore(), [])
   const perceivedColor = useMemo(() => createPerceivedColorStore(), [])
+  const settings = useMemo(() => {
+    const service = createSettingsService()
+    service.set(QUALITY_SETTING, quality)
+    return service
+  }, [quality])
   return (
-    <EditorSessionProvider session={stores.session}>
-      <SelectionProvider store={selection}>
-        <ActiveFloorProvider store={activeFloor}>
-          <SurfaceSelectionProvider store={surfaceSelection}>
-            <PerceivedColorProvider store={perceivedColor}>
-              <EnvironmentSessionProvider store={stores.environment}>
-                <SceneSessionProvider store={stores.sceneSession}>{children}</SceneSessionProvider>
-              </EnvironmentSessionProvider>
-            </PerceivedColorProvider>
-          </SurfaceSelectionProvider>
-        </ActiveFloorProvider>
-      </SelectionProvider>
-    </EditorSessionProvider>
+    <SettingsProvider service={settings}>
+      <EditorSessionProvider session={stores.session}>
+        <SelectionProvider store={selection}>
+          <ActiveFloorProvider store={activeFloor}>
+            <SurfaceSelectionProvider store={surfaceSelection}>
+              <PerceivedColorProvider store={perceivedColor}>
+                <EnvironmentSessionProvider store={stores.environment}>
+                  <SceneSessionProvider store={stores.sceneSession}>
+                    {children}
+                  </SceneSessionProvider>
+                </EnvironmentSessionProvider>
+              </PerceivedColorProvider>
+            </SurfaceSelectionProvider>
+          </ActiveFloorProvider>
+        </SelectionProvider>
+      </EditorSessionProvider>
+    </SettingsProvider>
   )
 }

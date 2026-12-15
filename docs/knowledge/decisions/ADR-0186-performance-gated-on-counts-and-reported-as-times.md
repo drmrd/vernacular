@@ -500,3 +500,12 @@ yet).
 
 Note, 2026-11-21: the plan stage now takes the size of its pane (ADR-0228), so 800 by 600 is the nominal
 size, not the size the app always uses. The gated counts do not change.
+
+Note, 2026-12-14: the timing command now times eight views, not four (ADR-0248). `RENDER_VARIANTS`
+crosses the floor and the building scope, the daylight and drafting styles, and the full and plain
+quality levels, and the planned default view (floor, daylight, full) comes first. So "Four views
+are timed" above, and the bullet of the limits that leaves the styles and quality levels out, are
+out of date. The second frame row is labeled `GPU done`, where the text above says `until GPU
+done`. The `Canvas` header line gives one drawing buffer, the one of the last mounted view, which
+is a full-level view; the plain rows render at a pixel ratio of 1 and so draw fewer pixels on a
+display with a higher ratio.

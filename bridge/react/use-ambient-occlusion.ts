@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 
+import type { QualitySettings } from '../../core'
 import {
   AO_DEFAULT_PARAMS,
   ambientOcclusionParamsFor,
@@ -12,10 +13,11 @@ import { viewStyleFor } from './environment-session-context'
 
 /**
  * Whether the ambient-occlusion pass runs for a view: true only in the daylight style, with or
- * without a site location. A drafting view falls back to the plain renderer draw.
+ * without a site location, and only at a quality level that gathers occlusion. A drafting view
+ * falls back to the plain renderer draw.
  */
-export function ambientOcclusionActiveFor(realistic: boolean): boolean {
-  return ambientOcclusionParamsFor(viewStyleFor(realistic)) !== null
+export function ambientOcclusionActiveFor(realistic: boolean, settings: QualitySettings): boolean {
+  return settings.occlusionGather && ambientOcclusionParamsFor(viewStyleFor(realistic)) !== null
 }
 
 /**

@@ -9,12 +9,22 @@ import { servePublicFiles } from './serve-public-files-test-support'
 const seenRegistries = vi.hoisted((): AssetService[] => [])
 const seenBackdrops = vi.hoisted((): Array<string | undefined> => [])
 const seenRevisits = vi.hoisted((): unknown[] => [])
+const seenQualities = vi.hoisted((): unknown[] => [])
 
 vi.mock('../bridge', async (importOriginal) => {
   const original = await importOriginal<typeof import('../bridge')>()
-  function RegistryProbe({ backdrop, revisit }: { backdrop?: string; revisit?: unknown }) {
+  function RegistryProbe({
+    backdrop,
+    revisit,
+    quality,
+  }: {
+    backdrop?: string
+    revisit?: unknown
+    quality?: unknown
+  }) {
     seenBackdrops.push(backdrop)
     seenRevisits.push(revisit)
+    seenQualities.push(quality)
     seenRegistries.push(original.useAssetRegistry())
     return null
   }
@@ -42,6 +52,7 @@ describe('the scene harness in the application', () => {
     seenRegistries.length = 0
     seenBackdrops.length = 0
     seenRevisits.length = 0
+    seenQualities.length = 0
     fetchSpy = servePublicFiles()
     vi.stubGlobal('fetch', fetchSpy)
   })
@@ -97,5 +108,19 @@ describe('the scene harness in the application', () => {
 
     expect(seenRevisits.length).toBeGreaterThan(0)
     expect(seenRevisits.at(-1)).toBeUndefined()
+  })
+
+  it('hands the harness the plain quality level the address names', () => {
+    window.history.replaceState(null, '', `/${HARNESS_SEARCH}&quality=plain`)
+
+    render(<App />)
+
+    expect(seenQualities.at(-1)).toBe('plain')
+  })
+
+  it('hands the harness the full quality level when the address names none', () => {
+    render(<App />)
+
+    expect(seenQualities.at(-1)).toBe('full')
   })
 })

@@ -9,7 +9,9 @@ import {
   usePerceivedColorStore,
   useSceneSessionStore,
   useSelection,
+  useSetting,
   useSurfaceSelection,
+  QUALITY_SETTING,
   type EditorSession,
   type EnvironmentSessionStore,
   type PerceivedColorStore,
@@ -54,7 +56,7 @@ function renderProbe() {
     return null
   }
   render(
-    <ReferenceSceneProviders stores={stores}>
+    <ReferenceSceneProviders quality="full" stores={stores}>
       <Probe />
     </ReferenceSceneProviders>,
   )
@@ -94,6 +96,7 @@ function renderReading<Value>(read: () => Value): Value {
   }
   render(
     <ReferenceSceneProviders
+      quality="full"
       stores={{
         session: createReferenceSession(),
         environment: createEnvironmentSessionStore(),
@@ -126,24 +129,58 @@ describe('ReferenceSceneProviders surface selection and scene session', () => {
   })
 })
 
+describe('ReferenceSceneProviders quality level', () => {
+  function renderAtQuality(quality: 'full' | 'plain') {
+    const seen: string[] = []
+    function Reader() {
+      seen.push(useSetting(QUALITY_SETTING)[0])
+      return null
+    }
+    render(
+      <ReferenceSceneProviders
+        quality={quality}
+        stores={{
+          session: createReferenceSession(),
+          environment: createEnvironmentSessionStore(),
+          sceneSession: createSceneSessionStore(),
+        }}
+      >
+        <Reader />
+      </ReferenceSceneProviders>,
+    )
+    return seen.at(-1)
+  }
+
+  it('pins the 3D quality the live view reads to the given level', () => {
+    expect(renderAtQuality('plain')).toBe('plain')
+    cleanup()
+    expect(renderAtQuality('full')).toBe('full')
+  })
+})
+
 describe('RENDER_VARIANTS', () => {
-  it('lists the four variants of the render time, each name once, in order', () => {
+  it('lists the eight variants of the render time, each name once, in order', () => {
     const names = RENDER_VARIANTS.map((variant) => variant.name)
 
     expect(names).toEqual([
-      'floor, drafting',
-      'floor, daylight',
-      'building, drafting',
-      'building, daylight',
+      'floor, daylight, full',
+      'floor, daylight, plain',
+      'floor, drafting, full',
+      'floor, drafting, plain',
+      'building, daylight, full',
+      'building, daylight, plain',
+      'building, drafting, full',
+      'building, drafting, plain',
     ])
     expect(new Set(names).size).toBe(names.length)
   })
 
-  it('carries the scope and the lighting mode that its name spells out', () => {
+  it('carries the scope, lighting mode, and quality level that its name spells out', () => {
     for (const variant of RENDER_VARIANTS) {
-      expect(variant.name).toBe(`${variant.scope}, ${variant.lighting}`)
+      expect(variant.name).toBe(`${variant.scope}, ${variant.lighting}, ${variant.quality}`)
       expect(['floor', 'building']).toContain(variant.scope)
       expect(['drafting', 'daylight']).toContain(variant.lighting)
+      expect(['full', 'plain']).toContain(variant.quality)
     }
   })
 

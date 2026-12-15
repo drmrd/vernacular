@@ -14,6 +14,7 @@ import {
   type ViewStyle,
   type ObservationInstant,
   type PlanDirection,
+  type QualitySettings,
   type Site,
 } from '../../core'
 import {
@@ -25,6 +26,8 @@ import { viewStyleFor } from './environment-session-context'
 
 interface SceneLightingProps {
   bounds: Bounds3 | null
+  // The quality settings the lighting renders with, chosen by the view that mounts it.
+  qualitySettings: QualitySettings
   // The environment props admit undefined (not just absent) so callers can forward
   // optional overrides under exactOptionalPropertyTypes; the defaults (realistic off, the
   // fixed observation instant, a clear sky, no color check) apply either way. A missing site
@@ -135,8 +138,10 @@ function useToneMapping(style: ViewStyle, colorCheck: boolean) {
   }, [renderer, style, colorCheck])
 }
 
-/** The daylight style's provider options: the visible sky and the sun's shadow at full quality. */
-const DAYLIGHT_PROVIDER_OPTIONS = { sky: true, castShadow: true, shadowMapSize: 2048 } as const
+/** The daylight style's provider options: the visible sky and the sun's shadow at the quality's size. */
+function daylightProviderOptions(shadowMapSize: number) {
+  return { sky: true, castShadow: true, shadowMapSize }
+}
 
 /** The drafting style's provider options: no visible sky and a sun that casts no shadow. */
 const DRAFTING_PROVIDER_OPTIONS = { sky: false, castShadow: false } as const
@@ -160,6 +165,7 @@ function draftingProviderOptions(backdrop: string | undefined) {
  */
 export function SceneLighting({
   bounds,
+  qualitySettings,
   realistic = false,
   site,
   front,
@@ -175,12 +181,13 @@ export function SceneLighting({
   const style = viewStyleFor(realistic)
   const solar = style === 'daylight'
   const draftingBackdrop = solar ? undefined : backdrop
+  const { shadowMapSize } = qualitySettings
   const provider = useMemo<LightingProvider>(
     () =>
       new SolarLightingProvider(
-        solar ? DAYLIGHT_PROVIDER_OPTIONS : draftingProviderOptions(draftingBackdrop),
+        solar ? daylightProviderOptions(shadowMapSize) : draftingProviderOptions(draftingBackdrop),
       ),
-    [solar, draftingBackdrop],
+    [solar, shadowMapSize, draftingBackdrop],
   )
 
   useLayoutEffect(() => {
