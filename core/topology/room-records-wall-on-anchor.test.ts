@@ -124,3 +124,62 @@ describe('bindRoomRecords when a wall stands on the anchor', () => {
     expect(binding.unbound).toEqual(['covered'])
   })
 })
+
+describe('bindRoomRecords when an inner wall loop stands on the anchor', () => {
+  const INNER_FACES = ['inner-south', 'inner-east', 'inner-north', 'inner-west']
+  const INNER_BODY_MM = 50
+
+  /** A loop inside the outer room whose east wall carries the anchor. */
+  function innerRoom(): PlanRoom {
+    const clear = rectangle(
+      [1000 + HALF_WALL_MM, 2000 - HALF_WALL_MM],
+      [1000 + HALF_WALL_MM, 2000 - HALF_WALL_MM],
+    )
+    return {
+      id: 'room:faces:inner',
+      polygon: rectangle([1000, 2000], [1000, 2000]),
+      clearPolygon: clear,
+      outerPolygon: rectangle(
+        [1000 - INNER_BODY_MM, 2000 + INNER_BODY_MM],
+        [1000 - INNER_BODY_MM, 2000 + INNER_BODY_MM],
+      ),
+      area: 900 * 900,
+      wallIds: [...INNER_FACES],
+      faces: INNER_FACES.map((wallId) => face(wallId)),
+    }
+  }
+
+  function outerRoomAround(wallIds: readonly string[]): PlanRoom {
+    return {
+      ...walledRoom(0, 4000, wallIds),
+      holes: [
+        rectangle(
+          [1000 - INNER_BODY_MM, 2000 + INNER_BODY_MM],
+          [1000 - INNER_BODY_MM, 2000 + INNER_BODY_MM],
+        ),
+      ],
+    }
+  }
+
+  it('keeps a record on the outer room that bears half of its faces, not the inner room', () => {
+    const outer = outerRoomAround(['south', 'east'])
+    const binding = bindRoomRecords(
+      [innerRoom(), outer],
+      [record('r1', FOUR_FACES, WALL_ON_ANCHOR)],
+    )
+
+    expect(binding.recordByRoom.get(1)).toBe('r1')
+    expect(binding.recordByRoom.get(0)).toBeUndefined()
+  })
+
+  it('keeps a record on the outer room that bears all of its faces, whatever the room order', () => {
+    const outer = outerRoomAround(FOUR_FACES)
+    const binding = bindRoomRecords(
+      [outer, innerRoom()],
+      [record('r1', FOUR_FACES, WALL_ON_ANCHOR)],
+    )
+
+    expect(binding.recordByRoom.get(0)).toBe('r1')
+    expect(binding.recordByRoom.get(1)).toBeUndefined()
+  })
+})

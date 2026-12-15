@@ -179,6 +179,30 @@ describe('a named room divided by a partition that covers its anchor', () => {
   })
 })
 
+describe('a named room with an inner wall loop that covers its anchor', () => {
+  const INNER_LEFT_MM = 1000
+  const INNER_TOP_MM = 1000
+
+  it('keeps the name on the outer room when an inner loop draws a wall through the anchor', () => {
+    const { project, dispatcher } = namedLoop()
+    const { x, y } = onlyRecord(project).anchor!
+    const corners: Point[] = [
+      { x: INNER_LEFT_MM, y: INNER_TOP_MM },
+      { x, y: INNER_TOP_MM },
+      { x, y: y + y - INNER_TOP_MM },
+      { x: INNER_LEFT_MM, y: y + y - INNER_TOP_MM },
+    ]
+
+    corners.forEach((from, index) => {
+      dispatcher.dispatch(addWall(GROUND_FLOOR_ID, from, corners[(index + 1) % corners.length]!))
+    })
+
+    const named = expectTheNameOnExactlyOneRoom(project)
+    expect(named.wallIds).toContain(`${GROUND_FLOOR_ID}-south`)
+    expect(named.holes ?? []).not.toEqual([])
+  })
+})
+
 describe('a migrated name at the first edit', () => {
   function migratedLoop(): Project {
     const boundary: RoomFaceRef[] = ['south', 'east', 'north', 'west'].map((name) => ({
