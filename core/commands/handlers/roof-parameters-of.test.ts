@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sampleRoof, sampleRoofWithoutPlateHeight } from '../../roof/roof-samples-test-support'
-import { roofParametersOf } from './roof-commands'
+import { roofParametersOf, roofParametersWithoutPlateHeight } from './roof-commands'
 
 describe('roofParametersOf', () => {
   it('returns exactly the four roof parameters of a roof with a plate height', () => {
@@ -18,6 +18,21 @@ describe('roofParametersOf', () => {
     const roof = sampleRoofWithoutPlateHeight()
 
     const parameters = roofParametersOf(roof)
+
+    expect(parameters).toStrictEqual({
+      pitch: roof.pitch,
+      overhang: roof.overhang,
+      rakeOverhang: roof.rakeOverhang,
+    })
+    expect('plateHeight' in parameters).toBe(false)
+  })
+})
+
+describe('roofParametersWithoutPlateHeight', () => {
+  it('returns exactly the pitch and the two overhangs of a roof with a plate height', () => {
+    const roof = sampleRoof()
+
+    const parameters = roofParametersWithoutPlateHeight(roof)
 
     expect(parameters).toStrictEqual({
       pitch: roof.pitch,

@@ -5,6 +5,7 @@ import {
   BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
   SET_ROOF_PARAMETERS,
+  checkedRoof,
   createEmptyProject,
   createFloor,
   type Command,
@@ -14,12 +15,15 @@ import {
 import {
   SAMPLE_OVERHANG_MM,
   SAMPLE_PITCH,
+  SAMPLE_PLATE_HEIGHT_MM,
   SAMPLE_RAKE_OVERHANG_MM,
   sampleRoof,
   sampleRoofWithoutPlateHeight,
 } from '../../../core/roof/roof-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
+import { renderElementInspector } from '../element-editor-test-support'
 import { singleSelectedElement } from '../selected-element'
+import { roofEditor } from './roof-editor'
 import { RoofInspector } from './roof-inspector'
 
 afterEach(cleanup)
@@ -72,6 +76,16 @@ function renderWithDispatch(roof: Roof) {
     />,
   )
   return dispatch
+}
+
+/** The sentence the roof rules give for a plate height of zero. */
+function plateHeightRuleSentence(): string {
+  try {
+    checkedRoof({ ...sampleRoof(), plateHeight: 0 })
+  } catch (error) {
+    if (error instanceof Error) return error.message
+  }
+  throw new Error('The roof rules accepted a plate height of zero')
 }
 
 function roofWithPlate(plateHeight: number): Roof {
@@ -128,6 +142,34 @@ describe('Roof inspector plate height', () => {
     })
     const parameters = (command?.params as { parameters: object }).parameters
     expect('plateHeight' in parameters).toBe(false)
+  })
+
+  it('dispatches nothing when focus passes through "Plate height" of a roof with no stored plate height', async () => {
+    const dispatch = renderWithDispatch(sampleRoofWithoutPlateHeight())
+    const user = userEvent.setup()
+
+    await user.click(screen.getByLabelText('Plate height'))
+    await user.tab()
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('marks "Plate height" invalid and leaves the roof as it was for a plate height the rule refuses', async () => {
+    const { session } = renderElementInspector(roofEditor, {
+      project: projectWith(sampleRoof()),
+      element: ROOF_REF,
+      activeFloorId: 'upper',
+    })
+    const user = userEvent.setup()
+    const input = screen.getByLabelText('Plate height')
+
+    await user.clear(input)
+    await user.type(input, '0{Enter}')
+
+    expect(screen.getByText(plateHeightRuleSentence())).toBeInTheDocument()
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(session.getProject().floors[1]?.roofs?.[0]?.plateHeight).toBe(SAMPLE_PLATE_HEIGHT_MM)
+    expect(session.canUndo()).toBe(false)
   })
 
   it('offers "Use wall height" disabled for a roof with no stored plate height', () => {
