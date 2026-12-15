@@ -37,7 +37,7 @@ function usePitchEntry({
       setRefused(pitchRangeMessage(units))
       return
     }
-    if (parsed === pitch) {
+    if (formatPitch(parsed, units) === shown) {
       setRefused(null)
       settle()
       return
@@ -45,7 +45,7 @@ function usePitchEntry({
     try {
       onCommitPitch(parsed)
     } catch (err) {
-      setRefused(lengthRejectionMessage(err))
+      setRefused(lengthRejectionMessage(err, pitchRangeMessage(units)))
       return
     }
     setRefused(null)
