@@ -21,7 +21,9 @@ function RendererMemoryWriter() {
 /**
  * A test-only reader of the live renderer's resource counts: after each drawn frame it writes the
  * geometry and texture counts onto the canvas as data attributes, so an end-to-end test can check
- * that discarded scene builds free their GPU resources. It renders nothing, and registers no
+ * that discarded scene builds free their GPU resources. It also writes the running frame count as
+ * `data-renderer-frames`, so a test can tell an idle live view, which draws on demand, from one
+ * that keeps drawing. It renders nothing, and registers no
  * per-frame work, unless the `?e2e` runtime flag is set, so it is inert in normal use.
  */
 export function RendererMemoryProbe() {

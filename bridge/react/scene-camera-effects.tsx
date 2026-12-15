@@ -26,8 +26,9 @@ import type { DoorwayTarget } from './use-doorway-target'
 // so a pane resize or a move between full and split view refits the model instead of leaving
 // a stale frame. Once the user orbits or walks, `active` goes false and the fit stops being
 // applied, so an edit no longer yanks a navigated camera; clearing user control (the reset
-// button) makes `active` true again, which reframes. The live Canvas is set to
-// frameloop="always" so interactive camera moves render continuously. Given a front and a
+// button) makes `active` true again, which reframes. The live Canvas draws on demand
+// (frameloop="demand"), so a camera move or a size change requests the frame it needs and an
+// idle view draws nothing. Given a front and a
 // side, the fit is the entry pose that stands in front of the house; without them it is the
 // corner fit.
 export function FrameCamera({
