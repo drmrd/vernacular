@@ -203,7 +203,7 @@ export interface FramedSceneState {
   edgeOverlay: boolean
   toggleEdgeOverlay: () => void
   framed: FramedScene
-  /** Counts the scene updates; it changes when an update keeps the same root. */
+  /** Changes on every scene update, including one that keeps the same root; only inequality is meaningful. */
   sceneVersion: number
   /** Picks what lies under a pointer in the scene the view shows; the same across every update. */
   pick: SceneView['pick']

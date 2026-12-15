@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 
 import type { FramedScene } from '../../engine'
 import { useRequestFrame } from './use-request-frame'
@@ -20,7 +20,7 @@ export interface LiveSceneRootProps {
  * still draw it. Drawing and reporting sit in one component so they cannot drift apart.
  */
 export function LiveSceneRoot({ framed, onAttached, held, sceneVersion }: LiveSceneRootProps) {
-  useFrameOnInPlaceUpdate(framed, sceneVersion)
+  useFrameOnInPlaceUpdate(sceneVersion)
   useLayoutEffect(() => (held ? undefined : onAttached(framed)), [framed, onAttached, held])
   if (held) return null
   // Key the primitive on the rebuilt group so a new scene replaces the old one: React Three
@@ -29,14 +29,10 @@ export function LiveSceneRoot({ framed, onAttached, held, sceneVersion }: LiveSc
   return <primitive key={framed.root.uuid} object={framed.root} />
 }
 
-// A new root invalidates through React Three Fiber; an update that keeps the root changes only
-// the version, so it asks for a frame itself.
-function useFrameOnInPlaceUpdate(framed: FramedScene, sceneVersion: number) {
+// An update that keeps the root changes only the version, so the view asks for a frame itself.
+function useFrameOnInPlaceUpdate(sceneVersion: number) {
   const requestFrame = useRequestFrame()
-  const previous = useRef({ framed, sceneVersion })
   useEffect(() => {
-    const { framed: priorFramed, sceneVersion: priorVersion } = previous.current
-    previous.current = { framed, sceneVersion }
-    if (priorFramed === framed && priorVersion !== sceneVersion) requestFrame()
-  }, [framed, sceneVersion, requestFrame])
+    requestFrame()
+  }, [sceneVersion, requestFrame])
 }

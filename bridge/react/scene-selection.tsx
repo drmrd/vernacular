@@ -137,7 +137,9 @@ export function SceneSelection({ root, pick, enabled = true }: SceneSelectionPro
     reconcileSelectionOutline(root, selectedIds, outlineGroup)
   }, [root, selectedIds, outlineGroup])
 
-  useEffect(() => requestFrame(), [selectedIds, requestFrame])
+  useEffect(() => {
+    requestFrame()
+  }, [selectedIds, requestFrame])
 
   const pointerDeps = useMemo<PointerSelectionDeps>(
     () => ({ domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor }),
