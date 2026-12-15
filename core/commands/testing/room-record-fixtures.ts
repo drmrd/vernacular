@@ -1,6 +1,11 @@
+import { BUILTIN_ELEMENT_KINDS } from '../../elements/builtin-kinds'
 import { createEmptyProject, createFloor, createWall } from '../../model/factories'
 import type { Floor, Point, Project, RoomRecord } from '../../model/types'
 import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
+import { CommandRegistry } from '../command-registry'
+import { Dispatcher } from '../dispatcher'
+import { addWall } from '../handlers/wall-commands'
+import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
 
 const WIDTH_MM = 4000
 const DEPTH_MM = 3000
@@ -56,5 +61,34 @@ export function twoLoopsWithOneRecord(): Project {
     ...project,
     floors: [ground, loopFloor(UPPER_FLOOR_ID)],
     roomRecords: [recordOfLoopRoom(ground)],
+  }
+}
+
+/** A dispatcher over every project command, the way the application wires it. */
+export function dispatcherFor(project: Project): Dispatcher<Project> {
+  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
+  return new Dispatcher(project, registry)
+}
+
+/** A command that replaces the walls array of the ground floor with one that has a partition. */
+export function drawPartition() {
+  return addWall(GROUND_FLOOR_ID, PARTITION_START, PARTITION_END)
+}
+
+/** A record of a loop floor whose faces carry no side, so a rebind would rewrite it. */
+export function sideLessRecordOn(floorId: string): RoomRecord {
+  return {
+    id: `${PARLOR_RECORD_ID}-${floorId}`,
+    floorId,
+    boundary: ['south', 'east', 'north', 'west'].map((name) => ({ wallId: `${floorId}-${name}` })),
+    anchor: WEST_HALF_POINT,
+  }
+}
+
+/** Two loop floors with a side-less record on each. */
+export function twoLoopsWithSideLessRecords(): Project {
+  return {
+    ...twoLoopsWithOneRecord(),
+    roomRecords: [sideLessRecordOn(GROUND_FLOOR_ID), sideLessRecordOn(UPPER_FLOOR_ID)],
   }
 }

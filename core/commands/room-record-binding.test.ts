@@ -1,34 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import {
-  createSceneGraphDeriver,
-  Dispatcher,
-  registerAllProjectCommands,
-  wallNetworkBuildCount,
-} from '../index'
-import type { Project } from '../model/types'
-import { CommandRegistry } from './command-registry'
+import { createSceneGraphDeriver, wallNetworkBuildCount } from '../index'
 import { renameProject } from './handlers/project-commands'
-import { addWall } from './handlers/wall-commands'
 import {
-  GROUND_FLOOR_ID,
-  PARTITION_END,
-  PARTITION_START,
+  dispatcherFor,
+  drawPartition,
   twoLoopsWithOneRecord,
+  twoLoopsWithSideLessRecords,
 } from './testing/room-record-fixtures'
 
 const ONE_BUILD = 1
 const NO_BUILDS = 0
-
-function dispatcherFor(project: Project): Dispatcher<Project> {
-  const registry = registerAllProjectCommands(new CommandRegistry<Project>(), BUILTIN_ELEMENT_KINDS)
-  return new Dispatcher(project, registry)
-}
-
-/** A command that replaces the walls array of the ground floor with one that has a partition. */
-function drawPartition() {
-  return addWall(GROUND_FLOOR_ID, PARTITION_START, PARTITION_END)
-}
 
 describe('room record binding in the command layer', () => {
   it('rewrites the faces of a room record inside the command that replaced the walls', () => {
@@ -66,5 +47,24 @@ describe('room record binding in the command layer', () => {
 
     expect(record?.boundary.map((face) => face.wallId)).toContain(partition.params.wall.id)
     expect(wallNetworkBuildCount() - buildsBefore).toBe(ONE_BUILD)
+  })
+
+  it('leaves a stale record untouched when no command replaced a walls array', () => {
+    const project = twoLoopsWithSideLessRecords()
+    const [groundBefore] = project.roomRecords ?? []
+
+    dispatcherFor(project).dispatch(renameProject('Renamed house'))
+
+    expect(project.roomRecords?.[0]).toBe(groundBefore)
+  })
+
+  it('rebinds only the records of the floors whose walls changed', () => {
+    const project = twoLoopsWithSideLessRecords()
+    const [groundBefore, upperBefore] = project.roomRecords ?? []
+
+    dispatcherFor(project).dispatch(drawPartition())
+
+    expect(project.roomRecords?.[0]).not.toBe(groundBefore)
+    expect(project.roomRecords?.[1]).toBe(upperBefore)
   })
 })
