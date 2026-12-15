@@ -1,5 +1,5 @@
 import { pointInPolygon } from '../geometry/polygon'
-import type { RoomFaceRef, RoomRecord } from '../model/types'
+import type { RoomFaceRef, RoomRecord, WallSide } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
 
 export interface RoomBinding {
@@ -19,6 +19,23 @@ interface Candidate {
 }
 
 const MINIMUM_SCORE_WITH_ANCHOR = 0.5
+
+/** Prefix of a room id derived from the wall faces that bound the room. */
+export const ROOM_FACES_ID_PREFIX = 'room:faces:'
+
+/** Prefix of a room id that comes from a stored room record. */
+export const ROOM_RECORD_ID_PREFIX = 'room:record:'
+
+/**
+ * The id of a room bounded by the given wall faces. The id does not depend on
+ * the order of the faces.
+ */
+export function roomIdFromFaces(
+  faces: readonly { readonly wallId: string; readonly side: WallSide }[],
+): string {
+  const keys = faces.map((face) => `${face.wallId}:${face.side}`).sort()
+  return ROOM_FACES_ID_PREFIX + keys.join('|')
+}
 
 function bearsFace(room: PlanRoom, ref: RoomFaceRef): boolean {
   return room.faces.some(
