@@ -15,6 +15,7 @@ import {
   type RoomOverride,
   type RoomSceneNode,
   type RoomTarget,
+  type SceneGraph,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
 import '../../shell/inspector.css'
@@ -52,28 +53,28 @@ export function PeriodTags({ periodName, styleName }: PeriodTagsProps) {
 
 interface RoomMetadataEditorsProps {
   target: RoomTarget
-  override: RoomOverride | undefined
+  fields: RoomOverride | undefined
   dispatch: (command: Command) => void
 }
 
 // The old-house vocabulary editors (purpose, sub-purpose, period) for a room,
 // each reading its value from the room's record.
-function RoomMetadataEditors({ target, override, dispatch }: RoomMetadataEditorsProps) {
+function RoomMetadataEditors({ target, fields, dispatch }: RoomMetadataEditorsProps) {
   return (
     <section className="inspector__character">
       <SectionLabel>Character and period</SectionLabel>
-      <RoomPurposeEditor target={target} purpose={override?.purpose} dispatch={dispatch} />
+      <RoomPurposeEditor target={target} purpose={fields?.purpose} dispatch={dispatch} />
       {/* Key on the room id and sub-purpose so the editor remounts when the
           selected room changes or an undo restores a different value; the editor
           seeds its input from the sub-purpose at mount. */}
       <RoomSubPurposeEditor
-        key={`${target.roomId}:sub:${override?.subPurpose ?? ''}`}
+        key={`${target.roomId}:sub:${fields?.subPurpose ?? ''}`}
         target={target}
-        subPurpose={override?.subPurpose}
+        subPurpose={fields?.subPurpose}
         dispatch={dispatch}
       />
-      <RoomPeriodEditor target={target} period={override?.periodOverride} dispatch={dispatch} />
-      <RoomStyleEditor target={target} style={override?.styleOverride} dispatch={dispatch} />
+      <RoomPeriodEditor target={target} period={fields?.periodOverride} dispatch={dispatch} />
+      <RoomStyleEditor target={target} style={fields?.styleOverride} dispatch={dispatch} />
     </section>
   )
 }
@@ -143,6 +144,18 @@ function dispatchKeepingSelection(
   }
 }
 
+// The room's fields: its record's, or, for a room without one, the transitional room override.
+function roomFieldsOf(
+  project: Readonly<Project>,
+  graph: SceneGraph,
+  roomNode: RoomSceneNode,
+): RoomOverride | undefined {
+  const record = project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
+  if (record !== undefined) return record
+  const legacyKey = legacyRoomKeyOf(graph, roomNode)
+  return legacyKey === undefined ? undefined : project.roomOverrides?.[legacyKey]
+}
+
 export function RoomInspector({
   nodes,
   project,
@@ -155,10 +168,7 @@ export function RoomInspector({
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
   const roomDispatch = dispatchKeepingSelection(selection, target, dispatch)
-  const legacyKey = legacyRoomKeyOf(graph, roomNode)
-  const fields =
-    project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId) ??
-    (legacyKey === undefined ? undefined : project.roomOverrides?.[legacyKey])
+  const fields = roomFieldsOf(project, graph, roomNode)
   const periodName = resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
   return (
@@ -171,7 +181,7 @@ export function RoomInspector({
         project={project}
         dispatch={roomDispatch}
       />
-      <RoomMetadataEditors target={target} override={fields} dispatch={roomDispatch} />
+      <RoomMetadataEditors target={target} fields={fields} dispatch={roomDispatch} />
       <RoomFinishSection
         floorId={roomNode.floorId}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
