@@ -961,6 +961,9 @@ timing record of cycle 29 reports the run when it exists.
   not drawn and the canvas shows the backdrop color (paper in drafting, the pane's backdrop in
   daylight); after it, they are.
 
+**As delivered:** the hold runs through a `held` prop on the live scene root and the frame
+signal, in place of the `noteLightingReady` note named above.
+
 **Commits:** `test: hold the live canvas on its backdrop until the light is ready`,
 `fix: draw the first live frame only once the lighting is ready`, `refactor: ...`.
 

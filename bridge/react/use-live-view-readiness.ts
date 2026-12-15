@@ -30,19 +30,28 @@ export interface LiveViewReadinessNotes {
  * replaced, not the one the viewer is waiting on, so it does not count: the build start and a
  * ground texture that starts loading each clear the drawn-frame fact, and only a frame after
  * both have settled sets it again. The fact therefore never latches, and a screenshot taken on
- * it is never of a half-swapped pipeline or a ground still waiting for its grass.
+ * it is never of a half-swapped pipeline or a ground still waiting for its grass. Lighting that
+ * has not reported (framesHeld) holds the fact the same way, so no frame without the sky counts.
  */
-export function useLiveViewReadiness(groundTexture: TextureStatus): LiveViewReadinessNotes {
+export function useLiveViewReadiness(
+  groundTexture: TextureStatus,
+  framesHeld: boolean,
+): LiveViewReadinessNotes {
   const store = useSceneSessionStoreOrLocal()
   // Whether a pipeline build or a ground load is in flight lives in refs rather than in the
   // session: nothing renders from them, they only decide whether the next drawn frame counts.
   const buildInFlightRef = useRef(false)
   const groundInFlightRef = useRef(false)
+  const framesHeldRef = useRef(framesHeld)
   useLayoutEffect(() => {
     groundInFlightRef.current = groundTexture === 'loading'
     if (groundInFlightRef.current)
       store.updateSceneSession({ frameDrawnSincePipelineSettled: false })
   }, [store, groundTexture])
+  useLayoutEffect(() => {
+    framesHeldRef.current = framesHeld
+    if (framesHeld) store.updateSceneSession({ frameDrawnSincePipelineSettled: false })
+  }, [store, framesHeld])
   return useMemo(
     () => ({
       noteSessionApplied: () => store.updateSceneSession({ sessionRestored: true }),
@@ -54,7 +63,7 @@ export function useLiveViewReadiness(groundTexture: TextureStatus): LiveViewRead
         buildInFlightRef.current = false
       },
       noteFrameDrawn: () => {
-        if (buildInFlightRef.current || groundInFlightRef.current) return
+        if (buildInFlightRef.current || groundInFlightRef.current || framesHeldRef.current) return
         store.updateSceneSession({ frameDrawnSincePipelineSettled: true })
       },
     }),

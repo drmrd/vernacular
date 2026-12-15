@@ -57,10 +57,15 @@ function noop() {
 
 // The live canvas in miniature: the boundary publishes what the signal reports.
 function LiveCanvasStandIn({ revision }: { revision: number }) {
-  const { drawnRevision, noteDrawnRevision } = useDrawnRevision()
+  const { drawnRevision, firstFrameDrawn, noteDrawnRevision } = useDrawnRevision(false)
   return (
-    <SceneReadinessBoundary sceneRevision={revision} drawnRevision={drawnRevision}>
+    <SceneReadinessBoundary
+      sceneRevision={revision}
+      drawnRevision={drawnRevision}
+      firstFrameDrawn={firstFrameDrawn}
+    >
       <LiveSceneFrameSignal
+        held={false}
         revision={revision}
         onDrawnRevision={noteDrawnRevision}
         onDrawnFrame={noop}
@@ -86,7 +91,7 @@ afterEach(() => {
 describe('SceneReadinessBoundary', () => {
   it('publishes the scene revision and no drawn revision before a counted frame', () => {
     render(
-      <SceneReadinessBoundary sceneRevision={1} drawnRevision={null}>
+      <SceneReadinessBoundary sceneRevision={1} drawnRevision={null} firstFrameDrawn={false}>
         <span />
       </SceneReadinessBoundary>,
     )
@@ -96,7 +101,7 @@ describe('SceneReadinessBoundary', () => {
 
   it('publishes ready and the drawn revision once a counted frame has drawn', () => {
     render(
-      <SceneReadinessBoundary sceneRevision={1} drawnRevision={1}>
+      <SceneReadinessBoundary sceneRevision={1} drawnRevision={1} firstFrameDrawn>
         <span />
       </SceneReadinessBoundary>,
     )
@@ -118,5 +123,15 @@ describe('SceneReadinessBoundary', () => {
     drawFrame(countedFrame())
 
     expect(publishedAttributes()).toEqual({ ready: 'true', scene: '2', drawn: '2' })
+  })
+
+  it('stays harness-ready with no drawn revision once the first frame has drawn, as a held style switch does', () => {
+    render(
+      <SceneReadinessBoundary sceneRevision={1} drawnRevision={null} firstFrameDrawn>
+        <span />
+      </SceneReadinessBoundary>,
+    )
+
+    expect(publishedAttributes()).toEqual({ ready: 'true', scene: '1', drawn: '' })
   })
 })

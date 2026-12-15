@@ -42,8 +42,8 @@ interface SceneLightingProps {
   // Invoked once the applied provider's asynchronous lighting resources (the solar
   // provider's lazily loaded visible sky) have finished attaching; providers without
   // async resources settle immediately. The render harness draws its static frame on
-  // this signal so the captured baseline includes the sky; live views rely on the
-  // frame loop instead and can omit it.
+  // this signal so the captured baseline includes the sky; the live view holds its
+  // first counted frame on it.
   onReady?: (() => void) | undefined
 }
 

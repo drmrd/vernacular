@@ -17,11 +17,21 @@ function providerAround(store: SceneSessionStore) {
   }
 }
 
-function renderReadinessOn(store: SceneSessionStore, groundTexture: TextureStatus) {
-  return renderHook(({ groundTexture }) => useLiveViewReadiness(groundTexture), {
-    initialProps: { groundTexture },
-    wrapper: providerAround(store),
-  })
+interface ReadinessProps {
+  groundTexture: TextureStatus
+  framesHeld: boolean
+}
+
+function renderReadinessOn(
+  store: SceneSessionStore,
+  groundTexture: TextureStatus,
+  framesHeld = false,
+) {
+  return renderHook(
+    ({ groundTexture, framesHeld }: ReadinessProps) =>
+      useLiveViewReadiness(groundTexture, framesHeld),
+    { initialProps: { groundTexture, framesHeld }, wrapper: providerAround(store) },
+  )
 }
 
 function frameDrawnFact(store: SceneSessionStore) {
@@ -128,7 +138,7 @@ describe('useLiveViewReadiness', () => {
       leaveFrameDrawnFromAnEarlierOpen(store)
       const { result, rerender } = renderReadinessOn(store, 'loading')
 
-      rerender({ groundTexture: settled })
+      rerender({ groundTexture: settled, framesHeld: false })
       expect(frameDrawnFact(store)).toBe(false)
 
       act(() => {
@@ -145,7 +155,7 @@ describe('useLiveViewReadiness', () => {
       result.current.notePipelineBuildStarted()
     })
 
-    rerender({ groundTexture: 'ready' })
+    rerender({ groundTexture: 'ready', framesHeld: false })
     act(() => {
       result.current.noteFrameDrawn()
     })
@@ -179,7 +189,58 @@ describe('useLiveViewReadiness', () => {
     })
     expect(frameDrawnFact(store)).toBe(true)
 
-    rerender({ groundTexture: 'loading' })
+    rerender({ groundTexture: 'loading', framesHeld: false })
+
+    expect(frameDrawnFact(store)).toBe(false)
+  })
+})
+
+describe('useLiveViewReadiness while the lighting is held', () => {
+  it('clears a drawn-frame fact left by an earlier open when a mount starts with the lighting held', () => {
+    const store = createSceneSessionStore()
+    leaveFrameDrawnFromAnEarlierOpen(store)
+
+    renderReadinessOn(store, 'ready', true)
+
+    expect(frameDrawnFact(store)).toBe(false)
+  })
+
+  it('does not count a frame drawn while the lighting is held', () => {
+    const store = createSceneSessionStore()
+    const { result } = renderReadinessOn(store, 'ready', true)
+
+    act(() => {
+      result.current.noteFrameDrawn()
+    })
+
+    expect(frameDrawnFact(store)).toBe(false)
+  })
+
+  it('writes nothing when the lighting is released, and the next frame counts', () => {
+    const store = createSceneSessionStore()
+    const { result, rerender } = renderReadinessOn(store, 'ready', true)
+    act(() => {
+      result.current.noteFrameDrawn()
+    })
+
+    rerender({ groundTexture: 'ready', framesHeld: false })
+    expect(frameDrawnFact(store)).toBe(false)
+
+    act(() => {
+      result.current.noteFrameDrawn()
+    })
+    expect(frameDrawnFact(store)).toBe(true)
+  })
+
+  it('clears a counted frame when the lighting is held again by a style switch', () => {
+    const store = createSceneSessionStore()
+    const { result, rerender } = renderReadinessOn(store, 'ready')
+    act(() => {
+      result.current.noteFrameDrawn()
+    })
+    expect(frameDrawnFact(store)).toBe(true)
+
+    rerender({ groundTexture: 'ready', framesHeld: true })
 
     expect(frameDrawnFact(store)).toBe(false)
   })

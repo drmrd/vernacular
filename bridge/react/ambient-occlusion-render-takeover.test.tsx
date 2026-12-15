@@ -60,7 +60,7 @@ interface ProbeProps {
 }
 
 function Probe({ realistic, settleVersion }: ProbeProps) {
-  notes = useLiveViewReadiness('ready')
+  notes = useLiveViewReadiness('ready', false)
   const versionedSettle = useMemo(
     () => Object.assign(() => settleSpy(), { version: settleVersion }),
     [settleVersion],
