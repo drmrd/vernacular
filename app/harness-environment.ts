@@ -358,7 +358,9 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * and floor ids, so the harness paint reaches it), for tiled-image finishes. The roof scenes
  * (`hip-roof`, `gable-roof`) and chimney scenes (`chimney`, `chimney-roof`) render a 6000 by 4000 mm
  * room under a roof, with a bare stack, or both. The porch scenes (`porch`, `porch-stoop`) stand a
- * porch and a small stoop on the south wall of that room, with the site grade below the floor.
+ * porch and a small stoop on the south wall of that room, with the site grade below the floor. The
+ * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
+ * one-story wing roof meets the main walls.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -371,6 +373,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'chimney-roof',
   'porch',
   'porch-stoop',
+  'joined-roofs',
 ]
 
 /**
