@@ -40,7 +40,8 @@ export type RenderFrame = (
 // fast toggle or an unmount dispose itself rather than install over a newer one, and warned
 // keeps the failure warning to once. onSettled fires once the build promise settles, however
 // it settles (install, stale-discard, or failure), so a consumer gating work on it (the render
-// harness's captured frame) is never left waiting on a build that will not install.
+// harness's captured frame) is never left waiting on a build that will not install. requestFrame
+// draws the idle live view once a pipeline installs. disposedRef records that a teardown disposed an installed pipeline, so turning AO off redraws without it.
 interface AmbientOcclusionBuild {
   renderer: Parameters<typeof buildAmbientOcclusionPipeline>[0]
   scene: Parameters<typeof buildAmbientOcclusionPipeline>[1]
@@ -48,6 +49,7 @@ interface AmbientOcclusionBuild {
   pipelineRef: RefObject<AmbientOcclusionPipeline | null>
   buildTokenRef: RefObject<number>
   warnedRef: RefObject<boolean>
+  disposedRef: RefObject<boolean>
   onSettled: () => void
   requestFrame: () => void
 }
@@ -102,9 +104,22 @@ function runAmbientOcclusionBuild(
   return () => {
     cancelled = true
     build.buildTokenRef.current += 1
+    if (build.pipelineRef.current) build.disposedRef.current = true
     build.pipelineRef.current?.dispose()
     build.pipelineRef.current = null
   }
+}
+
+// Turning AO off after a pipeline was installed leaves a drawn frame that still shows the
+// occlusion, so one more frame is requested; unmount never reaches this, and neither does a
+// view that never installed a pipeline.
+function redrawWithoutPipeline(
+  disposedRef: RefObject<boolean>,
+  requestFrame: () => void,
+): undefined {
+  if (disposedRef.current) requestFrame()
+  disposedRef.current = false
+  return undefined
 }
 
 /**
@@ -141,10 +156,11 @@ export function useAmbientOcclusion(
   const pipelineRef = useRef<AmbientOcclusionPipeline | null>(null)
   const buildTokenRef = useRef(0)
   const warnedRef = useRef(false)
+  const disposedRef = useRef(false)
   const requestFrame = useRequestFrame()
 
   useEffect(() => {
-    if (!active) return undefined
+    if (!active) return redrawWithoutPipeline(disposedRef, requestFrame)
     onBuildStarted?.()
     return runAmbientOcclusionBuild(
       {
@@ -154,6 +170,7 @@ export function useAmbientOcclusion(
         pipelineRef,
         buildTokenRef,
         warnedRef,
+        disposedRef,
         requestFrame,
       },
       onSettled,

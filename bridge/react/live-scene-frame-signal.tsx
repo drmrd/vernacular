@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { frameMatchesCanvasSize } from './drawn-frame-size'
+import { useRequestFrame } from './use-request-frame'
 
 // The live canvas's per-frame readiness signal, extracted from the scene view so that
 // file stays within its size budget: the drawn scene revision the readiness boundary
@@ -50,7 +51,8 @@ export interface LiveSceneFrameSignalProps {
 // reported once per revision per hold, so the ref keeps every later frame from updating state. The
 // live-view readiness fact re-arms instead: a pipeline build clears it and the first
 // counted frame after that build settles has to set it again, so onDrawnFrame fires on
-// every counted frame. A frame the size check rejects reports nothing.
+// every counted frame. A frame the size check rejects reports nothing. Releasing the hold
+// requests one frame, since a frame drawn before the release committed was skipped and an idle canvas draws no other.
 export function LiveSceneFrameSignal({
   revision,
   onDrawnRevision,
@@ -58,9 +60,17 @@ export function LiveSceneFrameSignal({
   held,
 }: LiveSceneFrameSignalProps) {
   const reportedRevisionRef = useRef<number | null>(null)
+  const wasHeldRef = useRef(false)
+  const requestFrame = useRequestFrame()
   useLayoutEffect(() => {
-    if (held) reportedRevisionRef.current = null
-  }, [held])
+    if (held) {
+      reportedRevisionRef.current = null
+      wasHeldRef.current = true
+    } else if (wasHeldRef.current) {
+      wasHeldRef.current = false
+      requestFrame()
+    }
+  }, [held, requestFrame])
   useFrame((state) => {
     if (held) return
     if (!frameMatchesCanvasSize(state)) return
