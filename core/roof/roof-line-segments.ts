@@ -1,3 +1,4 @@
+import { nextOf } from '../geometry/convex-loop-rules'
 import { distance } from '../geometry/point'
 import { distanceToSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
@@ -44,34 +45,28 @@ export function facesSplitAtCorners(
   return faces.map((face) => ({
     ...face,
     corners: face.corners.flatMap((from, index) => {
-      // `from` only satisfies the type checker: the index is always within the corners.
-      const to = face.corners[(index + 1) % face.corners.length] ?? from
+      const to = nextOf(face.corners, index, from)
       return [from, ...cornersInsideEdge(from, to, corners)]
     }),
   }))
 }
 
-function withinLength(first: RoofPoint, second: RoofPoint): boolean {
-  return distance(first, second) <= LENGTH_TOLERANCE_MM
-}
-
 /** Whether the face has an edge from `from` to `to`, in that direction. */
 function hasEdge(face: RoofFace, from: RoofPoint, to: RoofPoint): boolean {
   return face.corners.some((corner, index) => {
-    // `corner` only satisfies the type checker: the index is always within the corners.
-    const next = face.corners[(index + 1) % face.corners.length] ?? corner
-    return withinLength(corner, from) && withinLength(next, to)
+    const next = nextOf(face.corners, index, corner)
+    return pointsCoincide(corner, from) && pointsCoincide(next, to)
   })
 }
 
 /**
  * Whether the line is a cut that the decomposition left between two pieces of one plane: the
  * edge of one piece in one direction and of another piece of the same plane in the other. A cut
- * has the same plane on both sides, so it is never a line.
+ * has the same plane on both sides, so it is never a line. The pieces come from one body.
  */
-export function isCutBetweenPieces(line: RoofLine, faces: readonly RoofFace[]): boolean {
-  const forward = faces.filter((face) => hasEdge(face, line.from, line.to))
-  const backward = faces.filter((face) => hasEdge(face, line.to, line.from))
+export function isCutBetweenPieces(line: RoofLine, pieces: readonly RoofFace[]): boolean {
+  const forward = pieces.filter((face) => hasEdge(face, line.from, line.to))
+  const backward = pieces.filter((face) => hasEdge(face, line.to, line.from))
   return forward.some((face) =>
     backward.some((other) => other !== face && other.edgeId === face.edgeId),
   )
