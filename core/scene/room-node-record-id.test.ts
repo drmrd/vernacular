@@ -15,7 +15,7 @@ function recordOfFirstRoom(floor: Floor): RoomRecord {
 describe('the room scene node of a room bound to a record', () => {
   const floor = floorOf(brickSquareWalls())
   const geometry = deriveFloorPlanGeometry(floor, { records: [recordOfFirstRoom(floor)] })
-  const [node] = roomNodesFromPlanGeometry(floor, geometry, undefined)
+  const [node] = roomNodesFromPlanGeometry(floor, geometry)
 
   it('carries the record id in its node id, element and record id', () => {
     expect(node).toMatchObject({
@@ -36,7 +36,7 @@ describe('the room scene node of a named room bound to a record', () => {
     const record = { ...recordOfFirstRoom(floor), name: 'Parlor' }
     const geometry = deriveFloorPlanGeometry(floor, { records: [record] })
 
-    const [node] = roomNodesFromPlanGeometry(floor, geometry, undefined)
+    const [node] = roomNodesFromPlanGeometry(floor, geometry)
 
     expect(node).toMatchObject({ id: 'room:record:r1', recordId: RECORD_ID, name: 'Parlor' })
   })
@@ -46,7 +46,7 @@ describe('the room scene node of a room without a record', () => {
   it('has no record id property', () => {
     const floor = floorOf(brickSquareWalls())
 
-    const [node] = roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor), undefined)
+    const [node] = roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor))
 
     expect(node).not.toHaveProperty('recordId')
   })
