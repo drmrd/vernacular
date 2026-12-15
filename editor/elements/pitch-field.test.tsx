@@ -209,3 +209,45 @@ describe('PitchField entry', () => {
     expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
   })
 })
+
+describe('PitchField re-typed and refused commits', () => {
+  it('commits nothing when the shown metric degrees are typed again for an unrounded pitch', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn()
+    renderField('metric', onCommitPitch)
+    const shown = formatPitch(HALF_PITCH, 'metric')
+    expect(shown).toBe('26.6')
+
+    await replaceText(user, `${shown}{Enter}`)
+    await user.tab()
+
+    expect(onCommitPitch).not.toHaveBeenCalled()
+  })
+
+  it('commits nothing when the shown rise in 12 is typed again for an unrounded pitch', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn()
+    const thirtyDegrees = Math.tan(Math.PI / 6)
+    render(fieldElement(thirtyDegrees, 'imperial', onCommitPitch))
+    const shown = formatPitch(thirtyDegrees, 'imperial')
+    expect(shown).toBe('6.93')
+
+    await replaceText(user, `${shown}{Enter}`)
+    await user.tab()
+
+    expect(onCommitPitch).not.toHaveBeenCalled()
+  })
+
+  it('shows the pitch range sentence when a refused commit carries no cause', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn(() => {
+      throw new Error('Command "set-roof-pitch" failed and was rolled back')
+    })
+    renderField('imperial', onCommitPitch)
+
+    await replaceText(user, '9{Enter}')
+
+    expect(screen.getByText(pitchRangeMessage('imperial'))).toBeInTheDocument()
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
+  })
+})
