@@ -24,11 +24,7 @@ export interface SceneNodeDerivations {
   readonly floorNode: (floor: Floor) => SceneNode
   readonly wallNode: (floor: Floor, wall: Wall) => WallSceneNode
   readonly planGeometry: (floor: Floor, records: Project['roomRecords']) => FloorPlanGeometry
-  readonly roomNodes: (
-    floor: Floor,
-    geometry: FloorPlanGeometry,
-    overrides: Project['roomOverrides'],
-  ) => RoomSceneNode[]
+  readonly roomNodes: (floor: Floor, geometry: FloorPlanGeometry) => RoomSceneNode[]
   readonly underlayNodes: (floor: Floor) => UnderlaySceneNode[]
   readonly openingNodes: (
     floor: Floor,
@@ -76,7 +72,7 @@ export function assembleSceneGraph(
   }))
   const planGeometry = floorsWithGeometry.map(({ geometry }) => geometry)
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
-    derive.roomNodes(floor, geometry, project.roomOverrides),
+    derive.roomNodes(floor, geometry),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),

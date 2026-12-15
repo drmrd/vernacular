@@ -203,9 +203,8 @@ export interface Floor {
 
 /**
  * User-supplied metadata for a derived room, stored separately from geometry.
- * Held in `Project.roomOverrides`, keyed by `roomKey(room)` (the sorted
- * bounding-wall-id string the room derivation encodes in `Room.id`). An absent
- * map means no overrides.
+ * Held in a room record of `Project.roomRecords`, which binds the room to its wall faces
+ * and a point. A room without a record has no overrides.
  *
  * The old-house architectural vocabulary fields (`purpose`, `subPurpose`,
  * `periodOverride`, `styleOverride`) live here, each optional, alongside the
@@ -367,17 +366,6 @@ export interface Project {
    * means no saved scenes.
    */
   environmentScenes?: EnvironmentScene[]
-  /**
-   * Per-room user metadata keyed by `roomKey(room)`: the form before version 19,
-   * which only in-memory callers still set. The version 19 migration rewrites it as
-   * `roomRecords`, so the published schema leaves it out, and a later change removes
-   * it. A sibling of `meta` and `floors` so an undoable command can reassign it whole
-   * (the inverse-capture proxy records only the root's own top-level keys). Absent
-   * means no overrides.
-   *
-   * @hidden
-   */
-  roomOverrides?: Record<string, RoomOverride> | undefined
   /** The user data of each room, bound to the room by its wall faces and a point. Absent means none. */
   roomRecords?: readonly RoomRecord[]
   /** Project-local, user-editable palettes (design spec 3.1). Absent means none. */

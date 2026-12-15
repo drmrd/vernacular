@@ -2,7 +2,6 @@ import {
   builtinPeriods,
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
-  legacyRoomKeyOf,
   preferencesForUnits,
   resolveSurfacePaint,
   roomTarget,
@@ -11,7 +10,6 @@ import {
   type RoomOverride,
   type RoomSceneNode,
   type RoomTarget,
-  type SceneGraph,
 } from '../../../core'
 import { SectionLabel } from '../../design-system'
 import '../../shell/inspector.css'
@@ -118,16 +116,11 @@ function RoomBasicsEditors({ roomNode, target, project, dispatch }: RoomBasicsEd
   )
 }
 
-// The room's fields: its record's, or, for a room without one, the transitional room override.
 function roomFieldsOf(
   project: Readonly<Project>,
-  graph: SceneGraph,
   roomNode: RoomSceneNode,
 ): RoomOverride | undefined {
-  const record = project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
-  if (record !== undefined) return record
-  const legacyKey = legacyRoomKeyOf(graph, roomNode)
-  return legacyKey === undefined ? undefined : project.roomOverrides?.[legacyKey]
+  return project.roomRecords?.find((candidate) => candidate.id === roomNode.recordId)
 }
 
 export function RoomInspector({
@@ -140,7 +133,7 @@ export function RoomInspector({
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
-  const fields = roomFieldsOf(project, graph, roomNode)
+  const fields = roomFieldsOf(project, roomNode)
   const periodName = resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
   return (
