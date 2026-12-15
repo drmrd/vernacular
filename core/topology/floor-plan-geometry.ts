@@ -136,15 +136,8 @@ export function deriveOpeningSpans(
   })
 }
 
-/**
- * The rooms with the id of the record bound to each. A room that no record matches stays the same
- * object, and when no record binds, the input array itself comes back.
- */
-export function roomsWithRecords(
-  rooms: readonly PlanRoom[],
-  binding: RoomBinding,
-): readonly PlanRoom[] {
-  if (binding.recordByRoom.size === 0) return rooms
+/** The rooms with the id of the record bound to each. A room that no record matches stays the same object. */
+function roomsWithRecords(rooms: readonly PlanRoom[], binding: RoomBinding): readonly PlanRoom[] {
   return rooms.map((room, index) => {
     const recordId = binding.recordByRoom.get(index)
     return recordId === undefined
@@ -173,10 +166,12 @@ function withRecords(
 ): FloorPlanGeometry {
   const ofFloor = records.filter((record) => record.floorId === geometry.floorId)
   const binding = bindRoomRecords(geometry.rooms, ofFloor)
+  const anyBound = binding.recordByRoom.size > 0
+  if (!anyBound && binding.unbound.length === 0) return geometry
   if (binding.recordByRoom.size === 0 && binding.unbound.length === 0) return geometry
   return {
     ...geometry,
-    rooms: roomsWithRecords(geometry.rooms, binding),
+    rooms: anyBound ? roomsWithRecords(geometry.rooms, binding) : geometry.rooms,
     setAside:
       binding.unbound.length === 0
         ? geometry.setAside
