@@ -19,7 +19,6 @@ import type {
   OpeningOrientation,
   Point,
   Project,
-  RoomOverride,
   StairRunType,
   Underlay,
   UnderlayPlacement,
@@ -337,9 +336,6 @@ export function deriveRoomNodesForFloor(
 export function roomNodesFromPlanGeometry(
   floor: Floor,
   geometry: FloorPlanGeometry,
-  // Retained only until the tests stop passing it; the next commit removes it.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _legacyOverrides?: Readonly<Record<string, RoomOverride>>,
 ): RoomSceneNode[] {
   return geometry.rooms.map((room) => ({
     // room.id already carries the `room:` namespace prefix from the topology
