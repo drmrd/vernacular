@@ -188,6 +188,21 @@ describe('porch node reuse', () => {
     expect(second[2]).toBe(first[2])
   })
 
+  it('keeps the node of a porch on the floor above when the porch below it changes only its deck drop', () => {
+    const derive = createSceneGraphDeriver(registry)
+    const [lower, upper] = [samplePorch({ id: 'porch-a' }), samplePorch({ id: 'porch-c' })]
+    const floors = (below: Porch) => [
+      floorOf(FIRST, [below]),
+      floorOf(SECOND, [upper], { elevation: SECOND_ELEVATION_MM }),
+    ]
+    const first = nodesOf(derive(projectOf(floors(lower))), porchKind)
+
+    const dropped = { ...lower, deckDrop: SHALLOWER_DECK_DROP_MM }
+    const second = nodesOf(derive(projectOf(floors(dropped))), porchKind)
+    expect(second[0]).not.toBe(first[0])
+    expect(second[1]).toBe(first[1])
+  })
+
   it('gives a new node after the elevation of the floor changes', () => {
     const derive = createSceneGraphDeriver(registry)
     const project = twoFloors()
