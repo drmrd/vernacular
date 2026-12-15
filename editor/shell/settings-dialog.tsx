@@ -58,8 +58,9 @@ function SettingsPanel({ onClose }: Pick<SettingsDialogProps, 'onClose'>) {
 function QualityChoice() {
   const [quality, setQuality] = useSetting(QUALITY_SETTING)
   const groupName = useId()
+  const hintId = useId()
   return (
-    <fieldset role="radiogroup" className="settings-dialog__group">
+    <fieldset role="radiogroup" aria-describedby={hintId} className="settings-dialog__group">
       <legend>3D quality</legend>
       {QUALITY_CHOICES.map(({ value, label }) => (
         <label key={value} className="settings-dialog__choice">
@@ -73,6 +74,9 @@ function QualityChoice() {
           {label}
         </label>
       ))}
+      <p id={hintId} className="settings-dialog__hint">
+        Automatic uses Full where the browser supports WebGPU and Plain otherwise.
+      </p>
     </fieldset>
   )
 }
