@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectShape } from '../../index'
 import { migrateProject } from '../migrate'
-import { roomOverridesToRecordsMigration as roomRecordsMigration } from './room-records'
+import { roomOverridesToRecordsMigration } from './room-records'
 
 const VERSION_EIGHTEEN = 18
 const VERSION_NINETEEN = 19
@@ -80,14 +80,14 @@ function recordsOf(project: ProjectShape): NonNullable<DocumentShape['roomRecord
 }
 
 function migrated(overrides?: unknown, floors?: unknown[]): ProjectShape {
-  return roomRecordsMigration.migrate(
+  return roomOverridesToRecordsMigration.migrate(
     structuredClone(makeVersionEighteenDocument(overrides, floors)),
   )
 }
 
 describe('room-records schema migration', () => {
   it('starts its forward step from schema version 18', () => {
-    expect(roomRecordsMigration.from).toBe(VERSION_EIGHTEEN)
+    expect(roomOverridesToRecordsMigration.from).toBe(VERSION_EIGHTEEN)
   })
 
   it('turns each room override into a record whose id is the old room key', () => {
@@ -216,7 +216,7 @@ describe('room-records schema migration computed fields', () => {
   ])('returns the document unchanged when roomOverrides is %s', (_label, value) => {
     const doc = makeVersionEighteenDocument(value)
 
-    const result = roomRecordsMigration.migrate(structuredClone(doc))
+    const result = roomOverridesToRecordsMigration.migrate(structuredClone(doc))
 
     expect(result).toEqual(doc)
     expect('roomRecords' in asDocument(result)).toBe(false)
@@ -246,7 +246,7 @@ describe('room-records schema migration computed fields', () => {
   it('adds no room records to a document that has no room overrides', () => {
     const doc = makeVersionEighteenDocument()
 
-    const result = roomRecordsMigration.migrate(structuredClone(doc))
+    const result = roomOverridesToRecordsMigration.migrate(structuredClone(doc))
 
     expect(result).toEqual(doc)
     expect('roomRecords' in asDocument(result)).toBe(false)
