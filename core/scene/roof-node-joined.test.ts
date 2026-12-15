@@ -71,6 +71,13 @@ describe('the roof scene node of joined roof bodies', () => {
     expect(nodeOf(projectOf(twoStory()), 'roof-sample')).toEqual(alone)
   })
 
+  it('keeps a node for a roof that an identical earlier roof covers entirely', () => {
+    const twin = { ...mainRoof(), id: 'roof-twin' }
+    const project = projectOf(oneStory([mainRoof(), twin]))
+    const ids = nodesOf(deriveSceneGraph(project), roofKind).map((node) => node.roofId)
+    expect(ids).toEqual(['roof-sample', 'roof-twin'])
+  })
+
   it('gives a project of one roof the node of that roof alone', () => {
     const floor = sampleFloor('ground', 0, { roofs: [mainRoof()] })
     const single = projectOf({ floors: [floor] })
