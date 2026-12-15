@@ -3,10 +3,12 @@ import { polygonArea } from '../geometry/polygon'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import type { RoofSoffit } from './roof-eaves'
+import { liesWithin } from './visible-roof-faces-test-support'
 import { eavesAlone, joinedEavesOf, soffitsOn } from './joined-roof-eaves-test-support'
 import {
   crossGableRoof,
   hasVertexNear,
+  joinedSamplePorch,
   mainRoof,
   oneStory,
   twoStory,
@@ -25,7 +27,17 @@ const MAIN_WEST_EAVE_X_MM = -400
 const MAIN_EAST_EAVE_X_MM = 10400
 const GABLE_SOUTH_EAVE_Y_MM = -1300
 const SOFFIT_WIDTH_MM = 400
-const MAIN_SOFFIT_PIECE_AREA_MM2 = 1_280_000
+const MAIN_SOFFIT_PIECE_AREA_MM2 =
+  (SOFFIT_WIDTH_MM * (GABLE_WEST_WALL_X_MM - MAIN_WEST_EAVE_X_MM + GABLE_WEST_WALL_X_MM)) / 2
+const SOFFIT_MIDDLE_POINT: Point = { x: 5000, y: -200 }
+const LOWER_GABLE_PLATE_HEIGHT_MM = 1500
+const LOWER_GABLE_SOFFIT_HEIGHT_MM = 1100
+const MAIN_WALL_Y_MM = 0
+const PORCH_WEST_CROSSING_X_MM = 2600
+const PORCH_EAST_CROSSING_X_MM = 7400
+const PORCH_CUT_SOFFIT_AREA_MM2 =
+  (SOFFIT_WIDTH_MM * (PORCH_WEST_CROSSING_X_MM - MAIN_WEST_EAVE_X_MM + PORCH_WEST_CROSSING_X_MM)) /
+  2
 const GABLE_SOFFIT_PIECE_AREA_MM2 = SOFFIT_WIDTH_MM * (MAIN_EAVE_Y_MM - GABLE_SOUTH_EAVE_Y_MM)
 
 function expectCornersAndArea(
@@ -42,16 +54,11 @@ describe('joinedRoofEaves soffits of a cross gable on a hip roof', () => {
   const project = oneStory([mainRoof(), crossGableRoof()])
 
   it('removes the south soffit of the main roof where the cross gable stands', () => {
-    const southSoffits = soffitsOn(joinedEavesOf(project, MAIN_ID), 'south')
+    const uncut = soffitsOn(eavesAlone(project, MAIN_ID), 'south')
+    const cut = soffitsOn(joinedEavesOf(project, MAIN_ID), 'south')
 
-    const corners = southSoffits.flatMap((soffit) => soffit.corners)
-    expect(
-      corners.filter(
-        ({ x }) =>
-          x > GABLE_WEST_WALL_X_MM + LENGTH_TOLERANCE_MM &&
-          x < GABLE_EAST_WALL_X_MM - LENGTH_TOLERANCE_MM,
-      ),
-    ).toEqual([])
+    expect(uncut.some(({ corners }) => liesWithin(SOFFIT_MIDDLE_POINT, corners))).toBe(true)
+    expect(cut.some(({ corners }) => liesWithin(SOFFIT_MIDDLE_POINT, corners))).toBe(false)
   })
 
   it('keeps the main south soffit on both sides of the gable, to the wall line of the gable', () => {
@@ -69,11 +76,17 @@ describe('joinedRoofEaves soffits of a cross gable on a hip roof', () => {
     ])
   })
 
-  it('gives two soffits with one edge id when a soffit is cut in two', () => {
-    const southSoffits = soffitsOn(joinedEavesOf(project, MAIN_ID), 'south')
+  it('splits only the south soffit of the main roof, and keeps its other soffits whole', () => {
+    const { soffits } = joinedEavesOf(project, MAIN_ID)
 
-    expect(southSoffits).toHaveLength(2)
-    expect(new Set(southSoffits.map(({ edgeId }) => edgeId))).toEqual(new Set(['south']))
+    expect(soffits.map(({ edgeId }) => edgeId).sort()).toEqual([
+      'east',
+      'north',
+      'south',
+      'south',
+      'west',
+    ])
+    expect(soffits.every(({ roofId }) => roofId === MAIN_ID)).toBe(true)
   })
 
   it('keeps only the part of each gable soffit that lies outside the main roof', () => {
@@ -101,6 +114,44 @@ describe('joinedRoofEaves soffits of a cross gable on a hip roof', () => {
       expect(soffits.length).toBeGreaterThan(0)
       expect(soffits.map(({ height }) => height)).toEqual(soffits.map(() => SOFFIT_HEIGHT_MM))
     }
+  })
+})
+
+describe('joinedRoofEaves soffits under a sloped roof of another body', () => {
+  const project = oneStory([mainRoof()], [joinedSamplePorch()])
+
+  it('cuts the south soffit of the main roof where the porch roof rises past it', () => {
+    const [west, east] = soffitsOn(joinedEavesOf(project, MAIN_ID), 'south')
+
+    expectCornersAndArea(west, PORCH_CUT_SOFFIT_AREA_MM2, [
+      { x: PORCH_WEST_CROSSING_X_MM, y: MAIN_EAVE_Y_MM },
+      { x: PORCH_WEST_CROSSING_X_MM, y: MAIN_WALL_Y_MM },
+    ])
+    expectCornersAndArea(east, PORCH_CUT_SOFFIT_AREA_MM2, [
+      { x: PORCH_EAST_CROSSING_X_MM, y: MAIN_EAVE_Y_MM },
+      { x: PORCH_EAST_CROSSING_X_MM, y: MAIN_WALL_Y_MM },
+    ])
+  })
+})
+
+describe('joinedRoofEaves soffits of a gable with a lower plate than the main roof', () => {
+  const lowerGable = { ...crossGableRoof(), plateHeight: LOWER_GABLE_PLATE_HEIGHT_MM }
+  const project = oneStory([mainRoof(), lowerGable])
+
+  it('keeps the gable soffit under the eave of the main roof, up to the wall', () => {
+    const eaves = joinedEavesOf(project, GABLE_ID)
+
+    expect(eaves.soffits.map(({ height }) => height)).toEqual([
+      LOWER_GABLE_SOFFIT_HEIGHT_MM,
+      LOWER_GABLE_SOFFIT_HEIGHT_MM,
+    ])
+    const west = soffitsOn(eaves, 'west')
+    expect(west).toHaveLength(1)
+    expectCornersAndArea(west[0], SOFFIT_WIDTH_MM * (MAIN_WALL_Y_MM - GABLE_SOUTH_EAVE_Y_MM), [
+      { x: GABLE_WEST_EAVE_X_MM, y: MAIN_WALL_Y_MM },
+      { x: GABLE_WEST_WALL_X_MM, y: MAIN_WALL_Y_MM },
+      { x: GABLE_WEST_EAVE_X_MM, y: GABLE_SOUTH_EAVE_Y_MM },
+    ])
   })
 })
 
