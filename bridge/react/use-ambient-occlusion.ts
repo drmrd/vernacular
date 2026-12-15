@@ -85,6 +85,7 @@ function startAmbientOcclusionBuild(build: AmbientOcclusionBuild): void {
     })
     .catch((reason: unknown) => {
       warnBuildFailedOnce(build.warnedRef, reason)
+      // An idle view draws only on request, so without this frame it would never draw without the pipeline and the ready marker could not rise.
       build.requestFrame()
     })
     .then(() => build.onSettled())

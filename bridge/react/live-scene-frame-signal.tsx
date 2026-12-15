@@ -65,6 +65,8 @@ export function LiveSceneFrameSignal({
   groundTexture,
 }: LiveSceneFrameSignalProps) {
   const reportedRevisionRef = useRef<number | null>(null)
+  // The two refs seed differently on purpose: a mount starts not held, and seeding the ground
+  // flag from the prop means a mount requests no frame, only a later change out of 'loading' does.
   const wasHeldRef = useRef(false)
   const wasGroundLoadingRef = useRef(groundTexture === 'loading')
   const requestFrame = useRequestFrame()
