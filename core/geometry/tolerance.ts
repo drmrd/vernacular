@@ -1,6 +1,6 @@
 import type { Point } from '../model/types'
 import { MM_PER_INCH } from '../units/length-units'
-import { distance } from './point'
+import { distance, pointBetween } from './point'
 import { dot, leftPerp, subtract } from './vector'
 
 /** Two lengths closer than this are the same length. */
@@ -46,6 +46,11 @@ export function snapToDerivedGrid(value: number): number {
 /** Rounds both coordinates of a point to the derived-coordinate grid. */
 export function snapPointToDerivedGrid(point: Point): Point {
   return { x: snapToDerivedGrid(point.x), y: snapToDerivedGrid(point.y) }
+}
+
+/** The point `fraction` of the way from `from` to `to`, rounded to the derived-coordinate grid. */
+export function snappedPointBetween(from: Point, to: Point, fraction: number): Point {
+  return snapPointToDerivedGrid(pointBetween(from, to, fraction))
 }
 
 /**

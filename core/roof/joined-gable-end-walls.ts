@@ -1,5 +1,6 @@
 import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
 import { hitNearPolygon } from '../geometry/plan-hit'
+import { pointBetween } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -31,13 +32,6 @@ interface RaisedPiece {
 }
 
 const LEVEL_ZERO: AlongEdge = { start: 0, rise: 0 }
-
-function pointAt(wall: GableEndWall, fraction: number): Point {
-  return {
-    x: wall.from.x + (wall.to.x - wall.from.x) * fraction,
-    y: wall.from.y + (wall.to.y - wall.from.y) * fraction,
-  }
-}
 
 /** The fraction where two lines meet; not finite, or outside 0 to 1, when they do not. */
 function crossing(first: AlongEdge, second: AlongEdge): number {
@@ -79,7 +73,7 @@ function holds(outline: readonly Point[], point: Point): boolean {
 
 /** The line that forms the bottom at the fraction: the plate, or the highest other surface there. */
 function bottomLineAt(bottoms: WallBottoms, fraction: number): AlongEdge {
-  const point = pointAt(bottoms.wall, fraction)
+  const point = pointBetween(bottoms.wall.from, bottoms.wall.to, fraction)
   const surfaces = bottoms.others
     .filter((other) => holds(other.outline, point))
     .map((other) => lowestAt(other.planes, fraction))

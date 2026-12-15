@@ -71,14 +71,14 @@ function clipBelow(polygon: Point[], comparison: HeightComparison): Point[] {
   return clipConvexPolygon(polygon, gapAtMost(comparison, limit))
 }
 
-/** Whether `other` keeps a surface it shares with `surface`: the body with the lower order does. */
-function otherKeepsShared(surface: OwnedSurface, other: PlacedRoofBody): boolean {
-  return other.order < surface.order
+/** Whether a body keeps the surface it shares with another: the body with the lower order does. */
+export function keepsShared(otherOrder: number, ownOrder: number): boolean {
+  return otherOrder < ownOrder
 }
 
 /** The part of `polygon` where `surface` is at or below every eave plane of `other`. */
 function clipBelowBody(polygon: Point[], surface: OwnedSurface, other: PlacedRoofBody): Point[] {
-  const sharedIsBelow = otherKeepsShared(surface, other)
+  const sharedIsBelow = keepsShared(other.order, surface.order)
   return eavePlanes(other.body.roof).reduce(
     (remaining, plane) =>
       clipBelow(remaining, {
@@ -105,7 +105,7 @@ function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: Eav
   return clipBelow(clipBelowBody(band, surface, other), {
     surface: soffitHeightPlane(other),
     ceiling: surface.plane,
-    sharedIsBelow: otherKeepsShared(surface, other),
+    sharedIsBelow: keepsShared(other.order, surface.order),
   })
 }
 
