@@ -23,6 +23,8 @@ function sceneOf(roof: Roof) {
 
 const HIP = sceneOf(sampleRoof())
 const GABLE = sceneOf(sampleRoof({ east: 'gable', west: 'gable' }))
+const LOW_PLATE_HEIGHT_MM = 1800
+const LOW_PLATE = sceneOf(sampleRoof({}, { plateHeight: LOW_PLATE_HEIGHT_MM }))
 
 const meta: Meta<typeof RoofInspector> = {
   title: 'Editor/Elements/RoofInspector',
@@ -54,6 +56,17 @@ export const Gable: Story = {
     await expect(screen.getByRole('button', { name: 'Gable' })).toHaveAttribute(
       'aria-pressed',
       'true',
+    )
+  },
+}
+
+export const PlateBelowTheWallHeight: Story = {
+  decorators: LOW_PLATE.decorators,
+  args: LOW_PLATE.args,
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement)
+    await expect(screen.getByRole('status')).toHaveTextContent(
+      'The plate height is below the wall height, so the walls show through the roof.',
     )
   },
 }
