@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import type { UnitSystem } from '../../core'
 import { Field, isComposingKey, Stack } from '../design-system'
+import { lengthRejectionMessage } from '../plan/length-rejection-message'
 import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
 import { useFollowingText } from './use-following-text'
 
@@ -23,18 +24,31 @@ function usePitchEntry({
 }: Pick<PitchFieldProps, 'pitch' | 'units' | 'onCommitPitch'>) {
   const shown = formatPitch(pitch, units)
   const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
-  const [refused, setRefused] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
   const [seenFollowCount, setSeenFollowCount] = useState(followCount)
   if (seenFollowCount !== followCount) {
     setSeenFollowCount(followCount)
-    setRefused(false)
+    setRefused(null)
   }
   const commit = () => {
     if (!edited) return
     const parsed = parsePitch(text, units)
-    setRefused(parsed === null)
-    if (parsed === null) return
-    onCommitPitch(parsed)
+    if (parsed === null) {
+      setRefused(pitchRangeMessage(units))
+      return
+    }
+    if (parsed === pitch) {
+      setRefused(null)
+      settle()
+      return
+    }
+    try {
+      onCommitPitch(parsed)
+    } catch (err) {
+      setRefused(lengthRejectionMessage(err))
+      return
+    }
+    setRefused(null)
     settle()
   }
   const blur = () => {
@@ -60,16 +74,12 @@ export function PitchField(props: PitchFieldProps): ReactElement {
 
   return (
     <Stack direction="horizontal" gap="space-2">
-      <Field
-        htmlFor={inputId}
-        label={label}
-        hint={entry.refused ? pitchRangeMessage(units) : undefined}
-      >
+      <Field htmlFor={inputId} label={label} hint={entry.refused ?? undefined}>
         <input
           id={inputId}
           type="text"
           value={entry.text}
-          aria-invalid={entry.refused ? 'true' : undefined}
+          aria-invalid={entry.refused === null ? undefined : 'true'}
           onChange={(event) => entry.typeText(event.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={entry.blur}
