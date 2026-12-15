@@ -8,13 +8,9 @@ import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined, invalidate: vi.fn() }))
 
-vi.mock('@react-three/fiber', () => ({
-  useFrame: (callback: FrameRecorder['onFrame']) => {
-    frames.onFrame = callback
-  },
-  useThree: (select: (state: { invalidate: () => void }) => unknown) =>
-    select({ invalidate: frames.invalidate }),
-}))
+vi.mock('@react-three/fiber', async () =>
+  (await import('./near-wall-fade-fiber-test-support')).fiberStandIn(frames),
+)
 
 // A landscape pane at the live camera's field of view, where the fit camera stands closest.
 const LANDSCAPE_VIEWPORT = { aspect: 1.6, fovRadians: (75 * Math.PI) / 180 }

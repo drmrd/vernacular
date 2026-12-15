@@ -10,13 +10,9 @@ import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
 const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined, invalidate: vi.fn() }))
 
-vi.mock('@react-three/fiber', () => ({
-  useFrame: (callback: FrameRecorder['onFrame']) => {
-    frames.onFrame = callback
-  },
-  useThree: (select: (state: { invalidate: () => void }) => unknown) =>
-    select({ invalidate: frames.invalidate }),
-}))
+vi.mock('@react-three/fiber', async () =>
+  (await import('./near-wall-fade-fiber-test-support')).fiberStandIn(frames),
+)
 
 function point(x: number, y: number): Point {
   return { x, y }

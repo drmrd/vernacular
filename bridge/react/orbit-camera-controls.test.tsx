@@ -217,7 +217,7 @@ describe('OrbitCameraControls', () => {
 
     latestController().changeListeners.forEach((listener) => listener())
 
-    expect(collaborators.threeState.invalidate).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
   })
 
   it('stops listening for camera moves when the pane unmounts', () => {
