@@ -69,7 +69,7 @@ const SOUTH_FRONT: PlanDirection = { x: 0, y: -1 }
 
 function installRecordingCamera(): RecordingCamera {
   const camera = makeCamera()
-  collaborators.threeState = { camera, size: SIZE }
+  collaborators.threeState = { camera, size: SIZE, invalidate: vi.fn() }
   return camera
 }
 

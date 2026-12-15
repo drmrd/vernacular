@@ -32,12 +32,14 @@ import {
 import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
-const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
+const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined, invalidate: vi.fn() }))
 
 vi.mock('@react-three/fiber', () => ({
   useFrame: (callback: FrameRecorder['onFrame']) => {
     frames.onFrame = callback
   },
+  useThree: (select: (state: { invalidate: () => void }) => unknown) =>
+    select({ invalidate: frames.invalidate }),
 }))
 
 const FADED_OPACITY = 0.1
