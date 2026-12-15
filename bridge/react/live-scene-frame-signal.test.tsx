@@ -203,6 +203,29 @@ describe('LiveSceneFrameSignal', () => {
     expect(frameLoop.invalidate).toHaveBeenCalledTimes(1)
   })
 
+  it('asks for no frame when it mounts with the ground texture already ready', () => {
+    renderSignal(false, 'ready')
+
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks for no frame while the ground texture stays loading across rerenders', () => {
+    const { setGroundTexture, showRevision } = renderSignal(false, 'loading')
+
+    setGroundTexture('loading')
+    showRevision(2)
+
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks for no frame when a ready ground texture starts loading again', () => {
+    const { setGroundTexture } = renderSignal(false, 'ready')
+
+    setGroundTexture('loading')
+
+    expect(frameLoop.invalidate).not.toHaveBeenCalled()
+  })
+
   it('asks for no frame when a rerender keeps the hold off', () => {
     const { setHeld, showRevision } = renderSignal()
 
