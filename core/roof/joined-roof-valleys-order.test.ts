@@ -2,6 +2,7 @@ import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import type { Project } from '../model/types'
 import { joinedBodiesArbitrary } from './joined-roof-arbitraries-test-support'
+import { deriveJoinedRoofGeometry } from './joined-roof-geometry'
 import {
   between,
   joinedLinesOf,
@@ -9,14 +10,25 @@ import {
   ofKind,
   planLength,
 } from './joined-roof-lines-test-support'
-import { mainRoof, oneStory, shortGableRoof } from './joined-roof-samples-test-support'
+import {
+  crossGableRoof,
+  joinedSamplePorch,
+  legARoof,
+  legBRoof,
+  mainRoof,
+  oneStory,
+  shortGableRoof,
+} from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { SLOW_PROPERTY_TIMEOUT_MS } from './roof-arbitraries-test-support'
 import type { RoofLine } from './roof-lines'
 import { isSameLineSet } from './roof-samples-test-support'
+import { othersOf } from './visible-roof-faces-test-support'
 
 const RUNS = 150
+const CUT_RUNS = 200
 const ORDER_SEED = 2026121501
+const CUT_SEED = 2026121502
 const SHORT_GABLE_VALLEY_LENGTH_MM = 2404.163
 
 type Plan = Pick<Project, 'floors'>
@@ -95,4 +107,54 @@ describe('the valleys between random roof bodies', () => {
     },
     SLOW_PROPERTY_TIMEOUT_MS,
   )
+})
+
+describe('the lines of random roof bodies that share a decomposed plane', () => {
+  it(
+    'never list the edge between two pieces of one plane, so the valleys do not depend on body order',
+    () => {
+      fc.assert(
+        fc.property(joinedBodiesArbitrary, (project) => {
+          const forward = allValleys(project)
+
+          expect(sameValleys(allValleys(reversedBodies(project)), forward)).toBe(true)
+        }),
+        // Shrinking a failure derives whole projects again and takes minutes.
+        { numRuns: CUT_RUNS, seed: CUT_SEED, endOnFailure: true },
+      )
+    },
+    SLOW_PROPERTY_TIMEOUT_MS,
+  )
+})
+
+/** The valleys that the joined geometry of each body lists, with heights from the ground up. */
+function allGeometryValleys(project: Plan): RoofLine[] {
+  const placed = placedRoofBodies(project)
+  return placed.flatMap((owner) =>
+    ofKind(deriveJoinedRoofGeometry(owner, othersOf(placed, owner)).lines, 'valley').map(
+      ({ from, to, kind }) => ({
+        kind,
+        from: { ...from, height: from.height + owner.elevation },
+        to: { ...to, height: to.height + owner.elevation },
+      }),
+    ),
+  )
+}
+
+const ORDERED_SAMPLES: { name: string; project: Plan }[] = [
+  { name: 'cross gable', project: oneStory([mainRoof(), crossGableRoof()]) },
+  { name: 'L-shaped story', project: oneStory([legARoof(), legBRoof()]) },
+  { name: 'porch against the main roof', project: oneStory([mainRoof()], [joinedSamplePorch()]) },
+]
+
+describe.each(ORDERED_SAMPLES)('the valleys of the $name', ({ project }) => {
+  it('are the same set when the bodies come in the opposite order', () => {
+    expect(sameValleys(allValleys(reversedBodies(project)), allValleys(project))).toBe(true)
+  })
+
+  it('are the same set in the joined geometry when the bodies come in the opposite order', () => {
+    const forward = allGeometryValleys(project)
+
+    expect(sameValleys(allGeometryValleys(reversedBodies(project)), forward)).toBe(true)
+  })
 })
