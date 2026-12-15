@@ -5,6 +5,7 @@ import {
   DIMENSION_NODE_PREFIX,
   OPENING_NODE_PREFIX,
   WALL_NODE_PREFIX,
+  deriveRooms,
   deriveSceneGraph,
   dimensionGeometry,
   effectiveWallThickness,
@@ -122,12 +123,9 @@ describe('SvgPlanExporter emitting rooms', () => {
   })
 
   it('includes the room name above the area when the room has a name override', () => {
-    // The override map is keyed by `roomKey`, which equals the derived room id
-    // with the `room:` prefix stripped. Deriving the key this way is robust to
-    // the sorted-unique wall ordering the room derivation encodes in the id.
-    const baselineRoom = soleDerivedRoom(createSingleRoomProject())
-    const key = baselineRoom.id.slice('room:'.length)
-    expect(roomKey({ wallIds: ['wall-a', 'wall-b', 'wall-c', 'wall-d'] })).toBe(key)
+    // The override map is keyed by `roomKey` over the room's walls, not by its id.
+    const [baselineRoom] = deriveRooms(createSingleRoomProject().floors[0]!.walls)
+    const key = roomKey(baselineRoom!)
     const project = createSingleRoomProject({ [key]: { name: 'Parlor' } })
     const room = soleDerivedRoom(project)
     expect(room.name).toBe('Parlor')

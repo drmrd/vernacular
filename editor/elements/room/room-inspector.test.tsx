@@ -5,7 +5,7 @@ import {
   createFloor,
   createWall,
   deriveRooms,
-  ROOM_ID_PREFIX,
+  roomKey,
   ROOM_KIND_ID,
   type Project,
   type Wall,
@@ -34,10 +34,10 @@ function square(left: number): Wall[] {
   ]
 }
 
-function roomKeyOf(walls: Wall[]): string {
+function derivedRoomOf(walls: Wall[]) {
   const [room] = deriveRooms(walls)
   if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
-  return room.id.slice(ROOM_ID_PREFIX.length)
+  return room
 }
 
 function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>): Project {
@@ -53,10 +53,11 @@ function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>
 }
 
 function renderRoom(walls: Wall[], override?: RoomOverride) {
-  const key = roomKeyOf(walls)
+  const room = derivedRoomOf(walls)
+  const key = roomKey(room)
   return renderElementInspector(roomEditor, {
     project: projectWith(walls, override === undefined ? undefined : { [key]: override }),
-    element: elementRefOf(`${ROOM_ID_PREFIX}${key}`),
+    element: elementRefOf(room.id),
   })
 }
 

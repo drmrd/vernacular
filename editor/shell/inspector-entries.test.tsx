@@ -8,7 +8,7 @@ import {
   deriveRooms,
   placeFurniture,
   removeRoof,
-  ROOM_ID_PREFIX,
+  roomKey as roomKeyOf,
   ROOF_KIND_ID,
   UNDERLAY_KIND_ID,
   type Project,
@@ -143,7 +143,7 @@ function squareRoom() {
   ]
   const [room] = deriveRooms(walls)
   if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
-  return { walls, room, roomKey: room.id.slice(ROOM_ID_PREFIX.length) }
+  return { walls, room, roomKey: roomKeyOf(room) }
 }
 
 describe('Inspector title of the one selected element', () => {
