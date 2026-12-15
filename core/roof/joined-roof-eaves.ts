@@ -31,7 +31,10 @@ interface HidingBody {
   ownFascias: () => RoofFascia[]
 }
 
-/** How each other body hides the level surface at `height` above the body's elevation. */
+/**
+ * How each other body hides the level surface at `height` above the body's elevation. Each other
+ * body's own fascias are given in heights above this body's elevation.
+ */
 function hidingBodiesAtLevel(
   placed: PlacedRoofBody,
   others: readonly OtherBody[],
@@ -44,7 +47,12 @@ function hidingBodiesAtLevel(
   return others.map((other) => ({
     order: other.order,
     regions: hiddenRegions(surface, other),
-    ownFascias: other.ownFascias,
+    ownFascias: () =>
+      other.ownFascias().map((fascia) => ({
+        ...fascia,
+        bottom: fascia.bottom + other.elevation - placed.elevation,
+        top: fascia.top + other.elevation - placed.elevation,
+      })),
   }))
 }
 
@@ -70,10 +78,18 @@ function extentAlong(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undef
   return { from: Math.min(...ends), to: Math.max(...ends) }
 }
 
-/** The parts of the span where the body has a fascia of its own on the fascia's line. */
+/** Whether the two fascias share more than the tolerance of height; touching end to end is not. */
+function overlapInHeight(fascia: RoofFascia, other: RoofFascia): boolean {
+  return (
+    Math.min(fascia.top, other.top) - Math.max(fascia.bottom, other.bottom) > LENGTH_TOLERANCE_MM
+  )
+}
+
+/** The parts of the span where the body has a fascia of its own on the fascia's line and height. */
 function spansSharedWith(fascia: RoofFascia, body: HidingBody, span: SegmentSpan): SegmentSpan[] {
   return body
     .ownFascias()
+    .filter((other) => overlapInHeight(fascia, other))
     .flatMap((other) => extentAlong(fascia, other) ?? [])
     .map((covered) => ({
       from: Math.max(span.from, covered.from),
