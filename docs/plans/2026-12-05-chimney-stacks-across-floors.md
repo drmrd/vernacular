@@ -654,6 +654,8 @@ pass 300 lines), `editor/plan/plan-overlay.tsx`, `editor/plan/overlay-announce.t
 
 ### Cycle 14: the inspector
 
+Built in pull request #1596.
+
 **Files:** test `editor/plan/chimney-inspector.test.tsx` and `editor/plan/chimney-inspector.stories.tsx`
 (both new); source `editor/plan/chimney-inspector.tsx` (new), `editor/shell/chimney-inspector-section.tsx`
 (new, so `editor/shell/inspector.tsx` gains only the call; its limit is 403 counted lines,
@@ -836,6 +838,8 @@ target-house fixture of design section 14.3, acceptance 6, belongs to the roofs 
 the stacks through this builder.
 
 ### Cycle 22: the notice for a stack with no roof over it
+
+Built in pull request #1596.
 
 **Files:** test `editor/plan/chimney-notice.test.tsx` and a story in
 `editor/plan/chimney-inspector.stories.tsx`; source `editor/plan/chimney-inspector.tsx`.
