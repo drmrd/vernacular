@@ -149,6 +149,25 @@ describe('rebindRoomRecords', () => {
     expect(rebindRoomRecords(first, ['g'])).toBe(first)
   })
 
+  it('gives an anchor inside its room to a record that matches by its faces and has no anchor', () => {
+    const floor = wholeLoopFloor('g')
+    const unanchored: RoomRecord = { id: 'r1', floorId: 'g', boundary: onlyRoomOf(floor).faces }
+
+    const [rebound] = recordsOf(rebindRoomRecords(projectOf([floor], [unanchored]), ['g']))
+
+    expect(pointInPolygon(rebound!.anchor!, onlyRoomOf(floor).clearPolygon)).toBe(true)
+  })
+
+  it('writes the wall sides of its room into a record whose faces name no sides', () => {
+    const floor = wholeLoopFloor('g')
+    const boundary = onlyRoomOf(floor).faces.map(({ wallId }) => ({ wallId }))
+    const record: RoomRecord = { id: 'r1', floorId: 'g', boundary, anchor: ROOM_CENTER }
+
+    const [rebound] = recordsOf(rebindRoomRecords(projectOf([floor], [record]), ['g']))
+
+    expect(faceKeys(rebound!.boundary)).toEqual(faceKeys(onlyRoomOf(floor).faces))
+  })
+
   it('changes only the records of the floors it is given', () => {
     const staleGround = recordOfRoom(wholeLoopFloor('g'), 'ground')
     const staleUpper = recordOfRoom(wholeLoopFloor('u'), 'upper')
