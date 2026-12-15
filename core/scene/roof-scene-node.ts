@@ -4,10 +4,9 @@ import type { Roof } from '../model/roof'
 import type { Floor } from '../model/types'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
 import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
-import { roofBody, type RoofPoint } from '../roof/roof-body'
+import type { RoofPoint } from '../roof/roof-body'
 import type { RoofEaveEnd, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry, type RoofGeometry } from '../roof/roof-geometry'
-import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofLine } from '../roof/roof-lines'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
@@ -73,31 +72,20 @@ function snappedEaveEnd(end: RoofEaveEnd): RoofEaveEnd {
   }
 }
 
-/** The roof's place in the pass: the first order that none of the others holds. */
-function passOrderAmong(others: readonly PlacedRoofBody[]): number {
-  const gap = others.findIndex((other, index) => other.order !== index)
-  return gap === -1 ? others.length : gap
+/** A roof's own placed body and the other bodies of the project, for the joined geometry. */
+export interface JoinedRoofBodies {
+  readonly placed: PlacedRoofBody
+  readonly others: readonly PlacedRoofBody[]
 }
 
 /** The roof's geometry joined with the other bodies; alone, the geometry of the roof by itself. */
-function geometryAmong(roof: Roof, floor: Floor, others: readonly PlacedRoofBody[]): RoofGeometry {
-  const accepted = acceptedRoof(roof)
-  if (others.length === 0 || accepted === undefined) return deriveRoofGeometry(roof, floor)
-  const placed: PlacedRoofBody = {
-    body: roofBody(accepted, floor),
-    elevation: floor.elevation,
-    floorId: floor.id,
-    order: passOrderAmong(others),
-  }
-  return deriveJoinedRoofGeometry(placed, others)
+function geometryAmong(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofGeometry {
+  if (joined === undefined || joined.others.length === 0) return deriveRoofGeometry(roof, floor)
+  return deriveJoinedRoofGeometry(joined.placed, joined.others)
 }
 
-export function roofSceneNode(
-  roof: Roof,
-  floor: Floor,
-  others: readonly PlacedRoofBody[] = [],
-): RoofSceneNode {
-  const geometry = geometryAmong(roof, floor, others)
+export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodies): RoofSceneNode {
+  const geometry = geometryAmong(roof, floor, joined)
   const planes = roofPlanesOf(roof, geometry)
   const heights = planes.flatMap((plane) => plane.pieces.flat().map((point) => point.height))
   return {

@@ -8,17 +8,17 @@ import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
 import { roofPlanPrimitives } from './roof-plan-primitives'
-import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
+import { roofSceneNode, type JoinedRoofBodies, type RoofSceneNode } from './roof-scene-node'
 import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
 
-/** A roof on its host floor, with every other roof body of the project. */
+/** A roof on its host floor, with its own placed body and every other body of the project. */
 interface RoofAmongBodies {
   roof: Roof
   floor: Floor
-  others: readonly PlacedRoofBody[]
+  joined: JoinedRoofBodies | undefined
 }
 
 interface CachedRoofNode {
@@ -45,14 +45,14 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
 /** The roof's cache entry, reusing `cached` while the roof and its floor inputs are unchanged. */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
-  { roof, floor, others }: RoofAmongBodies,
+  { roof, floor, joined }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
   const key = floorKeyOf(accepted, floor)
   return cached !== undefined && cached.roof === roof && cached.key === key
     ? cached
-    : { roof, key, node: roofSceneNode(roof, floor, others) }
+    : { roof, key, node: roofSceneNode(roof, floor, joined) }
 }
 
 /** The previous array when every node is the same object, so consumers can compare by identity. */
@@ -63,6 +63,23 @@ function reuseIfUnchanged(
   return sameItems(previous, nodes) ? previous : nodes
 }
 
+/**
+ * The roof's own placed body and the others. On a floor, roofs are placed before porches, so the
+ * first body with the roof's id on the roof's floor is the roof, not a porch of the same id.
+ * Undefined for a roof that the rules reject, which has no placed body.
+ */
+function joinedBodiesOf(
+  bodies: readonly PlacedRoofBody[],
+  roof: Roof,
+  floor: Floor,
+): JoinedRoofBodies | undefined {
+  const placed = bodies.find(
+    ({ body, floorId }) => body.roof.id === roof.id && floorId === floor.id,
+  )
+  if (placed === undefined) return undefined
+  return { placed, others: bodies.filter((body) => body !== placed) }
+}
+
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
@@ -71,8 +88,8 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
     const bodies = placedRoofBodies(project)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
-        const others = bodies.filter(({ body }) => body.roof.id !== roof.id)
-        const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, others })
+        const joined = joinedBodiesOf(bodies, roof, floor)
+        const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, joined })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
         return entry.node.lines.length === 0 ? [] : [entry.node]
