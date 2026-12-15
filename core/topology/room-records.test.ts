@@ -149,13 +149,113 @@ describe('bindRoomRecords', () => {
   it('lists every record that matches no room as unbound', () => {
     const rooms = [squareRoom(0, 4000, ['a'])]
     const records = [
-      record('r1', ['gone'], OUTSIDE_EVERY_ROOM),
-      record('r2', ['missing'], OUTSIDE_EVERY_ROOM),
+      record('r2', ['gone'], OUTSIDE_EVERY_ROOM),
+      record('r1', ['missing'], OUTSIDE_EVERY_ROOM),
     ]
 
     const binding = bindRoomRecords(rooms, records)
 
-    expect([...binding.unbound].sort()).toEqual(['r1', 'r2'])
+    expect(binding.unbound).toEqual(['r2', 'r1'])
     expect(binding.recordByRoom.size).toBe(0)
   })
+})
+
+describe('bindRoomRecords with a room inside another room', () => {
+  function containerWithIsland(): { container: PlanRoom; island: PlanRoom } {
+    const island = squareRoom(0, 2000, ['inner', 'shared'])
+    const outerRing: Point[] = [
+      { x: -4000, y: -4000 },
+      { x: 6000, y: -4000 },
+      { x: 6000, y: 6000 },
+      { x: -4000, y: 6000 },
+    ]
+    const container: PlanRoom = {
+      ...squareRoom(0, 10000, ['outer', 'shared']),
+      polygon: outerRing,
+      clearPolygon: outerRing,
+      outerPolygon: outerRing,
+      area: 100000000 - island.area,
+      holes: [island.polygon],
+    }
+    return { container, island }
+  }
+
+  it('gives a record anchored in the island to the island when both rooms score the same', () => {
+    const { container, island } = containerWithIsland()
+    const rooms = [container, island]
+
+    const binding = bindRoomRecords(rooms, [record('r1', ['shared'], centerOf(island))])
+
+    expect(binding.recordByRoom.get(1)).toBe('r1')
+    expect(binding.recordByRoom.get(0)).toBeUndefined()
+  })
+
+  it('falls back to the island, not its container, for a record anchored in the island', () => {
+    const { container, island } = containerWithIsland()
+    const rooms = [container, island]
+
+    const binding = bindRoomRecords(rooms, [record('r1', ['gone'], centerOf(island))])
+
+    expect(binding.recordByRoom.get(1)).toBe('r1')
+    expect(binding.recordByRoom.get(0)).toBeUndefined()
+  })
+})
+
+describe('bindRoomRecords with a boundary face that names a side', () => {
+  function roomWithFaceOn(side: WallSide): PlanRoom {
+    return { ...squareRoom(0, 4000, ['a']), faces: [face('a', side)] }
+  }
+
+  it.each([
+    ['negative', 'positive'],
+    ['positive', 'negative'],
+  ] as const)(
+    'does not match a room whose face for that wall is on the %s side when the record names the %s side',
+    (roomSide, recordSide) => {
+      const rooms = [roomWithFaceOn(roomSide)]
+      const sided: RoomRecord = {
+        id: 'r1',
+        boundary: [{ wallId: 'a', side: recordSide }],
+        anchor: OUTSIDE_EVERY_ROOM,
+      }
+
+      const binding = bindRoomRecords(rooms, [sided])
+
+      expect(binding.recordByRoom.size).toBe(0)
+      expect(binding.unbound).toEqual(['r1'])
+    },
+  )
+
+  it.each(['positive', 'negative'] as const)(
+    'matches a room whose face for that wall is on the %s side when the record names no side',
+    (roomSide) => {
+      const rooms = [roomWithFaceOn(roomSide)]
+      const sideless: RoomRecord = {
+        id: 'r1',
+        boundary: [{ wallId: 'a' }],
+        anchor: OUTSIDE_EVERY_ROOM,
+      }
+
+      const binding = bindRoomRecords(rooms, [sideless])
+
+      expect(binding.recordByRoom.get(0)).toBe('r1')
+      expect(binding.unbound).toEqual([])
+    },
+  )
+
+  it.each(['positive', 'negative'] as const)(
+    'matches a room whose face for that wall is on the %s side when the record names that side',
+    (side) => {
+      const rooms = [roomWithFaceOn(side)]
+      const sided: RoomRecord = {
+        id: 'r1',
+        boundary: [{ wallId: 'a', side }],
+        anchor: OUTSIDE_EVERY_ROOM,
+      }
+
+      const binding = bindRoomRecords(rooms, [sided])
+
+      expect(binding.recordByRoom.get(0)).toBe('r1')
+    },
+  )
 })
