@@ -23,6 +23,8 @@ const CANVAS_HEIGHT = 400
 // The room is 6000 by 4000 mm; this offset leaves room for the eaves around it.
 const VIEWPORT = { scale: 0.08, offset: { x: 40, y: 360 } }
 const HOST_FLOOR_ID = 'demo'
+const HOST_FLOOR_LABEL = 'Floor plan of a room under a hip roof with a chimney stack'
+const FLOOR_ABOVE_LABEL = 'Floor plan of an empty floor above a lower hip roof'
 
 const GRAPH = deriveSceneGraph(buildChimneyRoofProject())
 const ALL_PRIMITIVES = elementPlanPrimitives(GRAPH, BUILTIN_ELEMENT_KINDS, {
@@ -54,6 +56,9 @@ const ROOF_NODE_IDS: ReadonlySet<string> = nodeIdsOfKeys(GRAPH, [
 
 interface PlanPrimitivesCanvasProps {
   primitives?: typeof ALL_PRIMITIVES
+  walls?: typeof GRAPH.walls
+  rooms?: typeof GRAPH.rooms
+  label?: string
   showRoofLines?: boolean
   selectedNodeIds?: ReadonlySet<string>
   hoveredNodeIds?: ReadonlySet<string>
@@ -62,6 +67,9 @@ interface PlanPrimitivesCanvasProps {
 
 function PlanPrimitivesCanvas({
   primitives = ALL_PRIMITIVES,
+  walls = GRAPH.walls,
+  rooms = GRAPH.rooms,
+  label = HOST_FLOOR_LABEL,
   showRoofLines = true,
   selectedNodeIds,
   hoveredNodeIds,
@@ -76,8 +84,8 @@ function PlanPrimitivesCanvas({
       getComputedStyle(canvas).getPropertyValue(name).trim(),
     )
     drawPlan(ctx, {
-      walls: GRAPH.walls,
-      rooms: GRAPH.rooms,
+      walls,
+      rooms,
       viewport: VIEWPORT,
       width: CANVAS_WIDTH,
       height: CANVAS_HEIGHT,
@@ -89,14 +97,14 @@ function PlanPrimitivesCanvas({
       ...(selectedNodeIds === undefined ? {} : { selectedNodeIds }),
       ...(hoveredNodeIds === undefined ? {} : { hoveredNodeIds }),
     })
-  }, [primitives, showRoofLines, selectedNodeIds, hoveredNodeIds])
+  }, [primitives, walls, rooms, showRoofLines, selectedNodeIds, hoveredNodeIds])
   return (
     <div data-theme={theme} style={{ background: 'var(--color-surface)', display: 'inline-block' }}>
       <canvas
         ref={canvasRef}
         width={CANVAS_WIDTH}
         height={CANVAS_HEIGHT}
-        aria-label="Floor plan of a room under a hip roof with a chimney stack"
+        aria-label={label}
         role="img"
       />
     </div>
@@ -112,9 +120,9 @@ export default meta
 
 type Story = StoryObj<typeof PlanPrimitivesCanvas>
 
-async function expectCanvasShown(canvasElement: HTMLElement): Promise<void> {
+async function expectCanvasShown(canvasElement: HTMLElement, label = HOST_FLOOR_LABEL) {
   const screen = within(canvasElement)
-  await expect(screen.getByRole('img', { name: /hip roof with a chimney stack/i })).toBeVisible()
+  await expect(screen.getByRole('img', { name: label })).toBeVisible()
 }
 
 // The stack draws with the walls and the roof lines above them, on the floor that hosts the stack.
@@ -149,6 +157,13 @@ export const WithTheRoofHovered: Story = {
 
 // On the floor above, the roof below draws its planes filled and its lines solid.
 export const OnTheFloorAbove: Story = {
-  render: () => <PlanPrimitivesCanvas primitives={LOWER_ROOF_PRIMITIVES} />,
-  play: async ({ canvasElement }) => expectCanvasShown(canvasElement),
+  render: () => (
+    <PlanPrimitivesCanvas
+      primitives={LOWER_ROOF_PRIMITIVES}
+      walls={[]}
+      rooms={[]}
+      label={FLOOR_ABOVE_LABEL}
+    />
+  ),
+  play: async ({ canvasElement }) => expectCanvasShown(canvasElement, FLOOR_ABOVE_LABEL),
 }
