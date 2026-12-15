@@ -1,9 +1,11 @@
 import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
+import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
-import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
+import type { Floor, Project } from '../model/types'
+import { placedRoofBodies, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import { roofFootprint } from '../roof/roof-body'
-import type { JoinedRoofBodies, RoofSceneNode } from './roof-scene-node'
+import type { JoinedRoofBodies } from './roof-scene-node'
 
 /** What a joined roof node reads from a body whose footprint box overlaps its own. */
 export interface OverlappingBody {
@@ -61,13 +63,6 @@ export function overlappingBodiesOf(
     }))
 }
 
-export function withFloorAbove(
-  node: RoofSceneNode,
-  floorAboveId: string | undefined,
-): RoofSceneNode {
-  return floorAboveId === undefined ? node : { ...node, floorAboveId }
-}
-
 /**
  * The placed body of a stored roof or porch and the others. Undefined for a source that the rules
  * reject, which has no placed body.
@@ -79,4 +74,37 @@ export function joinedBodiesOf(
   const placed = bodies.find((body) => body.source === source)
   if (placed === undefined) return undefined
   return { placed, others: bodies.filter((body) => body !== placed) }
+}
+
+/** The placed roof bodies of a project with their footprint boxes, computed once per derivation. */
+export interface PlacedBodiesOfProject {
+  floors: readonly Floor[]
+  bodies: readonly PlacedRoofBody[]
+  footprintBounds: FootprintBounds
+}
+
+export function placedBodiesOfProject(project: Project): PlacedBodiesOfProject {
+  const bodies = placedRoofBodies(project)
+  return { floors: project.floors, bodies, footprintBounds: footprintBoundsByBody(bodies) }
+}
+
+/** What a roof node reads from the rest of the project, besides its own floor. */
+export interface RoofSurroundings {
+  floorAboveId: string | undefined
+  joined: JoinedRoofBodies | undefined
+  overlapping: OverlappingBody[]
+}
+
+/** The floor above, the joined bodies, and the overlapping bodies of a stored roof or porch. */
+export function roofSurroundingsOf(
+  among: PlacedBodiesOfProject,
+  floor: Floor,
+  source: Roof | Porch,
+): RoofSurroundings {
+  const joined = joinedBodiesOf(among.bodies, source)
+  return {
+    floorAboveId: floorAboveOf(among.floors, floor),
+    joined,
+    overlapping: overlappingBodiesOf(joined, among.footprintBounds),
+  }
 }

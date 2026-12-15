@@ -1,23 +1,24 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
-import { floorAboveOf } from '../model/floor-above'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
-import { placedRoofBodies } from '../roof/placed-roof-bodies'
 import { nextEdge } from '../roof/roof-body'
 import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
 import {
-  footprintBoundsByBody,
-  joinedBodiesOf,
-  overlappingBodiesOf,
+  placedBodiesOfProject,
+  roofSurroundingsOf,
   sameOverlapping,
-  withFloorAbove,
   type OverlappingBody,
 } from './overlapping-roof-bodies'
 import { roofPlanPrimitives } from './roof-plan-primitives'
-import { roofSceneNode, type JoinedRoofBodies, type RoofSceneNode } from './roof-scene-node'
+import {
+  roofSceneNode,
+  withFloorAbove,
+  type JoinedRoofBodies,
+  type RoofSceneNode,
+} from './roof-scene-node'
 import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
 
@@ -92,25 +93,19 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let previous: readonly RoofSceneNode[] = []
   return (project: Project) => {
     const seen = new Map<string, CachedRoofNode>()
-    const bodies = placedRoofBodies(project)
-    const footprintBounds = footprintBoundsByBody(bodies)
-    const nodes = project.floors.flatMap((floor) => {
-      const floorAboveId = floorAboveOf(project.floors, floor)
-      return (floor.roofs ?? []).flatMap((roof) => {
-        const joined = joinedBodiesOf(bodies, roof)
-        const overlapping = overlappingBodiesOf(joined, footprintBounds)
+    const among = placedBodiesOfProject(project)
+    const nodes = project.floors.flatMap((floor) =>
+      (floor.roofs ?? []).flatMap((roof) => {
         const entry = memoizedRoofNode(cache.get(roof.id), {
           roof,
           floor,
-          floorAboveId,
-          joined,
-          overlapping,
+          ...roofSurroundingsOf(among, floor, roof),
         })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
         return entry.node.lines.length === 0 ? [] : [entry.node]
-      })
-    })
+      }),
+    )
     cache = seen
     previous = reuseIfUnchanged(previous, nodes)
     return previous

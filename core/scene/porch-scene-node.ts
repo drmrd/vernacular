@@ -7,9 +7,8 @@ import type { Floor, Point } from '../model/types'
 import { derivePorchParts, type PorchPartsGeometry } from '../porch/porch-geometry'
 import { acceptedPorch } from '../porch/porch-rules'
 import { porchElementRef, porchNodeId, porchPartSurface } from './porch-node-id'
-import { withFloorAbove } from './overlapping-roof-bodies'
 import { acceptedPorchRoofNode } from './porch-roof-node'
-import type { JoinedRoofBodies, RoofSceneNode } from './roof-scene-node'
+import { withFloorAbove, type JoinedRoofBodies, type RoofSceneNode } from './roof-scene-node'
 
 export { PORCH_NODE_PREFIX } from './porch-node-id'
 
@@ -99,7 +98,7 @@ export function porchSceneNodeOf(
     accepted === undefined
       ? undefined
       : acceptedPorchRoofNode(accepted, context.floor, context.joined)
-  const roof = ownRoof && withFloorAbove(ownRoof, context.floorAboveId)
+  const roof = ownRoof === undefined ? undefined : withFloorAbove(ownRoof, context.floorAboveId)
   const partsTop = partsTopOf(geometry)
   return {
     ...geometry,

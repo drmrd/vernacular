@@ -107,3 +107,10 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     top: Math.max(geometry.plateHeight, ...heights),
   }
 }
+
+export function withFloorAbove(
+  node: RoofSceneNode,
+  floorAboveId: string | undefined,
+): RoofSceneNode {
+  return floorAboveId === undefined ? node : { ...node, floorAboveId }
+}
