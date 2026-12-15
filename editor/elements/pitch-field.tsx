@@ -1,0 +1,77 @@
+import { useState, type KeyboardEvent, type ReactElement } from 'react'
+import type { UnitSystem } from '../../core'
+import { Field, isComposingKey, Stack } from '../design-system'
+import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
+
+export interface PitchFieldProps {
+  inputId: string
+  label: string
+  /** Rise over run. */
+  pitch: number
+  units: UnitSystem
+  onCommitPitch: (pitch: number) => void
+}
+
+// Holds the editable text. The text follows the pitch unless an edit is pending, so an undo or
+// a commit from elsewhere shows at once while a half-typed value survives a re-render.
+function usePitchEntry({ pitch, units, onCommitPitch }: PitchFieldProps) {
+  const [text, setText] = useState(() => formatPitch(pitch, units))
+  const [edited, setEdited] = useState(false)
+  const [refused, setRefused] = useState(false)
+  const [seenPitch, setSeenPitch] = useState(pitch)
+  if (seenPitch !== pitch) {
+    setSeenPitch(pitch)
+    if (!edited) {
+      setText(formatPitch(pitch, units))
+      setRefused(false)
+    }
+  }
+  const commit = () => {
+    if (!edited) return
+    const parsed = parsePitch(text, units)
+    setRefused(parsed === null)
+    if (parsed === null) return
+    onCommitPitch(parsed)
+    setEdited(false)
+  }
+  const type = (typed: string) => {
+    setText(typed)
+    setEdited(true)
+  }
+  return { text, refused, commit, type }
+}
+
+/**
+ * A roof pitch input: a rise in 12 in an imperial project, degrees in a metric one. A value out
+ * of range commits nothing and shows the accepted range.
+ */
+export function PitchField(props: PitchFieldProps): ReactElement {
+  const { inputId, label, units } = props
+  const entry = usePitchEntry(props)
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+    // An Enter inside a text composition belongs to the input method.
+    if (event.key === 'Enter' && !isComposingKey(event)) entry.commit()
+  }
+
+  return (
+    <Stack direction="horizontal" gap="space-2">
+      <Field
+        htmlFor={inputId}
+        label={label}
+        hint={entry.refused ? pitchRangeMessage(units) : undefined}
+      >
+        <input
+          id={inputId}
+          type="text"
+          value={entry.text}
+          aria-invalid={entry.refused ? 'true' : undefined}
+          onChange={(event) => entry.type(event.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={entry.commit}
+        />
+      </Field>
+      {units === 'imperial' ? <span>in 12</span> : null}
+    </Stack>
+  )
+}
