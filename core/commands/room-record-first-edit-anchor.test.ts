@@ -2,11 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { pointInPolygon } from '../geometry/polygon'
 import { migrateProject } from '../migrations'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
-import type { Floor, Point, Project } from '../model/types'
+import type { Floor, Point, Project, RoomOverride } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { removeElements } from './handlers/element-commands'
 import { addWall } from './handlers/wall-commands'
-import { dispatcherFor } from './testing/room-record-fixtures'
+import {
+  GROUND_FLOOR_ID,
+  UPPER_FLOOR_ID,
+  dispatcherFor,
+  drawPartition,
+  loopFloor,
+  twoLoopsWithOneRecord,
+} from './testing/room-record-fixtures'
+import { wallNetworkBuildCount } from '../index'
 
 const VERSION_EIGHTEEN = 18
 const FLOOR_ID = 'row'
@@ -47,18 +55,17 @@ function twoRoomFloor(): Floor {
   })
 }
 
-/** The key the old document used: the sorted wall ids of the west room, joined by a bar. */
-function westRoomKey(floor: Floor): string {
-  const westRoom = deriveFloorPlanGeometry(floor).rooms.find((room) =>
-    room.wallIds.includes(WEST_WALL_ID),
+/** The key the old document used: the sorted wall ids of the room along a wall, joined by a bar. */
+function roomKeyAlong(floor: Floor, wallId: string): string {
+  const room = deriveFloorPlanGeometry(floor).rooms.find((candidate) =>
+    candidate.wallIds.includes(wallId),
   )
-  if (westRoom === undefined) throw new Error('expected a room along the west wall')
-  return westRoom.wallIds.join('|')
+  if (room === undefined) throw new Error(`expected a room along wall ${wallId}`)
+  return room.wallIds.join('|')
 }
 
-/** A document as version 18 stored it: the room's name lives in `roomOverrides`, keyed by walls. */
-function migratedDocumentNamingTheWestRoom(): Project {
-  const floor = twoRoomFloor()
+/** A document as version 18 stored it: room names live in `roomOverrides`, keyed by walls. */
+function migratedDocument(floors: Floor[], roomOverrides: Record<string, RoomOverride>): Project {
   const base = createEmptyProject({
     name: 'Row house',
     units: 'metric',
@@ -68,10 +75,27 @@ function migratedDocumentNamingTheWestRoom(): Project {
   const document = {
     ...base,
     meta: { ...base.meta, schemaVersion: VERSION_EIGHTEEN, schemaRevision: 0 },
-    floors: [floor],
-    roomOverrides: { [westRoomKey(floor)]: { name: ROOM_NAME } },
+    floors,
+    roomOverrides,
   }
   return migrateProject(structuredClone(document))
+}
+
+function migratedDocumentNamingTheWestRoom(otherFloors: Floor[] = []): Project {
+  const floor = twoRoomFloor()
+  return migratedDocument([floor, ...otherFloors], {
+    [roomKeyAlong(floor, WEST_WALL_ID)]: { name: ROOM_NAME },
+  })
+}
+
+/** Two loop floors, each with a named room, as version 18 stored them. */
+function migratedDocumentNamingBothLoops(): Project {
+  const ground = loopFloor(GROUND_FLOOR_ID)
+  const upper = loopFloor(UPPER_FLOOR_ID)
+  return migratedDocument([ground, upper], {
+    [roomKeyAlong(ground, `${GROUND_FLOOR_ID}-west`)]: { name: 'Hall' },
+    [roomKeyAlong(upper, `${UPPER_FLOOR_ID}-west`)]: { name: 'Landing' },
+  })
 }
 
 function derivedRoomNames(project: Project): (string | undefined)[] {
@@ -116,5 +140,67 @@ describe('room records of a migrated document at its first edit', () => {
 
     expect(nameOfRoomHolding(project, EAST_ROOM_POINT)).toBeUndefined()
     expect(derivedRoomNames(project)).not.toContain(ROOM_NAME)
+  })
+})
+
+describe('room records of a migrated document at its first edit, floor by floor', () => {
+  it('leaves the records of a floor untouched when the first edit changes another floor', () => {
+    const project = migratedDocumentNamingBothLoops()
+    const upperRecords = (project.roomRecords ?? []).filter(
+      ({ floorId }) => floorId === UPPER_FLOOR_ID,
+    )
+
+    dispatcherFor(project).dispatch(drawPartition())
+
+    const upperRecordsAfter = (project.roomRecords ?? []).filter(
+      ({ floorId }) => floorId === UPPER_FLOOR_ID,
+    )
+    expect(upperRecords).toHaveLength(1)
+    expect(upperRecordsAfter).toHaveLength(upperRecords.length)
+    upperRecordsAfter.forEach((record, index) => expect(record).toBe(upperRecords[index]))
+  })
+
+  it('builds one wall network for a wall edit when every record has its anchor', () => {
+    const project = twoLoopsWithOneRecord()
+    const buildsBefore = wallNetworkBuildCount()
+
+    dispatcherFor(project).dispatch(drawPartition())
+
+    expect(wallNetworkBuildCount() - buildsBefore).toBe(1)
+  })
+
+  it('keeps the name on the named floor when the first edit also deletes a wall of another floor', () => {
+    const project = migratedDocumentNamingTheWestRoom([loopFloor(UPPER_FLOOR_ID)])
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(
+      removeElements(
+        [
+          SOUTH_WALL_ID,
+          PARTITION_WALL_ID,
+          NORTH_WALL_ID,
+          WEST_WALL_ID,
+          `${UPPER_FLOOR_ID}-south`,
+        ].map((id) => ({ kind: 'wall', id })),
+      ),
+    )
+    dispatcher.dispatch(addWall(FLOOR_ID, southWest, southMiddle))
+    dispatcher.dispatch(addWall(FLOOR_ID, southMiddle, northMiddle))
+    dispatcher.dispatch(addWall(FLOOR_ID, northMiddle, northWest))
+    dispatcher.dispatch(addWall(FLOOR_ID, northWest, southWest))
+
+    expect(nameOfRoomHolding(project, WEST_ROOM_POINT)).toBe(ROOM_NAME)
+  })
+
+  it('restores the migrated records without anchors when the first edit is undone', () => {
+    const project = migratedDocumentNamingBothLoops()
+    const recordsBefore = structuredClone(project.roomRecords)
+    const dispatcher = dispatcherFor(project)
+
+    dispatcher.dispatch(drawPartition())
+    dispatcher.undo()
+
+    expect(recordsBefore?.every((record) => record.anchor === undefined)).toBe(true)
+    expect(project.roomRecords).toStrictEqual(recordsBefore)
   })
 })
