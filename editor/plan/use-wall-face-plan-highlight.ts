@@ -4,8 +4,8 @@ import { useSurfaceSelection } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import { hitTestWallFace } from './hit-test-wall-face'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
-import { eventToCanvas } from './plan-pointer'
-import { screenToWorld, type Viewport } from './viewport'
+import { eventToWorld } from './plan-pointer'
+import { type Viewport } from './viewport'
 
 interface WallFacePlanHighlightDeps {
   // The single selected wall whose inspector finish section is showing, or null
@@ -55,7 +55,7 @@ export function useWallFacePlanHighlight(deps: WallFacePlanHighlightDeps): WallF
       if (selectedWall === null || tool !== 'select' || event.buttons !== 0) {
         return
       }
-      const world = screenToWorld(eventToCanvas(event, event.currentTarget), viewport)
+      const world = eventToWorld(event, viewport)
       const hit = hitTestWallFace([selectedWall], world, DEFAULT_HIT_TOLERANCE_MM)
       if (hit === null) {
         restoreActiveFace()

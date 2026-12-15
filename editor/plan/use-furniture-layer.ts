@@ -15,8 +15,8 @@ import { useFurnitureKeyboard } from './use-furniture-keyboard'
 import { usePlaceFurniture } from './use-furniture-placement'
 import { furnitureGhostAt } from './place-furniture'
 import { singleSelectedFurniture } from './selected-furniture'
-import { eventToCanvas } from './plan-pointer'
-import { screenToWorld, type Viewport } from './viewport'
+import { eventToWorld } from './plan-pointer'
+import { type Viewport } from './viewport'
 
 // A stable id for the transient placement ghost; it never enters the project.
 const FURNITURE_GHOST_ID = '__furniture-ghost__'
@@ -98,7 +98,7 @@ export function useFurnitureLayer(deps: FurnitureLayerDeps): FurnitureLayer {
       if (armedUnderTool(tool, armed) === null) {
         return
       }
-      setCursor(screenToWorld(eventToCanvas(event, event.currentTarget), viewport))
+      setCursor(eventToWorld(event, viewport))
     },
     [tool, armed, viewport],
   )

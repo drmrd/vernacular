@@ -3,8 +3,8 @@ import { elementKey, type SceneGraph } from '../../core'
 import type { ToolId } from '../tools/active-tool-context'
 import { useElementKinds } from './element-kinds-context'
 import { hoverTarget } from './hover-target'
-import { eventToCanvas } from './plan-pointer'
-import { screenToWorld, type Viewport } from './viewport'
+import { eventToWorld } from './plan-pointer'
+import { type Viewport } from './viewport'
 
 interface PlanHoverDeps {
   graph: SceneGraph
@@ -37,7 +37,7 @@ export function usePlanHover(deps: PlanHoverDeps): PlanHover {
         setHoveredId(undefined)
         return
       }
-      const world = screenToWorld(eventToCanvas(event, event.currentTarget), deps.viewport)
+      const world = eventToWorld(event, deps.viewport)
       // hoverTarget returns an element or null; its key is the id the renderer highlights.
       const hover = hoverTarget(
         { graph: deps.graph, kinds, hiddenNodeIds: deps.hiddenNodeIds },

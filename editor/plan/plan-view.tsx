@@ -66,7 +66,7 @@ import { useWallRun } from './use-wall-run'
 import { useStairEditing, type StairEditing } from './use-stair-editing'
 import { useStairPlacement, type StairPlacement } from './use-stair-placement'
 import { singleSelectedStair } from './selected-stair'
-import { eventToCanvas } from './plan-pointer'
+import { eventToWorld } from './plan-pointer'
 import {
   useFitToContent,
   useViewportControls,
@@ -79,7 +79,7 @@ import {
   type PlanScene,
 } from './plan-scene'
 import { useViewOverlay } from '../viewport/view-overlay-context'
-import { screenToWorld, type Viewport, type ViewportSize } from './viewport'
+import { type Viewport, type ViewportSize } from './viewport'
 import { useViewport } from './viewport-context'
 import { MIN_PLAN_STAGE_HEIGHT, MIN_PLAN_STAGE_WIDTH } from './plan-stage-size'
 import { usePlanStageSize } from './use-plan-stage-size'
@@ -538,7 +538,7 @@ export function PlanView() {
         style={{ touchAction: 'none', cursor }}
         onPointerDown={pointerHandlers.onPointerDown}
         onPointerMove={(event) => {
-          reportPointer(screenToWorld(eventToCanvas(event, event.currentTarget), overlay.viewport))
+          reportPointer(eventToWorld(event, overlay.viewport))
           pointerHandlers.onPointerMove(event)
         }}
         onPointerUp={pointerHandlers.onPointerUp}
