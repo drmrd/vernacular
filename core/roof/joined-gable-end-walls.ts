@@ -1,6 +1,5 @@
-import { cornersOf } from '../geometry/convex-loop-rules'
-import { pointInPolygon } from '../geometry/polygon'
-import { distanceToSegment } from '../geometry/segment'
+import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
+import { hitNearPolygon } from '../geometry/plan-hit'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -61,7 +60,7 @@ function otherAlongEdge(
     )
   })
   const sides = outline.map((corner, index) => {
-    const normal = leftNormal(corner, outline[(index + 1) % outline.length] ?? corner)
+    const normal = leftNormal(corner, nextOf(outline, index, corner))
     return alongEdge(wall.from, wall.to, (point) => dot(subtract(point, corner), normal))
   })
   return { outline, planes, sides }
@@ -75,14 +74,7 @@ function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
 
 /** Whether the outline holds the point: inside it, or within the length tolerance of its edge. */
 function holds(outline: readonly Point[], point: Point): boolean {
-  return (
-    pointInPolygon(point, outline) ||
-    outline.some(
-      (corner, index) =>
-        distanceToSegment(point, corner, outline[(index + 1) % outline.length] ?? corner) <=
-        LENGTH_TOLERANCE_MM,
-    )
-  )
+  return hitNearPolygon(point, outline, LENGTH_TOLERANCE_MM) !== null
 }
 
 /** The line that forms the bottom at the fraction: the plate, or the highest other surface there. */
