@@ -46,7 +46,10 @@ describe('legacyRoomKeyOf', () => {
     const graph = deriveSceneGraph(twoFloorProject())
     const node = graph.rooms[0]!
 
-    expect(legacyRoomKeyOf({ ...emptySceneGraph(), planGeometry: undefined }, node)).toBeUndefined()
+    const withoutPlanGeometry = emptySceneGraph()
+    delete withoutPlanGeometry.planGeometry
+
+    expect(legacyRoomKeyOf(withoutPlanGeometry, node)).toBeUndefined()
   })
 
   it('returns undefined for a room node that no plan geometry holds', () => {
