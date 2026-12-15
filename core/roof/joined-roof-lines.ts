@@ -136,8 +136,27 @@ function namedEdgesAmong(
 }
 
 /**
+ * Every body with its visible faces, among the others in order, so each body's pieces are the same
+ * ones whichever body is asked about. The given body keeps the faces it was given.
+ */
+function allBodiesWithVisibleFaces(own: BodyFaces, others: readonly PlacedRoofBody[]): BodyFaces[] {
+  const inOrder = [own.placed, ...others].sort((first, second) => first.order - second.order)
+  return inOrder.map((placed) =>
+    placed === own.placed
+      ? own
+      : {
+          placed,
+          faces: visibleRoofFaces(
+            placed,
+            inOrder.filter((other) => other !== placed),
+          ),
+        },
+  )
+}
+
+/**
  * The lines of one body among the others, from its visible faces (section 6.3). A crease between
- * two bodies runs over the parts that either body's pieces trace, and the body with the lower
+ * two bodies runs over the parts that the pieces of any body trace, and the body with the lower
  * order lists it.
  */
 export function joinedRoofLines(
@@ -145,21 +164,15 @@ export function joinedRoofLines(
   others: readonly PlacedRoofBody[],
   faces: readonly RoofFace[],
 ): RoofLine[] {
-  const all = [placed, ...others]
-  const bodies = all.map(bodySurfacesOf)
+  const bodies = [placed, ...others].map(bodySurfacesOf)
   const own: BodyFaces = { placed, faces }
-  const othersWithFaces = others.map((other) => ({
-    placed: other,
-    faces: visibleRoofFaces(
-      other,
-      all.filter((body) => body !== other),
-    ),
-  }))
-  const allFaces = [own, ...othersWithFaces]
+  const allFaces = allBodiesWithVisibleFaces(own, others)
   const ownEdges = namedEdgesAmong(own, allFaces, bodies)
   const ownedParts = [
     ...ownEdges.creaseParts,
-    ...othersWithFaces.flatMap((other) => namedEdgesAmong(other, allFaces, bodies).creaseParts),
+    ...allFaces
+      .filter((body) => body !== own)
+      .flatMap((body) => namedEdgesAmong(body, allFaces, bodies).creaseParts),
   ].filter((part) => Math.min(part.left.order, part.right.order) === placed.order)
   return joinedCollinearLines([...ownEdges.lines, ...creasePairLines(ownedParts, placed.elevation)])
 }

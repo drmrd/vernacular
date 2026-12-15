@@ -38,7 +38,7 @@ function cornersInsideEdge(
  */
 export function facesSplitAtCorners(
   faces: readonly RoofFace[],
-  otherFaces: readonly RoofFace[] = [],
+  otherFaces: readonly RoofFace[],
 ): RoofFace[] {
   const corners = [...faces, ...otherFaces].flatMap((face) => face.corners)
   return faces.map((face) => ({
