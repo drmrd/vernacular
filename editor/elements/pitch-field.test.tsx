@@ -1,7 +1,8 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MAXIMUM_ROOF_PITCH, type UnitSystem } from '../../core'
+import { MAXIMUM_ROOF_PITCH, RuleError, type UnitSystem } from '../../core'
+import { lengthRejectionMessage } from '../plan/length-rejection-message'
 import { PitchField } from './pitch-field'
 import { formatPitch, parsePitch, pitchRangeMessage } from './pitch-entry'
 
@@ -178,5 +179,33 @@ describe('PitchField entry', () => {
     expect(screen.getByText(pitchRangeMessage('metric'))).toBeInTheDocument()
     expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
     expect(onCommitPitch).not.toHaveBeenCalled()
+  })
+
+  it('commits nothing when the typed value is the pitch already stored', async () => {
+    const user = userEvent.setup()
+    const onCommitPitch = vi.fn()
+    renderField('imperial', onCommitPitch)
+
+    await replaceText(user, `${formatPitch(HALF_PITCH, 'imperial')}{Enter}`)
+    await user.tab()
+
+    expect(onCommitPitch).not.toHaveBeenCalled()
+  })
+
+  it('shows the rejection message and keeps the typed text when the commit is refused', async () => {
+    const user = userEvent.setup()
+    const refusal = new Error('Command "set-roof-pitch" failed and was rolled back', {
+      cause: new RuleError('The roof pitch must be steeper than the eave.'),
+    })
+    const onCommitPitch = vi.fn(() => {
+      throw refusal
+    })
+    renderField('imperial', onCommitPitch)
+
+    await replaceText(user, '9{Enter}')
+
+    expect(screen.getByText(lengthRejectionMessage(refusal))).toBeInTheDocument()
+    expect(pitchInput()).toHaveValue('9')
+    expect(pitchInput()).toHaveAttribute('aria-invalid', 'true')
   })
 })
