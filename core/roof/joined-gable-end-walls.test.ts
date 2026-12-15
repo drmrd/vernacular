@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { gableEndWalls, type GableEndWall } from './gable-end-walls'
+import { gableEndWalls } from './gable-end-walls'
 import { joinedGableEndWalls } from './joined-gable-end-walls'
+import { expectPieces, wallOn, wallsOf } from './joined-gable-end-walls-test-support'
 import {
   crossGableRoof,
   gableAcrossHipRoof,
@@ -10,48 +11,9 @@ import {
   shortGableRoof,
   twoStory,
 } from './joined-roof-samples-test-support'
-import type { Project } from '../model/types'
-import { placedRoofBodies } from './placed-roof-bodies'
-import { othersOf } from './visible-roof-faces-test-support'
-
-type PieceSpec = [
-  fromMm: number,
-  toMm: number,
-  topAtFrom: number,
-  topAtTo: number,
-  bottomAtFrom: number,
-  bottomAtTo: number,
-]
 
 const NORTH_Y_PAST_THE_MAIN_RIDGE_MM = 5000
 const NORTH_Y_AT_THE_MAIN_NORTH_PLANE_MM = 4000
-
-function wallsOf(project: Pick<Project, 'floors'>, roofId: string): GableEndWall[] {
-  const placed = placedOf(project, roofId)
-  return joinedGableEndWalls(placed, othersOf(placedRoofBodies(project), placed))
-}
-
-function wallOn(walls: readonly GableEndWall[], edgeId: string): GableEndWall {
-  const wall = walls.find((candidate) => candidate.edgeId === edgeId)
-  if (wall === undefined) throw new Error(`no gable-end wall on edge ${edgeId}`)
-  return wall
-}
-
-function expectPieces(wall: GableEndWall, expected: readonly PieceSpec[]): void {
-  expect(wall.pieces).toHaveLength(expected.length)
-  for (const [index, spec] of expected.entries()) {
-    const piece = wall.pieces[index]
-    const actual = [
-      piece?.fromMm,
-      piece?.toMm,
-      piece?.topAtFrom,
-      piece?.topAtTo,
-      piece?.bottomAtFrom,
-      piece?.bottomAtTo,
-    ]
-    for (const [field, value] of spec.entries()) expect(actual[field]).toBeCloseTo(value)
-  }
-}
 
 describe('joinedGableEndWalls of a cross gable on a hip roof', () => {
   const project = oneStory([mainRoof(), crossGableRoof()])
