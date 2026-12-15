@@ -19,6 +19,10 @@ export function RoofPlateHeight({
   onCommit,
   onUseWallHeight,
 }: RoofPlateHeightProps) {
+  const commitUnlessFollowingWalls = (committed: number) => {
+    if (roof.plateHeight === undefined && committed === plateHeight) return
+    onCommit(committed)
+  }
   return (
     <>
       <LengthField
@@ -26,7 +30,7 @@ export function RoofPlateHeight({
         label="Plate height"
         valueMm={plateHeight}
         preferences={preferencesForUnits(units)}
-        onCommitMm={onCommit}
+        onCommitMm={commitUnlessFollowingWalls}
       />
       <Button disabled={roof.plateHeight === undefined} onClick={onUseWallHeight}>
         Use wall height
