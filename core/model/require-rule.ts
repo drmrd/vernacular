@@ -1,6 +1,6 @@
 /**
- * A rule of the document that a change would break. A field shows the message to the user,
- * so every message given to `requireRule` is a full sentence for the user.
+ * Thrown when a change would break a rule of the document. Editor fields show its message
+ * to the user, so write each message passed to `requireRule` as a full sentence.
  */
 export class RuleError extends Error {
   override name = 'RuleError'
