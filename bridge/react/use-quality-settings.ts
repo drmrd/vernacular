@@ -9,6 +9,8 @@ import { useSetting } from './settings-context'
  */
 export function useQualitySettings(): QualitySettings {
   const [quality] = useSetting(QUALITY_SETTING)
+  // Core's backend type has no unsupported value; a runtime with neither backend takes the
+  // WebGL 2 fallback, which renders at the lighter level.
   const backend = detectRenderBackend() === 'webgpu' ? 'webgpu' : 'webgl2'
   return qualitySettingsFor(
     qualityLevelFor({

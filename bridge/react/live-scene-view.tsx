@@ -139,11 +139,11 @@ function useLiveCanvasSignals(props: LiveSceneCanvasProps) {
     backdrop: props.backdrop,
   })
   const readiness = useLiveViewReadiness(props.groundTexture, hold.framesHeld)
-  // The stored session reaches the live view as the Canvas below is constructed: initialCamera
-  // seeds the camera with the position the departing viewer left behind (ADR-0170), and every
-  // other stored field arrives as a prop of this render. The Canvas is built from both once the
-  // renderer module loads, and no frame can count as drawn before that, so readiness never
-  // reports a frame drawn without the session.
+  // The stored session reaches the live view while the live canvas that calls this hook builds
+  // its Canvas: initialCamera seeds the camera with the position the departing viewer left
+  // behind (ADR-0170), and every other stored field arrives as a prop of this render. The Canvas
+  // is built from both once the renderer module loads, and no frame can count as drawn before
+  // that, so readiness never reports a frame drawn without the session.
   useEffect(() => readiness.noteSessionApplied(), [readiness])
   return { hold, readiness }
 }
