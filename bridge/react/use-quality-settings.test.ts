@@ -8,7 +8,7 @@ import { QUALITY_SETTING } from './quality-setting'
 import { SettingsProvider } from './settings-context'
 import { canvasPixelRatioFor, useQualitySettings } from './use-quality-settings'
 
-const probe = vi.hoisted(() => ({ backend: 'webgl2' as 'webgl2' | 'webgpu' }))
+const probe = vi.hoisted(() => ({ backend: 'webgl2' as 'webgl2' | 'webgpu' | 'unsupported' }))
 
 // The backend probe reads the browser, so each case states the runtime it means.
 vi.mock('../../engine', () => ({
@@ -20,7 +20,7 @@ beforeEach(() => {
 })
 
 function settingsFor(
-  backend: 'webgl2' | 'webgpu',
+  backend: 'webgl2' | 'webgpu' | 'unsupported',
   pin: 'automatic' | 'full' | 'plain',
 ): ReturnType<typeof useQualitySettings> {
   probe.backend = backend
@@ -38,6 +38,10 @@ describe('useQualitySettings', () => {
 
   it('renders at the full level on WebGPU when the setting is automatic', () => {
     expect(settingsFor('webgpu', 'automatic')).toEqual(qualitySettingsFor('full'))
+  })
+
+  it('renders an unsupported runtime like WebGL 2 when the setting is automatic', () => {
+    expect(settingsFor('unsupported', 'automatic')).toEqual(qualitySettingsFor('plain'))
   })
 
   it('lets a full pin win on WebGL 2', () => {
