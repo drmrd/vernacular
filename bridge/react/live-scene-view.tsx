@@ -74,7 +74,11 @@ function ViewSceneLighting({
   )
 }
 
+/** How often the live canvas draws: on demand, or on every animation frame. */
+export type SceneFrameloop = 'always' | 'demand'
+
 interface LiveSceneCanvasProps {
+  frameloop: SceneFrameloop
   framed: FramedScene
   nav: SceneNavigationState
   viewEnvironment: SceneEnvironmentState
@@ -157,8 +161,8 @@ function useLiveCanvasSignals(props: LiveSceneCanvasProps) {
 // boundary around it, and the two post-processing hooks that must stay directly under
 // this function (they need the perceived-color store and drawn-frame callback that
 // live here). Extracted from LiveSceneView so each function stays within the length
-// limit. frameloop="always" renders every frame so interactive camera moves and
-// lighting changes show continuously, not only when React remounts the scene.
+// limit. The frame loop is on demand unless the caller asks for "always", so an idle
+// view draws nothing.
 // Props arrive unflattened (the navigation state travels whole, as it does into
 // SceneViewToolbar) and pass straight through to LiveSceneContents.
 function LiveSceneCanvas(props: LiveSceneCanvasProps) {
@@ -180,7 +184,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
           without this prop. The bare boolean also selects PCFSoftShadowMap,
           matching create-renderer's intent. */}
       <SceneRendererCanvas
-        frameloop="always"
+        frameloop={props.frameloop}
         shadows
         camera={initialCamera(props.framed.pose, props.nav.savedCamera?.position ?? null)}
         {...(pixelRatio === undefined ? {} : { dpr: pixelRatio })}
@@ -203,6 +207,11 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
   )
 }
 
+interface LiveSceneViewProps {
+  backdrop?: string | undefined
+  frameloop?: SceneFrameloop | undefined
+}
+
 const ELEMENT_KINDS = BUILTIN_ELEMENT_KINDS
 const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } as const
 
@@ -213,7 +222,7 @@ const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } 
 // layer. The framed-scene wiring lives in useFramedScene, which subscribes to the live
 // scene graph scoped to the active floor, so the pane rebuilds and reframes as the plan
 // is edited.
-export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
+export function LiveSceneView({ backdrop, frameloop = 'demand' }: LiveSceneViewProps) {
   const framedScene = useFramedScene()
   const { graph, buildingView, edgeOverlay, toggleEdgeOverlay, framed, modelsVersion } = framedScene
   const nav = useSceneNavigation()
@@ -235,6 +244,7 @@ export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
       </SceneChrome>
       <ScenePaneShell mode={nav.mode} aimGuide={nav.aimGuide}>
         <LiveSceneCanvas
+          frameloop={frameloop}
           framed={framed}
           nav={nav}
           viewEnvironment={viewEnvironment}

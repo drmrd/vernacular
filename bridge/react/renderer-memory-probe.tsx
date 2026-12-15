@@ -1,14 +1,18 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import { useRef } from 'react'
 
 import { e2eRuntimeFlagSet } from './e2e-runtime-flag'
-import { writeRendererMemory } from './renderer-memory-attributes'
+import { writeRendererFrames, writeRendererMemory } from './renderer-memory-attributes'
 
 // After the ambient-occlusion takeover's draw (1), so the counts include everything that frame drew.
 const RENDERER_MEMORY_PRIORITY = 4
 
 function RendererMemoryWriter() {
   const gl = useThree((state) => state.gl)
+  const frames = useRef(0)
   useFrame(() => {
+    frames.current += 1
+    writeRendererFrames(gl.domElement, frames.current)
     writeRendererMemory(gl.domElement, gl)
   }, RENDERER_MEMORY_PRIORITY)
   return null
