@@ -1,12 +1,13 @@
 import {
   edgeKindsForForm,
+  edgeKindsWithRidgeTurned,
   roofFormOf,
   roofFormsFor,
   setRoofEdgeKinds,
   type Roof,
   type RoofForm,
 } from '../../../core'
-import { Segmented, Stack } from '../../design-system'
+import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 
@@ -38,6 +39,11 @@ function RoofFormPicker({ roof, currentForm, onChoose }: RoofFormPickerProps) {
   )
 }
 
+function turnsNothing(roof: Roof): boolean {
+  const turned = edgeKindsWithRidgeTurned(roof.outline)
+  return roof.outline.every((edge) => turned[edge.id] === edge.kind)
+}
+
 export function RoofInspector({
   element,
   nodes,
@@ -55,5 +61,14 @@ export function RoofInspector({
     if (form === currentForm) return
     dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsForForm(roof.outline, form)))
   }
-  return <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
+  const turnRidge = () =>
+    dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsWithRidgeTurned(roof.outline)))
+  return (
+    <Stack direction="horizontal" gap="space-2">
+      <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
+      <Button disabled={turnsNothing(roof)} onClick={turnRidge}>
+        Turn ridge
+      </Button>
+    </Stack>
+  )
 }
