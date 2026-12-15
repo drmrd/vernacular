@@ -5,11 +5,17 @@ import { colorFromHex } from '../../color/color'
 import { decodeDocument } from '../../format/codec/decode-document'
 import { encodeDocument } from '../../format/codec/encode-document'
 import { createFloor } from '../../model/factories'
+import { RuleError } from '../../model/require-rule'
 import { solidTreatment, surfaceKey, type SurfaceRef } from '../../model/paint'
 import type { Chimney, Project } from '../../model/types'
 import { Dispatcher } from '../dispatcher'
 import { ADD_CHIMNEY, REMOVE_CHIMNEY, addChimney, removeChimney } from './chimney-commands'
-import { chimneyDispatcher, chimneyProject, originChimney } from '../testing/chimney-fixture'
+import {
+  captureFailure,
+  chimneyDispatcher,
+  chimneyProject,
+  originChimney,
+} from '../testing/chimney-fixture'
 import { assignSurfaceTreatment, registerPaintCommands } from './paint-commands'
 
 const SAGE = colorFromHex('#9aa583')
@@ -111,6 +117,51 @@ describe('adding a chimney stack', () => {
       dispatcherFor(project).dispatch(addChimney(originChimney('c1', overrides))),
     ).toThrow()
     expect(project.chimneys).toBeUndefined()
+  })
+
+  it('refuses a width of zero with a RuleError', () => {
+    const project = chimneyProject()
+
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { width: 0 }))),
+    )
+
+    expect(failure.cause).toBeInstanceOf(RuleError)
+  })
+
+  it('refuses a negative height above the roof with a RuleError', () => {
+    const project = chimneyProject()
+
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { heightAboveRoof: -1 }))),
+    )
+
+    expect(failure.cause).toBeInstanceOf(RuleError)
+  })
+
+  it('tells the user a negative height above the roof is not allowed', () => {
+    const project = chimneyProject()
+
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(addChimney(originChimney('c1', { heightAboveRoof: -1 }))),
+    )
+
+    expect((failure.cause as Error).message).toBe(
+      'Chimney height above the roof must not be negative',
+    )
+  })
+
+  it('refuses a base floor that does not exist with an error that is no RuleError', () => {
+    const project = chimneyProject()
+
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(
+        addChimney(originChimney('c1', { baseFloorId: 'floor-missing' })),
+      ),
+    )
+
+    expect(failure.cause).toBeInstanceOf(Error)
+    expect(failure.cause).not.toBeInstanceOf(RuleError)
   })
 
   it('accepts a stack that ends exactly at the roof', () => {

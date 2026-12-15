@@ -710,6 +710,9 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 
 ### 12.1 Tools
 
+Note (2026-12-15): the refit notice and "Refit to walls" are open as #1591, and the kind of the
+selected edge is open as #1592.
+
 - **Roof.** Two ways in: "Cover this story", and drawing a rectangle by two corners, which snap
   to the outer faces of walls. A selected roof shows corner and edge handles. The inspector has
   the form buttons (hip, gable, shed), "Turn ridge", the kind of the selected edge, pitch, both

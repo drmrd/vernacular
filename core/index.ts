@@ -71,6 +71,7 @@ export {
 } from './model/factories'
 export type { AssetReference, AssetScope } from './model/asset-reference'
 export { formatAssetReference, parseAssetReference } from './model/asset-reference'
+export { RuleError } from './model/require-rule'
 export { furnitureFootprintCorners } from './model/furniture-footprint'
 export {
   DEFAULT_FLOOR_TO_FLOOR_MM,
@@ -265,6 +266,8 @@ export {
   SET_ROOF_PARAMETERS,
   addRoofs,
   removeRoof,
+  roofParametersOf,
+  roofParametersWithoutPlateHeight,
   setRoofEdgeKinds,
   setRoofOutline,
   setRoofParameters,
@@ -1159,6 +1162,8 @@ export {
   roofBody,
   roofBodyHeightAt,
   roofFootprint,
+  roofPlateBelowWalls,
+  roofPlateHeight,
 } from './roof/roof-body'
 export type { RoofFace } from './roof/roof-faces'
 export { roofFaces } from './roof/roof-faces'

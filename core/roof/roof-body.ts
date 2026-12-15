@@ -25,8 +25,21 @@ export interface EavePlane {
   inward: Point
 }
 
+/** The height of the roof's plate above the finished floor of its floor. */
+export function roofPlateHeight(roof: Roof, floor: Pick<Floor, 'defaultCeilingHeight'>): number {
+  return roof.plateHeight ?? floor.defaultCeilingHeight
+}
+
+/** Whether the roof's plate sits below the walls of its floor, so the walls show through the roof. */
+export function roofPlateBelowWalls(
+  roof: Roof,
+  floor: Pick<Floor, 'defaultCeilingHeight'>,
+): boolean {
+  return roofPlateHeight(roof, floor) < floor.defaultCeilingHeight
+}
+
 export function roofBody(roof: Roof, floor: Pick<Floor, 'defaultCeilingHeight'>): RoofBody {
-  return { roof, plateHeight: roof.plateHeight ?? floor.defaultCeilingHeight }
+  return { roof, plateHeight: roofPlateHeight(roof, floor) }
 }
 
 function overhangAt(roof: Roof, edge: RoofEdge): number {

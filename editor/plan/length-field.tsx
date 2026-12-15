@@ -130,6 +130,7 @@ function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: 
   return {
     text,
     setText,
+    edited,
     error,
     setError,
     settle: () => setEdited(false),
@@ -154,7 +155,7 @@ function useLengthEntry(
 ): LengthEntry {
   const switchingUnit = useRef(false)
   const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
-  const { text, setText, error, setError, settle, typeText, commitMm } = useEntryText(
+  const { text, setText, edited, error, setError, settle, typeText, commitMm } = useEntryText(
     valueMm,
     entryUnit,
     onCommitMm,
@@ -180,7 +181,7 @@ function useLengthEntry(
     commit,
     handleBlur: () => {
       if (!switchingUnit.current) {
-        commit()
+        if (edited) commit()
         settle()
       }
     },

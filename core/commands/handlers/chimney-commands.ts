@@ -1,3 +1,4 @@
+import { requireRule } from '../../model/require-rule'
 import { surfaceKey, withoutPaintEntry } from '../../model/paint'
 import type { Chimney, Floor, Project } from '../../model/types'
 import type { Command, CommandHandler } from '../command'
@@ -83,12 +84,11 @@ export function assertValidChimney(chimney: Chimney, floors: readonly Floor[]): 
   if (!measures.every(Number.isFinite)) {
     throw new Error('Chimney measures must be finite numbers')
   }
-  if (chimney.width <= 0 || chimney.depth <= 0) {
-    throw new Error('Chimney width and depth must be greater than zero')
-  }
-  if (chimney.heightAboveRoof < 0) {
-    throw new Error('Chimney height above the roof must not be negative')
-  }
+  requireRule(
+    chimney.width > 0 && chimney.depth > 0,
+    'Chimney width and depth must be greater than zero',
+  )
+  requireRule(chimney.heightAboveRoof >= 0, 'Chimney height above the roof must not be negative')
 }
 
 // The inverse-capture proxy records only top-level `set` and `delete`, so both handlers

@@ -80,6 +80,23 @@ export const SET_ROOF_PARAMETERS = 'floor/set-roof-parameters'
 
 export type RoofParameters = Pick<Roof, 'pitch' | 'overhang' | 'rakeOverhang' | 'plateHeight'>
 
+/** The four roof parameters of a source. The plateHeight key is present only when the source has one. */
+export function roofParametersOf(source: RoofParameters): RoofParameters {
+  const { pitch, overhang, rakeOverhang, plateHeight } = source
+  const parameters: RoofParameters = { pitch, overhang, rakeOverhang }
+  if (plateHeight !== undefined) parameters.plateHeight = plateHeight
+  return parameters
+}
+
+/** The roof parameters of a source with no plate height, so the roof follows the wall height. */
+export function roofParametersWithoutPlateHeight({
+  pitch,
+  overhang,
+  rakeOverhang,
+}: RoofParameters): RoofParameters {
+  return { pitch, overhang, rakeOverhang }
+}
+
 export interface SetRoofParametersParams {
   floorId: string
   roofId: string
