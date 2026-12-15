@@ -19,6 +19,7 @@ import {
   SAMPLE_PLATE_HEIGHT_MM,
   SAMPLE_RAKE_OVERHANG_MM,
   sampleRoof,
+  sampleRoofWithoutPlateHeight,
 } from '../../../core/roof/roof-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { renderElementInspector } from '../element-editor-test-support'
@@ -127,8 +128,8 @@ describe('Roof inspector overhang fields', () => {
   })
 })
 
-function renderWithDispatch() {
-  const project = projectWith([sampleRoof()])
+function renderWithDispatch(roof: Roof = sampleRoof()) {
+  const project = projectWith([roof])
   const session = createEditorSession(project)
   const graph = session.getSceneGraph()
   const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
@@ -186,6 +187,24 @@ describe('Roof inspector overhang command', () => {
         overhang: SAMPLE_OVERHANG_MM,
         rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
         plateHeight: SAMPLE_PLATE_HEIGHT_MM,
+      },
+    })
+  })
+
+  it('dispatches no plate height when the roof has none stored', async () => {
+    const dispatch = renderWithDispatch(sampleRoofWithoutPlateHeight())
+
+    await enterLength('Overhang', NEW_OVERHANG_MM)
+
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    const command = dispatch.mock.calls[0]?.[0]
+    expect(command?.params).toStrictEqual({
+      floorId: 'upper',
+      roofId: ROOF_REF.id,
+      parameters: {
+        pitch: SAMPLE_PITCH,
+        overhang: NEW_OVERHANG_MM,
+        rakeOverhang: SAMPLE_RAKE_OVERHANG_MM,
       },
     })
   })
