@@ -194,3 +194,41 @@ describe('clearing the last field of a room record', () => {
     expect(recordNamed(project, PARLOR_RECORD_ID)?.purpose).toBe('kitchen')
   })
 })
+
+describe('a clear on a room that has no record', () => {
+  it('clearing a field of a room with no record leaves roomRecords as it was', () => {
+    const absent = twoLoopsWithoutRecords()
+    roomCommandDispatcherFor(absent).dispatch(setRoomPurpose(newRecordTarget(absent), undefined))
+    expect(absent.roomRecords).toBeUndefined()
+
+    const listed = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const recordsBefore = structuredClone(listed.roomRecords)
+    const upperRoom = onlyRoomOn(listed, UPPER_FLOOR_ID)
+    const target = roomTarget({ id: upperRoom.id, recordId: NEW_RECORD_ID })
+    roomCommandDispatcherFor(listed).dispatch(setRoomPurpose(target, undefined))
+    expect(listed.roomRecords).toEqual(recordsBefore)
+  })
+})
+
+describe('a room command whose target names no room', () => {
+  it('a room command whose target names no room is rejected and leaves the records as they were', () => {
+    const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
+    const recordsBefore = structuredClone(project.roomRecords)
+    const stranger = roomTarget({ id: 'room:faces:nowhere', recordId: NEW_RECORD_ID })
+    let thrown: unknown
+
+    expect(() => {
+      try {
+        roomCommandDispatcherFor(project).dispatch(setRoomName(stranger, 'Kitchen'))
+      } catch (error) {
+        thrown = error
+        throw error
+      }
+    }).toThrow(/rolled back/)
+
+    expect((thrown as Error).cause).toEqual(
+      expect.objectContaining({ message: expect.stringContaining('No room has the id') }),
+    )
+    expect(project.roomRecords).toEqual(recordsBefore)
+  })
+})
