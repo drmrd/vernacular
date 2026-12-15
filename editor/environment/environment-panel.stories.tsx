@@ -13,6 +13,7 @@ const SITE_WITHOUT_TIMEZONE: Site = {
 }
 
 const DAYLIGHT: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'daylight' }
+const DRAFTING: EnvironmentState = { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' }
 
 const meta: Meta<typeof EnvironmentPanel> = {
   title: 'Editor/EnvironmentPanel',
@@ -29,18 +30,19 @@ export default meta
 
 type Story = StoryObj<typeof EnvironmentPanel>
 
+// A project opens in daylight, so the play step switches to Drafting, a real change of style.
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const screen = within(canvasElement)
-    await userEvent.click(screen.getByRole('button', { name: 'Daylight' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Drafting' }))
     await expect(args.onEnvironmentChange).toHaveBeenCalledWith(
-      expect.objectContaining({ style: 'daylight' }),
+      expect.objectContaining({ style: 'drafting' }),
     )
   },
 }
 
 export const Drafting: Story = {
-  args: { environment: { ...DEFAULT_ENVIRONMENT_STATE, style: 'drafting' } },
+  args: { environment: DRAFTING },
 }
 
 export const SampleDaylight: Story = {
