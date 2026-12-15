@@ -3,9 +3,12 @@ import {
   edgeKindsWithRidgeTurned,
   roofFormOf,
   roofFormsFor,
+  roofParametersOf,
   setRoofEdgeKinds,
+  setRoofParameters,
   type Roof,
   type RoofForm,
+  type RoofParameters,
 } from '../../../core'
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
@@ -63,6 +66,8 @@ export function RoofInspector({
   }
   const turned = edgeKindsWithRidgeTurned(roof.outline)
   const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
+  const changeParameters = (changes: Partial<RoofParameters>) =>
+    dispatch(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
   return (
     <Stack direction="horizontal" gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
@@ -70,10 +75,10 @@ export function RoofInspector({
         Turn ridge
       </Button>
       <RoofParameterFields
-        floorId={floor.id}
+        key={roof.id}
         roof={roof}
         units={project.meta.units}
-        dispatch={dispatch}
+        onChange={changeParameters}
       />
     </Stack>
   )

@@ -266,6 +266,7 @@ export {
   SET_ROOF_PARAMETERS,
   addRoofs,
   removeRoof,
+  roofParametersOf,
   setRoofEdgeKinds,
   setRoofOutline,
   setRoofParameters,

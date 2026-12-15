@@ -14,6 +14,7 @@ import {
   SET_ROOF_EDGE_KIND,
   SET_ROOF_OUTLINE,
   SET_ROOF_PARAMETERS,
+  roofParametersOf,
   type AddRoofsParams,
   type RemoveRoofParams,
   type RoofParameters,
@@ -124,14 +125,11 @@ const setRoofEdgeKindHandler: CommandHandler<Project, SetRoofEdgeKindParams> = {
   },
 }
 
-// Copies only the four named parameters, because a wider object (a whole roof) is assignable to
-// RoofParameters. Parameters with no plateHeight mean "the floor's wall height", so the old key
-// must not survive.
+// Parameters with no plateHeight mean "the floor's wall height", so the old key must not survive.
 function withParameters(roof: Roof, parameters: RoofParameters): Roof {
-  const { pitch, overhang, rakeOverhang, plateHeight } = parameters
-  const next: Roof = { ...roof, pitch, overhang, rakeOverhang }
-  if (plateHeight === undefined) delete next.plateHeight
-  else next.plateHeight = plateHeight
+  const picked = roofParametersOf(parameters)
+  const next: Roof = { ...roof, ...picked }
+  if (picked.plateHeight === undefined) delete next.plateHeight
   return next
 }
 
