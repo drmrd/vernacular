@@ -15,6 +15,8 @@ related:
 sourceFiles:
   [
     bridge/react/use-request-frame.ts,
+    bridge/react/live-scene-frame-signal.tsx,
+    bridge/react/use-framed-scene.ts,
     bridge/react/frame-step.ts,
     bridge/react/live-scene-view.tsx,
     bridge/react/scene-canvas.tsx,
@@ -76,8 +78,8 @@ timings still measure steady drawing.
 `useRequestFrame()` in `bridge/react/use-request-frame.ts` is the one way to ask for a frame. It
 returns the canvas's `invalidate` and lives in `bridge/` only. Every change made outside React's
 render calls it once: an in-place scene reconcile (keyed on `sceneVersion`), lighting apply and
-update, tone mapping, the sky becoming ready, the ambient occlusion pipeline settling or tearing
-down, the lighting hold releasing, the selection outline, framing and preset camera poses, the
+update, tone mapping, the sky becoming ready, the ambient occlusion pipeline installing and then
+tearing down after an install, the lighting hold releasing, the selection outline, framing and preset camera poses, the
 near-wall fade, an orbit change, walk key and pointer-look input, entering or leaving walk mode,
 the aim guide toggle, door toggles, and perceived-color requests, including one already pending
 when the sampler mounts.
