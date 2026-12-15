@@ -3,7 +3,7 @@ import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
-import { ROOM_RECORD_ID_PREFIX } from './room-ids'
+import { roomIdFromRecord } from './room-ids'
 import { bindRoomRecords, type RoomBinding } from './room-records'
 import { mergeOverride } from './rooms'
 import {
@@ -151,7 +151,7 @@ function roomsWithRecords(
     const recordId = binding.recordByRoom.get(index)
     if (recordId === undefined) return room
     const record = records.find((candidate) => candidate.id === recordId)
-    return mergeOverride({ ...room, id: ROOM_RECORD_ID_PREFIX + recordId, recordId }, record)
+    return mergeOverride({ ...room, id: roomIdFromRecord(recordId), recordId }, record)
   })
 }
 
