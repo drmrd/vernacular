@@ -1,9 +1,7 @@
 import type { Point } from '../model/types'
-import { polygonArea, polygonPerimeter } from './polygon'
-import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from './tolerance'
+import { isDegeneratePolygon } from './polygon'
+import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
 import { dot, leftPerp, subtract } from './vector'
-
-const MINIMUM_CORNERS = 3
 
 /** The plan points where `dot(point, normal) >= offset`. The normal need not be a unit vector. */
 export interface HalfPlane {
@@ -15,6 +13,12 @@ export interface HalfPlane {
 export function halfPlaneLeftOf(from: Point, to: Point): HalfPlane {
   const normal = leftPerp(subtract(to, from))
   return { normal, offset: dot(from, normal) }
+}
+
+/** The signed distance, in millimeters, of the point inside the half-plane; negative is outside. */
+export function signedDistance(point: Point, halfPlane: HalfPlane): number {
+  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
+  return (dot(point, halfPlane.normal) - halfPlane.offset) / normalLength
 }
 
 /** A polygon corner with its signed distance, in millimeters, inside the half-plane. */
@@ -36,11 +40,7 @@ function crosses(from: MeasuredCorner, to: MeasuredCorner): boolean {
 }
 
 function crossing(from: MeasuredCorner, to: MeasuredCorner): Point {
-  const fraction = from.distance / (from.distance - to.distance)
-  return {
-    x: snapToDerivedGrid(from.point.x + (to.point.x - from.point.x) * fraction),
-    y: snapToDerivedGrid(from.point.y + (to.point.y - from.point.y) * fraction),
-  }
+  return snappedPointBetween(from.point, to.point, from.distance / (from.distance - to.distance))
 }
 
 /**
@@ -49,19 +49,12 @@ function crossing(from: MeasuredCorner, to: MeasuredCorner): Point {
  * corners, or a degenerate one, comes back as `[]`.
  */
 export function clipConvexPolygon(polygon: readonly Point[], halfPlane: HalfPlane): Point[] {
-  const normalLength = Math.hypot(halfPlane.normal.x, halfPlane.normal.y)
-  const corners = polygon.map((point) => ({
-    point,
-    distance: (dot(point, halfPlane.normal) - halfPlane.offset) / normalLength,
-  }))
+  const corners = polygon.map((point) => ({ point, distance: signedDistance(point, halfPlane) }))
   const clipped: Point[] = []
   for (const [index, corner] of corners.entries()) {
     const next = corners[(index + 1) % corners.length] ?? corner
     if (!isOutside(corner)) clipped.push(corner.point)
     if (crosses(corner, next)) clipped.push(crossing(corner, next))
   }
-  const degenerate =
-    clipped.length < MINIMUM_CORNERS ||
-    isDegenerateFace(Math.abs(polygonArea(clipped)), polygonPerimeter(clipped))
-  return degenerate ? [] : clipped
+  return isDegeneratePolygon(clipped) ? [] : clipped
 }

@@ -1,11 +1,9 @@
 import type { HalfPlane } from '../geometry/convex-clip'
-import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { isDegenerateFace, LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
+import { isDegeneratePolygon } from '../geometry/polygon'
+import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
 import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { EavePlane } from './roof-body'
-
-const MINIMUM_CORNERS = 3
 
 /**
  * What defines a line or a corner of a region: footprint lines and eave planes, each by index, in
@@ -204,8 +202,5 @@ export function clipKeyed(
     clippedAt(from, corners[(index + 1) % corners.length] ?? from, step),
   )
   const points = clipped.map((corner) => corner.point)
-  const degenerate =
-    clipped.length < MINIMUM_CORNERS ||
-    isDegenerateFace(Math.abs(polygonArea(points)), polygonPerimeter(points))
-  return degenerate ? [] : clipped
+  return isDegeneratePolygon(points) ? [] : clipped
 }

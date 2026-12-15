@@ -1,9 +1,8 @@
-import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { isDegenerateFace, snapToDerivedGrid } from '../geometry/tolerance'
+import { isDegeneratePolygon } from '../geometry/polygon'
+import { snapToDerivedGrid } from '../geometry/tolerance'
 import { leftPerp } from '../geometry/vector'
 import type { Roof } from '../model/roof'
 import { nextEdge, type RoofPoint } from '../roof/roof-body'
-import type { RoofFace } from '../roof/roof-faces'
 import type { RoofGeometry } from '../roof/roof-geometry'
 import { acceptedRoof } from '../roof/roof-rules'
 import type { RoofPlaneNode } from './roof-scene-node'
@@ -16,11 +15,6 @@ export function snappedRoofPoint(point: RoofPoint): RoofPoint {
     y: snapToDerivedGrid(point.y),
     height: snapToDerivedGrid(point.height),
   }
-}
-
-/** A face whose plan area is negligible for its perimeter (the shared degenerate-face rule). */
-function isSliver(face: RoofFace): boolean {
-  return isDegenerateFace(Math.abs(polygonArea(face.corners)), polygonPerimeter(face.corners))
 }
 
 /**
@@ -48,7 +42,7 @@ function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFra
 export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[] {
   const woundRoof = acceptedRoof(roof)
   if (woundRoof === undefined) return []
-  const faces = geometry.faces.filter((face) => !isSliver(face))
+  const faces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
   const edgeIds = [...new Set(faces.map((face) => face.edgeId))]
   return edgeIds.map((edgeId) => ({
     edgeId,

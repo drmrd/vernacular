@@ -1222,6 +1222,17 @@ export {
   roofFormOf,
   roofFormsFor,
 } from './roof/roof-form'
+export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
+export type { PlacedRoofBody } from './roof/placed-roof-bodies'
+export { placedRoofBodies } from './roof/placed-roof-bodies'
+export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
+export { eaveHeightPlane, hiddenRegions } from './roof/roof-hidden-regions'
+export { visibleRoofFaces } from './roof/visible-roof-faces'
+export { joinedRoofLines, ROOF_LINE_SAMPLE_MM } from './roof/joined-roof-lines'
+export { joinedGableEndWalls } from './roof/joined-gable-end-walls'
+export { joinedRoofEaves } from './roof/joined-roof-eaves'
+export { deriveJoinedRoofGeometry } from './roof/joined-roof-geometry'
+export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
