@@ -19,20 +19,22 @@ import type { PlacedRoofBody } from './placed-roof-bodies'
 import { roofEaves, type RoofEaves, type RoofFascia } from './roof-eaves'
 import { hiddenRegions, keepsShared } from './roof-hidden-regions'
 
-/**
- * The convex regions where another body hides a level surface, that body's place in the pass,
- * and the fascias it has on its own.
- */
+/** Another body, with the fascias it has on its own, derived on first use and then kept. */
+interface OtherBody extends PlacedRoofBody {
+  ownFascias: () => RoofFascia[]
+}
+
+/** The convex regions where another body hides a level surface, and that body's place in the pass. */
 interface HidingBody {
   order: number
   regions: Point[][]
-  fascias: RoofFascia[]
+  ownFascias: () => RoofFascia[]
 }
 
 /** How each other body hides the level surface at `height` above the body's elevation. */
 function hidingBodiesAtLevel(
   placed: PlacedRoofBody,
-  others: readonly PlacedRoofBody[],
+  others: readonly OtherBody[],
   height: number,
 ): HidingBody[] {
   const surface = {
@@ -42,7 +44,7 @@ function hidingBodiesAtLevel(
   return others.map((other) => ({
     order: other.order,
     regions: hiddenRegions(surface, other),
-    fascias: roofEaves(other.body).fascias,
+    ownFascias: other.ownFascias,
   }))
 }
 
@@ -54,8 +56,12 @@ function holdsOutside(body: HidingBody, fascia: RoofFascia, span: SegmentSpan): 
   return body.regions.some((region) => pointInPolygon(outside, region))
 }
 
-/** The span of the fascia that the other fascia covers, when the two lie on one line. */
-function coveredSpan(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undefined {
+/**
+ * The other fascia's ends as fractions along the fascia's line, when the two lie on one line. The
+ * extent may lie wholly outside 0..1. Direction does not matter: a fascia facing the other way is
+ * dealt with by `holdsOutside` before the extent is read.
+ */
+function extentAlong(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undefined {
   if (!onOneLine(fascia.from, fascia.to, other.from, other.to)) return undefined
   const direction = subtract(fascia.to, fascia.from)
   const fractionAt = (point: Point): number =>
@@ -66,8 +72,9 @@ function coveredSpan(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undef
 
 /** The parts of the span where the body has a fascia of its own on the fascia's line. */
 function spansSharedWith(fascia: RoofFascia, body: HidingBody, span: SegmentSpan): SegmentSpan[] {
-  return body.fascias
-    .flatMap((other) => coveredSpan(fascia, other) ?? [])
+  return body
+    .ownFascias()
+    .flatMap((other) => extentAlong(fascia, other) ?? [])
     .map((covered) => ({
       from: Math.max(span.from, covered.from),
       to: Math.min(span.to, covered.to),
@@ -132,6 +139,15 @@ function cutFascia(
   }))
 }
 
+/** The function with its result kept after the first call. */
+function once<Value>(compute: () => Value): () => Value {
+  let result: { value: Value } | undefined
+  return () => {
+    result ??= { value: compute() }
+    return result.value
+  }
+}
+
 /**
  * The boxed eave of the body with the parts inside any other body removed, as described under
  * "Open questions", item 1, of docs/plans/2026-12-14-joined-roof-bodies.md.
@@ -141,11 +157,15 @@ export function joinedRoofEaves(
   others: readonly PlacedRoofBody[],
   eaves: RoofEaves,
 ): RoofEaves {
+  const otherBodies = others.map((other) => ({
+    ...other,
+    ownFascias: once(() => roofEaves(other.body).fascias),
+  }))
   const bodiesByHeight = new Map<number, HidingBody[]>()
   const bodiesAt = (height: number): HidingBody[] => {
     const known = bodiesByHeight.get(height)
     if (known !== undefined) return known
-    const bodies = hidingBodiesAtLevel(placed, others, height)
+    const bodies = hidingBodiesAtLevel(placed, otherBodies, height)
     bodiesByHeight.set(height, bodies)
     return bodies
   }
