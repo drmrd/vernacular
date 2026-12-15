@@ -4,6 +4,7 @@ import { ROOF_KIND_ID, createEmptyProject, createFloor, type Roof } from '../../
 import { sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { inspectorStoryScene } from '../element-inspector-story-support'
+import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
 import { RoofInspector } from './roof-inspector'
 
 function sceneOf(roof: Roof) {
@@ -30,6 +31,7 @@ const meta: Meta<typeof RoofInspector> = {
   title: 'Editor/Elements/RoofInspector',
   component: RoofInspector,
   tags: ['autodocs'],
+  decorators: [atInspectorPanelWidth],
 }
 
 export default meta

@@ -45,6 +45,8 @@ test.describe('Editing a roof and a chimney in the inspector', () => {
     const gable = form.getByRole('button', { name: 'Gable' })
     await expect(hip).toHaveAttribute('aria-pressed', 'true')
     const pitch = page.getByLabel('Pitch')
+    await expect(pitch).toBeInViewport()
+    await expect(page.getByLabel('Plate height')).toBeInViewport()
     const firstPitch = await pitch.inputValue()
 
     await gable.click()
