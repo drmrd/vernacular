@@ -775,7 +775,6 @@ export { edgeCarriesWall, resolveOpeningEdge } from './topology/opening-edge'
 export type { Room } from './topology/rooms'
 export {
   ROOM_ID_PREFIX,
-  applyRoomOverrides,
   deriveRooms,
   roomElementOf,
   roomIdOfElement,

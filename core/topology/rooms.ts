@@ -46,21 +46,6 @@ export interface Room {
   holes?: Point[][]
 }
 
-/**
- * Merge stored overrides onto derived rooms, keyed by `roomKey`. A stored `name`
- * is attached; a stored `customPolygon` replaces the derived polygon and recomputes
- * the area as the non-negative shoelace area. Rooms without a matching override are
- * returned unchanged. An absent `overrides` map returns the input rooms unchanged.
- * Iteration is over `rooms`, so a stale override key never synthesizes a room.
- */
-export function applyRoomOverrides<T extends Room>(
-  rooms: readonly T[],
-  overrides: Readonly<Record<string, RoomOverride>> | undefined,
-): T[] {
-  if (overrides === undefined) return [...rooms]
-  return rooms.map((room) => mergeOverride(room, overrides[roomKey(room)]))
-}
-
 /** Apply one room's override, or return it unchanged when there is no override. */
 export function mergeOverride<T extends Room>(room: T, override: RoomOverride | undefined): T {
   if (override === undefined) return room

@@ -29,7 +29,7 @@ import type {
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { deriveOpeningGeometry } from '../topology/openings'
-import { applyRoomOverrides, roomElementOf } from '../topology/rooms'
+import { roomElementOf } from '../topology/rooms'
 
 // Kind-prefixed ids keep node ids globally unique within the scene graph.
 export const FLOOR_NODE_PREFIX = 'floor:'
@@ -331,15 +331,17 @@ export function deriveRoomNodesForFloor(
   floor: Floor,
   records?: Project['roomRecords'],
 ): RoomSceneNode[] {
-  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor, { records }), undefined)
+  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor, { records }))
 }
 
 export function roomNodesFromPlanGeometry(
   floor: Floor,
   geometry: FloorPlanGeometry,
-  overrides: Readonly<Record<string, RoomOverride>> | undefined,
+  // Retained only until the tests stop passing it; the next commit removes it.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _legacyOverrides?: Readonly<Record<string, RoomOverride>>,
 ): RoomSceneNode[] {
-  return applyRoomOverrides(geometry.rooms, overrides).map((room) => ({
+  return geometry.rooms.map((room) => ({
     // room.id already carries the `room:` namespace prefix from the topology
     // layer (see core/topology/rooms.ts), so it is used directly here rather
     // than re-prefixed, unlike the locally namespaced floor and wall node ids.
@@ -352,8 +354,7 @@ export function roomNodesFromPlanGeometry(
     outerPolygon: room.outerPolygon,
     area: room.area,
     ceilingHeight: room.ceilingHeight ?? floor.defaultCeilingHeight,
-    // Omit the optional name when absent so the no-overrides projection stays
-    // identical to slice 1 under exactOptionalPropertyTypes.
+    // Omit the optional name when absent under exactOptionalPropertyTypes.
     ...(room.name !== undefined && { name: room.name }),
     ...(room.recordId !== undefined && { recordId: room.recordId }),
     // Omit holes for a plain room so its projection stays identical under
@@ -386,7 +387,7 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNode: deriveWallNode,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: (floor, geometry) => roomNodesFromPlanGeometry(floor, geometry, undefined),
+  roomNodes: roomNodesFromPlanGeometry,
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,

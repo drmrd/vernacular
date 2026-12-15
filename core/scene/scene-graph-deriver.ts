@@ -130,7 +130,7 @@ function roomNodesFor(
   ) {
     return cached.nodes
   }
-  const nodes = roomNodesFromPlanGeometry(floor, geometry, undefined)
+  const nodes = roomNodesFromPlanGeometry(floor, geometry)
   roomCache.set(floor.walls, {
     floorId: floor.id,
     rooms: geometry.rooms,
