@@ -123,9 +123,7 @@ describe('the live scene view in daylight while its first frame is held for the 
   })
 
   it('fits the sun shadow with the ground present once the held scene root attaches', async () => {
-    const { wrapper: Environment } = {
-      wrapper: framedSceneEnvironment({ style: 'daylight' }).wrapper,
-    }
+    const { wrapper: Environment } = framedSceneEnvironment({ style: 'daylight' })
     render(
       <Environment>
         <SelectionProvider store={createSelectionStore()}>
@@ -138,10 +136,14 @@ describe('the live scene view in daylight while its first frame is held for the 
     await settle(() => started.resolve())
     await vi.waitFor(() => expect(collaborators.updates.length).toBeGreaterThan(0))
 
+    const updatesBeforeRelease = collaborators.updates.length
+
     await settle(() => sky.resolve())
 
-    const fitted = collaborators.updates.filter((update) => update.bounds !== null)
-    expect(fitted.length).toBeGreaterThan(0)
-    expect(fitted.at(-1)?.ground).not.toBeNull()
+    const fittedAfterRelease = collaborators.updates
+      .slice(updatesBeforeRelease)
+      .filter((update) => update.bounds !== null)
+    expect(fittedAfterRelease.length).toBeGreaterThan(0)
+    expect(fittedAfterRelease.at(-1)?.ground).not.toBeNull()
   })
 })
