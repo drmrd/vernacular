@@ -6,6 +6,8 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import {
   GROUND_FLOOR_ID,
+  NEW_RECORD_ID,
+  newRecordTarget,
   onlyRoomOn,
   twoLoopsWithoutRecords,
   twoLoopsWithRecordHolding,
@@ -21,17 +23,12 @@ import {
   type RoomTarget,
 } from './room-commands'
 
-const NEW_RECORD_ID = 'pantry-record'
 const CEILING_HEIGHT_MM = 2700
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
   const registry = new CommandRegistry<Project>()
   registerRoomCommands(registry)
   return new Dispatcher<Project>(project, registry)
-}
-
-function newRecordTarget(project: Project): RoomTarget {
-  return roomTarget({ id: onlyRoomOn(project, GROUND_FLOOR_ID).id, recordId: NEW_RECORD_ID })
 }
 
 function onlyRecord(project: Project): RoomRecord | undefined {
@@ -67,7 +64,7 @@ describe('the room field commands', () => {
     'create a record with $field set for a room that has none, and drop it on undo',
     ({ field, value, command }) => {
       const project = twoLoopsWithoutRecords()
-      const dispatcher = dispatcherFor(project)
+      const dispatcher = roomCommandDispatcherFor(project)
 
       dispatcher.dispatch(command(newRecordTarget(project)))
       expect(onlyRecord(project)).toMatchObject({ id: NEW_RECORD_ID, [field]: value })
@@ -81,7 +78,7 @@ describe('the room field commands', () => {
     const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomPurpose(target, 'kitchen'))
+    roomCommandDispatcherFor(project).dispatch(setRoomPurpose(target, 'kitchen'))
 
     expect(onlyRecord(project)).toMatchObject({ name: 'Kitchen', purpose: 'kitchen' })
   })
@@ -92,7 +89,7 @@ describe('setRoomCeilingHeight', () => {
     const project = twoLoopsWithRecordHolding({ ceilingHeight: CEILING_HEIGHT_MM })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomCeilingHeight(target, undefined))
+    roomCommandDispatcherFor(project).dispatch(setRoomCeilingHeight(target, undefined))
 
     expect(project.roomRecords ?? []).toEqual([])
   })
@@ -105,7 +102,7 @@ describe('setRoomCeilingHeight', () => {
 
       expect(() => {
         try {
-          dispatcherFor(project).dispatch(setRoomCeilingHeight(target, rejected))
+          roomCommandDispatcherFor(project).dispatch(setRoomCeilingHeight(target, rejected))
         } catch (error) {
           thrown = error
           throw error

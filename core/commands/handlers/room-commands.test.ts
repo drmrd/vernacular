@@ -6,6 +6,8 @@ import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import {
   GROUND_FLOOR_ID,
+  NEW_RECORD_ID,
+  newRecordTarget,
   onlyRoomOn,
   PARLOR_RECORD_ID,
   sideLessRecordOn,
@@ -21,7 +23,6 @@ import {
   setRoomPurpose,
 } from './room-commands'
 
-const NEW_RECORD_ID = 'kitchen-record'
 const SIBLING_NAME = 'Attic'
 
 const POLYGON_MIN = 0
@@ -33,14 +34,10 @@ const CUSTOM_POLYGON: Point[] = [
   { x: POLYGON_MIN, y: POLYGON_MAX },
 ]
 
-function dispatcherFor(project: Project): Dispatcher<Project> {
+function roomCommandDispatcherFor(project: Project): Dispatcher<Project> {
   const registry = new CommandRegistry<Project>()
   registerRoomCommands(registry)
   return new Dispatcher<Project>(project, registry)
-}
-
-function newRecordTarget(project: Project) {
-  return roomTarget({ id: onlyRoomOn(project, GROUND_FLOOR_ID).id, recordId: NEW_RECORD_ID })
 }
 
 function recordNamed(project: Project, id: string): RoomRecord | undefined {
@@ -75,7 +72,7 @@ describe('setRoomName', () => {
     const project = twoLoopsWithoutRecords()
     const room = onlyRoomOn(project, GROUND_FLOOR_ID)
 
-    dispatcherFor(project).dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
+    roomCommandDispatcherFor(project).dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
     const record = recordNamed(project, NEW_RECORD_ID)
     expect(record).toMatchObject({
@@ -90,7 +87,7 @@ describe('setRoomName', () => {
 
   it('gives the record the same id when the command is undone and redone', () => {
     const project = twoLoopsWithoutRecords()
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = roomCommandDispatcherFor(project)
     dispatcher.dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
     dispatcher.undo()
@@ -101,7 +98,7 @@ describe('setRoomName', () => {
 
   it('leaves the room without a record on undo when it had none before', () => {
     const project = twoLoopsWithoutRecords()
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = roomCommandDispatcherFor(project)
     dispatcher.dispatch(setRoomName(newRecordTarget(project), 'Kitchen'))
 
     dispatcher.undo()
@@ -113,7 +110,7 @@ describe('setRoomName', () => {
     const project = withNamedSiblingOnUpperFloor(twoLoopsWithRecordHolding({ name: 'Kitchen' }))
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomName(target, 'Scullery'))
+    roomCommandDispatcherFor(project).dispatch(setRoomName(target, 'Scullery'))
 
     expect(project.roomRecords).toHaveLength(2)
     expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Scullery')
@@ -122,7 +119,7 @@ describe('setRoomName', () => {
 
   it('restores the prior name on undo when a record existed before', () => {
     const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = roomCommandDispatcherFor(project)
     dispatcher.dispatch(setRoomName(roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID)), 'Scullery'))
 
     dispatcher.undo()
@@ -135,7 +132,9 @@ describe('setRoomCustomPolygon', () => {
   it('creates a record holding the polygon when the room has none', () => {
     const project = twoLoopsWithoutRecords()
 
-    dispatcherFor(project).dispatch(setRoomCustomPolygon(newRecordTarget(project), CUSTOM_POLYGON))
+    roomCommandDispatcherFor(project).dispatch(
+      setRoomCustomPolygon(newRecordTarget(project), CUSTOM_POLYGON),
+    )
 
     expect(recordNamed(project, NEW_RECORD_ID)?.customPolygon).toEqual(CUSTOM_POLYGON)
   })
@@ -144,7 +143,7 @@ describe('setRoomCustomPolygon', () => {
     const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomCustomPolygon(target, CUSTOM_POLYGON))
+    roomCommandDispatcherFor(project).dispatch(setRoomCustomPolygon(target, CUSTOM_POLYGON))
 
     expect(recordNamed(project, PARLOR_RECORD_ID)?.name).toBe('Kitchen')
     expect(recordNamed(project, PARLOR_RECORD_ID)?.customPolygon).toEqual(CUSTOM_POLYGON)
@@ -153,7 +152,7 @@ describe('setRoomCustomPolygon', () => {
   it('restores the prior record on undo', () => {
     const project = twoLoopsWithRecordHolding({ name: 'Kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = roomCommandDispatcherFor(project)
     dispatcher.dispatch(setRoomCustomPolygon(target, CUSTOM_POLYGON))
 
     dispatcher.undo()
@@ -168,7 +167,7 @@ describe('clearing the last field of a room record', () => {
     const project = twoLoopsWithRecordHolding({ purpose: 'kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
+    roomCommandDispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
 
     expect(project.roomRecords ?? []).toEqual([])
     expect(onlyRoomOn(project, GROUND_FLOOR_ID).recordId).toBeUndefined()
@@ -178,7 +177,7 @@ describe('clearing the last field of a room record', () => {
     const project = twoLoopsWithRecordHolding({ name: 'Kitchen', purpose: 'kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
 
-    dispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
+    roomCommandDispatcherFor(project).dispatch(setRoomPurpose(target, undefined))
 
     expect(recordNamed(project, PARLOR_RECORD_ID)).toMatchObject({ name: 'Kitchen' })
     expect(recordNamed(project, PARLOR_RECORD_ID)?.purpose).toBeUndefined()
@@ -187,7 +186,7 @@ describe('clearing the last field of a room record', () => {
   it('brings the record back on undo', () => {
     const project = twoLoopsWithRecordHolding({ purpose: 'kitchen' })
     const target = roomTarget(onlyRoomOn(project, GROUND_FLOOR_ID))
-    const dispatcher = dispatcherFor(project)
+    const dispatcher = roomCommandDispatcherFor(project)
     dispatcher.dispatch(setRoomPurpose(target, undefined))
 
     dispatcher.undo()

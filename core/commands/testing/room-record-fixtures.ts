@@ -5,6 +5,7 @@ import { deriveFloorPlanGeometry } from '../../topology/floor-plan-geometry'
 import type { PlanRoom } from '../../topology/wall-face-records'
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
+import type { RoomTarget } from '../handlers/room-commands'
 import { addWall } from '../handlers/wall-commands'
 import { registerAllProjectCommands } from '../handlers/register-all-project-commands'
 
@@ -12,6 +13,7 @@ const WIDTH_MM = 4000
 const DEPTH_MM = 3000
 
 export const PARLOR_RECORD_ID = 'parlor'
+export const NEW_RECORD_ID = 'new-record'
 export const GROUND_FLOOR_ID = 'g'
 export const UPPER_FLOOR_ID = 'u'
 
@@ -109,4 +111,9 @@ export function twoLoopsWithRecordHolding(fields: RoomOverride): Project {
   const project = twoLoopsWithoutRecords()
   const ground = loopFloor(GROUND_FLOOR_ID)
   return { ...project, roomRecords: [{ ...recordOfLoopRoom(ground), ...fields }] }
+}
+
+/** A target for the ground floor room that names a record id the project does not hold yet. */
+export function newRecordTarget(project: Project): RoomTarget {
+  return { roomId: onlyRoomOn(project, GROUND_FLOOR_ID).id, recordId: NEW_RECORD_ID }
 }
