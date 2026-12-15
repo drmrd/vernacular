@@ -4,14 +4,13 @@ import {
   roofFormOf,
   roofFormsFor,
   setRoofEdgeKinds,
-  setRoofParameters,
   type Roof,
   type RoofForm,
 } from '../../../core'
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
-import { PitchField } from '../pitch-field'
 import { nodeForFloor } from '../selected-element'
+import { RoofParameterFields } from './roof-parameter-fields'
 
 const FORM_LABELS: Record<RoofForm, string> = { hip: 'Hip', gable: 'Gable', shed: 'Shed' }
 
@@ -64,21 +63,17 @@ export function RoofInspector({
   }
   const turned = edgeKindsWithRidgeTurned(roof.outline)
   const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
-  const setPitch = (pitch: number) =>
-    dispatch(setRoofParameters(floor.id, roof.id, { ...roof, pitch }))
   return (
     <Stack direction="horizontal" gap="space-2">
       <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
       <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
         Turn ridge
       </Button>
-      <PitchField
-        key={roof.id}
-        inputId={`roof-pitch-${roof.id}`}
-        label="Pitch"
-        pitch={roof.pitch}
+      <RoofParameterFields
+        floorId={floor.id}
+        roof={roof}
         units={project.meta.units}
-        onCommitPitch={setPitch}
+        dispatch={dispatch}
       />
     </Stack>
   )
