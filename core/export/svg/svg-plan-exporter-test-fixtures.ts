@@ -5,14 +5,13 @@ import {
   createOpening,
   createWall,
 } from '../../model/factories'
-import type { Floor, Point, Project, Wall } from '../../model/types'
+import type { Floor, Point, Project, RoomOverride, RoomRecord, Wall } from '../../model/types'
 import {
   deriveSceneGraph,
   type DimensionSceneNode,
   type OpeningSceneNode,
   type RoomSceneNode,
 } from '../../scene/scene-graph'
-import { roomKey } from '../../topology/rooms'
 
 // The one wall length, room depth, and dimension offset every exporter fixture
 // shares. Held as named constants so the fixture geometry reads as intent rather
@@ -77,12 +76,24 @@ export function createTwoWallProject(): Project {
  * Build a deterministic project whose single floor encloses one rectangular room
  * with a closed four-wall loop. The endpoints connect end-to-end
  * ((0,0)->(4000,0)->(4000,3000)->(0,3000)->(0,0)) so `deriveSceneGraph` walks the
- * loop into exactly one derived room. Pass overrides to attach a name.
+ * loop into exactly one derived room. Pass fields to give the room a record that holds them.
  */
-export function createSingleRoomProject(roomOverrides?: Project['roomOverrides']): Project {
+export function createSingleRoomProject(fields?: RoomOverride): Project {
   const floor = createFloor('Ground Floor', { id: 'floor-a', walls: roomLoopWalls() })
   const project = projectWithFloor(floor)
-  return roomOverrides === undefined ? project : { ...project, roomOverrides }
+  return fields === undefined
+    ? project
+    : { ...project, roomRecords: [recordOfRoomFloor(floor, 'parlor', fields)] }
+}
+
+/** A record that holds `fields` for the room whose walls are all the walls of `floor`. */
+function recordOfRoomFloor(floor: Floor, id: string, fields: RoomOverride): RoomRecord {
+  return {
+    ...fields,
+    id,
+    floorId: floor.id,
+    boundary: floor.walls.map((wall) => ({ wallId: wall.id })),
+  }
 }
 
 /** The closed four-wall loop, start to end, that encloses the one fixture room. */
@@ -252,11 +263,6 @@ function roomFloor(spec: RoomFloorSpec): Floor {
   return { ...floor, openings: [opening], dimensions: [dimension] }
 }
 
-/** The override key of the room that the four walls of `prefix` enclose. */
-function roomKeyOf(prefix: string): string {
-  return roomKey({ wallIds: WALL_LETTERS.map((letter) => `${prefix}-wall-${letter}`) })
-}
-
 /**
  * Build a deterministic project of two floors. Each floor has one named room, a door
  * in it, and one dimension, so each has room labels and dimensions. The second floor
@@ -283,9 +289,9 @@ export function createTwoFloorProject(): Project {
   return {
     ...projectWithFloor(first),
     floors: [first, second],
-    roomOverrides: {
-      [roomKeyOf('first')]: { name: FIRST_FLOOR_ROOM_NAME },
-      [roomKeyOf('second')]: { name: SECOND_FLOOR_ROOM_NAME },
-    },
+    roomRecords: [
+      recordOfRoomFloor(first, 'first-room', { name: FIRST_FLOOR_ROOM_NAME }),
+      recordOfRoomFloor(second, 'second-room', { name: SECOND_FLOOR_ROOM_NAME }),
+    ],
   }
 }

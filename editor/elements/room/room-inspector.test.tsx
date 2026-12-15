@@ -5,7 +5,6 @@ import {
   createFloor,
   createWall,
   deriveRooms,
-  roomKey,
   ROOM_KIND_ID,
   ROOM_RECORD_ID_PREFIX,
   type Project,
@@ -17,6 +16,7 @@ import {
   PARLOR_RECORD_ID,
   recordOfLoopRoom,
 } from '../../../core/commands/testing/room-record-fixtures'
+import type { RoomRecord } from '../../../core/model/types'
 import { elementRefOf } from '../../../core/elements/element-ref-test-support'
 import { renderElementInspector } from '../element-editor-test-support'
 import { PeriodTags } from './room-inspector'
@@ -46,7 +46,7 @@ function derivedRoomOf(walls: Wall[]) {
   return room
 }
 
-function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>): Project {
+function projectWith(walls: Wall[], roomRecords?: readonly RoomRecord[]): Project {
   const project = createEmptyProject({
     name: 'T',
     units: 'imperial',
@@ -54,16 +54,29 @@ function projectWith(walls: Wall[], roomOverrides?: Record<string, RoomOverride>
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('G', { id: 'g', walls })]
-  project.roomOverrides = roomOverrides
+  if (roomRecords !== undefined) project.roomRecords = roomRecords
   return project
 }
 
+const SQUARE_RECORD_ID = 'square'
+
 function renderRoom(walls: Wall[], override?: RoomOverride) {
   const room = derivedRoomOf(walls)
-  const key = roomKey(room)
+  if (override === undefined) {
+    return renderElementInspector(roomEditor, {
+      project: projectWith(walls),
+      element: elementRefOf(room.id),
+    })
+  }
+  const record: RoomRecord = {
+    ...override,
+    id: SQUARE_RECORD_ID,
+    floorId: 'g',
+    boundary: room.wallIds.map((wallId) => ({ wallId })),
+  }
   return renderElementInspector(roomEditor, {
-    project: projectWith(walls, override === undefined ? undefined : { [key]: override }),
-    element: elementRefOf(room.id),
+    project: projectWith(walls, [record]),
+    element: elementRefOf(ROOM_RECORD_ID_PREFIX + SQUARE_RECORD_ID),
   })
 }
 

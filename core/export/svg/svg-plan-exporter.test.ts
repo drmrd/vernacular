@@ -5,7 +5,6 @@ import {
   DIMENSION_NODE_PREFIX,
   OPENING_NODE_PREFIX,
   WALL_NODE_PREFIX,
-  deriveRooms,
   deriveSceneGraph,
   dimensionGeometry,
   effectiveWallThickness,
@@ -13,7 +12,6 @@ import {
   formatLength,
   lengthFormatOptions,
   polygonCentroid,
-  roomKey,
 } from '../../'
 import {
   createConstructionProfiledWallProject,
@@ -123,10 +121,7 @@ describe('SvgPlanExporter emitting rooms', () => {
   })
 
   it('includes the room name above the area when the room has a name override', () => {
-    // The override map is keyed by `roomKey` over the room's walls, not by its id.
-    const [baselineRoom] = deriveRooms(createSingleRoomProject().floors[0]!.walls)
-    const key = roomKey(baselineRoom!)
-    const project = createSingleRoomProject({ [key]: { name: 'Parlor' } })
+    const project = createSingleRoomProject({ name: 'Parlor' })
     const room = soleDerivedRoom(project)
     expect(room.name).toBe('Parlor')
     const expectedArea = formatArea(room.area, DEFAULT_METRIC_PREFERENCES)

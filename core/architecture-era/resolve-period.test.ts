@@ -5,7 +5,6 @@ import { createEmptyProject, createFloor } from '../model/factories'
 import type { Project } from '../model/types'
 import { roomIdFromRecord } from '../topology/room-ids'
 
-const ROOM_KEY = 'wall-a|wall-b'
 const RECORD_ID = 'parlor'
 const RECORD_ROOM_ID = roomIdFromRecord(RECORD_ID)
 
@@ -29,13 +28,6 @@ describe('resolvePeriod', () => {
     const subject = project()
     subject.floors[0]!.periodOverride = 'edwardian'
     expect(resolvePeriod(subject, 'floor-1')).toBe('edwardian')
-  })
-
-  it('prefers a room override over the floor and project period', () => {
-    const subject = project()
-    subject.floors[0]!.periodOverride = 'edwardian'
-    subject.roomOverrides = { [ROOM_KEY]: { periodOverride: 'interwar' } }
-    expect(resolvePeriod(subject, 'floor-1', ROOM_KEY)).toBe('interwar')
   })
 
   it('prefers the period of the room record named by the room id over the floor period', () => {

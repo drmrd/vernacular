@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyProject, createFloor, createOpening, createWall } from '../../model/factories'
 import type { Project } from '../../model/types'
 import { deriveSceneGraph } from '../../scene/scene-graph'
-import { roomKey } from '../../topology/rooms'
 import { createPlanPreview } from './plan-preview'
 import { SvgPlanExporter } from './svg-plan-exporter'
 import {
@@ -109,8 +108,9 @@ function projectWithMarkupIds(): Project {
     period: 'victorian',
     appVersion: '0.1.0',
   })
-  const key = roomKey({ wallIds: MARKUP_WALL_IDS })
-  return { ...base, floors: [floor], roomOverrides: { [key]: { name: MARKUP_ROOM_NAME } } }
+  const boundary = MARKUP_WALL_IDS.map((wallId) => ({ wallId }))
+  const record = { id: MARKUP_ID, floorId: MARKUP_ID, boundary, name: MARKUP_ROOM_NAME }
+  return { ...base, floors: [floor], roomRecords: [record] }
 }
 
 /** The two-floor project with nothing at all on its first floor. */

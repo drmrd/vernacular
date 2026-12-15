@@ -5,7 +5,6 @@ import { createEmptyProject, createFloor } from '../model/factories'
 import type { Project } from '../model/types'
 import { roomIdFromRecord } from '../topology/room-ids'
 
-const ROOM_KEY = 'wall-a|wall-b'
 const RECORD_ID = 'parlor'
 const RECORD_ROOM_ID = roomIdFromRecord(RECORD_ID)
 
@@ -29,18 +28,6 @@ describe('resolveStyle', () => {
     const subject = project()
     subject.floors[0]!.styleOverride = { styleId: 'queen-anne' }
     expect(resolveStyle(subject, 'floor-1')).toEqual({ styleId: 'queen-anne' })
-  })
-
-  it('prefers a room style over the floor style', () => {
-    const subject = project()
-    subject.floors[0]!.styleOverride = { styleId: 'queen-anne' }
-    subject.roomOverrides = {
-      [ROOM_KEY]: { styleOverride: { styleId: 'gothic-revival', vernacular: true } },
-    }
-    expect(resolveStyle(subject, 'floor-1', ROOM_KEY)).toEqual({
-      styleId: 'gothic-revival',
-      vernacular: true,
-    })
   })
 
   it('prefers the style of the room record named by the room id over the floor style', () => {

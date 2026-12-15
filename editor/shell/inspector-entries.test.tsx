@@ -8,8 +8,8 @@ import {
   deriveRooms,
   placeFurniture,
   removeRoof,
-  roomKey as roomKeyOf,
   ROOF_KIND_ID,
+  ROOM_RECORD_ID_PREFIX,
   UNDERLAY_KIND_ID,
   type Project,
 } from '../../core'
@@ -143,7 +143,7 @@ function squareRoom() {
   ]
   const [room] = deriveRooms(walls)
   if (room === undefined) throw new Error('expected the closed wall loop to derive one room')
-  return { walls, room, roomKey: roomKeyOf(room) }
+  return { walls, room }
 }
 
 describe('Inspector title of the one selected element', () => {
@@ -158,13 +158,16 @@ describe('Inspector title of the one selected element', () => {
   })
 
   it('titles a named room with its room label carrying the name', () => {
-    const { walls, room, roomKey } = squareRoom()
-    const { selection } = renderInspector({
-      walls,
-      roomOverrides: { [roomKey]: { name: 'Kitchen' } },
-    })
+    const { walls, room } = squareRoom()
+    const record = {
+      id: 'kitchen',
+      floorId: 'g',
+      boundary: room.wallIds.map((wallId) => ({ wallId })),
+      name: 'Kitchen',
+    }
+    const { selection } = renderInspector({ walls, roomRecords: [record] })
     act(() => {
-      selection.select(elementRefOf(room.id))
+      selection.select(elementRefOf(ROOM_RECORD_ID_PREFIX + record.id))
     })
 
     expect(screen.getByRole('heading', { ...TITLE, name: 'Room Kitchen' })).toBeInTheDocument()

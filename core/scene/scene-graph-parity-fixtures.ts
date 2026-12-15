@@ -9,8 +9,8 @@ import {
   createUnderlay,
   createWall,
 } from '../model/factories'
-import type { Dimension, Floor, Project, Underlay } from '../model/types'
-import { deriveRooms, roomKey } from '../topology/rooms'
+import type { Dimension, Floor, Project, RoomRecord, Underlay } from '../model/types'
+import { deriveRooms } from '../topology/rooms'
 
 /** Ceiling height the fixture's room override sets on the parlor. */
 export const PARLOR_CEILING_HEIGHT_MM = 3200
@@ -90,15 +90,15 @@ export function furnishedGroundFloor(): Floor {
   }
 }
 
-/** The key of the room override of a project built by `twoStoreyProject`. */
-export function parlorRoomKey(project: Project): string {
-  const [key] = Object.keys(project.roomOverrides!)
-  return key!
+/** The record of the parlor of a project built by `twoStoreyProject`. */
+export function parlorRecord(project: Project): RoomRecord {
+  const [record] = project.roomRecords!
+  return record!
 }
 
 /**
  * Two floors joined by a stair, with the furnished ground floor, a chimney stack (`c1`) that
- * rises from the ground floor, and an override that names the ground room `PARLOR_NAME` and
+ * rises from the ground floor, and a room record that names the ground room `PARLOR_NAME` and
  * gives it `PARLOR_CEILING_HEIGHT_MM`.
  */
 export function twoStoreyProject(): Project {
@@ -115,9 +115,15 @@ export function twoStoreyProject(): Project {
   project.stairs = [createStair({ id: 's1', connection: { fromFloorId: 'g', toFloorId: 'u' } })]
   project.chimneys = [createChimney({ id: 'c1', position: CHIMNEY_POSITION, baseFloorId: 'g' })]
   const [room] = deriveRooms(project.floors[0]!.walls)
-  project.roomOverrides = {
-    [roomKey(room!)]: { name: PARLOR_NAME, ceilingHeight: PARLOR_CEILING_HEIGHT_MM },
-  }
+  project.roomRecords = [
+    {
+      id: 'parlor',
+      floorId: 'g',
+      boundary: room!.wallIds.map((wallId) => ({ wallId })),
+      name: PARLOR_NAME,
+      ceilingHeight: PARLOR_CEILING_HEIGHT_MM,
+    },
+  ]
   return project
 }
 
@@ -127,14 +133,10 @@ export function withGround(project: Project, change: (ground: Floor) => Floor): 
   return { ...project, floors: [change(ground!), ...upperFloors] }
 }
 
-/** The project with the parlor override replaced by a new object holding `change` on top. */
+/** The project with the parlor record replaced by a new object holding `change` on top. */
 export function withParlorOverride(
   project: Project,
   change: Partial<{ name: string; ceilingHeight: number }>,
 ): Project {
-  const key = parlorRoomKey(project)
-  return {
-    ...project,
-    roomOverrides: { [key]: { ...project.roomOverrides![key]!, ...change } },
-  }
+  return { ...project, roomRecords: [{ ...parlorRecord(project), ...change }] }
 }

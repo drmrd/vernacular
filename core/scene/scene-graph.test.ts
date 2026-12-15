@@ -17,7 +17,7 @@ import {
   DEFAULT_WALL_THICKNESS_MM,
 } from '../model/factories'
 import { DEFAULT_GRADE_ELEVATION_MM } from '../model/site'
-import type { Floor, Project, RoomOverride, Underlay, Wall } from '../model/types'
+import type { Floor, Project, RoomOverride, RoomRecord, Underlay, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { roomIdFromFaces } from '../topology/room-ids'
 import { deriveRooms, ROOM_ID_PREFIX, roomKey } from '../topology/rooms'
@@ -234,19 +234,29 @@ function oneRoomFloor(): Floor {
   })
 }
 
-function soleRoomNode(floor: Floor, overrides?: Readonly<Record<string, RoomOverride>>) {
-  const nodes = deriveRoomNodesForFloor(floor, overrides)
+const RECORD_ROOM_ID = 'room:record:room-record'
+
+function recordsFor(floor: Floor, override: RoomOverride): RoomRecord[] {
+  return [
+    {
+      id: 'room-record',
+      floorId: floor.id,
+      boundary: floor.walls.map((wall) => ({ wallId: wall.id })),
+      ...override,
+    },
+  ]
+}
+
+function soleRoomNode(floor: Floor, override?: RoomOverride) {
+  const nodes = deriveRoomNodesForFloor(
+    floor,
+    override === undefined ? undefined : recordsFor(floor, override),
+  )
   const node = nodes[0]
   if (node === undefined) {
     throw new Error('expected one room node')
   }
   return node
-}
-
-function overrideKeyFor(floor: Floor): string {
-  const [room] = deriveRooms(floor.walls)
-  if (room === undefined) throw new Error('expected one derived room')
-  return roomKey(room)
 }
 
 describe('deriveRoomNodesForFloor with overrides', () => {
@@ -299,21 +309,18 @@ describe('deriveRoomNodesForFloor with overrides', () => {
 
   it('sets the room node name from a name override, leaving polygon and area unchanged', () => {
     const floor = oneRoomFloor()
-    const key = overrideKeyFor(floor)
     const baseline = soleRoomNode(floor)
 
-    const node = soleRoomNode(floor, { [key]: { name: 'Parlor' } })
+    const node = soleRoomNode(floor, { name: 'Parlor' })
 
     expect(node.name).toBe('Parlor')
-    expect(node.id).toBe(baseline.id)
+    expect(node.id).toBe(RECORD_ROOM_ID)
     expect(node.polygon).toEqual(baseline.polygon)
     expect(node.area).toBe(baseline.area)
   })
 
   it('replaces the polygon and recomputes the area from a custom-polygon override', () => {
     const floor = oneRoomFloor()
-    const key = overrideKeyFor(floor)
-    const baseline = soleRoomNode(floor)
     const customPolygon = [
       { x: 0, y: 0 },
       { x: CUSTOM_WIDTH, y: 0 },
@@ -321,9 +328,9 @@ describe('deriveRoomNodesForFloor with overrides', () => {
       { x: 0, y: CUSTOM_HEIGHT },
     ]
 
-    const node = soleRoomNode(floor, { [key]: { customPolygon } })
+    const node = soleRoomNode(floor, { customPolygon })
 
-    expect(node.id).toBe(baseline.id)
+    expect(node.id).toBe(RECORD_ROOM_ID)
     expect(node.polygon).toEqual(customPolygon)
     expect(node.area).toBe(CUSTOM_AREA)
     expect(node.area).toBeGreaterThanOrEqual(0)
