@@ -6,18 +6,27 @@ import {
   type ConvexRegionSpan,
   type SegmentSpan,
 } from '../geometry/segment-convex-span'
-import { LENGTH_TOLERANCE_MM, snapToDerivedGrid, snappedPointBetween } from '../geometry/tolerance'
-import { leftNormal, shift } from '../geometry/vector'
+import {
+  LENGTH_TOLERANCE_MM,
+  onOneLine,
+  snapToDerivedGrid,
+  snappedPointBetween,
+} from '../geometry/tolerance'
+import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import type { RoofEaves, RoofFascia } from './roof-eaves'
+import { roofEaves, type RoofEaves, type RoofFascia } from './roof-eaves'
 import { hiddenRegions, keepsShared } from './roof-hidden-regions'
 
-/** The convex regions where another body hides a level surface, and that body's place in the pass. */
+/**
+ * The convex regions where another body hides a level surface, that body's place in the pass,
+ * and the fascias it has on its own.
+ */
 interface HidingBody {
   order: number
   regions: Point[][]
+  fascias: RoofFascia[]
 }
 
 /** How each other body hides the level surface at `height` above the body's elevation. */
@@ -30,7 +39,11 @@ function hidingBodiesAtLevel(
     plane: { base: placed.elevation + height, gradient: { x: 0, y: 0 } },
     order: placed.order,
   }
-  return others.map((other) => ({ order: other.order, regions: hiddenRegions(surface, other) }))
+  return others.map((other) => ({
+    order: other.order,
+    regions: hiddenRegions(surface, other),
+    fascias: roofEaves(other.body).fascias,
+  }))
 }
 
 /** Whether the body holds the plan just outside the fascia, to the right of it, at the span's middle. */
@@ -41,17 +54,40 @@ function holdsOutside(body: HidingBody, fascia: RoofFascia, span: SegmentSpan): 
   return body.regions.some((region) => pointInPolygon(outside, region))
 }
 
+/** The span of the fascia that the other fascia covers, when the two lie on one line. */
+function coveredSpan(fascia: RoofFascia, other: RoofFascia): SegmentSpan | undefined {
+  if (!onOneLine(fascia.from, fascia.to, other.from, other.to)) return undefined
+  const direction = subtract(fascia.to, fascia.from)
+  const fractionAt = (point: Point): number =>
+    dot(subtract(point, fascia.from), direction) / dot(direction, direction)
+  const ends = [fractionAt(other.from), fractionAt(other.to)]
+  return { from: Math.min(...ends), to: Math.max(...ends) }
+}
+
+/** The parts of the span where the body has a fascia of its own on the fascia's line. */
+function spansSharedWith(fascia: RoofFascia, body: HidingBody, span: SegmentSpan): SegmentSpan[] {
+  return body.fascias
+    .flatMap((other) => coveredSpan(fascia, other) ?? [])
+    .map((covered) => ({
+      from: Math.max(span.from, covered.from),
+      to: Math.min(span.to, covered.to),
+    }))
+    .filter((shared) => shared.from < shared.to)
+}
+
 /**
  * The spans of the fascia that the body hides: those inside its regions, and those on a side of
- * a region where the body holds the plan outside the fascia or, with a lower order, keeps the
- * eave line the two bodies share, as it keeps the shared soffit.
+ * a region where the body holds the plan outside the fascia or, with a lower order, has its own
+ * fascia on the eave line the two bodies share and keeps it, as it keeps the shared soffit.
  */
 function spansHiddenBy(fascia: RoofFascia, body: HidingBody, ownOrder: number): SegmentSpan[] {
-  const hidesSpan = (span: ConvexRegionSpan): boolean =>
-    !span.onSide || keepsShared(body.order, ownOrder) || holdsOutside(body, fascia, span)
+  const hiddenParts = (span: ConvexRegionSpan): SegmentSpan[] => {
+    if (!span.onSide || holdsOutside(body, fascia, span)) return [span]
+    return keepsShared(body.order, ownOrder) ? spansSharedWith(fascia, body, span) : []
+  }
   return body.regions
     .flatMap((region) => spanInside(fascia.from, fascia.to, region) ?? [])
-    .filter(hidesSpan)
+    .flatMap(hiddenParts)
 }
 
 /**
