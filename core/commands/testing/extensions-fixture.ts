@@ -31,6 +31,7 @@ import type {
   Project,
   ProjectPalette,
   RoomOverride,
+  RoomRecord,
   Stair,
   Underlay,
   Wall,
@@ -68,6 +69,8 @@ export const FIXTURE_IDS = {
   mainPorch: 'porch-main',
   sparePorch: 'porch-spare',
   roomKey: 'room:wall-main|wall-side',
+  mainRoomRecord: 'room-record-main',
+  spareRoomRecord: 'room-record-spare',
 } as const
 
 /** A painted surface of the fixture: the left face of the main wall. */
@@ -241,6 +244,14 @@ function roomOverride(): RoomOverride {
   return probed(override, FIXTURE_IDS.roomKey)
 }
 
+function roomRecord(id: string, anchor: { x: number; y: number }): RoomRecord {
+  const boundary = [{ wallId: FIXTURE_IDS.mainWall, side: 'positive' as const }]
+  return probed(
+    { id, floorId: FIXTURE_IDS.groundFloor, boundary, anchor, name: `Record ${id}` },
+    id,
+  )
+}
+
 function site(): Site {
   const edge = OBSTRUCTION_EDGE_MM
   const footprint = [
@@ -275,6 +286,10 @@ export function createExtensionsFixture(): Project {
       chimneys: [chimney(ids.mainChimney, 0), chimney(ids.spareChimney, CHIMNEY_SPARE_X_MM)],
       environmentScenes: [scene(ids.mainScene), scene(ids.spareScene)],
       roomOverrides: { [ids.roomKey]: roomOverride() },
+      roomRecords: [
+        roomRecord(ids.mainRoomRecord, { x: FURNITURE_X_MM, y: FURNITURE_Y_MM }),
+        roomRecord(ids.spareRoomRecord, { x: STAIR_SPARE_X_MM, y: FURNITURE_Y_MM }),
+      ],
       palettes: [palette(ids.mainPalette), palette(ids.sparePalette)],
       paint: {
         [surfaceKey(PAINTED_SURFACE)]: solidTreatment(
