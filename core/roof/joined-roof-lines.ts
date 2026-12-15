@@ -13,7 +13,7 @@ import {
   type BodySurfaces,
   type SampledSurface,
 } from './roof-line-surfaces'
-import { facesSplitAtCorners, joinedCollinearLines } from './roof-line-segments'
+import { facesSplitAtCorners, isCutBetweenPieces, joinedCollinearLines } from './roof-line-segments'
 import { creaseKind, type RoofLine, type RoofLineKind, roofLines } from './roof-lines'
 import { visibleRoofFaces } from './visible-roof-faces'
 
@@ -116,19 +116,22 @@ interface BodyFaces {
   faces: readonly RoofFace[]
 }
 
-/** The edges of the body's visible pieces, split at the corners of every body's pieces, named. */
+/**
+ * The edges of the body's visible pieces, split at the corners of every body's pieces, named. A
+ * cut between two pieces of one plane is no line.
+ */
 function namedEdgesAmong(
   body: BodyFaces,
   allFaces: readonly BodyFaces[],
   bodies: readonly BodySurfaces[],
 ): NamedEdges {
   const otherFaces = allFaces.filter((other) => other !== body).flatMap((other) => other.faces)
-  const named = roofLines(body.placed.body, facesSplitAtCorners(body.faces, otherFaces)).map(
-    (line) =>
-      FOOTPRINT_LINE_KINDS.has(line.kind)
-        ? { lines: [line], creaseParts: [] }
-        : namedEdge(line, bodies, body.placed),
-  )
+  const pieces = facesSplitAtCorners(body.faces, otherFaces)
+  const named = roofLines(body.placed.body, pieces).map((line) => {
+    if (FOOTPRINT_LINE_KINDS.has(line.kind)) return { lines: [line], creaseParts: [] }
+    if (isCutBetweenPieces(line, pieces)) return NO_LINE
+    return namedEdge(line, bodies, body.placed)
+  })
   return {
     lines: named.flatMap((edges) => edges.lines),
     creaseParts: named.flatMap((edges) => edges.creaseParts),
