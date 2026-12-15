@@ -3,7 +3,8 @@ import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
-import { bindRoomRecords, ROOM_RECORD_ID_PREFIX, type RoomBinding } from './room-records'
+import { ROOM_RECORD_ID_PREFIX } from './room-ids'
+import { bindRoomRecords, type RoomBinding } from './room-records'
 import {
   isLoopEdge,
   type PlanRoom,

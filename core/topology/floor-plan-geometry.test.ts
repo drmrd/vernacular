@@ -5,7 +5,7 @@ import { createWall } from '../model/factories'
 import type { Floor, Point, RoomRecord, Wall } from '../model/types'
 import { effectiveWallThickness } from '../scene/construction-profile'
 import { deriveFloorPlanGeometry } from './floor-plan-geometry'
-import { roomIdFromFaces } from './room-records'
+import { roomIdFromFaces } from './room-ids'
 import { deriveRooms } from './rooms'
 import {
   BRICK_PROFILE,

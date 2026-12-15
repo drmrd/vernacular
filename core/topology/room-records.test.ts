@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Point, RoomFaceRef, RoomRecord } from '../model/types'
 import type { WallSide } from '../model/types'
 import type { PlanRoom } from './wall-face-records'
-import { bindRoomRecords, roomIdFromFaces } from './room-records'
+import { roomIdFromFaces } from './room-ids'
+import { bindRoomRecords } from './room-records'
 
 const OUTSIDE_EVERY_ROOM: Point = { x: -50000, y: -50000 }
 

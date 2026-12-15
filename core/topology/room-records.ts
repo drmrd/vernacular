@@ -5,8 +5,6 @@ import type { PlanRoom } from './wall-face-records'
 import { derivePlanRooms } from './wall-network'
 import { wallNetworkFor } from './wall-network-memo'
 
-export { ROOM_FACES_ID_PREFIX, ROOM_RECORD_ID_PREFIX, roomIdFromFaces } from './room-ids'
-
 export interface RoomBinding {
   /** The id of the record bound to each room, by room index. */
   readonly recordByRoom: ReadonlyMap<number, string>

@@ -19,7 +19,7 @@ import {
 import { DEFAULT_GRADE_ELEVATION_MM } from '../model/site'
 import type { Floor, Project, RoomOverride, Underlay, Wall } from '../model/types'
 import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
-import { roomIdFromFaces } from '../topology/room-records'
+import { roomIdFromFaces } from '../topology/room-ids'
 import { deriveRooms, ROOM_ID_PREFIX, roomKey } from '../topology/rooms'
 import {
   deriveFurnitureNode,
