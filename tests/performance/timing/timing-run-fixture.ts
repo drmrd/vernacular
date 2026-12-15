@@ -92,7 +92,7 @@ function times(): TimingRun['times'] {
 
 /**
  * A finished, clean run: every time of the report is present (the plan redraw, one update and one
- * frame after the edit for each reference edit, two timings for each of the four render
+ * frame after the edit for each reference edit, two timings for each of the eight render
  * variants). Each call returns a new object, so a test may change it freely.
  */
 export function aTimingRun(): TimingRun {

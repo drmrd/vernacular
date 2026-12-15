@@ -56,7 +56,7 @@ function renderProbe() {
     return null
   }
   render(
-    <ReferenceSceneProviders stores={stores}>
+    <ReferenceSceneProviders quality="full" stores={stores}>
       <Probe />
     </ReferenceSceneProviders>,
   )
@@ -96,6 +96,7 @@ function renderReading<Value>(read: () => Value): Value {
   }
   render(
     <ReferenceSceneProviders
+      quality="full"
       stores={{
         session: createReferenceSession(),
         environment: createEnvironmentSessionStore(),
