@@ -1,5 +1,6 @@
 import { cornersOf } from '../geometry/convex-loop-rules'
 import { pointInPolygon } from '../geometry/polygon'
+import { distanceToSegment } from '../geometry/segment'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
@@ -72,11 +73,23 @@ function lowestAt(lines: readonly AlongEdge[], fraction: number): AlongEdge {
   )
 }
 
+/** Whether the outline holds the point: inside it, or within the length tolerance of its edge. */
+function holds(outline: readonly Point[], point: Point): boolean {
+  return (
+    pointInPolygon(point, outline) ||
+    outline.some(
+      (corner, index) =>
+        distanceToSegment(point, corner, outline[(index + 1) % outline.length] ?? corner) <=
+        LENGTH_TOLERANCE_MM,
+    )
+  )
+}
+
 /** The line that forms the bottom at the fraction: the plate, or the highest other surface there. */
 function bottomLineAt(bottoms: WallBottoms, fraction: number): AlongEdge {
   const point = pointAt(bottoms.wall, fraction)
   const surfaces = bottoms.others
-    .filter((other) => pointInPolygon(point, other.outline))
+    .filter((other) => holds(other.outline, point))
     .map((other) => lowestAt(other.planes, fraction))
   return [bottoms.plate, ...surfaces].reduce((best, next) =>
     valueAt(next, fraction) > valueAt(best, fraction) ? next : best,
@@ -139,6 +152,14 @@ function splitPiece(bottoms: WallBottoms, piece: GableWallPiece): RaisedPiece[] 
   })
 }
 
+/** Whether two bottom lines are one line: their values at both ends agree within the tolerance. */
+function sameLine(first: AlongEdge, second: AlongEdge): boolean {
+  return (
+    Math.abs(first.start - second.start) <= LENGTH_TOLERANCE_MM &&
+    Math.abs(valueAt(first, 1) - valueAt(second, 1)) <= LENGTH_TOLERANCE_MM
+  )
+}
+
 function showsAboveBottom({ piece }: RaisedPiece): boolean {
   const gap = Math.max(piece.topAtFrom - piece.bottomAtFrom, piece.topAtTo - piece.bottomAtTo)
   return gap > LENGTH_TOLERANCE_MM
@@ -149,7 +170,11 @@ function raisedPieces(bottoms: WallBottoms, piece: GableWallPiece): GableWallPie
   const merged: RaisedPiece[] = []
   for (const part of splitPiece(bottoms, piece).filter(showsAboveBottom)) {
     const previous = merged.at(-1)
-    if (previous?.bottom === part.bottom && previous.piece.toMm === part.piece.fromMm) {
+    if (
+      previous !== undefined &&
+      sameLine(previous.bottom, part.bottom) &&
+      previous.piece.toMm === part.piece.fromMm
+    ) {
       const { topAtTo, bottomAtTo, toMm } = part.piece
       previous.piece = { ...previous.piece, toMm, topAtTo, bottomAtTo }
     } else {
