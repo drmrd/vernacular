@@ -99,7 +99,7 @@ function LiveSceneContents(
       <ViewSceneLighting
         viewEnvironment={viewEnvironment}
         site={site}
-        bounds={bounds}
+        bounds={hold.sceneHeld ? null : bounds}
         backdrop={props.backdrop}
         onReady={hold.onLightingReady}
       />
