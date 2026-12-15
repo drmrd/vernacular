@@ -119,11 +119,11 @@ Project
 │         registryVersions, packsRequired[], writeHistory[])
 ├── site (optional: latLong, northBearing, obstructions[])
 ├── openingLight (optional: observedAt, weather?; the light the project opens in, stored on the user's click, ADR-0205)
+├── roomRecords[]             (a room's user data: id, floorId, boundary faces, anchor point; purpose, eraOverride?, subPurpose?; section 3.2)
 ├── floors[]
 │   ├── meta (name, elevation, defaultCeilingHeight, eraOverride?)
 │   ├── walls[]
 │   ├── openings[]            (doors, windows, transoms, sidelights; one door may carry entrance: true)
-│   ├── rooms[]               (derived polygons; purpose, eraOverride?, subPurpose?)
 │   ├── trim[]                (hand-placed runs: paths along wall faces; profile reference;
 │   │                          room-owned runs come from the room, ADR-0223)
 │   ├── wallFeatures[]        (built-ins, columns, arches, half-walls, alcoves)
