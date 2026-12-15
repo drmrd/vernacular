@@ -5,6 +5,7 @@ import type { SurfaceTreatment } from './paint'
 import type { Porch } from './porch'
 import type { Roof } from './roof'
 import type { Site } from './site'
+import type { WallSide } from '../topology/wall-face-records'
 
 /**
  * Third-party extension data. Keys are reverse-DNS namespaces (for example
@@ -253,6 +254,20 @@ export type StairRunType = 'straight' | 'l-turn' | 'u-turn' | 'winder' | 'spiral
 export interface StairConnection {
   fromFloorId: string
   toFloorId: string
+}
+
+/** One wall face that bounded a room: a wall id and, once bound, the side of the wall. */
+export interface RoomFaceRef {
+  readonly wallId: string
+  readonly side?: WallSide // absent matches either side (migrated records)
+}
+
+/** A room's user data, stored apart from the room and bound to it by its wall faces and a point. */
+export interface RoomRecord extends RoomOverride {
+  readonly id: string
+  readonly floorId?: string
+  readonly boundary: readonly RoomFaceRef[]
+  readonly anchor?: Point
 }
 
 /**

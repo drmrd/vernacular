@@ -1,0 +1,90 @@
+import { pointInPolygon } from '../geometry/polygon'
+import type { RoomFaceRef, RoomRecord } from '../model/types'
+import type { PlanRoom } from './wall-face-records'
+
+export interface RoomBinding {
+  /** The id of the record bound to each room, by room index. */
+  readonly recordByRoom: ReadonlyMap<number, string>
+  /** The ids of the records that found no room, in input order. */
+  readonly unbound: readonly string[]
+}
+
+interface Candidate {
+  readonly recordIndex: number
+  readonly roomIndex: number
+  readonly score: number
+  readonly holdsAnchor: boolean
+  readonly area: number
+}
+
+const MINIMUM_SCORE_WITH_ANCHOR = 0.5
+
+function bearsFace(room: PlanRoom, ref: RoomFaceRef): boolean {
+  return room.faces.some(
+    (face) => face.wallId === ref.wallId && (ref.side === undefined || face.side === ref.side),
+  )
+}
+
+function faceScore(room: PlanRoom, record: RoomRecord): number {
+  if (record.boundary.length === 0) return 0
+  return record.boundary.filter((ref) => bearsFace(room, ref)).length / record.boundary.length
+}
+
+function holdsAnchor(room: PlanRoom, record: RoomRecord): boolean {
+  return record.anchor !== undefined && pointInPolygon(record.anchor, room.clearPolygon)
+}
+
+function admittedCandidates(
+  rooms: readonly PlanRoom[],
+  records: readonly RoomRecord[],
+): Candidate[] {
+  return records.flatMap((record, recordIndex) =>
+    rooms.flatMap((room, roomIndex) => {
+      const score = faceScore(room, record)
+      const holds = holdsAnchor(room, record)
+      const admitted = score === 1 || (score >= MINIMUM_SCORE_WITH_ANCHOR && holds)
+      return admitted
+        ? [{ recordIndex, roomIndex, score, holdsAnchor: holds, area: room.area }]
+        : []
+    }),
+  )
+}
+
+function byPriority(first: Candidate, second: Candidate): number {
+  return (
+    second.score - first.score ||
+    Number(second.holdsAnchor) - Number(first.holdsAnchor) ||
+    second.area - first.area ||
+    first.recordIndex - second.recordIndex
+  )
+}
+
+export function bindRoomRecords(
+  rooms: readonly PlanRoom[],
+  records: readonly RoomRecord[],
+): RoomBinding {
+  const roomByRecord = new Map<number, number>()
+  const takenRooms = new Set<number>()
+  const assign = (recordIndex: number, roomIndex: number): void => {
+    roomByRecord.set(recordIndex, roomIndex)
+    takenRooms.add(roomIndex)
+  }
+  for (const candidate of admittedCandidates(rooms, records).sort(byPriority)) {
+    if (!roomByRecord.has(candidate.recordIndex) && !takenRooms.has(candidate.roomIndex)) {
+      assign(candidate.recordIndex, candidate.roomIndex)
+    }
+  }
+  records.forEach((record, recordIndex) => {
+    if (roomByRecord.has(recordIndex)) return
+    const roomIndex = rooms.findIndex(
+      (room, index) => !takenRooms.has(index) && holdsAnchor(room, record),
+    )
+    if (roomIndex >= 0) assign(recordIndex, roomIndex)
+  })
+  const recordByRoom = new Map<number, string>()
+  for (const [recordIndex, roomIndex] of roomByRecord) {
+    recordByRoom.set(roomIndex, records[recordIndex]!.id)
+  }
+  const unbound = records.filter((_, index) => !roomByRecord.has(index)).map((record) => record.id)
+  return { recordByRoom, unbound }
+}
