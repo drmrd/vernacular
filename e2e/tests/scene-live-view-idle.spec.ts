@@ -1,6 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test'
-import { drawWallAndWaitForSave, webFontsSettled } from './journeys/support'
+import { drawWall, expectWallCount, webFontsSettled } from './journeys/support'
 import { waitForLiveViewReady } from './live-pane'
+import { waitForLiveCanvasReady } from './live-pane-frames'
 import { guardLiveSceneSupport } from './live-webgpu'
 import { settledSceneCanvas } from './scene-helpers'
 
@@ -17,6 +18,8 @@ import { settledSceneCanvas } from './scene-helpers'
 // there). The shared guard skips it on a runner with no WebGPU adapter or no WebGL 2 context,
 // and E2E_REQUIRE_WEBGPU=1 turns that skip into a failure.
 
+// The fixed waits are deliberate: idleness can only be observed by waiting and seeing that
+// nothing happens.
 const IDLE_OBSERVATION_MS = 1_500
 const RESIZE_TIMEOUT_MS = 10_000
 const RESIZED_VIEWPORT = { width: 900, height: 700 }
@@ -59,7 +62,7 @@ test('an idle live view in daylight draws no new frames until the pane changes s
   const canvas = await settledSceneCanvas(page)
   await waitForLiveViewReady(page)
 
-  const before = await framesDrawn(canvas)
+  const before = await framesSettled(canvas)
   await page.waitForTimeout(IDLE_OBSERVATION_MS)
   const after = await framesDrawn(canvas)
   expect(after, 'frames drawn while nothing changed').toBe(before)
@@ -81,9 +84,14 @@ test('a scene change redraws the live view and then it is idle again', async ({ 
   const canvas = await settledSceneCanvas(page)
   await waitForLiveViewReady(page)
   await page.getByRole('button', { name: 'Split view' }).click()
+  // Split view remounts the live pane, so the canvas locator now points at a new mount.
+  await waitForLiveCanvasReady(page)
+  await waitForLiveViewReady(page)
   const before = await framesSettled(canvas)
 
-  await drawWallAndWaitForSave(page)
+  // The plan is narrow in split view, so the wall stays inside it.
+  await drawWall(page, { x: 100, y: 200 }, { x: 320, y: 200 })
+  await expectWallCount(page, 1)
 
   await expect
     .poll(() => framesDrawn(canvas), {
