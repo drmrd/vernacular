@@ -191,6 +191,12 @@ describe('room-records schema migration computed fields', () => {
     })
   })
 
+  it('leaves a record with no anchor when its override holds a stray anchor', () => {
+    const result = migrated({ [HALL_KEY]: { name: 'Hall', anchor: { x: 100, y: 100 } } })
+
+    expect(recordsOf(result)[0]).not.toHaveProperty('anchor')
+  })
+
   it('still binds a room to its floor when another floor has no walls list', () => {
     const floors = [floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']), { id: 'attic' }]
 
