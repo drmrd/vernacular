@@ -329,9 +329,9 @@ export function deriveFurnitureNode(floor: Floor, item: FurnitureInstance): Furn
 
 export function deriveRoomNodesForFloor(
   floor: Floor,
-  overrides?: Readonly<Record<string, RoomOverride>>,
+  records?: Project['roomRecords'],
 ): RoomSceneNode[] {
-  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor), overrides)
+  return roomNodesFromPlanGeometry(floor, deriveFloorPlanGeometry(floor, { records }), undefined)
 }
 
 export function roomNodesFromPlanGeometry(
