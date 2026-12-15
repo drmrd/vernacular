@@ -2,7 +2,7 @@ import type { Project } from '../model/types'
 import { joinedRoofEaves } from './joined-roof-eaves'
 import { placedOf } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
-import { roofEaves, type RoofEaves, type RoofSoffit } from './roof-eaves'
+import { roofEaves, type RoofEaves, type RoofFascia, type RoofSoffit } from './roof-eaves'
 import { othersOf } from './visible-roof-faces-test-support'
 
 /** The boxed eave of the roof with the given id when it stands alone. */
@@ -29,4 +29,15 @@ export function soffitsOn(eaves: RoofEaves, edgeId: string): RoofSoffit[] {
 
 function leftmostX(soffit: RoofSoffit): number {
   return Math.min(...soffit.corners.map(({ x }) => x))
+}
+
+/** The fascias of the given edge, from west to east, whichever way each runs. */
+export function fasciasOn(fascias: readonly RoofFascia[], edgeId: string): RoofFascia[] {
+  return fascias
+    .filter((fascia) => fascia.edgeId === edgeId)
+    .sort((first, second) => leftmostFasciaX(first) - leftmostFasciaX(second))
+}
+
+function leftmostFasciaX({ from, to }: RoofFascia): number {
+  return Math.min(from.x, to.x)
 }

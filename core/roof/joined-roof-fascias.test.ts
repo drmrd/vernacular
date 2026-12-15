@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import type { RoofFascia } from './roof-eaves'
-import { eavesAlone, joinedEavesOf } from './joined-roof-eaves-test-support'
+import { eavesAlone, fasciasOn, joinedEavesOf } from './joined-roof-eaves-test-support'
 import {
   crossGableRoof,
   mainRoof,
@@ -28,16 +28,6 @@ function lengthOf({ from, to }: RoofFascia): number {
   return Math.hypot(to.x - from.x, to.y - from.y)
 }
 
-function fasciasOn(fascias: readonly RoofFascia[], edgeId: string): RoofFascia[] {
-  return fascias
-    .filter((fascia) => fascia.edgeId === edgeId)
-    .sort((first, second) => leftmostX(first) - leftmostX(second))
-}
-
-function leftmostX({ from, to }: RoofFascia): number {
-  return Math.min(from.x, to.x)
-}
-
 function endpointsOf({ from, to }: RoofFascia): Point[] {
   return [from, to].sort((first, second) => first.x - second.x || first.y - second.y)
 }
@@ -61,6 +51,30 @@ describe('joinedRoofEaves fascias of a cross gable on a hip roof', () => {
       { x: MAIN_EAST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
     ])
     for (const piece of cut) expect(lengthOf(piece)).toBeCloseTo(MAIN_FASCIA_PIECE_LENGTH_MM)
+  })
+
+  it('keeps the direction of every fascia it cuts, so that a cut fascia still faces outward', () => {
+    const fascias = joinedEavesOf(project, MAIN_ID).fascias
+    expect(fasciasOn(fascias, 'south').map(({ from, to }) => ({ from, to }))).toEqual([
+      {
+        from: { x: MAIN_WEST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+        to: { x: GABLE_WEST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+      },
+      {
+        from: { x: GABLE_EAST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+        to: { x: MAIN_EAST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+      },
+    ])
+
+    const gable = joinedEavesOf(project, GABLE_ID).fascias
+    expect(fasciasOn(gable, 'east')[0]).toMatchObject({
+      from: { x: GABLE_EAST_EAVE_X_MM, y: GABLE_SOUTH_EAVE_Y_MM },
+      to: { x: GABLE_EAST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+    })
+    expect(fasciasOn(gable, 'west')[0]).toMatchObject({
+      from: { x: GABLE_WEST_EAVE_X_MM, y: MAIN_SOUTH_EAVE_Y_MM },
+      to: { x: GABLE_WEST_EAVE_X_MM, y: GABLE_SOUTH_EAVE_Y_MM },
+    })
   })
 
   it('keeps the height of every fascia it cuts', () => {
