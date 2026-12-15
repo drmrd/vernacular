@@ -3,7 +3,8 @@ import { pointInPolygon } from '../geometry/polygon'
 import { createEmptyProject, createFloor, createWall } from '../model/factories'
 import type { Floor, Point, Project, RoomRecord } from '../model/types'
 import { deriveFloorPlanGeometry } from './floor-plan-geometry'
-import { anchorUnanchoredRecords, rebindRoomRecords, roomAnchor } from './room-records'
+import { roomAnchor } from './room-records'
+import { anchorUnanchoredRecords, rebindRoomRecords } from './room-records-rebind'
 import type { PlanRoom } from './wall-face-records'
 
 const WIDTH_MM = 4000
