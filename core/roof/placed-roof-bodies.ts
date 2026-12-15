@@ -1,3 +1,4 @@
+import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
@@ -13,13 +14,21 @@ export interface PlacedRoofBody {
   floorId: string
   /** The body's place in the pass. Where two bodies share a surface, the lower order keeps it. */
   order: number
+  /** The roof or porch stored in the project that the body comes from. */
+  source: Roof | Porch
 }
 
-function porchRoofsOf(floor: Floor): Roof[] {
+/** A roof or porch of a floor with the roof it would place. */
+interface RoofCandidate {
+  source: Roof | Porch
+  roof: Roof
+}
+
+function porchRoofsOf(floor: Floor): RoofCandidate[] {
   return (floor.porches ?? []).flatMap((porch) => {
     const accepted = acceptedPorch(porch)
     const roof = accepted === undefined ? undefined : porchRoof(accepted)
-    return roof === undefined ? [] : [roof]
+    return roof === undefined ? [] : [{ source: porch, roof }]
   })
 }
 
@@ -30,14 +39,16 @@ function porchRoofsOf(floor: Floor): Roof[] {
 export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBody[] {
   const placed: PlacedRoofBody[] = []
   for (const floor of project.floors) {
-    for (const candidate of [...(floor.roofs ?? []), ...porchRoofsOf(floor)]) {
-      const roof = acceptedRoof(candidate)
+    const roofs = (floor.roofs ?? []).map((roof) => ({ source: roof, roof }))
+    for (const candidate of [...roofs, ...porchRoofsOf(floor)]) {
+      const roof = acceptedRoof(candidate.roof)
       if (roof === undefined) continue
       placed.push({
         body: roofBody(roof, floor),
         elevation: floor.elevation,
         floorId: floor.id,
         order: placed.length,
+        source: candidate.source,
       })
     }
   }

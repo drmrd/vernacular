@@ -27,7 +27,9 @@ interface RoofAmongBodies {
 /** What the node reads from a body whose footprint box overlaps the roof's. */
 interface OverlappingBody {
   /** The stored roof or porch object, compared by identity. */
-  source: Roof | Porch | undefined
+  source: Roof | Porch
+  /** Whether the body comes before the roof in the pass, and so keeps a shared surface. */
+  precedes: boolean
   elevation: number
   plateHeight: number
 }
@@ -64,6 +66,7 @@ function sameOverlappingBody(first: OverlappingBody, second: OverlappingBody | u
   return (
     second !== undefined &&
     first.source === second.source &&
+    first.precedes === second.precedes &&
     first.elevation === second.elevation &&
     first.plateHeight === second.plateHeight
   )
@@ -79,21 +82,7 @@ function sameOverlapping(
   )
 }
 
-/**
- * The roof or porch object stored in the project for a placed body. On a floor, roofs are placed
- * before porches, so a roof wins over a porch of the same id.
- */
-function storedSourceOf(
-  project: Project,
-  { body, floorId }: PlacedRoofBody,
-): Roof | Porch | undefined {
-  const floor = project.floors.find(({ id }) => id === floorId)
-  const isSource = ({ id }: { id: string }) => id === body.roof.id
-  return floor?.roofs?.find(isSource) ?? floor?.porches?.find(isSource)
-}
-
 function overlappingBodiesOf(
-  project: Project,
   joined: JoinedRoofBodies | undefined,
   footprintBounds: FootprintBounds,
 ): OverlappingBody[] {
@@ -106,7 +95,8 @@ function overlappingBodiesOf(
       return otherBounds !== null && planBoundsOverlap(ownBounds, otherBounds)
     })
     .map((other) => ({
-      source: storedSourceOf(project, other),
+      source: other.source,
+      precedes: other.order < joined.placed.order,
       elevation: other.elevation,
       plateHeight: other.body.plateHeight,
     }))
@@ -137,18 +127,14 @@ function reuseIfUnchanged(
 }
 
 /**
- * The roof's own placed body and the others. On a floor, roofs are placed before porches, so the
- * first body with the roof's id on the roof's floor is the roof, not a porch of the same id.
- * Undefined for a roof that the rules reject, which has no placed body.
+ * The roof's own placed body and the others. Undefined for a roof that the rules reject, which has
+ * no placed body.
  */
 function joinedBodiesOf(
   bodies: readonly PlacedRoofBody[],
   roof: Roof,
-  floor: Floor,
 ): JoinedRoofBodies | undefined {
-  const placed = bodies.find(
-    ({ body, floorId }) => body.roof.id === roof.id && floorId === floor.id,
-  )
+  const placed = bodies.find(({ source }) => source === roof)
   if (placed === undefined) return undefined
   return { placed, others: bodies.filter((body) => body !== placed) }
 }
@@ -162,8 +148,8 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
     const footprintBounds = footprintBoundsByBody(bodies)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
-        const joined = joinedBodiesOf(bodies, roof, floor)
-        const overlapping = overlappingBodiesOf(project, joined, footprintBounds)
+        const joined = joinedBodiesOf(bodies, roof)
+        const overlapping = overlappingBodiesOf(joined, footprintBounds)
         const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, joined, overlapping })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
