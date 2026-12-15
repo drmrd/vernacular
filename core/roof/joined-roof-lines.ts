@@ -1,5 +1,5 @@
 import { midpoint } from '../geometry/point'
-import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { COINCIDENT_GRADIENT_TOLERANCE, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
@@ -25,15 +25,6 @@ const SAMPLE_LENGTH_TOLERANCES = 10
  * grid, and a visible piece narrower than this at the middle of its edge is jumped.
  */
 export const ROOF_LINE_SAMPLE_MM = SAMPLE_LENGTH_TOLERANCES * LENGTH_TOLERANCE_MM
-
-/**
- * Two planes of one body that hold one edge coincide when their gradients differ by less than
- * this, so the gap between them stays within the length tolerance for 100 m from the edge. A
- * looser limit would drop the shallow crease where an out-of-square eave bends by a few
- * millimeters. Planes of two bodies use `sharesSurface`, as the hidden regions do, so a line never
- * falls on a surface the two bodies share.
- */
-const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
 
 const FOOTPRINT_LINE_KINDS: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
 

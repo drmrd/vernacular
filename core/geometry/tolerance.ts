@@ -251,3 +251,18 @@ export const GROUND_PICK_TIE_MM = 1
 
 /** The summed turning angle of a roof outline matches one full turn within this many radians. */
 export const FULL_TURN_TOLERANCE_RAD = 1e-6
+
+/**
+ * Two planes of one roof body whose gradients (unitless rise per run) differ by less than this
+ * coincide, so the gap between them stays within the length tolerance for 100 m from the edge. A
+ * looser limit would drop the shallow crease where an out-of-square eave bends by a few
+ * millimeters (core/roof/joined-roof-lines.ts).
+ */
+export const COINCIDENT_GRADIENT_TOLERANCE = ANGLE_TOLERANCE_RAD
+
+/**
+ * Two roof planes whose gradients (unitless rise per run) differ by less than this count as one
+ * surface (core/roof/roof-hidden-regions.ts). A 1/4-in-12 roof against a level soffit (about
+ * 0.021) stays above it.
+ */
+export const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01

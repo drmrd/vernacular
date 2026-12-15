@@ -1,6 +1,6 @@
 import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
 import { cornersOf } from '../geometry/convex-loop-rules'
-import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, SHARED_SURFACE_SLOPE_TOLERANCE } from '../geometry/tolerance'
 import { dot, negate, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
@@ -41,12 +41,6 @@ function gapAtMost(comparison: HeightComparison, limit: number): HalfPlane {
   const normal = subtract(ceiling.gradient, surface.gradient)
   return { normal, offset: surface.base - ceiling.base - limit }
 }
-
-/**
- * Two planes whose gradients differ by less than this (rise per run) count as one surface. A
- * 1/4-in-12 roof against a level soffit (about 0.021) stays above it.
- */
-const SHARED_SURFACE_SLOPE_TOLERANCE = 0.01
 
 /** Whether two planes count as one surface: their gradients differ by less than the tolerance. */
 export function sharesSurface(first: HeightPlane, second: HeightPlane): boolean {
