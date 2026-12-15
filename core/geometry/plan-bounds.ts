@@ -51,3 +51,8 @@ export function planBoundsContain(outer: PlanBounds, inner: PlanBounds): boolean
     inner.max.y <= outer.max.y
   )
 }
+
+/** True when the two boxes share a point, edges included. */
+export function planBoundsOverlap(a: PlanBounds, b: PlanBounds): boolean {
+  return a.min.x <= b.max.x && b.min.x <= a.max.x && a.min.y <= b.max.y && b.min.y <= a.max.y
+}

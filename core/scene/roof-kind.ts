@@ -1,5 +1,5 @@
 import type { ElementKind, NodeDeriver } from '../elements/element-kind'
-import { planBoundsOf, type PlanBounds } from '../geometry/plan-bounds'
+import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
 import type { Porch } from '../model/porch'
 import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
@@ -21,14 +21,23 @@ interface RoofAmongBodies {
   roof: Roof
   floor: Floor
   joined: JoinedRoofBodies | undefined
-  /** For each body whose footprint box overlaps the roof's: its stored object, elevation, and plate height. */
-  overlapping: readonly unknown[]
+  overlapping: readonly OverlappingBody[]
 }
+
+/** What the node reads from a body whose footprint box overlaps the roof's. */
+interface OverlappingBody {
+  /** The stored roof or porch object, compared by identity. */
+  source: Roof | Porch | undefined
+  elevation: number
+  plateHeight: number
+}
+
+type FootprintBounds = ReadonlyMap<PlacedRoofBody, PlanBounds | null>
 
 interface CachedRoofNode {
   roof: Roof
   key: string
-  overlapping: readonly unknown[]
+  overlapping: readonly OverlappingBody[]
   node: RoofSceneNode
 }
 
@@ -47,18 +56,26 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
   ])
 }
 
-function footprintBoundsOf(body: PlacedRoofBody): PlanBounds | null {
-  return planBoundsOf(roofFootprint(body.body.roof))
+function footprintBoundsByBody(bodies: readonly PlacedRoofBody[]): FootprintBounds {
+  return new Map(bodies.map((body) => [body, planBoundsOf(roofFootprint(body.body.roof))]))
 }
 
-/** True when the two boxes share a point, edges included. */
-function boundsOverlap(first: PlanBounds | null, second: PlanBounds | null): boolean {
-  if (first === null || second === null) return false
+function sameOverlappingBody(first: OverlappingBody, second: OverlappingBody | undefined): boolean {
   return (
-    first.min.x <= second.max.x &&
-    second.min.x <= first.max.x &&
-    first.min.y <= second.max.y &&
-    second.min.y <= first.max.y
+    second !== undefined &&
+    first.source === second.source &&
+    first.elevation === second.elevation &&
+    first.plateHeight === second.plateHeight
+  )
+}
+
+function sameOverlapping(
+  first: readonly OverlappingBody[],
+  second: readonly OverlappingBody[],
+): boolean {
+  return (
+    first.length === second.length &&
+    first.every((body, index) => sameOverlappingBody(body, second[index]))
   )
 }
 
@@ -75,13 +92,24 @@ function storedSourceOf(
   return floor?.roofs?.find(isSource) ?? floor?.porches?.find(isSource)
 }
 
-/** What the node reads from each body whose footprint box overlaps its own, flattened for an element-wise check. */
-function overlappingInputsOf(project: Project, joined: JoinedRoofBodies | undefined): unknown[] {
+function overlappingBodiesOf(
+  project: Project,
+  joined: JoinedRoofBodies | undefined,
+  footprintBounds: FootprintBounds,
+): OverlappingBody[] {
   if (joined === undefined) return []
-  const ownBounds = footprintBoundsOf(joined.placed)
+  const ownBounds = footprintBounds.get(joined.placed) ?? null
+  if (ownBounds === null) return []
   return joined.others
-    .filter((other) => boundsOverlap(ownBounds, footprintBoundsOf(other)))
-    .flatMap((other) => [storedSourceOf(project, other), other.elevation, other.body.plateHeight])
+    .filter((other) => {
+      const otherBounds = footprintBounds.get(other) ?? null
+      return otherBounds !== null && planBoundsOverlap(ownBounds, otherBounds)
+    })
+    .map((other) => ({
+      source: storedSourceOf(project, other),
+      elevation: other.elevation,
+      plateHeight: other.body.plateHeight,
+    }))
 }
 
 /** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
@@ -95,7 +123,7 @@ function memoizedRoofNode(
   return cached !== undefined &&
     cached.roof === roof &&
     cached.key === key &&
-    sameItems(cached.overlapping, overlapping)
+    sameOverlapping(cached.overlapping, overlapping)
     ? cached
     : { roof, key, overlapping, node: roofSceneNode(roof, floor, joined) }
 }
@@ -131,10 +159,11 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   return (project: Project) => {
     const seen = new Map<string, CachedRoofNode>()
     const bodies = placedRoofBodies(project)
+    const footprintBounds = footprintBoundsByBody(bodies)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
         const joined = joinedBodiesOf(bodies, roof, floor)
-        const overlapping = overlappingInputsOf(project, joined)
+        const overlapping = overlappingBodiesOf(project, joined, footprintBounds)
         const entry = memoizedRoofNode(cache.get(roof.id), { roof, floor, joined, overlapping })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
