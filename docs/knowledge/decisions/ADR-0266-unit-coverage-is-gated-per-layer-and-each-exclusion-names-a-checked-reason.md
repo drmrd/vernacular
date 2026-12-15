@@ -50,7 +50,8 @@ and nobody would see it.
 The `coverage.exclude` list in `vite.config.ts` held 28 named files, plus the test and story globs.
 A review found that 23 of them no longer earned their place: each had a unit test, or measured at 77
 to 100 percent anyway, or was a pure function that a comment called "glue". Five stayed, and two new
-entries joined them, for the seven in `coverage-policy.json`. Eight other files said
+entries joined them, for seven in all. A unit test later covered
+`bridge/react/live-scene-view.tsx`, so six remain in `coverage-policy.json`. Eight other files said
 "coverage-excluded" in a comment but were not on the list (issue #590). So the list had drifted both
 ways, and a file on it was also exempt from the GREEN proof, because a file with no coverage record
 has no lines to prove.
