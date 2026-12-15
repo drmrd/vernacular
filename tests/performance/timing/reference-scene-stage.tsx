@@ -32,8 +32,8 @@ export interface ReferenceSceneStores {
 /** The props of {@link ReferenceSceneProviders}. */
 export interface ReferenceSceneProvidersProps {
   readonly stores: ReferenceSceneStores
-  /** The render quality the live view is pinned to; the automatic level when absent. */
-  readonly quality?: QualityLevel
+  /** The render quality the live view is pinned to; timing never follows the device. */
+  readonly quality: QualityLevel
   readonly children: ReactNode
 }
 
@@ -57,7 +57,7 @@ export function ReferenceSceneProviders({
   const perceivedColor = useMemo(() => createPerceivedColorStore(), [])
   const settings = useMemo(() => {
     const service = createSettingsService()
-    if (quality !== undefined) service.set(QUALITY_SETTING, quality)
+    service.set(QUALITY_SETTING, quality)
     return service
   }, [quality])
   return (

@@ -10,7 +10,7 @@ export interface RenderVariant {
 }
 
 /**
- * The views that get timed, default view first. The scope and the view style are the
+ * The views that get timed, the planned default view (floor, daylight, full) first. The scope and the view style are the
  * product's own types, so a rename there breaks the build here.
  */
 export const RENDER_VARIANTS: readonly RenderVariant[] = [
