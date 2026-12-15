@@ -29,7 +29,11 @@ const FULL_OVERRIDE = {
   ceilingHeight: 3200,
   customPolygon: CUSTOM_OUTLINE,
   extensions: { [EXTENSION_NAMESPACE]: { note: 'kept' } },
+  futureField: 1,
 }
+
+const SPLIT_KEY = 'wall-a|wall-e'
+const SHORT_KEY = 'wall-a|wall-b'
 
 interface DocumentShape {
   meta?: { schemaVersion?: number }
@@ -45,7 +49,13 @@ function floorOf(id: string, wallIds: string[]): Record<string, unknown> {
  * Builds a version-18 document whose room data is only the keyed overrides, as a document
  * written before room records existed arrives from disk.
  */
-function makeVersionEighteenDocument(overrides?: Record<string, unknown>): ProjectShape {
+function makeVersionEighteenDocument(
+  overrides?: unknown,
+  floors: unknown[] = [
+    floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']),
+    floorOf(UPPER_ID, ['wall-e', 'wall-f', 'wall-g', 'wall-h']),
+  ],
+): ProjectShape {
   return {
     meta: {
       name: 'P',
@@ -56,10 +66,7 @@ function makeVersionEighteenDocument(overrides?: Record<string, unknown>): Proje
       appVersion: '0.1.0',
       registryVersions: {},
     },
-    floors: [
-      floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']),
-      floorOf(UPPER_ID, ['wall-e', 'wall-f', 'wall-g', 'wall-h']),
-    ],
+    floors,
     ...(overrides === undefined ? {} : { roomOverrides: overrides }),
   } as unknown as ProjectShape
 }
@@ -72,8 +79,10 @@ function recordsOf(project: ProjectShape): NonNullable<DocumentShape['roomRecord
   return asDocument(project).roomRecords ?? []
 }
 
-function migrated(overrides?: Record<string, unknown>): ProjectShape {
-  return roomRecordsMigration.migrate(structuredClone(makeVersionEighteenDocument(overrides)))
+function migrated(overrides?: unknown, floors?: unknown[]): ProjectShape {
+  return roomRecordsMigration.migrate(
+    structuredClone(makeVersionEighteenDocument(overrides, floors)),
+  )
 }
 
 describe('room-records schema migration', () => {
@@ -119,7 +128,79 @@ describe('room-records schema migration', () => {
       name: 'Lost room',
       boundary: [{ wallId: 'wall-x' }, { wallId: 'wall-y' }],
     })
-    expect(record !== undefined && 'floorId' in record).toBe(false)
+    expect(record).not.toHaveProperty('floorId')
+  })
+
+  it('gives a key whose walls sit on two floors no floor', () => {
+    const result = migrated({ [SPLIT_KEY]: { name: 'Split' } })
+
+    expect(recordsOf(result)[0]).not.toHaveProperty('floorId')
+  })
+
+  it.each([
+    ['id', 'other'],
+    ['floorId', UPPER_ID],
+    ['boundary', 'x'],
+  ])('keeps the %s computed from the key over a stray override key', (field, stray) => {
+    const result = migrated({ [HALL_KEY]: { name: 'Hall', [field]: stray } })
+
+    expect(recordsOf(result)[0]).toEqual({
+      id: HALL_KEY,
+      name: 'Hall',
+      floorId: GROUND_ID,
+      boundary: [
+        { wallId: 'wall-a' },
+        { wallId: 'wall-b' },
+        { wallId: 'wall-c' },
+        { wallId: 'wall-d' },
+      ],
+    })
+  })
+
+  it('still binds a room to its floor when another floor has no walls list', () => {
+    const floors = [floorOf(GROUND_ID, ['wall-a', 'wall-b', 'wall-c', 'wall-d']), { id: 'attic' }]
+
+    const result = migrated({ [HALL_KEY]: { name: 'Hall' } }, floors)
+
+    expect(recordsOf(result)[0]?.floorId).toBe(GROUND_ID)
+  })
+
+  it('still binds a room to its floor when a floor lists a null wall', () => {
+    const floors = [
+      { id: GROUND_ID, name: GROUND_ID, walls: [null, { id: 'wall-a' }, { id: 'wall-b' }] },
+    ]
+
+    const result = migrated({ [SHORT_KEY]: { name: 'Hall' } }, floors)
+
+    expect(recordsOf(result)[0]?.floorId).toBe(GROUND_ID)
+  })
+
+  it.each([
+    ['null', null],
+    ['an array', [{ name: 'x' }]],
+    ['a string', 'Hall'],
+  ])('returns the document unchanged when roomOverrides is %s', (_label, value) => {
+    const doc = makeVersionEighteenDocument(value)
+
+    const result = roomRecordsMigration.migrate(structuredClone(doc))
+
+    expect(result).toEqual(doc)
+    expect('roomRecords' in asDocument(result)).toBe(false)
+  })
+
+  it('turns an override value that is not an object into a record of only the computed fields', () => {
+    const result = migrated({ [HALL_KEY]: 'Hall' })
+
+    expect(recordsOf(result)[0]).toEqual({
+      id: HALL_KEY,
+      floorId: GROUND_ID,
+      boundary: [
+        { wallId: 'wall-a' },
+        { wallId: 'wall-b' },
+        { wallId: 'wall-c' },
+        { wallId: 'wall-d' },
+      ],
+    })
   })
 
   it('leaves no room overrides in the document', () => {
