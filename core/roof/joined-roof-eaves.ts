@@ -16,7 +16,8 @@ import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { ROOF_LINE_SAMPLE_MM } from './joined-roof-lines'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { roofEaves, type RoofEaves, type RoofFascia } from './roof-eaves'
+import type { RoofPoint } from './roof-body'
+import { roofEaves, type RoofEaveEnd, type RoofEaves, type RoofFascia } from './roof-eaves'
 import { hiddenRegions, keepsShared } from './roof-hidden-regions'
 
 /**
@@ -159,6 +160,24 @@ function once<Value>(compute: () => Value): () => Value {
   }
 }
 
+/** The middle of the eave end's quad, the mean of its corners. */
+function quadMiddle(eaveEnd: RoofEaveEnd): RoofPoint {
+  const corners = eaveEnd.corners
+  const mean = (coordinate: (corner: RoofPoint) => number): number =>
+    corners.reduce((sum, corner) => sum + coordinate(corner), 0) / corners.length
+  return {
+    x: mean((corner) => corner.x),
+    y: mean((corner) => corner.y),
+    height: mean((corner) => corner.height),
+  }
+}
+
+/** Whether the middle of the eave end lies in a region hidden at its height. */
+function liesInside(eaveEnd: RoofEaveEnd, regionsAt: (height: number) => Point[][]): boolean {
+  const middle = quadMiddle(eaveEnd)
+  return regionsAt(middle.height).some((region) => pointInPolygon(middle, region))
+}
+
 /**
  * The boxed eave of the body with the parts inside any other body removed, as described under
  * "Open questions", item 1, of docs/plans/2026-12-14-joined-roof-bodies.md.
@@ -198,5 +217,6 @@ export function joinedRoofEaves(
     fascias: eaves.fascias.flatMap((fascia) =>
       cutFascia(fascia, bodiesAt(fascia.top), placed.order),
     ),
+    eaveEnds: eaves.eaveEnds.filter((eaveEnd) => !liesInside(eaveEnd, regionsAt)),
   }
 }
