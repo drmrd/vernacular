@@ -9,6 +9,7 @@ import version15 from './v15.vernacular.json?raw'
 import version16 from './v16.vernacular.json?raw'
 import version17 from './v17.vernacular.json?raw'
 import version18 from './v18.vernacular.json?raw'
+import version19 from './v19.vernacular.json?raw'
 
 const OLDEST_FIXTURE_VERSION = 8
 
@@ -30,6 +31,7 @@ const FIXTURE_TEXTS: readonly string[] = [
   version16,
   version17,
   version18,
+  version19,
 ]
 
 /** Every schema version that has a fixture, ascending. */

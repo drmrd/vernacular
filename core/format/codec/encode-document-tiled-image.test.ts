@@ -132,7 +132,10 @@ describe('a document saved before the tiled-image finish', () => {
 
     const decoded = valueOf(decodeDocument(bytesOf(document)))
 
-    expect(decoded.project).toEqual(document)
+    const migrated = structuredClone(document)
+    metaOf(migrated).schemaVersion = CURRENT_SCHEMA_VERSION
+    delete metaOf(migrated).schemaRevision
+    expect(decoded.project).toEqual(migrated)
     expect(decoded.savedByNewerBuild).toBe(false)
   })
 })

@@ -36,6 +36,7 @@ const TYPES_WITH_EXTENSIONS = [
   'ProjectPalette',
   'Roof',
   'RoomOverride',
+  'RoomRecord',
   'Stair',
   'Underlay',
   'Wall',

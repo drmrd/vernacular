@@ -29,9 +29,9 @@ function openCorner(): Wall[] {
 }
 
 describe('the step to exact junctions in the migration chain', () => {
-  it('starts from version 17 and leads to the next version', () => {
+  it('starts from version 17', () => {
     expect(exactJunctionsMigration.from).toBe(VERSION_BEFORE_EXACT_JUNCTIONS)
-    expect(CURRENT_SCHEMA_VERSION).toBe(VERSION_BEFORE_EXACT_JUNCTIONS + 1)
+    expect(CURRENT_SCHEMA_VERSION).toBeGreaterThan(VERSION_BEFORE_EXACT_JUNCTIONS)
   })
 
   it('writes the project of the exact junctions migration and leaves the version to the chain', () => {
