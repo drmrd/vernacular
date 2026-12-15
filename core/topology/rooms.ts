@@ -8,7 +8,7 @@ export { ROOM_ID_PREFIX, roomKey }
 
 /** A bounded region of floor enclosed by walls, derived from the wall topology. */
 export interface Room {
-  /** Stable identifier built from the sorted ids of the walls that enclose the room. */
+  /** Stable identifier derived from the faces that bound the room, or taken from its record. */
   id: string
   /** Corner points of the room boundary, in floor-plan space. */
   polygon: Point[]
