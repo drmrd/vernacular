@@ -461,8 +461,8 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
 
 /**
  * Composes the resolved plan layers into the redraw, the canvas cursor, and the
- * pointer handlers. Coverage-excluded glue validated by the wall-drawing
- * end-to-end spec, since jsdom has no 2D Canvas.
+ * pointer handlers. The wall-drawing end-to-end spec validates the drawing,
+ * since jsdom has no 2D Canvas.
  */
 function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanController {
   const layers = usePlanLayers(canvasRef, traceEnabled)
@@ -505,9 +505,8 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
 /**
  * The 2D plan editing surface: the Canvas-and-pointer glue binding the tested pure
  * pieces (viewport projection, pan/zoom, grid, rulers, wall tool, hit testing,
- * drawing) to React, the session, the selection store, and the active tool. It is
- * coverage-excluded and validated by the wall-drawing end-to-end spec, since jsdom
- * has no 2D Canvas.
+ * drawing) to React, the session, the selection store, and the active tool. The
+ * wall-drawing end-to-end spec validates the drawing, since jsdom has no 2D Canvas.
  */
 export function PlanView() {
   const canvasRef = useRef<HTMLCanvasElement>(null)

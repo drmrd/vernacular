@@ -38,8 +38,8 @@ function eventToWorld(event: PointerEvent<HTMLCanvasElement>, viewport: Viewport
  * then stay armed so repeated clicks place more, selecting the new instance.
  * Inert under any other tool, so the wall, opening, and select flows are
  * untouched. The decisions live in the pure factory (`createFurnitureInstance`);
- * this hook only wires it, so it is coverage-excluded glue validated by the
- * place-furniture end-to-end journey.
+ * this hook only wires it, and the place-furniture end-to-end journey validates
+ * the wiring.
  */
 export function usePlaceFurniture(deps: FurniturePlacementDeps): FurniturePlacement {
   const { session, tool, viewport, activeFloorId, armed, rotation, selection } = deps

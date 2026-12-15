@@ -23,7 +23,7 @@ sourceFiles:
     e2e/tests/scene-harness-ready-frame.spec.ts,
   ]
 status: current
-updated: 2026-11-24
+updated: 2026-12-14
 ---
 
 # ADR-0149: Harness lighting readiness and where scene baselines render
@@ -165,3 +165,9 @@ fourth attribute, `data-ground-texture`, as `loading`, `ready`, or `failed`. `se
 in `e2e/tests/scene-helpers.ts` waits for `data-ground-texture="ready"` after
 `data-harness-ready`, so a failed pack fetch fails the harness specs and cannot write a flat
 baseline. [[ADR-0131-ground-plane-grade-datum]] records how the plane draws the grass.
+
+## Update (2026-12-14): the live view waits for readiness too
+
+The earlier statements that live views omit `onReady` and need not wait are no longer true. The
+live 3D view passes `onReady` and holds its first frame, and the frames after a style switch, until
+the lighting reports ready. See [[ADR-0231-the-live-3d-readiness-signal-names-the-drawn-revision]].

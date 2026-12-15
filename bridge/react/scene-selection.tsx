@@ -22,8 +22,8 @@ import { useSurfaceSelection } from './surface-selection-context'
 // selection or the geometry changes, and lives on the persistent render scene, not the
 // keyed geometry group. A click that lands on a paintable surface also requests a
 // perceived-color sample at the picked point for an optional on-screen readout; the
-// request is a no-op when no readout store is mounted. Coverage-excluded glue, proven by
-// the scene-webgl tier; the pick, the click discriminator, and the outline logic are
+// request is a no-op when no readout store is mounted. The scene-webgl tier proves the
+// glue; the pick, the click discriminator, and the outline logic are
 // unit-tested.
 
 // A drag of more than a few pixels is a camera move, not a selection click.

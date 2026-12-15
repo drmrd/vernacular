@@ -6,6 +6,8 @@ import type { FramedScene } from '../../engine'
 export interface LiveSceneRootProps {
   framed: FramedScene
   onAttached: (scene: FramedScene) => () => void
+  /** While true nothing is drawn and nothing is reported attached. */
+  held: boolean
 }
 
 /**
@@ -14,8 +16,9 @@ export interface LiveSceneRootProps {
  * attaches this one, so what the replaced scene drew can be freed then and not while a frame can
  * still draw it. Drawing and reporting sit in one component so they cannot drift apart.
  */
-export function LiveSceneRoot({ framed, onAttached }: LiveSceneRootProps) {
-  useLayoutEffect(() => onAttached(framed), [framed, onAttached])
+export function LiveSceneRoot({ framed, onAttached, held }: LiveSceneRootProps) {
+  useLayoutEffect(() => (held ? undefined : onAttached(framed)), [framed, onAttached, held])
+  if (held) return null
   // Key the primitive on the rebuilt group so a new scene replaces the old one: React Three
   // Fiber does not re-attach a <primitive> when its object prop changes in place, only when the
   // element remounts.

@@ -1,6 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { StrictMode, useMemo } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { qualitySettingsFor } from '../../core'
 import { createSceneSessionStore } from '../scene-session/scene-session-store'
 import { AmbientOcclusionRenderTakeover } from './ambient-occlusion-render-takeover'
 import { SceneSessionProvider } from './scene-session-provider'
@@ -60,7 +61,7 @@ interface ProbeProps {
 }
 
 function Probe({ realistic, settleVersion }: ProbeProps) {
-  notes = useLiveViewReadiness('ready')
+  notes = useLiveViewReadiness('ready', false)
   const versionedSettle = useMemo(
     () => Object.assign(() => settleSpy(), { version: settleVersion }),
     [settleVersion],
@@ -68,6 +69,7 @@ function Probe({ realistic, settleVersion }: ProbeProps) {
   return (
     <AmbientOcclusionRenderTakeover
       realistic={realistic}
+      qualitySettings={qualitySettingsFor('full')}
       onPipelineBuildStarted={notes.notePipelineBuildStarted}
       onPipelineSettled={settleVersion === undefined ? settleSpy : versionedSettle}
     />

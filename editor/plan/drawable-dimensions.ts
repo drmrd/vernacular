@@ -3,8 +3,7 @@ import type { DrawableDimension } from './draw-dimension'
 
 /**
  * Pair each dimension scene node with its selection state for the redraw. A pure
- * transform mirroring `toDrawableOpenings`; coverage-excluded glue feeding
- * `drawPlan`.
+ * transform mirroring `toDrawableOpenings`, feeding `drawPlan`.
  */
 export function toDrawableDimensions(
   dimensions: readonly DimensionSceneNode[],

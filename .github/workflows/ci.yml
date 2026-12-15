@@ -45,15 +45,37 @@ jobs:
         id: select
         if: github.event_name == 'pull_request'
         run: node scripts/ci/select-tests.mjs --base "origin/${{ github.base_ref }}"
+      # The unit run keeps the files on the policy's exclusion list in the coverage report, and
+      # only the test, story, and helper globs out of it. The gate drops the listed files from the
+      # layer sums itself and checks that each e2e-only or awaiting-tests entry is still below its layer's line floor.
       - name: Unit tests (selected)
         if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'some'
-        run: pnpm exec vitest run --project unit ${{ steps.select.outputs.paths }}
+        env:
+          SELECTED_PATHS: ${{ steps.select.outputs.paths }}
+        run: pnpm test:coverage $SELECTED_PATHS
       - name: Unit tests (skipped note)
         if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'none'
-        run: echo "No unit-bearing layers changed; the full suite runs in the merge queue."
+        run: echo "No unit-bearing layers changed, so no unit test or coverage gate runs here; the full suite runs after merge, on the push to main."
       - name: Unit tests (full)
         if: github.event_name != 'pull_request' || steps.select.outputs.mode == 'all'
-        run: pnpm test
+        run: pnpm test:coverage
+      # A selected run gates only the selected layers: the files of the other layers are in the
+      # report, but no test of theirs ran.
+      - name: Unit coverage gate (selected layers)
+        if: github.event_name == 'pull_request' && steps.select.outputs.mode == 'some'
+        env:
+          SELECTED_PATHS: ${{ steps.select.outputs.paths }}
+        run: pnpm coverage:gate --summary coverage/coverage-summary.json --layers "$SELECTED_PATHS"
+      - name: Unit coverage gate (all layers)
+        if: github.event_name != 'pull_request' || steps.select.outputs.mode == 'all'
+        run: pnpm coverage:gate --summary coverage/coverage-summary.json --all
+      - name: Upload unit coverage summary
+        if: ${{ !cancelled() && hashFiles('coverage/coverage-summary.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-coverage-summary-attempt-${{ github.run_attempt }}
+          path: coverage/coverage-summary.json
+          retention-days: 7
       - name: Integration-acceptance audit
         run: pnpm integration:audit
       - name: Build

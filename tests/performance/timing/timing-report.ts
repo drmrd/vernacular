@@ -17,7 +17,7 @@ const LINE_WIDTH = 100
 const HEADER_LABEL_WIDTH = 13
 /** The width of the Budget column, in characters. */
 const BUDGET_WIDTH = 6
-/** The width of the Median column and of the p95 column, in characters. */
+/** The width of the Median and p95 columns, in characters; wide enough for 99.99. */
 const TIME_WIDTH = 6
 /** The width of the Base med/p95 column, in characters; wide enough for "not measured". */
 const BASE_WIDTH = 12
@@ -70,7 +70,7 @@ function frameRows(prefix: string, frame: FrameTiming, baseline?: FrameTiming): 
       baseline: baseline?.mainThread,
     },
     {
-      label: `${prefix}, until GPU done`,
+      label: `${prefix}, GPU done`,
       budget,
       current: frame.untilGpuDone,
       baseline: baseline?.untilGpuDone,

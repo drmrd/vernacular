@@ -23,7 +23,11 @@ import { DEFAULT_DRAFTING_BACKDROP } from '../editor/plan/drafting-backdrop'
 import { probeStorageCapabilities, type AssetCache, type StorageCapabilities } from '../storage'
 import type { DocumentHandle, SessionPorts } from '../session'
 import { type SurfaceTreatment } from '../core'
-import { harnessEnvironmentState, resolveHarnessScene } from './harness-environment'
+import {
+  harnessEnvironmentState,
+  harnessQualityLevel,
+  resolveHarnessScene,
+} from './harness-environment'
 import { resolveHarnessPaint } from './harness-paint'
 import type { AddressBar } from './address-bar'
 import { ProjectsScreen, type ProjectsScreenProps } from './projects-screen'
@@ -103,6 +107,7 @@ function SceneHarnessApp() {
         environment={environment}
         backdrop={DEFAULT_DRAFTING_BACKDROP}
         revisit={revisit}
+        quality={harnessQualityLevel(searchParam('quality'))}
       />
     </AssetRegistryProvider>
   )

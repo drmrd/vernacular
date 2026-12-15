@@ -34,7 +34,7 @@ export interface OpeningLayer {
  * openings for the redraw, the footprint-drag editing (select tool), and the
  * type-driven placement (place-opening tool). Reads the active placement type
  * from the shared opening-tool context. Keeps the controller within the
- * function-length budget; coverage-excluded glue like the layer it parallels.
+ * function-length budget; glue like the layer it parallels.
  */
 export function useOpeningLayer({
   session,

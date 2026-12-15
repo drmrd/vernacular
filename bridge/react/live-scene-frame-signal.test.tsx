@@ -54,26 +54,21 @@ function drawFrame(state: FrameSizeState) {
   })
 }
 
-function renderSignal() {
+function renderSignal(initiallyHeld = false) {
   const onDrawnRevision = vi.fn()
   const onDrawnFrame = vi.fn()
-  const view = render(
+  const signal = (revision: number, held: boolean) => (
     <LiveSceneFrameSignal
-      revision={1}
+      held={held}
+      revision={revision}
       onDrawnRevision={onDrawnRevision}
       onDrawnFrame={onDrawnFrame}
-    />,
+    />
   )
-  const showRevision = (revision: number) => {
-    view.rerender(
-      <LiveSceneFrameSignal
-        revision={revision}
-        onDrawnRevision={onDrawnRevision}
-        onDrawnFrame={onDrawnFrame}
-      />,
-    )
-  }
-  return { onDrawnRevision, onDrawnFrame, showRevision }
+  const view = render(signal(1, initiallyHeld))
+  const showRevision = (revision: number) => view.rerender(signal(revision, false))
+  const setHeld = (held: boolean) => view.rerender(signal(1, held))
+  return { onDrawnRevision, onDrawnFrame, showRevision, setHeld }
 }
 
 describe('LiveSceneFrameSignal', () => {
@@ -135,11 +130,45 @@ describe('LiveSceneFrameSignal', () => {
     expect(onDrawnRevision).toHaveBeenLastCalledWith(2)
     expect(onDrawnRevision).toHaveBeenCalledTimes(2)
   })
+
+  it('reports nothing for a counted frame while held', () => {
+    const { onDrawnRevision, onDrawnFrame } = renderSignal(true)
+
+    drawFrame(countedFrame())
+
+    expect(onDrawnRevision).not.toHaveBeenCalled()
+    expect(onDrawnFrame).not.toHaveBeenCalled()
+  })
+
+  it('reports the first counted frame after a release, not the frame drawn while held', () => {
+    const { onDrawnRevision, onDrawnFrame, setHeld } = renderSignal(true)
+    drawFrame(countedFrame())
+
+    setHeld(false)
+    drawFrame(countedFrame())
+
+    expect(onDrawnFrame).toHaveBeenCalledTimes(1)
+    expect(onDrawnRevision).toHaveBeenCalledTimes(1)
+    expect(onDrawnRevision).toHaveBeenCalledWith(1)
+  })
+
+  it('reports an already reported revision again on the first counted frame after a hold', () => {
+    const { onDrawnRevision, setHeld } = renderSignal()
+    drawFrame(countedFrame())
+    expect(onDrawnRevision).toHaveBeenCalledTimes(1)
+
+    setHeld(true)
+    setHeld(false)
+    drawFrame(countedFrame())
+
+    expect(onDrawnRevision).toHaveBeenCalledTimes(2)
+    expect(onDrawnRevision).toHaveBeenLastCalledWith(1)
+  })
 })
 
 describe('useDrawnRevision', () => {
   it('starts without a drawn revision and holds the revision that was noted', () => {
-    const { result } = renderHook(() => useDrawnRevision())
+    const { result } = renderHook(() => useDrawnRevision(false))
 
     expect(result.current.drawnRevision).toBeNull()
 
@@ -148,5 +177,54 @@ describe('useDrawnRevision', () => {
     })
 
     expect(result.current.drawnRevision).toBe(4)
+  })
+
+  it('withdraws the drawn revision while held, and remembers the first frame was drawn', () => {
+    const { result, rerender } = renderHook(({ held }) => useDrawnRevision(held), {
+      initialProps: { held: false },
+    })
+    act(() => {
+      result.current.noteDrawnRevision(1)
+    })
+    expect(result.current.firstFrameDrawn).toBe(true)
+
+    rerender({ held: true })
+
+    expect(result.current.drawnRevision).toBeNull()
+    expect(result.current.firstFrameDrawn).toBe(true)
+  })
+
+  it('keeps the drawn revision empty after a release until a new revision is noted', () => {
+    const { result, rerender } = renderHook(({ held }) => useDrawnRevision(held), {
+      initialProps: { held: false },
+    })
+    act(() => {
+      result.current.noteDrawnRevision(1)
+    })
+
+    rerender({ held: true })
+    rerender({ held: false })
+    expect(result.current.drawnRevision).toBeNull()
+
+    act(() => {
+      result.current.noteDrawnRevision(1)
+    })
+    expect(result.current.drawnRevision).toBe(1)
+  })
+
+  it('does not publish a revision noted while held, during the hold or after the release', () => {
+    const { result, rerender } = renderHook(({ held }) => useDrawnRevision(held), {
+      initialProps: { held: true },
+    })
+
+    act(() => {
+      result.current.noteDrawnRevision(2)
+    })
+    expect(result.current.drawnRevision).toBeNull()
+    expect(result.current.firstFrameDrawn).toBe(false)
+
+    rerender({ held: false })
+    expect(result.current.drawnRevision).toBeNull()
+    expect(result.current.firstFrameDrawn).toBe(false)
   })
 })

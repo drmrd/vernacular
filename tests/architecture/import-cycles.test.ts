@@ -6,6 +6,9 @@ import { findValueImportCycles, readLayerSources } from './import-graph'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 
+// The full-repository scan runs under coverage instrumentation in CI, which slows it well past the default.
+const repositoryScanTimeoutMs = 60_000
+
 type SourceFile = readonly [path: string, text: string]
 
 function cyclesIn(files: readonly SourceFile[]): string[][] {
@@ -107,12 +110,12 @@ describe('value-import cycle detection', () => {
   })
 })
 
-describe('the repository import graph', () => {
+describe('the repository import graph', { timeout: repositoryScanTimeoutMs }, () => {
   let sources: Map<string, string>
 
   beforeAll(() => {
     sources = readLayerSources(repositoryRoot)
-  })
+  }, repositoryScanTimeoutMs)
 
   it('has no value-import cycle among the files of the seven layers', () => {
     const cycles = findValueImportCycles(sources)

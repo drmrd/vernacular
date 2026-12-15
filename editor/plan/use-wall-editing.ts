@@ -203,7 +203,7 @@ function useReresolvePreviewOnFreeAngleToggle(control: DragControl, freeAngle: b
  * cursor (reusing the slice-4 snapping with the fixed endpoint as the origin)
  * and previews the wall, and release dispatches an undoable `moveWallEndpoint`.
  * All decision logic lives in the pure modules (`pickWallEndpoint`, `snapPoint`,
- * `moveWallEndpoint`); this hook only wires them, so it is coverage-excluded glue.
+ * `moveWallEndpoint`); this hook only wires them.
  */
 export function useWallEditing({
   session,

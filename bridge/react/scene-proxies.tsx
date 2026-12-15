@@ -6,7 +6,7 @@ import { entityScreenPositions, type EntityScreenPosition, type SceneRoot } from
 // Projects the scene's entity anchors to screen pixels every frame through the live camera
 // and reports them up when an integer pixel position changes, so the DOM proxy overlay (a
 // sibling of the canvas) can place its options. Runs inside the R3F canvas because it needs
-// the live camera and canvas size; coverage-excluded glue, proven by the scene-webgl tier.
+// the live camera and canvas size; the scene-webgl tier proves the glue.
 // At rest the projected positions are stable, so it does not churn React; only camera motion
 // triggers an update.
 // An integer-pixel identity for a projected position, so the projector reports up only when

@@ -272,6 +272,40 @@ Local commands:
 
 CI runs Lighthouse on pushes to `main` and on tag pushes; the per-PR loop intentionally skips it to keep iteration fast.
 
+## Unit test coverage
+
+CI gates unit coverage per layer. Each of the seven layers (`core/`, `storage/`, `session/`, `engine/`, `bridge/`, `editor/`, `app/`) has a floor for lines, statements, functions, and branches in `coverage-policy.json`. A pull request that drops a layer below a floor fails the `check` job. On a pull request, the gate covers the layers whose unit tests ran; on a push to `main` it covers all of them. [ADR-0266](docs/knowledge/decisions/ADR-0266-unit-coverage-is-gated-per-layer-and-each-exclusion-names-a-checked-reason.md) gives the reasons.
+
+To run the same check locally:
+
+```sh
+pnpm test:coverage
+pnpm coverage:gate --summary coverage/coverage-summary.json --all
+```
+
+`pnpm test:coverage` runs the unit project with the report the gate reads. The second command prints each layer that is below a floor, and each exclusion that no longer holds.
+
+### Excluding a file
+
+Prefer a test over an exclusion. If a file cannot run under the unit tests, add an entry to `exclusions` in `coverage-policy.json` with the file, a kind, and a reason in one sentence:
+
+- `build-entry`: a page or worker entry that the build loads. The gate checks that the build config or `index.html` names it.
+- `test-setup`: a file in `test.setupFiles`. The gate checks that it is listed there.
+- `e2e-only`: code that only the end-to-end suite can run, such as the live canvas. Add `proof`, the path of the Playwright spec that runs it. The gate checks that the spec exists, that the file has no unit test beside it, and that its measured coverage stays below its layer's line floor. The two `src/` entries skip that last check, because `src/` is not a layer and has no floor.
+- `awaiting-tests`: code whose unit tests are not written yet. Add `issue`, the number of the issue that tracks them. The gate runs the same checks as for `e2e-only`.
+
+An entry names one file, not a glob. When the reason stops being true, for example because someone wrote the missing tests, the gate fails until the entry is removed. A source comment that calls a file "coverage-excluded" must have an entry too. Files that only support tests (`*-test-support.ts`, `*-test-kit.ts`, fixtures, `testing/` folders) match `testHelperPatterns` instead and need no entry, as long as no product file imports them.
+
+### Raising a floor
+
+Floors only rise. When the gate shows a layer a point or more above its floor, run it with `--write-floors` on a summary from the CI runner:
+
+```sh
+pnpm coverage:gate --summary coverage/coverage-summary.json --all --write-floors
+```
+
+It rewrites `coverage-policy.json` with the measured values, cut to whole points, and never lowers one. The floors in the file today are each the runner's value cut to a whole point, minus one, so a normal run passes with a small margin. `--write-floors` does not subtract that point, so the first run on current numbers lifts every floor by about one and uses up the margin. Commit the change; any pull request may raise a floor. Lowering a floor by hand needs a reason in the commit body, and review has to accept it. Take new floors from the CI run, not from a laptop: a busy machine can time out tests, and a run in which any test fails writes no coverage report.
+
 ## Mutation testing
 
 [Stryker](https://stryker-mutator.io/) runs weekly against `core/` and measures test quality. A mutation that survives means the tests do not catch the breakage Stryker introduced; treat surviving mutants as a backlog of missing tests rather than as a complaint about Stryker.

@@ -7,7 +7,8 @@
 // non-code couplings live in ci-coupling.json. Output modes:
 //   all  -> run the whole unit suite (a global input changed)
 //   some -> run `paths` only
-//   none -> no unit-bearing files changed; the merge queue still runs all.
+//   none -> no unit-bearing files changed; the full suite still runs after
+//           merge, on the push to main.
 // Dependency-injected for tests; the shell at the bottom wires real deps.
 
 import { execFileSync } from 'node:child_process'
@@ -16,12 +17,12 @@ import { fileURLToPath } from 'node:url'
 import { affectedLayers, layerOf } from './layers.mjs'
 
 const DEFAULT_BASE = 'origin/main'
-const EXTRA_TEST_DIRS = ['tests', 'scripts', '.storybook']
+export const EXTRA_TEST_DIRS = ['tests', 'scripts', '.storybook']
 
 /**
  * @typedef {object} SelectDeps
  * @property {(args: readonly string[]) => string} runGit
- * @property {() => { runAll?: string[], runAllPrefixes?: string[], edges?: Record<string, string[]> }} readCoupling
+ * @property {() => { runAll?: string[], runAllPrefixes?: string[], edges?: Record<string, string[]>, pathConsumers?: Record<string, string[]> }} readCoupling
  * @property {(name: string, value: string) => void} setOutput
  * @property {(line: string) => void} log
  */
@@ -60,7 +61,18 @@ function select(argv, deps) {
 
 /**
  * @param {string[]} changed
- * @param {{ edges?: Record<string, string[]> }} coupling
+ * @param {{ pathConsumers?: Record<string, string[]> }} coupling
+ * @returns {string[]} the test directories that read the changed files outside the layers
+ */
+function pathConsumerDirs(changed, coupling) {
+  return Object.entries(coupling.pathConsumers ?? {})
+    .filter(([prefix]) => changed.some((file) => file.startsWith(prefix)))
+    .flatMap(([, dirs]) => dirs)
+}
+
+/**
+ * @param {string[]} changed
+ * @param {{ edges?: Record<string, string[]>, layerConsumers?: Record<string, string[]>, pathConsumers?: Record<string, string[]> }} coupling
  * @returns {string[]} sorted, de-duplicated path filters
  */
 function selectionDirs(changed, coupling) {
@@ -78,10 +90,15 @@ function selectionDirs(changed, coupling) {
       }
     }
   }
-  const dirs = affectedLayers(layers).map((layer) => `${layer}/`)
+  const selectedLayers = affectedLayers(layers)
+  const dirs = selectedLayers.map((layer) => `${layer}/`)
+  for (const layer of selectedLayers) {
+    dirs.push(...(coupling.layerConsumers?.[layer] ?? []))
+  }
   if (dirs.length > 0) {
     dirs.push('tests/')
   }
+  dirs.push(...pathConsumerDirs(changed, coupling))
   for (const dir of EXTRA_TEST_DIRS) {
     if (changed.some((file) => file.startsWith(`${dir}/`))) {
       dirs.push(`${dir}/`)
