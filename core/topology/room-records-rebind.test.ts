@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest'
+import { pointInPolygon } from '../geometry/polygon'
+import { createEmptyProject, createFloor, createWall } from '../model/factories'
+import type { Floor, Point, Project, RoomRecord } from '../model/types'
+import { deriveFloorPlanGeometry } from './floor-plan-geometry'
+import { anchorUnanchoredRecords, rebindRoomRecords } from './room-records'
+
+const WIDTH_MM = 4000
+const DEPTH_MM = 3000
+const ROOM_CENTER: Point = { x: WIDTH_MM / 2, y: DEPTH_MM / 2 }
+const FAR_FROM_EVERY_ROOM: Point = { x: -50000, y: -50000 }
+
+const southWest: Point = { x: 0, y: 0 }
+const southEast: Point = { x: WIDTH_MM, y: 0 }
+const northEast: Point = { x: WIDTH_MM, y: DEPTH_MM }
+const northWest: Point = { x: 0, y: DEPTH_MM }
+const eastMiddle: Point = { x: WIDTH_MM, y: DEPTH_MM / 2 }
+
+/** A closed loop of four walls, one room. */
+function wholeLoopFloor(floorId: string): Floor {
+  return createFloor(floorId, {
+    id: floorId,
+    walls: [
+      createWall(southWest, southEast, { id: `${floorId}-south` }),
+      createWall(southEast, northEast, { id: `${floorId}-east` }),
+      createWall(northEast, northWest, { id: `${floorId}-north` }),
+      createWall(northWest, southWest, { id: `${floorId}-west` }),
+    ],
+  })
+}
+
+/** The same room, with the east wall replaced by two walls of new ids. */
+function splitEastFloor(floorId: string): Floor {
+  const whole = wholeLoopFloor(floorId)
+  return {
+    ...whole,
+    walls: [
+      whole.walls[0]!,
+      createWall(southEast, eastMiddle, { id: `${floorId}-east-lower` }),
+      createWall(eastMiddle, northEast, { id: `${floorId}-east-upper` }),
+      whole.walls[2]!,
+      whole.walls[3]!,
+    ],
+  }
+}
+
+function projectOf(floors: readonly Floor[], records: readonly RoomRecord[]): Project {
+  const project = createEmptyProject({
+    name: 'House',
+    units: 'metric',
+    period: 'victorian',
+    appVersion: '0.1.0',
+  })
+  return { ...project, floors: [...floors], roomRecords: records }
+}
+
+function onlyRoomOf(floor: Floor): ReturnType<typeof deriveFloorPlanGeometry>['rooms'][number] {
+  const [room] = deriveFloorPlanGeometry(floor).rooms
+  if (room === undefined) throw new Error(`expected a room on floor ${floor.id}`)
+  return room
+}
+
+/** A record of the room as the floor was drawn before the edit. */
+function recordOfRoom(
+  floor: Floor,
+  id: string,
+  anchor: Point | undefined = ROOM_CENTER,
+): RoomRecord {
+  return { id, floorId: floor.id, boundary: onlyRoomOf(floor).faces, anchor }
+}
+
+function recordsOf(project: Project): readonly RoomRecord[] {
+  return project.roomRecords ?? []
+}
+
+function faceKeys(faces: readonly { readonly wallId: string; readonly side?: string }[]): string[] {
+  return faces.map((face) => `${face.wallId}:${face.side}`).sort()
+}
+
+describe('rebindRoomRecords', () => {
+  it('rewrites the faces of a bound record to the faces its room has after a wall edit', () => {
+    const record = recordOfRoom(wholeLoopFloor('g'), 'r1')
+    const project = projectOf([splitEastFloor('g')], [record])
+
+    const [rebound] = recordsOf(rebindRoomRecords(project, ['g']))
+
+    expect(faceKeys(rebound!.boundary)).toEqual(faceKeys(onlyRoomOf(splitEastFloor('g')).faces))
+    expect(rebound!.id).toBe('r1')
+  })
+
+  it('keeps the anchor of a record while it is still inside its room', () => {
+    const record = recordOfRoom(wholeLoopFloor('g'), 'r1')
+    const project = projectOf([splitEastFloor('g')], [record])
+
+    const [rebound] = recordsOf(rebindRoomRecords(project, ['g']))
+
+    expect(rebound!.anchor).toEqual(ROOM_CENTER)
+  })
+
+  it('moves the anchor of a record into its room when the anchor left the room', () => {
+    const floor = wholeLoopFloor('g')
+    const record = recordOfRoom(floor, 'r1', FAR_FROM_EVERY_ROOM)
+
+    const [rebound] = recordsOf(rebindRoomRecords(projectOf([floor], [record]), ['g']))
+
+    expect(pointInPolygon(rebound!.anchor!, onlyRoomOf(floor).clearPolygon)).toBe(true)
+  })
+
+  it('leaves a record that found no room equal to what it was', () => {
+    const lost: RoomRecord = {
+      id: 'lost',
+      floorId: 'g',
+      boundary: [{ wallId: 'removed', side: 'positive' }],
+      anchor: FAR_FROM_EVERY_ROOM,
+    }
+    const project = projectOf([wholeLoopFloor('g')], [lost])
+
+    expect(recordsOf(rebindRoomRecords(project, ['g']))).toEqual([lost])
+  })
+
+  it('changes only the records of the floors it is given', () => {
+    const staleGround = recordOfRoom(wholeLoopFloor('g'), 'ground')
+    const staleUpper = recordOfRoom(wholeLoopFloor('u'), 'upper')
+    const project = projectOf([splitEastFloor('g'), splitEastFloor('u')], [staleGround, staleUpper])
+
+    const [ground, upper] = recordsOf(rebindRoomRecords(project, ['g']))
+
+    expect(faceKeys(ground!.boundary)).toContain('g-east-lower:positive')
+    expect(upper).toBe(staleUpper)
+  })
+
+  it('gives back a project equal to the one it was given when every record is current', () => {
+    const floor = wholeLoopFloor('g')
+    const project = projectOf([floor], [recordOfRoom(floor, 'r1')])
+
+    expect(rebindRoomRecords(project, ['g'])).toEqual(project)
+  })
+})
+
+describe('anchorUnanchoredRecords', () => {
+  function sideLessRecord(floor: Floor, id: string): RoomRecord {
+    return {
+      id,
+      floorId: floor.id,
+      boundary: onlyRoomOf(floor).faces.map(({ wallId }) => ({ wallId })),
+    }
+  }
+
+  it('gives a record that has no anchor the sides of its room faces', () => {
+    const floor = wholeLoopFloor('g')
+    const project = projectOf([floor], [sideLessRecord(floor, 'r1')])
+
+    const [anchored] = recordsOf(anchorUnanchoredRecords(project, ['g']))
+
+    expect(faceKeys(anchored!.boundary)).toEqual(faceKeys(onlyRoomOf(floor).faces))
+  })
+
+  it('gives a record that has no anchor an anchor inside its room', () => {
+    const floor = wholeLoopFloor('g')
+    const project = projectOf([floor], [sideLessRecord(floor, 'r1')])
+
+    const [anchored] = recordsOf(anchorUnanchoredRecords(project, ['g']))
+
+    expect(pointInPolygon(anchored!.anchor!, onlyRoomOf(floor).clearPolygon)).toBe(true)
+  })
+
+  it('leaves a record that already has an anchor equal to what it was', () => {
+    const floor = wholeLoopFloor('g')
+    const record = recordOfRoom(floor, 'r1', { x: 100, y: 100 })
+    const project = projectOf([floor], [record])
+
+    expect(recordsOf(anchorUnanchoredRecords(project, ['g']))).toEqual([record])
+  })
+
+  it('changes only the records of the floors it is given', () => {
+    const ground = wholeLoopFloor('g')
+    const upper = wholeLoopFloor('u')
+    const unanchoredUpper = sideLessRecord(upper, 'upper')
+    const project = projectOf([ground, upper], [sideLessRecord(ground, 'ground'), unanchoredUpper])
+
+    const [anchoredGround, untouchedUpper] = recordsOf(anchorUnanchoredRecords(project, ['g']))
+
+    expect(anchoredGround!.anchor).toBeDefined()
+    expect(untouchedUpper).toBe(unanchoredUpper)
+  })
+})
