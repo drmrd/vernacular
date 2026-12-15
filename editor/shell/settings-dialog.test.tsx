@@ -227,6 +227,14 @@ describe('SettingsDialog 3D quality choice', () => {
     }
   })
 
+  it('explains what Automatic chooses in the description of the 3D quality choices', () => {
+    renderDialog(serviceHolding(undefined))
+
+    expect(qualityGroup()).toHaveAccessibleDescription(
+      'Automatic uses Full where the browser supports WebGPU and Plain otherwise.',
+    )
+  })
+
   it('checks the choice that matches the stored quality', () => {
     const service = serviceHolding(undefined)
     service.set(QUALITY_SETTING, 'full')
