@@ -1,8 +1,4 @@
-import { useContext } from 'react'
-import { SelectionContext, type SelectionStore } from '../../../bridge'
 import {
-  ROOM_ID_PREFIX,
-  ROOM_RECORD_ID_PREFIX,
   builtinPeriods,
   builtinStyles,
   ceilingHeight as resolveCeilingHeight,
@@ -122,21 +118,6 @@ function RoomBasicsEditors({ roomNode, target, project, dispatch }: RoomBasicsEd
   )
 }
 
-// Giving a room its first record changes the room's id to the record's, so the selection moves to
-// the new id to keep the room selected.
-function dispatchKeepingSelection(
-  selection: SelectionStore | null,
-  target: RoomTarget,
-  dispatch: (command: Command) => void,
-): (command: Command) => void {
-  const recordRoomId = ROOM_RECORD_ID_PREFIX + target.recordId
-  return (command) => {
-    dispatch(command)
-    if (target.roomId === recordRoomId) return
-    selection?.setSelection([{ kind: 'room', id: recordRoomId.slice(ROOM_ID_PREFIX.length) }])
-  }
-}
-
 // The room's fields: its record's, or, for a room without one, the transitional room override.
 function roomFieldsOf(
   project: Readonly<Project>,
@@ -156,11 +137,9 @@ export function RoomInspector({
   activeFloorId,
   dispatch,
 }: ElementInspectorProps) {
-  const selection = useContext(SelectionContext)
   const roomNode = nodeForFloor(nodes, activeFloorId) as RoomSceneNode | undefined
   if (roomNode === undefined) return null
   const target = roomTarget(roomNode)
-  const roomDispatch = dispatchKeepingSelection(selection, target, dispatch)
   const fields = roomFieldsOf(project, graph, roomNode)
   const periodName = resolveDisplayName(builtinPeriods.entries, fields?.periodOverride)
   const styleName = resolveDisplayName(builtinStyles.entries, fields?.styleOverride?.styleId)
@@ -171,9 +150,9 @@ export function RoomInspector({
         roomNode={roomNode}
         target={target}
         project={project}
-        dispatch={roomDispatch}
+        dispatch={dispatch}
       />
-      <RoomMetadataEditors target={target} fields={fields} dispatch={roomDispatch} />
+      <RoomMetadataEditors target={target} fields={fields} dispatch={dispatch} />
       <RoomFinishSection
         floorId={roomNode.floorId}
         treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
