@@ -9,6 +9,12 @@ function boundaryOf(room: PlanRoom): RoomFaceRef[] {
   return room.faces.map(({ wallId, side }) => ({ wallId, side }))
 }
 
+/** The faces and anchor that bind a record to the room as it is now; no anchor when the room has none. */
+export function bindingOfRoom(room: PlanRoom): Pick<RoomRecord, 'boundary' | 'anchor'> {
+  const anchor = roomAnchor(room)
+  return { boundary: boundaryOf(room), ...(anchor !== undefined && { anchor }) }
+}
+
 function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRef[]): boolean {
   return (
     first.length === second.length &&
@@ -74,7 +80,7 @@ export function rebindRoomRecords(project: Project, floorIds: readonly string[])
 export function anchorUnanchoredRecords(project: Project, floorIds: readonly string[]): Project {
   return updateBoundRecords(project, floorIds, (record, room) => {
     if (record.anchor !== undefined) return record
-    const anchor = roomAnchor(room)
-    return anchor === undefined ? record : { ...record, boundary: boundaryOf(room), anchor }
+    const binding = bindingOfRoom(room)
+    return binding.anchor === undefined ? record : { ...record, ...binding }
   })
 }

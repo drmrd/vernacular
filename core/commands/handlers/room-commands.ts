@@ -7,7 +7,7 @@ import type {
   RoomRecord,
   StyleTag,
 } from '../../model/types'
-import { roomAnchor } from '../../topology/room-records'
+import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
 import { wallNetworkFor } from '../../topology/wall-network-memo'
 import type { Command, CommandHandler } from '../command'
@@ -65,7 +65,14 @@ export function setRoomCustomPolygon(
 // optional field to allow `undefined` under `exactOptionalPropertyTypes`.
 type RoomOverridePatch = { [Field in keyof RoomOverride]?: RoomOverride[Field] | undefined }
 
-const BINDING_KEYS: ReadonlySet<string> = new Set(['id', 'floorId', 'boundary', 'anchor'])
+type BindingKey = Exclude<keyof RoomRecord, keyof RoomOverride>
+
+const BINDING_KEYS: ReadonlySet<string> = new Set<BindingKey>([
+  'id',
+  'floorId',
+  'boundary',
+  'anchor',
+])
 
 function holdsAnyField(record: RoomOverridePatch): boolean {
   return Object.entries(record).some(
@@ -82,9 +89,7 @@ function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
   )
   if (found === undefined) throw new Error(`No room has the id ${target.roomId}`)
   const { floorId, room } = found
-  const anchor = roomAnchor(room)
-  const boundary = room.faces.map(({ wallId, side }) => ({ wallId, side }))
-  return { id: target.recordId, floorId, boundary, ...(anchor !== undefined && { anchor }) }
+  return { id: target.recordId, floorId, ...bindingOfRoom(room) }
 }
 
 // Reassigns the whole roomRecords slice to a new list, merging the patch over the target's record
