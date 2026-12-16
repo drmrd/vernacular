@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
-import { type SurfaceRef, wholeSurfaceOf } from '../../core'
+import { type ElementRef, type SurfaceRef, wholeSurfaceOf } from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
@@ -49,7 +49,7 @@ interface PointerSelectionDeps {
 // keeps the picked plane.
 function paintTargetFor(
   surface: SurfaceRef,
-  element: ReturnType<SceneView['pick']>['element'],
+  element: ElementRef | null,
   selection: PointerSelectionDeps['selection'],
 ): SurfaceRef {
   const alreadySelected = element !== null && selection.isSelected(element)
