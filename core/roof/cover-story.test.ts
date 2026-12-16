@@ -127,6 +127,26 @@ describe('coverStoryRoofs', () => {
     }
   })
 
+  it('covers a ring of rooms around a courtyard with one roof for each bar and none over the court', () => {
+    const ring = [
+      rectangle({ x: 0, y: 0 }, { x: 10000, y: 3000 }),
+      rectangle({ x: 0, y: 7000 }, { x: 10000, y: 10000 }),
+      rectangle({ x: 0, y: 0 }, { x: 3000, y: 10000 }),
+      rectangle({ x: 7000, y: 0 }, { x: 10000, y: 10000 }),
+    ]
+
+    const roofs = coverStoryRoofs(ring, VALUES)
+
+    const outlines = roofs.map((roof) => shapeOf(roof).corners)
+    expect(outlines).toHaveLength(4)
+    expect(outlines).toEqual(expect.arrayContaining(ring))
+    for (const roof of roofs) {
+      expect(roofFormOf(roof.outline)).toBe('hip')
+      expect(roof.outline.map((edge) => edge.kind)).toEqual(['eave', 'eave', 'eave', 'eave'])
+      expect(checkedRoof(roof)).toEqual(roof)
+    }
+  })
+
   it('gives no roof for two rooms with a gap along one side of their hull', () => {
     const westRoom = rectangle({ x: 0, y: 0 }, { x: 4000, y: 6000 })
     const eastRoom = rectangle({ x: 6000, y: 0 }, { x: 10000, y: 6000 })
