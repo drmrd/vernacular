@@ -37,7 +37,7 @@ function isEar(ring: readonly Point[], index: number): boolean {
 
 /**
  * Triangles cut from a counterclockwise ring one ear at a time. Should no ear be found, the rest of
- * the ring is the last part, whole.
+ * the ring is dropped rather than returned whole, as its hull could cover a point outside the ring.
  */
 function earClipped(ring: readonly Point[]): Point[][] {
   const remaining = [...ring]
@@ -48,17 +48,20 @@ function earClipped(ring: readonly Point[]): Point[][] {
     remaining.splice(ear, 1)
     ear = remaining.findIndex((_, index) => isEar(remaining, index))
   }
-  return [...triangles, remaining]
+  return remaining.length === TRIANGLE_CORNERS ? [...triangles, remaining] : triangles
 }
 
 /**
  * Convex parts that together make up a simple polygon of either winding, each counterclockwise:
  * the polygon itself when it is convex, else triangles. The polygon must be simple; a ring that
  * walks a wall twice may occur. Corners within `LENGTH_TOLERANCE_MM` of the side between their
- * neighbors are dropped first.
+ * neighbors are dropped first. A ring with fewer than three corners left gives no part. When ear
+ * clipping finds no ear, the parts cover less than the polygon; the caller then sees the area not
+ * taken out as a leftover piece wider than a sliver and falls back to one roof for each rectangle.
  */
 export function convexParts(polygon: readonly Point[]): Point[][] {
   const corners = withoutCornersOnSides(polygon, LENGTH_TOLERANCE_MM)
+  if (corners.length < TRIANGLE_CORNERS) return []
   const ring = polygonArea(corners) < 0 ? corners.reverse() : corners
   const isConvex = ring.every((_, index) => isConvexCornerAt(ring, index))
   return isConvex ? [ring] : earClipped(ring)
