@@ -15,6 +15,11 @@ export function crossProduct(a: Point, b: Point): number {
   return a.x * b.y - a.y * b.x
 }
 
+/** How far the path `before -> middle -> next` turns left at `middle`; negative for a right turn. */
+export function leftTurn(before: Point, middle: Point, next: Point): number {
+  return crossProduct(subtract(middle, before), subtract(next, before))
+}
+
 /** `vector` scaled to unit length. */
 export function unit(vector: Point): Point {
   const length = Math.hypot(vector.x, vector.y)
