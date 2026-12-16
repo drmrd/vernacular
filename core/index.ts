@@ -975,6 +975,7 @@ export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
 export { isPorchPaintKey } from './paint/porch-paint-keys'
 export { surfaceDrawnAs } from './paint/surface-drawn-as'
+export { wholeSurfaceOf } from './paint/whole-surface'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export type {
