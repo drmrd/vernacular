@@ -1,7 +1,7 @@
 import ts from 'typescript'
 
-const JSON_SPECIFIER_PATTERN = /\.json$/
 const CORE_PATH_PREFIX = 'core/'
+const JSON_EXTENSION = '.json'
 
 function isTypeOnlyClause(clause: ts.ImportClause): boolean {
   if (clause.isTypeOnly) return true
@@ -24,7 +24,7 @@ function declaresJsonType(declaration: ts.ImportDeclaration): boolean {
 function isJsonImportMissingAttribute(statement: ts.Statement): statement is ts.ImportDeclaration {
   if (!ts.isImportDeclaration(statement)) return false
   if (!ts.isStringLiteral(statement.moduleSpecifier)) return false
-  if (!JSON_SPECIFIER_PATTERN.test(statement.moduleSpecifier.text)) return false
+  if (!statement.moduleSpecifier.text.endsWith(JSON_EXTENSION)) return false
   const clause = statement.importClause
   if (clause !== undefined && isTypeOnlyClause(clause)) return false
   return !declaresJsonType(statement)
@@ -33,9 +33,13 @@ function isJsonImportMissingAttribute(statement: ts.Statement): statement is ts.
 /**
  * Specifiers of the `.json` imports in a file under `core/` that lack the `with { type: 'json' }`
  * attribute. Files outside `core/` and type-only imports are never reported.
+ *
+ * A file whose text never contains `.json` is skipped without parsing. A specifier written with
+ * an escape sequence instead of the literal `.json` is therefore not checked, on purpose.
  */
 export function findJsonImportsWithoutAttribute(path: string, text: string): string[] {
   if (!path.startsWith(CORE_PATH_PREFIX)) return []
+  if (!text.includes(JSON_EXTENSION)) return []
   const sourceFile = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
   return sourceFile.statements
     .filter(isJsonImportMissingAttribute)
