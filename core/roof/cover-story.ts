@@ -1,8 +1,10 @@
 import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
 import { convexHull, withoutCornersOnSides } from '../geometry/convex-hull'
+import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { maximalRectangles } from '../geometry/maximal-rectangles'
 import { distance } from '../geometry/point'
+import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { boundarySideLengths, isOneOverlappingGroup } from '../geometry/rectangle-union'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
@@ -64,6 +66,17 @@ function isCovered(hullSide: Side, roomSides: readonly Side[]): boolean {
 }
 
 /**
+ * Whether the rooms fill the hull, what is left of it after the rooms are taken out being no
+ * wider than the outline tolerance on average: a gap between rooms or a corner cut short, but no
+ * courtyard.
+ */
+function fillsHull(hull: readonly Point[], outerPolygons: readonly (readonly Point[])[]): boolean {
+  return subtractConvexPolygons(hull, outerPolygons).every(
+    (piece) => polygonArea(piece) <= OUTLINE_TOLERANCE_MM * polygonPerimeter(piece),
+  )
+}
+
+/**
  * One roof body for each maximal rectangle of a right-angle story, or none unless the rectangles
  * form one outline whose sides are all at least the minimum long and the roof rules accept every
  * body.
@@ -94,7 +107,9 @@ function rightAngleRoofs(
 }
 
 /**
- * The roof bodies that cover a story, from the outer polygons of its rooms. A hull corner within
+ * The roof bodies that cover a story, from the outer polygons of its rooms. A story whose rooms leave
+ * more than the tolerance of its hull open, such as a ring around a courtyard, gets one roof for
+ * each rectangle. A hull corner within
  * the outline tolerance of the side between its neighbors is no roof corner, and a story whose roof
  * the roof rules refuse, such as one beyond the supported extent, gets no roof.
  */
@@ -106,7 +121,7 @@ export function coverStoryRoofs(
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
   if (hull.length === 0) return []
-  if (!coversHull) return rightAngleRoofs(outerPolygons, values)
+  if (!coversHull || !fillsHull(hull, outerPolygons)) return rightAngleRoofs(outerPolygons, values)
   const roof = acceptedRoof(
     createRoof({
       edges: withoutCornersOnSides(hull, OUTLINE_TOLERANCE_MM).map((start) => ({ start })),
