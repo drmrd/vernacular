@@ -5,7 +5,7 @@ import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { maximalRectangles } from '../geometry/maximal-rectangles'
 import { distance } from '../geometry/point'
 import { polygonArea, polygonPerimeter } from '../geometry/polygon'
-import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
+import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { boundarySideLengths, isOneOverlappingGroup } from '../geometry/rectangle-union'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
 import { createRoof } from './create-roof'
@@ -66,13 +66,15 @@ function isCovered(hullSide: Side, roomSides: readonly Side[]): boolean {
 }
 
 /**
- * Whether the rooms fill the hull, what is left of it after the rooms are taken out being no
- * wider than the outline tolerance on average: a gap between rooms or a corner cut short, but no
- * courtyard.
+ * Whether the rooms leave no courtyard in the hull: what is left of it after the rooms are taken
+ * out is no wider than the outline tolerance on average, a gap between rooms or a corner cut short.
  */
-function fillsHull(hull: readonly Point[], outerPolygons: readonly (readonly Point[])[]): boolean {
-  return subtractConvexPolygons(hull, outerPolygons).every(
-    (piece) => polygonArea(piece) <= OUTLINE_TOLERANCE_MM * polygonPerimeter(piece),
+function leavesNoCourtyard(
+  hull: readonly Point[],
+  outerPolygons: readonly (readonly Point[])[],
+): boolean {
+  return subtractConvexPolygons(hull, outerPolygons).every((piece) =>
+    isDegenerateFace(polygonArea(piece), polygonPerimeter(piece), OUTLINE_TOLERANCE_MM),
   )
 }
 
@@ -107,21 +109,23 @@ function rightAngleRoofs(
 }
 
 /**
- * The roof bodies that cover a story, from the outer polygons of its rooms. A story whose rooms leave
- * more than the tolerance of its hull open, such as a ring around a courtyard, gets one roof for
- * each rectangle. A hull corner within
- * the outline tolerance of the side between its neighbors is no roof corner, and a story whose roof
- * the roof rules refuse, such as one beyond the supported extent, gets no roof.
+ * The roof bodies that cover a story, from the outer polygons of its rooms. A story whose rooms
+ * leave more than the tolerance of its hull open, such as a ring around a courtyard, gets one roof
+ * for each rectangle. A hull corner within the outline tolerance of the side between its neighbors
+ * is no roof corner, and a story whose roof the roof rules refuse, such as one beyond the supported
+ * extent, gets no roof.
  */
 export function coverStoryRoofs(
   outerPolygons: readonly (readonly Point[])[],
   values: RoofStartingValues,
 ): Roof[] {
   const hull = convexHull(outerPolygons.flat())
+  if (hull.length === 0) return []
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
-  if (hull.length === 0) return []
-  if (!coversHull || !fillsHull(hull, outerPolygons)) return rightAngleRoofs(outerPolygons, values)
+  if (!coversHull || !leavesNoCourtyard(hull, outerPolygons)) {
+    return rightAngleRoofs(outerPolygons, values)
+  }
   const roof = acceptedRoof(
     createRoof({
       edges: withoutCornersOnSides(hull, OUTLINE_TOLERANCE_MM).map((start) => ({ start })),
