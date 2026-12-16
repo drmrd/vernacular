@@ -113,6 +113,12 @@ function throwing(name) {
 
 const referenceTile = generateGrassTile()
 
+function expectSameBytes(actual, expected) {
+  const differs = Buffer.compare(actual, expected) !== 0
+  const firstDifference = differs ? actual.findIndex((byte, index) => byte !== expected[index]) : -1
+  expect(differs, `first differing byte at index ${firstDifference}`).toBe(false)
+}
+
 describe('the generated grass tile', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -188,7 +194,7 @@ describe('the generated grass tile', () => {
   })
 
   it('is the same on every run', () => {
-    expect(Buffer.compare(generateGrassTile().pixels, referenceTile.pixels)).toBe(0)
+    expectSameBytes(generateGrassTile().pixels, referenceTile.pixels)
   })
 
   describe('with the engine-approximated and time-dependent functions replaced by throwing spies', () => {
@@ -202,7 +208,7 @@ describe('the generated grass tile', () => {
     })
 
     it('builds with no engine-approximated or time-dependent function', () => {
-      expect(Buffer.compare(generateGrassTile().pixels, referenceTile.pixels)).toBe(0)
+      expectSameBytes(generateGrassTile().pixels, referenceTile.pixels)
     })
   })
 })

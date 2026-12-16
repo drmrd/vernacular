@@ -4,8 +4,8 @@ import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
 import { checkedRoof } from './roof-rules'
 
 /**
- * The roof property blocks run near 10 s under coverage on CI, and slow runners double that, so
- * this limit leaves room for both. The 5 s default is too short.
+ * The roof property blocks run slowly under coverage on CI, and a slow runner can take twice as
+ * long, so this limit leaves room for both. The 5 s default is too short.
  */
 export const SLOW_PROPERTY_TIMEOUT_MS = 60_000
 
