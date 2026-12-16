@@ -8,6 +8,7 @@ import type { RoofPoint } from '../roof/roof-body'
 import type { RoofEaveEnd, RoofFascia, RoofSoffit } from '../roof/roof-eaves'
 import { deriveRoofGeometry, type RoofGeometry } from '../roof/roof-geometry'
 import type { RoofLine } from '../roof/roof-lines'
+import { gableEdgesAboveAnotherRoof } from '../roof/roof-notices'
 import { snapPointToDerivedGrid, snapToDerivedGrid } from '../geometry/tolerance'
 import { type GableWallNode, gableWallNodesOf } from './roof-gable-walls'
 import { roofPlanesOf, snappedRoofPoint } from './roof-planes'
@@ -37,6 +38,8 @@ export interface RoofSceneNode extends ElementSceneNode {
   eaveEnds: readonly RoofEaveEnd[]
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
+  /** The gable edges whose gable-end wall rises above another roof body (roofs spec section 12.4). */
+  edgesAboveAnotherRoof: readonly string[]
   /** The highest point, in millimeters above the host floor. */
   top: number
   /** The floor next above the host floor, which draws the roof seen from above; absent on the top floor. */
@@ -104,6 +107,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     eaveEnds: geometry.eaveEnds.map(snappedEaveEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
     lines: geometry.lines,
+    edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
     top: Math.max(geometry.plateHeight, ...heights),
   }
 }
