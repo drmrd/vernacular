@@ -3,8 +3,11 @@ import { distance } from '../geometry/point'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
 import { checkedRoof } from './roof-rules'
 
-/** Near and multi-bend property blocks take about 1 s at load 5, and the 5 s default fails under heavy load. */
-export const SLOW_PROPERTY_TIMEOUT_MS = 20_000
+/**
+ * The roof property blocks run near 10 s under coverage on CI, and slow runners double that, so
+ * this limit leaves room for both. The 5 s default is too short.
+ */
+export const SLOW_PROPERTY_TIMEOUT_MS = 60_000
 
 const MIN_CORNERS = 3
 const MAX_CORNERS = 8
