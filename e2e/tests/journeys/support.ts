@@ -102,9 +102,10 @@ export async function webFontsSettled(
   ).toBe('settled')
 }
 
-// Boot the assembled editor at its root and wait for the plan canvas and the web fonts.
-export async function gotoEditor(page: Page): Promise<void> {
-  await page.goto('/')
+// Boot the assembled editor at its root, with an optional query such as `?e2e`, and wait for the
+// plan canvas and the web fonts.
+export async function gotoEditor(page: Page, query = ''): Promise<void> {
+  await page.goto(`/${query}`)
   await webFontsSettled(page)
 }
 

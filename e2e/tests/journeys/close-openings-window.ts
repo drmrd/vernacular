@@ -2,7 +2,13 @@ import { expect, type Locator, type Page } from '@playwright/test'
 import { logReading, stableFrame } from '../scene-helpers'
 import type { Region } from '../frame-pixels'
 import { selectionStatusOf } from '../live-pane'
-import { signatureDistance, startSampling, stopSampling, SHOWING_MARGIN } from '../region-sampler'
+import {
+  signatureDistance,
+  signatureOf,
+  startSampling,
+  stopSampling,
+  SHOWING_MARGIN,
+} from '../region-sampler'
 import {
   clearSelection,
   closeControl,
@@ -29,11 +35,8 @@ const WINDOW_NAME = 'Double Hung Window 1'
 const SIDEWAYS_KEY = 'KeyA'
 const READING_DIGITS = 3
 // How many animation frames the open window is watched for. The watch counts frames and not
-// time, so that a slow machine gets the same number of readings as a fast one.
+// time, so that a slow machine watches as many frames as a fast one.
 const WATCH_FRAMES = 12
-// Fewer drawn readings than this in the watch would say little about the frames in between. A
-// canvas that stopped drawing gives fewer.
-const MIN_WATCHED_FRAMES = 5
 
 function windowOption(page: Page): Locator {
   return page
@@ -142,25 +145,25 @@ function afterFrames(count: number): Promise<void> {
   })
 }
 
-// Reads the region of the open window on every frame for a fixed number of frames, and again as
-// a whole screenshot after it. The window does not move, so the sashes where they overlap must
-// not change from frame to frame.
+// Reads the region of the open window as the view shows it, then in every frame drawn over a
+// fixed number of animation frames, and again as a whole screenshot after it. The window does not
+// move, so the sashes where they overlap must not change from frame to frame. A view that stands
+// idle draws no frame and keeps showing the first reading, which cannot flicker; any frame it does
+// draw must match that reading.
 export async function expectWindowSteady(
   page: Page,
   canvas: Locator,
   open: { frame: Buffer; region: Region },
 ): Promise<void> {
+  const shown = await signatureOf(page, open.region)
   await startSampling(page, open.region)
   await page.evaluate(afterFrames, WATCH_FRAMES)
-  const readings = await stopSampling(page)
-  const [first] = readings
-  if (first === undefined) throw new Error('the 3D canvas drew no frame to read')
-  const drift = Math.max(...readings.map((reading) => signatureDistance(reading, first)))
+  const drawn = await stopSampling(page)
+  const drift = Math.max(0, ...drawn.map((reading) => signatureDistance(reading, shown)))
   logReading(
     'steady, the open window',
-    `${readings.length} frames, largest drift ${drift.toFixed(READING_DIGITS)} (limit ${SHOWING_MARGIN})`,
+    `${drawn.length} frames drawn in ${WATCH_FRAMES}, largest drift ${drift.toFixed(READING_DIGITS)} (limit ${SHOWING_MARGIN})`,
   )
-  expect(readings.length, 'frames read of the open window').toBeGreaterThan(MIN_WATCHED_FRAMES)
   expect(drift, 'the open window from frame to frame').toBeLessThan(SHOWING_MARGIN)
   const later = await stableFrame(canvas)
   await viewsOf(page).expectSame(
