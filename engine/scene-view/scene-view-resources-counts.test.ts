@@ -256,13 +256,54 @@ describe('what a scene view counts of the pattern textures its providers draw', 
     expect(patterned.resourceCounts().textures - solidView.resourceCounts().textures).toBe(1)
   })
 
-  it('counts nothing after the view is disposed', () => {
+  const texturesIn = (view: SceneView): THREE.Texture[] => {
+    const found = new Set<THREE.Texture>()
+    view.root.traverse((object) => {
+      const materials = (object as THREE.Mesh).material
+      for (const material of [materials].flat()) {
+        const map = (material as THREE.MeshStandardMaterial | undefined)?.map
+        if (map) found.add(map)
+      }
+    })
+    return [...found]
+  }
+  const countDisposals = (textures: THREE.Texture[]) => {
+    const counts = new Map<THREE.Texture, number>()
+    for (const texture of textures) {
+      counts.set(texture, 0)
+      texture.addEventListener('dispose', () => counts.set(texture, (counts.get(texture) ?? 0) + 1))
+    }
+    return textures.map((texture) => () => counts.get(texture))
+  }
+
+  it('counts nothing after the view is disposed and frees the pattern texture once', () => {
     const view = viewPainted(plank())
     expect(view.resourceCounts().textures).toBeGreaterThan(0)
+    const textures = texturesIn(view)
+    expect(textures).toHaveLength(1)
+    const [disposalsOfPattern] = countDisposals(textures)
 
     view.dispose()
 
     expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+    expect(disposalsOfPattern!()).toBe(1)
+  })
+
+  it('counts the pattern texture of a replaced floor build until the frame that frees it', () => {
+    const view = viewPainted(plank())
+    const [disposalsOfPattern] = countDisposals(texturesIn(view))
+    const held = view.resourceCounts().textures
+    expect(held).toBeGreaterThan(0)
+
+    view.update(inputOf(roomGraph(), { paint: { [floorKey]: solid() } }))
+
+    expect(view.resourceCounts().textures).toBe(held)
+    expect(disposalsOfPattern!()).toBe(0)
+
+    view.frameDrawn()
+
+    expect(view.resourceCounts().textures).toBe(0)
+    expect(disposalsOfPattern!()).toBe(1)
   })
 })
 

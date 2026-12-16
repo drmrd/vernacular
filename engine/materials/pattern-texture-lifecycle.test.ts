@@ -28,7 +28,10 @@ function providerWithTwoPatterns(): PhysicalMaterialProvider {
   })
 }
 
-function textureOf(provider: PhysicalMaterialProvider, ref: typeof ROOF_REF | typeof FLOOR_REF) {
+function textureOf(
+  provider: PhysicalMaterialProvider,
+  ref: typeof ROOF_REF | typeof OTHER_ROOF_REF | typeof FLOOR_REF,
+) {
   return (provider.material('top', ref) as THREE.MeshStandardMaterial).map as THREE.Texture
 }
 
@@ -75,8 +78,11 @@ describe('the lifecycle of pattern textures a provider draws', () => {
       },
     })
     const first = textureOf(provider, ROOF_REF)
-    provider.material('top', OTHER_ROOF_REF)
+    const second = textureOf(provider, OTHER_ROOF_REF)
     const disposals = countDisposals([first])
+
+    expect(second).toBe(first)
+    expect(provider.heldTextures()).toHaveLength(1)
 
     provider.dispose()
 
