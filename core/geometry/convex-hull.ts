@@ -1,13 +1,13 @@
 import type { Point } from '../model/types'
 import { pointOnSegment } from './segment'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
-import { crossProduct, subtract } from './vector'
+import { leftTurn } from './vector'
 
 const MINIMUM_CORNERS = 3
 
 /** Whether the path `before -> middle -> next` turns strictly left at `middle`, with no tolerance. */
 function turnsLeft(before: Point, middle: Point, next: Point): boolean {
-  return crossProduct(subtract(middle, before), subtract(next, before)) > 0
+  return leftTurn(before, middle, next) > 0
 }
 
 function lastIsNotCorner(chain: readonly Point[], next: Point): boolean {

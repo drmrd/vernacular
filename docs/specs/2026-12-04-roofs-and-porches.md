@@ -396,8 +396,11 @@ Each body is treated as a solid:
 - nothing under a rake overhang.
 
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
-visible roof is each body's faces with the hidden parts removed. The bodies of all floors and all
-porches go into the same pass, with their heights turned into world heights first.
+visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits
+and the fascias, and an eave end is dropped when the middle of its quad lies inside another body.
+The bodies of all floors and all porches go into the same pass, with their heights turned into
+world heights first. The pass order is the floor order, then the stored order of the roofs of a
+floor, then the porches of that floor.
 
 For a face of body A with plane `q`, and another body B, the hidden part is the union of these
 sets:
@@ -407,8 +410,9 @@ sets:
    below B's surface and at or above B's soffit.
 
 "`q` is below B's surface" means `q` is below every eave plane of B, and each of those conditions
-is a half-plane. "`q` is at or above the soffit" is a half-plane too. B's outline and footprint
-are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
+is a half-plane. "`q` is at or above the soffit" is a half-plane too. A surface of A that is parallel to one of B's and within `LENGTH_TOLERANCE_MM`
+of it counts as below only when B comes first in the pass order, so two bodies never both keep a
+shared surface or both lose it. B's outline and footprint are convex. So each set is convex, and removing it from a convex piece leaves convex pieces. The
 second primitive is "subtract a convex polygon from a convex polygon", which cuts along each edge
 of the subtracted polygon in turn.
 
@@ -431,12 +435,19 @@ What this rule gives on the cases of section 1.1:
 
 Each edge of each visible piece gets a kind, which the plan drawing and the 3D trim use:
 
-- `eave`, `rake`, or `abutment`, when the edge lies on the footprint boundary;
-- `ridge`, for a level crease where the surface falls away on both sides;
-- `hip`, for a sloped crease of that kind;
-- `valley`, for a crease where the surface rises on both sides.
+- `eave`, `rake`, or `abutment`, when the edge lies on the footprint boundary, and `abutment` too
+  for an edge inside the footprint where a piece stops against the wall, the fascia, or the soffit
+  of another body;
+- `ridge`, for a convex crease whose two ends are level;
+- `hip`, for a convex crease that is sloped;
+- `valley`, for a concave crease, where the surface rises on both sides or, as with a low-pitch
+  porch roof against a steeper house plane, on one side only.
 
 The kind is found by sampling the visible surface a small distance to each side of the edge.
+
+A crease between two bodies belongs to the pair of planes that make it. Its extent is the union of
+the crease parts that the visible pieces of both bodies trace between those two planes, so the
+order of the bodies decides which body lists the crease and never how far it runs.
 
 ### 6.4 Gable-end walls
 
@@ -508,10 +519,22 @@ The cost is that a roof does not move when its walls move. Two things reduce tha
 
 **Cover this story.** One action builds the roof from the walls. It reads the floor's outer
 outline from the room `outerPolygon`s and proposes bodies. In slice 1 it handles a convex
-outline and makes one body. In slice 3 it handles outlines with right-angle corners: the largest
-rectangle becomes the main body, and each remaining lobe becomes a body that extends into the
-main body as far as the main ridge line, with that inner edge `abutting`. The result is one
-command, so one undo step removes it.
+outline and makes one body. In slice 3 it handles outlines with right-angle corners: each maximal
+rectangle of the outline becomes a hip body with every edge an eave, the larger rectangles first,
+and the joined pass of section 6.2 finds the valleys where the bodies cross. The convex case keeps
+its place first: when the room sides cover every side of the convex hull and the rooms fill the
+hull, the story gets one hip body over the hull. The rooms fill the hull when what is left of it
+after the convex parts of the rooms are taken out is no wider than `OUTLINE_TOLERANCE_MM` on
+average. A ring of rooms around a courtyard fails that test, so it gets one body for each
+rectangle (four for a square ring) and no roof over the court.
+
+A story gets bodies only when the rectangles form one connected group, where two rectangles join
+when they overlap with an area above zero, and every side of the outline of their union, courtyard
+sides included, is at least `MINIMUM_COVER_STORY_SIDE_MM` (300 mm, with `LENGTH_TOLERANCE_MM` of
+slack) long. A step of 50 mm in a wall would otherwise give a sliver body, and a gap of 50 mm
+between rooms a long trough. Any other story gets none, and so does a story where the roof rules
+refuse any one body. A story with a slanted side gets none either. The result is one command, so
+one undo step removes it.
 
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
@@ -676,9 +699,13 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
 - **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
   corners show handles.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
-  lower roof is drawn solid with its lines and a tint from its finish. This needs a pass that
-  draws something from the floor below, which the plan does not have today. It comes with
-  slice 3.
+  lower roof is drawn with its pieces in the `surfaceFill` ink and its lines in the `outline`
+  ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan inks do not follow a
+  finish, so the tint is the one the porch deck uses. The "Roof lines" toggle and the `roofLines`
+  export option hide lower roofs with the other roof lines. The floor above is the floor with the
+  lowest elevation strictly above the host floor, and the first in the floor list when several
+  share that elevation, as for chimney segments (ADR-0254). A porch roof is drawn on the floor
+  above in the same way, without its deck, columns, or steps.
 - **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
   as squares, treads as lines with a direction arrow, the railing as a thin line, and the
   roof lines, drawn as a house roof's are.
@@ -862,15 +889,19 @@ Acceptance:
 About two pull requests: combining bodies; chimneys.
 
 Contents: the hidden-part pass of section 6.2 with valleys; "Cover this story" for outlines with
-right-angle corners; lower roofs drawn on the floor above; the notices of section 12.4;
-`Project.chimneys`, the revision, the chimney commands, derivation, drawing, and tool.
+right-angle corners, limited to one outline whose sides are at least 300 mm; lower roofs drawn on
+the floor above; the function that finds the gable-end notice of section 12.4 (its inspector row, #1598,
+and the other notices wait); `Project.chimneys`, the revision, the chimney commands, derivation, drawing, and tool.
 
 Acceptance:
 
 1. A gable body drawn across the front of a hip roof gives two valleys and one gable-end wall,
-   with no roof plane showing inside another.
+   with no roof plane showing inside another. The inner end of
+   the gable body is a gable edge whose wall has no piece, and it gives no wall.
 2. A one-story wing gets a lower roof that runs under the main eave to the wall.
 3. A trapezoid outline over a canted bay gives a roof with three facets.
+   An authored trapezoid body meets this. "Cover this story" gives no body to a story with a
+   slanted side.
 4. A porch roof and a one-story roof on the same floor join where they cross.
 5. A chimney rises through the floors and ends at its set height above the roof under it, and it
    follows the roof when the pitch changes.
@@ -943,7 +974,8 @@ Acceptance:
 The owner ruled on five of the questions on 2026-12-04 and on question 6 when the chimney work
 began. ADR-0246 records the scope change that follows from the first five. On 2026-12-07 the
 owner ruled on question 8 and on the open decisions of the porch core plan, and ADR-0259 records
-those rulings.
+those rulings. On 2026-12-15 the owner ruled on the six open questions of the joined roof bodies
+plan, and ADR-0267 records those rulings.
 
 ### 17.1 Rulings
 
@@ -962,6 +994,14 @@ those rulings.
   floor area, settles #79 for the beta. `room.coveredOutdoor` stays reserved (ADR-0259).
 - **Question 6: Chimneys and rooms.** The stack is drawn over the rooms and takes no area for now.
   Issue #1311 (public beta) tracks a chimney breast that cuts the room (ADR-0254).
+- **Joined roof bodies: six questions of the plan.** The owner accepted all six on 2026-12-15
+  (ADR-0267). The same solids that hide planes hide soffits, fascias, and eave ends. Of two bodies
+  that share a surface, the one first in the pass order keeps it. A crease is a `valley` when it is
+  concave and a `ridge` or `hip` when it is convex, and a step against another body is an
+  `abutment`. "Cover this story" on a right-angle outline makes one hip body with all-eave edges for
+  each maximal rectangle, and the spec keeps this form in place of the main body with abutting lobes
+  (section 7.1). A lower roof is drawn on the floor above with the `surfaceFill` ink. Only the
+  function that finds the gable-end notice lands now, and its inspector row waits for #1598.
 
 ### 17.2 Still open
 

@@ -10,6 +10,7 @@ related:
     decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
     decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
     decisions/ADR-0256-a-roof-footprint-is-the-intersection-of-the-outset-half-planes,
+    decisions/ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle,
   ]
 sourceFiles:
   [
@@ -26,7 +27,7 @@ sourceFiles:
     core/commands/handlers/roof-commands.ts,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 # ADR-0255: The roof core lands as pure functions ahead of the views
@@ -131,6 +132,12 @@ abutting edge.
   `OUTLINE_TOLERANCE_MM`, cover that side from end to end, with gaps up to the same tolerance.
   When the story is not convex, or a hull side is open, the call makes nothing. It also makes
   nothing when the roof rules refuse the roof it would build.
+
+> Superseded in part by
+> [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-gets-one-hip-body-for-each-rectangle]]
+> on 2026-12-15. A story whose rooms do not cover their convex hull now gets one hip body for each
+> maximal rectangle when the story has right-angle corners, forms one outline, and has no side
+> shorter than 300 mm. Any other such story still gets nothing.
 
 ## Alternatives considered
 

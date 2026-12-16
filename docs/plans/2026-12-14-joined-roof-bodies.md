@@ -90,8 +90,9 @@ cycle 1 or cycle 2, and work can proceed on every recommendation.
    the story outline, every edge an eave, the largest first. A convex story keeps the one body it
    gets today. A story that is not convex and has a slanted side, such as a rectangle with a
    canted bay, still gets no body, and the bay roof is drawn by hand as a trapezoid. Acceptance
-   item 3 is then met by an authored trapezoid body (cycle 6), not by "Cover this story". Cycles
-   19 and 20.
+   item 3 is then met by an authored trapezoid body (cycle 6), not by "Cover this story". The
+   rooms must form one outline, and every side of it must be at least 300 mm long; any other
+   story gets no body. Cycles 19 and 20.
 5. **Lower roofs on the floor above: layer, tint, and which floor.** Section 10 asks for solid
    lines and "a tint from its finish". The plan primitives have no ink that follows a finish
    (ADR-0261), and the porch deck uses the `surfaceFill` ink for the same wording. Recommendation:
@@ -872,7 +873,8 @@ cross gable gives `[]`; the short gable and the gable with its inner end at `y =
 **Files:** modify `core/scene/roof-scene-node.ts`, `core/scene/roof-kind.ts`. Test:
 `core/scene/roof-node-joined.test.ts` (new; do not edit the scene graph deriver tests).
 
-**Interface:** `roofSceneNode(roof, floor, others: readonly PlacedRoofBody[] = [])`. The roof
+**Interface:** `roofSceneNode(roof, floor, joined?: { placed, others })` (the code takes the placed body and the
+others together; ADR-0267 records why). The roof
 kind's deriver calls `placedRoofBodies(project)` once for each project and passes each roof the
 other bodies.
 
@@ -994,22 +996,31 @@ The signature of `coverStoryRoofs` does not change.
   shared west plane.
 - `roofSurfaceHeightAt` over the two is defined at every room corner and at 100 random points in
   the rooms (pinned seed `COVER_SEED = 2026121404`).
-- A convex story gives the one roof it gives today, and every existing test in
-  `core/roof/cover-story.test.ts` still passes unchanged.
+- A convex story gives the one roof it gives today. Every existing test in
+  `core/roof/cover-story.test.ts` passes unchanged except the test of two rooms that form an L,
+  which this cycle rewrites to expect two roofs, `(0,0)` to `(10000,3000)` first and then `(0,0)`
+  to `(4000,6000)`.
+- Rooms that do not form one outline give `[]`: a separate room beside the L, and two rooms that
+  touch only at a corner. An outline with a side shorter than `MINIMUM_COVER_STORY_SIDE_MM` (300)
+  gives `[]`: a wing set in 299 mm, a lobe 299 mm wide, a slot 299 mm wide. A wing set in exactly
+  300 mm gives two roofs.
 - A rectangle with a canted bay gives `[]`. A story beyond the supported extent gives `[]`.
 - With the roof command registry, `addRoofs(floorId, coverStoryRoofs(...))` adds both bodies, and
   one undo removes both.
 
 **GREEN:** keep the convex path first. When the hull is not covered, take
-`maximalRectangles(outerPolygons, OUTLINE_TOLERANCE_MM)` and build one roof for each with
-`createRoof`; return `[]` unless the rules accept every one.
+`maximalRectangles(outerPolygons, OUTLINE_TOLERANCE_MM)`. Return `[]` unless the rectangles form
+one connected group (two are joined when they overlap with an area above zero) and every side of
+the boundary of their union is at least `MINIMUM_COVER_STORY_SIDE_MM` long, less
+`LENGTH_TOLERANCE_MM`. Then build one roof for each rectangle with `createRoof`, and return `[]`
+unless the rules accept every one.
 
 **Commits:** `test: pin the roofs that cover a right-angle story` /
 `feat: cover a right-angle story with one hip body for each rectangle` / `refactor: ...`.
 
 ### Cycle 21: a scene fixture of a whole house, with a baseline
 
-**Files:** modify `bridge/react/roof-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts`,
+**Files:** modify `bridge/react/roof-harness-fixtures.ts`, `app/harness-environment.ts`,
 `e2e/tests/scene-visual-regression.spec.ts`; add the baselines under
 `e2e/tests/scene-visual-regression.spec.ts-snapshots/`. If the fixtures file would pass 300 lines,
 the new scene goes in `bridge/react/joined-roof-harness-fixtures.ts`.
@@ -1032,7 +1043,9 @@ One `docs:` commit in pull request 2. Run the `humanizer` skill over the new pro
    the open questions. The orchestrating session assigns the number when the lane is dispatched
    and checks that it is still free on `main` before the commit.
 2. The spec changes only after the owner rules on the open questions. Until then the ADR lists
-   the sentences of sections 6.2, 6.3, 10, and 14.3 that the recommendations would change.
+   the sentences of sections 6.2, 6.3, 7.1, 10, and 14.3 that the recommendations would change.
+   The new ADR also replaces the sentence in ADR-0255 that a story which is not convex gets
+   nothing.
 3. The orchestrating session files one issue for the inspector row of the notice (open
    question 6) and one for the "Cover this story" button of the Roof tool, and marks neither as
    blocking unless the owner says so.

@@ -6,21 +6,45 @@ import { acceptedRoof } from '../roof/roof-rules'
 import { roofHit } from './roof-hit'
 import { roofEdit } from './roof-edit'
 import { roofLabel } from './roof-label'
+import {
+  placedBodiesOfProject,
+  roofSurroundingsOf,
+  sameOverlapping,
+  type OverlappingBody,
+} from './overlapping-roof-bodies'
 import { roofPlanPrimitives } from './roof-plan-primitives'
-import { roofSceneNode, type RoofSceneNode } from './roof-scene-node'
+import {
+  roofSceneNode,
+  withFloorAbove,
+  type JoinedRoofBodies,
+  type RoofSceneNode,
+} from './roof-scene-node'
 import { sameItems } from './same-items'
 import { wallUnderEdge } from './wall-under-edge'
 
 export const ROOF_KIND_ID = 'roof'
 
+/** A roof on its host floor, with its own placed body and every other body of the project. */
+interface RoofAmongBodies {
+  roof: Roof
+  floor: Floor
+  floorAboveId: string | undefined
+  joined: JoinedRoofBodies | undefined
+  overlapping: readonly OverlappingBody[]
+}
+
 interface CachedRoofNode {
   roof: Roof
   key: string
+  overlapping: readonly OverlappingBody[]
   node: RoofSceneNode
 }
 
-/** What the node reads from the floor: elevation, ceiling height, and the wall under each gable edge. */
-function floorKeyOf(roof: Roof, floor: Floor): string {
+/**
+ * What the node reads from the floor: elevation, ceiling height, the wall under each gable edge,
+ * and the id of the floor above.
+ */
+function floorKeyOf(roof: Roof, floor: Floor, floorAboveId: string | undefined): string {
   const wallsUnderGableEdges = roof.outline.flatMap((edge, index) =>
     edge.kind === 'gable'
       ? [wallUnderEdge(floor.walls, edge.start, nextEdge(roof, index, edge).start) ?? null]
@@ -31,21 +55,29 @@ function floorKeyOf(roof: Roof, floor: Floor): string {
     floor.elevation,
     floor.defaultCeilingHeight,
     wallsUnderGableEdges,
+    floorAboveId ?? null,
   ])
 }
 
-/** The roof's cache entry, reusing `cached` while the roof and its floor inputs are unchanged. */
+/** The roof's cache entry, reusing `cached` while the roof and its inputs are unchanged. */
 function memoizedRoofNode(
   cached: CachedRoofNode | undefined,
-  roof: Roof,
-  floor: Floor,
+  { roof, floor, floorAboveId, joined, overlapping }: RoofAmongBodies,
 ): CachedRoofNode | undefined {
   const accepted = acceptedRoof(roof)
   if (accepted === undefined) return undefined
-  const key = floorKeyOf(accepted, floor)
-  return cached !== undefined && cached.roof === roof && cached.key === key
+  const key = floorKeyOf(accepted, floor, floorAboveId)
+  return cached !== undefined &&
+    cached.roof === roof &&
+    cached.key === key &&
+    sameOverlapping(cached.overlapping, overlapping)
     ? cached
-    : { roof, key, node: roofSceneNode(roof, floor) }
+    : {
+        roof,
+        key,
+        overlapping,
+        node: withFloorAbove(roofSceneNode(roof, floor, joined), floorAboveId),
+      }
 }
 
 /** The previous array when every node is the same object, so consumers can compare by identity. */
@@ -56,17 +88,31 @@ function reuseIfUnchanged(
   return sameItems(previous, nodes) ? previous : nodes
 }
 
+/**
+ * A roof with no lines of its own (too thin or rejected) gives no node; a roof that other roofs
+ * cover entirely keeps its empty joined node so it can still be selected. The joined check comes
+ * first only to skip building the roof alone, since joined lines are part of its own lines.
+ */
+function hasNoRoofToShow(joinedNode: RoofSceneNode, roof: Roof, floor: Floor): boolean {
+  return joinedNode.lines.length === 0 && roofSceneNode(roof, floor).lines.length === 0
+}
+
 function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
   let cache = new Map<string, CachedRoofNode>()
   let previous: readonly RoofSceneNode[] = []
   return (project: Project) => {
     const seen = new Map<string, CachedRoofNode>()
+    const among = placedBodiesOfProject(project)
     const nodes = project.floors.flatMap((floor) =>
       (floor.roofs ?? []).flatMap((roof) => {
-        const entry = memoizedRoofNode(cache.get(roof.id), roof, floor)
+        const entry = memoizedRoofNode(cache.get(roof.id), {
+          roof,
+          floor,
+          ...roofSurroundingsOf(among, floor, roof),
+        })
         if (entry === undefined) return []
         seen.set(roof.id, entry)
-        return entry.node.lines.length === 0 ? [] : [entry.node]
+        return hasNoRoofToShow(entry.node, roof, floor) ? [] : [entry.node]
       }),
     )
     cache = seen

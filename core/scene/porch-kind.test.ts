@@ -24,6 +24,7 @@ const RAISED_ELEVATION_MM = 150
 const TALLER_CEILING_MM = 2700
 const LOWERED_GRADE_MM = -600
 const SHALLOWER_DECK_DROP_MM = 300
+const CLEAR_OF_NEIGHBOR_OFFSET_MM = 20000
 const NO_DERIVATION_CONTEXT: DerivationContext = { planGeometry: [] }
 
 const registry = createElementKindRegistry([porchKind])
@@ -49,8 +50,28 @@ function withFloor(project: Project, floorId: string, change: Partial<Floor>): P
   }
 }
 
+const SPACED_PORCH_IDS = ['porch-a', 'porch-b', 'porch-c']
+
+/**
+ * A sample porch moved clear of the other spaced porches, because a porch node is rebuilt when any
+ * body with an overlapping footprint box changes, whichever floor it is on.
+ */
+function spacedPorch(id: string, overrides: Partial<Porch> = {}): Porch {
+  const slot = SPACED_PORCH_IDS.indexOf(id)
+  if (slot < 0) throw new Error(`no spaced porch slot for ${id}`)
+  const shift = slot * CLEAR_OF_NEIGHBOR_OFFSET_MM
+  const sample = samplePorch({ id, ...overrides })
+  return {
+    ...sample,
+    outline: sample.outline.map((edge) => ({
+      ...edge,
+      start: { x: edge.start.x + shift, y: edge.start.y },
+    })),
+  }
+}
+
 function porchesOf(...ids: string[]): Porch[] {
-  return ids.map((id) => samplePorch({ id }))
+  return ids.map((id) => spacedPorch(id))
 }
 
 function twoFloors(): Project {
@@ -149,13 +170,13 @@ describe('porch node reuse', () => {
 
   it('keeps the node of the other porch and gives a new array after one porch of a floor changes', () => {
     const derive = createSceneGraphDeriver(registry)
-    const untouched = samplePorch({ id: 'porch-b' })
+    const untouched = spacedPorch('porch-b')
     const project = projectOf([
-      floorOf(FIRST, [samplePorch({ id: 'porch-a' }), untouched]),
+      floorOf(FIRST, [spacedPorch('porch-a'), untouched]),
       floorOf(SECOND, porchesOf('porch-c'), { elevation: SECOND_ELEVATION_MM }),
     ])
     const first = nodesOf(derive(project), porchKind)
-    const edited = samplePorch({ id: 'porch-a', deckDrop: SHALLOWER_DECK_DROP_MM })
+    const edited = spacedPorch('porch-a', { deckDrop: SHALLOWER_DECK_DROP_MM })
     const changed = withFloor(project, FIRST, { porches: [edited, untouched] })
 
     const second = nodesOf(derive(changed), porchKind)
@@ -165,6 +186,21 @@ describe('porch node reuse', () => {
     expect(second[0]).not.toBe(first[0])
     expect(second[1]).toBe(first[1])
     expect(second[2]).toBe(first[2])
+  })
+
+  it('keeps the node of a porch on the floor above when the porch below it changes only its deck drop', () => {
+    const derive = createSceneGraphDeriver(registry)
+    const [lower, upper] = [samplePorch({ id: 'porch-a' }), samplePorch({ id: 'porch-c' })]
+    const floors = (below: Porch) => [
+      floorOf(FIRST, [below]),
+      floorOf(SECOND, [upper], { elevation: SECOND_ELEVATION_MM }),
+    ]
+    const first = nodesOf(derive(projectOf(floors(lower))), porchKind)
+
+    const dropped = { ...lower, deckDrop: SHALLOWER_DECK_DROP_MM }
+    const second = nodesOf(derive(projectOf(floors(dropped))), porchKind)
+    expect(second[0]).not.toBe(first[0])
+    expect(second[1]).toBe(first[1])
   })
 
   it('gives a new node after the elevation of the floor changes', () => {

@@ -119,9 +119,13 @@ export function areParallel(a1: Point, a2: Point, b1: Point, b2: Point): boolean
   )
 }
 
-/** Whether a face is degenerate: its mean width, area over perimeter, is below the length tolerance. */
-export function isDegenerateFace(area: number, perimeter: number): boolean {
-  return area <= LENGTH_TOLERANCE_MM * perimeter
+/** Whether a face is degenerate: its mean width, area over perimeter, is within the tolerance. */
+export function isDegenerateFace(
+  area: number,
+  perimeter: number,
+  tolerance = LENGTH_TOLERANCE_MM,
+): boolean {
+  return area <= tolerance * perimeter
 }
 
 /** Whether both ends of the shorter segment lie within tolerance of the other's line. */
