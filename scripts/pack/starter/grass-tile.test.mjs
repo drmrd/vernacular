@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { Buffer } from 'node:buffer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { linearLuminance } from '../../../core/color/contrast.ts'
 import { srgbToLinear } from '../../../core/color/oklab.ts'
@@ -187,7 +188,7 @@ describe('the generated grass tile', () => {
   })
 
   it('is the same on every run', () => {
-    expect(generateGrassTile().pixels).toEqual(referenceTile.pixels)
+    expect(Buffer.compare(generateGrassTile().pixels, referenceTile.pixels)).toBe(0)
   })
 
   describe('with the engine-approximated and time-dependent functions replaced by throwing spies', () => {
@@ -201,7 +202,7 @@ describe('the generated grass tile', () => {
     })
 
     it('builds with no engine-approximated or time-dependent function', () => {
-      expect(generateGrassTile().pixels).toEqual(referenceTile.pixels)
+      expect(Buffer.compare(generateGrassTile().pixels, referenceTile.pixels)).toBe(0)
     })
   })
 })
