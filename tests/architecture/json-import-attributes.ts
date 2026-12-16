@@ -2,6 +2,7 @@ import ts from 'typescript'
 
 const JSON_SPECIFIER_PATTERN = /\.json$/
 const CORE_PATH_PREFIX = 'core/'
+const JSON_EXTENSION = '.json'
 
 function isTypeOnlyClause(clause: ts.ImportClause): boolean {
   if (clause.isTypeOnly) return true
@@ -32,10 +33,12 @@ function isJsonImportMissingAttribute(statement: ts.Statement): statement is ts.
 
 /**
  * Specifiers of the `.json` imports in a file under `core/` that lack the `with { type: 'json' }`
- * attribute. Files outside `core/` and type-only imports are never reported.
+ * attribute. Files outside `core/` and type-only imports are never reported. A file that never mentions `.json` is skipped
+ * without parsing.
  */
 export function findJsonImportsWithoutAttribute(path: string, text: string): string[] {
   if (!path.startsWith(CORE_PATH_PREFIX)) return []
+  if (!text.includes(JSON_EXTENSION)) return []
   const sourceFile = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
   return sourceFile.statements
     .filter(isJsonImportMissingAttribute)
