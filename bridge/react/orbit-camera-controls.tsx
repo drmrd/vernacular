@@ -1,9 +1,10 @@
 import { useThree } from '@react-three/fiber'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import type { Vector3 } from '../../core'
 import { createOrbitController, type OrbitController } from '../../engine'
 import type { SavedCamera } from '../scene-session/scene-session-store'
 import { cameraPositionOf } from './scene-camera-seed'
+import { useRequestFrame } from './use-request-frame'
 
 interface OrbitCameraControlsProps {
   enabled: boolean
@@ -19,15 +20,23 @@ interface OrbitCameraControlsProps {
 }
 
 /**
- * Calls `notify` on a pointer press or a wheel turn on the canvas. Returns a function that
- * removes both listeners.
+ * Calls `onUserControl` on a pointer press or a wheel turn on the canvas, and `onCameraMove`
+ * whenever the controls move the camera. Returns a function that removes every listener.
  */
-function listenForUserControl(domElement: HTMLElement, notify: () => void): () => void {
-  domElement.addEventListener('pointerdown', notify)
-  domElement.addEventListener('wheel', notify, { passive: true })
+function listenForCameraActivity(
+  controller: OrbitController,
+  domElement: HTMLElement,
+  callbacksRef: RefObject<{ onUserControl: () => void; requestFrame: () => void }>,
+): () => void {
+  const onUserControl = () => callbacksRef.current.onUserControl()
+  const onCameraMove = () => callbacksRef.current.requestFrame()
+  domElement.addEventListener('pointerdown', onUserControl)
+  domElement.addEventListener('wheel', onUserControl, { passive: true })
+  const stopRedrawing = controller.onChange(onCameraMove)
   return () => {
-    domElement.removeEventListener('pointerdown', notify)
-    domElement.removeEventListener('wheel', notify)
+    domElement.removeEventListener('pointerdown', onUserControl)
+    domElement.removeEventListener('wheel', onUserControl)
+    stopRedrawing()
   }
 }
 
@@ -52,11 +61,11 @@ export function OrbitCameraControls({
 }: OrbitCameraControlsProps) {
   const camera = useThree((state) => state.camera)
   const domElement = useThree((state) => state.gl.domElement)
+  const requestFrame = useRequestFrame()
   const controllerRef = useRef<OrbitController | null>(null)
-  // Held in refs so a new identity of these props never rebuilds the controller.
-  const callbacksRef = useRef({ onLeave, onUserControl })
-  callbacksRef.current = { onLeave, onUserControl }
-  const notifyUserControl = () => callbacksRef.current.onUserControl()
+  // Held in refs so a new identity of these callbacks never rebuilds the controller.
+  const callbacksRef = useRef({ onLeave, onUserControl, requestFrame })
+  callbacksRef.current = { onLeave, onUserControl, requestFrame }
   // The next controller starts here; each cleanup stores the pivot it held, so a camera or
   // canvas change inside one mount does not reset a panned pivot.
   const startTargetRef = useRef(initialTarget)
@@ -65,15 +74,13 @@ export function OrbitCameraControls({
   // mount, so comparing identity is what keeps the second run from moving the pivot.
   const appliedTargetRef = useRef(target)
 
-  // Construct exactly one controller for this camera and canvas, and mark the camera
-  // as user-controlled when the user presses on it or turns the wheel. The camera and
-  // the pivot are read on the way out, before the controller is disposed of, so they are
-  // still the ones the user was looking through.
+  // One controller per camera and canvas. The camera and the pivot are read on the way
+  // out, before the controller is disposed of, so they are still the ones the user saw.
   useEffect(() => {
     const controller = createOrbitController(camera, domElement)
     controller.setTarget(startTargetRef.current)
     controllerRef.current = controller
-    const stopListening = listenForUserControl(domElement, notifyUserControl)
+    const stopListening = listenForCameraActivity(controller, domElement, callbacksRef)
     return () => {
       stopListening()
       const pivot = controller.getTarget()

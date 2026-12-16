@@ -2,11 +2,18 @@ import { expect, type Page } from '@playwright/test'
 import { logReading } from './scene-helpers'
 import type { Region } from './frame-pixels'
 
-// Watches one region of the live 3D canvas on every animation frame, from inside the page. A
+// Watches one region of the live 3D canvas in every frame the page draws, from inside the page. A
 // screenshot loop sees about ten frames a second, so it can miss a short change; this reads
 // the frames the page draws. Each reading is a small color signature of the region, and a
 // frame is classified by how near its signature lies to the signature of a known state, such
-// as a shut door and an open door. It only reads pixels and never writes app state.
+// as a shut door and an open door. It only reads pixels and never writes app state, and it never
+// asks for a frame, so it reads only the frames the app chose to draw.
+//
+// The canvas keeps no drawing buffer between frames, so it can be read only in the task that drew
+// it. The test-only renderer probe behind `?e2e` writes the running frame count onto the canvas
+// right after each draw, and a mutation observer on that attribute runs in the same task, while
+// the pixels are still there. It copies each drawn frame into a snapshot, which samplers read. An
+// idle view draws nothing and shows its last frame, so the snapshot is also what an idle view shows.
 
 // One reading: the red, green, and blue values of a coarse grid over the region.
 export type Signature = readonly number[]
@@ -26,62 +33,91 @@ interface SamplerState {
   samples: number[][]
 }
 
+// The page's copy of the last drawn frame. The canvas number changes when a new canvas mounts,
+// and is 0 before any frame is drawn. Each listener runs once per drawn frame, after the copy.
+interface FrameKeeper {
+  canvasNumber: number
+  readonly listeners: Set<() => void>
+  readonly read: (region: Region) => number[]
+}
+
 // Several samplers can run at once, each under its own name, and they read in the same frames.
 interface SamplerWindow {
   journeyRegionSamplers?: Record<string, SamplerState>
+  journeyFrameKeeper?: FrameKeeper
 }
 
 // The name a sampler takes when the caller needs only one.
 const PRIMARY = 'primary'
 
-// The canvas is found again on every frame, so a sampler started before a view switch keeps
+// The canvas is matched again on every frame, so a sampler started before a view switch keeps
 // reading across the switch, when the 3D canvas unmounts and a new one mounts.
 const CANVAS_SELECTOR = '[aria-label*="3D preview" i] canvas'
 
-interface SamplerInput {
-  readonly regions: Record<string, Region>
+// The attribute the renderer probe writes onto the canvas after each drawn frame.
+const FRAMES_ATTRIBUTE = 'data-renderer-frames'
+
+interface KeeperInput {
   readonly cells: number
   readonly selector: string
+  readonly attribute: string
   readonly stride: number
 }
 
-function startInPage({ regions, cells, selector, stride }: SamplerInput): void {
+function keepFramesInPage({ cells, selector, attribute, stride }: KeeperInput): void {
+  const snapshot = document.createElement('canvas')
   const probe = document.createElement('canvas')
   probe.width = cells
   probe.height = cells
+  const copy = snapshot.getContext('2d')
   const context = probe.getContext('2d', { willReadFrequently: true })
-  if (context === null) throw new Error('no 2d context for the region sampler')
+  if (copy === null || context === null) throw new Error('no 2d context for the frame keeper')
+  let scale = 1
+  const read = ({ x, y, w, h }: Region): number[] => {
+    context.clearRect(0, 0, cells, cells)
+    context.drawImage(snapshot, x * scale, y * scale, w * scale, h * scale, 0, 0, cells, cells)
+    const { data } = context.getImageData(0, 0, cells, cells)
+    return Array.from(data).filter((_, at) => at % stride !== stride - 1)
+  }
+  const keeper: FrameKeeper = { canvasNumber: 0, listeners: new Set(), read }
+  ;(window as unknown as SamplerWindow).journeyFrameKeeper = keeper
+  let current: Node | null = null
+  const keep = (canvas: HTMLCanvasElement): void => {
+    if (canvas !== current) keeper.canvasNumber += 1
+    current = canvas
+    if (snapshot.width !== canvas.width) snapshot.width = canvas.width
+    if (snapshot.height !== canvas.height) snapshot.height = canvas.height
+    copy.clearRect(0, 0, snapshot.width, snapshot.height)
+    copy.drawImage(canvas, 0, 0)
+    scale = canvas.width / canvas.clientWidth
+    for (const listener of keeper.listeners) listener()
+  }
+  const isShown = (node: Node): node is HTMLCanvasElement =>
+    node instanceof HTMLCanvasElement && node.matches(selector) && node.clientWidth > 0
+  new MutationObserver((records) => {
+    const drawn = records.map(({ target }) => target).filter(isShown)
+    const canvas = drawn.at(-1)
+    if (canvas !== undefined) keep(canvas)
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: [attribute] })
+}
+
+// Each reading starts with the number of the canvas it came from, so that the blank readings of
+// a canvas that has not drawn yet can be told from blank readings in the middle of one that has.
+function startInPage(regions: Record<string, Region>): void {
+  const keeper = (window as unknown as SamplerWindow).journeyFrameKeeper
+  if (keeper === undefined) throw new Error('no frame keeper: call keepDrawnFrames before loading')
   const registry = ((window as unknown as SamplerWindow).journeyRegionSamplers ??= {})
   const states = Object.keys(regions).map((name) => {
     const state: SamplerState = { running: true, samples: [] }
     registry[name] = state
     return { state, region: regions[name] as Region }
   })
-  const read = (canvas: HTMLCanvasElement, region: Region): number[] => {
-    const scale = canvas.width / canvas.clientWidth
-    context.clearRect(0, 0, cells, cells)
-    const { x, y, w, h } = region
-    context.drawImage(canvas, x * scale, y * scale, w * scale, h * scale, 0, 0, cells, cells)
-    const { data } = context.getImageData(0, 0, cells, cells)
-    return Array.from(data).filter((_, at) => at % stride !== stride - 1)
+  const listener = (): void => {
+    if (!states.some(({ state }) => state.running)) keeper.listeners.delete(listener)
+    for (const { state, region } of states)
+      if (state.running) state.samples.push([keeper.canvasNumber, ...keeper.read(region)])
   }
-  // Each reading starts with the number of the canvas it came from, which changes when a new
-  // canvas mounts, so that the blank readings of a canvas that has not drawn yet can be told
-  // from blank readings in the middle of a canvas that has.
-  let current: HTMLCanvasElement | null = null
-  let canvasNumber = 0
-  const tick = (): void => {
-    if (!states.some(({ state }) => state.running)) return
-    const canvas = document.querySelector<HTMLCanvasElement>(selector)
-    if (canvas !== null && canvas.clientWidth > 0) {
-      if (canvas !== current) canvasNumber += 1
-      current = canvas
-      for (const { state, region } of states)
-        state.samples.push([canvasNumber, ...read(canvas, region)])
-    }
-    requestAnimationFrame(tick)
-  }
-  requestAnimationFrame(tick)
+  keeper.listeners.add(listener)
 }
 
 function stopInPage(names: string[]): number[][][] {
@@ -91,13 +127,31 @@ function stopInPage(names: string[]): number[][][] {
   return states.map((state) => state?.samples ?? [])
 }
 
+// The region as it reads in the last drawn frame, or no values before the first drawn frame.
+function latestInPage(region: Region): number[] {
+  const keeper = (window as unknown as SamplerWindow).journeyFrameKeeper
+  if (keeper === undefined) throw new Error('no frame keeper: call keepDrawnFrames before loading')
+  return keeper.canvasNumber === 0 ? [] : keeper.read(region)
+}
+
 function afterTwoFrames(): Promise<void> {
   return new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
   })
 }
 
-// Starts reading the region (in canvas pixels) on every frame until stopSampling.
+// Keeps a copy of each frame the live 3D canvas draws, for the samplers to read. Call it before
+// the page loads, and load the page with `?e2e`, which turns on the renderer probe it listens to.
+export async function keepDrawnFrames(page: Page): Promise<void> {
+  await page.addInitScript(keepFramesInPage, {
+    cells: GRID_CELLS,
+    selector: CANVAS_SELECTOR,
+    attribute: FRAMES_ATTRIBUTE,
+    stride: RGBA_STRIDE,
+  })
+}
+
+// Starts reading the region (in canvas pixels) in every drawn frame until stopSampling.
 export async function startSampling(
   page: Page,
   region: Region,
@@ -112,12 +166,7 @@ export async function startSamplingTogether(
   page: Page,
   regions: Record<string, Region>,
 ): Promise<void> {
-  await page.evaluate(startInPage, {
-    regions,
-    cells: GRID_CELLS,
-    selector: CANVAS_SELECTOR,
-    stride: RGBA_STRIDE,
-  })
+  await page.evaluate(startInPage, regions)
 }
 
 // A canvas that has not drawn yet reads as all zeros, and says nothing about the door, so those
@@ -157,13 +206,12 @@ export async function stopSamplingTogether(page: Page, names: string[]): Promise
   return (await page.evaluate(stopInPage, names)).map(drawn)
 }
 
-// One reading of the region as it stands after a couple of drawn frames.
+// One reading of the region as the canvas shows it, once any frame already asked for is drawn. It
+// reads the last drawn frame, which an idle view still shows, and asks for no frame itself.
 export async function signatureOf(page: Page, region: Region): Promise<Signature> {
-  await startSampling(page, region)
   await page.evaluate(afterTwoFrames)
-  const readings = await stopSampling(page)
-  const latest = readings.at(-1)
-  if (latest === undefined) throw new Error('the 3D canvas drew no frame to read')
+  const latest = await page.evaluate(latestInPage, region)
+  if (!latest.some((value) => value !== 0)) throw new Error('the 3D canvas drew no frame to read')
   return latest
 }
 

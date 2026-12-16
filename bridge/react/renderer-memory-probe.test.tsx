@@ -80,6 +80,16 @@ describe('RendererMemoryProbe', () => {
     expect(canvas.getAttribute('data-renderer-textures')).toBe('3')
   })
 
+  it('counts each drawn frame onto its canvas, so a test can tell an idle view from a running one', () => {
+    visitWithSearch('?e2e')
+    render(<RendererMemoryProbe />)
+
+    drawFrame()
+    drawFrame()
+
+    expect(canvas.getAttribute('data-renderer-frames')).toBe('2')
+  })
+
   it('writes no renderer count attributes onto its canvas without the e2e flag', () => {
     visitWithSearch('')
     setRendererCounts(7, 2)
@@ -89,5 +99,6 @@ describe('RendererMemoryProbe', () => {
 
     expect(canvas.hasAttribute('data-renderer-geometries')).toBe(false)
     expect(canvas.hasAttribute('data-renderer-textures')).toBe(false)
+    expect(canvas.hasAttribute('data-renderer-frames')).toBe(false)
   })
 })

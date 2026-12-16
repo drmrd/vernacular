@@ -1,12 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 
-import type {
-  Floor,
-  SceneGraph,
-  SurfaceTreatment,
-  RoomSceneNode,
-  FurnitureSceneNode,
-} from '../../core'
 import {
   cameraPresetPose,
   createEmptyProject,
@@ -14,6 +7,11 @@ import {
   createSceneGraphDeriver,
   createWall,
   sceneGraphForFloor,
+  type Floor,
+  type FurnitureSceneNode,
+  type RoomSceneNode,
+  type SceneGraph,
+  type SurfaceTreatment,
 } from '../../core'
 import {
   restoreNearWallTransparency,
@@ -32,18 +30,13 @@ import {
 import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 import { sceneGraph, sceneNode } from '../../core/scene/scene-node-test-support'
 
-const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
-
-vi.mock('@react-three/fiber', () => ({
-  useFrame: (callback: FrameRecorder['onFrame']) => {
-    frames.onFrame = callback
-  },
-}))
-
+const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined, invalidate: vi.fn() }))
+vi.mock('@react-three/fiber', async () =>
+  (await import('./near-wall-fade-fiber-test-support')).fiberStandIn(frames),
+)
 const FADED_OPACITY = 0.1
 // A landscape pane at the live camera's field of view, where the fit camera stands closest.
 const LANDSCAPE_VIEWPORT = { aspect: 1.6, fovRadians: (75 * Math.PI) / 180 }
-
 // Outside the south wall: plan y maps to world -z, so the room sits at negative z and a
 // camera at positive z looks at the south wall from its outside face.
 const CAMERA_OUTSIDE_SOUTH = { x: SQUARE_ROOM_SPAN_MM / 2, z: 3000 }

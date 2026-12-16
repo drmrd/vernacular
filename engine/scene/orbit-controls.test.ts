@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { afterEach, describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { createOrbitController } from './orbit-controls'
 
 const CAMERA_FIELD_OF_VIEW_DEGREES = 50
@@ -33,6 +33,8 @@ const DRAG_START = { x: 400, y: 300 }
 const DRAG_END = { x: 460, y: 330 }
 const GIVEN_PIVOT = { x: 100, y: 200, z: -300 }
 const CHANGED_COORDINATE = 999
+const AIMED_PIVOT = { x: 100, y: 0, z: 0 }
+const OTHER_PIVOT = { x: -100, y: 0, z: 0 }
 
 // Controllers and panes are released after each test, also when an assertion throws.
 const releases: Array<() => void> = []
@@ -161,5 +163,37 @@ describe('createOrbitController', () => {
     copy.x = CHANGED_COORDINATE
 
     expect(controller.getTarget()).toStrictEqual(GIVEN_PIVOT)
+  })
+
+  it('tells a listener when the camera moves to aim at a new pivot', () => {
+    const controller = controllerOn(cameraAtOrigin(), document.createElement('div'))
+    const listener = vi.fn()
+    controller.onChange(listener)
+
+    controller.setTarget(AIMED_PIVOT)
+
+    expect(listener).toHaveBeenCalled()
+  })
+
+  it('stays quiet on an update that moves nothing, since damping is off', () => {
+    const controller = controllerOn(cameraAtOrigin(), document.createElement('div'))
+    controller.setTarget(AIMED_PIVOT)
+    const listener = vi.fn()
+    controller.onChange(listener)
+
+    controller.update()
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('stops telling a listener once it unsubscribes', () => {
+    const controller = controllerOn(cameraAtOrigin(), document.createElement('div'))
+    const listener = vi.fn()
+    const unsubscribe = controller.onChange(listener)
+    unsubscribe()
+
+    controller.setTarget(OTHER_PIVOT)
+
+    expect(listener).not.toHaveBeenCalled()
   })
 })

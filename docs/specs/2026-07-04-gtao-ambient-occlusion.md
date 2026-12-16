@@ -76,6 +76,8 @@ canvas and takes responsibility for drawing the frame. When AO is active the cal
 pipeline's `render()`; when AO is off it falls back to `gl.render(scene, camera)`, so schematic mode
 and a realistic request without a site location keep the exact render path they have today.
 
+> Note (2026-12-15): the live view now draws on demand per ADR-0268, not with `frameloop="always"`. The canvas lives in `bridge/react/scene-renderer-canvas.tsx`.
+
 **Harness.** `StaticFrame` (`bridge/react/scene-harness-view.tsx`) runs `frameloop="never"` and
 draws the frame itself, once on mount and once when the lighting reports ready (ADR-0149). Both of
 those `gl.render(scene, camera)` calls route through the same render function the live view uses, so

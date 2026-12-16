@@ -17,7 +17,7 @@ export function LiveView({
   return (
     <ReferenceSceneProviders stores={stores} quality={quality}>
       <Suspense fallback={<p>Loading the 3D view</p>}>
-        <SceneCanvas />
+        <SceneCanvas frameloop="always" />
       </Suspense>
     </ReferenceSceneProviders>
   )

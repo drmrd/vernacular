@@ -8,6 +8,7 @@ import { qualitySettingsFor } from '../../core'
 import { createSettingsService } from '../../session'
 import { LiveSceneView } from './live-scene-view'
 import { QUALITY_SETTING } from './quality-setting'
+import { SceneCanvas } from './scene-canvas'
 import { SettingsProvider } from './settings-context'
 
 // The live view hands the quality level to the renderer. Everything around the canvas is an
@@ -60,6 +61,7 @@ vi.mock('./use-framed-scene', () => ({
     toggleEdgeOverlay: () => {},
     framed: FRAMED,
     modelsVersion: 0,
+    sceneVersion: 0,
     surfaceTextures: 'off',
     onSceneAttached: () => () => {},
     pick: () => undefined,
@@ -101,7 +103,10 @@ vi.mock('./scene-pane-shell', () => ({
 }))
 
 const inert = vi.hoisted(() => () => null)
-vi.mock('./scene-chrome', () => ({ SceneChrome: inert }))
+vi.mock('./scene-chrome', () => ({
+  SceneChrome: inert,
+  SceneChromeProvider: ({ children }: { children: ReactNode }) => children,
+}))
 vi.mock('./scene-view-toolbar', () => ({ SceneViewToolbar: inert }))
 vi.mock('./scene-proxy-overlay', () => ({ SceneProxyOverlay: inert }))
 vi.mock('./furniture-model-signals', () => ({ FurnitureModelSignals: inert }))
@@ -132,7 +137,7 @@ function renderLiveViewAt(pin: 'full' | 'plain'): void {
   render(createElement(SettingsProvider, { service, children: createElement(LiveSceneView, {}) }))
 }
 
-describe('LiveSceneView quality level', () => {
+describe('LiveSceneView props', () => {
   it('caps the canvas pixel ratio at the plain level', () => {
     renderLiveViewAt('plain')
     expect(seen.canvasProps?.['dpr']).toEqual([1, qualitySettingsFor('plain').maxPixelRatio])
@@ -162,5 +167,27 @@ describe('LiveSceneView quality level', () => {
   it('hands the lighting the full settings when full is stored on WebGL 2', () => {
     renderLiveViewAt('full')
     expect(seen.lightingProps?.['qualitySettings']).toEqual(qualitySettingsFor('full'))
+  })
+})
+
+function renderInSettings(view: ReactNode): void {
+  const service = createSettingsService()
+  render(createElement(SettingsProvider, { service, children: view }))
+}
+
+describe('LiveSceneView frame loop', () => {
+  it('draws on demand by default, so an idle view runs no frames', () => {
+    renderInSettings(createElement(LiveSceneView, {}))
+    expect(seen.canvasProps?.['frameloop']).toBe('demand')
+  })
+
+  it('draws every frame when the caller asks for the always mode', () => {
+    renderInSettings(createElement(LiveSceneView, { frameloop: 'always' }))
+    expect(seen.canvasProps?.['frameloop']).toBe('always')
+  })
+
+  it('forwards the always mode asked of the 3D viewport to the renderer canvas', () => {
+    renderInSettings(createElement(SceneCanvas, { frameloop: 'always' }))
+    expect(seen.canvasProps?.['frameloop']).toBe('always')
   })
 })

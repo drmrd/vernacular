@@ -11,6 +11,7 @@ related:
     decisions/ADR-0148-visible-sky-and-sh-light-probe,
     decisions/ADR-0149-harness-lighting-readiness,
     decisions/ADR-0193-sample-daylight-for-a-project-with-no-site-location,
+    decisions/ADR-0268-the-live-3d-view-renders-on-demand,
   ]
 sourceFiles:
   [
@@ -41,6 +42,8 @@ Decision 3, the whole-frame occlusion multiply, is superseded by ADR-0172 (2026-
 occlusion now applies to indirect light only through the renderer's lighting-context
 seam. The depth-reconstructed normals are superseded by ADR-0173 (2026-09-07): the
 prepass renders the normals GTAO consumes. Everything else in this record stands.
+
+Amended by ADR-0268 (2026-12-15): the live view draws on demand; the pipeline install, a failed build, and an ambient-occlusion-off teardown each request a frame.
 
 ## Context
 

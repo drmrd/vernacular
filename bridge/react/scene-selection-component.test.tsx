@@ -13,16 +13,22 @@ import { SurfaceSelectionProvider } from './surface-selection-provider'
 const CANVAS_SIZE = 200
 const CLICK_POINT = CANVAS_SIZE / 2
 
-const collaborators = vi.hoisted(() => ({ threeState: {} as Record<string, unknown> }))
+const collaborators = vi.hoisted(() => ({
+  threeState: {} as Record<string, unknown>,
+  invalidate: vi.fn(),
+}))
 
 // The 3D library's hook is the only collaborator mocked: it hands the component the canvas,
-// camera, raycaster, and scene a live view would, so a click can be dispatched without a GPU.
+// camera, raycaster, scene, and invalidate a live view would, so a click can be dispatched without a GPU.
 vi.mock('@react-three/fiber', () => ({
   useThree: (select: (state: Record<string, unknown>) => unknown) =>
     select(collaborators.threeState),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  collaborators.invalidate.mockClear()
+})
 
 function emptyRoot() {
   return sceneOnce(
@@ -48,6 +54,7 @@ function mountedCanvas(): HTMLCanvasElement {
     raycaster: new Raycaster(),
     scene: emptyRoot(),
     gl: { domElement: canvas },
+    invalidate: collaborators.invalidate,
   }
   return canvas
 }
@@ -81,5 +88,23 @@ describe('SceneSelection', () => {
 
     expect(pick).toHaveBeenCalledTimes(1)
     expect(selection.getSelectedIds()).toEqual(new Set(['furniture:f1']))
+  })
+
+  it('asks for a frame after the selected ids change', () => {
+    mountedCanvas()
+    const selection = createSelectionStore()
+
+    render(
+      <SelectionProvider store={selection}>
+        <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+          <SceneSelection root={emptyRoot()} pick={vi.fn<SceneView['pick']>()} />
+        </SurfaceSelectionProvider>
+      </SelectionProvider>,
+    )
+    collaborators.invalidate.mockClear()
+
+    act(() => selection.select({ kind: 'furniture', id: 'f1' }))
+
+    expect(collaborators.invalidate).toHaveBeenCalled()
   })
 })

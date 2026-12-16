@@ -10,6 +10,7 @@ import {
 } from '../../engine'
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
 import { isClick, type PointerPoint } from './pointer-click'
+import { useRequestFrame } from './use-request-frame'
 import { usePerceivedColorStore } from './perceived-color-context'
 import { useSelection, useSelectionIds } from './selection-context'
 import { useSurfaceSelection } from './surface-selection-context'
@@ -123,6 +124,7 @@ export function SceneSelection({ root, pick, enabled = true }: SceneSelectionPro
   const perceivedColor = usePerceivedColorStore()
   const selectedIds = useSelectionIds()
   const outlineGroup = useMemo(() => createSelectionOutlineGroup(), [])
+  const requestFrame = useRequestFrame()
 
   useLayoutEffect(() => {
     scene.add(outlineGroup)
@@ -134,6 +136,10 @@ export function SceneSelection({ root, pick, enabled = true }: SceneSelectionPro
   useLayoutEffect(() => {
     reconcileSelectionOutline(root, selectedIds, outlineGroup)
   }, [root, selectedIds, outlineGroup])
+
+  useEffect(() => {
+    requestFrame()
+  }, [selectedIds, requestFrame])
 
   const pointerDeps = useMemo<PointerSelectionDeps>(
     () => ({ domElement, camera, raycaster, pick, selection, surfaceSelection, perceivedColor }),

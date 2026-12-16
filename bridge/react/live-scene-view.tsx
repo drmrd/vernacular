@@ -15,7 +15,7 @@ import { SceneCameraRig } from './scene-camera-rig'
 import { initialCamera } from './scene-camera-seed'
 import { SceneChrome } from './scene-chrome'
 import { SceneRendererCanvas } from './scene-renderer-canvas'
-import { SceneLighting } from './scene-lighting'
+import { ViewSceneLighting } from './view-scene-lighting'
 import { canvasPixelRatioFor, useQualitySettings } from './use-quality-settings'
 import { useLightingHold, type LightingHold } from './use-lighting-hold'
 import { ScenePaneShell } from './scene-pane-shell'
@@ -30,52 +30,18 @@ import type { TextureStatus } from './texture-cache'
 import { useDoorwayTarget } from './use-doorway-target'
 import { useFramedScene } from './use-framed-scene'
 import { useLiveViewReadiness, type LiveViewReadinessNotes } from './use-live-view-readiness'
-import { useFrontDirection } from './use-front-direction'
 import { useProjectSite } from './use-project-site'
 import { useSceneProxies } from './use-scene-proxies'
 import { useSceneEnvironment, type SceneEnvironmentState } from './use-scene-environment'
 import { useSceneNavigation, type SceneNavigationState } from './use-scene-navigation'
 
-interface ViewSceneLightingProps {
-  viewEnvironment: SceneEnvironmentState
-  site: Site | undefined
-  bounds: FramedScene['bounds']
-  backdrop: string | undefined
-  qualitySettings: QualitySettings
-  onReady: () => void
-}
-
-// Binds the scene lighting rig to the shared environment session. The daylight style
-// follows the session style, and the observation instant, cloud cover, and color check
-// flow straight through.
-function ViewSceneLighting({
-  viewEnvironment,
-  site,
-  bounds,
-  backdrop,
-  qualitySettings,
-  onReady,
-}: ViewSceneLightingProps) {
-  const { environment } = viewEnvironment
-  const front = useFrontDirection()
-  return (
-    <SceneLighting
-      bounds={bounds}
-      qualitySettings={qualitySettings}
-      realistic={environment.style === 'daylight'}
-      site={site}
-      front={front}
-      observedAt={environment.observedAt}
-      cloudCover={environment.cloudCover}
-      colorCheck={environment.colorCheck}
-      backdrop={backdrop}
-      onReady={onReady}
-    />
-  )
-}
+/** How often the live canvas draws: on demand, or on every animation frame. */
+export type SceneFrameloop = 'always' | 'demand'
 
 interface LiveSceneCanvasProps {
+  frameloop: SceneFrameloop
   framed: FramedScene
+  sceneVersion: number
   nav: SceneNavigationState
   viewEnvironment: SceneEnvironmentState
   site: Site | undefined
@@ -93,44 +59,94 @@ type LiveSceneContentsProps = LiveSceneCanvasProps & {
   qualitySettings: QualitySettings
 }
 
+type HeldSceneLightingProps = Pick<
+  LiveSceneContentsProps,
+  'viewEnvironment' | 'site' | 'hold' | 'framed' | 'backdrop' | 'qualitySettings'
+>
+
+// The lighting rig, which waits for the scene while the lighting hold keeps it out.
+function HeldSceneLighting({
+  viewEnvironment,
+  site,
+  hold,
+  framed,
+  backdrop,
+  qualitySettings,
+}: HeldSceneLightingProps) {
+  return (
+    <ViewSceneLighting
+      viewEnvironment={viewEnvironment}
+      site={site}
+      bounds={hold.sceneHeld ? null : framed.bounds}
+      backdrop={backdrop}
+      qualitySettings={qualitySettings}
+      onReady={hold.onLightingReady}
+    />
+  )
+}
+
+type SceneAmbientOcclusionProps = Pick<
+  LiveSceneContentsProps,
+  'viewEnvironment' | 'qualitySettings' | 'readiness'
+>
+
+// The ambient-occlusion takeover, which reports its pipeline builds to the readiness notes.
+function SceneAmbientOcclusion({
+  viewEnvironment,
+  qualitySettings,
+  readiness,
+}: SceneAmbientOcclusionProps) {
+  return (
+    <AmbientOcclusionRenderTakeover
+      realistic={viewEnvironment.environment.style === 'daylight'}
+      qualitySettings={qualitySettings}
+      onPipelineBuildStarted={readiness.notePipelineBuildStarted}
+      onPipelineSettled={readiness.notePipelineSettled}
+    />
+  )
+}
+
 // The scene-graph elements that render inside the Canvas: the scene root, the
 // lighting, the selection and proxy wiring, the camera rig, and the ambient-occlusion
 // takeover. Grouped apart from LiveSceneCanvas so that function keeps to the Canvas's
 // own setup and its two render-order-sensitive post-processing hooks, the same way
 // SceneCameraRig and ViewSceneLighting group their own slice of the scene.
 function LiveSceneContents(props: LiveSceneContentsProps) {
-  const { framed, nav, viewEnvironment, site, onProxyPositions, doorway, readiness, hold } = props
-  const { root, bounds, nearWallTargets, roomPolygons, buildingTopWorld } = framed
+  const { framed, nav, viewEnvironment, onProxyPositions, doorway, readiness, hold } = props
   return (
     <>
-      <LiveSceneRoot framed={framed} onAttached={props.onSceneAttached} held={hold.sceneHeld} />
-      <ViewSceneLighting
+      <LiveSceneRoot
+        framed={framed}
+        onAttached={props.onSceneAttached}
+        held={hold.sceneHeld}
+        sceneVersion={props.sceneVersion}
+      />
+      <HeldSceneLighting
         viewEnvironment={viewEnvironment}
-        site={site}
-        bounds={hold.sceneHeld ? null : bounds}
+        site={props.site}
+        hold={hold}
+        framed={framed}
         backdrop={props.backdrop}
         qualitySettings={props.qualitySettings}
-        onReady={hold.onLightingReady}
       />
       <SceneSelection
-        root={root}
+        root={framed.root}
         pick={props.pick}
         enabled={selectionAllowed({ enabled: nav.selectionEnabled, mode: nav.mode })}
       />
-      <SceneProxyProjector root={root} onPositions={onProxyPositions} />
+      <SceneProxyProjector root={framed.root} onPositions={onProxyPositions} />
       <NearWallFade
-        targets={nearWallTargets}
+        targets={framed.nearWallTargets}
         mode={nearWallFadeMode(nav.mode, nav.revealInterior)}
         framingBounds={framed.framingBounds}
-        roomPolygons={roomPolygons}
-        buildingTopWorld={buildingTopWorld}
+        roomPolygons={framed.roomPolygons}
+        buildingTopWorld={framed.buildingTopWorld}
       />
       <SceneCameraRig nav={nav} framed={framed} doorway={doorway} />
-      <AmbientOcclusionRenderTakeover
-        realistic={viewEnvironment.environment.style === 'daylight'}
+      <SceneAmbientOcclusion
+        viewEnvironment={viewEnvironment}
         qualitySettings={props.qualitySettings}
-        onPipelineBuildStarted={readiness.notePipelineBuildStarted}
-        onPipelineSettled={readiness.notePipelineSettled}
+        readiness={readiness}
       />
     </>
   )
@@ -157,8 +173,8 @@ function useLiveCanvasSignals(props: LiveSceneCanvasProps) {
 // boundary around it, and the two post-processing hooks that must stay directly under
 // this function (they need the perceived-color store and drawn-frame callback that
 // live here). Extracted from LiveSceneView so each function stays within the length
-// limit. frameloop="always" renders every frame so interactive camera moves and
-// lighting changes show continuously, not only when React remounts the scene.
+// limit. The frame loop is on demand unless the caller asks for "always", so an idle
+// view draws nothing.
 // Props arrive unflattened (the navigation state travels whole, as it does into
 // SceneViewToolbar) and pass straight through to LiveSceneContents.
 function LiveSceneCanvas(props: LiveSceneCanvasProps) {
@@ -180,7 +196,7 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
           without this prop. The bare boolean also selects PCFSoftShadowMap,
           matching create-renderer's intent. */}
       <SceneRendererCanvas
-        frameloop="always"
+        frameloop={props.frameloop}
         shadows
         camera={initialCamera(props.framed.pose, props.nav.savedCamera?.position ?? null)}
         {...(pixelRatio === undefined ? {} : { dpr: pixelRatio })}
@@ -196,11 +212,17 @@ function LiveSceneCanvas(props: LiveSceneCanvasProps) {
           onDrawnRevision={noteDrawnRevision}
           onDrawnFrame={readiness.noteFrameDrawn}
           held={hold.framesHeld}
+          groundTexture={props.groundTexture}
         />
         <RendererMemoryProbe />
       </SceneRendererCanvas>
     </SceneReadinessBoundary>
   )
+}
+
+interface LiveSceneViewProps {
+  backdrop?: string | undefined
+  frameloop?: SceneFrameloop | undefined
 }
 
 const ELEMENT_KINDS = BUILTIN_ELEMENT_KINDS
@@ -213,7 +235,7 @@ const VIEW_STYLE = { display: 'flex', flexDirection: 'column', height: '100%' } 
 // layer. The framed-scene wiring lives in useFramedScene, which subscribes to the live
 // scene graph scoped to the active floor, so the pane rebuilds and reframes as the plan
 // is edited.
-export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
+export function LiveSceneView({ backdrop, frameloop = 'demand' }: LiveSceneViewProps) {
   const framedScene = useFramedScene()
   const { graph, buildingView, edgeOverlay, toggleEdgeOverlay, framed, modelsVersion } = framedScene
   const nav = useSceneNavigation()
@@ -235,7 +257,9 @@ export function LiveSceneView({ backdrop }: { backdrop?: string | undefined }) {
       </SceneChrome>
       <ScenePaneShell mode={nav.mode} aimGuide={nav.aimGuide}>
         <LiveSceneCanvas
+          frameloop={frameloop}
           framed={framed}
+          sceneVersion={framedScene.sceneVersion}
           nav={nav}
           viewEnvironment={viewEnvironment}
           site={site}

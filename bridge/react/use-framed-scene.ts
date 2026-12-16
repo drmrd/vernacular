@@ -160,14 +160,22 @@ function updatedScene(view: SceneView, input: SceneViewInput, shown: ShownScenes
 }
 
 /** The view's scene for `input`, the same framed scene while an update keeps the root. */
-function useViewedScene(view: SceneView, input: SceneViewInput): FramedScene {
+function useViewedScene(
+  view: SceneView,
+  input: SceneViewInput,
+): { framed: FramedScene; sceneVersion: number } {
   const [shown] = useState<ShownScenes>(() => new WeakMap())
+  const updates = useRef(0)
   const { graph, paint, images, models, ground, edgeOverlay, showRoof } = input
-  return useMemo(
-    () =>
-      updatedScene(view, { graph, paint, images, models, ground, edgeOverlay, showRoof }, shown),
-    [view, shown, graph, paint, images, models, ground, edgeOverlay, showRoof],
-  )
+  return useMemo(() => {
+    const framed = updatedScene(
+      view,
+      { graph, paint, images, models, ground, edgeOverlay, showRoof },
+      shown,
+    )
+    updates.current += 1
+    return { framed, sceneVersion: updates.current }
+  }, [view, shown, graph, paint, images, models, ground, edgeOverlay, showRoof])
 }
 
 interface SceneTextures {
@@ -195,6 +203,8 @@ export interface FramedSceneState {
   edgeOverlay: boolean
   toggleEdgeOverlay: () => void
   framed: FramedScene
+  /** Changes on every scene update, including one that keeps the same root; only inequality is meaningful. */
+  sceneVersion: number
   /** Picks what lies under a pointer in the scene the view shows; the same across every update. */
   pick: SceneView['pick']
   modelsVersion: number
@@ -229,7 +239,7 @@ export function useFramedScene(): FramedSceneState {
   const { view } = lifetime
   const models = useFurnitureModelCache(graph)
   const { texture, surfaceTextures } = useSceneTextures(paint, useTextureRetire(lifetime))
-  const framed = useViewedScene(view, {
+  const { framed, sceneVersion } = useViewedScene(view, {
     graph,
     paint,
     images: surfaceTextures.images,
@@ -245,6 +255,7 @@ export function useFramedScene(): FramedSceneState {
     edgeOverlay,
     toggleEdgeOverlay,
     framed,
+    sceneVersion,
     pick: view.pick,
     modelsVersion: models.version,
     groundTexture: texture.status,

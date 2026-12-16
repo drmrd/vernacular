@@ -43,7 +43,7 @@ function makeCamera() {
 
 function appliedPoseOfEntranceRequest(): CameraPose {
   const camera = makeCamera()
-  collaborators.threeState = { camera, size: VIEWPORT }
+  collaborators.threeState = { camera, size: VIEWPORT, invalidate: vi.fn() }
   const onApplied = vi.fn<(pose: CameraPose) => void>()
   render(
     <PresetCamera

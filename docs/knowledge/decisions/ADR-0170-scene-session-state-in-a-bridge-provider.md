@@ -11,6 +11,7 @@ related:
     decisions/ADR-0111-story-coverage-guardrail-and-backfill-policy,
     decisions/ADR-0135-walk-collision-swept-movement-and-thickness-standoff,
     decisions/ADR-0198-open-doors-follow-the-scene-session,
+    decisions/ADR-0268-the-live-3d-view-renders-on-demand,
   ]
 sourceFiles:
   [
@@ -46,7 +47,7 @@ sourceFiles:
     e2e/tests/live-pane-camera-drags.ts,
   ]
 status: current
-updated: 2026-12-05
+updated: 2026-12-15
 ---
 
 # ADR-0170: Scene session state moves into a bridge-owned provider
@@ -68,6 +69,11 @@ after all, for the reason explained below.
 > stored set in both camera modes, so a write from outside a walk, such as the toolbar's "Close
 > doors and windows" control, reaches the scene. Each newly built scene root is posed from the
 > stored set, in orbit mode as well as walk mode.
+
+> Superseded in part by [[ADR-0268-the-live-3d-view-renders-on-demand]] on 2026-12-15. The live
+> canvas no longer runs an always-on frame loop. It draws on demand and draws continuously only
+> while an animation source is active, so the statement about the frame loop under "Alternatives
+> considered" is history. The reasons that alternative was rejected still hold.
 
 ## Context
 

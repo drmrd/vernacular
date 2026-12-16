@@ -8,13 +8,11 @@ import { mountNearWallFade, type FrameRecorder } from './near-wall-fade-frame-te
 import { opacitiesOf, squareRoomWithSouthWindow } from './near-wall-fade-test-support'
 import { builtinView, updateAndFrame } from './scene-view-once-test-support'
 
-const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined }))
+const frames = vi.hoisted((): FrameRecorder => ({ onFrame: undefined, invalidate: vi.fn() }))
 
-vi.mock('@react-three/fiber', () => ({
-  useFrame: (callback: FrameRecorder['onFrame']) => {
-    frames.onFrame = callback
-  },
-}))
+vi.mock('@react-three/fiber', async () =>
+  (await import('./near-wall-fade-fiber-test-support')).fiberStandIn(frames),
+)
 
 function point(x: number, y: number): Point {
   return { x, y }
@@ -138,5 +136,23 @@ describe('NearWallFade', () => {
       expect(squareRoomWallOpacities(framed.root), state).toEqual(ALL_SOLID)
       expect(nearWallFadeMode('orbit', state)).toBe(state)
     }
+  })
+
+  it('asks for a redraw when the mode changes', () => {
+    const fade = mountNearWallFade(frames, framedSquareRoom(), 'always')
+    frames.invalidate.mockClear()
+
+    fade.show('off')
+
+    expect(frames.invalidate).toHaveBeenCalled()
+  })
+
+  it('asks for a redraw when the walls to fade change', () => {
+    const fade = mountNearWallFade(frames, framedSquareRoom(), 'always')
+    frames.invalidate.mockClear()
+
+    fade.rebuild(framedSquareRoom())
+
+    expect(frames.invalidate).toHaveBeenCalled()
   })
 })

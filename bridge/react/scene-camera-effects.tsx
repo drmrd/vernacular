@@ -13,6 +13,7 @@ import {
 import { applyCameraPose, cameraViewport, type FittableCamera } from './fit-camera'
 import type { FramingBoxes } from '../../engine'
 import type { PresetChoice } from './scene-nav-toolbar'
+import { useRequestFrame } from './use-request-frame'
 import type { DoorwayTarget } from './use-doorway-target'
 
 // The R3F camera-effect helpers (framing and preset snapping) extracted from the scene
@@ -26,8 +27,9 @@ import type { DoorwayTarget } from './use-doorway-target'
 // so a pane resize or a move between full and split view refits the model instead of leaving
 // a stale frame. Once the user orbits or walks, `active` goes false and the fit stops being
 // applied, so an edit no longer yanks a navigated camera; clearing user control (the reset
-// button) makes `active` true again, which reframes. The live Canvas is set to
-// frameloop="always" so interactive camera moves render continuously. Given a front and a
+// button) makes `active` true again, which reframes. The live Canvas draws on demand
+// (frameloop="demand"), so a camera move or a size change requests the frame it needs and an
+// idle view draws nothing. Given a front and a
 // side, the fit is the entry pose that stands in front of the house; without them it is the
 // corner fit.
 export function FrameCamera({
@@ -43,6 +45,7 @@ export function FrameCamera({
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
+  const requestFrame = useRequestFrame()
   const { framingBounds, bounds } = boxes
   useLayoutEffect(() => {
     if (!active) return
@@ -52,7 +55,8 @@ export function FrameCamera({
         ? frameSceneCamera(framingBounds, viewport)
         : entryPose(framingBounds, front, side, viewport)
     applyCameraPose(camera, withDepthRangeOf(fit, bounds))
-  }, [camera, framingBounds, bounds, active, size, front, side])
+    requestFrame()
+  }, [camera, framingBounds, bounds, active, size, front, side, requestFrame])
   return null
 }
 
@@ -123,6 +127,7 @@ export function PresetCamera({
 }) {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
+  const requestFrame = useRequestFrame()
   const latest = useRef<PresetView>({ camera, size, boxes, doorway, front, side })
   latest.current = { camera, size, boxes, doorway, front, side }
   // Held in a ref alongside the view inputs so reporting the applied pose cannot become a
@@ -134,7 +139,8 @@ export function PresetCamera({
     const pose = poseForRequest(request, latest.current)
     if (pose === null) return
     applyCameraPose(latest.current.camera, pose)
+    requestFrame()
     report.current(pose)
-  }, [request])
+  }, [request, requestFrame])
   return null
 }

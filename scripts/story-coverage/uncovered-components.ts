@@ -288,6 +288,12 @@ export const UNCOVERED_COMPONENTS: {
       'surface-selection context provider bound to the scene tree; an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
   },
   {
+    component: 'ViewSceneLighting',
+    file: 'bridge/react/view-scene-lighting.tsx',
+    reason:
+      'binds the scene lighting rig to the shared environment session inside the R3F Canvas; it renders only SceneLighting, which has no DOM output, so an isolated browser-mode story is not feasible (permanent allowlist candidate, see ADR-0111).',
+  },
+  {
     component: 'WalkCameraControls',
     file: 'bridge/react/walk-camera-controls.tsx',
     reason:

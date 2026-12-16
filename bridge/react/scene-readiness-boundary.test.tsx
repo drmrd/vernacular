@@ -11,10 +11,12 @@ type FrameCallback = (state: FrameSizeState, delta: number) => void
 // mounted, and `drawFrame` calls them with a frame state the way a drawn frame does.
 const frameLoop = vi.hoisted(() => {
   const subscribers = new Set<{ current: (state: never, delta: number) => void }>()
-  return { subscribers }
+  return { subscribers, invalidate: vi.fn() }
 })
 
 vi.mock('@react-three/fiber', () => ({
+  useThree: (select: (state: { invalidate: () => void }) => unknown) =>
+    select({ invalidate: frameLoop.invalidate }),
   useFrame: (callback: FrameCallback) => {
     useEffect(() => {
       const subscriber = { current: callback }
@@ -66,6 +68,7 @@ function LiveCanvasStandIn({ revision }: { revision: number }) {
     >
       <LiveSceneFrameSignal
         held={false}
+        groundTexture="ready"
         revision={revision}
         onDrawnRevision={noteDrawnRevision}
         onDrawnFrame={noop}

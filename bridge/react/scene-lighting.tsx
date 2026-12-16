@@ -23,6 +23,7 @@ import {
   type LightingProvider,
 } from '../../engine'
 import { viewStyleFor } from './environment-session-context'
+import { useRequestFrame } from './use-request-frame'
 
 interface SceneLightingProps {
   bounds: Bounds3 | null
@@ -98,9 +99,11 @@ function useLightingUpdate(
   bounds: Bounds3 | null,
 ) {
   const scene = useThree((state) => state.scene)
+  const requestFrame = useRequestFrame()
   useLayoutEffect(() => {
     provider.update(scene, lighting, bounds)
-  }, [provider, scene, lighting, bounds])
+    requestFrame()
+  }, [provider, scene, lighting, bounds, requestFrame])
 }
 
 // Settles the optional readiness callback from the provider once its asynchronous
@@ -110,19 +113,23 @@ function useLightingUpdate(
 // the stale callback: readiness from a disposed provider must not mark the new one.
 // Settled, not succeeded, is the contract: a rejected readiness still reports ready,
 // so a consumer gating work on the callback (the harness frame) is never left waiting.
+// The settled sky also asks for a frame, so an idle live view draws it, whether or not a
+// consumer waits on the callback.
 function useLightingReadiness(provider: LightingProvider, onReady: (() => void) | undefined) {
+  const requestFrame = useRequestFrame()
   useLayoutEffect(() => {
-    if (onReady === undefined) return undefined
     let cancelled = false
     void (provider.whenReady?.() ?? Promise.resolve())
       .catch(() => undefined)
       .then(() => {
-        if (!cancelled) onReady()
+        if (cancelled) return
+        requestFrame()
+        onReady?.()
       })
     return () => {
       cancelled = true
     }
-  }, [provider, onReady])
+  }, [provider, onReady, requestFrame])
 }
 
 // The one runtime owner of the visible tone-mapping operator. It follows the view style,
@@ -133,9 +140,11 @@ function useLightingReadiness(provider: LightingProvider, onReady: (() => void) 
 // library's own write is the identity and never the visible operator.
 function useToneMapping(style: ViewStyle, colorCheck: boolean) {
   const renderer = useThree((state) => state.gl)
+  const requestFrame = useRequestFrame()
   useLayoutEffect(() => {
     applyToneMappingOperator(renderer, toneMappingOperatorFor(style, colorCheck))
-  }, [renderer, style, colorCheck])
+    requestFrame()
+  }, [renderer, style, colorCheck, requestFrame])
 }
 
 /** The daylight style's provider options: the visible sky and the sun's shadow at the quality's size. */

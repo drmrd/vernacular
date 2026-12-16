@@ -10,7 +10,9 @@ import {
 } from '../../core'
 import type { SceneRoot } from '../../engine'
 import { useActiveFloorId } from './active-floor-context'
+import { MAX_FRAME_STEP_S } from './frame-step'
 import { tickOpeningMotion, useOpeningMotion, type OpeningMotionRefs } from './use-opening-motion'
+import { useRequestFrame } from './use-request-frame'
 import { useSceneGraph } from './use-scene-graph'
 import { stepWalkAimOutline, useWalkAimOutlineGroup } from './use-walk-aim-outline'
 import {
@@ -19,6 +21,8 @@ import {
   resumedWalkState,
   stepWalkFrame,
   walkFloorElevationMm,
+  walkBlurHandler,
+  walkInputActive,
   walkKeyHandlers,
   type WalkCollisionInputs,
   type WalkRefs,
@@ -42,12 +46,19 @@ const WALK_RADIUS_MM = 250
 // removes the listeners, releases capture, and clears held input.
 function startWalk(session: WalkSession): () => void {
   const { camera, domElement, state, input, onUserControl, floorElevationMm } = session
+  const { requestFrame } = session
   const { savedWalkPose, onWalkPose } = session
   state.current = resumedWalkState(savedWalkPose, camera, floorElevationMm)
   // Mark user-controlled immediately so FrameCamera stops reapplying the framed pose
   // and the walk controller owns the camera from the first frame.
   onUserControl()
-  const { onKeyDown, onKeyUp } = walkKeyHandlers(session)
+  const keyHandlers = walkKeyHandlers(session)
+  const { onKeyUp } = keyHandlers
+  const onBlur = walkBlurHandler(session)
+  const onKeyDown = (event: KeyboardEvent) => {
+    keyHandlers.onKeyDown(event)
+    requestFrame()
+  }
   const onClick = () => void domElement.requestPointerLock()
   const onPointerMove = (event: PointerEvent) => {
     if (document.pointerLockElement !== domElement) return
@@ -57,9 +68,11 @@ function startWalk(session: WalkSession): () => void {
       event.movementY,
       LOOK_SENSITIVITY_RAD_PER_PX,
     )
+    requestFrame()
   }
   window.addEventListener('keydown', onKeyDown)
   window.addEventListener('keyup', onKeyUp)
+  window.addEventListener('blur', onBlur)
   domElement.addEventListener('click', onClick)
   window.addEventListener('pointermove', onPointerMove)
   return () => {
@@ -69,6 +82,7 @@ function startWalk(session: WalkSession): () => void {
     onWalkPose(state.current)
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
+    window.removeEventListener('blur', onBlur)
     domElement.removeEventListener('click', onClick)
     window.removeEventListener('pointermove', onPointerMove)
     if (document.pointerLockElement === domElement) document.exitPointerLock()
@@ -142,7 +156,7 @@ function useWalkSession(
   openingRefs: OpeningMotionRefs,
 ): WalkRefs {
   const { enabled, onUserControl, savedWalkPose, onWalkPose, onOpenDoors } = props
-  const { camera, domElement, floorElevationMm } = host
+  const { camera, domElement, floorElevationMm, requestFrame } = host
   const stateRef = useRef<WalkState>(initialWalkState(floorElevationMm))
   const inputRef = useRef<WalkInput>(emptyWalkInput())
   const { openings: openingsRef, interaction: interactionRef, openness: opennessRef } = openingRefs
@@ -165,6 +179,7 @@ function useWalkSession(
       savedWalkPose: savedWalkPoseRef.current,
       onWalkPose: (pose) => onWalkPoseRef.current(pose),
       onOpenDoors: (openParts) => onOpenDoorsRef.current(openParts),
+      requestFrame,
     })
     // Four values are deliberately left out of the dependencies below. floorElevationMm is
     // read only as the session starts, and a mid-walk change to it must not restart the walk
@@ -210,23 +225,34 @@ export function WalkCameraControls(props: WalkCameraControlsProps) {
   const domElement = useThree((state) => state.gl.domElement)
   const collisionInputs = useWalkCollisionInputs()
   const openingRefs = useOpeningMotion(root, storedOpenDoorIds)
+  const requestFrame = useRequestFrame()
   const walkRefs = useWalkSession(
     props,
-    { camera, domElement, floorElevationMm: collisionInputs.floorElevationMm },
+    { camera, domElement, floorElevationMm: collisionInputs.floorElevationMm, requestFrame },
     openingRefs,
   )
   const aimOutlineGroup = useWalkAimOutlineGroup()
+  // A toggled door starts swinging, and a toggled aim guide or walk mode changes the outline,
+  // only in the next tick, which an idle view would never run.
+  useEffect(() => {
+    requestFrame()
+  }, [enabled, aimGuide, storedOpenDoorIds, requestFrame])
 
   useFrame((_state, delta) => {
+    const step = Math.min(delta, MAX_FRAME_STEP_S)
+    // Read before the step, which consumes the look deltas.
+    const walking = enabled && walkInputActive(walkRefs.input.current)
     // The walk step, gated by walk mode, runs before the opening tick, which runs in both modes,
     // then the aim outline, which follows the stepped pose.
-    if (enabled) stepWalkFrame({ camera, collisionInputs, ...walkRefs }, delta)
-    tickOpeningMotion(root, openingRefs, delta)
+    if (enabled) stepWalkFrame({ camera, collisionInputs, ...walkRefs }, step)
+    const openingsMoving = tickOpeningMotion(root, openingRefs, step)
     stepWalkAimOutline(
       aimOutlineGroup,
       { ...walkRefs, floorElevationMm: collisionInputs.floorElevationMm },
       enabled && aimGuide,
     )
+    // Walking or a door still swinging keeps the loop going; otherwise the view goes idle.
+    if (walking || openingsMoving) requestFrame()
   })
 
   return null

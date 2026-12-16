@@ -7,11 +7,12 @@ import { SceneLighting } from './scene-lighting'
 // What the next provider's whenReady hands back; it resolves at once unless a case replaces it.
 const collaborators = vi.hoisted(() => ({
   whenReady: (): Promise<void> => Promise.resolve(),
+  invalidate: vi.fn(),
 }))
 
 vi.mock('@react-three/fiber', () => ({
-  useThree: (select: (state: { scene: object; gl: object }) => unknown) =>
-    select({ scene: {}, gl: {} }),
+  useThree: (select: (state: { scene: object; gl: object; invalidate: () => void }) => unknown) =>
+    select({ scene: {}, gl: {}, invalidate: collaborators.invalidate }),
 }))
 
 vi.mock('../../engine', () => ({
@@ -31,11 +32,12 @@ vi.mock('../../engine', () => ({
 
 beforeEach(() => {
   collaborators.whenReady = () => Promise.resolve()
+  collaborators.invalidate.mockClear()
 })
 
 afterEach(cleanup)
 
-function lightingWith(onReady: () => void, realistic = false) {
+function lightingWith(onReady: (() => void) | undefined, realistic = false) {
   return (
     <SceneLighting
       bounds={null}
@@ -82,5 +84,39 @@ describe('SceneLighting readiness in the live view', () => {
     render(lightingWith(onReady, true))
 
     await waitFor(() => expect(onReady).toHaveBeenCalledTimes(1))
+  })
+
+  it('asks the idle view for a frame once the provider whenReady resolves and the sky is attached', async () => {
+    let resolveLighting: () => void = () => {}
+    collaborators.whenReady = () =>
+      new Promise<void>((resolve) => {
+        resolveLighting = resolve
+      })
+    render(lightingWith(vi.fn(), true))
+    await Promise.resolve()
+    const framesAskedBeforeSky = collaborators.invalidate.mock.calls.length
+
+    resolveLighting()
+
+    await waitFor(() =>
+      expect(collaborators.invalidate.mock.calls.length).toBeGreaterThan(framesAskedBeforeSky),
+    )
+  })
+
+  it('asks the idle view for a frame once whenReady resolves, with no onReady given', async () => {
+    let resolveLighting: () => void = () => {}
+    collaborators.whenReady = () =>
+      new Promise<void>((resolve) => {
+        resolveLighting = resolve
+      })
+    render(lightingWith(undefined))
+    await Promise.resolve()
+    const framesAskedBeforeReady = collaborators.invalidate.mock.calls.length
+
+    resolveLighting()
+
+    await waitFor(() =>
+      expect(collaborators.invalidate.mock.calls.length).toBeGreaterThan(framesAskedBeforeReady),
+    )
   })
 })

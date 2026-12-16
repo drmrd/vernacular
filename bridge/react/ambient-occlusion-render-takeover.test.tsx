@@ -14,6 +14,7 @@ interface FakePipeline {
 
 interface PendingBuild {
   resolve: (pipeline: FakePipeline) => void
+  reject: (reason: unknown) => void
   pipeline: FakePipeline
 }
 
@@ -26,7 +27,8 @@ const collaborators = vi.hoisted(() => ({
     camera: {},
     gl: {},
     size: { width: 800, height: 600 },
-  } as Record<string, unknown>,
+    invalidate: vi.fn(),
+  } as Record<string, unknown> & { invalidate: ReturnType<typeof vi.fn> },
   builds: [] as PendingBuild[],
 }))
 
@@ -42,9 +44,9 @@ vi.mock('../../engine', () => ({
   ambientOcclusionParamsFor: (mode: string) => (mode === 'daylight' ? {} : null),
   renderSceneFrame: () => {},
   buildAmbientOcclusionPipeline: () =>
-    new Promise<FakePipeline>((resolve) => {
+    new Promise<FakePipeline>((resolve, reject) => {
       const pipeline: FakePipeline = { dispose: vi.fn(), setSize: vi.fn() }
-      collaborators.builds.push({ resolve, pipeline })
+      collaborators.builds.push({ resolve, reject, pipeline })
     }),
 }))
 
@@ -103,6 +105,14 @@ async function settleBuild(index: number): Promise<void> {
   })
 }
 
+async function failBuild(index: number): Promise<void> {
+  const build = buildAt(index)
+  await act(async () => {
+    build.reject(new Error('the pipeline chunk failed to load'))
+    await new Promise((done) => setTimeout(done, 0))
+  })
+}
+
 function mountRealisticWithBuildPending() {
   const view = render(<ProbeInSession realistic />)
   expect(collaborators.builds).toHaveLength(1)
@@ -115,6 +125,7 @@ beforeEach(() => {
   settleSpy.mockClear()
   collaborators.builds.length = 0
   collaborators.threeState.camera = {}
+  collaborators.threeState.invalidate.mockClear()
 })
 
 afterEach(cleanup)
@@ -131,6 +142,7 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     expect(drawFrame()).toBe(true)
     expect(settleSpy).toHaveBeenCalledTimes(1)
     expect(buildAt(0).pipeline.dispose).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
   })
 
   it('keeps waiting for the replacement build when a camera change replaces a build in flight', async () => {
@@ -143,6 +155,7 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
 
     await settleBuild(0)
     expect(drawFrame()).toBe(false)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
 
     await settleBuild(1)
     expect(drawFrame()).toBe(true)
@@ -209,5 +222,47 @@ describe('AmbientOcclusionRenderTakeover readiness while a pipeline build is in 
     expect(settleSpy).toHaveBeenCalledTimes(callsAtUnmount)
     expect(store.getSceneSession().frameDrawnSincePipelineSettled).toBe(false)
     expect(buildAt(0).pipeline.dispose).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks the idle view for a frame once the pipeline build resolves, and not before', async () => {
+    mountRealisticWithBuildPending()
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+
+    await settleBuild(0)
+
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+  })
+
+  it('asks the idle view for a frame when realistic lighting turns off after the pipeline was installed', async () => {
+    const view = mountRealisticWithBuildPending()
+    await settleBuild(0)
+    collaborators.threeState.invalidate.mockClear()
+
+    view.rerender(<ProbeInSession realistic={false} />)
+
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+  })
+
+  it('asks the idle view for no frame when the takeover unmounts after the pipeline was installed', async () => {
+    const view = mountRealisticWithBuildPending()
+    await settleBuild(0)
+    collaborators.threeState.invalidate.mockClear()
+
+    view.unmount()
+
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+  })
+
+  it('asks the idle view for a frame once the pipeline build fails, so the view draws without it', async () => {
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mountRealisticWithBuildPending()
+    expect(collaborators.threeState.invalidate).not.toHaveBeenCalled()
+
+    await failBuild(0)
+
+    expect(settleSpy).toHaveBeenCalledTimes(1)
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+    warning.mockRestore()
   })
 })

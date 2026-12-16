@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 
 import { createCanvasPixelReader } from '../../engine'
 import type { PerceivedColorStore } from '../perceived-color/perceived-color-store'
 
 import { fulfillPerceivedColorSample } from './fulfill-perceived-color-sample'
+import { useRequestFrame } from './use-request-frame'
 
 // Priority 2 so this callback runs AFTER the ambient-occlusion render
 // takeover, which draws at priority 1 (see
@@ -30,7 +31,23 @@ function ActivePerceivedColorSampler({ store }: { store: PerceivedColorStore }) 
   const canvas = useThree((state) => state.gl.domElement)
   const reader = useMemo(() => createCanvasPixelReader(canvas), [canvas])
 
-  useFrame(() => fulfillPerceivedColorSample(store, reader), SAMPLE_PRIORITY)
+  const requestFrame = useRequestFrame()
+
+  const requestFrameIfPending = useCallback(() => {
+    if (store.getRequest() !== null) requestFrame()
+  }, [store, requestFrame])
+
+  // The canvas draws on demand, so a request made on an idle view, or already pending at mount, needs a frame to be fulfilled.
+  useEffect(() => {
+    requestFrameIfPending()
+    return store.subscribe(requestFrameIfPending)
+  }, [store, requestFrameIfPending])
+
+  useFrame(() => {
+    fulfillPerceivedColorSample(store, reader)
+    // Keep drawing until the request is fulfilled (the canvas may not be readable yet), then go idle.
+    requestFrameIfPending()
+  }, SAMPLE_PRIORITY)
 
   return null
 }

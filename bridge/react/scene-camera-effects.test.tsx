@@ -31,6 +31,7 @@ function makeCamera(): RecordingCamera {
 
 const collaborators = vi.hoisted(() => ({
   threeState: {} as Record<string, unknown>,
+  invalidate: vi.fn(),
 }))
 
 // The 3D library's hooks are the only collaborator: a recording camera and a fixed viewport
@@ -64,7 +65,8 @@ const UPPER_FLOOR_ELEVATION_MM = 3000
 
 function installRecordingCamera(): RecordingCamera {
   const camera = makeCamera()
-  collaborators.threeState = { camera, size: VIEWPORT }
+  collaborators.invalidate.mockClear()
+  collaborators.threeState = { camera, size: VIEWPORT, invalidate: collaborators.invalidate }
   return camera
 }
 
@@ -100,6 +102,14 @@ describe('FrameCamera', () => {
 
     expect(camera.near).toBeCloseTo(DRAWN_NEAR, PRECISION)
     expect(camera.far).toBeCloseTo(DRAWN_FAR, PRECISION)
+  })
+
+  it('asks for a redraw once it has framed the box', () => {
+    installRecordingCamera()
+
+    render(<FrameCamera boxes={BOXES} active />)
+
+    expect(collaborators.invalidate).toHaveBeenCalled()
   })
 
   it('leaves the camera alone while the user has it', () => {
@@ -165,5 +175,13 @@ describe('PresetCamera', () => {
 
     expect(camera.far).toBeCloseTo(DRAWN_FAR, PRECISION)
     expect(camera.near).toBeCloseTo(DRAWN_NEAR, PRECISION)
+  })
+
+  it('asks for a redraw once it has applied a preset pose', () => {
+    installRecordingCamera()
+
+    renderPreset(NORTH_REQUEST)
+
+    expect(collaborators.invalidate).toHaveBeenCalled()
   })
 })

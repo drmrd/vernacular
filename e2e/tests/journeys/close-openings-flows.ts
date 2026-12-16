@@ -1,7 +1,13 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 import { logReading, settledSceneCanvas, stableFrame } from '../scene-helpers'
 import { frameReader, type Region } from '../frame-pixels'
-import { signatureOf, startSampling, stopSampling, type Signature } from '../region-sampler'
+import {
+  keepDrawnFrames,
+  signatureOf,
+  startSampling,
+  stopSampling,
+  type Signature,
+} from '../region-sampler'
 import {
   clearSelection,
   closeControl,
@@ -223,7 +229,8 @@ export async function startOnLiveRoom(
   subject: string,
   lighting: 'drafting' | 'realistic' = 'drafting',
 ): Promise<{ canvas: Locator; views: Views }> {
-  await gotoEditor(page)
+  await keepDrawnFrames(page)
+  await gotoEditor(page, '?e2e')
   await guardLiveSceneSupport(page, subject)
   const canvas = await openRoomIn3d(page)
   if (lighting === 'realistic') await chooseRealisticLighting(page)

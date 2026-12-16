@@ -10,6 +10,9 @@ interface FakeController {
   getTarget: () => Vector3
   setEnabled: Mock<(enabled: boolean) => void>
   update: Mock<() => void>
+  onChange: Mock<(listener: () => void) => () => void>
+  changeListeners: Array<() => void>
+  unsubscribe: Mock<() => void>
   dispose: Mock<() => void>
 }
 
@@ -27,7 +30,8 @@ const collaborators = vi.hoisted(() => ({
     // Must match CAMERA_POSITION: vi.hoisted cannot read a top-level constant.
     camera: { position: { x: 4000, y: 3000, z: 9000 } },
     gl: { domElement: document.createElement('div') },
-  } as Record<string, unknown>,
+    invalidate: vi.fn(),
+  } as Record<string, unknown> & { invalidate: Mock<() => void> },
   controllers: [] as FakeController[],
 }))
 
@@ -46,6 +50,12 @@ vi.mock('../../engine', () => ({
       getTarget: () => ({ ...fake.pivot }),
       setEnabled: vi.fn(),
       update: vi.fn(),
+      onChange: vi.fn((listener: () => void) => {
+        fake.changeListeners.push(listener)
+        return fake.unsubscribe
+      }),
+      changeListeners: [],
+      unsubscribe: vi.fn(),
       dispose: vi.fn(),
     }
     collaborators.controllers.push(fake)
@@ -83,6 +93,7 @@ const everyTargetSet = (): Vector3[] =>
 describe('OrbitCameraControls', () => {
   beforeEach(() => {
     collaborators.controllers.length = 0
+    collaborators.threeState.invalidate.mockClear()
   })
 
   afterEach(cleanup)
@@ -198,5 +209,24 @@ describe('OrbitCameraControls', () => {
 
     expect(collaborators.controllers).toHaveLength(2)
     expect(latestController().setTarget).toHaveBeenCalledWith(PANNED_TARGET)
+  })
+
+  it('asks for a redraw each time the controller reports that the camera moved', () => {
+    render(<OrbitCameraControls {...controlsProps()} />)
+    collaborators.threeState.invalidate.mockClear()
+
+    latestController().changeListeners.forEach((listener) => listener())
+
+    expect(collaborators.threeState.invalidate).toHaveBeenCalled()
+  })
+
+  it('stops listening for camera moves when the pane unmounts', () => {
+    const { unmount } = render(<OrbitCameraControls {...controlsProps()} />)
+    const controller = latestController()
+    expect(controller.unsubscribe).not.toHaveBeenCalled()
+
+    unmount()
+
+    expect(controller.unsubscribe).toHaveBeenCalled()
   })
 })

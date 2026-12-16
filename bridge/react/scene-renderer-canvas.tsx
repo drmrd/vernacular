@@ -202,7 +202,7 @@ export type SceneRendererCanvasProps = Omit<CanvasProps, 'gl' | 'flat'> &
  */
 export function SceneRendererCanvas({
   forceWebGL = false,
-  frameloop = 'always',
+  frameloop = 'demand',
   reloadPage = reloadBrowserPage,
   children,
   ...canvasProps

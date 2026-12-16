@@ -123,6 +123,12 @@ export function initialWalkState(floorElevationMm: number): WalkState {
   }
 }
 
+// Whether the walker still has input to apply: a movement key held or a look delta waiting.
+export function walkInputActive(input: WalkInput): boolean {
+  const { forward, back, left, right, yawDelta, pitchDelta } = input
+  return forward || back || left || right || yawDelta !== 0 || pitchDelta !== 0
+}
+
 // The refs a walk advances: the walker's pose and held input, plus the opening refs
 // useOpeningMotion owns. A session starts them and the frame loop steps the same refs. The
 // list of shown openings stays with the frame tick, so a session does not take it.
@@ -137,6 +143,8 @@ export interface WalkSessionHost {
   camera: WalkCamera
   domElement: HTMLElement
   floorElevationMm: number
+  /** Asks the on-demand canvas to draw a frame after an input the idle view would not show. */
+  requestFrame: () => void
 }
 
 export interface WalkSession extends WalkRefs, WalkSessionHost {
@@ -198,6 +206,13 @@ export function walkKeyHandlers(session: WalkSession): {
     if (flag !== undefined) input.current[flag] = false
   }
   return { onKeyDown, onKeyUp }
+}
+
+// A window that loses focus never sees the keyup, so the held input is dropped.
+export function walkBlurHandler({ input }: WalkSession): () => void {
+  return () => {
+    input.current = emptyWalkInput()
+  }
 }
 
 // The static collision inputs for the active floor: its walls and openings, the
