@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import type { Roof, RoofEdge } from '../model/roof'
+import { roofEdgeFacing } from './roof-edge-facing'
+
+const WIDTH_MM = 4000
+const DEPTH_MM = 3000
+
+function edge(id: string, x: number, y: number): RoofEdge {
+  return { id, start: { x, y }, kind: 'eave' }
+}
+
+function roofOf(outline: RoofEdge[]): Roof {
+  return { id: 'roof-1', outline, pitch: 0.5, overhang: 300, rakeOverhang: 150 }
+}
+
+/** Counterclockwise from the plan's lower left: bottom, right, top, left. */
+const rectangle = roofOf([
+  edge('bottom', 0, 0),
+  edge('right', WIDTH_MM, 0),
+  edge('top', WIDTH_MM, DEPTH_MM),
+  edge('left', 0, DEPTH_MM),
+])
+
+describe('roofEdgeFacing', () => {
+  it('names the compass side each edge of a rectangle faces when north is plan-up', () => {
+    expect(roofEdgeFacing(rectangle, 'top')).toBe('north')
+    expect(roofEdgeFacing(rectangle, 'right')).toBe('east')
+    expect(roofEdgeFacing(rectangle, 'bottom')).toBe('south')
+    expect(roofEdgeFacing(rectangle, 'left')).toBe('west')
+  })
+
+  it('turns the compass sides with the north bearing', () => {
+    expect(roofEdgeFacing(rectangle, 'left', Math.PI / 2)).toBe('north')
+    expect(roofEdgeFacing(rectangle, 'top', Math.PI / 2)).toBe('east')
+  })
+
+  it('names a diagonal point for an edge that faces between two sides', () => {
+    const triangle = roofOf([
+      edge('bottom', 0, 0),
+      edge('slanted', WIDTH_MM, 0),
+      edge('left', 0, WIDTH_MM),
+    ])
+
+    expect(roofEdgeFacing(triangle, 'slanted')).toBe('northeast')
+  })
+
+  it('gives no side for an edge id the roof does not have', () => {
+    expect(roofEdgeFacing(rectangle, 'missing')).toBeUndefined()
+  })
+})
