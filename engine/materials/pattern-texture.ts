@@ -3,7 +3,9 @@ import * as THREE from 'three'
 import { rasterPattern, type Color, type PatternMotif, type PatternRaster } from '../../core'
 import { markCacheHeld } from '../scene/dispose-object'
 
-/** Wraps one repeat cell in a repeating, mipmapped sRGB texture set up like a decoded color image. */
+/**
+ * Wraps one repeat cell in a repeating, mipmapped sRGB texture set up like a decoded color image.
+ */
 function patternTexture(raster: PatternRaster): THREE.DataTexture {
   const texture = new THREE.DataTexture(
     raster.pixels,

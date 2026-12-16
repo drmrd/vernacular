@@ -8,7 +8,9 @@ export interface SceneResourceCounts {
   textures: number
 }
 
-/** What a scene view holds and frees: object trees, and the materials and textures of its providers. */
+/**
+ * What a scene view holds and frees: object trees, and the materials and textures of its providers.
+ */
 export interface HeldResources {
   objects: THREE.Object3D[]
   materials: THREE.Material[]
@@ -17,9 +19,9 @@ export interface HeldResources {
 
 /**
  * Counts the geometries, materials, and textures the object trees draw with, and the providers'
- * materials and pattern textures, each once however many objects or trees share it. Any other cache-held resource (the
- * image texture cache's, a model template's) is not counted: its long-lived owner frees it, not the
- * view. A provider marks its materials and pattern textures held too, but the view frees the
+ * materials and pattern textures, each once however many objects or trees share it. Any other
+ * cache-held resource (the image texture cache's, a model template's) is not counted: its
+ * long-lived owner frees it, not the view. A provider marks its materials and pattern textures held too, but the view frees the
  * provider, so they count.
  */
 export function countSceneResources(held: HeldResources): SceneResourceCounts {

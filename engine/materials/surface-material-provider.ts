@@ -95,7 +95,8 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    // Keyed by surface alone: a ref always arrives with one role, so the first role's build is reused.
+    // Keyed by surface alone: a ref always arrives with one role, so the first role's build is
+    // reused.
     return this.surfaceByKey.get(key, () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
       material.map = image.appearance.texture
