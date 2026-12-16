@@ -147,6 +147,37 @@ describe('coverStoryRoofs', () => {
     }
   })
 
+  it('covers a courtyard that a room which is not convex encloses with one roof for each bar', () => {
+    const cShapedRoom: Point[] = [
+      { x: 0, y: 0 },
+      { x: 10000, y: 0 },
+      { x: 10000, y: 10000 },
+      { x: 0, y: 10000 },
+      { x: 0, y: 7000 },
+      { x: 7000, y: 7000 },
+      { x: 7000, y: 3000 },
+      { x: 0, y: 3000 },
+    ]
+    const mouthRoom = rectangle({ x: 0, y: 3000 }, { x: 1000, y: 7000 })
+    const bars = [
+      rectangle({ x: 0, y: 0 }, { x: 10000, y: 3000 }),
+      rectangle({ x: 0, y: 7000 }, { x: 10000, y: 10000 }),
+      rectangle({ x: 0, y: 0 }, { x: 1000, y: 10000 }),
+      rectangle({ x: 7000, y: 0 }, { x: 10000, y: 10000 }),
+    ]
+
+    const roofs = coverStoryRoofs([cShapedRoom, mouthRoom], VALUES)
+
+    const outlines = roofs.map((roof) => shapeOf(roof).corners)
+    expect(outlines).toHaveLength(4)
+    expect(outlines).toEqual(expect.arrayContaining(bars))
+    for (const roof of roofs) {
+      expect(roofFormOf(roof.outline)).toBe('hip')
+      expect(roof.outline.map((edge) => edge.kind)).toEqual(['eave', 'eave', 'eave', 'eave'])
+      expect(checkedRoof(roof)).toEqual(roof)
+    }
+  })
+
   it('gives no roof for two rooms with a gap along one side of their hull', () => {
     const westRoom = rectangle({ x: 0, y: 0 }, { x: 4000, y: 6000 })
     const eastRoom = rectangle({ x: 6000, y: 0 }, { x: 10000, y: 6000 })
