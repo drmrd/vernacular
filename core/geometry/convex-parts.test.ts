@@ -167,3 +167,21 @@ describe('convexParts', () => {
     expect(parts.every(isConvexCounterclockwise)).toBe(true)
   })
 })
+
+describe('convexParts on a triangle and on a ring without an ear', () => {
+  it('gives exactly the triangle, counterclockwise, for a triangle room', () => {
+    const triangle = pts([0, 0], [ROOM_SIDE_MM, 0], [0, ROOM_SIDE_MM])
+
+    expect(convexParts(triangle)).toEqual([triangle])
+    expect(convexParts([...triangle].reverse())).toEqual([triangle])
+  })
+
+  it('drops the rest of a bow tie ring, as no ear exists, so the parts cover less', () => {
+    const bowTie = pts([0, 0], [4000, 0], [2000, 2000], [4000, 4000], [0, 4000], [2000, 2000])
+
+    const parts = convexParts(bowTie)
+
+    expect(parts).toEqual([])
+    expect(totalArea(parts)).toBeLessThan(Math.abs(polygonArea(bowTie)))
+  })
+})
