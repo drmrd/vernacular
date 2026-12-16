@@ -4,6 +4,7 @@ import {
   editAndWaitForTheSave,
   gotoEditor,
   reloadByScript,
+  SAVING_STATUS_TEXT,
   selectors,
 } from './support'
 
@@ -15,6 +16,15 @@ import {
 const TEXTURE_NAME = 'Mown grass'
 
 const textureChoice = (page: Page, name: string) => page.getByRole('radio', { name })
+
+// Daylight draws are slow, so the save after undo or redo can take longer than the default wait.
+// This repeats the steps of editAndWaitForTheSave with a longer wait for the saved text.
+async function editAndWaitForTheSlowSave(page: Page, edit: () => Promise<void>): Promise<void> {
+  const saveStarted = page.getByText(SAVING_STATUS_TEXT).waitFor()
+  await edit()
+  await saveStarted
+  await expect(selectors.savedStatus(page)).toBeVisible({ timeout: 15_000 })
+}
 
 async function selectTheRoom(page: Page): Promise<void> {
   await selectors.selectTool(page).click()
@@ -45,10 +55,10 @@ test('apply, undo, and keep an image texture on a floor', async ({ page }) => {
     'ready',
   )
 
-  await editAndWaitForTheSave(page, () => page.keyboard.press('ControlOrMeta+z'))
+  await editAndWaitForTheSlowSave(page, () => page.keyboard.press('ControlOrMeta+z'))
   await expect(textureChoice(page, 'No image')).toBeChecked()
 
-  await editAndWaitForTheSave(page, () => page.keyboard.press('ControlOrMeta+Shift+z'))
+  await editAndWaitForTheSlowSave(page, () => page.keyboard.press('ControlOrMeta+Shift+z'))
   await expect(textureChoice(page, TEXTURE_NAME)).toBeChecked()
 
   await reloadByScript(page)
