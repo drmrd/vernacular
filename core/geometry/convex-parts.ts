@@ -1,0 +1,65 @@
+import type { Point } from '../model/types'
+import { withoutCornersOnSides } from './convex-hull'
+import { polygonArea } from './polygon'
+import { LENGTH_TOLERANCE_MM } from './tolerance'
+import { crossProduct, subtract } from './vector'
+
+const TRIANGLE_CORNERS = 3
+
+/** How far the path `before -> middle -> next` turns left at `middle`; negative for a right turn. */
+function leftTurn(before: Point, middle: Point, next: Point): number {
+  return crossProduct(subtract(middle, before), subtract(next, middle))
+}
+
+function triangleAt(ring: readonly Point[], index: number): Point[] {
+  const before = ring.at(index - 1)
+  const corner = ring[index]
+  const after = ring[(index + 1) % ring.length]
+  return before && corner && after ? [before, corner, after] : []
+}
+
+function liesInTriangle(point: Point, triangle: readonly Point[]): boolean {
+  return triangle.every(
+    (corner, index) =>
+      leftTurn(corner, triangle[(index + 1) % TRIANGLE_CORNERS] ?? corner, point) >= 0,
+  )
+}
+
+/** Whether the corner at `index` of a counterclockwise ring cuts off a triangle no other corner lies in. */
+function isEar(ring: readonly Point[], index: number): boolean {
+  const triangle = triangleAt(ring, index)
+  const [before, corner, after] = triangle
+  if (!before || !corner || !after || leftTurn(before, corner, after) <= 0) return false
+  return ring.every((point) => triangle.includes(point) || !liesInTriangle(point, triangle))
+}
+
+/**
+ * Triangles cut from a counterclockwise ring one ear at a time. Should no ear be found, the rest of
+ * the ring is the last part, whole.
+ */
+function earClipped(ring: readonly Point[]): Point[][] {
+  const remaining = [...ring]
+  const triangles: Point[][] = []
+  let ear = remaining.findIndex((_, index) => isEar(remaining, index))
+  while (remaining.length > TRIANGLE_CORNERS && ear >= 0) {
+    triangles.push(triangleAt(remaining, ear))
+    remaining.splice(ear, 1)
+    ear = remaining.findIndex((_, index) => isEar(remaining, index))
+  }
+  return [...triangles, remaining]
+}
+
+/**
+ * Convex parts that together make up a simple polygon of either winding, each counterclockwise:
+ * the polygon itself when it is convex, else triangles. Corners on a side between their neighbors
+ * are dropped first.
+ */
+export function convexParts(polygon: readonly Point[]): Point[][] {
+  const corners = withoutCornersOnSides(polygon, LENGTH_TOLERANCE_MM)
+  const ring = polygonArea(corners) < 0 ? corners.reverse() : corners
+  const isConvex = ring.every((_, index) => {
+    const [before, corner, after] = triangleAt(ring, index)
+    return !before || !corner || !after || leftTurn(before, corner, after) >= 0
+  })
+  return isConvex ? [ring] : earClipped(ring)
+}

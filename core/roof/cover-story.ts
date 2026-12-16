@@ -1,6 +1,7 @@
 import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
 import { convexHull, withoutCornersOnSides } from '../geometry/convex-hull'
+import { convexParts } from '../geometry/convex-parts'
 import { subtractConvexPolygons } from '../geometry/convex-subtract'
 import { maximalRectangles } from '../geometry/maximal-rectangles'
 import { distance } from '../geometry/point'
@@ -66,14 +67,15 @@ function isCovered(hullSide: Side, roomSides: readonly Side[]): boolean {
 }
 
 /**
- * Whether the rooms leave no courtyard in the hull: what is left of it after the rooms are taken
- * out is no wider than the outline tolerance on average, a gap between rooms or a corner cut short.
+ * Whether the rooms leave no courtyard in the hull: what is left of it after the convex parts of the
+ * rooms are taken out is no wider than the outline tolerance on average, a gap between rooms or a
+ * corner cut short.
  */
 function leavesNoCourtyard(
   hull: readonly Point[],
   outerPolygons: readonly (readonly Point[])[],
 ): boolean {
-  return subtractConvexPolygons(hull, outerPolygons).every((piece) =>
+  return subtractConvexPolygons(hull, outerPolygons.flatMap(convexParts)).every((piece) =>
     isDegenerateFace(polygonArea(piece), polygonPerimeter(piece), OUTLINE_TOLERANCE_MM),
   )
 }
