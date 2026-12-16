@@ -317,7 +317,13 @@ The review also found three things where the old form was better, and they remai
 - #1585: list the roof line under two crossing rake overhangs.
 - #1586: keep a hip whole when it crosses a corner of another roof body.
 - #1588: joined roof fascias that overlap in part of their height depend on the roof order.
-
+- #1598: an inspector notice for a gable edge that rises above another roof.
+- #1599: snap the end points of joined roof lines.
+- #1600: draw the floor-above roof fill under the upper walls.
+- #1601: build the maximal rectangles without every grid range at once.
+- #1602: "Cover this story" still roofs a courtyard that has its own walls, because such a court
+  derives as a room.
+- #1603: the gable button on a covered wing also gables the end that joins the main roof.
 - The stray gable on a main slope goes away when the edge kind control of #1592 lands. The extra
   body for bumps on opposite sides and the second eave band for a lowered wing plate remain.
 
@@ -330,4 +336,4 @@ The review also found three things where the old form was better, and they remai
 - [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]
 - [[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]]
 - [[ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights]]
-- Issues #1034, #1584, #1585, #1586, #1588, #1592, #1598; pull request #1597.
+- Issues #1034, #1584, #1585, #1586, #1588, #1592, #1598 to #1603; pull requests #1597 and #1604.
