@@ -122,6 +122,7 @@ function heldResources(state: SceneViewState): HeldResources {
   return {
     objects: held.flatMap((resources) => resources.objects),
     materials: held.flatMap((resources) => resources.materials),
+    textures: held.flatMap((resources) => resources.textures),
   }
 }
 

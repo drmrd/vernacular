@@ -168,7 +168,11 @@ function heldResourcesOf(state: ReconcilerState): HeldResources {
     ...state.detachedCovers.keys(),
   ]
   const providers = [...builds.map((build) => build.materials), ...state.retired.providers]
-  return { objects, materials: providers.flatMap((provider) => provider.heldMaterials()) }
+  return {
+    objects,
+    materials: providers.flatMap((provider) => provider.heldMaterials()),
+    textures: providers.flatMap((provider) => provider.heldTextures()),
+  }
 }
 
 /** Frees every retired object and provider, then empties the queue. */

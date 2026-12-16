@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 
 import { rasterPattern, type Color, type PatternMotif, type PatternRaster } from '../../core'
+import { markCacheHeld } from '../scene/dispose-object'
 
 /** Wraps one repeat cell in a repeating, mipmapped sRGB texture set up like a decoded color image. */
 function patternTexture(raster: PatternRaster): THREE.DataTexture {
@@ -21,7 +22,11 @@ function patternTexture(raster: PatternRaster): THREE.DataTexture {
   return texture
 }
 
-/** The pattern textures one provider has drawn, shared by pattern id and colors. */
+/**
+ * The pattern textures one provider has drawn, shared by pattern id and colors. Each is marked
+ * held so a scene tree walk never frees it; only dispose() does, once, and a second call finds
+ * nothing.
+ */
 export class PatternTextureCache {
   private readonly textures = new Map<string, THREE.DataTexture>()
 
@@ -30,8 +35,19 @@ export class PatternTextureCache {
     let texture = this.textures.get(key)
     if (texture === undefined) {
       texture = patternTexture(rasterPattern(motif, colors))
+      markCacheHeld(texture)
       this.textures.set(key, texture)
     }
     return texture
+  }
+
+  /** The textures the cache holds now, which dispose() frees. */
+  heldTextures(): THREE.DataTexture[] {
+    return [...this.textures.values()]
+  }
+
+  dispose(): void {
+    for (const texture of this.textures.values()) texture.dispose()
+    this.textures.clear()
   }
 }

@@ -123,13 +123,20 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     return [...this.neutralByRole.heldMaterials(), ...this.surfaceByKey.heldMaterials()]
   }
 
+  /** The pattern textures the provider drew and holds until dispose() frees them. */
+  heldTextures(): THREE.Texture[] {
+    return this.patternTextures.heldTextures()
+  }
+
   /**
-   * Frees every cached material and empties the caches. The provider owns these materials, so
-   * a scene tree walk never frees them. Safe to call twice: the second call finds nothing.
+   * Frees every cached material and pattern texture and empties the caches. The provider owns
+   * these, so a scene tree walk never frees them. Safe to call twice: the second call finds
+   * nothing.
    */
   dispose(): void {
     this.neutralByRole.dispose()
     this.surfaceByKey.dispose()
+    this.patternTextures.dispose()
   }
 
   /**
