@@ -43,7 +43,7 @@ occlusion now applies to indirect light only through the renderer's lighting-con
 seam. The depth-reconstructed normals are superseded by ADR-0173 (2026-09-07): the
 prepass renders the normals GTAO consumes. Everything else in this record stands.
 
-Amended by ADR-0268 (2026-12-15): the live view draws on demand; the pipeline install and an ambient-occlusion-off teardown each request a frame.
+Amended by ADR-0268 (2026-12-15): the live view draws on demand; the pipeline install, a failed build, and an ambient-occlusion-off teardown each request a frame.
 
 ## Context
 

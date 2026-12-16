@@ -75,14 +75,16 @@ harness keeps `'never'` and advances frames by hand (ADR-0149). The performance 
 `frameloop="always"` through a new optional prop on `SceneCanvas` and `LiveSceneView`, so its
 timings still measure steady drawing.
 
-`useRequestFrame()` in `bridge/react/use-request-frame.ts` is the one way to ask for a frame. It
+`useRequestFrame()` in `bridge/react/use-request-frame.ts` is how our code asks for a frame. It
 returns the canvas's `invalidate` and lives in `bridge/` only. Every change made outside React's
 render calls it once: an in-place scene reconcile (keyed on `sceneVersion`), lighting apply and
-update, tone mapping, the sky becoming ready, the ambient occlusion pipeline installing and then
-tearing down after an install, the lighting hold releasing, the selection outline, framing and preset camera poses, the
-near-wall fade, an orbit change, walk key and pointer-look input, entering or leaving walk mode,
-the aim guide toggle, door toggles, and perceived-color requests, including one already pending
-when the sampler mounts.
+update, tone mapping, the sky becoming ready, the ambient occlusion pipeline installing, failing
+to build, and tearing down after an install, the ground texture leaving its loading state, the
+lighting hold releasing, the selection outline, framing and preset camera poses, the near-wall
+fade, an orbit change, walk key and pointer-look input, entering or leaving walk mode, the aim
+guide toggle, door toggles, and perceived-color requests, including one already pending when the
+sampler mounts. A resize or a device pixel ratio change needs no request: React Three Fiber
+redraws by itself when its store changes.
 
 Orbit changes come from the engine. `OrbitController.onChange` in `engine/scene/orbit-controls.ts`
 reports each camera move, and the bridge requests a frame from it. Orbit damping stays off,
