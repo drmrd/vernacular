@@ -18,6 +18,7 @@ sourceFiles:
   [
     docs/specs/2026-12-04-roofs-and-porches.md,
     docs/plans/2026-12-14-joined-roof-bodies.md,
+    core/geometry/convex-parts.ts,
     core/geometry/convex-subtract.ts,
     core/geometry/maximal-rectangles.ts,
     core/geometry/rectangle-union.ts,
@@ -56,9 +57,11 @@ and the SVG export, and it gives "Cover this story" a rule for right-angle stori
 of issue #1034.
 
 The plan raised six open questions where the roofs design is silent or looks wrong. Work went
-ahead on the plan's recommendation for each one. The owner has not ruled on them yet, so
-`docs/specs/2026-12-04-roofs-and-porches.md` is unchanged. "Sentences of the spec that wait for a
-ruling" below lists what the spec would say differently if the owner accepts the recommendations.
+ahead on the plan's recommendation for each one. The owner ruled on 15 December 2026 and accepted
+all six, one by one. On the fourth, the owner asked to keep whichever form is more flexible and
+realistic, and a design review found the form of this work, one hip body for each maximal
+rectangle, better on both counts. The spec is updated in the same pull request as this record, and
+"Changes to the spec" below lists what it now says.
 
 This record supersedes in part
 [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]: it replaces the rule that a
@@ -106,7 +109,7 @@ change.
 
 ### Rulings on the open questions
 
-Each ruling follows the plan's recommendation.
+The owner accepted each ruling as the plan recommended it.
 
 1. **Trim inside another body.** The same solids that hide planes hide trim. A soffit is a level
    surface and is cut as a plane is. A fascia is cut to the spans of its line that stay outside
@@ -137,7 +140,7 @@ Each ruling follows the plan's recommendation.
    is drawn on the floor above in the same way, without its deck, columns, or steps.
 6. **The notice of section 12.4.** This work lands `roofNotices`, the pure function that finds the
    gable edges that show above a roof they should die into. The inspector row that shows the
-   notice waits for a follow-up.
+   notice waits for issue #1598.
 
 ### Crease ownership between joined bodies
 
@@ -199,11 +202,17 @@ surface.
 
 ### "Cover this story" on a right-angle story
 
-`coverStoryRoofs` keeps the convex path first. A story whose rooms cover their convex hull still
-gets the one hip body it got before. Otherwise `maximalRectangles` (`core/geometry/maximal-rectangles.ts`)
+`coverStoryRoofs` keeps the convex path first, but only when the rooms fill their convex hull. Two
+tests decide that. The room sides must cover every side of the hull, and the hull, less the convex
+parts of the rooms (`convexParts` in `core/geometry/convex-parts.ts`, by ear clipping, taken out
+with `subtractConvexPolygons`), must leave only degenerate pieces, no wider than
+`OUTLINE_TOLERANCE_MM` on average. A story that passes both still gets the one hip body it got
+before. A ring of rooms around a courtyard passes the first test and fails the second, because the
+court is left over, so it goes to the right-angle path. Otherwise `maximalRectangles` (`core/geometry/maximal-rectangles.ts`)
 finds the maximal rectangles of the union of the room outlines, and the story gets one hip body for
-each rectangle, every edge an eave, the larger rectangles first. The bodies overlap, and the joined
-pass gives the valleys where they cross. An L-shaped story, for example, gives one valley, the
+each rectangle, every edge an eave, the larger rectangles first. A square ring therefore gets four
+bar bodies and no roof over the court. The bodies overlap, and the joined pass gives the valleys
+where they cross. An L-shaped story, for example, gives one valley, the
 ridge of the larger body, and the visible part of the smaller body's ridge.
 
 A story gets these roofs only when two conditions hold. The rectangles form one connected group,
@@ -227,69 +236,44 @@ The reasons for the limits:
 - Returning nothing now and roofs later only adds behavior. Returning a roof now and nothing later
   would take behavior away.
 
-### This departs from section 7.1 of the spec
+### The spec keeps the maximal-rectangles form of section 7.1
 
-Section 7.1 makes the largest rectangle the main body and runs each other lobe into it as far as
-the main ridge line, with an abutting inner edge. This work gives every rectangle all eave edges
-and lets the joined pass find the valleys, so no body needs an inner edge placed by a separate
-rule. The owner has to rule on which form the spec keeps.
+Section 7.1 of the spec used to make the largest rectangle the main body and run each other lobe
+into it as far as the main ridge line, with an abutting inner edge. This work gives every rectangle
+all eave edges and lets the joined pass find the valleys, so no body needs an inner edge placed by
+a separate rule. The owner ruled that the spec keeps whichever form is more flexible and realistic.
+A design review found this form both. It needs no rule for how far a lobe runs, and the valleys
+come out where the planes cross, so it is the more flexible and the more realistic. The spec is rewritten to it.
 
-## Sentences of the spec that wait for a ruling
+The review also found three things where the old form was better, and they remain:
 
-The spec changes only after the owner rules. These are the sentences of
-`docs/specs/2026-12-04-roofs-and-porches.md` that the recommendations would change, with their line
-numbers as of this record.
+- The gable button on a wing gables both ends of that body, so a stray gable shows on the main
+  slope until the edge kind control of issue #1592 lands.
+- Bumps on opposite sides of a rectangle give four bodies, one of them with no visible faces. The
+  old form gives three.
+- A wing whose plate is lowered shows a second eave band.
 
-Section 6.2, "Several bodies":
+## Changes to the spec
 
-- Lines 398 and 399: "A point of one body's roof plane is hidden when it lies inside the solid of
-  another body. The visible roof is each body's faces with the hidden parts removed." Under ruling
-  1, the same rule also cuts soffits and fascias and drops eave ends.
-- Lines 405 to 407, rules 1 and 2: "inside B's plate outline, where `q` is below B's surface" and
-  "where `q` is below B's surface and at or above B's soffit." Line 409: "'`q` is below B's
-  surface' means `q` is below every eave plane of B". Under ruling 2, a surface within
-  `LENGTH_TOLERANCE_MM` of B's counts as below only when B comes first in the pass order.
+`docs/specs/2026-12-04-roofs-and-porches.md` now says the following.
 
-Section 6.3, "Lines":
-
-- Line 434: "`eave`, `rake`, or `abutment`, when the edge lies on the footprint boundary;". Under
-  ruling 3, an edge inside the footprint where the piece stops against another body is an
-  `abutment` too.
-- Lines 435 to 437: "`ridge`, for a level crease where the surface falls away on both sides;",
-  "`hip`, for a sloped crease of that kind;", and "`valley`, for a crease where the surface rises
-  on both sides." Under ruling 3, a crease is a `valley` when it is concave and a `ridge` or `hip`
-  when it is convex.
-- Line 439: "The kind is found by sampling the visible surface a small distance to each side of
-  the edge." The section would gain the crease ownership rule above.
-
-Section 7.1, "Why the roof does not follow the walls":
-
-- Lines 511 to 513: "In slice 3 it handles outlines with right-angle corners: the largest rectangle
-  becomes the main body, and each remaining lobe becomes a body that extends into the main body as
-  far as the main ridge line, with that inner edge `abutting`." Under ruling 4, each maximal
-  rectangle becomes a hip body with every edge an eave, and the section would state the one-outline
-  rule and the 300 mm minimum side.
-
-Section 10, "The plan view":
-
-- Lines 678 and 679: "the lower roof is drawn solid with its lines and a tint from its finish."
-  Under ruling 5, the tint is the `surfaceFill` ink, the lines use the `outline` ink in the
-  `aboveWalls` layer, and the section would say which floor is the floor above.
-- Lines 679 to 681: "This needs a pass that draws something from the floor below, which the plan
-  does not have today. It comes with slice 3." This is out of date once the second pull request
-  lands.
-
-Section 14.3, "Slice 3":
-
-- Lines 864 and 865, the contents: "'Cover this story' for outlines with right-angle corners" and
-  "the notices of section 12.4". Under ruling 4 the first gains the one-outline and 300 mm limits.
-  Under ruling 6 only the function that finds the gable edges lands, and the inspector row and the
-  other notices of section 12.4 wait.
-- Lines 870 and 871, acceptance item 1: "A gable body drawn across the front of a hip roof gives
-  two valleys and one gable-end wall". Under decision 3, "one gable-end wall" counts walls that
-  have a piece.
-- Line 873, acceptance item 3: "A trapezoid outline over a canted bay gives a roof with three
-  facets." Under ruling 4 this is met by an authored trapezoid body, not by "Cover this story".
+- **Section 6.2, "Several bodies".** The same solids cut soffits and fascias, and an eave end is
+  dropped by the middle of its quad. A surface within `LENGTH_TOLERANCE_MM` of another body's, and
+  parallel to it, counts as below it only when the other body comes first in the pass order. The
+  section states the pass order.
+- **Section 6.3, "Lines".** An edge inside the footprint where a piece stops against another body
+  is an `abutment`. A crease is a `valley` when it is concave and a `ridge` or `hip` when it is
+  convex. The section gains the crease ownership rule above.
+- **Section 7.1, "Why the roof does not follow the walls".** "Cover this story" makes one hip body
+  with all-eave edges for each maximal rectangle. The section states the one-outline rule, the
+  300 mm minimum side, and the courtyard rule.
+- **Section 10, "The plan view".** The lower roof is drawn in the `surfaceFill` and `outline` inks
+  in the `aboveWalls` layer, and the section says which floor is the floor above. The sentence
+  that said this needs a pass that comes with slice 3 is gone.
+- **Section 14.3, "Slice 3".** The contents carry the one-outline and 300 mm limits, and name only
+  the function that finds the gable-end notice, with its inspector row in #1598. Acceptance item 1
+  counts only a gable-end wall that has a piece, and item 3 is met by an authored trapezoid body.
+- **Section 17.1, "Rulings".** One entry records the six rulings and points here.
 
 ## Alternatives considered
 
@@ -301,6 +285,10 @@ Section 14.3, "Slice 3":
 - **Key the node cache on the absolute pass order.** Adding or removing a body early in the pass
   would shift the order of every body after it and rebuild their nodes. Rejected in favor of
   `precedes`.
+- **Keep the spec form of section 7.1.** The largest rectangle is the main body, and each other
+  lobe runs into it as far as the main ridge. It gives fewer bodies for bumps on opposite sides and
+  no stray gable, but it needs a separate rule for how far a lobe runs and for its abutting edge.
+  Rejected by the owner's ruling in favor of the form of this work.
 - **Let "Cover this story" roof any right-angle story.** Steps and gaps of a few millimeters would
   give sliver bodies and long troughs. Rejected in favor of the one-outline rule and the 300 mm
   minimum.
@@ -313,16 +301,13 @@ Section 14.3, "Slice 3":
   one invented two-story house with joined roofs, `joined-roofs`, with its own baseline.
 - A body costs a pair test against every other body in the project. A node is rebuilt only when a
   body whose footprint box overlaps it changes.
-- The Roof tool and its "Cover this story" button, the inspector row for the notice, "Refit to
-  walls" for several bodies, and the other notices of section 12.4 are not built yet.
+- The Roof tool and its "Cover this story" button, the inspector row for the notice (#1598),
+  "Refit to walls" for several bodies, and the other notices of section 12.4 are not built yet.
 
 ## Known limits and follow-ups
 
 - A gable-end wall inside another body's boxed eave band is not cut. That body's eave hides the
   part inside the band, so the fault does not show.
-- A rectangular ring of rooms around a courtyard covers its convex hull, so it takes the convex
-  path and gets one hip roof over the whole ring, courtyard included. The courtyard sides are not
-  checked there, so this holds even for a courtyard side of 299 mm.
 - The corners that `maximalRectangles` returns are rotated back from the frame of the longest side
   and are not snapped to the derived grid afterwards.
 - When two sides tie for the longest, the frame is taken from the first of them in input order. The
@@ -333,6 +318,9 @@ Section 14.3, "Slice 3":
 - #1586: keep a hip whole when it crosses a corner of another roof body.
 - #1588: joined roof fascias that overlap in part of their height depend on the roof order.
 
+- The stray gable on a main slope goes away when the edge kind control of #1592 lands. The extra
+  body for bumps on opposite sides and the second eave band for a lowered wing plate remain.
+
 ## References
 
 - `docs/specs/2026-12-04-roofs-and-porches.md`, sections 6.2 to 6.6, 7.1, 10, 12.4, and 14.3.
@@ -342,4 +330,4 @@ Section 14.3, "Slice 3":
 - [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]
 - [[ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof]]
 - [[ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights]]
-- Issues #1034, #1584, #1585, #1586, #1588; pull request #1597.
+- Issues #1034, #1584, #1585, #1586, #1588, #1592, #1598; pull request #1597.
