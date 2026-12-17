@@ -1,4 +1,4 @@
-import { roofRectangleCorners, type Point, type RoofRectangle } from '../../../core'
+import type { Point, RoofRectangle } from '../../../core'
 import { isActivationPressAlreadyHandled } from '../../plan/activation-keys'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import {
@@ -7,7 +7,7 @@ import {
   isTextEntry,
   useArmedToolKeydown,
 } from '../../plan/keyboard-guard'
-import { roofRectangle, type RoofCorner, type RoofCorners } from './roof-corners'
+import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
 import { candidateSentence, CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
 
 const ENTER_KEY = 'Enter'
@@ -39,13 +39,9 @@ function dropOnEscape(corners: RoofCorners, event: KeyboardEvent): void {
 /** Enter sets the first corner at the candidate, or places the roof on the second. */
 function setCorner(corners: RoofCorners, actions: RoofKeyActions): void {
   const corner = actions.snap(corners.candidate())
-  const first = corners.first()
-  if (first === undefined) {
-    corners.setFirst(corner)
-    corners.show({ announcement: cornerSetSentence(corner) })
-    return
-  }
-  actions.place(roofRectangle(first, corner))
+  const rectangle = advanceCorners(corners, corner)
+  if (rectangle === undefined) corners.show({ announcement: cornerSetSentence(corner) })
+  else actions.place(rectangle)
 }
 
 /** An arrow key moves the candidate one step and, after the first corner, the outline with it. */
@@ -54,8 +50,7 @@ function moveCandidate(event: KeyboardEvent, corners: RoofCorners, actions: Roof
   if (next === null) return
   event.preventDefault()
   corners.setCandidate(next)
-  const first = corners.first()
-  const outline = first && roofRectangleCorners(roofRectangle(first, actions.snap(next)))
+  const outline = outlineTo(corners, actions.snap(next))
   corners.show({ announcement: candidateSentence(next), ...(outline ? { outline } : {}) })
 }
 

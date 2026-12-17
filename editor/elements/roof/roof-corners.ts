@@ -1,4 +1,4 @@
-import type { Point, RoofRectangle } from '../../../core'
+import { roofRectangleCorners, type Point, type RoofRectangle } from '../../../core'
 import type { ToolFeedback } from '../../tools/tool-feedback-context'
 
 /** A corner of the rectangle, with the direction of the wall face it snapped to, if any. */
@@ -23,4 +23,23 @@ export interface RoofCorners {
   show(feedback: ToolFeedback): void
   /** Forgets the first corner and the outline drawn from it, and shows this feedback instead. */
   drop(feedback?: ToolFeedback): void
+}
+
+/** Sets the first corner when none exists and returns undefined, else returns the rectangle to place. */
+export function advanceCorners(
+  corners: RoofCorners,
+  corner: RoofCorner,
+): RoofRectangle | undefined {
+  const first = corners.first()
+  if (first === undefined) {
+    corners.setFirst(corner)
+    return undefined
+  }
+  return roofRectangle(first, corner)
+}
+
+/** The outline from the first corner to this one, or undefined before the first corner exists. */
+export function outlineTo(corners: RoofCorners, corner: RoofCorner): Point[] | undefined {
+  const first = corners.first()
+  return first && roofRectangleCorners(roofRectangle(first, corner))
 }

@@ -4,7 +4,6 @@ import {
   rectangleRoof,
   resolvePeriod,
   roofPresetFor,
-  roofRectangleCorners,
   ROOF_KIND_ID,
   snapToOutlines,
   type Point,
@@ -16,7 +15,7 @@ import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
-import { roofRectangle, type RoofCorner, type RoofCorners } from './roof-corners'
+import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
 import { RECTANGLE_REFUSAL_SENTENCE } from './roof-tool-messages'
 import { useRoofToolKeys } from './use-roof-tool-keys'
 
@@ -112,18 +111,13 @@ export function useRoofTool(): ToolPointerHandlers {
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
-    const first = corners.first()
-    if (first === undefined) {
-      corners.setFirst(cornerAt(event))
-      return
-    }
-    placeRoof(roofRectangle(first, cornerAt(event)), floorId)
+    const rectangle = advanceCorners(corners, cornerAt(event))
+    if (rectangle !== undefined) placeRoof(rectangle, floorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
-    const first = corners.first()
-    if (first === undefined) return
-    moveOutline(roofRectangleCorners(roofRectangle(first, cornerAt(event))))
+    const outline = outlineTo(corners, cornerAt(event))
+    if (outline !== undefined) moveOutline(outline)
   }
 
   return { onPointerDown, onPointerMove }
