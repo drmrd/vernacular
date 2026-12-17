@@ -79,6 +79,17 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=gable-roof', 'scene-gable-roof-webgl.png')
   })
 
+  // The roof-finishes paint puts wood shingles on the whole hip roof and slate on its south
+  // slope. The camera sees the south slope and the east hip, so the baseline shows two
+  // distinct roofing patterns.
+  test('renders a hip roof finished in shingles and slate to a stable canvas', async ({ page }) => {
+    await captureShell(
+      page,
+      '&scene=hip-roof&paint=roof-finishes',
+      'scene-hip-roof-finishes-webgl.png',
+    )
+  })
+
   // The joined-roofs fixture is an invented two-story house, 10000 by 7000 mm, built through the
   // real derive pipeline. Its upper floor has a hip roof joined by a 4000 mm wide cross gable on
   // the front, and a one-story wing on the east side has its own lower gable roof that meets
