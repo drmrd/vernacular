@@ -171,6 +171,9 @@ export function patternParameters(
   if (pattern === undefined) {
     return { userData }
   }
+  if (treatment.colors.length === 0) {
+    return { roughness: pattern.roughness, userData }
+  }
   return {
     color: new THREE.Color('#ffffff'),
     map: textures.get(pattern.id, pattern.motif, treatment.colors),
