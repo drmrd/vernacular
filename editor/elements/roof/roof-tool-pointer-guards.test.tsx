@@ -1,8 +1,14 @@
-import { screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Point, Roof } from '../../../core'
-import { axisRectangle, pressEscape, roofCorners } from './roof-tool-plan-test-support'
+import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
+import {
+  axisRectangle,
+  inMillimeters,
+  pressEscape,
+  roofCorners,
+} from './roof-tool-plan-test-support'
 import {
   armRoofTool,
   EAST_MM,
@@ -24,6 +30,7 @@ const OPEN_FIRST: Point = { x: 2000, y: 1500 }
 const OPEN_SECOND: Point = { x: 5000, y: 4000 }
 const OPEN_THIRD: Point = { x: 5500, y: 1000 }
 const OPEN_FOURTH: Point = { x: 7500, y: 2500 }
+const OPEN_NEAR_FIRST: Point = { x: 2100, y: 1600 }
 const OPEN_LEVEL_WITH_FIRST: Point = { x: 5000, y: 1500 }
 const ON_SOUTH_WALL: Point = { x: 4000, y: 0 }
 const OUTSIDE_SOUTHWEST: Point = { x: -1000, y: -1000 }
@@ -79,6 +86,28 @@ describe('Escape with the Roof tool', () => {
 
     expect(claimed).toBe(false)
     await waitFor(() => expect(toolIsChecked('Select')).toBe(true))
+  })
+})
+
+describe('Escape typed in a text field with the Roof tool', () => {
+  it('keeps the first corner and the outline and leaves the key to the field', async () => {
+    const mounted = await mountArmed()
+    render(<input aria-label="Scratch note" />)
+    mounted.pressAt(OPEN_FIRST)
+    mounted.moveTo(OPEN_SECOND)
+    await userEvent.click(screen.getByRole('textbox', { name: 'Scratch note' }))
+    let escape: KeyboardEvent | undefined
+    window.addEventListener('keydown', (event) => (escape ??= event), { once: true })
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(escape && wasKeystrokeClaimed(escape)).toBe(false)
+    expect(toolIsChecked('Roof')).toBe(true)
+    expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, OPEN_SECOND),
+    )
+    mounted.pressAt(OPEN_SECOND)
+    expect(mounted.roofs().map(roofCorners)).toEqual([axisRectangle(OPEN_FIRST, OPEN_SECOND)])
   })
 })
 
@@ -182,6 +211,23 @@ describe('two presses that leave no rectangle to roof', () => {
     expect(planNotice()).toBe(NO_FIT)
     expect(roofs()).toEqual([])
     expect(dispatched()).toEqual([])
+  })
+
+  it('keep the notice through pointer moves while the outline follows, until the next press', async () => {
+    const { pressAt, moveTo, roofs, outlineCorners } = await mountArmed()
+    pressAt(OPEN_FIRST)
+    pressAt(OPEN_FIRST)
+    expect(planNotice()).toBe(NO_FIT)
+
+    moveTo(OPEN_NEAR_FIRST)
+
+    expect(planNotice()).toBe(NO_FIT)
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, OPEN_NEAR_FIRST),
+    )
+    pressAt(OPEN_SECOND)
+    expect(roofs().map(roofCorners)).toEqual([axisRectangle(OPEN_FIRST, OPEN_SECOND)])
+    expect(planNotice()).toBeNull()
   })
 
   it('on one outline corner add nothing and dispatch no roof with a missing coordinate', async () => {
