@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { colorFromHex, type Color } from '../color/color'
+import { colorFromHex } from '../color/color'
 import type { PatternMotif } from './pattern-motif'
 import { PATTERN_RASTER_SIZE, rasterPattern, type PatternRaster } from './pattern-raster'
+import {
+  BYTES_PER_PIXEL,
+  OPAQUE,
+  colorBytes,
+  indices,
+  pixelAt,
+  LINE,
+} from './pattern-raster-test-support'
 
 const UNIT_WIDTH = 256
 const COURSE_HEIGHT = 128
 const JOINT_WIDTH = 8
-const BYTES_PER_PIXEL = 4
-const OPAQUE = 255
 const FIELD = colorFromHex('#aa5533')
-const LINE = colorFromHex('#223344')
 
 const MOTIF: PatternMotif = {
   kind: 'courses',
@@ -19,23 +24,10 @@ const MOTIF: PatternMotif = {
   jointWidth: JOINT_WIDTH,
 }
 
-function colorBytes(color: Color): number[] {
-  const hex = color.srgbHex.replace('#', '')
-  const channels = [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16))
-  return [...channels, OPAQUE]
-}
-
-function pixelAt(raster: PatternRaster, u: number, v: number): number[] {
-  const start = (v * raster.size + u) * BYTES_PER_PIXEL
-  return Array.from(raster.pixels.slice(start, start + BYTES_PER_PIXEL))
-}
-
 function countLinePixels(raster: PatternRaster, positions: [number, number][]): number {
   const line = colorBytes(LINE)
   return positions.filter(([u, v]) => pixelAt(raster, u, v).join() === line.join()).length
 }
-
-const indices = Array.from({ length: PATTERN_RASTER_SIZE }, (_, index) => index)
 
 describe('rasterPattern for a courses motif', () => {
   const raster = rasterPattern(MOTIF, [FIELD, LINE])
