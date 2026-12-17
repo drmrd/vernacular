@@ -140,15 +140,13 @@ function StampOptions() {
   return <p>Stamp options</p>
 }
 
-// A non-literal source keeps the fixture free of excess-property checks.
-const stampFields = {
+const stamp: ToolEntry = {
   id: 'test-stamp',
   label: 'Stamp',
-  cursor: 'crosshair' as const,
+  cursor: 'crosshair',
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   Options: StampOptions,
 }
-const stamp: ToolEntry = stampFields
 const registryWithStamp = createToolRegistry([...BUILTIN_TOOLS.tools, stamp])
 
 describe('ToolRail active tool options', () => {
@@ -164,6 +162,13 @@ describe('ToolRail active tool options', () => {
     renderRail({ registry: registryWithStamp, initialTool: 'select' })
 
     expect(screen.queryByText('Stamp options')).toBeNull()
+  })
+
+  it('renders no options when the active tool is not in the registry', () => {
+    renderRail({ registry: registryWithStamp, initialTool: 'unregistered-tool' })
+
+    expect(screen.queryByText('Stamp options')).toBeNull()
+    expect(screen.queryByLabelText('Opening type')).toBeNull()
   })
 
   it('shows the opening type chooser while the place-opening tool is active', () => {
