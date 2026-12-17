@@ -2,6 +2,7 @@ import {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
   isRoofSceneNode,
+  resolveSurfacePaint,
   roofFormOf,
   roofFormsFor,
   roofParametersOf,
@@ -17,6 +18,7 @@ import {
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { RoofFinishSection } from './roof-finish-section'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
 
@@ -97,6 +99,12 @@ export function RoofInspector(props: ElementInspectorProps) {
         roof={roof}
         edgeIds={edgesAboveAnotherRoof}
         northBearing={project.site?.northBearing}
+      />
+      <RoofFinishSection
+        roof={roof}
+        treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+        recent={[]}
+        dispatch={dispatch}
       />
     </Stack>
   )
