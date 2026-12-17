@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from 'react'
 import {
   addRoofs,
   rectangleRoof,
@@ -59,25 +59,40 @@ function usePointerCorner(floorId: string | null): (event: PlanPointerEvent) => 
   }
 }
 
+/** The first corner of the rectangle being drawn, with the one way to forget it. */
+interface FirstCorner {
+  current(): RoofCorner | undefined
+  set(corner: RoofCorner): void
+  /** Forgets the corner and clears the feedback outline drawn from it. */
+  drop(): void
+}
+
 /**
  * The first corner, which a change of floor drops along with its outline. The feedback's `clear`
- * is stable, so the effect runs at mount, where it changes nothing, and on a change of floor.
+ * is stable, so the effect runs at mount, where it clears the provider's feedback state before
+ * any corner exists, and again on each change of floor.
  */
-function useFirstCorner(floorId: string | null) {
-  const firstRef = useRef<RoofCorner | undefined>(undefined)
+function useFirstCorner(floorId: string | null): FirstCorner {
+  const cornerRef = useRef<RoofCorner | undefined>(undefined)
   const { clear } = useToolFeedback()
-  useEffect(() => {
-    firstRef.current = undefined
+  const drop = useCallback(() => {
+    cornerRef.current = undefined
     clear()
-  }, [floorId, clear])
+  }, [clear])
+  useEffect(drop, [floorId, drop])
   useArmedToolKeydown(true, (event) => {
     if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) return
-    if (firstRef.current === undefined) return
-    firstRef.current = undefined
-    clear()
+    if (cornerRef.current === undefined) return
+    drop()
     claimKeystroke(event)
   })
-  return firstRef
+  return {
+    current: () => cornerRef.current,
+    set: (corner) => {
+      cornerRef.current = corner
+    },
+    drop,
+  }
 }
 
 /** Two primary presses draw a hip roof of the floor's period on the rectangle they span. */
@@ -85,35 +100,34 @@ export function useRoofTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { show, clear } = useToolFeedback()
+  const { show } = useToolFeedback()
   const cornerAt = usePointerCorner(floorId)
-  const firstRef = useFirstCorner(floorId)
+  const firstCorner = useFirstCorner(floorId)
 
-  function placeRoof(rectangle: RoofRectangle, onFloorId: string): void {
-    const { pitch, overhang } = roofPresetFor(resolvePeriod(session.getProject(), onFloorId))
+  function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
+    const { pitch, overhang } = roofPresetFor(resolvePeriod(session.getProject(), targetFloorId))
     const roof = rectangleRoof(rectangle, { pitch, overhang })
     if (roof === undefined) {
       show({ notice: RECTANGLE_REFUSAL_SENTENCE })
       return
     }
-    session.dispatch(addRoofs(onFloorId, [roof]))
+    session.dispatch(addRoofs(targetFloorId, [roof]))
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
-    firstRef.current = undefined
-    clear()
+    firstCorner.drop()
   }
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
-    const first = firstRef.current
+    const first = firstCorner.current()
     if (first === undefined) {
-      firstRef.current = cornerAt(event)
+      firstCorner.set(cornerAt(event))
       return
     }
     placeRoof(roofRectangle(first, cornerAt(event)), floorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
-    const first = firstRef.current
+    const first = firstCorner.current()
     if (first === undefined) return
     show({ outline: roofRectangleCorners(roofRectangle(first, cornerAt(event))) })
   }
