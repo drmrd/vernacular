@@ -26,6 +26,7 @@ import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
 import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
+import { ToolFeedbackLayer } from './tool-feedback-layer'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
@@ -323,6 +324,7 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
       <ChipLayer chips={dimensionChips(graph.dimensions, viewport, preferences)} />
       <FocusTooltip entity={focusedEntity} viewport={viewport} visible={focused} />
       <CandidateMarker candidate={authoringCandidate} tool={tool} viewport={viewport} />
+      <ToolFeedbackLayer viewport={viewport} />
       <OverlayReadouts
         viewport={viewport}
         preferences={preferences}
