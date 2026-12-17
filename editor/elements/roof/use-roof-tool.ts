@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, type RefObject, type PointerEvent } from 'react'
 import {
   addRoofs,
   rectangleRoof,
@@ -53,6 +53,25 @@ function useCornerSnap(floorId: string | null): (raw: Point) => RoofCorner {
 }
 
 /**
+ * A sentence shown from outside the plan, such as by "Cover this story" in the tool rail, drops the
+ * first corner. The returned ref holds the feedback the plan hook last showed; a raised attempt with
+ * other feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces
+ * the feedback without one.
+ */
+function useDropFirstOnFeedbackShownElsewhere(
+  firstRef: RefObject<RoofCorner | undefined>,
+): RefObject<ToolFeedback | undefined> {
+  const { feedback, attempt } = useToolFeedback()
+  const shownRef = useRef<ToolFeedback | undefined>(undefined)
+  const feedbackRef = useRef(feedback)
+  feedbackRef.current = feedback
+  useEffect(() => {
+    if (feedbackRef.current !== shownRef.current) firstRef.current = undefined
+  }, [attempt, firstRef])
+  return shownRef
+}
+
+/**
  * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
  * mount, where it replaces the provider's feedback with the candidate before any corner exists,
  * and again on each change of floor, which drops the first corner along with its outline.
@@ -61,9 +80,13 @@ function useRoofCorners(floorId: string | null): RoofCorners {
   const firstRef = useRef<RoofCorner | undefined>(undefined)
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
   const { show } = useToolFeedback()
+  const shownRef = useDropFirstOnFeedbackShownElsewhere(firstRef)
   const showWithCandidate = useCallback(
-    (feedback: ToolFeedback) => show({ ...feedback, candidate: candidateRef.current }),
-    [show],
+    (feedback: ToolFeedback) => {
+      shownRef.current = { ...feedback, candidate: candidateRef.current }
+      show(shownRef.current)
+    },
+    [show, shownRef],
   )
   const drop = useCallback(
     (feedback: ToolFeedback = {}) => {
@@ -134,7 +157,8 @@ export function useRoofTool(): ToolPointerHandlers {
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
     const rectangle = advanceCorners(corners, cornerAt(event))
-    if (rectangle !== undefined) placeRoof(rectangle, floorId)
+    if (rectangle === undefined) corners.show({})
+    else placeRoof(rectangle, floorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
