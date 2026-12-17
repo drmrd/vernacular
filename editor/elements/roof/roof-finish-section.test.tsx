@@ -9,11 +9,15 @@ import {
 import {
   assignSurfaceTreatment,
   builtinRoofingPatterns,
+  clearSurfacePaint,
   getEntry,
   motifUnitSize,
   patternTreatment,
+  surfaceKey,
   type Command,
   type Roof,
+  type SurfaceRef,
+  type SurfaceTreatment,
 } from '../../../core'
 import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-support'
 import { GRASS, withInstalledTextures } from '../../paint/texture-picker-test-support'
@@ -21,28 +25,42 @@ import { RoofFinishSection } from './roof-finish-section'
 
 afterEach(cleanup)
 
-const SHINGLES = getEntry(builtinRoofingPatterns, 'wood-shingles')
-const SHINGLE_SCALE_MM = SHINGLES ? motifUnitSize(SHINGLES.motif) : 0
+const SHINGLES = requireShingles()
+const SHINGLE_SCALE_MM = motifUnitSize(SHINGLES.motif)
+const WHOLE_ROOF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-sample' }
+const SOUTH_PLANE: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-sample', edgeId: 'south' }
+
+function requireShingles() {
+  const entry = getEntry(builtinRoofingPatterns, 'wood-shingles')
+  if (entry === undefined) throw new Error('wood-shingles is missing from the roofing registry')
+  return entry
+}
+
+// Answers only for the exact surfaces given, like the project paint lookup: no fallback.
+function exactTreatments(
+  entries: [SurfaceRef, SurfaceTreatment][],
+): (ref: SurfaceRef) => SurfaceTreatment | undefined {
+  return (ref) => entries.find(([entry]) => surfaceKey(entry) === surfaceKey(ref))?.[1]
+}
+
+const SHINGLE_FINISH = patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES.colors)
 
 interface SectionOptions {
   roof?: Roof
   store?: SurfaceSelectionStore
   dispatch?: (command: Command) => void
+  treatmentFor?: (ref: SurfaceRef) => SurfaceTreatment | undefined
 }
 
 function sectionElement({
   roof = sampleRoof(),
   store = createSurfaceSelectionStore(),
   dispatch = vi.fn(),
+  treatmentFor = () => undefined,
 }: SectionOptions = {}) {
   return (
     <SurfaceSelectionProvider store={store}>
-      <RoofFinishSection
-        roof={roof}
-        treatmentFor={() => undefined}
-        recent={[]}
-        dispatch={dispatch}
-      />
+      <RoofFinishSection roof={roof} treatmentFor={treatmentFor} recent={[]} dispatch={dispatch} />
     </SurfaceSelectionProvider>
   )
 }
@@ -142,7 +160,7 @@ describe('RoofFinishSection', () => {
     expect(sent.params).toEqual(
       assignSurfaceTreatment(
         { kind: 'roof-plane', roofId: 'roof-sample' },
-        patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES?.colors ?? []),
+        patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES.colors),
       ).params,
     )
   })
@@ -192,7 +210,7 @@ describe('RoofFinishSection', () => {
 
     const expected = assignSurfaceTreatment(
       { kind: 'roof-plane', roofId: 'roof-sample' },
-      patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES?.colors ?? []),
+      patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES.colors),
     )
     const sent = dispatch.mock.calls[0]?.[0] as Command
     expect(dispatch).toHaveBeenCalledTimes(1)
@@ -208,5 +226,50 @@ describe('RoofFinishSection', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
     })
     expect(screen.queryByRole('radio', { name: GRASS.name })).not.toBeInTheDocument()
+  })
+})
+
+describe('RoofFinishSection finish of one plane', () => {
+  it('shows the roof finish on a plane that has no finish of its own', () => {
+    const store = createSurfaceSelectionStore()
+    store.select(SOUTH_PLANE)
+
+    renderSection({ store, treatmentFor: exactTreatments([[WHOLE_ROOF, SHINGLE_FINISH]]) })
+
+    expect(screen.getByRole('radio', { name: 'Wood shingles' })).toBeChecked()
+  })
+
+  it('offers Same as the roof on a plane with its own finish and clears the plane when chosen', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const store = createSurfaceSelectionStore()
+    store.select(SOUTH_PLANE)
+
+    renderSection({
+      store,
+      dispatch,
+      treatmentFor: exactTreatments([[SOUTH_PLANE, SHINGLE_FINISH]]),
+    })
+    await user.click(screen.getByRole('button', { name: 'Same as the roof' }))
+
+    const sent = dispatch.mock.calls[0]?.[0] as Command
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe(clearSurfacePaint(SOUTH_PLANE).type)
+    expect(sent.params).toEqual(clearSurfacePaint(SOUTH_PLANE).params)
+  })
+
+  it('does not offer Same as the roof for the whole roof', () => {
+    renderSection({ treatmentFor: exactTreatments([[WHOLE_ROOF, SHINGLE_FINISH]]) })
+
+    expect(screen.queryByRole('button', { name: 'Same as the roof' })).not.toBeInTheDocument()
+  })
+
+  it('does not offer Same as the roof for a plane without a finish of its own', () => {
+    const store = createSurfaceSelectionStore()
+    store.select(SOUTH_PLANE)
+
+    renderSection({ store, treatmentFor: exactTreatments([[WHOLE_ROOF, SHINGLE_FINISH]]) })
+
+    expect(screen.queryByRole('button', { name: 'Same as the roof' })).not.toBeInTheDocument()
   })
 })
