@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { Point, Roof } from '../../../core'
@@ -15,6 +15,7 @@ import {
   EAST_MM,
   mountRoofTool,
   NORTH_MM,
+  planNotice,
   WALL_THICKNESS_MM,
 } from './roof-tool-test-support'
 
@@ -27,17 +28,24 @@ const ORIGIN: Point = { x: 0, y: 0 }
 const SOUTHWEST: Point = { x: -HALF_WALL_MM, y: -HALF_WALL_MM }
 const OPEN_FIRST: Point = { x: 2000, y: 1500 }
 const OPEN_SECOND: Point = { x: 5000, y: 4000 }
-const OPEN_THIRD: Point = { x: 5500, y: 1000 }
-const OPEN_FOURTH: Point = { x: 7500, y: 2500 }
+// East of the eave of the roof the "Cover this story" test draws, so no press lands on a roof.
+const OPEN_THIRD: Point = { x: 10000, y: 1000 }
+const OPEN_FOURTH: Point = { x: 12000, y: 2500 }
 
 async function mountArmed() {
   const mounted = mountRoofTool()
   await armRoofTool()
+  // The clicked chip keeps focus, and a focused chip owns the arrow keys it roves with.
+  act(() => (document.activeElement as HTMLElement).blur())
   return mounted
 }
 
 async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) await userEvent.keyboard(`{${key}}`)
+  for (let count = 0; count < times; count += 1) {
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    })
+  }
 }
 
 /** Arrow keys from the plan origin to `point`, which is a whole number of steps away. */
@@ -145,7 +153,7 @@ describe('Enter with the Roof tool', () => {
   })
 
   it('on a second press draws the roof that two presses at the same points draw', async () => {
-    const { pressAt, roofs, dispatched, selection } = await mountArmed()
+    const { pressAt, roofs, dispatched, selection, session } = await mountArmed()
     await press('Enter')
     await moveCandidateTo(OPEN_FIRST)
 
@@ -156,11 +164,42 @@ describe('Enter with the Roof tool', () => {
     expect(roofs()[0]!.outline).toHaveLength(4)
     expect(selection.getSelectedIds().size).toBe(1)
     expect(liveRegionText()).not.toBe(CORNER_SET)
+    const keyboardRoof = roofs()[0]!
+    expect(roofCorners(keyboardRoof)).toEqual(axisRectangle(SOUTHWEST, OPEN_FIRST))
+    act(() => session.undo())
+    expect(roofs()).toHaveLength(0)
     pressAt(ORIGIN)
     pressAt(OPEN_FIRST)
-    expect(roofs()).toHaveLength(2)
-    expect(withoutIds(roofs()[1]!)).toEqual(withoutIds(roofs()[0]!))
-    expect(roofCorners(roofs()[0]!)).toEqual(axisRectangle(SOUTHWEST, OPEN_FIRST))
+    expect(roofs()).toHaveLength(1)
+    expect(withoutIds(roofs()[0]!)).toEqual(withoutIds(keyboardRoof))
+  })
+
+  it('on a second press at the same candidate adds no roof, says none fits, and keeps the first corner', async () => {
+    const { roofs, dispatched } = await mountArmed()
+    await setCornerAt(OPEN_FIRST)
+
+    await press('Enter')
+
+    expect(planNotice()).toBe('No roof fits that rectangle')
+    expect(roofs()).toEqual([])
+    expect(dispatched()).toEqual([])
+    await press('ArrowRight', 5)
+    await press('ArrowUp', 4)
+    await press('Enter')
+    expect(roofs().map(roofCorners)).toEqual([
+      axisRectangle(OPEN_FIRST, { x: OPEN_FIRST.x + 500, y: OPEN_FIRST.y + 400 }),
+    ])
+  })
+
+  it('on the focused armed Roof chip sets a corner and says so', async () => {
+    await mountArmed()
+    await moveCandidateTo(OPEN_FIRST)
+    const chip = screen.getByRole('radio', { name: 'Roof' })
+    act(() => chip.focus())
+
+    fireEvent.keyDown(chip, { key: 'Enter' })
+
+    expect(liveRegionText()).toBe(CORNER_SET)
   })
 
   it('and a press for the second corner draw one roof', async () => {
