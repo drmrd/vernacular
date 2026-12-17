@@ -64,17 +64,21 @@ export function pointOnSegment(p: Point, a: Point, b: Point, tolerance: number):
   return distanceToSegment(p, a, b) <= tolerance
 }
 
-/** The distance from `point` to the nearest point of the segment [start, end]. */
-export function distanceToSegment(point: Point, start: Point, end: Point): number {
+/** The point of the segment [start, end] nearest `point`; `start` for a degenerate segment. */
+export function nearestPointOnSegment(point: Point, start: Point, end: Point): Point {
   const dx = end.x - start.x
   const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
   if (lengthSquared < DEGENERATE_SQUARED_LENGTH_MM2) {
-    return Math.hypot(point.x - start.x, point.y - start.y)
+    return { x: start.x, y: start.y }
   }
   const t = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
   const clamped = Math.max(0, Math.min(1, t))
-  const projX = start.x + clamped * dx
-  const projY = start.y + clamped * dy
-  return Math.hypot(point.x - projX, point.y - projY)
+  return { x: start.x + clamped * dx, y: start.y + clamped * dy }
+}
+
+/** The distance from `point` to the nearest point of the segment [start, end]. */
+export function distanceToSegment(point: Point, start: Point, end: Point): number {
+  const nearest = nearestPointOnSegment(point, start, end)
+  return Math.hypot(point.x - nearest.x, point.y - nearest.y)
 }

@@ -1,20 +1,22 @@
 import type { Point } from '../model/types'
 import { distance } from './point'
+import { nearestPointOnSegment } from './segment'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
-import { shift, subtract, unit, dot } from './vector'
+import { subtract, unit } from './vector'
 
 export interface OutlineSnap {
   /** The snapped point: a corner of an outline, or the nearest point of a side. */
   readonly point: Point
   /** Unit direction of the side snapped to; for a corner, of the side that leaves it. */
   readonly along: Point
+  /** Whether the point is a corner of the outline or a point along one of its sides. */
   readonly kind: 'corner' | 'side'
 }
 
 interface Side {
   readonly start: Point
+  readonly end: Point
   readonly along: Point
-  readonly length: number
 }
 
 interface Candidate {
@@ -30,7 +32,7 @@ function sidesOf(outline: readonly Point[]): Side[] {
     if (length < LENGTH_TOLERANCE_MM) {
       return []
     }
-    return [{ start, along: unit(subtract(end, start)), length }]
+    return [{ start, end, along: unit(subtract(end, start)) }]
   })
 }
 
@@ -43,8 +45,7 @@ function cornerCandidate(point: Point, side: Side): Candidate {
 }
 
 function sideCandidate(point: Point, side: Side): Candidate {
-  const reach = dot(subtract(point, side.start), side.along)
-  const onSide = shift(side.start, side.along, Math.max(0, Math.min(side.length, reach)))
+  const onSide = nearestPointOnSegment(point, side.start, side.end)
   return { snap: { point: onSide, along: side.along, kind: 'side' }, gap: distance(point, onSide) }
 }
 
