@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactElement } from 'react'
+import { StrictMode, type ReactElement } from 'react'
 import { vi } from 'vitest'
 import {
   ActiveFloorProvider,
@@ -139,6 +139,8 @@ export interface MountRoofToolOptions {
   readonly activeFloorId?: string | null
   /** Adds an empty floor above the ground floor, for a test that changes the active floor. */
   readonly upperFloor?: boolean
+  /** Renders under `<StrictMode>`, as the app does, so mount effects run twice. */
+  readonly strictMode?: boolean
 }
 
 function shellOver(
@@ -175,13 +177,15 @@ export function mountRoofTool({
   walls = rectangleWalls(),
   activeFloorId = GROUND_FLOOR_ID,
   upperFloor = false,
+  strictMode = false,
 }: MountRoofToolOptions = {}) {
   const session = createEditorSession(victorianProject(walls, upperFloor))
   const dispatch = vi.spyOn(session, 'dispatch')
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(activeFloorId)
   const probed: Probed = {}
-  render(shellOver(session, { selection, activeFloor }, probed))
+  const shell = shellOver(session, { selection, activeFloor }, probed)
+  render(strictMode ? <StrictMode>{shell}</StrictMode> : shell)
   return {
     session,
     selection,

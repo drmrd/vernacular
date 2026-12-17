@@ -93,4 +93,13 @@ describe('the Roof lines view toggle with the Roof tool', () => {
 
     expect(roofLinesToggle()).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('is turned on by choosing the Roof tool under strict mode', async () => {
+    mountRoofTool({ strictMode: true })
+    await turnRoofLinesOff()
+
+    await armRoofTool()
+
+    expect(roofLinesToggle()).toHaveAttribute('aria-pressed', 'true')
+  })
 })
