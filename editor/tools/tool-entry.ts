@@ -5,6 +5,11 @@ import type { ToolId } from './tool-types'
 export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
 export type ToolCursor = 'crosshair' | 'grab' | 'default'
 
+/**
+ * Pointer up, cancel, and leave can reach a tool that never saw the press (for
+ * example after a pan), so a tool must check its own press state, as the built-in
+ * tools do.
+ */
 export interface ToolPointerHandlers {
   readonly onPointerDown?: (event: PointerEvent<HTMLCanvasElement>) => void
   readonly onPointerMove?: (event: PointerEvent<HTMLCanvasElement>) => void

@@ -511,7 +511,8 @@ function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): 
   }
 }
 
-// Keyed by the tool id, so a tool switch remounts the host and empties the handlers.
+// Keyed by the tool id, so a tool switch remounts the host, which installs the new
+// tool's handlers (empty only when the new tool has none).
 function ActiveToolPointerSlot({ handlersRef }: { readonly handlersRef: ToolHandlersRef }) {
   const { tool } = useActiveTool()
   const entry = useToolRegistry().tool(tool)

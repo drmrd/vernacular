@@ -181,7 +181,9 @@ function composedPointerLeave(sources: PointerSources): void {
  * selection move-drag sits beneath them and above the marquee. The calibration
  * interaction runs next but is inert unless the calibrate tool is active. Otherwise
  * the wall tool, the place-opening tool, the place-furniture tool, and the
- * select-tool selection all see the pointer, each inert under the others' tool.
+ * select-tool selection all see the pointer, each inert under the others' tool. The
+ * registered active tool runs last and is skipped when an earlier member claims the
+ * event.
  */
 export function composePointerHandlers(sources: PointerSources): ComposedPointerHandlers {
   return {
