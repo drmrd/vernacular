@@ -1,5 +1,6 @@
 import { HouseLine } from '@phosphor-icons/react'
 import type { ToolEntry } from '../../tools/tool-entry'
+import { RoofToolOptions } from './roof-tool-options'
 
 export const roofTool: ToolEntry = {
   id: 'draw-roof',
@@ -7,4 +8,6 @@ export const roofTool: ToolEntry = {
   icon: HouseLine,
   cursor: 'crosshair',
   chip: { section: 'draw', order: 2 },
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the entry field is a component, so its name is PascalCase.
+  Options: RoofToolOptions,
 }
