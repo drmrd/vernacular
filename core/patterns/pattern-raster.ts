@@ -1,8 +1,15 @@
 import type { Color } from '../color/color'
-import { rasterCourses } from './courses-raster'
+import { parseHex } from '../color/hex'
+import { coursesCellSize, isCoursesLine } from './courses-raster'
 import type { PatternMotif } from './pattern-motif'
 
 export const PATTERN_RASTER_SIZE = 256
+
+const BYTES_PER_PIXEL = 4
+const MAX_CHANNEL = 255
+const HALF_PIXEL = 0.5
+
+type Rgba = readonly [number, number, number, number]
 
 /** One repeat cell as RGBA bytes, row-major, row 0 at the bottom of the cell. */
 export interface PatternRaster {
@@ -10,10 +17,39 @@ export interface PatternRaster {
   readonly pixels: Uint8ClampedArray
 }
 
+function toByte(channel: number): number {
+  return Math.round(channel * MAX_CHANNEL)
+}
+
+function rgbaOf(color: Color): Rgba {
+  const { r, g, b } = parseHex(color.srgbHex)
+  return [toByte(r), toByte(g), toByte(b), MAX_CHANNEL]
+}
+
 /**
- * Draws exactly one repeat cell of a motif. `colors[0]` is the field color;
- * `colors[1]` (falling back to `colors[0]`) is the line color.
+ * Samples each pixel center of a cell sized in millimeters. `colors[0]` is the
+ * field color; `colors[1]` (falling back to `colors[0]`) is the line color.
  */
+function fillCell(
+  cell: { width: number; height: number },
+  isLine: (xMm: number, yMm: number) => boolean,
+  colors: readonly Color[],
+): PatternRaster {
+  const fieldRgba = rgbaOf(colors[0]!)
+  const lineRgba = rgbaOf(colors[1] ?? colors[0]!)
+  const size = PATTERN_RASTER_SIZE
+  const pixels = new Uint8ClampedArray(size * size * BYTES_PER_PIXEL)
+  for (let row = 0; row < size; row++) {
+    const yMm = ((row + HALF_PIXEL) * cell.height) / size
+    for (let column = 0; column < size; column++) {
+      const xMm = ((column + HALF_PIXEL) * cell.width) / size
+      pixels.set(isLine(xMm, yMm) ? lineRgba : fieldRgba, (row * size + column) * BYTES_PER_PIXEL)
+    }
+  }
+  return { size, pixels }
+}
+
+/** Draws exactly one repeat cell of a motif. */
 export function rasterPattern(motif: PatternMotif, colors: readonly Color[]): PatternRaster {
-  return rasterCourses(motif, colors)
+  return fillCell(coursesCellSize(motif), isCoursesLine(motif), colors)
 }
