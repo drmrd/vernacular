@@ -801,6 +801,7 @@ add one.
 - A plate height below the wall height.
 - A gable-end wall that shows above a roof it should die into, which means the inner end of a
   cross gable reaches too far.
+  The notice names the wall by the compass side it faces (ADR-0269).
 - A porch whose deck is at or below grade while it has steps.
 - A chimney with no roof over it.
 
@@ -890,8 +891,8 @@ About two pull requests: combining bodies; chimneys.
 
 Contents: the hidden-part pass of section 6.2 with valleys; "Cover this story" for outlines with
 right-angle corners, limited to one outline whose sides are at least 300 mm; lower roofs drawn on
-the floor above; the function that finds the gable-end notice of section 12.4 (its inspector row, #1598,
-and the other notices wait); `Project.chimneys`, the revision, the chimney commands, derivation, drawing, and tool.
+the floor above; the gable-end notice of section 12.4, with its inspector row (#1557; the other notices
+wait); `Project.chimneys`, the revision, the chimney commands, derivation, drawing, and tool.
 
 Acceptance:
 
@@ -1001,7 +1002,7 @@ plan, and ADR-0267 records those rulings.
   `abutment`. "Cover this story" on a right-angle outline makes one hip body with all-eave edges for
   each maximal rectangle, and the spec keeps this form in place of the main body with abutting lobes
   (section 7.1). A lower roof is drawn on the floor above with the `surfaceFill` ink. Only the
-  function that finds the gable-end notice lands now, and its inspector row waits for #1598.
+  gable-end notice of section 12.4 lands now, with its inspector row (#1557). The other notices wait.
 
 ### 17.2 Still open
 
