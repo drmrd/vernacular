@@ -1,6 +1,7 @@
 import type { PointerEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { composePointerHandlers, type PointerSources } from './compose-pointer-handlers'
+import type { ToolPointerHandlers } from '../tools/tool-entry'
 
 // Every handler group is an inert stand-in: any method on it is a spy that
 // reports "not handled", so a press or move falls through the whole chain.
@@ -9,7 +10,8 @@ function inertGroup(): unknown {
 }
 
 function sourcesWith(overrides: Record<string, unknown>): PointerSources {
-  const groups = new Proxy(overrides, {
+  const withDefaults = { activeTool: () => ({}), ...overrides }
+  const groups = new Proxy(withDefaults, {
     get: (target, key) => (key in target ? Reflect.get(target, key) : inertGroup()),
   })
   return groups as unknown as PointerSources
@@ -40,5 +42,72 @@ describe('composePointerHandlers', () => {
 
     expect(onPointerCancel).toHaveBeenCalledWith(event)
     expect(interaction.onPointerCancel).toHaveBeenCalled()
+  })
+
+  describe('with a registered active tool', () => {
+    function composedWith(handlers: ToolPointerHandlers, overrides: Record<string, unknown> = {}) {
+      return composePointerHandlers(
+        sourcesWith({
+          activeTool: () => handlers,
+          clearAuthoringAnnouncement: vi.fn(),
+          ...overrides,
+        }),
+      )
+    }
+
+    it('delivers a pointer down to the active tool', () => {
+      const onPointerDown = vi.fn()
+      composedWith({ onPointerDown }).onPointerDown(event)
+      expect(onPointerDown).toHaveBeenCalledWith(event)
+    })
+
+    it('delivers a pointer move to the active tool', () => {
+      const onPointerMove = vi.fn()
+      composedWith({ onPointerMove }).onPointerMove(event)
+      expect(onPointerMove).toHaveBeenCalledWith(event)
+    })
+
+    it('delivers a pointer up to the active tool', () => {
+      const onPointerUp = vi.fn()
+      composedWith({ onPointerUp }).onPointerUp(event)
+      expect(onPointerUp).toHaveBeenCalledWith(event)
+    })
+
+    it('delivers a pointer cancel to the active tool', () => {
+      const onPointerCancel = vi.fn()
+      composedWith({ onPointerCancel }).onPointerCancel(event)
+      expect(onPointerCancel).toHaveBeenCalledWith(event)
+    })
+
+    it('delivers a pointer leave to the active tool', () => {
+      const onPointerLeave = vi.fn()
+      composedWith({ onPointerLeave }).onPointerLeave()
+      expect(onPointerLeave).toHaveBeenCalledTimes(1)
+    })
+
+    it('delivers a double click to the active tool', () => {
+      const onDoubleClick = vi.fn()
+      composedWith({ onDoubleClick }).onDoubleClick()
+      expect(onDoubleClick).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps a press the pan claims from the active tool', () => {
+      const onPointerDown = vi.fn()
+      const controls = { onPanPointerDown: vi.fn(() => true) }
+      composedWith({ onPointerDown }, { controls }).onPointerDown(event)
+      expect(onPointerDown).not.toHaveBeenCalled()
+    })
+
+    it('tolerates an active tool that has no handlers', () => {
+      const composed = composedWith({})
+      expect(() => {
+        composed.onPointerDown(event)
+        composed.onPointerMove(event)
+        composed.onPointerUp(event)
+        composed.onPointerCancel(event)
+        composed.onPointerLeave()
+        composed.onDoubleClick()
+      }).not.toThrow()
+    })
   })
 })
