@@ -13,3 +13,12 @@ export type PatternMotif =
     }
   | { kind: 'seams'; seamSpacing: number; seamWidth: number }
   | { kind: 'blocks'; blockSize: number; slatsPerBlock: number; lineWidth: number }
+
+/** One repeat cell in millimeters. */
+export interface PatternCell {
+  readonly width: number
+  readonly height: number
+}
+
+/** Whether a point (millimeters, from the cell's bottom-left) lies on a line of the pattern. */
+export type CellLineTest = (xMm: number, yMm: number) => boolean

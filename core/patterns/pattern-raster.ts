@@ -2,7 +2,7 @@ import type { Color } from '../color/color'
 import { parseHex } from '../color/hex'
 import { blocksCellSize, isBlocksLine } from './blocks-raster'
 import { coursesCellSize, isCoursesLine } from './courses-raster'
-import type { PatternMotif } from './pattern-motif'
+import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
 import { isSeamsLine, seamsCellSize } from './seams-raster'
 
 export const PATTERN_RASTER_SIZE = 256
@@ -33,8 +33,8 @@ function rgbaOf(color: Color): Rgba {
  * field color; `colors[1]` (falling back to `colors[0]`) is the line color.
  */
 function fillCell(
-  cell: { width: number; height: number },
-  isLine: (xMm: number, yMm: number) => boolean,
+  cell: PatternCell,
+  isLine: CellLineTest,
   colors: readonly Color[],
 ): PatternRaster {
   const [fieldColor, lineColor] = colors
