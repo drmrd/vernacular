@@ -23,7 +23,6 @@ const roofingPattern = ({
   id,
   name,
   colors: hexes.map((hex) => colorFromHex(hex)),
-  scale: 1,
   roughness,
   motif,
 })
