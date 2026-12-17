@@ -23,6 +23,17 @@ export interface RoofStartingValues {
   overhang: number
 }
 
+export type StoryCoverRefusal =
+  | 'no-rooms'
+  | 'slanted-side'
+  | 'separate-outlines'
+  | 'short-side'
+  | 'roof-rule'
+
+export type StoryCover<Refusal = StoryCoverRefusal> =
+  | { readonly roofs: Roof[] }
+  | { readonly refusal: Refusal }
+
 interface Side {
   start: Point
   end: Point
@@ -81,22 +92,21 @@ function leavesNoCourtyard(
 }
 
 /**
- * One roof body for each maximal rectangle of a right-angle story, or none unless the rectangles
- * form one outline whose sides are all at least the minimum long and the roof rules accept every
- * body.
+ * One roof body for each maximal rectangle of a right-angle story, or the reason there is none: the
+ * rectangles must form one outline whose sides are all at least the minimum long, and the roof
+ * rules must accept every body.
  */
-function rightAngleRoofs(
+function rightAngleCover(
   outerPolygons: readonly (readonly Point[])[],
   values: RoofStartingValues,
-): Roof[] {
+): StoryCover {
   const rectangles = maximalRectangles(outerPolygons, OUTLINE_TOLERANCE_MM)
-  if (rectangles.length === 0) return []
-  const isOneOutline =
-    isOneOverlappingGroup(rectangles) &&
-    boundarySideLengths(rectangles).every(
-      (length) => length >= MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM,
-    )
-  if (!isOneOutline) return []
+  if (rectangles.length === 0) return { refusal: 'slanted-side' }
+  if (!isOneOverlappingGroup(rectangles)) return { refusal: 'separate-outlines' }
+  const hasShortSide = boundarySideLengths(rectangles).some(
+    (length) => length < MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM,
+  )
+  if (hasShortSide) return { refusal: 'short-side' }
   const roofs = rectangles.flatMap((corners) => {
     const roof = acceptedRoof(
       createRoof({
@@ -107,26 +117,26 @@ function rightAngleRoofs(
     )
     return roof ? [roof] : []
   })
-  return roofs.length === rectangles.length ? roofs : []
+  return roofs.length === rectangles.length ? { roofs } : { refusal: 'roof-rule' }
 }
 
 /**
- * The roof bodies that cover a story, from the outer polygons of its rooms. A story whose rooms
- * leave more than the tolerance of its hull open, such as a ring around a courtyard, gets one roof
- * for each rectangle. A hull corner within the outline tolerance of the side between its neighbors
- * is no roof corner, and a story whose roof the roof rules refuse, such as one beyond the supported
- * extent, gets no roof.
+ * The roof bodies that cover a story, from the outer polygons of its rooms, or the reason it gets
+ * none. A story whose rooms leave more than the tolerance of its hull open, such as a ring around a
+ * courtyard, gets one roof for each rectangle. A hull corner within the outline tolerance of the
+ * side between its neighbors is no roof corner, and a story whose roof the roof rules refuse, such
+ * as one beyond the supported extent, gets no roof.
  */
-export function coverStoryRoofs(
+export function storyCover(
   outerPolygons: readonly (readonly Point[])[],
   values: RoofStartingValues,
-): Roof[] {
+): StoryCover {
   const hull = convexHull(outerPolygons.flat())
-  if (hull.length === 0) return []
+  if (hull.length === 0) return { refusal: 'no-rooms' }
   const roomSides = outerPolygons.flatMap(sidesOf)
   const coversHull = sidesOf(hull).every((hullSide) => isCovered(hullSide, roomSides))
   if (!coversHull || !leavesNoCourtyard(hull, outerPolygons)) {
-    return rightAngleRoofs(outerPolygons, values)
+    return rightAngleCover(outerPolygons, values)
   }
   const roof = acceptedRoof(
     createRoof({
@@ -135,5 +145,14 @@ export function coverStoryRoofs(
       overhang: values.overhang,
     }),
   )
-  return roof ? [roof] : []
+  return roof ? { roofs: [roof] } : { refusal: 'roof-rule' }
+}
+
+/** The roof bodies of {@link storyCover}, none when the story gets no roof. */
+export function coverStoryRoofs(
+  outerPolygons: readonly (readonly Point[])[],
+  values: RoofStartingValues,
+): Roof[] {
+  const cover = storyCover(outerPolygons, values)
+  return 'roofs' in cover ? cover.roofs : []
 }
