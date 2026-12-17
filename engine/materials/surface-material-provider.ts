@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 
 import {
-  builtinFloorPatterns,
+  builtinSurfacePatterns,
   colorFromHex,
   getEntry,
   solidTreatment,
@@ -11,6 +11,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { HeldMaterialCache } from './held-material-cache'
+import { PatternTextureCache } from './pattern-texture'
 import type { MaterialProvider, SurfaceImagePlacement, SurfaceRole } from './material-provider'
 import type { SurfaceImage, SurfaceImages } from './surface-image'
 import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
@@ -40,6 +41,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
   private readonly surfaceByKey = new HeldMaterialCache<string>()
+  private readonly patternTextures = new PatternTextureCache()
 
   constructor(options: SurfaceMaterialOptions) {
     this.paint = options.paint ?? {}
@@ -122,7 +124,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   ): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
       ...basePaintedParameters(role, treatment),
-      ...patternParameters(treatment),
+      ...patternParameters(treatment, this.patternTextures),
     })
   }
 
@@ -151,20 +153,28 @@ export function basePaintedParameters(
 }
 
 /**
- * The extra material parameters a `pattern` treatment contributes: the wearing
- * surface's roughness from the floor-pattern registry and the pattern id as
- * userData so the rendered material stays traceable to its finish. A solid
- * treatment contributes nothing, so its material keeps the prior appearance.
+ * The extra material parameters a `pattern` treatment contributes. A pattern found in
+ * the surface-pattern registry draws its motif as a texture over a white base, since the
+ * texture carries the colors, with the registry roughness; an unknown id keeps the flat
+ * tint. The pattern id is userData so the rendered material stays traceable to its
+ * finish. A solid treatment contributes nothing, so its material keeps the prior appearance.
  */
 export function patternParameters(
   treatment: SurfaceTreatment,
+  textures: PatternTextureCache,
 ): THREE.MeshStandardMaterialParameters {
   if (treatment.kind !== 'pattern') {
     return {}
   }
-  const pattern = getEntry(builtinFloorPatterns, treatment.patternId)
+  const pattern = getEntry(builtinSurfacePatterns, treatment.patternId)
+  const userData = { patternId: treatment.patternId }
+  if (pattern === undefined) {
+    return { userData }
+  }
   return {
-    ...(pattern === undefined ? {} : { roughness: pattern.roughness }),
-    userData: { patternId: treatment.patternId },
+    color: new THREE.Color('#ffffff'),
+    map: textures.get(pattern.id, pattern.motif, treatment.colors),
+    roughness: pattern.roughness,
+    userData,
   }
 }

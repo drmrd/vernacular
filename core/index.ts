@@ -159,6 +159,8 @@ export type { RoomPurpose } from './registries/room-purposes'
 export { ROOM_PURPOSE_REGISTRY_VERSION, builtinRoomPurposes } from './registries/room-purposes'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
+export type { PatternRaster } from './patterns/pattern-raster'
+export { PATTERN_RASTER_SIZE, rasterPattern } from './patterns/pattern-raster'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
