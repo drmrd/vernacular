@@ -9,19 +9,15 @@ import { polygonArea, polygonPerimeter } from '../geometry/polygon'
 import { isDegenerateFace, LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { boundarySideLengths, isOneOverlappingGroup } from '../geometry/rectangle-union'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
-import { createRoof } from './create-roof'
-import { acceptedRoof } from './roof-rules'
+import { acceptedRoofOn, type RoofStartingValues } from './roof-on-corners'
+
+export type { RoofStartingValues }
 
 /**
  * The shortest side a story outline may have for "Cover this story" to roof it with one body for
  * each rectangle: a design limit, since a shorter side makes a sliver of a roof body.
  */
 export const MINIMUM_COVER_STORY_SIDE_MM = 300
-
-export interface RoofStartingValues {
-  pitch: number
-  overhang: number
-}
 
 export type StoryCoverRefusal =
   | 'no-rooms'
@@ -88,17 +84,6 @@ function leavesNoCourtyard(
 ): boolean {
   return subtractConvexPolygons(hull, outerPolygons.flatMap(convexParts)).every((piece) =>
     isDegenerateFace(polygonArea(piece), polygonPerimeter(piece), OUTLINE_TOLERANCE_MM),
-  )
-}
-
-/** The roof the roof rules accept on these corners, or undefined when they refuse it. */
-function acceptedRoofOn(corners: readonly Point[], values: RoofStartingValues): Roof | undefined {
-  return acceptedRoof(
-    createRoof({
-      edges: corners.map((start) => ({ start })),
-      pitch: values.pitch,
-      overhang: values.overhang,
-    }),
   )
 }
 

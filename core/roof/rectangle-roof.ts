@@ -2,18 +2,16 @@ import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, leftPerp, shift, subtract, unit } from '../geometry/vector'
-import type { RoofStartingValues } from './cover-story'
-import { createRoof } from './create-roof'
-import { acceptedRoof } from './roof-rules'
+import { acceptedRoofOn, type RoofStartingValues } from './roof-on-corners'
 
 const PLAN_AXIS: Point = { x: 1, y: 0 }
 
 /** Two opposite corners of a roof rectangle, and the direction its sides run along. */
 export interface RoofRectangle {
-  first: Point
-  second: Point
+  readonly first: Point
+  readonly second: Point
   /** A unit direction that two sides run parallel to; the plan x axis when absent. */
-  along?: Point
+  readonly along?: Point
 }
 
 /**
@@ -42,13 +40,5 @@ export function rectangleRoof(
   rectangle: RoofRectangle,
   values: RoofStartingValues,
 ): Roof | undefined {
-  const corners = roofRectangleCorners(rectangle)
-  if (corners.length === 0) return undefined
-  return acceptedRoof(
-    createRoof({
-      edges: corners.map((start) => ({ start })),
-      pitch: values.pitch,
-      overhang: values.overhang,
-    }),
-  )
+  return acceptedRoofOn(roofRectangleCorners(rectangle), values)
 }
