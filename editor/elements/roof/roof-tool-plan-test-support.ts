@@ -89,6 +89,23 @@ interface Held {
 const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
 const DOWN: Held = { button: PRIMARY_BUTTON, buttons: 1 }
 
+/** The sentence in the plan's live region. */
+export function liveRegionText(): string {
+  return document.querySelector('.plan-overlay__live')?.textContent ?? ''
+}
+
+/** Where the candidate marker shows in whole plan millimeters, or `null` when it is not shown. */
+function shownCandidate(viewport: Viewport): Point | null {
+  const marker = screen.queryByTestId('plan-authoring-candidate')
+  if (marker === null) return null
+  const world = screenToWorld(
+    { x: Number.parseFloat(marker.style.left), y: Number.parseFloat(marker.style.top) },
+    viewport,
+  )
+  // Adding 0 turns a rounded -0 into 0, which `toEqual` tells apart.
+  return { x: Math.round(world.x) + 0, y: Math.round(world.y) + 0 }
+}
+
 /** The corners of the outline in progress in plan millimeters, or `null` when none is shown. */
 function shownOutline(viewport: Viewport): Point[] | null {
   const polygon = screen.queryByTestId('plan-tool-outline')
@@ -140,5 +157,6 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     /** The catch radius of the default snap preferences, in plan millimeters at the live zoom. */
     snapRadiusMm: () => DEFAULT_SNAP_PREFERENCES.pixelRadius / viewport().scale,
     outlineCorners: () => shownOutline(viewport()),
+    candidate: () => shownCandidate(viewport()),
   }
 }

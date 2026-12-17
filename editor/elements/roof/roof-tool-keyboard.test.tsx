@@ -1,0 +1,250 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import type { Point, Roof } from '../../../core'
+import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
+import {
+  axisRectangle,
+  inMillimeters,
+  liveRegionText,
+  pressEscape,
+  roofCorners,
+} from './roof-tool-plan-test-support'
+import {
+  armRoofTool,
+  EAST_MM,
+  mountRoofTool,
+  NORTH_MM,
+  WALL_THICKNESS_MM,
+} from './roof-tool-test-support'
+
+const HALF_WALL_MM = WALL_THICKNESS_MM / 2
+const CORNER_SET = 'Roof corner set'
+const CORNER_SET_ON_FACE = 'Roof corner set on a wall face'
+const CORNER_CLEARED = 'Roof corner cleared'
+
+const ORIGIN: Point = { x: 0, y: 0 }
+const SOUTHWEST: Point = { x: -HALF_WALL_MM, y: -HALF_WALL_MM }
+const OPEN_FIRST: Point = { x: 2000, y: 1500 }
+const OPEN_SECOND: Point = { x: 5000, y: 4000 }
+const OPEN_THIRD: Point = { x: 5500, y: 1000 }
+const OPEN_FOURTH: Point = { x: 7500, y: 2500 }
+
+async function mountArmed() {
+  const mounted = mountRoofTool()
+  await armRoofTool()
+  return mounted
+}
+
+async function press(key: string, times = 1): Promise<void> {
+  for (let count = 0; count < times; count += 1) await userEvent.keyboard(`{${key}}`)
+}
+
+/** Arrow keys from the plan origin to `point`, which is a whole number of steps away. */
+async function moveCandidateTo(point: Point): Promise<void> {
+  await press(point.x < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(point.x) / CANDIDATE_STEP_MM)
+  await press(point.y < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(point.y) / CANDIDATE_STEP_MM)
+}
+
+async function setCornerAt(point: Point): Promise<void> {
+  await moveCandidateTo(point)
+  await press('Enter')
+}
+
+function withoutIds(roof: Roof) {
+  const { pitch, overhang, rakeOverhang, plateHeight, name } = roof
+  const outline = roof.outline.map(({ start, kind }) => ({ start, kind }))
+  return { name, outline, pitch, overhang, rakeOverhang, plateHeight }
+}
+
+function toolIsChecked(name: 'Roof' | 'Select'): boolean {
+  return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'
+}
+
+interface Pressable {
+  readonly pressAt: (point: Point) => void
+  readonly roofs: () => readonly Roof[]
+}
+
+// The next two presses make a roof between exactly those two points, so no earlier key press left
+// a corner behind.
+function expectNextTwoPressesToDrawTheRoof({ pressAt, roofs }: Pressable): void {
+  const before = roofs().length
+  pressAt(OPEN_THIRD)
+  pressAt(OPEN_FOURTH)
+  expect(roofs().slice(before).map(roofCorners)).toEqual([axisRectangle(OPEN_THIRD, OPEN_FOURTH)])
+}
+
+describe('the candidate with the Roof tool', () => {
+  it('shows at the plan origin when the tool arms', async () => {
+    const { candidate } = await mountArmed()
+
+    expect(candidate()).toEqual(ORIGIN)
+  })
+
+  it('moves by one step for each arrow key and says where it is', async () => {
+    const { candidate } = await mountArmed()
+
+    await press('ArrowRight')
+    expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
+    expect(liveRegionText()).toBe('Candidate at 100, 0')
+
+    await press('ArrowUp')
+    expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
+    expect(liveRegionText()).toBe('Candidate at 100, 100')
+
+    await press('ArrowLeft', 2)
+    await press('ArrowDown')
+    expect(candidate()).toEqual({ x: -CANDIDATE_STEP_MM, y: 0 })
+    expect(liveRegionText()).toBe('Candidate at -100, 0')
+  })
+})
+
+describe('Enter with the Roof tool', () => {
+  it('sets the first corner at the candidate and says so', async () => {
+    const { outlineCorners } = await mountArmed()
+    await moveCandidateTo(OPEN_FIRST)
+
+    await press('Enter')
+
+    expect(liveRegionText()).toBe(CORNER_SET)
+    await press('ArrowRight')
+    await press('ArrowUp')
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, { x: OPEN_FIRST.x + 100, y: OPEN_FIRST.y + 100 }),
+    )
+  })
+
+  it('snaps the first corner to the wall faces when the candidate is within reach of them', async () => {
+    const { outlineCorners } = await mountArmed()
+
+    await press('Enter')
+
+    expect(liveRegionText()).toBe(CORNER_SET_ON_FACE)
+    await press('ArrowRight', 2)
+    await press('ArrowUp', 3)
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(SOUTHWEST, { x: 2 * CANDIDATE_STEP_MM, y: 3 * CANDIDATE_STEP_MM }),
+    )
+  })
+
+  it('shows the outline following each arrow key after the first corner', async () => {
+    const { outlineCorners, candidate } = await mountArmed()
+    await setCornerAt(OPEN_FIRST)
+
+    await press('ArrowRight', 5)
+    await press('ArrowUp', 4)
+
+    const moved = { x: OPEN_FIRST.x + 500, y: OPEN_FIRST.y + 400 }
+    expect(candidate()).toEqual(moved)
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(axisRectangle(OPEN_FIRST, moved))
+    await press('ArrowLeft', 3)
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, { x: moved.x - 300, y: moved.y }),
+    )
+  })
+
+  it('on a second press draws the roof that two presses at the same points draw', async () => {
+    const { pressAt, roofs, dispatched, selection } = await mountArmed()
+    await press('Enter')
+    await moveCandidateTo(OPEN_FIRST)
+
+    await press('Enter')
+
+    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-roofs'])
+    expect(roofs()).toHaveLength(1)
+    expect(roofs()[0]!.outline).toHaveLength(4)
+    expect(selection.getSelectedIds().size).toBe(1)
+    expect(liveRegionText()).not.toBe(CORNER_SET)
+    pressAt(ORIGIN)
+    pressAt(OPEN_FIRST)
+    expect(roofs()).toHaveLength(2)
+    expect(withoutIds(roofs()[1]!)).toEqual(withoutIds(roofs()[0]!))
+    expect(roofCorners(roofs()[0]!)).toEqual(axisRectangle(SOUTHWEST, OPEN_FIRST))
+  })
+
+  it('and a press for the second corner draw one roof', async () => {
+    const { pressAt, roofs, dispatched } = await mountArmed()
+    await setCornerAt(OPEN_FIRST)
+
+    pressAt(OPEN_SECOND)
+
+    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-roofs'])
+    expect(roofs().map(roofCorners)).toEqual([axisRectangle(OPEN_FIRST, OPEN_SECOND)])
+  })
+})
+
+describe('Escape with the Roof tool', () => {
+  it('drops the first corner, says so, claims the key, and keeps the tool', async () => {
+    const mounted = await mountArmed()
+    await setCornerAt(OPEN_FIRST)
+    await press('ArrowRight')
+    expect(mounted.outlineCorners()).not.toBeNull()
+
+    const { claimed } = await pressEscape()
+
+    expect(claimed).toBe(true)
+    expect(liveRegionText()).toBe(CORNER_CLEARED)
+    expect(toolIsChecked('Roof')).toBe(true)
+    expect(mounted.outlineCorners()).toBeNull()
+    await press('ArrowRight')
+    expect(mounted.outlineCorners()).toBeNull()
+    expectNextTwoPressesToDrawTheRoof(mounted)
+  })
+
+  it('at rest returns to Select', async () => {
+    await mountArmed()
+
+    const { claimed } = await pressEscape()
+
+    expect(claimed).toBe(false)
+    await waitFor(() => expect(toolIsChecked('Select')).toBe(true))
+  })
+})
+
+describe('keys that belong to something other than the plan', () => {
+  it('typed in a text field move no candidate and set no corner', async () => {
+    const mounted = await mountArmed()
+    render(<input aria-label="Scratch note" />)
+    await userEvent.click(screen.getByRole('textbox', { name: 'Scratch note' }))
+    const spoken = liveRegionText()
+
+    await userEvent.keyboard('{ArrowRight}{ArrowUp}{Enter}{ArrowLeft}')
+
+    expect(mounted.candidate()).toEqual(ORIGIN)
+    expect(liveRegionText()).toBe(spoken)
+    expect(mounted.outlineCorners()).toBeNull()
+    expectNextTwoPressesToDrawTheRoof(mounted)
+  })
+
+  it('on the focused "Cover this story" button cover the story and set no corner', async () => {
+    const mounted = await mountArmed()
+    screen.getByRole('button', { name: 'Cover this story' }).focus()
+
+    await userEvent.keyboard('{Enter}')
+
+    expect(mounted.roofs().map(roofCorners)).toEqual([
+      axisRectangle(SOUTHWEST, { x: EAST_MM + HALF_WALL_MM, y: NORTH_MM + HALF_WALL_MM }),
+    ])
+    expect(mounted.dispatched().map((command) => command.type)).toEqual(['floor/add-roofs'])
+    expect(mounted.outlineCorners()).toBeNull()
+    expect(liveRegionText()).not.toBe(CORNER_SET)
+    expect(liveRegionText()).not.toBe(CORNER_SET_ON_FACE)
+    expectNextTwoPressesToDrawTheRoof(mounted)
+  })
+
+  it('on an overlay proxy select its element and set no corner', async () => {
+    const mounted = await mountArmed()
+    const proxy = screen.getByRole('option', { name: /^Wall 1/ })
+    proxy.focus()
+
+    await userEvent.keyboard('{Enter}')
+
+    expect(mounted.selection.getSelectedIds().size).toBe(1)
+    expect(mounted.dispatched()).toEqual([])
+    expect(mounted.outlineCorners()).toBeNull()
+    expect(liveRegionText()).not.toBe(CORNER_SET)
+    expect(liveRegionText()).not.toBe(CORNER_SET_ON_FACE)
+    expectNextTwoPressesToDrawTheRoof(mounted)
+  })
+})
