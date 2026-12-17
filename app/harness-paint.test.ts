@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import {
   builtinPalettes,
+  builtinSurfacePatterns,
+  createEmptyProject,
+  getEntry,
+  motifUnitSize,
+  patternTreatment,
+  resolveSurfacePaint,
   pathEnd,
   pathStart,
   colorFromHex,
@@ -18,6 +24,16 @@ import {
 } from '../core'
 import { HARNESS_FIXTURES } from '../bridge/react/harness-fixtures'
 import { HARNESS_TILED_IMAGE_TINT_HEX, resolveHarnessPaint } from './harness-paint'
+
+// The gable-roof harness scene's one roof, and the south eave plane of it.
+const GABLE_ROOF_ID = 'roof'
+const EAVE_EDGE_ID = 'south'
+
+function patternAsPicked(patternId: string): SurfaceTreatment {
+  const pattern = getEntry(builtinSurfacePatterns, patternId)
+  if (pattern === undefined) throw new Error(`missing builtin pattern ${patternId}`)
+  return patternTreatment(patternId, motifUnitSize(pattern.motif), pattern.colors)
+}
 
 const floorKey = surfaceKey({ kind: 'floor', floorId: 'demo' })
 
@@ -252,5 +268,32 @@ describe('resolveHarnessPaint with tiled-image entries', () => {
   it('an unknown paint value still gives no paint', () => {
     expect(resolveHarnessPaint('tiled-images')).toBeUndefined()
     expect(resolveHarnessPaint(`brick:floor:${formatAssetReference(BRICK)}`)).toBeUndefined()
+  })
+})
+
+describe('resolveHarnessPaint for roof finishes', () => {
+  it('resolves roof-finishes to wood shingles on the whole gable roof and slate on its south eave plane', () => {
+    const store = resolveHarnessPaint('roof-finishes')
+    const project = {
+      ...createEmptyProject({
+        name: 'Roof finishes',
+        units: 'metric',
+        period: 'victorian',
+        appVersion: 'harness',
+      }),
+      paint: store,
+    }
+
+    expect(Object.keys(store ?? {})).toHaveLength(2)
+    expect(resolveSurfacePaint(project, { kind: 'roof-plane', roofId: GABLE_ROOF_ID })).toEqual(
+      patternAsPicked('wood-shingles'),
+    )
+    expect(
+      resolveSurfacePaint(project, {
+        kind: 'roof-plane',
+        roofId: GABLE_ROOF_ID,
+        edgeId: EAVE_EDGE_ID,
+      }),
+    ).toEqual(patternAsPicked('slate'))
   })
 })
