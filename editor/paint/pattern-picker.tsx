@@ -14,13 +14,19 @@ export interface PatternPickerProps {
   dispatch: (command: Command) => void
 }
 
+const PATTERN_LEGENDS = new Map<SurfaceRef['kind'], string>([
+  ['floor', 'Floor pattern'],
+  ['roof-plane', 'Roofing'],
+])
+
 /** Pick a pattern from the family the selected surface kind offers (floor patterns, roofing). */
 export function PatternPicker({ surface, patternId, dispatch }: PatternPickerProps) {
   const family = patternFamilyFor(surface.kind)
-  if (family === undefined) return null
+  const legend = PATTERN_LEGENDS.get(surface.kind)
+  if (family === undefined || legend === undefined) return null
   return (
     <fieldset>
-      <legend>{surface.kind === 'floor' ? 'Floor pattern' : 'Roofing'}</legend>
+      <legend>{legend}</legend>
       {Object.values(family.entries).map((pattern) => (
         <label key={pattern.id}>
           <input
