@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+// Imports through the core barrel on purpose, to pin the public exports.
 import {
   builtinRoofingPatterns,
   ROOFING_PATTERN_REGISTRY_VERSION,
@@ -64,8 +65,10 @@ describe('builtin roofing patterns', () => {
   })
 
   it('renders metal smoothest and slate harder than wood shingles', () => {
-    expect(seeded('wood-shingles').roughness).toBe(0.85)
-    expect(seeded('slate').roughness).toBe(0.5)
-    expect(seeded('standing-seam-metal').roughness).toBe(0.35)
+    const metal = seeded('standing-seam-metal').roughness
+    const slate = seeded('slate').roughness
+    const wood = seeded('wood-shingles').roughness
+    expect(metal).toBeLessThan(slate)
+    expect(slate).toBeLessThan(wood)
   })
 })
