@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import { rasterPattern, type Color, type PatternRaster, type SurfacePattern } from '../../core'
+import { rasterPattern, type Color, type PatternMotif, type PatternRaster } from '../../core'
 
 /** Wraps one repeat cell in a repeating, mipmapped sRGB texture set up like a decoded color image. */
 function patternTexture(raster: PatternRaster): THREE.DataTexture {
@@ -25,11 +25,7 @@ function patternTexture(raster: PatternRaster): THREE.DataTexture {
 export class PatternTextureCache {
   private readonly textures = new Map<string, THREE.DataTexture>()
 
-  get(
-    patternId: string,
-    motif: SurfacePattern['motif'],
-    colors: readonly Color[],
-  ): THREE.DataTexture {
+  get(patternId: string, motif: PatternMotif, colors: readonly Color[]): THREE.DataTexture {
     const key = `${patternId}:${colors.map((color) => color.srgbHex).join(',')}`
     let texture = this.textures.get(key)
     if (texture === undefined) {
