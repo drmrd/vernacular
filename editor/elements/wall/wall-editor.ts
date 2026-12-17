@@ -29,4 +29,10 @@ export const wallEditor: ElementEditor<WallSceneNode> = {
     return midpoint(start, end)
   },
   moveGhost: (wall) => [chord(wall)],
+  tool: {
+    id: 'draw-wall',
+    label: 'Wall',
+    cursor: 'crosshair',
+    chip: { section: 'draw', order: 0 },
+  },
 }

@@ -17,5 +17,7 @@ export function toolLabel(tool: ToolId): string {
       return 'Furniture'
     case 'place-stair':
       return 'Stairs'
+    default:
+      return tool
   }
 }

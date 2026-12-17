@@ -9,4 +9,10 @@ export const openingEditor: ElementEditor<OpeningSceneNode> = {
   Inspector: OpeningInspector,
   measure: (opening, preferences) => `, ${formatAdaptiveLength(opening.width, preferences)} wide`,
   anchor: (opening) => opening.center,
+  tool: {
+    id: 'place-opening',
+    label: 'Opening',
+    cursor: 'crosshair',
+    chip: { section: 'draw', order: 1 },
+  },
 }

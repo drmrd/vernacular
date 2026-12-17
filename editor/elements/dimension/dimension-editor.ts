@@ -13,4 +13,10 @@ export const dimensionEditor: ElementEditor<DimensionSceneNode> = {
     return midpoint(geometry.lineStart, geometry.lineEnd)
   },
   moveGhost: (dimension) => [{ start: dimension.start, end: dimension.end }],
+  tool: {
+    id: 'dimension',
+    label: 'Dimension',
+    cursor: 'crosshair',
+    chip: { section: 'annotate', order: 0 },
+  },
 }

@@ -10,6 +10,7 @@ import type {
   UnitPreferences,
 } from '../../core'
 import type { PreviewSegment } from '../plan/draw-plan'
+import type { ToolEntry } from '../tools/tool-entry'
 
 export interface ElementInspectorProps {
   readonly element: ElementRef
@@ -31,6 +32,8 @@ export interface ElementEditor<Node extends ElementSceneNode = ElementSceneNode>
   anchor?(node: Node): Point
   /** What a drag draws for the node. Without it, the box of the bounds of a node that can move. */
   moveGhost?(node: Node): readonly PreviewSegment[]
+  /** The tool that places or draws this kind. Absent when the kind has none. */
+  readonly tool?: ToolEntry
 }
 
 export interface ElementEditorRegistry {
