@@ -1,5 +1,9 @@
 import {
+  builtinSurfacePatterns,
   colorFromHex,
+  getEntry,
+  motifUnitSize,
+  patternTreatment,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
@@ -11,7 +15,8 @@ import {
 } from '../core'
 import { parseSurfaceTextureEntries } from './surface-texture-entries'
 
-// Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
+// The roof-finishes store (`?fixture=scene-harness&scene=gable-roof&paint=roof-finishes`)
+// paints the gable roof. Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
 // (`?fixture=scene-harness&paint=demo`) and the specular-contrast gate
 // (`?fixture=scene-harness&paint=finish-contrast`). Each pins one color/finish pair to
 // the floor and another to every wall, so the committed baselines show real paint.
@@ -125,12 +130,34 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
   return exteriorWallsPaintStore('#33312e')
 }
 
+// The gable-roof harness scene's roof, finished in wood shingles overall with slate on the
+// south edge's plane, the two treatments the roof finish section writes.
+const GABLE_ROOF_ID = 'roof'
+const GABLE_ROOF_OVERRIDE_EDGE_ID = 'south'
+
+function roofPatternTreatment(patternId: string): SurfaceTreatment[] {
+  const pattern = getEntry(builtinSurfacePatterns, patternId)
+  return pattern === undefined
+    ? []
+    : [patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors)]
+}
+
+function roofFinishesPaintStore(): Record<string, SurfaceTreatment> {
+  const overall = { kind: 'roof-plane', roofId: GABLE_ROOF_ID } as const
+  const southPlane = { ...overall, edgeId: GABLE_ROOF_OVERRIDE_EDGE_ID }
+  return Object.fromEntries([
+    ...roofPatternTreatment('wood-shingles').map((t) => [surfaceKey(overall), t]),
+    ...roofPatternTreatment('slate').map((t) => [surfaceKey(southPlane), t]),
+  ])
+}
+
 // The fixed paint stores, by their `?paint=` value.
 const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
   ['demo', demoPaintStore],
   ['finish-contrast', finishContrastPaintStore],
   ['daylight-white', daylightWhitePaintStore],
   ['drafting-charcoal', draftingCharcoalPaintStore],
+  ['roof-finishes', roofFinishesPaintStore],
 ])
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
@@ -161,7 +188,8 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
- * base color with contrasting finishes, a bare six-hex-digit value paints just the floor
+ * base color with contrasting finishes, `'roof-finishes'` finishes the gable roof in wood
+ * shingles with a slate south plane, a bare six-hex-digit value paints just the floor
  * with that color, `exterior:` and six hex digits paint the exterior side of the four walls
  * a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
  * surfaces a tiled-image finish with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), and
