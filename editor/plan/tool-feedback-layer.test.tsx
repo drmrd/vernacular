@@ -16,7 +16,7 @@ const OUTLINE: readonly Point[] = [
 const CANDIDATE: Point = { x: 400, y: 250 }
 
 function renderLayer(feedback: ToolFeedback): HTMLElement {
-  const value = { feedback, attempt: 1, show: () => {}, clear: () => {} }
+  const value = { feedback, attempt: 1, show: () => {}, clear: () => {}, moveOutline: () => {} }
   const { container } = render(
     <ToolFeedbackContext.Provider value={value}>
       <ToolFeedbackLayer viewport={VIEWPORT} />
