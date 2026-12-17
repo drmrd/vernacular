@@ -42,7 +42,7 @@ All lengths in millimeters. Colors are `Color` from `core/color/color.ts`; the r
 export type PatternMotif =
   | { kind: 'courses'; unitWidth: number; courseHeight: number; stagger: number; jointWidth: number }
   | { kind: 'seams'; seamSpacing: number; seamWidth: number }
-  | { kind: 'blocks'; blockSize: number; slatsPerBlock: number }
+  | { kind: 'blocks'; blockSize: number; slatsPerBlock: number; lineWidth: number }
 
 // core/patterns/pattern-tiling.ts
 export interface PatternTiling { width: number; height: number } // repeat cell, mm
@@ -58,7 +58,7 @@ export function rasterPattern(motif: PatternMotif, colors: readonly Color[]): Pa
 - `colors[0]` is the field color. `colors[1]` (if present, else `colors[0]`) is the line color: joints, seams, slat lines.
 - `courses`: the repeat cell is `unitWidth` wide and two courses (`2 * courseHeight`) high, at `scale` 1. A horizontal joint `jointWidth` thick runs at the bottom of each course. Vertical joints of `jointWidth` run at unit boundaries; the second course shifts its joints by `stagger * unitWidth` (stagger is a fraction 0 to 1). Pixels map the cell's millimeters proportionally to the 256 square in each axis. A joint starts at its boundary: a horizontal joint fills the bottom `jointWidth` of each course, and a vertical joint fills `[offset, offset + jointWidth)` wrapped modulo the cell width, where `offset` is 0 in the first course and `stagger * unitWidth` in the second.
 - `seams`: the cell is `seamSpacing` wide and `seamSpacing` high; one vertical seam `seamWidth` wide at the left edge (u = 0); no horizontal lines.
-- `blocks`: the cell is `2 * blockSize` square, four blocks in a checker; each block has `slatsPerBlock` slats separated by line-color lines, horizontal slats in the bottom-left and top-right blocks and vertical slats in the other two.
+- `blocks`: the cell is `2 * blockSize` square, four blocks in a checker; each block has `slatsPerBlock` slats separated by line-color lines, horizontal slats in the bottom-left and top-right blocks and vertical slats in the other two. Each slat is `pitch = blockSize / slatsPerBlock` across. A line `lineWidth` thick fills the start of each slat: in a horizontal-slat block it fills `[k * pitch, k * pitch + lineWidth)` of the height within the block, and in a vertical-slat block the same span of the width, for slat `k` from 0. The ends of the slats get no line.
 - Seamless: the left column equals what would follow the right column, and the bottom row what would follow the top row (the pattern is periodic in the cell).
 - `patternTiling(motif, scale)` returns the cell size times `scale` (courses: `unitWidth * scale` by `2 * courseHeight * scale`).
 - Registry `scale` on an entry is the default treatment scale (a multiplier, 1 for the new roofing entries). The existing floor entries keep their `scale` field meaning repeat size in millimeters; cycle 6 converts them to motif plus scale 1 and keeps their look sizes (plank 150 mm wide, tile 300 mm, parquet 100 mm module).
