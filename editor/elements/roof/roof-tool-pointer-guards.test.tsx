@@ -115,13 +115,19 @@ describe('a press that is not a corner', () => {
     expectNextTwoPressesToDrawTheRoof(mounted)
   })
 
-  it('starts no marquee and selects no wall under the Roof tool', async () => {
-    const { pressAt, dragFromTo, selection, roofs } = await mountArmed()
+  it('on a wall selects no wall under the Roof tool', async () => {
+    const { pressAt, selection } = await mountArmed()
 
     pressAt(ON_SOUTH_WALL)
+
     expect(selection.getSelectedIds().size).toBe(0)
+  })
+
+  it('as a drag across the walls starts no marquee and selects nothing under the Roof tool', async () => {
+    const { dragFromTo, selection, roofs } = await mountArmed()
 
     dragFromTo(OUTSIDE_SOUTHWEST, OUTSIDE_NORTHEAST)
+
     expect(selection.getSelectedIds().size).toBe(0)
     expect(roofs()).toEqual([])
   })
