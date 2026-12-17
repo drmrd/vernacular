@@ -88,6 +88,10 @@ A refused story shows one of six notices, from `editor/elements/roof/roof-tool-m
 `has-roofs` is checked first, on any roof the floor already holds. The other five come from
 `storyCover`. With no active floor the button does nothing.
 
+A sentence shown from the tool rail keeps the keyboard candidate and drops a first corner the plan
+had set (`editor/elements/roof/roof-tool-options.tsx`, and `useDropFirstOnFeedbackShownElsewhere`
+in `use-roof-tool.ts`). The first press that sets a corner clears any standing notice.
+
 ### A rectangle by two corners
 
 Two primary-button presses draw a roof. The first sets a corner and the second places a hip roof
@@ -132,8 +136,10 @@ A change of floor drops the first corner.
 With the "Roof lines" view toggle off, a new roof is not drawn and has no proxy in the accessible
 overlay. The tool's hook therefore calls `setShowRoofLines(true)` when it mounts, which is when the
 tool is armed. `ViewOverlayValue` gains that setter. A setter, unlike the toggle, stays idempotent
-when StrictMode runs the effect twice. A user who turns the lines off while the tool is armed keeps
-them off.
+when StrictMode runs the effect twice. The lines turn on whenever the plan mounts with the Roof tool
+armed: on choosing the tool, and on coming back to the plan view with it armed, because `PlanView`
+remounts on each view-mode switch (`editor/viewport/view-mode-viewport.tsx`) and the first corner and
+the keyboard candidate reset then too. A toggle off holds until the next such mount.
 
 ### Owner decisions
 
@@ -144,7 +150,7 @@ The plan took five product decisions as defaults. The owner may revisit any of t
    behavior.
 2. **A story that already has a roof is refused** with "This story already has a roof". A second
    cover would stack equal bodies. Refusing now and allowing more later only adds behavior.
-3. **Arming the tool turns "Roof lines" on, and it stays on.** The alternative was a notice asking
+3. **Arming the tool turns "Roof lines" on.** The alternative was a notice asking
    the user to turn it on.
 4. **The chip goes in the Draw section,** after Wall and the Door and Window chips, labeled "Roof".
    The alternative was the Period section beside Stairs.

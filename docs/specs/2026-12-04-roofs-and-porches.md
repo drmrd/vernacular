@@ -715,7 +715,8 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   handles are #1552, and the solid lines and edge kinds are #TBD-roof-solid-lines. It shows the
   rectangle in progress as an outline in the DOM overlay and the keyboard candidate as a dot, and
   a refusal as a notice over the plan. Arming the tool turns "Roof lines" on, so a new roof is
-  drawn and has a proxy. A user who turns the lines off while the tool is armed keeps them off.
+  drawn and has a proxy. The lines turn on whenever the plan mounts with the tool armed, which
+  includes coming back to the plan view from another view mode; a toggle off holds until then.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
   lower roof is drawn with its pieces in the `surfaceFill` ink and its lines in the `outline`
   ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan inks do not follow a
