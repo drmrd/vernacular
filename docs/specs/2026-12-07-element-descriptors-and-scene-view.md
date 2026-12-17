@@ -529,7 +529,8 @@ fields arrive with the second pull request of the editor registry plan.
 
 `tool?` is a `ToolEntry` (`editor/tools/tool-entry.ts`, ADR-0272). It holds the label, the
 cursor, the chip placement, the rail options, and the pointer-handler hook. Tools that belong to
-no kind are direct entries in `BUILTIN_TOOLS`. The owner ruled that the small entry is built ahead of the tool contract (decision 5).
+no kind are direct entries in `BUILTIN_TOOLS`. The owner ruled that the small entry is built
+ahead of the tool contract (decision 5).
 
 ## 6. How a kind flows through the layers
 

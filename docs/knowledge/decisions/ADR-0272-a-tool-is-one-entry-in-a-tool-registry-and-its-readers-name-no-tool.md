@@ -58,7 +58,7 @@ The tools panel, the status-bar label, the plan cursor, and the tool rail read t
 
 ### The pointer chain
 
-A tool's `usePointerHandlers` runs in `ActiveToolPointerHost`, which `plan-view.tsx` keys by the active tool id. A tool switch remounts the host, so the hook order never changes within a mount and the old tool's handlers cannot see the release of a press that began under another tool. The host puts the handlers into a ref, and `composePointerHandlers` reads the ref at event time through `activeTool()`.
+A tool's `usePointerHandlers` runs in `ActiveToolPointerHost`, which `plan-view.tsx` keys by the active tool id. A tool switch remounts the host, so the hook order never changes within a mount. After a switch, the old tool's handlers do not receive a release that lands after the switch. The host puts the handlers into a ref, and `composePointerHandlers` reads the ref at event time through `activeTool()`.
 
 The active tool runs last in the chain, after the pan, the grabs, the built-in tools, and the selection, and an earlier member that claims the event skips it. Pointer up, cancel, and leave can still reach a tool that never saw the press (after a pan, for example), so a registered tool checks its own press state, as the built-in tools do.
 
@@ -68,7 +68,7 @@ The seven built-in tools have no `usePointerHandlers`. They keep their place in 
 
 - Moving the built-in tools to registry hooks now. It rewrites the chain twice, because their hooks also feed the redraw.
 - A panel-owned ordered id list. A new tool would edit it.
-- A branded `ToolId`. It costs casts and catches no bug.
+- A branded `ToolId`. It costs casts at every boundary. A plain string `ToolId` gives up the typo checking that the closed union had for comparisons against built-in ids. A follow-up issue (#TBD-builtin-tool-id) tracks a `BuiltinToolId` union for those comparisons.
 
 ## Consequences
 
