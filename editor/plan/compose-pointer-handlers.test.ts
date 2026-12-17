@@ -17,6 +17,16 @@ function sourcesWith(overrides: Record<string, unknown>): PointerSources {
   return groups as unknown as PointerSources
 }
 
+function composedWith(handlers: ToolPointerHandlers, overrides: Record<string, unknown> = {}) {
+  return composePointerHandlers(
+    sourcesWith({
+      activeTool: () => handlers,
+      clearAuthoringAnnouncement: vi.fn(),
+      ...overrides,
+    }),
+  )
+}
+
 const event = {} as PointerEvent<HTMLCanvasElement>
 
 describe('composePointerHandlers', () => {
@@ -45,16 +55,6 @@ describe('composePointerHandlers', () => {
   })
 
   describe('with a registered active tool', () => {
-    function composedWith(handlers: ToolPointerHandlers, overrides: Record<string, unknown> = {}) {
-      return composePointerHandlers(
-        sourcesWith({
-          activeTool: () => handlers,
-          clearAuthoringAnnouncement: vi.fn(),
-          ...overrides,
-        }),
-      )
-    }
-
     it('delivers a pointer down to the active tool', () => {
       const onPointerDown = vi.fn()
       composedWith({ onPointerDown }).onPointerDown(event)
@@ -109,5 +109,63 @@ describe('composePointerHandlers', () => {
         composed.onDoubleClick()
       }).not.toThrow()
     })
+  })
+})
+
+describe('a registered active tool in the pointer chain', () => {
+  it('runs the active tool after every built-in tool on a pointer down', () => {
+    const calls: string[] = []
+    const recorder = (name: string) => ({
+      onPointerDown: () => {
+        calls.push(name)
+      },
+    })
+    composedWith(
+      {
+        onPointerDown: () => {
+          calls.push('active')
+        },
+      },
+      {
+        calibration: recorder('calibration'),
+        interaction: recorder('interaction'),
+        dimensionTool: recorder('dimension'),
+        openingPlacement: recorder('opening'),
+        furniturePlacement: recorder('furniture'),
+        stairPlacement: recorder('stair'),
+        selection: recorder('selection'),
+      },
+    ).onPointerDown(event)
+    expect(calls).toEqual([
+      'calibration',
+      'interaction',
+      'dimension',
+      'opening',
+      'furniture',
+      'stair',
+      'selection',
+      'active',
+    ])
+  })
+
+  it('keeps a press the selection move claims from the active tool', () => {
+    const onPointerDown = vi.fn()
+    const selectionMove = { onPointerDown: vi.fn(() => true) }
+    composedWith({ onPointerDown }, { selectionMove }).onPointerDown(event)
+    expect(onPointerDown).not.toHaveBeenCalled()
+  })
+
+  it('keeps a press the underlay move claims from the active tool', () => {
+    const onPointerDown = vi.fn()
+    const underlayMove = { onPointerDown: vi.fn(() => true) }
+    composedWith({ onPointerDown }, { underlayMove }).onPointerDown(event)
+    expect(onPointerDown).not.toHaveBeenCalled()
+  })
+
+  it('keeps a release the underlay move claims from the active tool', () => {
+    const onPointerUp = vi.fn()
+    const underlayMove = { onPointerUp: vi.fn(() => true) }
+    composedWith({ onPointerUp }, { underlayMove }).onPointerUp(event)
+    expect(onPointerUp).not.toHaveBeenCalled()
   })
 })
