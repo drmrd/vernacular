@@ -2,6 +2,7 @@ import { OPENING_KIND_ID, formatAdaptiveLength } from '../../../core'
 import type { OpeningSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
 import { OpeningInspector } from './opening-inspector'
+import { OpeningToolChips } from './opening-tool-chips'
 
 export const openingEditor: ElementEditor<OpeningSceneNode> = {
   kind: OPENING_KIND_ID,
@@ -13,6 +14,7 @@ export const openingEditor: ElementEditor<OpeningSceneNode> = {
     id: 'place-opening',
     label: 'Opening',
     cursor: 'crosshair',
-    chip: { section: 'draw', order: 1 },
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- the chip field is a component, so its name is PascalCase.
+    chip: { section: 'draw', order: 1, Chip: OpeningToolChips },
   },
 }

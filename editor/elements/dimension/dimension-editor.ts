@@ -1,3 +1,4 @@
+import { Ruler } from '@phosphor-icons/react'
 import { DIMENSION_KIND_ID, dimensionGeometry, formatAdaptiveLength, midpoint } from '../../../core'
 import type { DimensionSceneNode } from '../../../core'
 import type { ElementEditor } from '../element-editor'
@@ -16,6 +17,7 @@ export const dimensionEditor: ElementEditor<DimensionSceneNode> = {
   tool: {
     id: 'dimension',
     label: 'Dimension',
+    icon: Ruler,
     cursor: 'crosshair',
     chip: { section: 'annotate', order: 0 },
   },

@@ -1,16 +1,30 @@
+import type { Icon } from '@phosphor-icons/react'
+import type { ComponentType } from 'react'
 import type { ToolId } from './tool-types'
 
 export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
 export type ToolCursor = 'crosshair' | 'grab' | 'default'
 
+export interface ToolChipProps {
+  readonly entry: ToolEntry
+  readonly active: boolean
+  readonly select: () => void
+  /** Takes the group's single tab stop when no chip is checked. */
+  readonly fallbackTabStop: boolean
+}
+
 export interface ToolChipPlacement {
   readonly section: ToolSection
   readonly order: number
+  /** Absent: the panel draws the standard chip. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
+  readonly Chip?: ComponentType<ToolChipProps>
 }
 
 export interface ToolEntry {
   readonly id: ToolId
   readonly label: string
+  readonly icon?: Icon
   readonly cursor: ToolCursor
   /** Absent: the tool has no chip in the tools panel. */
   readonly chip?: ToolChipPlacement

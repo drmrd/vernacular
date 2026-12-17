@@ -374,6 +374,18 @@ export const UNCOVERED_COMPONENTS: {
       'a test harness that mounts the element inspector over a scene so the inspector tests can select elements; it is test support rather than a product component, so a story of it would be a contrived wrapper (see ADR-0111).',
   },
   {
+    component: 'OpeningToolChips',
+    file: 'editor/elements/opening/opening-tool-chips.tsx',
+    reason:
+      'the Door and Window chips of the opening tool, drawn inside the radio group of the Tools panel, so the tools-panel story shows them; a chip outside its group has no roving tab stop to show, and an isolated story would be a contrived wrapper (see ADR-0111).',
+  },
+  {
+    component: 'StairToolChip',
+    file: 'editor/elements/stair/stair-tool-chip.tsx',
+    reason:
+      'the Stairs chip of the stair tool, drawn inside the radio group of the Tools panel, so the tools-panel story shows it; a chip outside its group has no roving tab stop to show, and an isolated story would be a contrived wrapper (see ADR-0111).',
+  },
+  {
     component: 'SnapPreferencesProvider',
     file: 'editor/plan/snap-preferences-provider.tsx',
     reason:
@@ -418,6 +430,12 @@ export const UNCOVERED_COMPONENTS: {
     file: 'editor/tools/edit-layer-provider.tsx',
     reason:
       'a context provider whose only behavior is holding the active edit-layer selection for its subtree; an isolated component story would be a contrived wrapper rather than a meaningful render, and it is exercised through the edit-layer-panel story that wraps its subject in it (see ADR-0111).',
+  },
+  {
+    component: 'ToolChip',
+    file: 'editor/tools/tool-chip.tsx',
+    reason:
+      'the standard chip of the Tools panel, drawn once per registered tool inside the radio group of the Tools panel, so the tools-panel story shows it; a chip outside its group has no roving tab stop to show, and an isolated story would be a contrived wrapper (see ADR-0111).',
   },
 
   // --- editor/viewport ----------------------------------------------------
