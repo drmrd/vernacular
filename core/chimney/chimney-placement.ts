@@ -3,6 +3,9 @@ import { createChimney } from '../model/factories'
 import type { Chimney, Point, Project } from '../model/types'
 import { chimneyFootprintCorners } from './chimney-footprint'
 
+// Footprint queries need no identity; a fixed id avoids minting a UUID per pointer move.
+const FOOTPRINT_PROBE_ID = 'footprint-probe'
+
 export type ChimneyPlacementRefusal = 'no-floor' | 'occupied'
 
 export type ChimneyPlacement =
@@ -20,10 +23,14 @@ export function chimneyPlacement(
     pointInPolygon(position, chimneyFootprintCorners(existing)),
   )
   if (occupied) return { refusal: 'occupied' }
-  return { chimney: createChimney({ position, baseFloorId: floorId }) }
+  return { chimney: defaultStackAt(position, floorId, globalThis.crypto.randomUUID()) }
 }
 
 /** The footprint corners of the stack `chimneyPlacement` builds at `position`. */
 export function placedChimneyFootprint(position: Point): [Point, Point, Point, Point] {
-  return chimneyFootprintCorners(createChimney({ position, baseFloorId: '' }))
+  return chimneyFootprintCorners(defaultStackAt(position, FOOTPRINT_PROBE_ID, FOOTPRINT_PROBE_ID))
+}
+
+function defaultStackAt(position: Point, baseFloorId: string, id: string): Chimney {
+  return createChimney({ position, baseFloorId, id })
 }
