@@ -91,6 +91,17 @@ function leavesNoCourtyard(
   )
 }
 
+/** The roof the roof rules accept on these corners, or undefined when they refuse it. */
+function acceptedRoofOn(corners: readonly Point[], values: RoofStartingValues): Roof | undefined {
+  return acceptedRoof(
+    createRoof({
+      edges: corners.map((start) => ({ start })),
+      pitch: values.pitch,
+      overhang: values.overhang,
+    }),
+  )
+}
+
 /**
  * One roof body for each maximal rectangle of a right-angle story, or the reason there is none: the
  * rectangles must form one outline whose sides are all at least the minimum long, and the roof
@@ -108,13 +119,7 @@ function rightAngleCover(
   )
   if (hasShortSide) return { refusal: 'short-side' }
   const roofs = rectangles.flatMap((corners) => {
-    const roof = acceptedRoof(
-      createRoof({
-        edges: corners.map((start) => ({ start })),
-        pitch: values.pitch,
-        overhang: values.overhang,
-      }),
-    )
+    const roof = acceptedRoofOn(corners, values)
     return roof ? [roof] : []
   })
   return roofs.length === rectangles.length ? { roofs } : { refusal: 'roof-rule' }
@@ -138,13 +143,7 @@ export function storyCover(
   if (!coversHull || !leavesNoCourtyard(hull, outerPolygons)) {
     return rightAngleCover(outerPolygons, values)
   }
-  const roof = acceptedRoof(
-    createRoof({
-      edges: withoutCornersOnSides(hull, OUTLINE_TOLERANCE_MM).map((start) => ({ start })),
-      pitch: values.pitch,
-      overhang: values.overhang,
-    }),
-  )
+  const roof = acceptedRoofOn(withoutCornersOnSides(hull, OUTLINE_TOLERANCE_MM), values)
   return roof ? { roofs: [roof] } : { refusal: 'roof-rule' }
 }
 
