@@ -63,7 +63,7 @@ describe('FloorPatternPicker', () => {
     expect(screen.getByRole('radio', { name: /parquet/i })).toBeChecked()
   })
 
-  it('assigns the chosen pattern with the registry scale and colors', async () => {
+  it('assigns the chosen pattern with the motif unit size in millimeters and the registry colors', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
     render(<FloorPatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={dispatch} />)
@@ -73,7 +73,7 @@ describe('FloorPatternPicker', () => {
     const parquet = getEntry(builtinFloorPatterns, 'parquet')
     const expected = assignSurfaceTreatment(
       FLOOR_REF,
-      patternTreatment('parquet', parquet?.scale ?? 0, parquet?.colors ?? []),
+      patternTreatment('parquet', 100, parquet?.colors ?? []),
     )
     const sent = dispatch.mock.calls[0]?.[0] as Command
     expect(dispatch).toHaveBeenCalledTimes(1)
