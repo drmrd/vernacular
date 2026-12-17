@@ -34,6 +34,21 @@ describe('roofEdgeFacing', () => {
     expect(roofEdgeFacing(rectangle, 'top', Math.PI / 2)).toBe('east')
   })
 
+  it('turns the compass sides for a north bearing more than a full turn clockwise', () => {
+    const bearing = (-5 * Math.PI) / 2
+
+    expect(roofEdgeFacing(rectangle, 'right', bearing)).toBe('north')
+    expect(roofEdgeFacing(rectangle, 'left', bearing)).toBe('south')
+    expect(roofEdgeFacing(rectangle, 'top', bearing)).toBe('west')
+  })
+
+  it('turns the compass sides for a north bearing past a full turn counterclockwise', () => {
+    const bearing = 2 * Math.PI + Math.PI / 2
+
+    expect(roofEdgeFacing(rectangle, 'left', bearing)).toBe('north')
+    expect(roofEdgeFacing(rectangle, 'top', bearing)).toBe('east')
+  })
+
   it('names a diagonal point for an edge that faces between two sides', () => {
     const triangle = roofOf([
       edge('bottom', 0, 0),
