@@ -4,7 +4,7 @@ import type { CellLineTest, PatternCell, PatternMotif } from './pattern-motif'
 import { isSeamsLine, seamsCellSize } from './seams-raster'
 
 export interface PatternShape {
-  /** The repeat cell in millimeters at scale 1. */
+  /** The repeat cell in millimeters at the motif's own unit size. */
   readonly cell: PatternCell
   /** Whether a point in the cell, in millimeters, lies on a line. */
   readonly isLine: CellLineTest

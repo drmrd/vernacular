@@ -133,8 +133,6 @@ export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
 export type { SurfacePattern } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
-export type { PatternTiling } from './patterns/pattern-tiling'
-export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export type { RoofPreset } from './registries/roof-presets'
 export {
   ROOF_PRESET_REGISTRY_VERSION,
@@ -158,6 +156,8 @@ export type { Style, StyleCategory } from './registries/styles'
 export { STYLE_REGISTRY_VERSION, builtinStyles } from './registries/styles'
 export type { RoomPurpose } from './registries/room-purposes'
 export { ROOM_PURPOSE_REGISTRY_VERSION, builtinRoomPurposes } from './registries/room-purposes'
+export type { PatternTiling } from './patterns/pattern-tiling'
+export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {

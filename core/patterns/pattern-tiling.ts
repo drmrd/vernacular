@@ -4,7 +4,7 @@ import { patternShape } from './pattern-shape'
 /** The repeat cell in millimeters at a chosen unit size. */
 export type PatternTiling = PatternCell
 
-/** The motif's own repeat length in millimeters: course height, seam spacing, or block size. */
+/** The motif's unit size in millimeters (see `PatternShape.unitSize`). */
 export function motifUnitSize(motif: PatternMotif): number {
   return patternShape(motif).unitSize
 }
