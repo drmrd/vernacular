@@ -1260,6 +1260,8 @@ export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
+export type { ChimneyPlacement, ChimneyPlacementRefusal } from './chimney/chimney-placement'
+export { chimneyPlacement, placedChimneyFootprint } from './chimney/chimney-placement'
 export type { ChimneyCap, ChimneySceneNode } from './scene/chimney-scene-node'
 export {
   CHIMNEY_CAP_HEIGHT_MM,
