@@ -1,5 +1,6 @@
 import type { Color } from '../color/color'
 import { parseHex } from '../color/hex'
+import { blocksCellSize, isBlocksLine } from './blocks-raster'
 import { coursesCellSize, isCoursesLine } from './courses-raster'
 import type { PatternMotif } from './pattern-motif'
 import { isSeamsLine, seamsCellSize } from './seams-raster'
@@ -59,6 +60,8 @@ export function rasterPattern(motif: PatternMotif, colors: readonly Color[]): Pa
   switch (motif.kind) {
     case 'courses':
       return fillCell(coursesCellSize(motif), isCoursesLine(motif), colors)
+    case 'blocks':
+      return fillCell(blocksCellSize(motif), isBlocksLine(motif), colors)
     case 'seams':
       return fillCell(seamsCellSize(motif), isSeamsLine(motif), colors)
   }

@@ -12,3 +12,4 @@ export type PatternMotif =
       jointWidth: number
     }
   | { kind: 'seams'; seamSpacing: number; seamWidth: number }
+  | { kind: 'blocks'; blockSize: number; slatsPerBlock: number; lineWidth: number }
