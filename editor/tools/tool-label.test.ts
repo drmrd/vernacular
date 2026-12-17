@@ -11,4 +11,8 @@ describe('toolLabel', () => {
     expect(toolLabel('place-opening')).toBe('Opening')
     expect(toolLabel('draw-wall')).toBe('Wall')
   })
+
+  it('returns the id itself for an id that names no tool', () => {
+    expect(toolLabel('test-unknown-tool')).toBe('test-unknown-tool')
+  })
 })

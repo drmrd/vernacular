@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest'
+import {
+  CHIMNEY_KIND_ID,
+  DIMENSION_KIND_ID,
+  FURNITURE_KIND_ID,
+  OPENING_KIND_ID,
+  ROOF_KIND_ID,
+  ROOM_KIND_ID,
+  STAIR_KIND_ID,
+  WALL_KIND_ID,
+} from '../../core'
+import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
+import { BUILTIN_TOOLS } from './builtin-tools'
+
+describe('BUILTIN_TOOLS', () => {
+  it('lists select, the kind tools in editor order, then calibrate', () => {
+    expect(BUILTIN_TOOLS.tools.map((tool) => tool.id)).toEqual([
+      'select',
+      'draw-wall',
+      'place-opening',
+      'dimension',
+      'place-furniture',
+      'place-stair',
+      'calibrate',
+    ])
+  })
+
+  it.each([
+    { id: 'select', label: 'Select', cursor: 'grab', section: 'select', order: 0 },
+    { id: 'draw-wall', label: 'Wall', cursor: 'crosshair', section: 'draw', order: 0 },
+    { id: 'place-opening', label: 'Opening', cursor: 'crosshair', section: 'draw', order: 1 },
+    { id: 'dimension', label: 'Dimension', cursor: 'crosshair', section: 'annotate', order: 0 },
+    { id: 'place-furniture', label: 'Furniture', cursor: 'default' },
+    { id: 'place-stair', label: 'Stairs', cursor: 'crosshair', section: 'period', order: 2 },
+    { id: 'calibrate', label: 'Calibrate', cursor: 'crosshair' },
+  ])('describes $id with its label, cursor, and chip placement', (expected) => {
+    const tool = BUILTIN_TOOLS.tool(expected.id)
+
+    expect(tool?.label).toBe(expected.label)
+    expect(tool?.cursor).toBe(expected.cursor)
+    expect(tool?.chip?.section).toBe(expected.section)
+    expect(tool?.chip?.order).toBe(expected.order)
+  })
+
+  it.each([
+    [WALL_KIND_ID, 'draw-wall'],
+    [OPENING_KIND_ID, 'place-opening'],
+    [DIMENSION_KIND_ID, 'dimension'],
+    [FURNITURE_KIND_ID, 'place-furniture'],
+    [STAIR_KIND_ID, 'place-stair'],
+  ])('takes the tool of the %s editor from that editor', (kind, toolId) => {
+    const tool = BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool
+
+    expect(tool).toBeDefined()
+    expect(tool).toBe(BUILTIN_TOOLS.tool(toolId))
+  })
+
+  it.each([ROOM_KIND_ID, CHIMNEY_KIND_ID, ROOF_KIND_ID])('gives the %s editor no tool', (kind) => {
+    expect(BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool).toBeUndefined()
+  })
+})
