@@ -1,5 +1,5 @@
 import type { Icon } from '@phosphor-icons/react'
-import { Buildings, Flame, Tag } from '@phosphor-icons/react'
+import { Flame, Tag } from '@phosphor-icons/react'
 import type { ToolSection } from './tool-entry'
 
 interface ToolSectionLayout {
@@ -26,6 +26,5 @@ export interface ToolPlaceholder {
 
 export const TOOL_PLACEHOLDERS: readonly ToolPlaceholder[] = [
   { section: 'period', order: 0, label: 'Fireplace', icon: Flame },
-  { section: 'period', order: 1, label: 'Chimney', icon: Buildings },
   { section: 'annotate', order: 1, label: 'Label', icon: Tag },
 ]
