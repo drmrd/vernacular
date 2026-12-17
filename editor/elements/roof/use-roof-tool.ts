@@ -19,7 +19,6 @@ import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import {
   COVERED_RECTANGLE_SENTENCE,
-  isPlacementSentence,
   RECTANGLE_REFUSAL_SENTENCE,
   ROOF_PLACED_SENTENCE,
 } from './roof-tool-messages'
@@ -112,7 +111,7 @@ export function useRoofTool(): ToolPointerHandlers {
     }
     session.dispatch(addRoofs(targetFloorId, [roof]))
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
-    corners.drop({ announcement: ROOF_PLACED_SENTENCE })
+    corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
   }
 
   useRoofToolKeys(corners, { floorId, snap: snapCorner, place: placeRoof })
@@ -124,7 +123,8 @@ export function useRoofTool(): ToolPointerHandlers {
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
-    if (isPlacementSentence(feedback.announcement)) corners.show({})
+    // Two pointer moves before a re-render can both clear; the second empty show speaks nothing.
+    if (feedback.transient) corners.show({})
     const outline = outlineTo(corners, cornerAt(event))
     if (outline !== undefined) moveOutline(outline)
   }

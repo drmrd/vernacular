@@ -18,7 +18,7 @@ export function RoofToolOptions() {
     }
     session.dispatch(addRoofs(floorId, cover.roofs))
     selection.setSelection(cover.roofs.map(({ id }) => ({ kind: ROOF_KIND_ID, id })))
-    show({ announcement: storyCoveredSentence(cover.roofs.length) })
+    show({ announcement: storyCoveredSentence(cover.roofs.length), transient: true })
   }
 
   return (

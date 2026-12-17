@@ -10,6 +10,8 @@ export interface ToolFeedback {
   readonly notice?: string
   /** One sentence for the plan's live region. */
   readonly announcement?: string
+  /** An announcement that the next pointer move retires. */
+  readonly transient?: boolean
 }
 
 export interface ToolFeedbackValue {
