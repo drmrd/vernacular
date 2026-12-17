@@ -108,6 +108,22 @@ describe('a roof placed with the Roof tool', () => {
   })
 })
 
+describe('a standing "Roof placed" with the Roof tool', () => {
+  it('is replaced, in the live region and on the plan, by the notice of a refused rectangle', async () => {
+    const { pressAt, tapAt, roofs } = await mountArmed()
+    pressAt(FIRST)
+    pressAt(SECOND)
+    expect(liveRegionText()).toBe(ROOF_PLACED)
+
+    tapAt(THIRD)
+    tapAt(THIRD)
+
+    expect(roofs()).toHaveLength(1)
+    expect(planNotice()).toBe('No roof fits that rectangle')
+    expect(liveRegionText()).toBe('No roof fits that rectangle')
+  })
+})
+
 describe('"Cover this story" with the Roof tool', () => {
   it('announces one roof for a rectangular story', async () => {
     const { roofs } = await mountArmed()

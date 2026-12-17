@@ -135,14 +135,19 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     fireEvent(canvasOfPlan(), new MouseEvent(type, init))
   }
   const moveTo = (point: Point): void => send('pointermove', point, MOVE)
+  const tapAt = (point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void => {
+    send('pointerdown', point, { button, buttons: 1 })
+    send('pointerup', point, { button, buttons: 0 })
+  }
   return {
     moveTo,
     /** A pointer move to `point`, then a press and release there. */
     pressAt(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
       moveTo(point)
-      send('pointerdown', point, { button, buttons: 1 })
-      send('pointerup', point, { button, buttons: 0 })
+      tapAt(point, { button })
     },
+    /** A press and release at `point` with no pointer move before it, as a touch tap arrives. */
+    tapAt,
     /** A press at `from`, a move, and a release at `to`, with the primary button held. */
     dragFromTo(from: Point, to: Point): void {
       moveTo(from)
