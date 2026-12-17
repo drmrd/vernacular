@@ -4,6 +4,7 @@ import type { Point, SceneGraph, UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { EditLayer } from '../tools/edit-layer-context'
+import { useToolFeedback } from '../tools/tool-feedback-context'
 import { dimensionChips, type DimensionChip } from './dimension-chip'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
@@ -13,10 +14,12 @@ import { useOpeningTool } from './opening-tool-context'
 import type { OverlayEntity } from './overlay-entities'
 import {
   angleLockAnnouncement,
+  announcementCarrierKey,
   refusalText,
   selectionAnnouncement,
   snapAnnouncement,
   snapStatusLabel,
+  toolFeedbackSpeech,
 } from './overlay-announce'
 import type { SnapResult } from './snap'
 import { Compass } from './compass'
@@ -262,9 +265,15 @@ interface StatusLayerProps {
 // otherwise the key is constant and a changed sentence updates the same node.
 function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
   const { placementRefusal, refusalAttempt } = useOpeningTool()
+  const { feedback, attempt: feedbackAttempt } = useToolFeedback()
+  const toolSpeech = toolFeedbackSpeech(feedback)
   const refusal = refusalText(overlay.tool, placementRefusal)
-  const notice = refusal || overlay.wallNotice?.text
-  const announcementKey = refusal ? `refusal-${refusalAttempt}` : overlay.wallNotice?.attempt
+  const notice = refusal || overlay.wallNotice?.text || feedback.notice
+  const announcementKey = announcementCarrierKey({
+    refusal: refusal && `refusal-${refusalAttempt}`,
+    toolSpeech: toolSpeech && `tool-${feedbackAttempt}`,
+    wallAttempt: overlay.wallNotice?.attempt,
+  })
   const snapStatus = snapStatusLabel(overlay.snap)
   return (
     <>
@@ -275,7 +284,9 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
       ) : null}
       {snapStatus ? <output className="plan-overlay__snap-status">{snapStatus}</output> : null}
       <div className="plan-overlay__live" role="status" aria-live="polite" aria-atomic="true">
-        <span key={announcementKey}>{liveAnnouncement(overlay, selected, refusal)}</span>
+        <span key={announcementKey}>
+          {liveAnnouncement(overlay, selected, refusal || toolSpeech)}
+        </span>
       </div>
     </>
   )

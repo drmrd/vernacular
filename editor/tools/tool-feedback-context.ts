@@ -1,0 +1,37 @@
+import { createContext, useContext } from 'react'
+import type { Point } from '../../core'
+
+export interface ToolFeedback {
+  /** Closed outline of the shape in progress, in plan millimeters. */
+  readonly outline?: readonly Point[]
+  /** Where the keyboard would set the next point. */
+  readonly candidate?: Point
+  /** A refusal shown over the plan and spoken in the live region. */
+  readonly notice?: string
+  /** One sentence for the plan's live region. */
+  readonly announcement?: string
+}
+
+export interface ToolFeedbackValue {
+  readonly feedback: ToolFeedback
+  /** Counts the calls to `show`, so the same sentence shown twice is spoken twice. */
+  readonly attempt: number
+  readonly show: (feedback: ToolFeedback) => void
+  readonly clear: () => void
+}
+
+// A bare plan render (a story or an isolated test) has no provider: it shows nothing and a tool's
+// calls do nothing, so only the editor shell carries feedback.
+const FALLBACK_VALUE: ToolFeedbackValue = {
+  feedback: {},
+  attempt: 0,
+  show: () => {},
+  clear: () => {},
+}
+
+export const ToolFeedbackContext = createContext<ToolFeedbackValue | null>(null)
+
+/** Outside a provider: empty feedback and functions that do nothing. */
+export function useToolFeedback(): ToolFeedbackValue {
+  return useContext(ToolFeedbackContext) ?? FALLBACK_VALUE
+}
