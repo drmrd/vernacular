@@ -21,7 +21,6 @@ afterEach(cleanup)
 
 const GABLE_REF = { kind: ROOF_KIND_ID, id: 'roof-gable' }
 const NORTH_Y_PAST_THE_MAIN_RIDGE_MM = 5000
-const SHORT_NORTH_Y_MM = 1000
 const NORTH_BEARING_QUARTER_TURN = Math.PI / 2
 
 function noticeFor(side: string): string {
@@ -64,7 +63,7 @@ describe('Roof inspector gable-end wall notice', () => {
   })
 
   it('shows no notice once the gable is shortened so its walls end on the main roof', () => {
-    renderGableInspector(projectWith(crossGableRoof(SHORT_NORTH_Y_MM)))
+    renderGableInspector(projectWith(crossGableRoof()))
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
