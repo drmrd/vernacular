@@ -1,6 +1,7 @@
 import type { Color } from '../color/color'
-import type { SurfaceRef } from '../model/paint'
+import { patternTreatment, type SurfaceRef, type SurfaceTreatment } from '../model/paint'
 import type { PatternMotif } from '../patterns/pattern-motif'
+import { motifUnitSize } from '../patterns/pattern-tiling'
 import { builtinFloorPatterns } from './floor-patterns'
 import { mergeRegistries, type Registry, type RegistryEntry } from './registry'
 import { builtinRoofingPatterns } from './roofing'
@@ -38,4 +39,9 @@ export function patternFamilyFor(
   if (surfaceKind === 'floor') return builtinFloorPatterns
   if (surfaceKind === 'roof-plane') return builtinRoofingPatterns
   return undefined
+}
+
+/** The treatment that finishes a surface in `pattern` at the motif's own unit size. */
+export function treatmentForPattern(pattern: SurfacePattern): SurfaceTreatment {
+  return patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors)
 }

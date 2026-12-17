@@ -1,8 +1,7 @@
 import {
   assignSurfaceTreatment,
-  motifUnitSize,
   patternFamilyFor,
-  patternTreatment,
+  treatmentForPattern,
   type Command,
   type SurfaceRef,
 } from '../../core'
@@ -34,14 +33,7 @@ export function PatternPicker({ surface, patternId, dispatch }: PatternPickerPro
             name={`${surface.kind}-pattern`}
             value={pattern.id}
             checked={pattern.id === patternId}
-            onChange={() =>
-              dispatch(
-                assignSurfaceTreatment(
-                  surface,
-                  patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors),
-                ),
-              )
-            }
+            onChange={() => dispatch(assignSurfaceTreatment(surface, treatmentForPattern(pattern)))}
           />
           {pattern.name}
         </label>

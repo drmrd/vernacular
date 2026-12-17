@@ -2,11 +2,10 @@ import {
   builtinSurfacePatterns,
   colorFromHex,
   getEntry,
-  motifUnitSize,
-  patternTreatment,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
+  treatmentForPattern,
   type Color,
   type SurfaceRef,
   type SurfaceTextureRole,
@@ -15,8 +14,7 @@ import {
 } from '../core'
 import { parseSurfaceTextureEntries } from './surface-texture-entries'
 
-// The roof-finishes store (`?fixture=scene-harness&scene=gable-roof&paint=roof-finishes`)
-// paints the gable roof. Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
+// Two fixed paint stores share this floor-plus-four-walls shape: the painted-shell demo
 // (`?fixture=scene-harness&paint=demo`) and the specular-contrast gate
 // (`?fixture=scene-harness&paint=finish-contrast`). Each pins one color/finish pair to
 // the floor and another to every wall, so the committed baselines show real paint.
@@ -135,19 +133,19 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
 const GABLE_ROOF_ID = 'roof'
 const GABLE_ROOF_OVERRIDE_EDGE_ID = 'south'
 
-function roofPatternTreatment(patternId: string): SurfaceTreatment[] {
+function builtinPatternTreatment(patternId: string): SurfaceTreatment {
   const pattern = getEntry(builtinSurfacePatterns, patternId)
-  return pattern === undefined
-    ? []
-    : [patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors)]
+  if (pattern === undefined)
+    throw new Error(`No built-in surface pattern has the id "${patternId}"`)
+  return treatmentForPattern(pattern)
 }
 
 function roofFinishesPaintStore(): Record<string, SurfaceTreatment> {
   const overall = { kind: 'roof-plane', roofId: GABLE_ROOF_ID } as const
   const southPlane = { ...overall, edgeId: GABLE_ROOF_OVERRIDE_EDGE_ID }
   return Object.fromEntries([
-    ...roofPatternTreatment('wood-shingles').map((t) => [surfaceKey(overall), t]),
-    ...roofPatternTreatment('slate').map((t) => [surfaceKey(southPlane), t]),
+    [surfaceKey(overall), builtinPatternTreatment('wood-shingles')],
+    [surfaceKey(southPlane), builtinPatternTreatment('slate')],
   ])
 }
 
