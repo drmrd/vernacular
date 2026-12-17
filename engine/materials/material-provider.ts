@@ -39,6 +39,6 @@ export interface SurfaceImagePlacement extends SurfaceTiling {
  */
 export interface MaterialProvider {
   material(role: SurfaceRole, ref?: SurfaceRef): THREE.Material
-  /** How the surface's image is laid out, or undefined when it draws no image. */
+  /** How the surface's image is laid out; a placement exists for a surface that draws an image or a registered pattern. */
   placement?(role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined
 }

@@ -26,6 +26,10 @@ export interface SurfaceMaterialOptions {
 /** A surface with an image draws it over a white base with the ordinary matte paint finish. */
 const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
 
+function registeredPattern(treatment: Extract<SurfaceTreatment, { kind: 'pattern' }>) {
+  return getEntry(builtinSurfacePatterns, treatment.patternId)
+}
+
 /**
  * The shared surface-material machinery for the paint providers. It resolves a
  * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
@@ -34,7 +38,9 @@ const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
  * rather than tinted twice. A surface whose image is ready draws that image, which
  * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
  * painted materials are cached by surface key and neutral ones by role; the subclass
- * supplies each painted material's construction.
+ * supplies each painted material's construction. A registered pattern surface is placed
+ * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
+ * with rotation 0.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly paint: Record<string, SurfaceTreatment>
@@ -79,7 +85,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     }
     const treatment = this.paint[key]
     if (treatment?.kind !== 'pattern') return undefined
-    const pattern = getEntry(builtinSurfacePatterns, treatment.patternId)
+    const pattern = registeredPattern(treatment)
     if (pattern === undefined) return undefined
     return {
       tileSize: patternTiling(pattern.motif, treatment.scale),
@@ -179,7 +185,7 @@ export function patternParameters(
   if (treatment.kind !== 'pattern') {
     return {}
   }
-  const pattern = getEntry(builtinSurfacePatterns, treatment.patternId)
+  const pattern = registeredPattern(treatment)
   const userData = { patternId: treatment.patternId }
   if (pattern === undefined) {
     return { userData }
