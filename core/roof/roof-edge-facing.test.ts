@@ -59,6 +59,19 @@ describe('roofEdgeFacing', () => {
     expect(roofEdgeFacing(triangle, 'slanted')).toBe('northeast')
   })
 
+  it('names the same compass side for an edge whether the outline winds counterclockwise or clockwise', () => {
+    const clockwiseRectangle = roofOf([
+      edge('bottom', WIDTH_MM, 0),
+      edge('left', 0, 0),
+      edge('top', 0, DEPTH_MM),
+      edge('right', WIDTH_MM, DEPTH_MM),
+    ])
+
+    for (const id of ['top', 'right', 'bottom', 'left']) {
+      expect(roofEdgeFacing(clockwiseRectangle, id)).toBe(roofEdgeFacing(rectangle, id))
+    }
+  })
+
   it('gives no side for an edge id the roof does not have', () => {
     expect(roofEdgeFacing(rectangle, 'missing')).toBeUndefined()
   })
