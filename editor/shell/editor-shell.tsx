@@ -19,8 +19,7 @@ import {
 import { addFloor, renameFloor, renameProject, setUnits } from '../../core'
 import type { SaveStatus } from '../../session'
 import { PlanView } from '../plan/plan-view'
-import { useActiveTool } from '../tools/active-tool-context'
-import { toolLabel } from '../tools/tool-label'
+import { useActiveToolLabel } from '../tools/use-active-tool-label'
 import { ViewModeViewport } from '../viewport/view-mode-viewport'
 import { AppFrame, BannerRegion, IconButton } from '../design-system'
 import { BrandMark } from './brand-mark'
@@ -182,7 +181,7 @@ function EditorStatusBar() {
   const session = useEditorSession()
   const activeFloorId = useActiveFloorId()
   const setActiveFloorId = useSetActiveFloorId()
-  const { tool } = useActiveTool()
+  const toolName = useActiveToolLabel()
   useSceneGraph()
   return (
     <StatusBar
@@ -203,7 +202,7 @@ function EditorStatusBar() {
         if (trimmedName === null) return
         session.dispatch(renameFloor(id, trimmedName))
       }}
-      tool={`Tool: ${toolLabel(tool)}`}
+      tool={`Tool: ${toolName}`}
       coords={<CoordsReadout />}
       snap={<SnapStatus />}
       units={
