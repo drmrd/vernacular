@@ -13,6 +13,7 @@ related:
     decisions/ADR-0259-the-porch-core-lands-as-pure-functions-and-its-roof-is-a-roof-body,
     decisions/ADR-0260-a-porch-is-one-element-kind-and-its-node-carries-its-roof,
     decisions/ADR-0261-a-plan-primitive-names-a-layer-and-an-ink-and-each-plan-output-owns-its-colors-and-weights,
+    decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
   ]
 sourceFiles:
   [
@@ -43,7 +44,7 @@ sourceFiles:
     bridge/react/roof-harness-fixtures.ts,
   ]
 status: current
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 # ADR-0267: Roof bodies join in one pass, and a right-angle story gets one hip body for each rectangle
@@ -303,6 +304,11 @@ The review also found three things where the old form was better, and they remai
   body whose footprint box overlaps it changes.
 - The Roof tool and its "Cover this story" button, the inspector row for the notice (#1598),
   "Refit to walls" for several bodies, and the other notices of section 12.4 are not built yet.
+
+Note, 2026-12-17: the Roof tool and its "Cover this story" button are built
+([[ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces]]).
+The button calls `storyCover`, which gives the same bodies as `coverStoryRoofs` or the reason a
+story gets none, and it refuses a story that already has a roof.
 
 ## Known limits and follow-ups
 

@@ -78,7 +78,10 @@ Hard invariants:
   resolves the one selected element, asks the registry for the entry of
   its kind, and renders that entry's section. It names no kind, and the
   title it shows is the element's label. An architecture test compares
-  the editor entries with the core kinds (ADR-0264).
+  the editor entries with the core kinds (ADR-0264). A tool from the
+  tool registry shows its outline, candidate, notice, and announcement
+  on the plan through the tool feedback context in
+  `editor/tools/tool-feedback-context.ts` (ADR-0273).
 - `storage/` exposes provider interfaces; multiple implementations
   exist (file system, OPFS, zip bundle, future cloud sync).
 - Browser storage APIs are used only in `storage/`. Lint enforces this

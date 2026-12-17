@@ -538,6 +538,14 @@ between rooms a long trough. Any other story gets none, and so does a story wher
 refuse any one body. A story with a slanted side gets none either. The result is one command, so
 one undo step removes it.
 
+When a story gets no bodies, the button says why (ADR-0274). A story that already has a roof is
+refused first, with "This story already has a roof", because a second cover would stack equal
+bodies on the first. The other reasons are a story with no rooms ("This story has no rooms to
+cover"), a slanted side ("This story has a slanted side. Draw its roof by corners"), rooms that do
+not form one outline ("The rooms of this story do not form one outline"), a side shorter than the
+minimum ("A side of this story is too short to roof"), and a body the roof rules refuse ("No roof
+fits this story"). The starting pitch and overhang come from the floor's period (section 13).
+
 **Refit.** When an eave or gable edge no longer lies on the outer face of an exterior wall, within
 `OUTLINE_TOLERANCE_MM`, the roof inspector says so and offers "Refit to walls", which moves the
 outline edges back onto the wall faces in one command.
@@ -703,7 +711,11 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
 - **On the floor that hosts a roof**, the footprint (the eave line) is drawn dashed, the
   convention for something above the cut. Ridges, hips, and valleys are drawn dashed and lighter.
 - **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
-  corners show handles.
+  corners show handles. The first slice of the tool builds none of the three (ADR-0274): the
+  handles are #1552, and the solid lines and edge kinds are #TBD-roof-solid-lines. It shows the
+  rectangle in progress as an outline in the DOM overlay and the keyboard candidate as a dot, and
+  a refusal as a notice over the plan. Arming the tool turns "Roof lines" on, so a new roof is
+  drawn and has a proxy. A user who turns the lines off while the tool is armed keeps them off.
 - **On the floor above a lower roof** (the wing and porch roofs seen from the second floor), the
   lower roof is drawn with its pieces in the `surfaceFill` ink and its lines in the `outline`
   ink, with no dash, in the `aboveWalls` layer (ADR-0261, ADR-0267). The plan inks do not follow a
@@ -756,6 +768,13 @@ selected edge is open as #1592.
   longest edge when there are none. "Turn ridge" swaps the eaves and gables of a gable roof that has
   no abutting edge, moves the eave of a shed roof to the next edge that is not abutting, and leaves
   any other roof as it is.
+  A corner of the rectangle snaps, while snapping is on, to the corners and sides of the outer
+  polygons of the active floor's rooms, which are the outer faces of the walls. A corner wins
+  over a side. The rectangle's sides run parallel and square to the side the first corner snapped
+  to, else the side the second corner snapped to, else the plan axes. The first press sets a
+  corner and the second places a hip roof with the period's pitch and overhang. The tool stays
+  armed and the new roof is selected. A rectangle that gives no valid roof, or that existing roofs
+  would hide entirely, is refused, and the first corner stays (ADR-0274).
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.

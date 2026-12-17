@@ -9,6 +9,7 @@ related:
     decisions/ADR-0257-element-kinds-are-described-once-per-layer-and-named-by-one-element-reference,
     decisions/ADR-0227-an-unavailable-toolbar-control-stays-focusable-and-gives-its-reason,
     decisions/ADR-0167-tool-rack-slot-and-consumer-legibility,
+    decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
   ]
 sourceFiles:
   [
@@ -77,6 +78,11 @@ The seven built-in tools have no `usePointerHandlers`. They keep their place in 
 - The unavailable Stairs chip keeps its reason text and its focus (ADR-0227).
 - Tool hooks still compare ids until #1528 and the keyboard router of #1512 replace those comparisons.
 - A placement preview for a registered tool is a later, additive field on the entry or the hook result.
+
+Note, 2026-12-17: the preview landed as a React context, not as a field. A registered tool shows its
+outline, candidate, notice, and announcement through `ToolFeedbackContext`, because the Roof tool
+speaks from its options in the tool rail as well as from its pointer hook
+([[ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys]]).
 
 ## References
 
