@@ -64,14 +64,18 @@ function ToolRailSections() {
     layout,
     items: sectionItems(registry, layout.section),
   })).filter(({ items }) => items.length > 0)
+  const firstRegisteredId = sections.flatMap(({ items }) => items).find((item) => item.entry)
+    ?.entry?.id
   return (
     <>
-      {sections.map(({ layout, items }, sectionIndex) => {
-        const chips = items.map((item, itemIndex) => (
+      {sections.map(({ layout, items }) => {
+        const chips = items.map((item) => (
           <SectionChip
             key={item.entry ? item.entry.id : `placeholder:${item.placeholder.label}`}
             item={item}
-            fallbackTabStop={orphanTool && sectionIndex === 0 && itemIndex === 0}
+            fallbackTabStop={
+              orphanTool && item.entry !== undefined && item.entry.id === firstRegisteredId
+            }
           />
         ))
         return (

@@ -29,9 +29,10 @@ interface OpeningChipProps {
   label: string
   active: boolean
   select: () => void
+  fallbackTabStop?: boolean
 }
 
-function OpeningChip({ kind, icon, label, active, select }: OpeningChipProps) {
+function OpeningChip({ kind, icon, label, active, select, fallbackTabStop }: OpeningChipProps) {
   const { placementType, setPlacementType } = useOpeningTool()
   const defaultType = kind === 'door' ? DEFAULT_DOOR_TYPE : DEFAULT_WINDOW_TYPE
   const armedKind = armedOpeningKind(placementType)
@@ -54,7 +55,7 @@ function OpeningChip({ kind, icon, label, active, select }: OpeningChipProps) {
       type="button"
       role="radio"
       aria-checked={isActive}
-      tabIndex={isActive ? 0 : -1}
+      tabIndex={isActive || fallbackTabStop ? 0 : -1}
       className={`ds-segmented__option tools-panel__chip${isActive ? ' is-active' : ''}`}
       onClick={handleClick}
     >
@@ -65,10 +66,17 @@ function OpeningChip({ kind, icon, label, active, select }: OpeningChipProps) {
 }
 
 /** The Door and Window chips of the opening tool, one radio per opening kind. */
-export function OpeningToolChips({ active, select }: ToolChipProps) {
+export function OpeningToolChips({ active, select, fallbackTabStop }: ToolChipProps) {
   return (
     <>
-      <OpeningChip kind="door" icon={Door} label="Door" active={active} select={select} />
+      <OpeningChip
+        kind="door"
+        icon={Door}
+        label="Door"
+        active={active}
+        select={select}
+        fallbackTabStop={fallbackTabStop}
+      />
       <OpeningChip
         kind="window"
         icon={FrameCorners}
