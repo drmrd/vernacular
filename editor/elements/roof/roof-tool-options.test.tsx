@@ -1,0 +1,153 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import {
+  armRoofTool,
+  cantedBayWalls,
+  coverStory,
+  coverStoryButton,
+  EAST_MM,
+  lShapedWalls,
+  mountRoofTool,
+  NORTH_MM,
+  openWalls,
+  planNotice,
+  WALL_THICKNESS_MM,
+} from './roof-tool-test-support'
+
+const HALF_WALL_MM = WALL_THICKNESS_MM / 2
+const VICTORIAN_PITCH = 0.75
+const VICTORIAN_OVERHANG_MM = 400
+const L_SHAPED_ROOF_COUNT = 2
+
+function sortedCorners(roof: Roof): Point[] {
+  return roof.outline
+    .map((edge) => edge.start)
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+    .map(({ x, y }) => ({ x, y }))
+}
+
+describe('the Roof tool option "Cover this story"', () => {
+  it('shows the button only while the Roof tool is active', async () => {
+    mountRoofTool()
+    expect(coverStoryButton()).toBeNull()
+
+    await armRoofTool()
+    expect(coverStoryButton()).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
+    expect(coverStoryButton()).toBeNull()
+  })
+
+  it('adds one roof of the period to the active floor, on the outer faces of the walls', async () => {
+    const { roofs } = mountRoofTool()
+    await armRoofTool()
+
+    await coverStory()
+
+    expect(roofs()).toHaveLength(1)
+    const roof = roofs()[0]!
+    expect(roof.pitch).toBe(VICTORIAN_PITCH)
+    expect(roof.overhang).toBe(VICTORIAN_OVERHANG_MM)
+    expect(roof.outline.map((edge) => edge.kind)).toEqual(['eave', 'eave', 'eave', 'eave'])
+    expect(sortedCorners(roof)).toEqual([
+      { x: -HALF_WALL_MM, y: -HALF_WALL_MM },
+      { x: -HALF_WALL_MM, y: NORTH_MM + HALF_WALL_MM },
+      { x: EAST_MM + HALF_WALL_MM, y: -HALF_WALL_MM },
+      { x: EAST_MM + HALF_WALL_MM, y: NORTH_MM + HALF_WALL_MM },
+    ])
+  })
+
+  it('makes the roof one undo step', async () => {
+    const { session, roofs } = mountRoofTool()
+    await armRoofTool()
+    expect(session.canUndo()).toBe(false)
+
+    await coverStory()
+    session.undo()
+
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('adds two roofs to an L-shaped story in one undo step', async () => {
+    const { session, roofs } = mountRoofTool({ walls: lShapedWalls() })
+    await armRoofTool()
+
+    await coverStory()
+    expect(roofs()).toHaveLength(L_SHAPED_ROOF_COUNT)
+    session.undo()
+
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('selects the new roofs', async () => {
+    const { selection, roofs } = mountRoofTool({ walls: lShapedWalls() })
+    await armRoofTool()
+
+    await coverStory()
+
+    const expected = roofs().map((roof) => elementKey({ kind: ROOF_KIND_ID, id: roof.id }))
+    expect(expected).toHaveLength(L_SHAPED_ROOF_COUNT)
+    expect([...selection.getSelectedIds()].sort()).toEqual(expected.sort())
+    expect(selection.getSelectedElements().every((ref) => ref.kind === ROOF_KIND_ID)).toBe(true)
+  })
+
+  it('leaves the Roof tool active', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    await coverStory()
+
+    expect(screen.getByRole('radio', { name: 'Roof' })).toHaveAttribute('aria-checked', 'true')
+    expect(coverStoryButton()).toBeInTheDocument()
+  })
+
+  it('refuses a second covering of the same story, with nothing dispatched', async () => {
+    const { session, roofs } = mountRoofTool()
+    await armRoofTool()
+    await coverStory()
+
+    await coverStory()
+
+    expect(planNotice()).toBe('This story already has a roof')
+    expect(roofs()).toHaveLength(1)
+    session.undo()
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('refuses a story with no rooms, with nothing dispatched', async () => {
+    const { session, roofs } = mountRoofTool({ walls: openWalls() })
+    await armRoofTool()
+
+    await coverStory()
+
+    expect(planNotice()).toBe('This story has no rooms to cover')
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('refuses a story with a canted bay, with nothing dispatched', async () => {
+    const { session, roofs } = mountRoofTool({ walls: cantedBayWalls() })
+    await armRoofTool()
+
+    await coverStory()
+
+    expect(planNotice()).toBe('This story has a slanted side. Draw its roof by corners')
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+
+  it('dispatches nothing and does not throw when no floor is active', async () => {
+    const { session, roofs } = mountRoofTool({ activeFloorId: null })
+    await armRoofTool()
+
+    await coverStory()
+
+    expect(roofs()).toEqual([])
+    expect(session.canUndo()).toBe(false)
+  })
+})
