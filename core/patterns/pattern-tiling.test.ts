@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import * as coreBarrel from '../index'
 import type { PatternMotif } from './pattern-motif'
-import { patternTiling } from './pattern-tiling'
+import { motifUnitSize, patternTiling } from './pattern-tiling'
 
 const courses: PatternMotif = {
   kind: 'courses',
@@ -13,20 +14,46 @@ const courses: PatternMotif = {
 const seams: PatternMotif = { kind: 'seams', seamSpacing: 400, seamWidth: 10 }
 const blocks: PatternMotif = { kind: 'blocks', blockSize: 120, slatsPerBlock: 3, lineWidth: 2 }
 
+describe('motifUnitSize', () => {
+  it('is the course height for a courses motif, not its unit width', () => {
+    expect(motifUnitSize(courses)).toBe(100)
+  })
+
+  it('is the seam spacing for a seams motif', () => {
+    expect(motifUnitSize(seams)).toBe(400)
+  })
+
+  it('is the block size for a blocks motif', () => {
+    expect(motifUnitSize(blocks)).toBe(120)
+  })
+
+  it('is exported from the core barrel along with patternTiling', () => {
+    expect(coreBarrel.motifUnitSize(courses)).toBe(100)
+    expect(coreBarrel.patternTiling(courses, 100)).toEqual({ width: 300, height: 200 })
+  })
+})
+
 describe('patternTiling', () => {
-  it('gives the unit width by two courses for a courses motif, times the scale', () => {
-    expect(patternTiling(courses, 1.5)).toEqual({ width: 450, height: 300 })
+  it('scales a courses cell by the unit size over the course height', () => {
+    expect(patternTiling(courses, 150)).toEqual({ width: 450, height: 300 })
   })
 
-  it('gives a square of the seam spacing for a seams motif, times the scale', () => {
-    expect(patternTiling(seams, 0.5)).toEqual({ width: 200, height: 200 })
+  it('scales a seams cell by the unit size over the seam spacing', () => {
+    expect(patternTiling(seams, 200)).toEqual({ width: 200, height: 200 })
   })
 
-  it('gives a square of two block sizes for a blocks motif, times the scale', () => {
-    expect(patternTiling(blocks, 1.5)).toEqual({ width: 360, height: 360 })
+  it('scales a blocks cell by the unit size over the block size', () => {
+    expect(patternTiling(blocks, 180)).toEqual({ width: 360, height: 360 })
   })
 
-  it('returns the cell size unchanged at scale 1', () => {
-    expect(patternTiling(courses, 1)).toEqual({ width: 300, height: 200 })
+  it('returns the cell unchanged when the unit size equals the motif unit size', () => {
+    expect(patternTiling(courses, motifUnitSize(courses))).toEqual({ width: 300, height: 200 })
   })
+
+  it.each([0, -50, Number.NaN, Number.POSITIVE_INFINITY])(
+    'returns the cell unchanged for the unusable unit size %s',
+    (unitSize) => {
+      expect(patternTiling(courses, unitSize)).toEqual({ width: 300, height: 200 })
+    },
+  )
 })
