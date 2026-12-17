@@ -2,6 +2,7 @@ import type { Color } from '../color/color'
 import { parseHex } from '../color/hex'
 import { coursesCellSize, isCoursesLine } from './courses-raster'
 import type { PatternMotif } from './pattern-motif'
+import { isSeamsLine, seamsCellSize } from './seams-raster'
 
 export const PATTERN_RASTER_SIZE = 256
 
@@ -55,5 +56,10 @@ function fillCell(
 
 /** Draws exactly one repeat cell of a motif. */
 export function rasterPattern(motif: PatternMotif, colors: readonly Color[]): PatternRaster {
-  return fillCell(coursesCellSize(motif), isCoursesLine(motif), colors)
+  switch (motif.kind) {
+    case 'courses':
+      return fillCell(coursesCellSize(motif), isCoursesLine(motif), colors)
+    case 'seams':
+      return fillCell(seamsCellSize(motif), isSeamsLine(motif), colors)
+  }
 }
