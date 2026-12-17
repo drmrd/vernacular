@@ -14,12 +14,12 @@ const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
 
 export interface RoofKeyActions {
-  /** Whether a corner can be set: a roof needs an active floor to stand on. */
-  readonly canPlace: () => boolean
+  /** The active floor, or null with none: a roof needs an active floor to stand on. */
+  readonly floorId: string | null
   /** The corner a point sets, snapped as a press at that point would be. */
   readonly snap: (point: Point) => RoofCorner
-  /** Places the roof on the rectangle the two corners span. */
-  readonly place: (rectangle: RoofRectangle) => void
+  /** Places the roof on the rectangle the two corners span, on the floor. */
+  readonly place: (rectangle: RoofRectangle, floorId: string) => void
 }
 
 /** A field, a button's own Enter, and a press a proxy already handled keep the key from the tool. */
@@ -40,12 +40,13 @@ function dropOnEscape(corners: RoofCorners, event: KeyboardEvent): void {
 
 /** Enter sets the first corner at the candidate, or places the roof on the second. */
 function setCorner(event: KeyboardEvent, corners: RoofCorners, actions: RoofKeyActions): void {
-  if (!actions.canPlace()) return
+  const { floorId } = actions
+  if (floorId === null) return
   event.preventDefault()
   const corner = actions.snap(corners.candidate())
   const rectangle = advanceCorners(corners, corner)
   if (rectangle === undefined) corners.show({ announcement: cornerSetSentence(corner) })
-  else actions.place(rectangle)
+  else actions.place(rectangle, floorId)
 }
 
 /** An arrow key moves the candidate one step and, after the first corner, the outline with it. */
