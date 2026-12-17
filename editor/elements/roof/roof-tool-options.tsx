@@ -1,7 +1,7 @@
 import { addRoofs, floorStoryCover, ROOF_KIND_ID } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { coverRefusalSentence } from './roof-tool-messages'
+import { coverRefusalSentence, storyCoveredSentence } from './roof-tool-messages'
 
 export function RoofToolOptions() {
   const session = useEditorSession()
@@ -18,6 +18,7 @@ export function RoofToolOptions() {
     }
     session.dispatch(addRoofs(floorId, cover.roofs))
     selection.setSelection(cover.roofs.map(({ id }) => ({ kind: ROOF_KIND_ID, id })))
+    show({ announcement: storyCoveredSentence(cover.roofs.length) })
   }
 
   return (

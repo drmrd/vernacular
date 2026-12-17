@@ -17,7 +17,12 @@ import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
-import { COVERED_RECTANGLE_SENTENCE, RECTANGLE_REFUSAL_SENTENCE } from './roof-tool-messages'
+import {
+  COVERED_RECTANGLE_SENTENCE,
+  isPlacementSentence,
+  RECTANGLE_REFUSAL_SENTENCE,
+  ROOF_PLACED_SENTENCE,
+} from './roof-tool-messages'
 import { useRoofToolKeys } from './use-roof-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
@@ -87,7 +92,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { moveOutline } = useToolFeedback()
+  const { feedback, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
   const snapCorner = useCornerSnap(floorId)
   const corners = useRoofCorners(floorId)
@@ -107,7 +112,7 @@ export function useRoofTool(): ToolPointerHandlers {
     }
     session.dispatch(addRoofs(targetFloorId, [roof]))
     selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
-    corners.drop()
+    corners.drop({ announcement: ROOF_PLACED_SENTENCE })
   }
 
   useRoofToolKeys(corners, { floorId, snap: snapCorner, place: placeRoof })
@@ -119,6 +124,7 @@ export function useRoofTool(): ToolPointerHandlers {
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
+    if (isPlacementSentence(feedback.announcement)) corners.show({})
     const outline = outlineTo(corners, cornerAt(event))
     if (outline !== undefined) moveOutline(outline)
   }

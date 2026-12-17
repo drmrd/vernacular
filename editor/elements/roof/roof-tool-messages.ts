@@ -20,6 +20,19 @@ export const RECTANGLE_REFUSAL_SENTENCE = 'No roof fits that rectangle'
 
 export const COVERED_RECTANGLE_SENTENCE = 'A roof already covers that rectangle'
 
+export const ROOF_PLACED_SENTENCE = 'Roof placed'
+
+const STORY_COVERED_PREFIX = 'Story covered with '
+
+export function storyCoveredSentence(count: number): string {
+  return `${STORY_COVERED_PREFIX}${count} ${count === 1 ? 'roof' : 'roofs'}`
+}
+
+/** Whether a sentence announces a finished placement, which the next pointer move retires. */
+export function isPlacementSentence(sentence: string | undefined): boolean {
+  return sentence === ROOF_PLACED_SENTENCE || sentence?.startsWith(STORY_COVERED_PREFIX) === true
+}
+
 export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 
 /** The sentence for a first corner set from the keyboard, which says whether it snapped. */
