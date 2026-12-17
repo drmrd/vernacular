@@ -12,6 +12,7 @@ import {
   crossGableRoof,
   mainRoof,
   oneStory,
+  roofOfCorners,
 } from '../../../core/roof/joined-roof-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { singleSelectedElement } from '../selected-element'
@@ -22,6 +23,17 @@ afterEach(cleanup)
 const GABLE_REF = { kind: ROOF_KIND_ID, id: 'roof-gable' }
 const NORTH_Y_PAST_THE_MAIN_RIDGE_MM = 5000
 const NORTH_BEARING_QUARTER_TURN = Math.PI / 2
+
+const SOUTH_Y_ON_THE_MAIN_SLOPE_MM = 1000
+
+function gableWithBothWallsAboveTheMainRoof(): Roof {
+  return roofOfCorners('roof-gable', [
+    { point: { x: 3000, y: SOUTH_Y_ON_THE_MAIN_SLOPE_MM }, kind: 'gable' },
+    { point: { x: 7000, y: SOUTH_Y_ON_THE_MAIN_SLOPE_MM }, kind: 'eave' },
+    { point: { x: 7000, y: NORTH_Y_PAST_THE_MAIN_RIDGE_MM }, kind: 'gable' },
+    { point: { x: 3000, y: NORTH_Y_PAST_THE_MAIN_RIDGE_MM }, kind: 'eave' },
+  ])
+}
 
 function noticeFor(side: string): string {
   return `The ${side} gable-end wall shows above the roof it should end at.`
@@ -77,5 +89,12 @@ describe('Roof inspector gable-end wall notice', () => {
     renderGableInspector(project)
 
     expect(screen.getByRole('status')).toHaveTextContent(noticeFor('east'))
+  })
+
+  it('shows one notice for each gable-end wall above the main roof', () => {
+    renderGableInspector(projectWith(gableWithBothWallsAboveTheMainRoof()))
+
+    const notices = screen.getAllByRole('status').map((notice) => notice.textContent)
+    expect(notices).toEqual([noticeFor('south'), noticeFor('north')])
   })
 })
