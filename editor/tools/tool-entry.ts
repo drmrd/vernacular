@@ -4,16 +4,16 @@ export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
 export type ToolCursor = 'crosshair' | 'grab' | 'default'
 
 export interface ToolChipPlacement {
-  section: ToolSection
-  order: number
+  readonly section: ToolSection
+  readonly order: number
 }
 
 export interface ToolEntry {
-  id: ToolId
-  label: string
-  cursor: ToolCursor
+  readonly id: ToolId
+  readonly label: string
+  readonly cursor: ToolCursor
   /** Absent: the tool has no chip in the tools panel. */
-  chip?: ToolChipPlacement
+  readonly chip?: ToolChipPlacement
 }
 
 export interface ToolRegistry {
