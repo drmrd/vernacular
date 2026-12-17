@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import {
   BUILTIN_ELEMENT_KINDS,
   ROOF_KIND_ID,
@@ -66,14 +67,16 @@ function renderWithDispatch(roof: Roof) {
   const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
   const dispatch = vi.fn<(command: Command) => void>()
   render(
-    <RoofInspector
-      element={ROOF_REF}
-      nodes={nodes}
-      project={project}
-      graph={graph}
-      activeFloorId="upper"
-      dispatch={dispatch}
-    />,
+    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+      <RoofInspector
+        element={ROOF_REF}
+        nodes={nodes}
+        project={project}
+        graph={graph}
+        activeFloorId="upper"
+        dispatch={dispatch}
+      />
+    </SurfaceSelectionProvider>,
   )
   return dispatch
 }
@@ -101,14 +104,16 @@ function renderImperialAtDefaultCeiling(roof: Roof) {
   const nodes = singleSelectedElement([ROOF_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
   const dispatch = vi.fn<(command: Command) => void>()
   render(
-    <RoofInspector
-      element={ROOF_REF}
-      nodes={nodes}
-      project={project}
-      graph={graph}
-      activeFloorId="upper"
-      dispatch={dispatch}
-    />,
+    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+      <RoofInspector
+        element={ROOF_REF}
+        nodes={nodes}
+        project={project}
+        graph={graph}
+        activeFloorId="upper"
+        dispatch={dispatch}
+      />
+    </SurfaceSelectionProvider>,
   )
   return dispatch
 }

@@ -14,6 +14,7 @@ import {
   oneStory,
   roofOfCorners,
 } from '../../../core/roof/joined-roof-samples-test-support'
+import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import { createEditorSession } from '../../../session/testing'
 import { singleSelectedElement } from '../selected-element'
 import { RoofInspector } from './roof-inspector'
@@ -56,14 +57,16 @@ function renderGableInspector(project: Project) {
   const graph = session.getSceneGraph()
   const nodes = singleSelectedElement([GABLE_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
   render(
-    <RoofInspector
-      element={GABLE_REF}
-      nodes={nodes}
-      project={project}
-      graph={graph}
-      activeFloorId="ground"
-      dispatch={vi.fn<(command: Command) => void>()}
-    />,
+    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+      <RoofInspector
+        element={GABLE_REF}
+        nodes={nodes}
+        project={project}
+        graph={graph}
+        activeFloorId="ground"
+        dispatch={vi.fn<(command: Command) => void>()}
+      />
+    </SurfaceSelectionProvider>,
   )
 }
 
