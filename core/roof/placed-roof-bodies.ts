@@ -19,9 +19,24 @@ export interface PlacedRoofBody {
 }
 
 /** A roof or porch of a floor with the roof it would place. */
-interface RoofCandidate {
+export interface RoofCandidate {
   source: Roof | Porch
   roof: Roof
+}
+
+/** The body that the roof of a candidate places on a floor, at a given place in the pass. */
+export function placedRoofBodyOf(
+  { source, roof }: RoofCandidate,
+  floor: Floor,
+  order: number,
+): PlacedRoofBody {
+  return {
+    body: roofBody(roof, floor),
+    elevation: floor.elevation,
+    floorId: floor.id,
+    order,
+    source,
+  }
 }
 
 function porchCandidatesOf(floor: Floor): RoofCandidate[] {
@@ -43,13 +58,7 @@ export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBo
     for (const candidate of [...roofCandidates, ...porchCandidatesOf(floor)]) {
       const roof = acceptedRoof(candidate.roof)
       if (roof === undefined) continue
-      placed.push({
-        body: roofBody(roof, floor),
-        elevation: floor.elevation,
-        floorId: floor.id,
-        order: placed.length,
-        source: candidate.source,
-      })
+      placed.push(placedRoofBodyOf({ source: candidate.source, roof }, floor, placed.length))
     }
   }
   return placed

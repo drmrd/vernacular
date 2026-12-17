@@ -94,13 +94,14 @@ export function useRoofTool(): ToolPointerHandlers {
   const cornerAt = (event: PlanPointerEvent) => snapCorner(eventToWorld(event, viewport))
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
-    const { pitch, overhang } = roofPresetFor(resolvePeriod(session.getProject(), targetFloorId))
+    const project = session.getProject()
+    const { pitch, overhang } = roofPresetFor(resolvePeriod(project, targetFloorId))
     const roof = rectangleRoof(rectangle, { pitch, overhang })
     if (roof === undefined) {
       corners.show({ notice: RECTANGLE_REFUSAL_SENTENCE })
       return
     }
-    if (isRoofCoveredOnFloor(session.getProject(), targetFloorId, roof)) {
+    if (isRoofCoveredOnFloor(project, targetFloorId, roof)) {
       corners.show({ notice: COVERED_RECTANGLE_SENTENCE })
       return
     }

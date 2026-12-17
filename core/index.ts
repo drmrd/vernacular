@@ -1247,7 +1247,7 @@ export {
 } from './roof/roof-form'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
-export { placedRoofBodies } from './roof/placed-roof-bodies'
+export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
 export { eaveHeightPlane, hiddenRegions } from './roof/roof-hidden-regions'
 export { visibleRoofFaces } from './roof/visible-roof-faces'
