@@ -181,7 +181,7 @@ function EditorStatusBar() {
   const session = useEditorSession()
   const activeFloorId = useActiveFloorId()
   const setActiveFloorId = useSetActiveFloorId()
-  const toolName = useActiveToolLabel()
+  const toolLabel = useActiveToolLabel()
   useSceneGraph()
   return (
     <StatusBar
@@ -202,7 +202,7 @@ function EditorStatusBar() {
         if (trimmedName === null) return
         session.dispatch(renameFloor(id, trimmedName))
       }}
-      tool={`Tool: ${toolName}`}
+      tool={`Tool: ${toolLabel}`}
       coords={<CoordsReadout />}
       snap={<SnapStatus />}
       units={
