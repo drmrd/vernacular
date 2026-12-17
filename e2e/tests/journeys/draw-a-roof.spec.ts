@@ -6,7 +6,7 @@ import { armTool, CLOSED_ROOM, drawClosedRoom, gotoEditor, selectors } from './s
 // from the keyboard. The roofs show through their accessibility proxies, and the live region
 // says what happened.
 
-// A press lands this far outside the wall's centre line, which puts it on the outer face.
+// A press lands this far outside the wall's center line, which puts it on the outer face.
 const OUTER_FACE_PX = 4
 // Whole candidate steps; the candidate starts at the plan origin and the plan is empty there.
 const ARROW_STEPS_PER_SIDE = 20
