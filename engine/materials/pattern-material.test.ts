@@ -43,7 +43,7 @@ describe('pattern materials', () => {
     const raster = rasterPattern(slate.motif, slate.colors)
     expect(image.width).toBe(PATTERN_RASTER_SIZE)
     expect(image.height).toBe(PATTERN_RASTER_SIZE)
-    expect(Array.from(image.data)).toEqual(Array.from(raster.pixels))
+    expect(image.data).toEqual(raster.pixels)
   })
 
   it('gives the pattern texture the same settings as a decoded color image', () => {
