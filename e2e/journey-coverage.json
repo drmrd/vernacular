@@ -104,6 +104,11 @@
       "id": "texture-swatches",
       "title": "lists pack textures as swatches and applies one from the keyboard",
       "status": "required"
+    },
+    {
+      "id": "finish-a-roof",
+      "title": "gives a roof one roofing, a plane its own, and returns the plane to the roof",
+      "status": "required"
     }
   ]
 }
