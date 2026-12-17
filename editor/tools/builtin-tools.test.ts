@@ -21,6 +21,7 @@ describe('BUILTIN_TOOLS', () => {
       'dimension',
       'place-furniture',
       'place-stair',
+      'draw-roof',
       'calibrate',
     ])
   })
@@ -32,6 +33,7 @@ describe('BUILTIN_TOOLS', () => {
     { id: 'dimension', label: 'Dimension', cursor: 'crosshair', section: 'annotate', order: 0 },
     { id: 'place-furniture', label: 'Furniture', cursor: 'default' },
     { id: 'place-stair', label: 'Stairs', cursor: 'crosshair', section: 'period', order: 2 },
+    { id: 'draw-roof', label: 'Roof', cursor: 'crosshair', section: 'draw', order: 2 },
     { id: 'calibrate', label: 'Calibrate', cursor: 'crosshair' },
   ])('describes $id with its label, cursor, and chip placement', (expected) => {
     const tool = BUILTIN_TOOLS.tool(expected.id)
@@ -48,6 +50,7 @@ describe('BUILTIN_TOOLS', () => {
     [DIMENSION_KIND_ID, 'dimension'],
     [FURNITURE_KIND_ID, 'place-furniture'],
     [STAIR_KIND_ID, 'place-stair'],
+    [ROOF_KIND_ID, 'draw-roof'],
   ])('takes the tool of the %s editor from that editor', (kind, toolId) => {
     const tool = BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool
 
@@ -55,7 +58,7 @@ describe('BUILTIN_TOOLS', () => {
     expect(tool).toBe(BUILTIN_TOOLS.tool(toolId))
   })
 
-  it.each([ROOM_KIND_ID, CHIMNEY_KIND_ID, ROOF_KIND_ID])('gives the %s editor no tool', (kind) => {
+  it.each([ROOM_KIND_ID, CHIMNEY_KIND_ID])('gives the %s editor no tool', (kind) => {
     expect(BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool).toBeUndefined()
   })
 })
