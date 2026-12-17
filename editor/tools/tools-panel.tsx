@@ -15,9 +15,9 @@ type SectionItem =
 // The chips of one section: the registered tools placed there and the placeholders
 // for planned tools, by order. The sort is stable, so equal orders keep registry order.
 function sectionItems(registry: ToolRegistry, section: ToolSection): SectionItem[] {
-  const entries: SectionItem[] = registry.tools
-    .filter((entry) => entry.chip?.section === section)
-    .map((entry) => ({ order: entry.chip?.order ?? 0, entry }))
+  const entries: SectionItem[] = registry.tools.flatMap((entry) =>
+    entry.chip?.section === section ? [{ order: entry.chip.order, entry }] : [],
+  )
   const placeholders: SectionItem[] = TOOL_PLACEHOLDERS.filter(
     (placeholder) => placeholder.section === section,
   ).map((placeholder) => ({ order: placeholder.order, placeholder }))
@@ -43,6 +43,14 @@ function RegisteredChip({
   )
 }
 
+function SectionChip({ item, fallbackTabStop }: { item: SectionItem; fallbackTabStop: boolean }) {
+  return item.entry ? (
+    <RegisteredChip entry={item.entry} fallbackTabStop={fallbackTabStop} />
+  ) : (
+    <Chip label={item.placeholder.label} icon={item.placeholder.icon} unavailable />
+  )
+}
+
 function ToolRailSections() {
   const { tool } = useActiveTool()
   const registry = useToolRegistry()
@@ -59,22 +67,13 @@ function ToolRailSections() {
   return (
     <>
       {sections.map(({ layout, items }, sectionIndex) => {
-        const chips = items.map((item, itemIndex) =>
-          item.entry ? (
-            <RegisteredChip
-              key={item.entry.id}
-              entry={item.entry}
-              fallbackTabStop={orphanTool && sectionIndex === 0 && itemIndex === 0}
-            />
-          ) : (
-            <Chip
-              key={item.placeholder.label}
-              label={item.placeholder.label}
-              icon={item.placeholder.icon}
-              unavailable
-            />
-          ),
-        )
+        const chips = items.map((item, itemIndex) => (
+          <SectionChip
+            key={item.entry ? item.entry.id : `placeholder:${item.placeholder.label}`}
+            item={item}
+            fallbackTabStop={orphanTool && sectionIndex === 0 && itemIndex === 0}
+          />
+        ))
         return (
           <section key={layout.section} className="tools-panel__section">
             <SectionLabel className="tools-panel__section-heading">{layout.heading}</SectionLabel>
