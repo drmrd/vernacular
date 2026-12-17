@@ -122,3 +122,7 @@ ADR-0245 raises `CURRENT_SCHEMA_REVISION` from 2 to 3 for the optional `Floor.ro
 ## Update, 2026-12-06: revision 4 adds the chimney stacks
 
 ADR-0254 raises `CURRENT_SCHEMA_REVISION` from 3 to 4 for the optional top-level `chimneys` array (chimney stacks) and leaves the schema version at 18. There is no migration step. The schema is published at `schema/18/revision-4/vernacular.schema.json`. A build at revision 3 or below reads a revision 4 file tolerantly and keeps the chimney stacks it does not know, as section 6.4 of the format specification requires.
+
+## Update, 2026-12-16: a description-only change raises the revision
+
+A committed schema file does not change after it is published, so rewording the description of an existing field needs a new revision even when no field is added and no meaning changes. Schema version 19, revision 1 is the first case: it republishes the `SurfaceTreatment` description to say that a pattern names a surface-pattern registry entry, floor or roofing, and that `scale` is the motif unit size in millimeters. There is no migration step.

@@ -140,7 +140,7 @@ over the registry, as the stored `colors` do, so a user's choice is not undone b
 `SurfacePattern` has no `scale` field of its own. The old `FloorPattern.scale` is gone because the
 motif already holds the number, and a second copy could disagree with it.
 
-This needs no schema revision and no migration. The released floor pickers saved 150, 300, and 100
+This adds no field and no new `schemaVersion`, and it needs no migration. Revision 1 of version 19 republishes the `SurfaceTreatment` description with the new wording (ADR-0178). The released floor pickers saved 150, 300, and 100
 since v0.3.1, and the floor motifs are pinned so that those numbers still mean the plank width, the
 tile size, and the parquet block size. A saved plank floor now draws 150 millimeter courses where
 it drew a flat color before. A test decodes a saved plank floor and asserts that (`saved-plank-floor.test.ts`).
@@ -202,7 +202,7 @@ is the color the 2D plan draws and the 3D view shows when a pattern cannot be dr
 - [[ADR-0226-a-replaced-scene-build-frees-what-it-owns-once-it-is-no-longer-drawn]]: the provider
   frees what it holds.
 - [[ADR-0178-schema-version-and-revision]] and [[ADR-0190-strict-check-refuses-and-two-classes-of-repair]]:
-  why a change of meaning for `scale` would need a revision and would lock out earlier builds.
+  why a change of meaning for `scale` would need a new `schemaVersion` and would lock out earlier builds.
 - [[ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane]]:
   how a roof finish is targeted.
 - `docs/specs/2026-12-04-roofs-and-porches.md`, section 9.1; `docs/specs/2026-06-10-vernacular-floor-plan-format.md`,

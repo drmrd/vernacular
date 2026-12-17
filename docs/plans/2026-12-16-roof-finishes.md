@@ -6,7 +6,7 @@ Branch `feat/finish-roofs-in-shingles-slate-and-metal`. Spec: `docs/specs/2026-1
 
 - A 3D click on a roof ends with no paint target: `paintTargetForSelection` (`editor/paint/entity-surface.ts`) returns `clear` for any element that is not a wall or a room.
 - `PaintPanel` and `ActiveSurfaceEditor` are not mounted in production. The live finish UI is the inspector sections (`editor/plan/wall-finish-section.tsx`, `room-finish-section.tsx`). The roof UI is a new section of the roof inspector.
-- No schema change, and a pattern treatment's `scale` keeps its meaning: `patternId` is a free string. An unknown id keeps drawing as the flat first color.
+- No new field, no new `schemaVersion`, and no migration. Schema version 19 revision 1 only rewords the `SurfaceTreatment` description. A pattern treatment's `scale` keeps its meaning: `patternId` is a free string. An unknown id keeps drawing as the flat first color.
 - Every builder already writes UVs when `placement()` returns a tiling (floor, wall face, roof plane, gable). A pattern needs only a placement and a map from the provider.
 - No harness fixture uses a floor pattern, so drawing floor patterns changes no committed baseline.
 - `engine/scene/dispose-object.ts`: a held material does not hold its textures. The provider owns, counts, and frees its pattern textures.
@@ -110,7 +110,7 @@ Pull request 2: targeting, picker, proof (core, bridge, editor).
 | 15  | Roof inspector Finish section with "Applies to"; shingles on Whole roof writes the edge-less key with `scale` 140 (the shingle exposure) | `editor/elements/roof/roof-finish-section.test.tsx` + story | `roof-finish-section.tsx`, `roof-inspector.tsx`                      |
 | 16  | A plane with no finish shows the roof finish; "Same as the roof" clears an override                                                      | same                                                        | `roof-finish-section.tsx`                                            |
 
-Proof commits (`test:`): cross-layer `bridge/react/roof-finish-acceptance.test.ts` (click, shingles, slate, encode, decode, rebuild); decode the v19 fixture and assert the plank floor draws 150 mm courses; journey `e2e/tests/journeys/finish-a-roof.spec.ts` plus `e2e/journey-coverage.json`; scene baseline `&scene=gable-roof&paint=roof-finishes` (darwin and linux). Docs commit: ADR-0270 (with a section: a pattern treatment's `scale` is the motif unit size in millimeters, per-motif reference dimension, multiplier-plus-migration and registry-only options rejected, no schema revision), ADR-0271, spec lines, the unit sentence near format spec line 249, the doc comments at `core/model/paint.ts:32-34` and `surface-patterns.ts`, amendment notes.
+Proof commits (`test:`): cross-layer `bridge/react/roof-finish-acceptance.test.ts` (click, shingles, slate, encode, decode, rebuild); decode the v19 fixture and assert the plank floor draws 150 mm courses; journey `e2e/tests/journeys/finish-a-roof.spec.ts` plus `e2e/journey-coverage.json`; scene baseline `&scene=gable-roof&paint=roof-finishes` (darwin and linux). Docs commit: ADR-0270 (with a section: a pattern treatment's `scale` is the motif unit size in millimeters, per-motif reference dimension, multiplier-plus-migration and registry-only options rejected, no new `schemaVersion`, and version 19 revision 1 for the reworded description), ADR-0271, spec lines, the unit sentence near format spec line 249, the doc comments at `core/model/paint.ts:32-34` and `surface-patterns.ts`, amendment notes.
 
 ## Follow-up issues
 
