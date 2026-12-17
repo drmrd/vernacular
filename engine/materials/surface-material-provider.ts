@@ -4,6 +4,7 @@ import {
   builtinSurfacePatterns,
   colorFromHex,
   getEntry,
+  patternTiling,
   solidTreatment,
   surfaceKey,
   surfaceTintHex,
@@ -66,11 +67,23 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
 
   /** The role is unused: a surface ref determines its role, so the placement is per surface. */
   placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
-    const image = ref === undefined ? undefined : this.images[surfaceKey(ref)]
-    if (image === undefined) return undefined
+    if (ref === undefined) return undefined
+    const key = surfaceKey(ref)
+    const image = this.images[key]
+    if (image !== undefined) {
+      return {
+        tileSize: { ...image.appearance.tileSize },
+        rotationDeg: image.rotationDeg,
+        floorElevation: this.floorElevation,
+      }
+    }
+    const treatment = this.paint[key]
+    if (treatment?.kind !== 'pattern') return undefined
+    const pattern = getEntry(builtinSurfacePatterns, treatment.patternId)
+    if (pattern === undefined) return undefined
     return {
-      tileSize: { ...image.appearance.tileSize },
-      rotationDeg: image.rotationDeg,
+      tileSize: patternTiling(pattern.motif, treatment.scale),
+      rotationDeg: 0,
       floorElevation: this.floorElevation,
     }
   }
