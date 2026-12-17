@@ -31,7 +31,9 @@ type Story = StoryObj<typeof ToolFeedbackLayer>
 // next key press would set.
 export const OutlineAndCandidate: Story = {
   render: () => (
-    <ToolFeedbackContext.Provider value={{ feedback, attempt: 1, show: () => {}, clear: () => {} }}>
+    <ToolFeedbackContext.Provider
+      value={{ feedback, attempt: 1, show: () => {}, moveOutline: () => {}, clear: () => {} }}
+    >
       <div style={{ position: 'relative', width: 480, height: 320 }}>
         <ToolFeedbackLayer viewport={VIEWPORT} />
       </div>

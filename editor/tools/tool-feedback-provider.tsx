@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import type { Point } from '../../core'
 import { useActiveTool } from './active-tool-context'
 import { ToolFeedbackContext, type ToolFeedback } from './tool-feedback-context'
 
@@ -19,9 +20,15 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
+  const moveOutline = useCallback((outline: readonly Point[]) => {
+    setState((current) => ({ ...current, feedback: { ...current.feedback, outline } }))
+  }, [])
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))
   }, [])
-  const value = useMemo(() => ({ ...state, show, clear }), [state, show, clear])
+  const value = useMemo(
+    () => ({ ...state, show, moveOutline, clear }),
+    [state, show, moveOutline, clear],
+  )
   return <ToolFeedbackContext.Provider value={value}>{children}</ToolFeedbackContext.Provider>
 }

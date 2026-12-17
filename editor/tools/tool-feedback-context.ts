@@ -21,6 +21,11 @@ export interface ToolFeedbackValue {
    * tool passes a notice or announcement only when it is new, not on every pointer move.
    */
   readonly show: (feedback: ToolFeedback) => void
+  /**
+   * Moves the outline and keeps the rest of the feedback, the notice and announcement included.
+   * It does not raise `attempt`, so a pointer move follows the shape without speaking again.
+   */
+  readonly moveOutline: (outline: readonly Point[]) => void
   /** Empties the feedback, outline and candidate included. */
   readonly clear: () => void
 }
@@ -31,6 +36,7 @@ const FALLBACK_VALUE: ToolFeedbackValue = {
   feedback: {},
   attempt: 0,
   show: () => {},
+  moveOutline: () => {},
   clear: () => {},
 }
 

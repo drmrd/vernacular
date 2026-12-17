@@ -100,7 +100,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { show } = useToolFeedback()
+  const { show, moveOutline } = useToolFeedback()
   const cornerAt = usePointerCorner(floorId)
   const firstCorner = useFirstCorner(floorId)
 
@@ -129,7 +129,7 @@ export function useRoofTool(): ToolPointerHandlers {
   function onPointerMove(event: PlanPointerEvent): void {
     const first = firstCorner.current()
     if (first === undefined) return
-    show({ outline: roofRectangleCorners(roofRectangle(first, cornerAt(event))) })
+    moveOutline(roofRectangleCorners(roofRectangle(first, cornerAt(event))))
   }
 
   return { onPointerDown, onPointerMove }
