@@ -1,6 +1,5 @@
-import { colorFromHex } from '../color/color'
-import type { PatternMotif } from '../patterns/pattern-motif'
 import { createRegistry, type Registry } from './registry'
+import { surfacePattern } from './surface-pattern-builder'
 import type { SurfacePattern } from './surface-patterns'
 
 /**
@@ -12,33 +11,11 @@ export type FloorPattern = SurfacePattern
 
 export const FLOOR_PATTERN_REGISTRY_VERSION = 1
 
-interface FloorPatternOptions {
-  id: string
-  name: string
-  hexes: string[]
-  roughness: number
-  motif: PatternMotif
-}
-
-const floorPattern = ({
-  id,
-  name,
-  hexes,
-  roughness,
-  motif,
-}: FloorPatternOptions): FloorPattern => ({
-  id,
-  name,
-  colors: hexes.map((hex) => colorFromHex(hex)),
-  roughness,
-  motif,
-})
-
 export const builtinFloorPatterns: Registry<FloorPattern> = createRegistry(
   FLOOR_PATTERN_REGISTRY_VERSION,
   [
     // Oak plank with a darker grain line; a plank is roughly 150 mm wide.
-    floorPattern({
+    surfacePattern({
       id: 'plank',
       name: 'Wood plank',
       hexes: ['#a9824f', '#7c5a33'],
@@ -46,7 +23,7 @@ export const builtinFloorPatterns: Registry<FloorPattern> = createRegistry(
       motif: { kind: 'courses', unitWidth: 1200, courseHeight: 150, stagger: 0.5, jointWidth: 2 },
     }),
     // Ceramic tile in a square grid with a pale grout joint; 300 mm tiles.
-    floorPattern({
+    surfacePattern({
       id: 'tile-grid',
       name: 'Tile grid',
       hexes: ['#cfc7ba', '#b8b0a3'],
@@ -54,7 +31,7 @@ export const builtinFloorPatterns: Registry<FloorPattern> = createRegistry(
       motif: { kind: 'courses', unitWidth: 300, courseHeight: 300, stagger: 0, jointWidth: 4 },
     }),
     // Parquet hardwood in small interlocking blocks; a 100 mm module.
-    floorPattern({
+    surfacePattern({
       id: 'parquet',
       name: 'Parquet',
       hexes: ['#9c6f3d', '#caa06a'],
