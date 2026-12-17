@@ -39,6 +39,7 @@ export const Floor: Story = {
     )
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },
 }
@@ -57,6 +58,7 @@ export const RoofPlane: Story = {
     )
     await expect(args.dispatch).toHaveBeenCalledTimes(1)
     const command = (args.dispatch as ReturnType<typeof fn>).mock.calls[0]?.[0] as Command
+    await expect(command.type).toBe(expected.type)
     await expect(command.params).toEqual(expected.params)
   },
 }

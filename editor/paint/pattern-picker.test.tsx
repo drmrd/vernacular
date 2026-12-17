@@ -52,12 +52,19 @@ describe('PatternPicker', () => {
     expect(screen.getByRole('radio', { name: 'Wood shingles' })).not.toBeChecked()
   })
 
+  it('marks the active floor pattern as selected', () => {
+    render(<PatternPicker surface={FLOOR_REF} patternId="tile-grid" dispatch={vi.fn()} />)
+
+    expect(screen.getByRole('radio', { name: 'Tile grid' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Parquet' })).not.toBeChecked()
+  })
+
   it('assigns the chosen floor pattern with the motif unit size in millimeters and the registry colors', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
     render(<PatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={dispatch} />)
 
-    await user.click(screen.getByRole('radio', { name: /parquet/i }))
+    await user.click(screen.getByRole('radio', { name: 'Parquet' }))
 
     const parquet = getEntry(builtinFloorPatterns, 'parquet')
     const expected = assignSurfaceTreatment(
