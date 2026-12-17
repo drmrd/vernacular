@@ -20,6 +20,8 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
+    decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0048-paint-color-palette-and-site-metadata,
     decisions/ADR-0044-mvp-delivery-tracks-and-parallel-resequencing,
     decisions/ADR-0045-three-dimensional-render-harness-and-conventions,
@@ -53,7 +55,7 @@ sourceFiles:
     e2e/tests/journeys/edit-color.spec.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-16
 ---
 
 # ADR-0056: Surface selection, 2D paint rendering, and the surface-treatment union
@@ -271,3 +273,13 @@ section "Stored paint is a `SurfaceTreatment` discriminated union". The fields `
 The tile size comes from the pack manifest and is not stored, and `tint` is the color a surface
 shows while its image is not drawn. The union has three built variants, `solid`, `pattern`, and
 `tiled-image`. The reserved text above stays as the record of what was planned then.
+
+## Amendment 2026-12-16: the first click on a roof targets the whole roof
+
+[[ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane]]
+adds the roof to the surfaces a click can name. The first click on a roof that is not selected
+makes the edge-less `roof-plane` ref the active surface, so it paints the whole roof. A click on a
+plane of the selected roof makes that plane the active surface. The roof inspector's Finish section
+shows and sets the same active surface through its "Applies to" list. The `pattern` variant is also
+drawn now, and its `scale` is the motif unit size in millimeters
+([[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]).

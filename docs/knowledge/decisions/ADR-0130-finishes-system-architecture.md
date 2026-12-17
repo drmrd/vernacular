@@ -19,6 +19,7 @@ tags:
   ]
 related:
   [
+    decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0048-paint-color-palette-and-site-metadata,
     decisions/ADR-0067-three-dimensional-painted-preview,
@@ -47,7 +48,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-16
 ---
 
 # ADR-0130: Finishes system architecture
@@ -299,3 +300,14 @@ stays at threshold 0 with a ratio of 0.304.
 ## Update, 2026-12-06: image textures on surfaces
 
 ADR-0250 builds the `tiled-image` surface finish. A wall face, floor, or ceiling can now draw a pack texture with world-anchored texture coordinates, with the tile size taken from the pack manifest.
+
+## Update, 2026-12-16: pattern finishes are drawn, and one lookup finds any family
+
+[[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]] built the
+registry-aware lookup that the section "The 3D material lookup becomes registry-aware" left to the
+interior-wall slice. The roof finishes needed a non-floor `pattern` first, so that slice built it.
+`builtinSurfacePatterns` merges the floor and roofing registries, and `getEntry` finds a pattern of
+either family by id. A pattern entry now carries a `motif`, and the 3D view draws it as a repeating
+texture instead of one flat color. The
+`scale` of a `pattern` treatment is the motif unit size in millimeters, and no schema revision was
+needed.

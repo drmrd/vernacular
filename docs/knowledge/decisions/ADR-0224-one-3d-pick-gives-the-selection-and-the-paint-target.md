@@ -5,6 +5,7 @@ type: decision
 tags: [3d-preview, picking, selection, paint, surface-selection, furniture, glass, junctions]
 related:
   [
+    decisions/ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0066-three-dimensional-selection-and-accessibility,
     decisions/ADR-0082-three-dimensional-wall-junction-fill,
@@ -30,7 +31,7 @@ sourceFiles:
     editor/plan/room-finish-section.tsx,
   ]
 status: current
-updated: 2026-11-29
+updated: 2026-12-16
 ---
 
 # ADR-0224: One 3D pick gives the selection and the paint target
@@ -170,3 +171,12 @@ so a click would select something at some junctions and nothing at others.
 - ADR-0056 (the paint target and the 2026-11-15 rules for a wall and a faded object), ADR-0066
   (the 3D selection), ADR-0082 (the junction fill), ADR-0087 (an opening fades with its wall),
   ADR-0094 (furniture is not a paint target), and ADR-0164 (the color readout).
+
+## Amendment 2026-12-16: a click on a roof does not name the plane it hit
+
+The pick is unchanged: `pickScene` still reports the roof plane under the pointer. What changes is
+the paint target that `commitSelectionAt` derives from it. For a roof that is not selected, the
+target is the whole roof (`wholeSurfaceOf`), not the plane. For a plane of the selected roof, the
+target is that plane. The selection and the paint target still name the same roof.
+[[ADR-0271-the-first-click-on-a-roof-targets-the-whole-roof-and-a-click-on-the-selected-roof-targets-one-plane]]
+records the rule.

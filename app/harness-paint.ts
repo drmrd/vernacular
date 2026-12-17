@@ -128,8 +128,9 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
   return exteriorWallsPaintStore('#33312e')
 }
 
-// The gable-roof harness scene's roof, finished in wood shingles overall with slate on the
-// south edge's plane, the two treatments the roof finish section writes.
+// The roof of the roof harness scenes (the gable roof and the hip roof both name it `roof`),
+// finished in wood shingles overall with slate on the plane of the `south` edge, the two
+// treatments the roof finish section writes.
 const GABLE_ROOF_ID = 'roof'
 const GABLE_ROOF_OVERRIDE_EDGE_ID = 'south'
 
@@ -186,12 +187,13 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
- * base color with contrasting finishes, `'roof-finishes'` finishes the gable roof in wood
- * shingles with a slate south plane, a bare six-hex-digit value paints just the floor
- * with that color, `exterior:` and six hex digits paint the exterior side of the four walls
- * a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
- * surfaces a tiled-image finish with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), and
- * anything else (including no parameter) leaves paint unset.
+ * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
+ * harness scene in wood shingles with a slate south plane, a bare six-hex-digit value paints
+ * just the floor with that color, `exterior:` and six hex digits paint the exterior side of
+ * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
+ * named role's surfaces a tiled-image finish with the harness tint
+ * (`HARNESS_TILED_IMAGE_TINT_HEX`), and anything else (including no parameter) leaves paint
+ * unset.
  */
 export function resolveHarnessPaint(
   paintParam: string | null,

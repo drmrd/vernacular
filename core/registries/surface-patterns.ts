@@ -9,9 +9,13 @@ import { builtinRoofingPatterns } from './roofing'
 /**
  * A repeating material a surface is finished in (wood plank, ceramic tile, wood
  * shingles, slate, standing seams).
- * `colors` lists the base color first, then the line color. A picker stores
- * `motifUnitSize(pattern.motif)` as the treatment scale. `roughness` is the 3D
+ * `colors` lists the base color first, then the line color. `roughness` is the 3D
  * material roughness, and `motif` names the repeat structure the pattern draws.
+ *
+ * An entry has no scale of its own. The `scale` of a `pattern` treatment is the motif unit
+ * size in millimeters (`motifUnitSize(motif)`: the course height, the seam spacing, or the
+ * block size), and a picker stores `motifUnitSize(pattern.motif)` for the size it offers
+ * (ADR-0270).
  */
 export interface SurfacePattern extends RegistryEntry {
   name: string
