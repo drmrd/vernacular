@@ -22,6 +22,7 @@ import {
   toolFeedbackSpeech,
 } from './overlay-announce'
 import type { SnapResult } from './snap'
+import { CandidateDot } from './candidate-marker'
 import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
 import type { WallDrawNotice } from './use-plan-authoring'
@@ -153,14 +154,7 @@ function CandidateMarker({ candidate, tool, viewport }: CandidateMarkerProps): R
   if (candidate === undefined || !isCreativeAuthoringTool(tool)) {
     return null
   }
-  const screen = worldToScreen(candidate, viewport)
-  return (
-    <div
-      className="plan-overlay__candidate"
-      data-testid="plan-authoring-candidate"
-      style={{ position: 'absolute', left: screen.x, top: screen.y }}
-    />
-  )
+  return <CandidateDot screen={worldToScreen(candidate, viewport)} />
 }
 
 // The live-region text. A keyboard authoring step ("Wall vertex dropped") wins

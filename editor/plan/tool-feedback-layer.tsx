@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import type { Point } from '../../core'
 import { useToolFeedback } from '../tools/tool-feedback-context'
+import { CandidateDot } from './candidate-marker'
 import { worldToScreen, type Viewport } from './viewport'
 
 function screenPoints(points: readonly Point[], viewport: Viewport): string {
@@ -14,11 +15,15 @@ function screenPoints(points: readonly Point[], viewport: Viewport): string {
 
 /**
  * The outline and the candidate point a registered tool shows over the plan. It is
- * decoration for pointer users, so it is hidden from assistive technology (the tool's
+ * visual only, so it is hidden from assistive technology (the tool's
  * announcement carries the meaning) and takes no pointer events. It renders nothing
  * when the tool shows neither.
  */
-export function ToolFeedbackLayer({ viewport }: { viewport: Viewport }): ReactElement | null {
+export function ToolFeedbackLayer({
+  viewport,
+}: {
+  readonly viewport: Viewport
+}): ReactElement | null {
   const { outline, candidate } = useToolFeedback().feedback
   if (outline === undefined && candidate === undefined) {
     return null
@@ -39,13 +44,7 @@ export function ToolFeedbackLayer({ viewport }: { viewport: Viewport }): ReactEl
           />
         </svg>
       ) : null}
-      {candidateScreen ? (
-        <div
-          className="plan-overlay__candidate"
-          data-testid="plan-authoring-candidate"
-          style={{ position: 'absolute', left: candidateScreen.x, top: candidateScreen.y }}
-        />
-      ) : null}
+      {candidateScreen ? <CandidateDot screen={candidateScreen} /> : null}
     </div>
   )
 }
