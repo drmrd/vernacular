@@ -1,11 +1,16 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
+import { vi } from 'vitest'
 import {
   ActiveFloorProvider,
   createActiveFloorStore,
   createSelectionStore,
   EditorSessionProvider,
   SelectionProvider,
+  type ActiveFloorStore,
+  type EditorSession,
+  type SelectionStore,
 } from '../../../bridge'
 import {
   createEmptyProject,
@@ -24,8 +29,10 @@ import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
+import { planPointer, planProbeElement, type Probed } from './roof-tool-plan-test-support'
 
 export const GROUND_FLOOR_ID = 'ground'
+export const UPPER_FLOOR_ID = 'upper'
 export const WALL_THICKNESS_MM = 200
 export const EAST_MM = 8000
 export const NORTH_MM = 6000
@@ -36,6 +43,7 @@ const BAY_WEST_MM = 3000
 const BAY_EAST_MM = 7000
 const BAY_INNER_WEST_MM = 4000
 const BAY_INNER_EAST_MM = 6000
+const HALF_TURN_DEGREES = 180
 
 function wallsAround(corners: readonly Point[], closed = true): Wall[] {
   const count = closed ? corners.length : corners.length - 1
@@ -47,14 +55,30 @@ function wallsAround(corners: readonly Point[], closed = true): Wall[] {
   )
 }
 
+const RECTANGLE_CORNERS: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: EAST_MM, y: 0 },
+  { x: EAST_MM, y: NORTH_MM },
+  { x: 0, y: NORTH_MM },
+]
+
 /** The invented story: four walls on the center lines of a rectangle 8000 by 6000 mm. */
 export function rectangleWalls(): Wall[] {
-  return wallsAround([
-    { x: 0, y: 0 },
-    { x: EAST_MM, y: 0 },
-    { x: EAST_MM, y: NORTH_MM },
-    { x: 0, y: NORTH_MM },
-  ])
+  return wallsAround(RECTANGLE_CORNERS)
+}
+
+/** `point` turned counterclockwise about the plan origin. */
+export function turned(point: Point, degrees: number): Point {
+  const angle = (degrees * Math.PI) / HALF_TURN_DEGREES
+  return {
+    x: point.x * Math.cos(angle) - point.y * Math.sin(angle),
+    y: point.x * Math.sin(angle) + point.y * Math.cos(angle),
+  }
+}
+
+/** The invented story turned about the plan origin, so no wall runs along a plan axis. */
+export function turnedRectangleWalls(degrees: number): Wall[] {
+  return wallsAround(RECTANGLE_CORNERS.map((corner) => turned(corner, degrees)))
 }
 
 /** An invented L-shaped story: the rectangle without its north-east quarter. */
@@ -96,7 +120,7 @@ export function openWalls(): Wall[] {
   )
 }
 
-function victorianProject(walls: Wall[]): Project {
+function victorianProject(walls: Wall[], withUpperFloor: boolean): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
@@ -104,6 +128,7 @@ function victorianProject(walls: Wall[]): Project {
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID, walls })]
+  if (withUpperFloor) project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID }))
   return project
 }
 
@@ -111,24 +136,25 @@ export interface MountRoofToolOptions {
   readonly walls?: Wall[]
   /** The active floor, or `null` for none. The ground floor when absent. */
   readonly activeFloorId?: string | null
+  /** Adds an empty floor above the ground floor, for a test that changes the active floor. */
+  readonly upperFloor?: boolean
 }
 
-/** The tool rail and the plan over a one-story project, with the Roof tool not yet armed. */
-export function mountRoofTool({
-  walls = rectangleWalls(),
-  activeFloorId = GROUND_FLOOR_ID,
-}: MountRoofToolOptions = {}) {
-  const session = createEditorSession(victorianProject(walls))
-  const selection = createSelectionStore()
-  render(
+function shellOver(
+  session: EditorSession,
+  stores: { selection: SelectionStore; activeFloor: ActiveFloorStore },
+  probed: Probed,
+): ReactElement {
+  return (
     <NotificationProvider>
       <ThemeProvider>
         <EditorSessionProvider session={session}>
-          <SelectionProvider store={selection}>
-            <ActiveFloorProvider store={createActiveFloorStore(activeFloorId)}>
+          <SelectionProvider store={stores.selection}>
+            <ActiveFloorProvider store={stores.activeFloor}>
               <ActiveToolProvider>
                 <EditLayerProvider>
                   <ShellProviders>
+                    {planProbeElement(probed)}
                     <ToolRail />
                     <PlanView />
                   </ShellProviders>
@@ -138,13 +164,30 @@ export function mountRoofTool({
           </SelectionProvider>
         </EditorSessionProvider>
       </ThemeProvider>
-    </NotificationProvider>,
+    </NotificationProvider>
   )
+}
+
+/** The tool rail and the plan over a one-story project, with the Roof tool not yet armed. */
+export function mountRoofTool({
+  walls = rectangleWalls(),
+  activeFloorId = GROUND_FLOOR_ID,
+  upperFloor = false,
+}: MountRoofToolOptions = {}) {
+  const session = createEditorSession(victorianProject(walls, upperFloor))
+  const dispatch = vi.spyOn(session, 'dispatch')
+  const selection = createSelectionStore()
+  const activeFloor = createActiveFloorStore(activeFloorId)
+  const probed: Probed = {}
+  render(shellOver(session, { selection, activeFloor }, probed))
   return {
     session,
     selection,
     roofs: (): readonly Roof[] =>
       session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.roofs ?? [],
+    /** The commands the plan dispatched, in order. */
+    dispatched: () => dispatch.mock.calls.map(([command]) => command),
+    ...planPointer(probed, activeFloor),
   }
 }
 
