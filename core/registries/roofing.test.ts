@@ -27,11 +27,11 @@ describe('builtin roofing patterns', () => {
     expect(seeded('standing-seam-metal').name).toBe('Standing-seam metal')
   })
 
-  it('gives each pattern a color, a unit repeat multiplier, and a roughness above 0 up to 1', () => {
+  it('gives each pattern a color, no scale field, and a roughness above 0 up to 1', () => {
     for (const id of SEED_IDS) {
       const pattern = seeded(id)
       expect(pattern.colors.length).toBeGreaterThan(0)
-      expect(pattern.scale).toBe(1)
+      expect(pattern).not.toHaveProperty('scale')
       expect(pattern.roughness).toBeGreaterThan(0)
       expect(pattern.roughness).toBeLessThanOrEqual(1)
     }
