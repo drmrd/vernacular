@@ -94,10 +94,12 @@ export function toolFeedbackSpeech(feedback: ToolFeedback): string {
  * The key of the live region's carrier element. A standing refusal or tool sentence carries its
  * attempt count, so a repeat replaces the element and is spoken again; the wall notice has its own.
  */
-export function announcementCarrierKey(keys: {
-  refusal: string
-  toolSpeech: string
-  wallAttempt: number | undefined
-}): string | number | undefined {
-  return keys.refusal || keys.toolSpeech || keys.wallAttempt
+export function announcementCarrierKey(
+  keys: Readonly<{
+    refusalKey: string
+    toolKey: string
+    wallAttempt: number | undefined
+  }>,
+): string | number | undefined {
+  return keys.refusalKey || keys.toolKey || keys.wallAttempt
 }

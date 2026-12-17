@@ -170,14 +170,14 @@ function CandidateMarker({ candidate, tool, viewport }: CandidateMarkerProps): R
 function liveAnnouncement(
   props: PlanOverlayProps,
   selected: readonly OverlayEntity[],
-  refusal: string,
+  standingSentence: string,
 ): string {
   const { authoringAnnouncement, snap, preview } = props
   if (authoringAnnouncement !== undefined && authoringAnnouncement !== '') {
     return authoringAnnouncement
   }
-  if (refusal !== '') {
-    return refusal
+  if (standingSentence !== '') {
+    return standingSentence
   }
   if (snap?.kind === 'angle' && preview) {
     return angleLockAnnouncement(segmentReadout(preview).bearingDeg)
@@ -256,13 +256,15 @@ interface StatusLayerProps {
   selected: readonly OverlayEntity[]
 }
 
-// The status readouts stacked over the plan: the refused-placement notice along the
-// top, the engaged snap in the lower left, and the polite live region carrying
-// whichever sentence assistive technology should hear. The notice is aria-hidden
-// because the live region already speaks it, so a screen reader hears it once. The
-// text sits in one carrier element: while a refusal stands its key carries the attempt
-// count, so a repeat of the same sentence replaces the element and is spoken again;
-// otherwise the key is constant and a changed sentence updates the same node.
+// The status readouts stacked over the plan: a notice along the top (the refused
+// placement, else the wall notice, else a registered tool's notice), the engaged snap
+// in the lower left, and the polite live region carrying whichever sentence assistive
+// technology should hear. The notice is aria-hidden because the live region already
+// speaks it, so a screen reader hears it once. The text sits in one carrier element.
+// Its key is the refusal's attempt count, else the tool sentence's attempt count, else
+// the wall notice's attempt, so a repeat of the same sentence replaces the element and
+// is spoken again; with none of them the key is undefined and a changed sentence
+// updates the same node.
 function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
   const { placementRefusal, refusalAttempt } = useOpeningTool()
   const { feedback, attempt: feedbackAttempt } = useToolFeedback()
@@ -270,8 +272,8 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
   const refusal = refusalText(overlay.tool, placementRefusal)
   const notice = refusal || overlay.wallNotice?.text || feedback.notice
   const announcementKey = announcementCarrierKey({
-    refusal: refusal && `refusal-${refusalAttempt}`,
-    toolSpeech: toolSpeech && `tool-${feedbackAttempt}`,
+    refusalKey: refusal && `refusal-${refusalAttempt}`,
+    toolKey: toolSpeech && `tool-${feedbackAttempt}`,
     wallAttempt: overlay.wallNotice?.attempt,
   })
   const snapStatus = snapStatusLabel(overlay.snap)
