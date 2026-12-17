@@ -136,6 +136,14 @@ describe('Roof editor inspector form buttons', () => {
   })
 })
 
+describe('Roof editor inspector finish', () => {
+  it('shows the finish section with its "Applies to" choice for the inspected roof', () => {
+    renderRoof(sampleRoof())
+
+    expect(screen.getByRole('group', { name: 'Applies to' })).toBeInTheDocument()
+  })
+})
+
 describe('Roof editor inspector ridge turn', () => {
   function turnRidgeButton() {
     return screen.getByRole('button', { name: 'Turn ridge' })
