@@ -61,6 +61,15 @@ function shownTreatment(
   return treatmentFor({ kind: 'roof-plane', roofId: roof.id })
 }
 
+function selectScope(
+  options: ScopeOptions,
+  selected: string,
+  surfaceSelection: ReturnType<typeof useSurfaceSelection>,
+): void {
+  const chosen = options.find((option) => option.value === selected)
+  if (chosen !== undefined) surfaceSelection.select(chosen.surface)
+}
+
 export function RoofFinishSection({
   roof,
   treatmentFor,
@@ -71,6 +80,7 @@ export function RoofFinishSection({
   const options = scopeOptions(roof)
   const activeSurface = useActiveSurface()
   const { value, surface } = selectedOption(options, roof, activeSurface)
+  const hasOwnFinish = treatmentFor(surface) !== undefined
   const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
   const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
@@ -81,10 +91,7 @@ export function RoofFinishSection({
         label="Applies to"
         options={options.map(({ value: optionValue, label }) => ({ value: optionValue, label }))}
         value={value}
-        onSelect={(selected) => {
-          const chosen = options.find((option) => option.value === selected)
-          if (chosen !== undefined) surfaceSelection.select(chosen.surface)
-        }}
+        onSelect={(selected) => selectScope(options, selected, surfaceSelection)}
       />
       <ColorPicker
         surface={surface}
@@ -94,7 +101,7 @@ export function RoofFinishSection({
         dispatch={dispatch}
       />
       <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
-      {isPlane(surface) && treatmentFor(surface) !== undefined && (
+      {isPlane(surface) && hasOwnFinish && (
         <Button onClick={() => dispatch(clearSurfacePaint(surface))}>Same as the roof</Button>
       )}
     </section>
