@@ -35,8 +35,12 @@ function fillCell(
   isLine: (xMm: number, yMm: number) => boolean,
   colors: readonly Color[],
 ): PatternRaster {
-  const fieldRgba = rgbaOf(colors[0]!)
-  const lineRgba = rgbaOf(colors[1] ?? colors[0]!)
+  const [fieldColor, lineColor] = colors
+  if (fieldColor === undefined) {
+    throw new Error('A pattern raster needs at least one color')
+  }
+  const fieldRgba = rgbaOf(fieldColor)
+  const lineRgba = rgbaOf(lineColor ?? fieldColor)
   const size = PATTERN_RASTER_SIZE
   const pixels = new Uint8ClampedArray(size * size * BYTES_PER_PIXEL)
   for (let row = 0; row < size; row++) {
