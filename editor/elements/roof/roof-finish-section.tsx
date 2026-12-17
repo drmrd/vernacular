@@ -1,7 +1,7 @@
 import type { Color, Command, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
-import { eavePlanes } from '../../../core'
+import { clearSurfacePaint, eavePlanes } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
-import { SectionLabel, Segmented } from '../../design-system'
+import { Button, SectionLabel, Segmented } from '../../design-system'
 import { ColorPicker } from '../../paint/color-picker'
 import { PatternPicker } from '../../paint/pattern-picker'
 import '../../plan/finish-section.css'
@@ -46,6 +46,21 @@ function selectedOption(options: ScopeOptions, roof: Roof, active: SurfaceRef | 
   return options.find((option) => option !== whole && option.value === active.edgeId) ?? whole
 }
 
+function isPlane(surface: SurfaceRef): boolean {
+  return surface.kind === 'roof-plane' && surface.edgeId !== undefined
+}
+
+// A plane without its own treatment shows the roof's, since that is what it renders with.
+function shownTreatment(
+  roof: Roof,
+  surface: SurfaceRef,
+  treatmentFor: RoofFinishSectionProps['treatmentFor'],
+): SurfaceTreatment | undefined {
+  const own = treatmentFor(surface)
+  if (own !== undefined || !isPlane(surface)) return own
+  return treatmentFor({ kind: 'roof-plane', roofId: roof.id })
+}
+
 export function RoofFinishSection({
   roof,
   treatmentFor,
@@ -56,7 +71,7 @@ export function RoofFinishSection({
   const options = scopeOptions(roof)
   const activeSurface = useActiveSurface()
   const { value, surface } = selectedOption(options, roof, activeSurface)
-  const treatment = treatmentFor(surface)
+  const treatment = shownTreatment(roof, surface, treatmentFor)
   const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
   const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
   return (
@@ -79,6 +94,9 @@ export function RoofFinishSection({
         dispatch={dispatch}
       />
       <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
+      {isPlane(surface) && treatmentFor(surface) !== undefined && (
+        <Button onClick={() => dispatch(clearSurfacePaint(surface))}>Same as the roof</Button>
+      )}
     </section>
   )
 }
