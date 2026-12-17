@@ -118,3 +118,7 @@ export function withFloorAbove(
 ): RoofSceneNode {
   return floorAboveId === undefined ? node : { ...node, floorAboveId }
 }
+
+export function isRoofSceneNode(node: ElementSceneNode): node is RoofSceneNode {
+  return node.kind === 'roof'
+}
