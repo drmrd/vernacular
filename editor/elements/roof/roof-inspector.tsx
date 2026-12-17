@@ -1,6 +1,7 @@
 import {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
+  isRoofSceneNode,
   roofFormOf,
   roofFormsFor,
   roofParametersOf,
@@ -9,7 +10,6 @@ import {
   roofPlateHeight,
   setRoofEdgeKinds,
   setRoofParameters,
-  type ElementSceneNode,
   type Roof,
   type RoofForm,
   type RoofParameters,
@@ -52,27 +52,21 @@ function sameKinds(roof: Roof, turned: ReturnType<typeof edgeKindsWithRidgeTurne
   return roof.outline.every((edge) => turned[edge.id] === edge.kind)
 }
 
-function edgeIdsAboveAnotherRoof(node: ElementSceneNode | undefined): string[] {
-  if (node === undefined || !('edgesAboveAnotherRoof' in node)) return []
-  const edgeIds = node.edgesAboveAnotherRoof
-  return Array.isArray(edgeIds) ? edgeIds.filter((edgeId) => typeof edgeId === 'string') : []
-}
-
 function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
   const node = nodeForFloor(nodes, activeFloorId)
   if (node === undefined) return undefined
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const roof = floor?.roofs?.find((candidate) => candidate.id === element.id)
   if (floor === undefined || roof === undefined) return undefined
-  const edgesAboveAnotherRoof = edgeIdsAboveAnotherRoof(node)
-  return { floor, roof, edgesAboveAnotherRoof }
+  return { floor, roof, node }
 }
 
 export function RoofInspector(props: ElementInspectorProps) {
   const { project, dispatch } = props
   const hosted = hostedRoof(props)
   if (hosted === undefined) return null
-  const { floor, roof, edgesAboveAnotherRoof } = hosted
+  const { floor, roof, node } = hosted
+  const edgesAboveAnotherRoof = isRoofSceneNode(node) ? node.edgesAboveAnotherRoof : []
   const currentForm = roofFormOf(roof.outline)
   const choose = (form: RoofForm) => {
     if (form === currentForm) return
