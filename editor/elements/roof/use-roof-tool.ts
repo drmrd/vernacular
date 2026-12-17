@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useRef, type PointerEvent } from 'react'
+import {
+  addRoofs,
+  rectangleRoof,
+  resolvePeriod,
+  roofPresetFor,
+  roofRectangleCorners,
+  ROOF_KIND_ID,
+  snapToOutlines,
+  type Point,
+  type RoofRectangle,
+} from '../../../core'
+import { useActiveFloorId, useEditorSession, useSceneGraph, useSelection } from '../../../bridge'
+import { claimKeystroke, ownsKeystroke, useArmedToolKeydown } from '../../plan/keyboard-guard'
+import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
+import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
+import { useViewport } from '../../plan/viewport-context'
+import type { ToolPointerHandlers } from '../../tools/tool-entry'
+import { useToolFeedback } from '../../tools/tool-feedback-context'
+import { RECTANGLE_REFUSAL_SENTENCE } from './roof-tool-messages'
+
+const ESCAPE_KEY = 'Escape'
+
+type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
+
+/** A corner of the rectangle, with the direction of the wall face it snapped to, if any. */
+interface RoofCorner {
+  readonly point: Point
+  readonly along?: Point
+}
+
+/** The rectangle follows the face the first corner snapped to, else the second's, else the axes. */
+function roofRectangle(first: RoofCorner, second: RoofCorner): RoofRectangle {
+  const along = first.along ?? second.along
+  return { first: first.point, second: second.point, ...(along ? { along } : {}) }
+}
+
+/** The outer faces of the walls of the floor's rooms: the lines a corner snaps to. */
+function useOuterOutlines(floorId: string | null): readonly (readonly Point[])[] {
+  const graph = useSceneGraph()
+  return useMemo(
+    () =>
+      graph.rooms
+        .filter((room) => room.floorId === floorId)
+        .map((room) => room.outerPolygon ?? room.polygon),
+    [graph, floorId],
+  )
+}
+
+/** The corner under the pointer, snapped to a wall face within the snap radius when snapping is on. */
+function usePointerCorner(floorId: string | null): (event: PlanPointerEvent) => RoofCorner {
+  const outlines = useOuterOutlines(floorId)
+  const { viewport } = useViewport()
+  const preferences = useOptionalSnapPreferences()
+  return (event) => {
+    const raw = eventToWorld(event, viewport)
+    if (!preferences.enabled) return { point: raw }
+    return snapToOutlines(raw, outlines, preferences.pixelRadius / viewport.scale) ?? { point: raw }
+  }
+}
+
+/**
+ * The first corner, which a change of floor drops along with its outline. The feedback's `clear`
+ * is stable, so the effect runs at mount, where it changes nothing, and on a change of floor.
+ */
+function useFirstCorner(floorId: string | null) {
+  const firstRef = useRef<RoofCorner | undefined>(undefined)
+  const { clear } = useToolFeedback()
+  useEffect(() => {
+    firstRef.current = undefined
+    clear()
+  }, [floorId, clear])
+  useArmedToolKeydown(true, (event) => {
+    if (ownsKeystroke(event.target, event.key) || event.key !== ESCAPE_KEY) return
+    if (firstRef.current === undefined) return
+    firstRef.current = undefined
+    clear()
+    claimKeystroke(event)
+  })
+  return firstRef
+}
+
+/** Two primary presses draw a hip roof of the floor's period on the rectangle they span. */
+export function useRoofTool(): ToolPointerHandlers {
+  const session = useEditorSession()
+  const selection = useSelection()
+  const floorId = useActiveFloorId()
+  const { show, clear } = useToolFeedback()
+  const cornerAt = usePointerCorner(floorId)
+  const firstRef = useFirstCorner(floorId)
+
+  function placeRoof(rectangle: RoofRectangle, onFloorId: string): void {
+    const { pitch, overhang } = roofPresetFor(resolvePeriod(session.getProject(), onFloorId))
+    const roof = rectangleRoof(rectangle, { pitch, overhang })
+    if (roof === undefined) {
+      show({ notice: RECTANGLE_REFUSAL_SENTENCE })
+      return
+    }
+    session.dispatch(addRoofs(onFloorId, [roof]))
+    selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
+    firstRef.current = undefined
+    clear()
+  }
+
+  function onPointerDown(event: PlanPointerEvent): void {
+    if (event.button !== PRIMARY_BUTTON || floorId === null) return
+    const first = firstRef.current
+    if (first === undefined) {
+      firstRef.current = cornerAt(event)
+      return
+    }
+    placeRoof(roofRectangle(first, cornerAt(event)), floorId)
+  }
+
+  function onPointerMove(event: PlanPointerEvent): void {
+    const first = firstRef.current
+    if (first === undefined) return
+    show({ outline: roofRectangleCorners(roofRectangle(first, cornerAt(event))) })
+  }
+
+  return { onPointerDown, onPointerMove }
+}

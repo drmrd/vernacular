@@ -14,3 +14,5 @@ const REFUSAL_SENTENCES: Record<FloorStoryCoverRefusal, string> = {
 export function coverRefusalSentence(refusal: FloorStoryCoverRefusal): string {
   return REFUSAL_SENTENCES[refusal]
 }
+
+export const RECTANGLE_REFUSAL_SENTENCE = 'No roof fits that rectangle'
