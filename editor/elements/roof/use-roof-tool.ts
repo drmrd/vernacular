@@ -87,13 +87,16 @@ function useRoofCorners(floorId: string | null): RoofCorners {
   }
 }
 
-/** Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept. */
+/**
+ * Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept.
+ * Setting rather than toggling keeps the effect idempotent when StrictMode runs it twice.
+ */
 function useShowRoofLinesOnArming(): void {
   const overlay = useViewOverlay()
   const overlayRef = useRef(overlay)
   overlayRef.current = overlay
   useEffect(() => {
-    if (!overlayRef.current.showRoofLines) overlayRef.current.toggleRoofLines()
+    overlayRef.current.setShowRoofLines(true)
   }, [])
 }
 
