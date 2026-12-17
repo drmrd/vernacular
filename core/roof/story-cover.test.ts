@@ -1,6 +1,6 @@
 import fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import {
@@ -109,6 +109,17 @@ describe('storyCover', () => {
       { refusal: 'short-side' },
     )
     expect(roofsOf([LENGTH_ROOM, wingOfWidth(MINIMUM_COVER_STORY_SIDE_MM)])).toHaveLength(2)
+  })
+
+  it('covers a wing exactly one length tolerance under the minimum side and refuses one just below', () => {
+    const shortestAccepted = MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM
+
+    expect(roofsOf([LENGTH_ROOM, wingOfWidth(shortestAccepted)])).toHaveLength(2)
+    expect(
+      storyCover([LENGTH_ROOM, wingOfWidth(shortestAccepted - LENGTH_TOLERANCE_MM)], VALUES),
+    ).toEqual({
+      refusal: 'short-side',
+    })
   })
 
   it('refuses a convex story beyond the supported extent as breaking the roof rules', () => {
