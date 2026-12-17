@@ -10,6 +10,7 @@ import {
   assignSurfaceTreatment,
   builtinRoofingPatterns,
   getEntry,
+  motifUnitSize,
   patternTreatment,
   type Command,
   type Roof,
@@ -20,7 +21,8 @@ import { RoofFinishSection } from './roof-finish-section'
 
 afterEach(cleanup)
 
-const SHINGLE_SCALE_MM = 140
+const SHINGLES = getEntry(builtinRoofingPatterns, 'wood-shingles')
+const SHINGLE_SCALE_MM = SHINGLES ? motifUnitSize(SHINGLES.motif) : 0
 
 interface SectionOptions {
   roof?: Roof
@@ -109,6 +111,42 @@ describe('RoofFinishSection', () => {
     expect(pressedOptions()).toEqual(['Plane 2'])
   })
 
+  it('shows the whole roof as chosen when the active plane is over a gable edge', () => {
+    const store = createSurfaceSelectionStore()
+    store.select({ kind: 'roof-plane', roofId: 'roof-sample', edgeId: 'east' })
+
+    renderSection({ roof: sampleRoof(GABLE_KINDS), store })
+
+    expect(pressedOptions()).toEqual(['Whole roof'])
+  })
+
+  it('shows the whole roof as chosen when the active plane edge is not in the outline', () => {
+    const store = createSurfaceSelectionStore()
+    store.select({ kind: 'roof-plane', roofId: 'roof-sample', edgeId: 'no-such-edge' })
+
+    renderSection({ store })
+
+    expect(pressedOptions()).toEqual(['Whole roof'])
+  })
+
+  it('assigns wood shingles to the whole roof when the active plane is over a gable edge', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+    const store = createSurfaceSelectionStore()
+    store.select({ kind: 'roof-plane', roofId: 'roof-sample', edgeId: 'east' })
+
+    renderSection({ roof: sampleRoof(GABLE_KINDS), store, dispatch })
+    await user.click(screen.getByRole('radio', { name: 'Wood shingles' }))
+
+    const sent = dispatch.mock.calls[0]?.[0] as Command
+    expect(sent.params).toEqual(
+      assignSurfaceTreatment(
+        { kind: 'roof-plane', roofId: 'roof-sample' },
+        patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES?.colors ?? []),
+      ).params,
+    )
+  })
+
   it('follows the active surface when it changes to the whole roof', () => {
     const store = createSurfaceSelectionStore()
     store.select({ kind: 'roof-plane', roofId: 'roof-sample', edgeId: 'south' })
@@ -152,10 +190,9 @@ describe('RoofFinishSection', () => {
     renderSection({ dispatch })
     await user.click(screen.getByRole('radio', { name: 'Wood shingles' }))
 
-    const shingles = getEntry(builtinRoofingPatterns, 'wood-shingles')
     const expected = assignSurfaceTreatment(
       { kind: 'roof-plane', roofId: 'roof-sample' },
-      patternTreatment('wood-shingles', SHINGLE_SCALE_MM, shingles?.colors ?? []),
+      patternTreatment('wood-shingles', SHINGLE_SCALE_MM, SHINGLES?.colors ?? []),
     )
     const sent = dispatch.mock.calls[0]?.[0] as Command
     expect(dispatch).toHaveBeenCalledTimes(1)

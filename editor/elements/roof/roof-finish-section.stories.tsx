@@ -5,7 +5,7 @@ import { GABLE_KINDS, sampleRoof } from '../../../core/roof/roof-samples-test-su
 import { RoofFinishSection } from './roof-finish-section'
 
 const meta: Meta<typeof RoofFinishSection> = {
-  title: 'Editor/RoofFinishSection',
+  title: 'Editor/Elements/RoofFinishSection',
   component: RoofFinishSection,
   tags: ['autodocs'],
   decorators: [
