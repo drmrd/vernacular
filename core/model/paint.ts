@@ -25,10 +25,12 @@ export type SurfaceRef =
 export type PorchPart = 'columns' | 'piers' | 'steps' | 'railing' | 'trim'
 
 /**
- * A surface treatment (ADR-0056). A `pattern` treatment names a floor-pattern registry
- * entry plus the repeat scale (in millimeters) and the resolved colors the pattern is
- * drawn in. A `tiled-image` treatment names a texture by content-addressed reference,
- * turns it by `rotation` degrees, and carries the `tint` a surface shows without the image.
+ * A surface treatment (ADR-0056). A `pattern` treatment names a surface-pattern registry
+ * entry (floor or roofing), the `scale` and the resolved colors the pattern is drawn in.
+ * `scale` is the motif unit size in millimeters: the plank width, the tile size, the shingle
+ * or slate exposure, the seam spacing, or the parquet block size (ADR-0270). A `tiled-image`
+ * treatment names a texture by content-addressed reference, turns it by `rotation` degrees,
+ * and carries the `tint` a surface shows without the image.
  */
 export type SurfaceTreatment =
   | { kind: 'solid'; color: Color; finishId: string }
