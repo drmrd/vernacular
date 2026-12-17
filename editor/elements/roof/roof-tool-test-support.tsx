@@ -27,6 +27,7 @@ import { NotificationProvider } from '../../design-system/notifications/use-noti
 import { PlanView } from '../../plan/plan-view'
 import { ShellProviders } from '../../shell/shell-providers'
 import { ToolRail } from '../../shell/tool-rail'
+import { ViewToggles } from '../../shell/view-toggles'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
 import { planPointer, planProbeElement, type Probed } from './roof-tool-plan-test-support'
@@ -155,6 +156,7 @@ function shellOver(
                 <EditLayerProvider>
                   <ShellProviders>
                     {planProbeElement(probed)}
+                    <ViewToggles />
                     <ToolRail />
                     <PlanView />
                   </ShellProviders>
