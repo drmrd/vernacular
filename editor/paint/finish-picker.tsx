@@ -3,6 +3,7 @@ import {
   assignSurfaceTreatment,
   builtinFinishes,
   builtinFloorPatterns,
+  motifUnitSize,
   patternTreatment,
   type Color,
   type Command,
@@ -67,7 +68,7 @@ export function FloorPatternPicker({ surface, patternId, dispatch }: FloorPatter
               dispatch(
                 assignSurfaceTreatment(
                   surface,
-                  patternTreatment(pattern.id, pattern.scale, pattern.colors),
+                  patternTreatment(pattern.id, motifUnitSize(pattern.motif), pattern.colors),
                 ),
               )
             }
