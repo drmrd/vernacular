@@ -16,7 +16,8 @@ import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
-import { RECTANGLE_REFUSAL_SENTENCE } from './roof-tool-messages'
+import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
+import { COVERED_RECTANGLE_SENTENCE, RECTANGLE_REFUSAL_SENTENCE } from './roof-tool-messages'
 import { useRoofToolKeys } from './use-roof-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
@@ -97,6 +98,10 @@ export function useRoofTool(): ToolPointerHandlers {
     const roof = rectangleRoof(rectangle, { pitch, overhang })
     if (roof === undefined) {
       corners.show({ notice: RECTANGLE_REFUSAL_SENTENCE })
+      return
+    }
+    if (isRoofCoveredOnFloor(session.getProject(), targetFloorId, roof)) {
+      corners.show({ notice: COVERED_RECTANGLE_SENTENCE })
       return
     }
     session.dispatch(addRoofs(targetFloorId, [roof]))

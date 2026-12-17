@@ -18,6 +18,8 @@ export function coverRefusalSentence(refusal: FloorStoryCoverRefusal): string {
 
 export const RECTANGLE_REFUSAL_SENTENCE = 'No roof fits that rectangle'
 
+export const COVERED_RECTANGLE_SENTENCE = 'A roof already covers that rectangle'
+
 export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 
 /** The sentence for a first corner set from the keyboard, which says whether it snapped. */
