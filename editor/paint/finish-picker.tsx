@@ -1,9 +1,6 @@
 import {
   assignSurfacePaint,
-  assignSurfaceTreatment,
   builtinFinishes,
-  builtinFloorPatterns,
-  patternTreatment,
   type Color,
   type Command,
   type SurfaceRef,
@@ -38,41 +35,6 @@ export function FinishPicker({ surface, color, finishId, dispatch }: FinishPicke
             onChange={() => dispatch(assignSurfacePaint(surface, color, id))}
           />
           {titleCaseId(id)}
-        </label>
-      ))}
-    </fieldset>
-  )
-}
-
-export interface FloorPatternPickerProps {
-  surface: SurfaceRef
-  /** The currently assigned pattern id, or undefined when the floor carries no pattern. */
-  patternId: string | undefined
-  dispatch: (command: Command) => void
-}
-
-/** Pick a floor wearing-surface material (wood plank, tile, parquet) for the selected floor. */
-export function FloorPatternPicker({ surface, patternId, dispatch }: FloorPatternPickerProps) {
-  return (
-    <fieldset>
-      <legend>Floor pattern</legend>
-      {Object.values(builtinFloorPatterns.entries).map((pattern) => (
-        <label key={pattern.id}>
-          <input
-            type="radio"
-            name="floor-pattern"
-            value={pattern.id}
-            checked={pattern.id === patternId}
-            onChange={() =>
-              dispatch(
-                assignSurfaceTreatment(
-                  surface,
-                  patternTreatment(pattern.id, pattern.scale, pattern.colors),
-                ),
-              )
-            }
-          />
-          {titleCaseId(pattern.id)}
         </label>
       ))}
     </fieldset>

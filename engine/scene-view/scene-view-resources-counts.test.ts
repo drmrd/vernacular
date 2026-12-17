@@ -1,9 +1,11 @@
 import * as THREE from 'three'
 import { describe, expect, it, vi } from 'vitest'
 
-import { colorFromHex, solidTreatment, surfaceKey } from '../../core'
+import { colorFromHex, patternTreatment, solidTreatment, surfaceKey } from '../../core'
+import { squareRoomNode } from './element-builder-test-support'
 import { markCacheHeld } from '../scene/dispose-object'
 import { BUILTIN_ELEMENT_BUILDERS } from './builtin-builders'
+import { countSceneResources } from './scene-resource-counts'
 import { createSceneView, type SceneView } from './scene-view'
 import {
   NO_RESOURCES,
@@ -231,5 +233,93 @@ describe('what a scene view counts after an edge overlay flip', () => {
     view.frameDrawn()
 
     expect(waiting.geometries).toBeGreaterThan(view.resourceCounts().geometries)
+  })
+})
+
+describe('what a scene view counts of the pattern textures its providers draw', () => {
+  const PATTERN_COLORS = [colorFromHex('#4a3b2a'), colorFromHex('#6b5a48')]
+  const floorKey = surfaceKey({ kind: 'floor', floorId: GROUND_FLOOR_ID })
+  const roomGraph = () =>
+    graphOf([groundFloor()], { rooms: [{ ...squareRoomNode(), floorId: GROUND_FLOOR_ID }] })
+  const viewPainted = (treatment: ReturnType<typeof solidTreatment>) => {
+    const view = createSceneView({ builders: BUILTIN_ELEMENT_BUILDERS })
+    show(view, [inputOf(roomGraph(), { paint: { [floorKey]: treatment } })])
+    return view
+  }
+  const solid = () => solidTreatment(PATTERN_COLORS[0]!, 'matte')
+  const plank = () => patternTreatment('plank', 150, PATTERN_COLORS)
+
+  it('counts the one texture a registered pattern floor draws and none for solid paint', () => {
+    const solidView = viewPainted(solid())
+    const patterned = viewPainted(plank())
+
+    expect(patterned.resourceCounts().textures - solidView.resourceCounts().textures).toBe(1)
+  })
+
+  const texturesIn = (view: SceneView): THREE.Texture[] => {
+    const found = new Set<THREE.Texture>()
+    view.root.traverse((object) => {
+      const materials = (object as THREE.Mesh).material
+      for (const material of [materials].flat()) {
+        const map = (material as THREE.MeshStandardMaterial | undefined)?.map
+        if (map) found.add(map)
+      }
+    })
+    return [...found]
+  }
+  const countDisposals = (textures: THREE.Texture[]) => {
+    const counts = new Map<THREE.Texture, number>()
+    for (const texture of textures) {
+      counts.set(texture, 0)
+      texture.addEventListener('dispose', () => counts.set(texture, (counts.get(texture) ?? 0) + 1))
+    }
+    return textures.map((texture) => () => counts.get(texture))
+  }
+
+  it('counts nothing after the view is disposed and frees the pattern texture once', () => {
+    const view = viewPainted(plank())
+    expect(view.resourceCounts().textures).toBeGreaterThan(0)
+    const textures = texturesIn(view)
+    expect(textures).toHaveLength(1)
+    const [disposalsOfPattern] = countDisposals(textures)
+
+    view.dispose()
+
+    expect(view.resourceCounts()).toEqual(NO_RESOURCES)
+    expect(disposalsOfPattern!()).toBe(1)
+  })
+
+  it('counts the pattern texture of a replaced floor build until the frame that frees it', () => {
+    const view = viewPainted(plank())
+    const [disposalsOfPattern] = countDisposals(texturesIn(view))
+    const held = view.resourceCounts().textures
+    expect(held).toBeGreaterThan(0)
+
+    view.update(inputOf(roomGraph(), { paint: { [floorKey]: solid() } }))
+
+    expect(view.resourceCounts().textures).toBe(held)
+    expect(disposalsOfPattern!()).toBe(0)
+
+    view.frameDrawn()
+
+    expect(view.resourceCounts().textures).toBe(0)
+    expect(disposalsOfPattern!()).toBe(1)
+  })
+})
+
+describe('what the resource count takes from a provider for its held textures', () => {
+  it('counts a held texture the providers list once, though a tree material also carries it', () => {
+    const texture = new THREE.Texture()
+    markCacheHeld(texture)
+    const material = new THREE.MeshBasicMaterial({ map: texture })
+    const tree = new THREE.Mesh(box(), material)
+
+    const counts = countSceneResources({
+      objects: [tree],
+      materials: [material],
+      textures: [texture],
+    })
+
+    expect(counts.textures).toBe(1)
   })
 })

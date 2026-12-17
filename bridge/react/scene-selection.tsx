@@ -1,6 +1,7 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo } from 'react'
 
+import { type ElementRef, type SurfaceRef, wholeSurfaceOf } from '../../core'
 import {
   createSelectionOutlineGroup,
   pickSceneAt,
@@ -44,6 +45,17 @@ interface PointerSelectionDeps {
   perceivedColor?: PerceivedColorStore | null
 }
 
+// The first click on a roof paints the whole roof; a click on the already selected roof
+// keeps the picked plane.
+function paintTargetFor(
+  surface: SurfaceRef,
+  element: ElementRef | null,
+  selection: PointerSelectionDeps['selection'],
+): SurfaceRef {
+  const alreadySelected = element !== null && selection.isSelected(element)
+  return alreadySelected ? surface : wholeSurfaceOf(surface)
+}
+
 // Picks the entity under the release point and writes the shared selection: a modifier
 // click toggles, a plain click selects, and a click on empty space clears. A click
 // paints the wall face or floor the pointer hits, so the active paint target stays
@@ -60,7 +72,7 @@ export function commitSelectionAt(event: PointerEvent, deps: PointerSelectionDep
   if (surface === null) {
     perceivedColor?.clear()
   } else {
-    surfaceSelection.select(surface)
+    surfaceSelection.select(paintTargetFor(surface, element, selection))
     // The readout is an optional enhancement to click-to-select, not a required
     // dependency of it, so selection must keep working when no store is mounted
     // (isolated tests and any host that skips the perceived-color provider).

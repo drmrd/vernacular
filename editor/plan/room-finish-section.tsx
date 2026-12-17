@@ -3,7 +3,8 @@ import type { Color, Command, SurfaceRef, SurfaceTreatment } from '../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../bridge'
 import { SectionLabel, Segmented } from '../design-system'
 import { ColorPicker } from '../paint/color-picker'
-import { FinishPicker, FloorPatternPicker } from '../paint/finish-picker'
+import { FinishPicker } from '../paint/finish-picker'
+import { PatternPicker } from '../paint/pattern-picker'
 import { InstalledTexturePicker } from '../paint/texture-picker'
 import { PerceivedColorReadout } from '../paint/perceived-color-readout'
 import './finish-section.css'
@@ -151,7 +152,7 @@ function RoomFinishControls({
         />
       ) : null}
       {kind === 'floor' ? (
-        <FloorPatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
+        <PatternPicker surface={surface} patternId={patternId} dispatch={dispatch} />
       ) : null}
       <InstalledTexturePicker surface={surface} treatment={treatment} dispatch={dispatch} />
     </>

@@ -5,6 +5,7 @@ type: decision
 tags: [architecture, paint, textures, schema, engine, bridge, assets, cache, formats]
 related:
   [
+    decisions/ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture,
     decisions/ADR-0007-content-addressed-assets,
     decisions/ADR-0056-surface-paint-selection-and-treatments,
     decisions/ADR-0130-finishes-system-architecture,
@@ -38,7 +39,7 @@ sourceFiles:
     e2e/tests/journeys/image-texture-finish.spec.ts,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-16
 ---
 
 # ADR-0250: Tiled-image finishes draw pack textures with world-anchored texture coordinates
@@ -274,3 +275,13 @@ panel. The 2D plan draws a band for every finished wall face, whether solid, pat
 #1294 removed the `surfaceTextures` parameter, so the section on the development-only interim path describes what existed until then. The scene harness is now the only reader of that grammar. The surface texture roles now come from one constant in `core/`, `SURFACE_TEXTURE_ROLES`.
 
 The rebuild rule above now holds. A floor rebuilds only when the ready images its own surfaces use change. The owner of a surface is part of the image key, through `surfaceKeyOwnerId` in `core/`, and `sameSurfaceImages` in `engine/materials/surface-image.ts` compares two sets without regard to order. An image that turns ready on another floor leaves this floor alone.
+
+## Update, 2026-12-16: roofs now draw pattern finishes
+
+The list under "What stays open" says this work does not texture roofs. That holds for image
+textures: a `tiled-image` finish on a roof still waits. A roof plane does draw a `pattern` finish
+now, as a repeating texture from a registry motif
+([[ADR-0270-a-pattern-finish-is-drawn-from-a-registry-motif-as-a-repeating-texture]]). The line that
+`surfaceTint` gives the first color of a pattern is still true. It is the color of the 2D plan and
+the 3D fallback for a pattern that cannot be drawn. A pattern that can be drawn no longer shows as
+that flat color in 3D.

@@ -2,6 +2,7 @@ import {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
   isRoofSceneNode,
+  resolveSurfacePaint,
   roofFormOf,
   roofFormsFor,
   roofParametersOf,
@@ -17,6 +18,7 @@ import {
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { RoofFinishSection } from './roof-finish-section'
 import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
 
@@ -61,29 +63,45 @@ function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspector
   return { floor, roof, node }
 }
 
+type InspectorDispatch = ElementInspectorProps['dispatch']
+
+interface RoofShapeControlsProps {
+  roof: Roof
+  floorId: string
+  dispatch: InspectorDispatch
+}
+
+function RoofShapeControls({ roof, floorId, dispatch }: RoofShapeControlsProps) {
+  const currentForm = roofFormOf(roof.outline)
+  const choose = (form: RoofForm) => {
+    if (form === currentForm) return
+    dispatch(setRoofEdgeKinds(floorId, roof.id, edgeKindsForForm(roof.outline, form)))
+  }
+  const turned = edgeKindsWithRidgeTurned(roof.outline)
+  const turnRidge = () => dispatch(setRoofEdgeKinds(floorId, roof.id, turned))
+  return (
+    <>
+      <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
+      <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
+        Turn ridge
+      </Button>
+    </>
+  )
+}
+
 export function RoofInspector(props: ElementInspectorProps) {
   const { project, dispatch } = props
   const hosted = hostedRoof(props)
   if (hosted === undefined) return null
   const { floor, roof, node } = hosted
   const edgesAboveAnotherRoof = isRoofSceneNode(node) ? node.edgesAboveAnotherRoof : []
-  const currentForm = roofFormOf(roof.outline)
-  const choose = (form: RoofForm) => {
-    if (form === currentForm) return
-    dispatch(setRoofEdgeKinds(floor.id, roof.id, edgeKindsForForm(roof.outline, form)))
-  }
-  const turned = edgeKindsWithRidgeTurned(roof.outline)
-  const turnRidge = () => dispatch(setRoofEdgeKinds(floor.id, roof.id, turned))
   const changeParameters = (changes: Partial<RoofParameters>) =>
     dispatch(setRoofParameters(floor.id, roof.id, { ...roofParametersOf(roof), ...changes }))
   const useWallHeight = () =>
     dispatch(setRoofParameters(floor.id, roof.id, roofParametersWithoutPlateHeight(roof)))
   return (
     <Stack gap="space-2">
-      <RoofFormPicker roof={roof} currentForm={currentForm} onChoose={choose} />
-      <Button disabled={sameKinds(roof, turned)} onClick={turnRidge}>
-        Turn ridge
-      </Button>
+      <RoofShapeControls roof={roof} floorId={floor.id} dispatch={dispatch} />
       <RoofParameterFields
         key={roof.id}
         roof={roof}
@@ -97,6 +115,12 @@ export function RoofInspector(props: ElementInspectorProps) {
         roof={roof}
         edgeIds={edgesAboveAnotherRoof}
         northBearing={project.site?.northBearing}
+      />
+      <RoofFinishSection
+        roof={roof}
+        treatmentFor={(ref) => resolveSurfacePaint(project, ref)}
+        recent={[]}
+        dispatch={dispatch}
       />
     </Stack>
   )

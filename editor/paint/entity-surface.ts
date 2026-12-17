@@ -1,4 +1,5 @@
 import {
+  ROOF_NODE_PREFIX,
   ROOM_ID_PREFIX,
   WALL_NODE_PREFIX,
   type RoomSceneNode,
@@ -14,7 +15,8 @@ export type PaintTargetChange =
 
 /**
  * The paint target a selection implies. One selected wall targets a face of that wall,
- * one selected room targets its floor, and any other single entity has no paintable
+ * one selected room targets its floor, one selected roof targets the whole roof unless a
+ * plane of it is already the target, and any other single entity has no paintable
  * face, so the target is cleared. An empty or multiple selection, and a room that the
  * scene graph does not hold, leave the active surface as it is. A surface that already
  * belongs to the selected entity is kept.
@@ -35,7 +37,16 @@ export function paintTargetForSelection(
   if (entityId.startsWith(ROOM_ID_PREFIX)) {
     return roomPaintTarget(entityId, active, rooms)
   }
+  if (entityId.startsWith(ROOF_NODE_PREFIX)) {
+    return roofPaintTarget(entityId.slice(ROOF_NODE_PREFIX.length), active)
+  }
   return { kind: 'clear' }
+}
+
+function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTargetChange {
+  return active?.kind === 'roof-plane' && active.roofId === roofId
+    ? { kind: 'keep' }
+    : { kind: 'select', surface: { kind: 'roof-plane', roofId } }
 }
 
 function wallPaintTarget(

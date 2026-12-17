@@ -1,43 +1,42 @@
-import { colorFromHex, type Color } from '../color/color'
-import { createRegistry, type Registry, type RegistryEntry } from './registry'
+import { createRegistry, type Registry } from './registry'
+import { surfacePattern } from './surface-pattern-builder'
+import type { SurfacePattern } from './surface-patterns'
 
 /**
  * A floor wearing-surface pattern: the repeating material a floor is finished in
- * (wood plank, ceramic tile, parquet). Each entry maps to the colors the pattern
- * is drawn in (base color first), a default repeat size in millimeters, and the
- * 3D material roughness the surface renders with. It is the first material-backed
- * surface treatment, paired with the `pattern` SurfaceTreatment variant (ADR-0056).
+ * (wood plank, ceramic tile, parquet). It is a surface pattern, paired with the
+ * `pattern` SurfaceTreatment variant (ADR-0056).
  */
-export interface FloorPattern extends RegistryEntry {
-  colors: Color[]
-  scale: number
-  roughness: number
-}
+export type FloorPattern = SurfacePattern
 
 export const FLOOR_PATTERN_REGISTRY_VERSION = 1
-
-interface FloorPatternOptions {
-  id: string
-  hexes: string[]
-  scale: number
-  roughness: number
-}
-
-const floorPattern = ({ id, hexes, scale, roughness }: FloorPatternOptions): FloorPattern => ({
-  id,
-  colors: hexes.map((hex) => colorFromHex(hex)),
-  scale,
-  roughness,
-})
 
 export const builtinFloorPatterns: Registry<FloorPattern> = createRegistry(
   FLOOR_PATTERN_REGISTRY_VERSION,
   [
     // Oak plank with a darker grain line; a plank is roughly 150 mm wide.
-    floorPattern({ id: 'plank', hexes: ['#a9824f', '#7c5a33'], scale: 150, roughness: 0.6 }),
+    surfacePattern({
+      id: 'plank',
+      name: 'Wood plank',
+      hexes: ['#a9824f', '#7c5a33'],
+      roughness: 0.6,
+      motif: { kind: 'courses', unitWidth: 1200, courseHeight: 150, stagger: 0.5, jointWidth: 2 },
+    }),
     // Ceramic tile in a square grid with a pale grout joint; 300 mm tiles.
-    floorPattern({ id: 'tile-grid', hexes: ['#cfc7ba', '#b8b0a3'], scale: 300, roughness: 0.3 }),
+    surfacePattern({
+      id: 'tile-grid',
+      name: 'Tile grid',
+      hexes: ['#cfc7ba', '#b8b0a3'],
+      roughness: 0.3,
+      motif: { kind: 'courses', unitWidth: 300, courseHeight: 300, stagger: 0, jointWidth: 4 },
+    }),
     // Parquet hardwood in small interlocking blocks; a 100 mm module.
-    floorPattern({ id: 'parquet', hexes: ['#9c6f3d', '#caa06a'], scale: 100, roughness: 0.55 }),
+    surfacePattern({
+      id: 'parquet',
+      name: 'Parquet',
+      hexes: ['#9c6f3d', '#caa06a'],
+      roughness: 0.55,
+      motif: { kind: 'blocks', blockSize: 100, slatsPerBlock: 4, lineWidth: 2 },
+    }),
   ],
 )

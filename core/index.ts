@@ -131,6 +131,13 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { SurfacePattern } from './registries/surface-patterns'
+export {
+  builtinSurfacePatterns,
+  patternFamilyFor,
+  treatmentForPattern,
+} from './registries/surface-patterns'
+export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
 export type { RoofPreset } from './registries/roof-presets'
 export {
   ROOF_PRESET_REGISTRY_VERSION,
@@ -154,6 +161,11 @@ export type { Style, StyleCategory } from './registries/styles'
 export { STYLE_REGISTRY_VERSION, builtinStyles } from './registries/styles'
 export type { RoomPurpose } from './registries/room-purposes'
 export { ROOM_PURPOSE_REGISTRY_VERSION, builtinRoomPurposes } from './registries/room-purposes'
+export type { PatternMotif } from './patterns/pattern-motif'
+export type { PatternTiling } from './patterns/pattern-tiling'
+export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'
+export type { PatternRaster } from './patterns/pattern-raster'
+export { PATTERN_RASTER_SIZE, rasterPattern } from './patterns/pattern-raster'
 export { resolvePeriod } from './architecture-era/resolve-period'
 export { resolveStyle } from './architecture-era/resolve-style'
 export type {
@@ -967,6 +979,7 @@ export { paintableSurfaces } from './paint/paintable-surfaces'
 export { isRoofPaintKey } from './paint/roof-paint-keys'
 export { isPorchPaintKey } from './paint/porch-paint-keys'
 export { surfaceDrawnAs } from './paint/surface-drawn-as'
+export { wholeSurfaceOf } from './paint/whole-surface'
 export type { LatLong, Obstruction, Site } from './model/site'
 export { DEFAULT_GRADE_ELEVATION_MM, resolveGradeElevation } from './model/site'
 export type {

@@ -247,7 +247,9 @@ surface of the format.
   `boundary` is the key's walls with no side, and it keeps every field. A migrated record has no anchor and no side on any face, so it takes the exact wall-set rule above, as the version 18 key did, until the first wall edit on its floor writes its sides and anchor.
 - **SurfaceTreatment**: an entry of the optional `paint` map, keyed by surface key. It has one of
   three kinds. `solid` has `color` and `finishId`. `pattern` has `patternId`, `scale`, and
-  `colors`. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
+  `colors`. `scale` is the motif unit size in millimeters: the plank width, the tile size, the
+  shingle or slate exposure, the seam spacing, or the parquet block size, whichever the pattern
+  names as its unit (ADR-0270). A reader scales any pattern by it. This wording is from schema version 19, revision 1, which changes only the description and adds no field. `tiled-image` has `texture` (an asset reference to a pack texture), `rotation` in
   degrees, and `tint` (the color a surface shows while no image is drawn), and no other keys. The
   tile size comes from the pack manifest, and the document stores none. The `tiled-image` kind is
   schema version 18, revision 2 (ADR-0250). A reader at revision 1 or below reads a revision 2
@@ -380,7 +382,9 @@ accompanying ADR.
 - **Additive changes increment the revision.** A new optional field is additive, and so is the
   promotion of a reserved name to a defined optional field. Each increments `schemaRevision` and
   needs no migration step. Reserving a name, or adding a registry type, changes no schema, so
-  the revision stays. Removing
+  the revision stays. A reworded description of an existing field also increments the revision,
+  because a committed schema file never changes once published. It needs no migration step either.
+  Removing
   or renaming a field, or changing a field's meaning, requires a new `schemaVersion` and a
   migration step in the chain (`core/migrations/schema/`), layered with per-registry migrations
   (`core/migrations/registries/`). Migration runs in memory, so a failed migration leaves the

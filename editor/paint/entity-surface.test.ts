@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { WALL_NODE_PREFIX, type RoomSceneNode, type SurfaceRef } from '../../core'
+import { ROOF_NODE_PREFIX, WALL_NODE_PREFIX, type RoomSceneNode, type SurfaceRef } from '../../core'
 import { isSurfaceOfEntity, paintTargetForSelection, wallFaceForSelection } from './entity-surface'
 import { sceneNode } from '../../core/scene/scene-node-test-support'
 
@@ -128,5 +128,46 @@ describe('paintTargetForSelection', () => {
   it('keeps the active surface when several entities are selected', () => {
     const change = paintTargetForSelection(new Set(['chair-1', room.id]), floorOfG, rooms)
     expect(change).toEqual({ kind: 'keep' })
+  })
+})
+
+describe('paintTargetForSelection with a selected roof', () => {
+  const selected = new Set([`${ROOF_NODE_PREFIX}r1`])
+  const wholeRoofR1: SurfaceRef = { kind: 'roof-plane', roofId: 'r1' }
+  const planeOfR1: SurfaceRef = { kind: 'roof-plane', roofId: 'r1', edgeId: 'e2' }
+  const planeOfR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2', edgeId: 'e2' }
+  const wholeRoofR2: SurfaceRef = { kind: 'roof-plane', roofId: 'r2' }
+  const leftOfW1: SurfaceRef = { kind: 'wall-face', wallId: 'w1', side: 'left' }
+
+  it.each([
+    ['one plane of the same roof', planeOfR1],
+    ['the whole of the same roof', wholeRoofR1],
+  ])('keeps the target when it is %s', (_, active) => {
+    expect(paintTargetForSelection(selected, active, [])).toEqual({ kind: 'keep' })
+  })
+
+  it.each([
+    ['a plane of another roof', planeOfR2],
+    ['the whole of another roof', wholeRoofR2],
+    ['a wall face', leftOfW1],
+    ['no surface', null],
+  ])('targets the whole selected roof when the target is %s', (_, active) => {
+    expect(paintTargetForSelection(selected, active, [])).toEqual({
+      kind: 'select',
+      surface: wholeRoofR1,
+    })
+  })
+
+  it('keeps the target when the selection holds more than the roof', () => {
+    const mixed = new Set([`${ROOF_NODE_PREFIX}r1`, 'wall:w1'])
+    expect(paintTargetForSelection(mixed, null, [])).toEqual({ kind: 'keep' })
+  })
+
+  it('does not match a roof whose id only starts with the selected roof id', () => {
+    const roofR10: SurfaceRef = { kind: 'roof-plane', roofId: 'r10' }
+    expect(paintTargetForSelection(selected, roofR10, [])).toEqual({
+      kind: 'select',
+      surface: wholeRoofR1,
+    })
   })
 })

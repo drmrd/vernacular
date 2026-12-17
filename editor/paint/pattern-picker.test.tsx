@@ -1,0 +1,107 @@
+import { describe, it, expect, afterEach, vi } from 'vitest'
+import { render, screen, cleanup, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import {
+  assignSurfaceTreatment,
+  builtinFloorPatterns,
+  builtinRoofingPatterns,
+  getEntry,
+  motifUnitSize,
+  patternTreatment,
+  type Command,
+  type SurfaceRef,
+} from '../../core'
+import { PatternPicker } from './pattern-picker'
+
+const FLOOR_REF: SurfaceRef = { kind: 'floor', floorId: 'floor-1' }
+const ROOF_REF: SurfaceRef = { kind: 'roof-plane', roofId: 'roof-1' }
+const WALL_REF: SurfaceRef = { kind: 'wall-face', wallId: 'wall-1', side: 'left' }
+
+afterEach(cleanup)
+
+describe('PatternPicker', () => {
+  it('lists every seeded floor pattern for a floor under the Floor pattern legend', () => {
+    render(<PatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Floor pattern' })
+    const names = Object.values(builtinFloorPatterns.entries).map((pattern) => pattern.name)
+    expect(within(group).getAllByRole('radio')).toHaveLength(names.length)
+    for (const name of names) {
+      expect(within(group).getByRole('radio', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('lists the three roofing patterns by name for a roof plane under the Roofing legend', () => {
+    render(<PatternPicker surface={ROOF_REF} patternId={undefined} dispatch={vi.fn()} />)
+
+    const group = screen.getByRole('group', { name: 'Roofing' })
+    expect(
+      within(group)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('value')),
+    ).toEqual(['wood-shingles', 'slate', 'standing-seam-metal'])
+    expect(within(group).getByRole('radio', { name: 'Wood shingles' })).toBeInTheDocument()
+    expect(within(group).getByRole('radio', { name: 'Slate' })).toBeInTheDocument()
+    expect(within(group).getByRole('radio', { name: 'Standing-seam metal' })).toBeInTheDocument()
+  })
+
+  it('marks the active pattern as selected', () => {
+    render(<PatternPicker surface={ROOF_REF} patternId="slate" dispatch={vi.fn()} />)
+
+    expect(screen.getByRole('radio', { name: 'Slate' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Wood shingles' })).not.toBeChecked()
+  })
+
+  it('marks the active floor pattern as selected', () => {
+    render(<PatternPicker surface={FLOOR_REF} patternId="tile-grid" dispatch={vi.fn()} />)
+
+    expect(screen.getByRole('radio', { name: 'Tile grid' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Parquet' })).not.toBeChecked()
+  })
+
+  it('assigns the chosen floor pattern with the motif unit size in millimeters and the registry colors', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<PatternPicker surface={FLOOR_REF} patternId={undefined} dispatch={dispatch} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Parquet' }))
+
+    const parquet = getEntry(builtinFloorPatterns, 'parquet')
+    const expected = assignSurfaceTreatment(
+      FLOOR_REF,
+      patternTreatment('parquet', 100, parquet?.colors ?? []),
+    )
+    const sent = dispatch.mock.calls[0]?.[0] as Command
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe(expected.type)
+    expect(sent.params).toEqual(expected.params)
+  })
+
+  it('assigns slate to a roof plane with the motif unit size of the slate motif', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<PatternPicker surface={ROOF_REF} patternId={undefined} dispatch={dispatch} />)
+
+    await user.click(screen.getByRole('radio', { name: 'Slate' }))
+
+    const slate = getEntry(builtinRoofingPatterns, 'slate')
+    expect(slate).toBeDefined()
+    expect(motifUnitSize(slate!.motif)).toBe(200)
+    const expected = assignSurfaceTreatment(
+      ROOF_REF,
+      patternTreatment('slate', 200, slate?.colors ?? []),
+    )
+    const sent = dispatch.mock.calls[0]?.[0] as Command
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.type).toBe(expected.type)
+    expect(sent.params).toEqual(expected.params)
+  })
+
+  it('renders nothing for a surface kind that has no pattern family', () => {
+    const { container } = render(
+      <PatternPicker surface={WALL_REF} patternId={undefined} dispatch={vi.fn()} />,
+    )
+
+    expect(container).toBeEmptyDOMElement()
+  })
+})

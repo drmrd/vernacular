@@ -63,9 +63,11 @@ one (#1035). Section 16 says how each can be added to this model later.
   (`core/scene/exterior-walls.ts`) gives the exterior runs with outward normals (ADR-0218).
 - **Finishes.** `Project.paint` maps `surfaceKey(SurfaceRef)` to a `SurfaceTreatment`
   (`core/model/paint.ts`). The ref kinds are `wall-face`, `floor`, and `ceiling`. The treatment
-  kinds are `solid` and `pattern`, and `tiled-image` is reserved (ADR-0056, ADR-0130). A texture
+  kinds are `solid`, `pattern`, and `tiled-image` (ADR-0056, ADR-0130, ADR-0250). A texture
   asset carries a `tileSize` in millimeters (ADR-0219), and the ground plane already writes
-  world-space UVs from it.
+  world-space UVs from it. A `pattern` treatment names a registry motif, which the 3D view draws
+  as a repeating texture at the treatment's `scale`, the motif unit size in millimeters
+  (ADR-0270).
 - **Schema.** The format is at `schemaVersion` 18. Revision 1 added the `fit` field of a placed
   model and revision 2 the `tiled-image` finish, so the roofs take revision 3. An additive
   optional field increments the revision and needs no migration step (ADR-0178). The format specification
@@ -640,15 +642,19 @@ Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gai
 Fallbacks, applied by the resolver:
 
 - A roof plane with no treatment of its own takes the treatment of the whole roof (the key
-  without an edge id). So one click finishes every plane of a roof, and a second click on one
-  plane can override it.
+  without an edge id). So the first click on a roof finishes every plane of it, and a click on a
+  plane of the roof that is already selected targets that plane alone, so it can override the
+  roof. The roof inspector's Finish section does the same through its "Applies to" list, and
+  "Same as the roof" clears a plane's override (ADR-0271).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
 - Anything else with no treatment gets the neutral material of its role.
 
 Roofing materials get their own registry, as the finishes specification sets out for each surface
-family: wood shingles, slate, and standing-seam metal to start, as `pattern` entries now and as
-`tiled-image` entries when that treatment lands.
+family: wood shingles, slate, and standing-seam metal to start, built as `pattern` entries with a
+motif each (`courses` for shingles and slate, `seams` for metal), and as `tiled-image` entries
+when that treatment lands for roofs. The roofing and floor registries share one lookup by pattern
+id (ADR-0270).
 
 A plane is addressed by its edge id, which is stored, so the key survives edits to the outline
 and never depends on a derived index. When a roof, porch, or chimney is removed, the handler
@@ -858,7 +864,8 @@ Acceptance:
    scrubbed field is one undo step.
 4. A gable roof has two gable-end walls that close the gap to the roof.
 5. A roof plane and a gable-end wall each take a solid and a pattern finish by a click in 3D, and
-   a plane can override the roof.
+   a plane can override the roof. A roof takes them from its inspector too: "Applies to" picks the
+   whole roof or one plane.
 6. The plan shows the eave line dashed and the ridge and hips, and the toggle hides them. The SVG
    export shows the same.
 7. The project saves at the new revision, opens again unchanged, and passes `pnpm schema:check`.

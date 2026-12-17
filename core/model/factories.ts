@@ -55,9 +55,10 @@ export const CURRENT_SCHEMA_VERSION = 19
  * Project.openingLight fields. Revisions 1 to 5 of version 18 added the optional
  * FurnitureInstance.fit field, the `tiled-image` surface treatment, the optional Floor.roofs
  * field, the optional Project.chimneys field, and the optional Floor.porches field. Version 19
- * starts again at revision 0.
+ * starts again at revision 0. Revision 1 of version 19 rewords the surface treatment
+ * description and adds no field and no migration.
  */
-export const CURRENT_SCHEMA_REVISION = 0
+export const CURRENT_SCHEMA_REVISION = 1
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438

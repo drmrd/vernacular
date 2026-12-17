@@ -1,8 +1,11 @@
 import {
+  builtinSurfacePatterns,
   colorFromHex,
+  getEntry,
   solidTreatment,
   surfaceKey,
   tiledImageTreatment,
+  treatmentForPattern,
   type Color,
   type SurfaceRef,
   type SurfaceTextureRole,
@@ -125,12 +128,35 @@ function draftingCharcoalPaintStore(): Record<string, SurfaceTreatment> {
   return exteriorWallsPaintStore('#33312e')
 }
 
+// The roof of the roof harness scenes (the gable roof and the hip roof both name it `roof`),
+// finished in wood shingles overall with slate on the plane of the `south` edge, the two
+// treatments the roof finish section writes.
+const GABLE_ROOF_ID = 'roof'
+const GABLE_ROOF_OVERRIDE_EDGE_ID = 'south'
+
+function builtinPatternTreatment(patternId: string): SurfaceTreatment {
+  const pattern = getEntry(builtinSurfacePatterns, patternId)
+  if (pattern === undefined)
+    throw new Error(`No built-in surface pattern has the id "${patternId}"`)
+  return treatmentForPattern(pattern)
+}
+
+function roofFinishesPaintStore(): Record<string, SurfaceTreatment> {
+  const overall = { kind: 'roof-plane', roofId: GABLE_ROOF_ID } as const
+  const southPlane = { ...overall, edgeId: GABLE_ROOF_OVERRIDE_EDGE_ID }
+  return Object.fromEntries([
+    [surfaceKey(overall), builtinPatternTreatment('wood-shingles')],
+    [surfaceKey(southPlane), builtinPatternTreatment('slate')],
+  ])
+}
+
 // The fixed paint stores, by their `?paint=` value.
 const NAMED_PAINT_STORES: ReadonlyMap<string, () => Record<string, SurfaceTreatment>> = new Map([
   ['demo', demoPaintStore],
   ['finish-contrast', finishContrastPaintStore],
   ['daylight-white', daylightWhitePaintStore],
   ['drafting-charcoal', draftingCharcoalPaintStore],
+  ['roof-finishes', roofFinishesPaintStore],
 ])
 
 const TILED_IMAGE_PREFIX = 'tiled-image:'
@@ -161,11 +187,13 @@ function tiledImagePaintStore(roles: SurfaceTextureRoleMap): Record<string, Surf
 /**
  * Resolves the `?paint=` harness query parameter to a paint store: `'demo'` paints the
  * fixed demo floor and walls, `'finish-contrast'` paints the floor and walls one shared
- * base color with contrasting finishes, a bare six-hex-digit value paints just the floor
- * with that color, `exterior:` and six hex digits paint the exterior side of the four walls
- * a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each named role's
- * surfaces a tiled-image finish with the harness tint (`HARNESS_TILED_IMAGE_TINT_HEX`), and
- * anything else (including no parameter) leaves paint unset.
+ * base color with contrasting finishes, `'roof-finishes'` finishes the roof of a roof
+ * harness scene in wood shingles with a slate south plane, a bare six-hex-digit value paints
+ * just the floor with that color, `exterior:` and six hex digits paint the exterior side of
+ * the four walls a matte of that color, `tiled-image:<role>:<asset reference>,...` gives each
+ * named role's surfaces a tiled-image finish with the harness tint
+ * (`HARNESS_TILED_IMAGE_TINT_HEX`), and anything else (including no parameter) leaves paint
+ * unset.
  */
 export function resolveHarnessPaint(
   paintParam: string | null,

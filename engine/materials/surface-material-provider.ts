@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 
 import {
-  builtinFloorPatterns,
+  builtinSurfacePatterns,
   colorFromHex,
   getEntry,
+  patternTiling,
   solidTreatment,
   surfaceKey,
   surfaceTintHex,
@@ -11,6 +12,7 @@ import {
   type SurfaceTreatment,
 } from '../../core'
 import { HeldMaterialCache } from './held-material-cache'
+import { PatternTextureCache } from './pattern-texture'
 import type { MaterialProvider, SurfaceImagePlacement, SurfaceRole } from './material-provider'
 import type { SurfaceImage, SurfaceImages } from './surface-image'
 import { roleMaterialParameters, slabTopDepthBiasParameters } from './role-appearance'
@@ -24,6 +26,10 @@ export interface SurfaceMaterialOptions {
 /** A surface with an image draws it over a white base with the ordinary matte paint finish. */
 const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
 
+function registeredPattern(treatment: Extract<SurfaceTreatment, { kind: 'pattern' }>) {
+  return getEntry(builtinSurfacePatterns, treatment.patternId)
+}
+
 /**
  * The shared surface-material machinery for the paint providers. It resolves a
  * surface's SurfaceRef to its assigned treatment and uses that as the albedo; an
@@ -32,7 +38,9 @@ const IMAGE_BASE_TREATMENT = solidTreatment(colorFromHex('#ffffff'), 'matte')
  * rather than tinted twice. A surface whose image is ready draws that image, which
  * wins over its paint; otherwise paint applies, then the neutral gray. Imaged and
  * painted materials are cached by surface key and neutral ones by role; the subclass
- * supplies each painted material's construction.
+ * supplies each painted material's construction. A registered pattern surface is placed
+ * at its pattern's repeat cell (`patternTiling` of the motif at the treatment's `scale`),
+ * with rotation 0.
  */
 export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly paint: Record<string, SurfaceTreatment>
@@ -40,6 +48,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   private readonly floorElevation: number
   private readonly neutralByRole = new HeldMaterialCache<SurfaceRole>()
   private readonly surfaceByKey = new HeldMaterialCache<string>()
+  private readonly patternTextures = new PatternTextureCache()
 
   constructor(options: SurfaceMaterialOptions) {
     this.paint = options.paint ?? {}
@@ -64,17 +73,30 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
 
   /** The role is unused: a surface ref determines its role, so the placement is per surface. */
   placement(_role: SurfaceRole, ref?: SurfaceRef): SurfaceImagePlacement | undefined {
-    const image = ref === undefined ? undefined : this.images[surfaceKey(ref)]
-    if (image === undefined) return undefined
+    if (ref === undefined) return undefined
+    const key = surfaceKey(ref)
+    const image = this.images[key]
+    if (image !== undefined) {
+      return {
+        tileSize: { ...image.appearance.tileSize },
+        rotationDeg: image.rotationDeg,
+        floorElevation: this.floorElevation,
+      }
+    }
+    const treatment = this.paint[key]
+    if (treatment?.kind !== 'pattern') return undefined
+    const pattern = registeredPattern(treatment)
+    if (pattern === undefined) return undefined
     return {
-      tileSize: { ...image.appearance.tileSize },
-      rotationDeg: image.rotationDeg,
+      tileSize: patternTiling(pattern.motif, treatment.scale),
+      rotationDeg: 0,
       floorElevation: this.floorElevation,
     }
   }
 
   private imageMaterial(role: SurfaceRole, key: string, image: SurfaceImage): THREE.Material {
-    // Keyed by surface alone: a ref always arrives with one role, so the first role's build is reused.
+    // Keyed by surface alone: a ref always arrives with one role, so the first role's build is
+    // reused.
     return this.surfaceByKey.get(key, () => {
       const material = this.createPaintedMaterial(role, IMAGE_BASE_TREATMENT)
       material.map = image.appearance.texture
@@ -102,13 +124,20 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
     return [...this.neutralByRole.heldMaterials(), ...this.surfaceByKey.heldMaterials()]
   }
 
+  /** The pattern textures the provider drew and holds until dispose() frees them. */
+  heldTextures(): THREE.Texture[] {
+    return this.patternTextures.heldTextures()
+  }
+
   /**
-   * Frees every cached material and empties the caches. The provider owns these materials, so
-   * a scene tree walk never frees them. Safe to call twice: the second call finds nothing.
+   * Frees every cached material and pattern texture and empties the caches. The provider owns
+   * these, so a scene tree walk never frees them. Safe to call twice: the second call finds
+   * nothing.
    */
   dispose(): void {
     this.neutralByRole.dispose()
     this.surfaceByKey.dispose()
+    this.patternTextures.dispose()
   }
 
   /**
@@ -122,7 +151,7 @@ export abstract class SurfaceMaterialProvider implements MaterialProvider {
   ): THREE.MeshStandardMaterial {
     return new THREE.MeshStandardMaterial({
       ...basePaintedParameters(role, treatment),
-      ...patternParameters(treatment),
+      ...patternParameters(treatment, this.patternTextures),
     })
   }
 
@@ -151,20 +180,31 @@ export function basePaintedParameters(
 }
 
 /**
- * The extra material parameters a `pattern` treatment contributes: the wearing
- * surface's roughness from the floor-pattern registry and the pattern id as
- * userData so the rendered material stays traceable to its finish. A solid
- * treatment contributes nothing, so its material keeps the prior appearance.
+ * The extra material parameters a `pattern` treatment contributes. A pattern found in
+ * the surface-pattern registry draws its motif as a texture over a white base, since the
+ * texture carries the colors, with the registry roughness; an unknown id keeps the flat
+ * tint. The pattern id is userData so the rendered material stays traceable to its
+ * finish. A solid treatment contributes nothing, so its material keeps the prior appearance.
  */
 export function patternParameters(
   treatment: SurfaceTreatment,
+  textures: PatternTextureCache,
 ): THREE.MeshStandardMaterialParameters {
   if (treatment.kind !== 'pattern') {
     return {}
   }
-  const pattern = getEntry(builtinFloorPatterns, treatment.patternId)
+  const pattern = registeredPattern(treatment)
+  const userData = { patternId: treatment.patternId }
+  if (pattern === undefined) {
+    return { userData }
+  }
+  if (treatment.colors.length === 0) {
+    return { roughness: pattern.roughness, userData }
+  }
   return {
-    ...(pattern === undefined ? {} : { roughness: pattern.roughness }),
-    userData: { patternId: treatment.patternId },
+    color: new THREE.Color('#ffffff'),
+    map: textures.get(pattern.id, pattern.motif, treatment.colors),
+    roughness: pattern.roughness,
+    userData,
   }
 }

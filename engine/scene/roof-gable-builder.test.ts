@@ -2,6 +2,10 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
+  builtinSurfacePatterns,
+  getEntry,
+  patternTiling,
+  patternTreatment,
   surfaceKey,
   type GableWallNode,
   type Project,
@@ -9,6 +13,7 @@ import {
   type SurfaceRef,
 } from '../../core'
 import type { SurfaceImagePlacement, SurfaceRole } from '../materials/material-provider'
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 import { NeutralMaterialProvider } from '../materials/neutral-material-provider'
 import { materialGroups, type MaterialGroup } from '../testing'
 
@@ -45,9 +50,10 @@ const nameOfGroup = (mesh: THREE.Mesh, group: MaterialGroup): string =>
   (mesh.material as THREE.Material[])[group.materialIndex]!.name
 
 const groupOfRole = (mesh: THREE.Mesh, role: SurfaceRole): MaterialGroup => {
-  const found = materialGroups(mesh.geometry).find((group) =>
-    nameOfGroup(mesh, group).startsWith(`${role}|`),
-  )
+  const found = materialGroups(mesh.geometry).find((group) => {
+    const name = nameOfGroup(mesh, group)
+    return name === role || name.startsWith(`${role}|`)
+  })
   if (found === undefined) throw new Error(`no material group for the role ${role}`)
   return found
 }
@@ -311,6 +317,30 @@ describe('the faces of a gable wall', () => {
           node.gableWalls[0]!.frame,
           fallbackPlacement,
         ),
+      )
+    }
+  })
+
+  it('writes the outside texture coordinates at the pattern size when the surface drawn there is a pattern', () => {
+    const node = eastWallOnly({ outsideFallback: wallFaceRef })
+    const slate = getEntry(builtinSurfacePatterns, 'slate')!
+    const unitSize = 200
+    const paint = {
+      [surfaceKey(wallFaceRef)]: patternTreatment('slate', unitSize, slate.colors),
+    }
+    const placement: SurfaceImagePlacement = {
+      tileSize: patternTiling(slate.motif, unitSize),
+      rotationDeg: 0,
+      floorElevation: 0,
+    }
+
+    const group = buildGableWalls(node, new PhysicalMaterialProvider({ paint }), paint)
+
+    for (const mesh of meshesOf(group)) {
+      const faces = groupOfRole(mesh, 'exteriorFace')
+      expectCloseTo(
+        uvsOfGroup(mesh, faces),
+        frameSurfaceUvs(positionsOfGroup(mesh, faces), node.gableWalls[0]!.frame, placement),
       )
     }
   })

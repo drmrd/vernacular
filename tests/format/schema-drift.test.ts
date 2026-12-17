@@ -58,9 +58,9 @@ describe('the revision of this build', () => {
 
   // A deliberate reminder: this case changes at every version or revision bump, so that the
   // schema of the new number is published before the bump lands.
-  it('is revision 0 while the version is 19', () => {
+  it('is revision 1 while the version is 19', () => {
     expect(SCHEMA_VERSION).toBe(VERSION_OF_THIS_BUILD)
-    expect(SCHEMA_REVISION).toBe(0)
+    expect(SCHEMA_REVISION).toBe(1)
   })
 })
 
