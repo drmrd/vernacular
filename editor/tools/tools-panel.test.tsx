@@ -118,7 +118,7 @@ describe('ToolsPanel', () => {
 
     const selectChip = screen.getByRole('radio', { name: /select/i })
 
-    for (const name of [/fireplace/i, /chimney/i, /label/i]) {
+    for (const name of [/fireplace/i, /label/i]) {
       const chip = screen.getByRole('radio', { name })
 
       expect(chip).toHaveAttribute('aria-disabled', 'true')
@@ -327,9 +327,9 @@ describe('ToolsPanel keyboard navigation', () => {
     screen.getByRole('radio', { name: /roof/i }).focus()
     await user.keyboard('{ArrowDown}')
 
-    const stairs = screen.getByRole('radio', { name: /stairs/i })
-    expect(stairs).toHaveFocus()
-    expect(stairs).toHaveAttribute('aria-checked', 'true')
+    const chimney = screen.getByRole('radio', { name: /chimney/i })
+    expect(chimney).toHaveFocus()
+    expect(chimney).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: /fireplace/i })).toHaveAttribute(
       'aria-checked',
       'false',
