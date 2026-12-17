@@ -11,7 +11,7 @@ export interface EscapeToSelectDeps {
 }
 
 /**
- * The second rung of the Escape ladder: leave a placement tool and return to select.
+ * The second rung of the Escape ladder: leave any tool other than select and return to select.
  *
  * The first rung belongs to the tools themselves, which cancel a run in progress
  * and claim the keystroke, so one Escape abandons the run and keeps the tool armed
@@ -24,7 +24,7 @@ export interface EscapeToSelectDeps {
  * A decision still pending when the tool changes or the hook unmounts is dropped,
  * because it belonged to the old tool.
  *
- * Inert under any non-placement tool, mirroring use-furniture-keyboard. A tool chip
+ * Inert under the default select tool, where there is nothing to leave. A tool chip
  * left holding focus by the click that armed the tool does not swallow the key,
  * since a button never owns Escape.
  */
