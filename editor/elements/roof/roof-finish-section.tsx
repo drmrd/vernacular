@@ -16,6 +16,8 @@ interface RoofFinishSectionProps {
   dispatch: (command: Command) => void
 }
 
+type ScopeOptions = [ScopeOption, ...ScopeOption[]]
+
 interface ScopeOption {
   value: string
   label: string
@@ -23,7 +25,7 @@ interface ScopeOption {
 }
 
 // One option for the whole roof, then one per eave plane in outline order.
-function scopeOptions(roof: Roof): ScopeOption[] {
+function scopeOptions(roof: Roof): ScopeOptions {
   const planes = eavePlanes(roof).map(({ edgeId }, index) => ({
     value: edgeId,
     label: `Plane ${index + 1}`,
@@ -37,10 +39,11 @@ function scopeOptions(roof: Roof): ScopeOption[] {
   return [whole, ...planes]
 }
 
-// The plane the active surface names on this roof, otherwise the whole roof.
-function shownValue(roof: Roof, active: SurfaceRef | null): string {
-  if (active?.kind !== 'roof-plane' || active.roofId !== roof.id) return WHOLE_ROOF_VALUE
-  return active.edgeId ?? WHOLE_ROOF_VALUE
+// The eave plane the active surface names on this roof; the whole roof for any other surface.
+function selectedOption(options: ScopeOptions, roof: Roof, active: SurfaceRef | null): ScopeOption {
+  const [whole] = options
+  if (active?.kind !== 'roof-plane' || active.roofId !== roof.id) return whole
+  return options.find((option) => option !== whole && option.value === active.edgeId) ?? whole
 }
 
 export function RoofFinishSection({
@@ -51,8 +54,8 @@ export function RoofFinishSection({
 }: RoofFinishSectionProps) {
   const surfaceSelection = useSurfaceSelection()
   const options = scopeOptions(roof)
-  const value = shownValue(roof, useActiveSurface())
-  const surface = (options.find((option) => option.value === value) ?? options[0]).surface
+  const activeSurface = useActiveSurface()
+  const { value, surface } = selectedOption(options, roof, activeSurface)
   const treatment = treatmentFor(surface)
   const finishId = treatment?.kind === 'solid' ? treatment.finishId : DEFAULT_FINISH_ID
   const patternId = treatment?.kind === 'pattern' ? treatment.patternId : undefined
