@@ -67,6 +67,7 @@ function OpeningChip({ kind, icon, label, active, select, fallbackTabStop }: Ope
 
 /** The Door and Window chips of the opening tool, one radio per opening kind. */
 export function OpeningToolChips({ active, select, fallbackTabStop }: ToolChipProps) {
+  // Only the Door chip takes fallbackTabStop: one tab stop is enough for the group.
   return (
     <>
       <OpeningChip

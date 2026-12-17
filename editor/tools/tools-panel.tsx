@@ -55,8 +55,8 @@ function ToolRailSections() {
   const { tool } = useActiveTool()
   const registry = useToolRegistry()
   // A radiogroup with no checked option would leave every chip at tabindex -1 and
-  // drop the whole rack out of the tab order, so the first chip holds the tab stop
-  // until a chip is checked again. Some tools are armed from elsewhere in the editor
+  // drop the whole rack out of the tab order, so the first registered chip (placeholders
+  // are skipped) holds the tab stop until a chip is checked again. Some tools are armed from elsewhere in the editor
   // (the library panel arms place-furniture, the underlay panel arms calibrate), and
   // while one of those runs no chip is checked.
   const orphanTool = registry.tool(tool)?.chip === undefined
@@ -64,8 +64,9 @@ function ToolRailSections() {
     layout,
     items: sectionItems(registry, layout.section),
   })).filter(({ items }) => items.length > 0)
-  const firstRegisteredId = sections.flatMap(({ items }) => items).find((item) => item.entry)
-    ?.entry?.id
+  const firstRegisteredId = orphanTool
+    ? sections.flatMap(({ items }) => items).find((item) => item.entry)?.entry?.id
+    : undefined
   return (
     <>
       {sections.map(({ layout, items }) => {
