@@ -324,7 +324,7 @@ describe('ToolsPanel keyboard navigation', () => {
     const user = userEvent.setup()
     renderPanel()
 
-    screen.getByRole('radio', { name: /window/i }).focus()
+    screen.getByRole('radio', { name: /roof/i }).focus()
     await user.keyboard('{ArrowDown}')
 
     const stairs = screen.getByRole('radio', { name: /stairs/i })
