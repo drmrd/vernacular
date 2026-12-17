@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { boxRoof } from '../commands/testing/box-roof'
 import type { Roof } from '../model/roof'
-import { oneStory } from './joined-roof-samples-test-support'
-import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
+import {
+  joinedSamplePorch,
+  oneStory,
+  placedOf,
+  sampleFloor,
+  underMain,
+} from './joined-roof-samples-test-support'
+import { placedRoofBodies, placedRoofBodyOf, type PlacedRoofBody } from './placed-roof-bodies'
 import { isRoofCovered } from './roof-covered'
 
 /** The candidate placed last on the same story as the existing roofs, and the existing bodies. */
@@ -41,5 +47,52 @@ describe('isRoofCovered', () => {
 
   it('is false when there are no other roofs', () => {
     expect(covered([], boxRoof('candidate'))).toBe(false)
+  })
+
+  describe('across a porch roof and across floors', () => {
+    const lowRoof = (id: string, options: Parameters<typeof boxRoof>[1]): Roof => ({
+      ...boxRoof(id, { overhang: 0, pitch: 0.25, ...options }),
+      plateHeight: 1000,
+    })
+
+    it('is true for a roof that lies wholly under the roof of a porch', () => {
+      const floor = sampleFloor('ground', 0, { porches: [joinedSamplePorch()] })
+      const porchBody = placedRoofBodies({ floors: [floor] })
+      const roof = lowRoof('candidate', {
+        westMm: 3500,
+        southMm: -1500,
+        widthMm: 3000,
+        depthMm: 1000,
+      })
+      const candidate = placedRoofBodyOf({ source: roof, roof }, floor, porchBody.length)
+
+      expect(isRoofCovered(candidate, porchBody)).toBe(true)
+    })
+
+    it('is true for a roof that lies wholly under the roof of a floor above', () => {
+      const lower = lowRoof('candidate', {
+        westMm: 2000,
+        southMm: 1000,
+        widthMm: 4000,
+        depthMm: 3000,
+      })
+      const project = underMain([lower])
+      const others = [placedOf(project, 'roof-sample')]
+
+      expect(isRoofCovered(placedOf(project, 'candidate'), others)).toBe(true)
+    })
+
+    it('is false for a roof that lies over the roof of a floor below', () => {
+      const lower = lowRoof('candidate', {
+        westMm: 2000,
+        southMm: 1000,
+        widthMm: 4000,
+        depthMm: 3000,
+      })
+      const project = underMain([lower])
+      const others = [placedOf(project, 'candidate')]
+
+      expect(isRoofCovered(placedOf(project, 'roof-sample'), others)).toBe(false)
+    })
   })
 })
