@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { ToolRail } from './tool-rail'
 import { EditLayerPanel } from '../tools/edit-layer-panel'
 import { ActiveToolProvider } from '../tools/active-tool-provider'
+import { BUILTIN_TOOLS } from '../tools/builtin-tools'
+import { createToolRegistry, type ToolEntry } from '../tools/tool-entry'
+import { ToolRegistryProvider } from '../tools/tool-registry-context'
+import { OpeningToolProvider } from '../plan/opening-tool-context'
 import { EditLayerProvider } from '../tools/edit-layer-provider'
 import {
   ActiveFloorProvider,
@@ -30,7 +34,12 @@ function projectWithFloor(): Project {
   return project
 }
 
-function renderRail() {
+interface RailOptions {
+  readonly registry?: ReturnType<typeof createToolRegistry>
+  readonly initialTool?: string
+}
+
+function renderRail({ registry = BUILTIN_TOOLS, initialTool }: RailOptions = {}) {
   const session = createEditorSession(projectWithFloor())
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(session.getProject().floors[0]?.id ?? null)
@@ -42,11 +51,15 @@ function renderRail() {
           <SelectionProvider store={selection}>
             <ActiveFloorProvider store={activeFloor}>
               <EnvironmentSessionProvider store={environment}>
-                <ActiveToolProvider>
-                  <EditLayerProvider>
-                    <ToolRail />
-                  </EditLayerProvider>
-                </ActiveToolProvider>
+                <ToolRegistryProvider registry={registry}>
+                  <ActiveToolProvider {...(initialTool === undefined ? {} : { initialTool })}>
+                    <OpeningToolProvider>
+                      <EditLayerProvider>
+                        <ToolRail />
+                      </EditLayerProvider>
+                    </OpeningToolProvider>
+                  </ActiveToolProvider>
+                </ToolRegistryProvider>
               </EnvironmentSessionProvider>
             </ActiveFloorProvider>
           </SelectionProvider>
@@ -120,5 +133,48 @@ describe('ToolRail environment section opening light', () => {
 
     expect(session.getProject().openingLight).toEqual(DEFAULT_STORE_LIGHT)
     expect(screen.getByText(STORED_STATUS)).toBeInTheDocument()
+  })
+})
+
+function StampOptions() {
+  return <p>Stamp options</p>
+}
+
+// A non-literal source keeps the fixture free of excess-property checks.
+const stampFields = {
+  id: 'test-stamp',
+  label: 'Stamp',
+  cursor: 'crosshair' as const,
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
+  Options: StampOptions,
+}
+const stamp: ToolEntry = stampFields
+const registryWithStamp = createToolRegistry([...BUILTIN_TOOLS.tools, stamp])
+
+describe('ToolRail active tool options', () => {
+  afterEach(cleanup)
+
+  it('shows the options of the active registered tool', () => {
+    renderRail({ registry: registryWithStamp, initialTool: 'test-stamp' })
+
+    expect(screen.getByText('Stamp options')).toBeInTheDocument()
+  })
+
+  it('hides the options of a registered tool that is not active', () => {
+    renderRail({ registry: registryWithStamp, initialTool: 'select' })
+
+    expect(screen.queryByText('Stamp options')).toBeNull()
+  })
+
+  it('shows the opening type chooser while the place-opening tool is active', () => {
+    renderRail({ initialTool: 'place-opening' })
+
+    expect(screen.getByLabelText('Opening type')).toBeInTheDocument()
+  })
+
+  it('hides the opening type chooser while another tool is active', () => {
+    renderRail({ initialTool: 'select' })
+
+    expect(screen.queryByLabelText('Opening type')).toBeNull()
   })
 })
