@@ -2,6 +2,10 @@ import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 
 import {
+  builtinSurfacePatterns,
+  getEntry,
+  patternTiling,
+  patternTreatment,
   planToWorld,
   surfaceKey,
   type Project,
@@ -14,6 +18,8 @@ import type {
   SurfaceImagePlacement,
   SurfaceRole,
 } from '../materials/material-provider'
+
+import { PhysicalMaterialProvider } from '../materials/physical-material-provider'
 
 import { buildRoofPlanes } from './roof-builder'
 import { paintOf, sampleHipRoofNode } from './roof-node-test-support'
@@ -98,6 +104,29 @@ const expectUvsFromPlacementOf = (
     expect(Array.from(uv.array)).toEqual(
       Array.from(frameSurfaceUvs(positions, plane.frame, placement!)),
     )
+  }
+}
+
+const SLATE_UNIT_SIZE = 200
+
+/** The whole roof painted in slate, and the placement its pattern gives at that unit size. */
+const slatePaintOf = (
+  node: RoofSceneNode,
+): { paint: NonNullable<Project['paint']>; placement: SurfaceImagePlacement } => {
+  const slate = getEntry(builtinSurfacePatterns, 'slate')!
+  return {
+    paint: {
+      [surfaceKey(node.planes[0]!.fallbackSurface)]: patternTreatment(
+        'slate',
+        SLATE_UNIT_SIZE,
+        slate.colors,
+      ),
+    },
+    placement: {
+      tileSize: patternTiling(slate.motif, SLATE_UNIT_SIZE),
+      rotationDeg: 0,
+      floorElevation: 0,
+    },
   }
 }
 
@@ -233,6 +262,15 @@ describe('buildRoofPlanes', () => {
     expectUvsFromPlacementOf(group, node, (plane) =>
       provider.placement('roofing', plane.fallbackSurface),
     )
+  })
+
+  it('writes texture coordinates at the pattern size of the whole roof surface when it is a pattern', () => {
+    const node = sampleHipRoofNode()
+    const { paint, placement } = slatePaintOf(node)
+
+    const group = buildRoofPlanes(node, new PhysicalMaterialProvider({ paint }), paint)
+
+    expectUvsFromPlacementOf(group, node, () => placement)
   })
 
   it('builds an empty group for a roof with no plane', () => {
