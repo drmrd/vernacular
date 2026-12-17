@@ -1,11 +1,19 @@
 import { fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { Point } from '../../core'
 import { renderEditorWithRegisteredTool } from './registered-tool-test-support'
 import type { ToolEntry } from './tool-entry'
 import { useToolFeedback, type ToolFeedback } from './tool-feedback-context'
 
 const ANNOTATE_ORDER = 5
+
+const STAMP_OUTLINE: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 1000, y: 0 },
+  { x: 1000, y: 600 },
+  { x: 0, y: 600 },
+]
 
 // A tool that exists only in this test. A press shows the feedback it was given, and a pointer move
 // is counted so a test can tell that the move reached the tool.
@@ -144,5 +152,20 @@ describe('a registered tool that shows feedback on the plan', () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
 
     expect(liveRegion()).not.toHaveTextContent('Stamped')
+  })
+
+  it('shows its outline and candidate over the plan until another tool is chosen', async () => {
+    await armStamp({ outline: STAMP_OUTLINE, candidate: { x: 400, y: 250 } })
+    expect(screen.queryByTestId('plan-tool-outline')).toBeNull()
+
+    pressPlan()
+
+    expect(screen.getByTestId('plan-tool-outline')).toBeInTheDocument()
+    expect(screen.getByTestId('plan-authoring-candidate')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
+
+    expect(screen.queryByTestId('plan-tool-outline')).toBeNull()
+    expect(screen.queryByTestId('plan-authoring-candidate')).toBeNull()
   })
 })
