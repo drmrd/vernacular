@@ -78,6 +78,9 @@ function withPeriod(project: Project, period: PeriodId): Project {
   return project
 }
 
+const CUSTOM_EAST_MM = 5000
+const CUSTOM_NORTH_MM = 4000
+
 describe('covering a floor of a project', () => {
   it('gives one roof with the starting values of the period, on the outer faces of the walls', () => {
     const roofs = roofsOf(storyProject())
@@ -149,5 +152,33 @@ describe('covering a floor of a project', () => {
     const project = storyProject()
 
     expect(roofsOf(project).map(shapeOf)).toEqual(roofsOf(project).map(shapeOf))
+  })
+
+  it("follows the custom outline of a room's record instead of the outline of its walls", () => {
+    const customPolygon: Point[] = [
+      { x: 0, y: 0 },
+      { x: CUSTOM_EAST_MM, y: 0 },
+      { x: CUSTOM_EAST_MM, y: CUSTOM_NORTH_MM },
+      { x: 0, y: CUSTOM_NORTH_MM },
+    ]
+    const project = storyProject()
+    project.roomRecords = [
+      {
+        id: 'room-record',
+        floorId: GROUND_FLOOR_ID,
+        boundary: wallsAround(CENTER_LINE_CORNERS, true).map((wall) => ({ wallId: wall.id })),
+        customPolygon,
+      },
+    ]
+
+    const roofs = roofsOf(project)
+
+    expect(roofs).toHaveLength(1)
+    expect(sortedCorners(roofs[0]!)).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: CUSTOM_NORTH_MM },
+      { x: CUSTOM_EAST_MM, y: 0 },
+      { x: CUSTOM_EAST_MM, y: CUSTOM_NORTH_MM },
+    ])
   })
 })
