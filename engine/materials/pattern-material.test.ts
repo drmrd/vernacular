@@ -95,6 +95,15 @@ describe('pattern materials', () => {
     expect(mapOf(recolored)).not.toBe(mapOf(first))
   })
 
+  it('keeps a registered pattern with an empty color list as a flat tint without a texture', () => {
+    const treatment = patternTreatment('slate', UNIT_SIZE, [])
+    const provider = new PhysicalMaterialProvider({ paint: { [surfaceKey(ROOF_REF)]: treatment } })
+
+    const material = provider.material('top', ROOF_REF) as THREE.MeshStandardMaterial
+
+    expect(material.map).toBeNull()
+  })
+
   it('keeps an unknown pattern id as a flat tint without a texture', () => {
     const treatment = patternTreatment('no-such-pattern', UNIT_SIZE, [colorFromHex('#336699')])
     const provider = new PhysicalMaterialProvider({ paint: { [surfaceKey(ROOF_REF)]: treatment } })
