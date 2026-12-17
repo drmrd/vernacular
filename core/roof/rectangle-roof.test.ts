@@ -5,7 +5,7 @@ import {
   projectWithRoofs,
   roofDispatcher,
 } from '../commands/handlers/roof-commands-test-support'
-import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
+import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import { checkedRoof, roofFormOf } from '../index'
 import type { RoofStartingValues } from './cover-story'
@@ -194,5 +194,31 @@ describe('a roof from two opposite corners', () => {
     expect(dispatcher.undo()).toBe(true)
     expect(project.floors[0]?.roofs ?? []).toEqual([])
     expect(dispatcher.canUndo()).toBe(false)
+  })
+})
+
+describe('the corners of a rectangle at the edge of what is accepted', () => {
+  const NARROW_MM = 2 * LENGTH_TOLERANCE_MM
+
+  it.each([
+    ['no extent along the direction', at(0, NORTH_MM)],
+    ['no extent across the direction', at(EAST_MM, 0)],
+    [
+      'an extent along the direction of exactly the length tolerance',
+      at(LENGTH_TOLERANCE_MM, NORTH_MM),
+    ],
+    [
+      'an extent across the direction of exactly the length tolerance',
+      at(EAST_MM, LENGTH_TOLERANCE_MM),
+    ],
+  ])('gives no corners for %s', (_label, second) => {
+    expect(roofRectangleCorners(rectangleOf(at(0, 0), second))).toEqual([])
+  })
+
+  it.each([
+    ['along', at(NARROW_MM, NORTH_MM)],
+    ['across', at(EAST_MM, NARROW_MM)],
+  ])('gives four corners for an extent %s just over the length tolerance', (_label, second) => {
+    expect(roofRectangleCorners(rectangleOf(at(0, 0), second))).toHaveLength(SIDES)
   })
 })
