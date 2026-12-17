@@ -741,6 +741,8 @@ export {
 } from './geometry/plan-bounds'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
 export { rectangleOutline, regularPolygonOutline, squareOutline } from './geometry/turned-outlines'
+export type { OutlineSnap } from './geometry/outline-snap'
+export { snapToOutlines } from './geometry/outline-snap'
 export {
   ANGLE_TOLERANCE_RAD,
   CAP_AREA_LIMIT_MM2,
