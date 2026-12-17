@@ -14,6 +14,8 @@ const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
 
 export interface RoofKeyActions {
+  /** Whether a corner can be set: a roof needs an active floor to stand on. */
+  readonly canPlace: () => boolean
   /** The corner a point sets, snapped as a press at that point would be. */
   readonly snap: (point: Point) => RoofCorner
   /** Places the roof on the rectangle the two corners span. */
@@ -37,7 +39,9 @@ function dropOnEscape(corners: RoofCorners, event: KeyboardEvent): void {
 }
 
 /** Enter sets the first corner at the candidate, or places the roof on the second. */
-function setCorner(corners: RoofCorners, actions: RoofKeyActions): void {
+function setCorner(event: KeyboardEvent, corners: RoofCorners, actions: RoofKeyActions): void {
+  if (!actions.canPlace()) return
+  event.preventDefault()
   const corner = actions.snap(corners.candidate())
   const rectangle = advanceCorners(corners, corner)
   if (rectangle === undefined) corners.show({ announcement: cornerSetSentence(corner) })
@@ -59,7 +63,7 @@ export function useRoofToolKeys(corners: RoofCorners, actions: RoofKeyActions): 
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ESCAPE_KEY) dropOnEscape(corners, event)
-    else if (event.key === ENTER_KEY) setCorner(corners, actions)
+    else if (event.key === ENTER_KEY) setCorner(event, corners, actions)
     else moveCandidate(event, corners, actions)
   })
 }

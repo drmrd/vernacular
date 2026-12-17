@@ -106,7 +106,8 @@ export function useRoofTool(): ToolPointerHandlers {
 
   useRoofToolKeys(corners, {
     snap: snapCorner,
-    place: (rectangle) => floorId !== null && placeRoof(rectangle, floorId),
+    canPlace: () => floorId !== null,
+    place: (rectangle) => placeRoof(rectangle, floorId as string),
   })
 
   function onPointerDown(event: PlanPointerEvent): void {
