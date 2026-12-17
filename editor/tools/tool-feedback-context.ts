@@ -19,8 +19,9 @@ export interface ToolFeedbackValue {
   /** Counts the calls to `show`, so the same sentence shown twice is spoken twice. */
   readonly attempt: number
   /**
-   * Replaces the feedback. Each call raises `attempt` and remounts the live-region carrier, so a
-   * tool passes a notice or announcement only when it is new, not on every pointer move.
+   * Replaces the feedback with the object passed, kept by identity, which a tool may compare
+   * against. Each call raises `attempt` and remounts the live-region carrier, so a tool passes a
+   * notice or announcement only when it is new, not on every pointer move.
    */
   readonly show: (feedback: ToolFeedback) => void
   /**

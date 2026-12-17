@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, type RefObject, type PointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import {
   addRoofs,
   rectangleRoof,
@@ -54,39 +62,45 @@ function useCornerSnap(floorId: string | null): (raw: Point) => RoofCorner {
 
 /**
  * A sentence shown from outside the plan, such as by "Cover this story" in the tool rail, drops the
- * first corner. The returned ref holds the feedback the plan hook last showed; a raised attempt with
- * other feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces
- * the feedback without one.
+ * first corner. The returned `show` records what the plan hook shows, so a raised attempt with other
+ * feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces the
+ * feedback without one. The check runs in the layout phase of the commit, before any event can
+ * change what the hook last showed.
  */
-function useDropFirstOnFeedbackShownElsewhere(
+function useDropFirstCornerOnFeedbackShownElsewhere(
   firstRef: RefObject<RoofCorner | undefined>,
-): RefObject<ToolFeedback | undefined> {
-  const { feedback, attempt } = useToolFeedback()
+): (feedback: ToolFeedback) => void {
+  const { feedback, attempt, show } = useToolFeedback()
   const shownRef = useRef<ToolFeedback | undefined>(undefined)
   const feedbackRef = useRef(feedback)
   feedbackRef.current = feedback
-  useEffect(() => {
+  useLayoutEffect(() => {
+    // Transient feedback never stands while a first corner is set, so a `show({})` batched with
+    // `moveOutline` cannot drop a corner.
     if (feedbackRef.current !== shownRef.current) firstRef.current = undefined
   }, [attempt, firstRef])
-  return shownRef
+  return useCallback(
+    (shown) => {
+      shownRef.current = shown
+      show(shown)
+    },
+    [show],
+  )
 }
 
 /**
  * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
  * mount, where it replaces the provider's feedback with the candidate before any corner exists,
- * and again on each change of floor, which drops the first corner along with its outline.
+ * and again on each change of floor, which drops the first corner along with its outline. Feedback
+ * shown from elsewhere drops the first corner too.
  */
 function useRoofCorners(floorId: string | null): RoofCorners {
   const firstRef = useRef<RoofCorner | undefined>(undefined)
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
-  const { show } = useToolFeedback()
-  const shownRef = useDropFirstOnFeedbackShownElsewhere(firstRef)
+  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(firstRef)
   const showWithCandidate = useCallback(
-    (feedback: ToolFeedback) => {
-      shownRef.current = { ...feedback, candidate: candidateRef.current }
-      show(shownRef.current)
-    },
-    [show, shownRef],
+    (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
+    [showRecorded],
   )
   const drop = useCallback(
     (feedback: ToolFeedback = {}) => {
