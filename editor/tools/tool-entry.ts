@@ -1,9 +1,18 @@
 import type { Icon } from '@phosphor-icons/react'
-import type { ComponentType } from 'react'
+import type { ComponentType, PointerEvent } from 'react'
 import type { ToolId } from './tool-types'
 
 export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
 export type ToolCursor = 'crosshair' | 'grab' | 'default'
+
+export interface ToolPointerHandlers {
+  readonly onPointerDown?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerMove?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerUp?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerCancel?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerLeave?: () => void
+  readonly onDoubleClick?: () => void
+}
 
 export interface ToolChipProps {
   readonly entry: ToolEntry
@@ -31,6 +40,8 @@ export interface ToolEntry {
   /** Absent: the tool rail shows no options while the tool is active. */
   // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
   readonly Options?: ComponentType
+  /** Runs in a host keyed by the tool id, so its hook order is stable per mount. */
+  readonly usePointerHandlers?: () => ToolPointerHandlers
 }
 
 export interface ToolRegistry {

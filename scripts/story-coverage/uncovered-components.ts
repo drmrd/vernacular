@@ -332,6 +332,12 @@ export const UNCOVERED_COMPONENTS: {
 
   // --- editor/plan (inspectors, editors, overlays) ------------------------
   {
+    component: 'ActiveToolPointerHost',
+    file: 'editor/plan/active-tool-pointer-host.tsx',
+    reason:
+      'renders nothing: it runs the active tool entry pointer-handler hook and writes the handlers to a ref the plan pointer chain reads, so an isolated story would have nothing to show; its behavior is covered by active-tool-pointer-host.test.tsx (see ADR-0111).',
+  },
+  {
     component: 'EntityProxy',
     file: 'editor/plan/entity-proxy.tsx',
     reason:

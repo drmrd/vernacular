@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- the cohesive plan-editing controller seam: it resolves every plan hook (pan/zoom, wall, opening, furniture, selection, underlay) and flattens them into the scene and pointer handlers in one place. Splitting the controller across files would scatter the single binding point this module defines. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import {
   DEFAULT_IMPERIAL_PREFERENCES,
   DEFAULT_METRIC_PREFERENCES,
@@ -24,6 +24,8 @@ import { useNotifications, useTheme } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { useActiveEditLayer, type EditLayer } from '../tools/edit-layer-context'
 import { useToolRegistry } from '../tools/tool-registry-context'
+import type { ToolPointerHandlers } from '../tools/tool-entry'
+import { ActiveToolPointerHost } from './active-tool-pointer-host'
 import { scopeSceneToLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
 import { planCursor } from './plan-cursor'
@@ -174,6 +176,8 @@ function buildPlanScene(
     elementPrimitives: inputs.elementPrimitives,
   }
 }
+
+type ToolHandlersRef = RefObject<ToolPointerHandlers>
 
 interface PlanController {
   cursor: string
@@ -465,7 +469,9 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
  * pointer handlers. The wall-drawing end-to-end spec validates the drawing,
  * since jsdom has no 2D Canvas.
  */
-function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanController {
+function usePlanController(canvasRef: CanvasRef, handlersRef: ToolHandlersRef): PlanController {
+  const prefs = useSnapPreferences()
+  const traceEnabled = prefs.enabled && isSnapKindEnabled(prefs, 'trace')
   const layers = usePlanLayers(canvasRef, traceEnabled)
   const surfacePaint = useSurfacePaintLayer()
   const roomFillColor = useFloorFillColor()
@@ -499,9 +505,17 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
       wallFaceHighlight: layers.wallFaceHighlight,
       reportWallDraw: layers.authoring.reportWallDraw,
       clearAuthoringAnnouncement: layers.authoring.clearAnnouncement,
+      activeTool: () => handlersRef.current,
     }),
     overlay: buildOverlayProps(layers, readout),
   }
+}
+
+// Keyed by the tool id, so a tool switch remounts the host and empties the handlers.
+function ActiveToolPointerSlot({ handlersRef }: { readonly handlersRef: ToolHandlersRef }) {
+  const { tool } = useActiveTool()
+  const entry = useToolRegistry().tool(tool)
+  return <ActiveToolPointerHost key={tool} entry={entry} handlersRef={handlersRef} />
 }
 
 /**
@@ -515,9 +529,8 @@ export function PlanView() {
   const stageRef = useRef<HTMLDivElement>(null)
   const { stageSize } = useViewport()
   usePlanStageSize(stageRef)
-  const prefs = useSnapPreferences()
-  const traceEnabled = prefs.enabled && isSnapKindEnabled(prefs, 'trace')
-  const { cursor, pointerHandlers, overlay } = usePlanController(canvasRef, traceEnabled)
+  const activeToolHandlersRef = useRef<ToolPointerHandlers>({})
+  const { cursor, pointerHandlers, overlay } = usePlanController(canvasRef, activeToolHandlersRef)
   const reportPointer = useReportPointer()
 
   // The stage fills the plan pane and is the element the size observer watches. The
@@ -552,6 +565,7 @@ export function PlanView() {
         }}
       />
       <PlanOverlay {...overlay} />
+      <ActiveToolPointerSlot handlersRef={activeToolHandlersRef} />
     </div>
   )
 }
