@@ -23,6 +23,7 @@ import {
 import { useNotifications, useTheme } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
 import { useActiveEditLayer, type EditLayer } from '../tools/edit-layer-context'
+import { useToolRegistry } from '../tools/tool-registry-context'
 import { scopeSceneToLayer } from './edit-layer-scope'
 import { useElementKinds } from './element-kinds-context'
 import { planCursor } from './plan-cursor'
@@ -469,6 +470,7 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
   const surfacePaint = useSurfacePaintLayer()
   const roomFillColor = useFloorFillColor()
   const palette = usePlanPalette(canvasRef)
+  const toolRegistry = useToolRegistry()
   usePlanRedraw(canvasRef, buildPlanScene(layers, surfacePaint, roomFillColor), palette)
   const { controls, wallEditing, interaction, dimensionTool, planSelection } = layers
   const { underlayLayer, openingLayer, selectionMove, underlayMove } = layers
@@ -476,7 +478,7 @@ function usePlanController(canvasRef: CanvasRef, traceEnabled: boolean): PlanCon
   // the opening jamb resize. Only one drag is ever live, so `??` is merely tidy here.
   const readout = selectionMove.readout ?? wallEditing.readout ?? openingLayer.resizing.readout
   return {
-    cursor: planCursor(layers.tool, controls.panning || planSelection.panning),
+    cursor: planCursor(toolRegistry.tool(layers.tool), controls.panning || planSelection.panning),
     pointerHandlers: composePointerHandlers({
       controls,
       wallEditing,
