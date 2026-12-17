@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { snapToOutlines } from './outline-snap'
+import { LENGTH_TOLERANCE_MM } from './tolerance'
 
 const TOLERANCE_MM = 50
 const WIDTH_MM = 8000
@@ -188,5 +189,35 @@ describe('snapToOutlines reach and ties', () => {
 
     expect(() => snapToOutlines(at(110, 110), [collapsed], TOLERANCE_MM)).not.toThrow()
     expect(snapToOutlines(at(400, 400), [collapsed], TOLERANCE_MM)).toBeUndefined()
+  })
+})
+
+describe('snapToOutlines exact ties and the shortest side', () => {
+  const FIRST = rectangle(at(0, 0), at(WIDTH_MM, DEPTH_MM))
+  const SECOND = rectangle(at(20, 0), at(WIDTH_MM, DEPTH_MM))
+  const SECOND_ABOVE = rectangle(at(0, 20), at(WIDTH_MM, DEPTH_MM))
+
+  it('keeps the first outline corner when two outlines offer corners at the same distance', () => {
+    expect(snapToOutlines(at(10, 0), [FIRST, SECOND], TOLERANCE_MM)?.point).toEqual(at(0, 0))
+    expect(snapToOutlines(at(10, 0), [SECOND, FIRST], TOLERANCE_MM)?.point).toEqual(at(20, 0))
+  })
+
+  it('keeps the first outline side when two outlines offer sides at the same distance', () => {
+    expect(snapToOutlines(at(4000, 10), [FIRST, SECOND_ABOVE], TOLERANCE_MM)?.point).toEqual(
+      at(4000, 0),
+    )
+    expect(snapToOutlines(at(4000, 10), [SECOND_ABOVE, FIRST], TOLERANCE_MM)?.point).toEqual(
+      at(4000, 20),
+    )
+  })
+
+  it('counts a side exactly one length tolerance long, so its start is a corner', () => {
+    const shortSide = [at(0, 0), at(LENGTH_TOLERANCE_MM, 0), at(1000, 1000), at(0, 1000)]
+
+    expect(snapToOutlines(at(-10, 10), [shortSide], TOLERANCE_MM)).toEqual({
+      point: at(0, 0),
+      along: at(1, 0),
+      kind: 'corner',
+    })
   })
 })
