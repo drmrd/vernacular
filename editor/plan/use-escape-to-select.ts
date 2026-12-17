@@ -1,24 +1,9 @@
 import { useEffect } from 'react'
 import type { ToolId } from '../tools/active-tool-context'
+import { DEFAULT_TOOL } from '../tools/tool-types'
 import { ownsKeystroke, wasKeystrokeClaimed } from './keyboard-guard'
 
-// The placement tools that the Escape key leaves to return to the select tool.
-// Every tool that arms the canvas for a drop or a measurement belongs here, so one
-// key gets the user back to select from wherever they are.
-const PLACEMENT_TOOLS: readonly ToolId[] = [
-  'draw-wall',
-  'place-opening',
-  'place-furniture',
-  'place-stair',
-  'dimension',
-  'calibrate',
-]
-
 const ESCAPE_KEY = 'Escape'
-
-function isPlacementTool(tool: ToolId): boolean {
-  return PLACEMENT_TOOLS.includes(tool)
-}
 
 export interface EscapeToSelectDeps {
   tool: ToolId
@@ -46,7 +31,7 @@ export interface EscapeToSelectDeps {
 export function useEscapeToSelect(deps: EscapeToSelectDeps): void {
   const { tool, setTool } = deps
   useEffect(() => {
-    if (!isPlacementTool(tool)) {
+    if (tool === DEFAULT_TOOL) {
       return undefined
     }
     const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
@@ -57,7 +42,7 @@ export function useEscapeToSelect(deps: EscapeToSelectDeps): void {
       const timer = setTimeout(() => {
         pendingTimers.delete(timer)
         if (!wasKeystrokeClaimed(event)) {
-          setTool('select')
+          setTool(DEFAULT_TOOL)
         }
       }, 0)
       pendingTimers.add(timer)
