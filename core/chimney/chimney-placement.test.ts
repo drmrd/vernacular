@@ -68,6 +68,10 @@ describe('chimneyPlacement', () => {
     expect(refusalAt([originChimney('c1')], { x: NEAR_CENTER_OFFSET, y: 0 })).toBe('occupied')
   })
 
+  it('refuses a point on the edge of an existing stack', () => {
+    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2, y: 0 })).toBe('occupied')
+  })
+
   it('refuses a point inside a stack whose base floor is another floor', () => {
     const upperStack = originChimney('c1', { baseFloorId: UPPER_FLOOR_ID })
 
