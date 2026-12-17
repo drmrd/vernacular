@@ -131,6 +131,8 @@ export type { Finish } from './registries/finishes'
 export { FINISH_REGISTRY_VERSION, builtinFinishes } from './registries/finishes'
 export type { FloorPattern } from './registries/floor-patterns'
 export { FLOOR_PATTERN_REGISTRY_VERSION, builtinFloorPatterns } from './registries/floor-patterns'
+export type { SurfacePattern } from './registries/surface-patterns'
+export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
 export type { RoofPreset } from './registries/roof-presets'
 export {
   ROOF_PRESET_REGISTRY_VERSION,
