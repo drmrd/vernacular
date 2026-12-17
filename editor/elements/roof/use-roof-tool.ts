@@ -13,6 +13,7 @@ import { useActiveFloorId, useEditorSession, useSceneGraph, useSelection } from 
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
 import { useViewport } from '../../plan/viewport-context'
+import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
@@ -86,6 +87,16 @@ function useRoofCorners(floorId: string | null): RoofCorners {
   }
 }
 
+/** Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept. */
+function useShowRoofLinesOnArming(): void {
+  const overlay = useViewOverlay()
+  const overlayRef = useRef(overlay)
+  overlayRef.current = overlay
+  useEffect(() => {
+    if (!overlayRef.current.showRoofLines) overlayRef.current.toggleRoofLines()
+  }, [])
+}
+
 /** Two primary presses, or two Enters at the keyboard candidate, draw a hip roof on their rectangle. */
 export function useRoofTool(): ToolPointerHandlers {
   const session = useEditorSession()
@@ -95,6 +106,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const { viewport } = useViewport()
   const snapCorner = useCornerSnap(floorId)
   const corners = useRoofCorners(floorId)
+  useShowRoofLinesOnArming()
   const cornerAt = (event: PlanPointerEvent) => snapCorner(eventToWorld(event, viewport))
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
