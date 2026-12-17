@@ -3,7 +3,13 @@ import { snapToDerivedGrid } from '../geometry/tolerance'
 import { createFloor } from '../model/factories'
 import { deriveRoofGeometry } from '../roof/roof-geometry'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
-import { roofSceneNode, ROOF_NODE_PREFIX, type RoofPlaneNode } from './roof-scene-node'
+import type { ElementSceneNode } from '../elements/element-scene-node'
+import {
+  isRoofSceneNode,
+  roofSceneNode,
+  ROOF_NODE_PREFIX,
+  type RoofPlaneNode,
+} from './roof-scene-node'
 import type { SurfacePoint } from './surface-frame'
 
 const CEILING_HEIGHT_MM = 2700
@@ -184,5 +190,19 @@ describe('roofSceneNode', () => {
         expect(dotOf(plane.frame.vAxis, normal)).toBeCloseTo(0, FRAME_DIGITS)
       }
     })
+  })
+})
+
+describe('isRoofSceneNode', () => {
+  it('tells a roof scene node apart from a scene node of another kind', () => {
+    const wallNode: ElementSceneNode = {
+      id: 'wall:w1',
+      kind: 'wall',
+      element: { kind: 'wall', id: 'w1' },
+      floorId: 'f1',
+    }
+
+    expect(isRoofSceneNode(node)).toBe(true)
+    expect(isRoofSceneNode(wallNode)).toBe(false)
   })
 })

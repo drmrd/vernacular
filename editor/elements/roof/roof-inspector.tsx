@@ -1,6 +1,7 @@
 import {
   edgeKindsForForm,
   edgeKindsWithRidgeTurned,
+  isRoofSceneNode,
   roofFormOf,
   roofFormsFor,
   roofParametersOf,
@@ -16,6 +17,7 @@ import {
 import { Button, Segmented, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
+import { RoofGableNotices } from './roof-gable-notices'
 import { RoofParameterFields } from './roof-parameter-fields'
 
 const FORM_LABELS: Record<RoofForm, string> = { hip: 'Hip', gable: 'Gable', shed: 'Shed' }
@@ -55,14 +57,16 @@ function hostedRoof({ element, nodes, activeFloorId, project }: ElementInspector
   if (node === undefined) return undefined
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const roof = floor?.roofs?.find((candidate) => candidate.id === element.id)
-  return floor === undefined || roof === undefined ? undefined : { floor, roof }
+  if (floor === undefined || roof === undefined) return undefined
+  return { floor, roof, node }
 }
 
 export function RoofInspector(props: ElementInspectorProps) {
   const { project, dispatch } = props
   const hosted = hostedRoof(props)
   if (hosted === undefined) return null
-  const { floor, roof } = hosted
+  const { floor, roof, node } = hosted
+  const edgesAboveAnotherRoof = isRoofSceneNode(node) ? node.edgesAboveAnotherRoof : []
   const currentForm = roofFormOf(roof.outline)
   const choose = (form: RoofForm) => {
     if (form === currentForm) return
@@ -88,6 +92,11 @@ export function RoofInspector(props: ElementInspectorProps) {
         plateBelowWalls={roofPlateBelowWalls(roof, floor)}
         onChange={changeParameters}
         onUseWallHeight={useWallHeight}
+      />
+      <RoofGableNotices
+        roof={roof}
+        edgeIds={edgesAboveAnotherRoof}
+        northBearing={project.site?.northBearing}
       />
     </Stack>
   )
