@@ -30,6 +30,14 @@ const room: PlanRegion = {
   holes: [],
 }
 
+function onlyRegion(regions: readonly PlanRegion[]): PlanRegion {
+  const [region] = regions
+  if (regions.length !== 1 || region === undefined) {
+    throw new Error(`expected exactly one region, got ${regions.length}`)
+  }
+  return region
+}
+
 function expectWindingConvention(regions: readonly PlanRegion[]): void {
   for (const region of regions) {
     expect(polygonArea(region.outline)).toBeGreaterThan(0)
@@ -45,23 +53,37 @@ describe('subtractFootprints', () => {
 
     const result = subtractFootprints(room, [footprint])
 
-    expect(result).toHaveLength(1)
-    expect(result[0].holes).toHaveLength(1)
-    expect(Math.abs(polygonArea(result[0].holes[0]))).toBeCloseTo(STACK_SIZE_MM ** 2, 6)
+    const [hole] = onlyRegion(result).holes
+    expect(onlyRegion(result).holes).toHaveLength(1)
+    expect(Math.abs(polygonArea(hole ?? []))).toBeCloseTo(STACK_SIZE_MM ** 2, 6)
     expect(regionsArea(result)).toBeCloseTo(ROOM_AREA_MM2 - STACK_SIZE_MM ** 2, 6)
     expect(ROOM_AREA_MM2 - STACK_SIZE_MM ** 2).toBe(24_000_000 - 372_100)
     expectWindingConvention(result)
   })
 
-  it('leaves a six-corner notch with no hole when the footprint crosses the outline', () => {
+  it('leaves an eight-corner notch with no hole when the footprint crosses the outline', () => {
     const footprint = squareAround({ x: 3000, y: ROOM_DEPTH_MM }, STACK_SIZE_MM)
     const overlapMm2 = STACK_SIZE_MM * HALF_STACK_MM
 
     const result = subtractFootprints(room, [footprint])
 
-    expect(result).toHaveLength(1)
-    expect(result[0].holes).toHaveLength(0)
-    expect(result[0].outline).toHaveLength(6)
+    expect(onlyRegion(result).holes).toHaveLength(0)
+    const expectedOutline: Point[] = [
+      { x: 0, y: 0 },
+      { x: ROOM_WIDTH_MM, y: 0 },
+      { x: ROOM_WIDTH_MM, y: ROOM_DEPTH_MM },
+      { x: 3000 + HALF_STACK_MM, y: ROOM_DEPTH_MM },
+      { x: 3000 + HALF_STACK_MM, y: ROOM_DEPTH_MM - HALF_STACK_MM },
+      { x: 3000 - HALF_STACK_MM, y: ROOM_DEPTH_MM - HALF_STACK_MM },
+      { x: 3000 - HALF_STACK_MM, y: ROOM_DEPTH_MM },
+      { x: 0, y: ROOM_DEPTH_MM },
+    ]
+    const outline = onlyRegion(result).outline
+    expect(outline).toHaveLength(expectedOutline.length)
+    expectedOutline.forEach((corner, index) => {
+      expect(outline[index]?.x).toBeCloseTo(corner.x, 6)
+      expect(outline[index]?.y).toBeCloseTo(corner.y, 6)
+    })
     expect(regionsArea(result)).toBeCloseTo(ROOM_AREA_MM2 - overlapMm2, 6)
     expectWindingConvention(result)
   })
