@@ -70,3 +70,17 @@ export function porchWithoutSupports(): Porch {
   delete porch.supports
   return porch
 }
+
+/** The sample porch with no railing stored, so its open sides have none. */
+export function porchWithoutRailing(): Porch {
+  const porch = samplePorch()
+  delete porch.railing
+  return porch
+}
+
+/** The sample porch with no roof stored, so the deck stays open to the sky. */
+export function porchWithoutRoof(): Porch {
+  const porch = samplePorch()
+  delete porch.roof
+  return porch
+}
