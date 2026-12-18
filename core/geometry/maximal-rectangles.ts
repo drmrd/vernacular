@@ -197,10 +197,11 @@ export function maximalRectangles(
   const intoFrame = (shapes: readonly (readonly Point[])[]): Point[][] =>
     shapes.map((shape) => shape.map((point) => rotatePoint(point, ORIGIN, -angle)))
   const framed = { polygons: intoFrame(polygons), holes: intoFrame(holes) }
-  if (!isRightAngled([...framed.polygons, ...framed.holes], tolerance)) {
+  const shapes = [...framed.polygons, ...framed.holes]
+  if (!isRightAngled(shapes, tolerance)) {
     return []
   }
-  const corners = [...framed.polygons, ...framed.holes].flat()
+  const corners = shapes.flat()
   const xs = gridLines(
     corners.map((point) => point.x),
     tolerance,
