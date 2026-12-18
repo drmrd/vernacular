@@ -1,5 +1,5 @@
 import type { Point } from '../model/types'
-import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
+import type { Roof, RoofEdge, RoofEdgeKind, RoofProfile } from '../model/roof'
 
 export interface NewRoofEdge {
   start: Point
@@ -13,6 +13,7 @@ export interface NewRoofOptions {
   overhang: number
   rakeOverhang?: number
   plateHeight?: number
+  profile?: RoofProfile
   name?: string
   id?: string
 }
@@ -35,5 +36,6 @@ export function createRoof(options: NewRoofOptions): Roof {
   }
   if (options.name !== undefined) roof.name = options.name
   if (options.plateHeight !== undefined) roof.plateHeight = options.plateHeight
+  if (options.profile !== undefined) roof.profile = options.profile
   return roof
 }

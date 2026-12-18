@@ -56,9 +56,9 @@ export const CURRENT_SCHEMA_VERSION = 19
  * FurnitureInstance.fit field, the `tiled-image` surface treatment, the optional Floor.roofs
  * field, the optional Project.chimneys field, and the optional Floor.porches field. Version 19
  * starts again at revision 0. Revision 1 of version 19 rewords the surface treatment
- * description and adds no field and no migration.
+ * description and adds no field and no migration. Revision 2 adds the optional Roof.profile field.
  */
-export const CURRENT_SCHEMA_REVISION = 1
+export const CURRENT_SCHEMA_REVISION = 2
 
 /** MVP default ceiling height: eight feet (2438.4 mm), rounded to the nearest whole millimeter. */
 export const DEFAULT_CEILING_HEIGHT_MM = 2438
