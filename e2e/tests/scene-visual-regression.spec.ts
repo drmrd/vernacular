@@ -102,7 +102,8 @@ test.describe('Three-dimensional scene visual baseline', () => {
   })
 
   // The canted bay fixture is an invented two-story house with a canted bay on the south wall.
-  // The bay has its own hip roof against the main wall, and the baseline shows its three facets.
+  // The bay has its own hip roof against the main wall. The roof is too small for this shell
+  // tolerance to catch alone; the node tests in core/roof/canted-bay-roof.test.ts pin its facets.
   test('renders a canted bay with its own hip roof against the house wall to a stable canvas', async ({
     page,
   }) => {
