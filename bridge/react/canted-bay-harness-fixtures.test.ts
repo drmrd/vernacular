@@ -7,11 +7,7 @@ type Corner = readonly [x: number, y: number, height: number]
 const CORNER_TOLERANCE_MM = 0.01
 
 function roofNodes(): readonly RoofSceneNode[] {
-  const fixture = (
-    HARNESS_FIXTURES as Record<string, (typeof HARNESS_FIXTURES)['shell'] | undefined>
-  )['canted-bay-roof']
-  expect(fixture, 'the canted-bay-roof harness fixture').toBeDefined()
-  return (fixture?.elements.roof ?? []) as readonly RoofSceneNode[]
+  return (HARNESS_FIXTURES['canted-bay-roof'].elements.roof ?? []) as readonly RoofSceneNode[]
 }
 
 function roofNode(id: string): RoofSceneNode {

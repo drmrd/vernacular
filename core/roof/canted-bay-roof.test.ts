@@ -6,24 +6,22 @@ import { isSameLineSet, isSamePointSet } from './roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2700 }
 
+type Point = readonly [x: number, y: number]
 type Corner = [x: number, y: number, height: number]
 
-function bayRoof(
-  overhang: number,
-  starts: readonly [number, number][],
-  ids = ['left', 'front', 'right', 'wall'],
-): Roof {
+function bayRoof(overhang: number, starts: readonly [Point, Point, Point, Point]): Roof {
+  const ids = ['left', 'front', 'right', 'wall']
   const kinds: RoofEdgeKind[] = ['eave', 'eave', 'eave', 'abutting']
   return createRoof({
     id: 'bay',
     pitch: 0.5,
     overhang,
     rakeOverhang: overhang,
-    edges: starts.flatMap(([x, y], index) => {
-      const id = ids[index]
-      const kind = kinds[index]
-      return id === undefined || kind === undefined ? [] : [{ id, start: { x, y }, kind }]
-    }),
+    edges: starts.map(([x, y], index) => ({
+      id: ids[index] ?? '',
+      start: { x, y },
+      kind: kinds[index] ?? 'eave',
+    })),
   })
 }
 
@@ -31,10 +29,8 @@ function corners(list: readonly Corner[]) {
   return list.map(([x, y, height]) => ({ x, y, height }))
 }
 
-function cornersOfFace(roof: Roof, edgeId: string) {
-  const face = deriveRoofGeometry(roof, FLOOR).faces.find(
-    (candidate) => candidate.edgeId === edgeId,
-  )
+function cornersOfFace(geometry: ReturnType<typeof deriveRoofGeometry>, edgeId: string) {
+  const face = geometry.faces.find((candidate) => candidate.edgeId === edgeId)
   return face?.corners ?? []
 }
 
@@ -72,7 +68,7 @@ describe('a hip roof over a canted bay 2400 mm wide at the wall, 600 deep, with 
       ],
     }
     for (const [edgeId, list] of Object.entries(expected)) {
-      expect(isSamePointSet(cornersOfFace(roof, edgeId), corners(list)), edgeId).toBe(true)
+      expect(isSamePointSet(cornersOfFace(geometry, edgeId), corners(list)), edgeId).toBe(true)
     }
   })
 
@@ -153,7 +149,7 @@ describe('a canted bay with a front narrower than its hips reach', () => {
     }
     expect(geometry.faces).toHaveLength(3)
     for (const [edgeId, list] of Object.entries(expected)) {
-      expect(isSamePointSet(cornersOfFace(roof, edgeId), corners(list)), edgeId).toBe(true)
+      expect(isSamePointSet(cornersOfFace(geometry, edgeId), corners(list)), edgeId).toBe(true)
     }
   })
 
