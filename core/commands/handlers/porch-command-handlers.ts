@@ -15,12 +15,16 @@ import type { CommandRegistry } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 import {
   ADD_PORCH,
+  ADD_PORCH_STEPS,
   REMOVE_PORCH,
+  REMOVE_PORCH_STEPS,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
   SET_PORCH_STEPS,
   type AddPorchParams,
+  type AddPorchStepsParams,
   type RemovePorchParams,
+  type RemovePorchStepsParams,
   type SetPorchOutlineParams,
   type SetPorchParametersParams,
   type SetPorchStepsParams,
@@ -132,12 +136,43 @@ const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
   },
 }
 
+const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) => {
+      const existing = porch.steps ?? []
+      requireRule(
+        !existing.some((flight) => flight.id === params.steps.id),
+        `Porch ${porch.id} already has steps ${params.steps.id}`,
+      )
+      return porchWithSteps(porch, [...existing, params.steps])
+    })
+  },
+}
+
+const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> = {
+  apply(state, params) {
+    replacePorchOnFloor(state, params, (porch) => {
+      const existing = porch.steps ?? []
+      requireRule(
+        existing.some((flight) => flight.id === params.stepsId),
+        `Porch ${porch.id} has no steps ${params.stepsId}`,
+      )
+      return porchWithSteps(
+        porch,
+        existing.filter((flight) => flight.id !== params.stepsId),
+      )
+    })
+  },
+}
+
 export function registerPorchCommands(
   registry: CommandRegistry<Project>,
 ): CommandRegistry<Project> {
   return registry
     .register(ADD_PORCH, addPorchHandler)
     .register(REMOVE_PORCH, removePorchHandler)
+    .register(ADD_PORCH_STEPS, addPorchStepsHandler)
+    .register(REMOVE_PORCH_STEPS, removePorchStepsHandler)
     .register(SET_PORCH_OUTLINE, setPorchOutlineHandler)
     .register(SET_PORCH_PARAMETERS, setPorchParametersHandler)
     .register(SET_PORCH_STEPS, setPorchStepsHandler)

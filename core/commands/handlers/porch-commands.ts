@@ -127,3 +127,43 @@ export function setPorchSteps(
     ),
   }
 }
+
+export const ADD_PORCH_STEPS = 'floor/add-porch-steps'
+
+export interface AddPorchStepsParams {
+  floorId: string
+  porchId: string
+  steps: PorchSteps
+}
+
+export function addPorchSteps(
+  floorId: string,
+  porchId: string,
+  steps: PorchSteps,
+): Command<AddPorchStepsParams> {
+  return {
+    type: ADD_PORCH_STEPS,
+    params: { floorId, porchId, steps },
+    description: 'Add porch steps',
+  }
+}
+
+export const REMOVE_PORCH_STEPS = 'floor/remove-porch-steps'
+
+export interface RemovePorchStepsParams {
+  floorId: string
+  porchId: string
+  stepsId: string
+}
+
+export function removePorchSteps(
+  floorId: string,
+  porchId: string,
+  stepsId: string,
+): Command<RemovePorchStepsParams> {
+  return {
+    type: REMOVE_PORCH_STEPS,
+    params: { floorId, porchId, stepsId },
+    description: 'Remove porch steps',
+  }
+}
