@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { createFloor } from '../model/factories'
+import { createElementKindRegistry } from '../elements/element-kind'
+import { createEmptyProject, createFloor } from '../model/factories'
 import type { Point } from '../model/types'
+import {
+  joinedSamplePorch,
+  oneStory,
+  roofOfCorners,
+} from '../roof/joined-roof-samples-test-support'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import { nodesOf } from './nodes-of'
 import { PORCH_HIT_PRIORITY, porchHit } from './porch-hit'
+import { porchKind } from './porch-kind'
 import { porchSceneNode, type PorchNodeContext } from './porch-scene-node'
+import { roofKind } from './roof-kind'
+import { createSceneGraphDeriver } from './scene-graph-deriver'
 import { around } from './scene-node-test-support'
 
 const TOLERANCE = 50
@@ -88,5 +98,38 @@ describe('porchHit', () => {
 
   it('has the porch hit priority', () => {
     expect(porchHit.hitPriority).toBe(PORCH_HIT_PRIORITY)
+  })
+})
+
+describe('porchHit bounds of a porch whose roof another roof covers', () => {
+  /** A wide roof, higher than the porch roof everywhere, over the porch from (2000, -2000) to (8000, 0). */
+  const coveringRoof = roofOfCorners('roof-covering', [
+    { point: { x: -1000, y: -3500 }, kind: 'eave' },
+    { point: { x: 11000, y: -3500 }, kind: 'eave' },
+    { point: { x: 11000, y: 6000 }, kind: 'eave' },
+    { point: { x: -1000, y: 6000 }, kind: 'eave' },
+  ])
+
+  it('includes the footprint of the porch roof, which has no lines left', () => {
+    const project = {
+      ...createEmptyProject({
+        name: 'House',
+        units: 'metric',
+        period: 'victorian',
+        appVersion: '0.1.0',
+      }),
+      ...oneStory([coveringRoof], [joinedSamplePorch()]),
+    }
+    const graph = createSceneGraphDeriver(createElementKindRegistry([roofKind, porchKind]))(project)
+    const [covered] = nodesOf(graph, porchKind)
+    if (covered === undefined) {
+      throw new Error('no porch node')
+    }
+
+    expect(covered.roof?.lines).toEqual([])
+    expect(porchHit.bounds(covered)).toEqual({
+      min: { x: 1700, y: -2300 },
+      max: { x: 8300, y: 0 },
+    })
   })
 })
