@@ -128,3 +128,11 @@ export function withFloorAbove(
 export function isRoofSceneNode(node: ElementSceneNode): node is RoofSceneNode {
   return node.kind === 'roof'
 }
+
+/**
+ * The lines' ends, or the footprint's corners for a roof that other roofs cover and that has no
+ * lines.
+ */
+export function roofBoundingPoints(node: RoofSceneNode): readonly Point[] {
+  return node.lines.length > 0 ? node.lines.flatMap((line) => [line.from, line.to]) : node.footprint
+}

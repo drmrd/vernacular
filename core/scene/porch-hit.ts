@@ -3,7 +3,7 @@ import { requiredPlanBounds } from '../geometry/plan-bounds'
 import { hitNearPolygon, polygonCrossesBounds } from '../geometry/plan-hit'
 import type { Point } from '../model/types'
 import type { PorchSceneNode } from './porch-scene-node'
-import { roofPlanPoints } from './roof-hit'
+import { roofBoundingPoints } from './roof-scene-node'
 
 export const PORCH_HIT_PRIORITY = 300
 
@@ -18,7 +18,7 @@ export const porchHit: ElementHitFields<PorchSceneNode> = {
   bounds: (node) =>
     requiredPlanBounds([
       ...hittablePolygons(node).flat(),
-      ...(node.roof === undefined ? [] : roofPlanPoints(node.roof)),
+      ...(node.roof === undefined ? [] : roofBoundingPoints(node.roof)),
     ]),
   hitTest: (node, point, tolerance) => {
     const distances = hittablePolygons(node)
