@@ -9,6 +9,7 @@ related:
     decisions/ADR-0115-keyboard-plan-authoring,
     decisions/ADR-0243-one-wall-run-shared-by-keyboard-and-pointer,
     decisions/ADR-0274-the-roof-tool-covers-a-story-in-one-step-or-draws-a-rectangle-by-two-corners-that-snap-to-wall-faces,
+    decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
   ]
 sourceFiles:
   [
@@ -40,6 +41,10 @@ Current. Built with the Roof tool for issue #1551. It extends
 preview for a registered tool as later work, and [[ADR-0115-keyboard-plan-authoring]], which routes
 the keys of the built-in tools through one switch. It supersedes neither. Both carry a dated note
 that points here.
+
+Note, 2026-12-17: the Chimney tool is the second tool to use this context and these keys. It
+shows a ghost as the outline, takes no Escape, and moved `keyBelongsElsewhere` and
+`candidateSentence` into `editor/plan/` ([[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]).
 
 ## Context
 

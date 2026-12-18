@@ -10,6 +10,7 @@ related:
     decisions/ADR-0222-public-beta-scope-of-stairs-and-the-cutaway,
     decisions/ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity,
     decisions/ADR-0246-porches-and-chimney-stacks-join-the-public-beta,
+    decisions/ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor,
   ]
 sourceFiles:
   [
@@ -25,7 +26,7 @@ sourceFiles:
     core/export/svg/svg-plan-primitives.ts,
   ]
 status: current
-updated: 2026-12-06
+updated: 2026-12-17
 ---
 
 # ADR-0254: A chimney stack is derived as one segment for each floor it crosses
@@ -38,6 +39,9 @@ request, which holds the model, the commands, the scene derivation, and the plan
 view, the SVG export, and the 3D view now draw chimney stacks. The tool comes later and waits for
 #688 and #689, as ADR-0246 says, so this record does not amend ADR-0246. It does close one of the open points that ADR-0246 lists, chimneys
 and room area (decision 8), so five of those six questions remain open.
+
+Note, 2026-12-17: the Chimney tool is built. One press places a stack on the active floor, and the
+tool stays armed ([[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]).
 
 ## Context
 

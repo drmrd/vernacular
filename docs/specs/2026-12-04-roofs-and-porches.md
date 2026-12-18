@@ -76,8 +76,8 @@ one (#1035). Section 16 says how each can be added to this model later.
   inverse is captured by a proxy that records only the root's top-level keys, so a handler
   reassigns `state.floors` or `state.paint` whole (`core/commands/inverse-capture.ts`).
 - **Editor.** Stairs are the closest precedent for a new placed kind: a tool, a placement hook, a
-  draw pass, and an inspector. The plan drawing context has no dashed lines. The tools panel
-  already shows a "Chimney" chip that is not available yet.
+  draw pass, and an inspector. The plan drawing context has no dashed lines. The Chimney chip in
+  the tools panel is available, with a tool of its own (ADR-0275).
 - **Refactor round.** The plan geometry kernel has landed (#687), and so has the first stage of the
   scene view object (#689): one scene view in `engine/scene-view/` builds the 3D scene for the live
   pane and the harness, and a new kind registers its builder in
@@ -779,9 +779,15 @@ selected edge is open as #1592.
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.
-- **Chimney.** Click to place a rectangle, as furniture and stairs are placed. The inspector has
-  the size, rotation, base floor, and height above the roof. The chip in the tools panel becomes
-  available.
+- **Chimney.** One press places a stack, as furniture and stairs are placed, and the tool stays
+  armed. The stack has the default size (610 by 610 mm, 914 mm above the roof), rotation 0, and the
+  active floor as its base floor. It is centered on the pressed point with no snap, and it becomes
+  the selection. The inspector has the size, rotation, base floor, and height above the roof. A
+  ghost, the outline of the stack a press would place, follows the last input: the pointer, or the
+  keyboard candidate once an arrow key has moved it. A press inside a stack that already stands is
+  refused with "A chimney already stands there", and two stacks that merely touch or overlap are
+  allowed. The tool handles no Escape, so Escape returns to Select. The chip is in the Period
+  group between Fireplace and Stairs, and it is available (ADR-0275).
 
 Each tool works from the keyboard as well (ADR-0115), each inspector field has a label, and each
 new entity has a proxy in the accessible overlay so it can be selected without a pointer.
