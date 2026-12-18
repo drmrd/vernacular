@@ -2,7 +2,6 @@ import {
   BUILTIN_ELEMENT_KINDS,
   createEmptyProject,
   createFloor,
-  createPorch,
   createRoof,
   createWall,
   deriveSceneGraph,
@@ -10,10 +9,10 @@ import {
   type Point,
   type Project,
   type Roof,
-  type RoofEdgeKind,
+  type RoofEdge,
   type Wall,
 } from '../../core'
-import { southWallEdges } from './porch-harness-fixtures'
+import { roofedSouthWallPorch } from './porch-harness-fixtures'
 
 // The invented building of the `every-roof-building` scene: one Victorian house that holds every
 // roof case of the roofs and porches spec together. A 10000 by 7000 mm main block under a hip
@@ -53,19 +52,10 @@ const COURT_DEPTH_MM = 9000
 const PORCH_LEFT_MM = 10500
 const PORCH_WIDTH_MM = 3000
 const PORCH_DEPTH_MM = 2000
-const PORCH_PITCH = 0.25
-const PORCH_OVERHANG_MM = 300
-const DECK_DROP_MM = 150
-const COLUMN_WIDTH_MM = 150
-const MAXIMUM_COLUMN_SPACING_MM = 2400
-const PIER_HEIGHT_MM = 750
-const PIER_WIDTH_MM = 400
-const STEPS_WIDTH_MM = 1200
-const TREAD_DEPTH_MM = 280
 const GRADE_BELOW_FLOOR_MM = 600
 const COURT_CENTER: Point = { x: (MAIN_WIDTH_MM + WING_FAR_MM) / 2, y: 7000 }
 
-const NEAR = FACE_INSET_MM
+const NEAR_CENTER_LINE_MM = FACE_INSET_MM
 const MAIN_FAR_X = MAIN_WIDTH_MM - FACE_INSET_MM
 const MAIN_FAR_Y = MAIN_DEPTH_MM - FACE_INSET_MM
 const WING_FAR_X = WING_FAR_MM - FACE_INSET_MM
@@ -74,28 +64,28 @@ const BAY_FRONT_CENTER_Y = BAY_FRONT_MM + FACE_INSET_MM
 
 /** The upper story center line outline, counterclockwise. */
 const UPPER_OUTLINE: readonly Point[] = [
-  { x: NEAR, y: NEAR },
-  { x: MAIN_FAR_X, y: NEAR },
+  { x: NEAR_CENTER_LINE_MM, y: NEAR_CENTER_LINE_MM },
+  { x: MAIN_FAR_X, y: NEAR_CENTER_LINE_MM },
   { x: MAIN_FAR_X, y: MAIN_FAR_Y },
-  { x: NEAR, y: MAIN_FAR_Y },
+  { x: NEAR_CENTER_LINE_MM, y: MAIN_FAR_Y },
 ]
 
 /** The ground main block center line outline with the bay on its front, counterclockwise. */
 const GROUND_MAIN_OUTLINE: readonly Point[] = [
-  { x: NEAR, y: NEAR },
-  { x: BAY_BACK_LEFT_MM + BAY_CORNER_SHIFT_MM, y: NEAR },
+  { x: NEAR_CENTER_LINE_MM, y: NEAR_CENTER_LINE_MM },
+  { x: BAY_BACK_LEFT_MM + BAY_CORNER_SHIFT_MM, y: NEAR_CENTER_LINE_MM },
   { x: BAY_FRONT_LEFT_MM + BAY_CORNER_SHIFT_MM, y: BAY_FRONT_CENTER_Y },
   { x: BAY_FRONT_RIGHT_MM - BAY_CORNER_SHIFT_MM, y: BAY_FRONT_CENTER_Y },
-  { x: BAY_BACK_RIGHT_MM - BAY_CORNER_SHIFT_MM, y: NEAR },
-  { x: MAIN_WIDTH_MM, y: NEAR },
+  { x: BAY_BACK_RIGHT_MM - BAY_CORNER_SHIFT_MM, y: NEAR_CENTER_LINE_MM },
+  { x: MAIN_WIDTH_MM, y: NEAR_CENTER_LINE_MM },
   { x: MAIN_WIDTH_MM, y: MAIN_FAR_Y },
-  { x: NEAR, y: MAIN_FAR_Y },
+  { x: NEAR_CENTER_LINE_MM, y: MAIN_FAR_Y },
 ]
 
 /** The wing front and far walls and the garden walls round the court, ending on the main wall. */
 const WING_AND_COURT_RUN: readonly Point[] = [
-  { x: MAIN_WIDTH_MM, y: NEAR },
-  { x: WING_FAR_X, y: NEAR },
+  { x: MAIN_WIDTH_MM, y: NEAR_CENTER_LINE_MM },
+  { x: WING_FAR_X, y: NEAR_CENTER_LINE_MM },
   { x: WING_FAR_X, y: COURT_FAR_Y },
   { x: MAIN_WIDTH_MM, y: COURT_FAR_Y },
   { x: MAIN_WIDTH_MM, y: MAIN_FAR_Y },
@@ -126,19 +116,23 @@ interface RoofValues {
   readonly overhang: number
 }
 
-function roofOn(corners: readonly Point[], kinds: readonly RoofEdgeKind[], values: RoofValues) {
+type RoofCorner = Pick<RoofEdge, 'start' | 'kind'>
+type RoofEdgeKinds = readonly [
+  RoofEdge['kind'],
+  RoofEdge['kind'],
+  RoofEdge['kind'],
+  RoofEdge['kind'],
+]
+
+function roofOn(corners: readonly RoofCorner[], values: RoofValues) {
   return createRoof({
     ...values,
-    edges: corners.map((start, index) => ({
-      id: `${values.id}-${index}`,
-      start,
-      kind: kinds[index] as RoofEdgeKind,
-    })),
+    edges: corners.map(({ start, kind }, index) => ({ id: `${values.id}-${index}`, start, kind })),
   })
 }
 
-function periodRoof(id: string, corners: readonly Point[], kinds: readonly RoofEdgeKind[]): Roof {
-  return roofOn(corners, kinds, { id, pitch: PERIOD_PITCH, overhang: PERIOD_OVERHANG_MM })
+function periodRoof(id: string, corners: readonly RoofCorner[]): Roof {
+  return roofOn(corners, { id, pitch: PERIOD_PITCH, overhang: PERIOD_OVERHANG_MM })
 }
 
 interface Rectangle {
@@ -148,80 +142,57 @@ interface Rectangle {
   readonly back: number
 }
 
-function rectangleCorners({ left, front, right, back }: Rectangle): Point[] {
+/** The corners of a rectangle, counterclockwise from its front left, each with the kind of the edge that starts there. */
+function rectangleCorners(
+  { left, front, right, back }: Rectangle,
+  kinds: RoofEdgeKinds,
+): RoofCorner[] {
+  const [frontKind, rightKind, backKind, leftKind] = kinds
   return [
-    { x: left, y: front },
-    { x: right, y: front },
-    { x: right, y: back },
-    { x: left, y: back },
+    { start: { x: left, y: front }, kind: frontKind },
+    { start: { x: right, y: front }, kind: rightKind },
+    { start: { x: right, y: back }, kind: backKind },
+    { start: { x: left, y: back }, kind: leftKind },
   ]
 }
 
 function upperRoofs(): Roof[] {
-  const mainCorners = rectangleCorners({
-    left: 0,
-    front: 0,
-    right: MAIN_WIDTH_MM,
-    back: MAIN_DEPTH_MM,
-  })
-  const gableCorners = rectangleCorners({
-    left: CROSS_GABLE_LEFT_MM,
-    front: CROSS_GABLE_FRONT_MM,
-    right: CROSS_GABLE_RIGHT_MM,
-    back: CROSS_GABLE_BACK_MM,
-  })
-  return [
-    periodRoof('main-hip', mainCorners, ['eave', 'eave', 'eave', 'eave']),
-    periodRoof('cross-gable', gableCorners, ['gable', 'eave', 'gable', 'eave']),
-  ]
+  const mainCorners = rectangleCorners(
+    { left: 0, front: 0, right: MAIN_WIDTH_MM, back: MAIN_DEPTH_MM },
+    ['eave', 'eave', 'eave', 'eave'],
+  )
+  const gableCorners = rectangleCorners(
+    {
+      left: CROSS_GABLE_LEFT_MM,
+      front: CROSS_GABLE_FRONT_MM,
+      right: CROSS_GABLE_RIGHT_MM,
+      back: CROSS_GABLE_BACK_MM,
+    },
+    ['gable', 'eave', 'gable', 'eave'],
+  )
+  return [periodRoof('main-hip', mainCorners), periodRoof('cross-gable', gableCorners)]
 }
 
 function groundRoofs(): Roof[] {
-  const wingCorners = rectangleCorners({
-    left: MAIN_WIDTH_MM,
-    front: 0,
-    right: WING_FAR_MM,
-    back: WING_DEPTH_MM,
-  })
-  const bayCorners: Point[] = [
-    { x: BAY_BACK_LEFT_MM, y: 0 },
-    { x: BAY_FRONT_LEFT_MM, y: BAY_FRONT_MM },
-    { x: BAY_FRONT_RIGHT_MM, y: BAY_FRONT_MM },
-    { x: BAY_BACK_RIGHT_MM, y: 0 },
+  const wingCorners = rectangleCorners(
+    { left: MAIN_WIDTH_MM, front: 0, right: WING_FAR_MM, back: WING_DEPTH_MM },
+    ['eave', 'eave', 'eave', 'abutting'],
+  )
+  const bayCorners: RoofCorner[] = [
+    { start: { x: BAY_BACK_LEFT_MM, y: 0 }, kind: 'eave' },
+    { start: { x: BAY_FRONT_LEFT_MM, y: BAY_FRONT_MM }, kind: 'eave' },
+    { start: { x: BAY_FRONT_RIGHT_MM, y: BAY_FRONT_MM }, kind: 'eave' },
+    { start: { x: BAY_BACK_RIGHT_MM, y: 0 }, kind: 'abutting' },
   ]
   return [
-    periodRoof('wing-roof', wingCorners, ['eave', 'eave', 'eave', 'abutting']),
-    roofOn(bayCorners, ['eave', 'eave', 'eave', 'abutting'], {
-      id: 'bay-roof',
-      pitch: BAY_PITCH,
-      overhang: BAY_OVERHANG_MM,
-    }),
+    periodRoof('wing-roof', wingCorners),
+    roofOn(bayCorners, { id: 'bay-roof', pitch: BAY_PITCH, overhang: BAY_OVERHANG_MM }),
   ]
 }
 
 /** The porch on the wing front, whose roof stands above the wing eave and runs into the wing roof. */
 function wingPorch() {
-  return createPorch({
-    id: 'porch',
-    edges: southWallEdges(PORCH_LEFT_MM, PORCH_WIDTH_MM, PORCH_DEPTH_MM),
-    deckDrop: DECK_DROP_MM,
-    supports: {
-      shape: 'round',
-      columnWidth: COLUMN_WIDTH_MM,
-      maximumSpacing: MAXIMUM_COLUMN_SPACING_MM,
-      pierHeight: PIER_HEIGHT_MM,
-      pierWidth: PIER_WIDTH_MM,
-    },
-    steps: [
-      {
-        edgeId: 'south',
-        position: PORCH_WIDTH_MM / 2,
-        width: STEPS_WIDTH_MM,
-        treadDepth: TREAD_DEPTH_MM,
-      },
-    ],
-    roof: { pitch: PORCH_PITCH, overhang: PORCH_OVERHANG_MM },
-  })
+  return roofedSouthWallPorch(PORCH_LEFT_MM, PORCH_WIDTH_MM, PORCH_DEPTH_MM)
 }
 
 function groundFloor(): Floor {
