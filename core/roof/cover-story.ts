@@ -74,6 +74,14 @@ function isCovered(hullSide: Side, roomSides: readonly Side[]): boolean {
   return reached >= length - OUTLINE_TOLERANCE_MM
 }
 
+function isRealFace(polygon: readonly Point[]): boolean {
+  return !isDegenerateFace(
+    Math.abs(polygonArea(polygon)),
+    polygonPerimeter(polygon),
+    OUTLINE_TOLERANCE_MM,
+  )
+}
+
 /**
  * Whether the rooms leave no courtyard in the hull: what is left of it after the convex parts of the
  * rooms are taken out is no wider than the outline tolerance on average, a gap between rooms or a
@@ -83,13 +91,15 @@ function leavesNoCourtyard(
   hull: readonly Point[],
   outerPolygons: readonly (readonly Point[])[],
 ): boolean {
-  return subtractConvexPolygons(hull, outerPolygons.flatMap(convexParts)).every((piece) =>
-    isDegenerateFace(polygonArea(piece), polygonPerimeter(piece), OUTLINE_TOLERANCE_MM),
+  return subtractConvexPolygons(hull, outerPolygons.flatMap(convexParts)).every(
+    (piece) => !isRealFace(piece),
   )
 }
 
 function isNarrow(corners: readonly Point[]): boolean {
   const [first, second, third] = corners
+  // Every caller passes the four corners of a rectangle, so the guard only satisfies
+  // noUncheckedIndexedAccess and never fires.
   if (!first || !second || !third) return false
   const width = Math.min(distance(first, second), distance(second, third))
   return width < MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM
@@ -99,16 +109,7 @@ function hasSliverBody(rectangles: readonly (readonly Point[])[]): boolean {
   const wide = rectangles.filter((corners) => !isNarrow(corners))
   return rectangles
     .filter(isNarrow)
-    .some((narrow) =>
-      subtractConvexPolygons(narrow, wide).some(
-        (piece) =>
-          !isDegenerateFace(
-            Math.abs(polygonArea(piece)),
-            polygonPerimeter(piece),
-            OUTLINE_TOLERANCE_MM,
-          ),
-      ),
-    )
+    .some((narrow) => subtractConvexPolygons(narrow, wide).some(isRealFace))
 }
 
 /**
@@ -128,8 +129,7 @@ function rightAngleCover(
   const hasShortSide = boundarySideLengths(rectangles).some(
     (length) => length < MINIMUM_COVER_STORY_SIDE_MM - LENGTH_TOLERANCE_MM,
   )
-  if (hasShortSide) return { refusal: 'short-side' }
-  if (hasSliverBody(rectangles)) return { refusal: 'short-side' }
+  if (hasShortSide || hasSliverBody(rectangles)) return { refusal: 'short-side' }
   const roofs = rectangles.flatMap((corners) => {
     const roof = acceptedRoofOn(corners, values)
     return roof ? [roof] : []
@@ -150,11 +150,8 @@ export function storyCover(
   values: RoofStartingValues,
   openAreas: readonly (readonly Point[])[] = [],
 ): StoryCover {
-  const realOpenAreas = openAreas.filter(
-    (area) =>
-      !isDegenerateFace(Math.abs(polygonArea(area)), polygonPerimeter(area), OUTLINE_TOLERANCE_MM),
-  )
-  if (realOpenAreas.length > 0) return rightAngleCover(outerPolygons, values, realOpenAreas)
+  const areasToLeaveOpen = openAreas.filter(isRealFace)
+  if (areasToLeaveOpen.length > 0) return rightAngleCover(outerPolygons, values, areasToLeaveOpen)
   const hull = convexHull(outerPolygons.flat())
   if (hull.length === 0) return { refusal: 'no-rooms' }
   const roomSides = outerPolygons.flatMap(sidesOf)
