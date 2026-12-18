@@ -5,11 +5,18 @@ import {
   createElementKindRegistry,
   elementKey,
   elementLabels,
+  planBoundsOf,
   type ElementSceneNode,
   type Point,
   type SceneGraph,
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
+import {
+  footprintOf,
+  largeRoof,
+  sceneOfRoofs,
+  smallRoof,
+} from '../../core/scene/covered-roof-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
 import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
@@ -51,6 +58,14 @@ function entityOf(entities: readonly OverlayEntity[], key: string): OverlayEntit
 
 function centerOf(bounds: { min: Point; max: Point }): Point {
   return { x: (bounds.min.x + bounds.max.x) / 2, y: (bounds.min.y + bounds.max.y) / 2 }
+}
+
+function planBoundsOrThrow(points: readonly Point[]): { min: Point; max: Point } {
+  const bounds = planBoundsOf(points)
+  if (bounds === null) {
+    throw new Error('no points')
+  }
+  return bounds
 }
 
 function plainNode(kind: string, id: string): ElementSceneNode {
@@ -185,6 +200,19 @@ describe('overlayEntities labels', () => {
     expect(result.map((entity) => [entity.id, entity.label])).toEqual([
       ['chimney:stack', 'Chimney 1'],
     ])
+  })
+})
+
+describe('overlayEntities for a roof that another roof covers', () => {
+  it('puts the proxy of the covered roof at the center of its footprint', () => {
+    const covered = smallRoof()
+    const graph = sceneOfRoofs([largeRoof(), covered])
+
+    const result = overlayEntities(sourceOf(graph))
+
+    const proxy = entityOf(result, `roof:${covered.id}`)
+    expect(proxy.label).toBe('Roof 2')
+    expect(proxy.anchor).toEqual(centerOf(planBoundsOrThrow(footprintOf(covered))))
   })
 })
 
