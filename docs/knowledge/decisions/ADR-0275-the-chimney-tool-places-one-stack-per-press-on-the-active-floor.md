@@ -47,8 +47,7 @@ tool of
 does. It places the stacks that
 [[ADR-0254-a-chimney-stack-is-derived-as-one-segment-for-each-floor-it-crosses]] derives, and the
 keyboard follows [[ADR-0115-keyboard-plan-authoring]]. It supersedes none of them. The six owner
-decisions below are defaults that the owner may revisit; they are still open. The spec change listed
-below lands with this record.
+decisions below are defaults the owner may revisit. The spec change lands with this record.
 
 ## Context
 
@@ -136,8 +135,7 @@ keeps its one live region.
 
 ### Owner decisions
 
-The plan took six product decisions as defaults. They are defaults only, and the owner may revisit
-any of them.
+The plan took six product decisions as defaults, and the owner may revisit any of them.
 
 1. **The chip goes in the Period section** where the planned chip sat, between Fireplace and Stairs,
    labeled "Chimney". The alternative was the Draw section beside Roof.
