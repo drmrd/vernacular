@@ -73,7 +73,9 @@ For each GREEN commit the script runs the unit tests of its RED commits:
    failure. Vitest does not type-check, so when the run passes, the script type-checks the RED
    files at the parent with a generated tsconfig. A type error counts as a failure. A run that
    passes and type-checks clean blocks.
-2. **RED passes at GREEN.** Every test must pass.
+2. **RED passes at GREEN.** Every test must pass. Each test gets 30 seconds and not Vitest's
+   default of 5, because coverage and a busy machine slow the tests that mount the whole plan. The
+   step asks whether a test passes, not how fast.
 3. **RED runs every executable line the GREEN commit adds.** The run collects V8 coverage in lcov
    form for the changed source files and maps it to the added lines of the diff. An added line with
    a coverage entry and a count of zero blocks. Lines with no entry (types, imports, comments,
