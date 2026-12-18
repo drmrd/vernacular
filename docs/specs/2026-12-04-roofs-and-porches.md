@@ -785,8 +785,8 @@ selected edge is open as #1592.
   the selection. The inspector has the size, rotation, base floor, and height above the roof. A
   ghost, the outline of the stack a press would place, follows the last input: the pointer, or the
   keyboard candidate once an arrow key has moved it. A press inside a stack that already stands is
-  refused with "A chimney already stands there", and two stacks that merely touch or overlap are
-  allowed. The tool handles no Escape, so Escape returns to Select. The chip is in the Period
+  refused with "A chimney already stands there". Two stacks may touch or partly overlap, as long as
+  the new center lies outside every standing stack. The tool handles no Escape, so Escape returns to Select. The chip is in the Period
   group between Fireplace and Stairs, and it is available (ADR-0275).
 
 Each tool works from the keyboard as well (ADR-0115), each inspector field has a label, and each
