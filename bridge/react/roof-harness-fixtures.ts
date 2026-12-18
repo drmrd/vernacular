@@ -121,7 +121,8 @@ const WING_FAR_MM = MAIN_WIDTH_MM + WING_LENGTH_MM
 const GROUND_FLOOR_ID = 'ground'
 const UPPER_FLOOR_ID = 'upper'
 
-function loopWalls(corners: readonly Point[], prefix: string): Wall[] {
+/** One wall per corner, each running to the next corner and closing the loop. */
+export function loopWalls(corners: readonly Point[], prefix: string): Wall[] {
   return corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length] as Point, {
       id: `${prefix}-${index}`,

@@ -2,14 +2,13 @@ import {
   createEmptyProject,
   createFloor,
   createRoof,
-  createWall,
   deriveSceneGraph,
   type Point,
   type Project,
   type Roof,
   type RoofEdgeKind,
-  type Wall,
 } from '../../core'
+import { loopWalls } from './roof-harness-fixtures'
 
 // The invented two-story house of the `canted-bay-roof` scene: a 6000 by 4000 mm block with a
 // canted bay on the front (the low-y side) of its ground floor. The bay has its own hip roof
@@ -52,35 +51,17 @@ const GROUND_OUTLINE: readonly Point[] = [
   { x: 0, y: BLOCK_DEPTH_MM },
 ]
 
-const BAY_ROOF_CORNERS: readonly Point[] = [
-  { x: BAY_BACK_LEFT_MM, y: 0 },
-  { x: BAY_FRONT_LEFT_MM, y: BAY_FRONT_MM },
-  { x: BAY_FRONT_RIGHT_MM, y: BAY_FRONT_MM },
-  { x: BAY_BACK_RIGHT_MM, y: 0 },
-]
 const BAY_ROOF_EDGES = [
-  { id: 'bay-left', kind: 'eave' },
-  { id: 'bay-front', kind: 'eave' },
-  { id: 'bay-right', kind: 'eave' },
-  { id: 'bay-wall', kind: 'abutting' },
-] as const satisfies readonly { id: string; kind: RoofEdgeKind }[]
-
-function loopWalls(corners: readonly Point[], prefix: string): Wall[] {
-  return corners.map((corner, index) =>
-    createWall(corner, corners[(index + 1) % corners.length] as Point, {
-      id: `${prefix}-${index}`,
-    }),
-  )
-}
+  { id: 'bay-left', start: { x: BAY_BACK_LEFT_MM, y: 0 }, kind: 'eave' },
+  { id: 'bay-front', start: { x: BAY_FRONT_LEFT_MM, y: BAY_FRONT_MM }, kind: 'eave' },
+  { id: 'bay-right', start: { x: BAY_FRONT_RIGHT_MM, y: BAY_FRONT_MM }, kind: 'eave' },
+  { id: 'bay-wall', start: { x: BAY_BACK_RIGHT_MM, y: 0 }, kind: 'abutting' },
+] as const satisfies readonly { id: string; start: Point; kind: RoofEdgeKind }[]
 
 function bayRoof(): Roof {
   return createRoof({
     id: 'bay',
-    edges: BAY_ROOF_EDGES.map(({ id, kind }, index) => ({
-      id,
-      start: BAY_ROOF_CORNERS[index] as Point,
-      kind,
-    })),
+    edges: [...BAY_ROOF_EDGES],
     pitch: PITCH,
     overhang: BAY_EAVE_OVERHANG_MM,
     rakeOverhang: BAY_RAKE_OVERHANG_MM,
