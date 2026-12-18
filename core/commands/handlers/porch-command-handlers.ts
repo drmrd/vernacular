@@ -136,15 +136,18 @@ const setPorchStepsHandler: CommandHandler<Project, SetPorchStepsParams> = {
   },
 }
 
+function hasFlight(porch: Porch, stepsId: string): boolean {
+  return porch.steps.some((flight) => flight.id === stepsId)
+}
+
 const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
   apply(state, params) {
     replacePorchOnFloor(state, params, (porch) => {
-      const existing = porch.steps ?? []
       requireRule(
-        !existing.some((flight) => flight.id === params.steps.id),
+        !hasFlight(porch, params.steps.id),
         `Porch ${porch.id} already has steps ${params.steps.id}`,
       )
-      return porchWithSteps(porch, [...existing, params.steps])
+      return porchWithSteps(porch, [...porch.steps, params.steps])
     })
   },
 }
@@ -152,14 +155,13 @@ const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
 const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> = {
   apply(state, params) {
     replacePorchOnFloor(state, params, (porch) => {
-      const existing = porch.steps ?? []
       requireRule(
-        existing.some((flight) => flight.id === params.stepsId),
+        hasFlight(porch, params.stepsId),
         `Porch ${porch.id} has no steps ${params.stepsId}`,
       )
       return porchWithSteps(
         porch,
-        existing.filter((flight) => flight.id !== params.stepsId),
+        porch.steps.filter((flight) => flight.id !== params.stepsId),
       )
     })
   },
