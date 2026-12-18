@@ -153,6 +153,20 @@ describe('removePorchSteps', () => {
     ])
   })
 
+  it('removes one of two flights and leaves the other', () => {
+    const [front] = samplePorch().steps
+    const side = flight({ id: 'side-steps', edgeId: 'west' })
+    const project = projectWithPorches({
+      ground: [samplePorch({ steps: [front as PorchSteps, side] })],
+    })
+
+    porchDispatcher(project).dispatch(
+      removePorchSteps(GROUND_FLOOR_ID, 'porch-sample', 'side-steps'),
+    )
+
+    expect(porchOnGround(project)?.steps).toEqual([front])
+  })
+
   it('undoes a remove in one step and brings the flight back at its place in the list', () => {
     const porch = porchWithThreeFlights()
     const project = projectWithPorches({ ground: [porch] })
