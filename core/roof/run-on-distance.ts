@@ -48,7 +48,7 @@ function planeConstant({ body, plane }: BodyPlane): number {
   return body.plateHeight - dot(plane.origin, planeSlope({ body, plane }))
 }
 
-/** The part of the region where the first plane is above the second; none for parallel planes unless the first is higher. */
+/** The part of the area where the first plane is above the second; none for parallel planes unless the first is higher. */
 function whereAbove(region: Point[], above: BodyPlane, below: BodyPlane): Point[] {
   const normal = subtract(planeSlope(above), planeSlope(below))
   const offset = planeConstant(below) - planeConstant(above)
@@ -95,7 +95,7 @@ function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
 /**
  * How far, in millimeters beyond the line of the edge, the body stands above the other roof in one
  * unbroken stretch from that line, or 0 when it stands above no part of it there. The stretch ends
- * where regions only touch. Both bodies stand on one floor.
+ * where the parts of the body above each plane of the other roof only touch. Both bodies stand on one floor.
  */
 export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number {
   const beyond = beyondEdgeHalfPlane(body, edgeId)
