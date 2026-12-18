@@ -5,6 +5,7 @@ import { maximalRectangles } from './maximal-rectangles'
 const TOLERANCE_MM = 10
 const RIGHT_ANGLE_QUARTER_TURNS = 4
 const ROTATION_DEGREES = 30
+const CORNER_MATCH_MM = 1
 const FULL_AREA_MM2 = 100_000_000
 const WIDE_BAR_AREA_MM2 = 60_000_000
 const TALL_BAR_AREA_MM2 = 40_000_000
@@ -28,6 +29,12 @@ function signedArea(polygon: readonly Point[]): number {
 
 function areas(rectangles: Point[][]): number[] {
   return rectangles.map((rectangle) => Math.round(signedArea(rectangle)))
+}
+
+function sameCorners(rectangle: readonly Point[], expected: readonly Point[]): boolean {
+  return expected.every((corner) =>
+    rectangle.some((c) => Math.hypot(c.x - corner.x, c.y - corner.y) < CORNER_MATCH_MM),
+  )
 }
 
 function rotate(polygon: Point[], degrees: number): Point[] {
@@ -192,6 +199,22 @@ describe('maximalRectangles with holes', () => {
     )
   })
 
+  it('adds grid lines at hole corners that are off the polygon grid', () => {
+    const rectangles = maximalRectangles([box([0, 0], [12000, 12000])], TOLERANCE_MM, [
+      box([3000, 5000], [7000, 9000]),
+    ])
+
+    expect(rectangles).toHaveLength(4)
+    expect(rectangles).toEqual(
+      expect.arrayContaining([
+        box([0, 0], [12000, 5000]),
+        box([0, 9000], [12000, 12000]),
+        box([0, 0], [3000, 12000]),
+        box([7000, 0], [12000, 12000]),
+      ]),
+    )
+  })
+
   it('ignores a hole outside every polygon', () => {
     const rectangles = maximalRectangles([box([0, 0], [10000, 6000])], TOLERANCE_MM, [
       box([20000, 0], [22000, 2000]),
@@ -223,12 +246,7 @@ describe('maximalRectangles with holes', () => {
       box([8000, 0], [12000, 12000]),
     ].map((bar) => rotate(bar, ROTATION_DEGREES))
     for (const bar of expectedBars) {
-      const matched = rectangles.some((rectangle) =>
-        bar.every((corner) =>
-          rectangle.some((c) => Math.hypot(c.x - corner.x, c.y - corner.y) < 1),
-        ),
-      )
-      expect(matched).toBe(true)
+      expect(rectangles.some((rectangle) => sameCorners(rectangle, bar))).toBe(true)
     }
   })
 })
