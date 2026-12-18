@@ -143,4 +143,11 @@ test.describe('Three-dimensional scene visual baseline', () => {
   }) => {
     await captureShell(page, '&scene=porch-roof-join', 'scene-porch-roof-join-webgl.png')
   })
+
+  // The invented building that combines every roof shape: a two-story house with a hip roof and
+  // a cross gable, a canted bay roof, a one-story wing roof against the main wall, a porch roof
+  // joined to the wing roof along valleys, and an open walled court with no roof.
+  test('renders a building with every roof shape to a stable canvas', async ({ page }) => {
+    await captureShell(page, '&scene=every-roof-building', 'scene-every-roof-building-webgl.png')
+  })
 })
