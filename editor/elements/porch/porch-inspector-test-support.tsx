@@ -1,8 +1,11 @@
 // editor/elements/porch/porch-inspector-test-support.tsx
-import { screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { expect } from 'vitest'
 import userEvent from '@testing-library/user-event'
+import { SurfaceSelectionProvider, createSurfaceSelectionStore } from '../../../bridge'
 import type { EditorSession } from '../../../bridge'
 import {
+  BUILTIN_ELEMENT_KINDS,
   PORCH_KIND_ID,
   createEmptyProject,
   createFloor,
@@ -11,7 +14,10 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { createEditorSession } from '../../../session/testing'
 import { renderElementInspector } from '../element-editor-test-support'
+import { singleSelectedElement } from '../selected-element'
+import { PorchInspector } from './porch-inspector'
 import { porchEditor } from './porch-editor'
 
 export const PORCH_REF = { kind: PORCH_KIND_ID, id: 'porch-sample' }
@@ -60,6 +66,29 @@ export function renderPorch(
     element: PORCH_REF,
     activeFloorId: PORCH_FLOOR_ID,
   })
+}
+
+/**
+ * Renders the porch section directly, with the scene nodes of the sample porch on the
+ * `ground` floor and the project given, so the project can disagree with the scene.
+ */
+export function renderPorchWithProject(project: Project, activeFloorId: string = PORCH_FLOOR_ID) {
+  const session = createEditorSession(projectWithPorches([samplePorch()]))
+  const graph = session.getSceneGraph()
+  const nodes = singleSelectedElement([PORCH_REF], graph, BUILTIN_ELEMENT_KINDS)?.nodes ?? []
+  expect(nodes).not.toHaveLength(0)
+  render(
+    <SurfaceSelectionProvider store={createSurfaceSelectionStore()}>
+      <PorchInspector
+        element={PORCH_REF}
+        nodes={nodes}
+        project={project}
+        graph={graph}
+        activeFloorId={activeFloorId}
+        dispatch={() => undefined}
+      />
+    </SurfaceSelectionProvider>,
+  )
 }
 
 /** The sample porch with no plate height stored, so the plate follows the walls. */

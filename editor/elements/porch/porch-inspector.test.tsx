@@ -20,6 +20,7 @@ import {
   metersText,
   projectWithPorches,
   renderPorch,
+  renderPorchWithProject,
   samplePorchWithoutPlateHeight,
   storedPorch,
 } from './porch-inspector-test-support'
@@ -191,7 +192,7 @@ describe('Porch inspector area and selection', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('shows nothing when the floor of the node holds no porch with the id', () => {
+  it('shows the porch of another floor when the active floor holds none', () => {
     const project = projectWithPorches([samplePorch()])
     project.floors.push(createFloor('Upper', { id: 'upper' }))
 
@@ -200,6 +201,24 @@ describe('Porch inspector area and selection', () => {
       element: PORCH_REF,
       activeFloorId: 'upper',
     })
+
+    expect(screen.getByLabelText('Deck drop')).toHaveValue(metersText(SAMPLE_DECK_DROP_MM))
+  })
+})
+
+describe('Porch inspector given a project that disagrees with the scene', () => {
+  it('shows nothing when the floor of the node holds no porch with the id', () => {
+    renderPorchWithProject(projectWithPorches([]))
+
+    expect(screen.queryByLabelText('Deck drop')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('shows nothing when the floor of the node is gone', () => {
+    const project = projectWithPorches([samplePorch()])
+    project.floors = project.floors.filter((floor) => floor.id !== PORCH_FLOOR_ID)
+
+    renderPorchWithProject(project)
 
     expect(screen.queryByLabelText('Deck drop')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
