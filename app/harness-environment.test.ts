@@ -319,6 +319,12 @@ describe('resolveHarnessScene', () => {
   })
 })
 
+describe('the building with every roof shape', () => {
+  it('resolves every-roof-building to its own geometry fixture', () => {
+    expect(resolveHarnessScene('every-roof-building')).toBe('every-roof-building')
+  })
+})
+
 describe('HARNESS_GEOMETRY_SCENE_KEYS', () => {
   it('shares no key with the named environment states, so the scene query param stays unambiguous', () => {
     for (const geometryKey of HARNESS_GEOMETRY_SCENE_KEYS) {

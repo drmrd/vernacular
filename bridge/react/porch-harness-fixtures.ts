@@ -138,14 +138,14 @@ function stoop(): Porch {
 }
 
 /**
- * A porch 4000 mm wide on the south wall, with round columns on piers and one flight, whose roof
- * takes the 2700 mm wall height as its plate. That puts the porch roof above the eave of the
- * hip roof over the room, so it runs on into that roof and meets it along two valleys.
+ * A porch on the south wall with round columns on piers and one flight at the middle of its
+ * front. Its roof takes the wall height as its plate, so when that lies above the eave of a roof
+ * over the room, the porch roof runs on into that roof.
  */
-function joinedPorch(): Porch {
+export function roofedSouthWallPorch(left: number, width: number, depth: number): Porch {
   return createPorch({
     id: 'porch',
-    edges: southWallEdges(JOINED_PORCH_LEFT_MM, JOINED_PORCH_WIDTH_MM, PORCH_DEPTH_MM),
+    edges: southWallEdges(left, width, depth),
     deckDrop: DECK_DROP_MM,
     supports: {
       shape: 'round',
@@ -157,13 +157,18 @@ function joinedPorch(): Porch {
     steps: [
       {
         edgeId: 'south',
-        position: JOINED_PORCH_WIDTH_MM / 2,
+        position: width / 2,
         width: STEPS_WIDTH_MM,
         treadDepth: TREAD_DEPTH_MM,
       },
     ],
     roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
   })
+}
+
+/** A porch 4000 mm wide that meets the hip roof over the room along two valleys. */
+function joinedPorch(): Porch {
+  return roofedSouthWallPorch(JOINED_PORCH_LEFT_MM, JOINED_PORCH_WIDTH_MM, PORCH_DEPTH_MM)
 }
 
 /** The porch harness fixtures, spread into `HARNESS_FIXTURES`. */
