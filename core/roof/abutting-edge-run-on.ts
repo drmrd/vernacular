@@ -6,30 +6,29 @@ import type { Point } from '../model/types'
 import type { Roof } from '../model/roof'
 import { roofFootprint, type RoofBody } from './roof-body'
 import { roofWithEdgeMovedOut } from './roof-edge-moved-out'
-import { bandBeyondEdge, beyondEdgeHalfPlane, runOnDistance } from './run-on-distance'
+import { bandBeyondEdge, runOnDistance, type EdgeBand } from './run-on-distance'
 
-interface AbuttingEdge {
+interface AbuttingEdge extends EdgeBand {
   body: RoofBody
   edgeId: string
-  beyond: HalfPlane
 }
 
 interface RunOn {
   distance: number
-  farSide: number
+  farSideDistance: number
 }
 
 /** The run-on into one roof, with how far beyond the edge's line the body's band over that roof reaches. */
-function runOnInto({ body, edgeId, beyond }: AbuttingEdge, other: RoofBody): RunOn {
-  const band = roofFootprint(other.roof, bandBeyondEdge(body, edgeId))
+function runOnInto({ body, edgeId, beyond, band }: AbuttingEdge, other: RoofBody): RunOn {
+  const bandOverRoof = roofFootprint(other.roof, band)
   return {
     distance: runOnDistance(body, edgeId, other),
-    farSide: Math.max(...band.map((corner) => signedDistance(corner, beyond))),
+    farSideDistance: Math.max(...bandOverRoof.map((corner) => signedDistance(corner, beyond))),
   }
 }
 
 /** The plan points no farther than `distance` beyond the line of the half-plane. */
-function withinDistance(beyond: HalfPlane, distance: number): HalfPlane {
+function halfPlaneWithin(beyond: HalfPlane, distance: number): HalfPlane {
   const length = Math.hypot(beyond.normal.x, beyond.normal.y)
   return {
     normal: { x: -beyond.normal.x, y: -beyond.normal.y },
@@ -42,13 +41,13 @@ function outlinePoints(roof: Roof): Point[] {
 }
 
 function bandLiesOverRoofs(
-  { body, edgeId, beyond }: AbuttingEdge,
+  { beyond, band }: AbuttingEdge,
   floorRoofs: readonly RoofBody[],
   distance: number,
 ): boolean {
-  const band = clipConvexPolygon(bandBeyondEdge(body, edgeId), withinDistance(beyond, distance))
+  const reached = clipConvexPolygon(band, halfPlaneWithin(beyond, distance))
   const uncovered = subtractConvexPolygons(
-    band,
+    reached,
     floorRoofs.map((floorRoof) => outlinePoints(floorRoof.roof)),
   )
   return uncovered.every(isDegeneratePolygon)
@@ -70,12 +69,12 @@ function longestRunOn(reaches: readonly RunOn[]): RunOn | undefined {
 export function runOnAbuttingEdge(body: RoofBody, floorRoofs: readonly RoofBody[]): Roof {
   const abutting = body.roof.outline.filter((edge) => edge.kind === 'abutting')
   const [edge] = abutting
-  const beyond = edge && beyondEdgeHalfPlane(body, edge.id)
-  if (abutting.length !== 1 || !edge || !beyond) return body.roof
-  const abuttingEdge = { body, edgeId: edge.id, beyond }
+  const edgeBand = edge && bandBeyondEdge(body, edge.id)
+  if (abutting.length !== 1 || !edge || !edgeBand) return body.roof
+  const abuttingEdge = { body, edgeId: edge.id, ...edgeBand }
   const longest = longestRunOn(floorRoofs.map((other) => runOnInto(abuttingEdge, other)))
   if (!longest || longest.distance <= LENGTH_TOLERANCE_MM) return body.roof
-  if (longest.distance >= longest.farSide - LENGTH_TOLERANCE_MM) return body.roof
+  if (longest.distance >= longest.farSideDistance - LENGTH_TOLERANCE_MM) return body.roof
   if (!bandLiesOverRoofs(abuttingEdge, floorRoofs, longest.distance)) return body.roof
   return roofWithEdgeMovedOut(body.roof, edge.id, longest.distance) ?? body.roof
 }

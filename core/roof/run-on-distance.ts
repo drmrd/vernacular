@@ -22,22 +22,29 @@ function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] 
   return halfPlanes.reduce((region, halfPlane) => clipConvexPolygon(region, halfPlane), polygon)
 }
 
-/** The side of the edge's line that faces away from the roof, or nothing when the body lacks the edge. */
-export function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefined {
+function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefined {
   const { roof } = body
   const index = roof.outline.findIndex((edge) => edge.id === edgeId)
   const edge = roof.outline[index]
   return edge && halfPlaneLeftOf(nextEdge(roof, index, edge).start, edge.start)
 }
 
-/** The footprint of the body with the limit of the edge left out, cut to beyond the edge's line. */
-export function bandBeyondEdge(body: RoofBody, edgeId: string): Point[] {
+export interface EdgeBand {
+  /** The side of the edge's line that faces away from the roof. */
+  beyond: HalfPlane
+  /** The footprint of the body with the limit of the edge left out, cut to beyond the edge's line. */
+  band: Point[]
+}
+
+/** The band beyond one edge of the body, or nothing when the body lacks the edge. */
+export function bandBeyondEdge(body: RoofBody, edgeId: string): EdgeBand | undefined {
   const { roof } = body
+  const beyond = beyondEdgeHalfPlane(body, edgeId)
+  if (!beyond) return undefined
   const otherLimits = roof.outline.flatMap((edge, index) =>
     edge.id === edgeId ? [] : [outsetHalfPlane(roof, edge, index)],
   )
-  const beyond = beyondEdgeHalfPlane(body, edgeId)
-  return clippedTo([...SUPPORTED_SQUARE], beyond ? [...otherLimits, beyond] : otherLimits)
+  return { beyond, band: clippedTo([...SUPPORTED_SQUARE], [...otherLimits, beyond]) }
 }
 
 function planeSlope({ body, plane }: BodyPlane): Point {
@@ -98,9 +105,10 @@ function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
  * where the parts of the body above each plane of the other roof only touch. Both bodies stand on one floor.
  */
 export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number {
-  const beyond = beyondEdgeHalfPlane(body, edgeId)
-  if (!beyond) return 0
-  const band = roofFootprint(other.roof, bandBeyondEdge(body, edgeId))
+  const edgeBand = bandBeyondEdge(body, edgeId)
+  if (!edgeBand) return 0
+  const { beyond } = edgeBand
+  const band = roofFootprint(other.roof, edgeBand.band)
   const spans = eavePlanes(other.roof).flatMap((plane) =>
     spanBeyond(standingAbovePlane(band, body, { body: other, plane }), beyond),
   )
