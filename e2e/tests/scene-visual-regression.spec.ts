@@ -135,4 +135,12 @@ test.describe('Three-dimensional scene visual baseline', () => {
   test('renders a stoop with one flight of steps to a stable canvas', async ({ page }) => {
     await captureShell(page, '&scene=porch-stoop', 'scene-porch-stoop-webgl.png')
   })
+
+  // The porch roof stands above the eave of the hip roof over the room, so it dies into the hip
+  // roof along two valleys, with no slot left at the wall.
+  test('renders a porch roof joined to a one-story hip roof to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch-roof-join', 'scene-porch-roof-join-webgl.png')
+  })
 })

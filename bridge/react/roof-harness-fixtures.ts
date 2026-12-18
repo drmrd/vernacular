@@ -64,6 +64,11 @@ function roofOver(kinds: Record<Side, RoofEdgeKind>): Roof {
   })
 }
 
+/** The all-eave hip roof of the room, on the wall center lines. */
+export function roomHipRoof(): Roof {
+  return roofOver(HIP_KINDS)
+}
+
 function stackAt(position: Point): Chimney {
   return createChimney({ id: 'stack', position, baseFloorId: FLOOR_ID })
 }
