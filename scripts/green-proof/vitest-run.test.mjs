@@ -31,6 +31,7 @@ describe('vitestArgs', () => {
       'unit',
       '--reporter=json',
       '--outputFile=/tmp/out.json',
+      '--testTimeout=30000',
       '--coverage.enabled=true',
       '--coverage.provider=v8',
       '--coverage.reporter=lcovonly',
@@ -54,6 +55,7 @@ describe('vitestArgs', () => {
       'unit',
       '--reporter=json',
       '--outputFile=/tmp/out.json',
+      '--testTimeout=30000',
       'core/a-support.ts',
     ])
   })
@@ -75,6 +77,29 @@ describe('readVitestRun', () => {
     const outcome = readVitestRun(1, json, ROOT)
     expect(outcome.outcome).toBe('failed')
     expect(outcome.detail).toContain('a does the thing')
+  })
+
+  it('gives the first line of the reason with the name of a failing test', () => {
+    const json = report({
+      numFailedTests: 1,
+      testResults: [
+        {
+          name: `${ROOT}/core/a.test.ts`,
+          status: 'failed',
+          message: '',
+          assertionResults: [
+            {
+              fullName: 'a does the thing',
+              status: 'failed',
+              failureMessages: ['Error: Test timed out in 30000ms.\n    at core/a.test.ts:3:1'],
+            },
+          ],
+        },
+      ],
+    })
+    expect(readVitestRun(1, json, ROOT).detail).toBe(
+      'a does the thing: Error: Test timed out in 30000ms.',
+    )
   })
 
   it('reads a file that does not load as failed', () => {
