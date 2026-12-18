@@ -3,6 +3,7 @@ import type { Project } from '../../model/types'
 import { checkNumber } from '../../model/require-rule'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import { MAX_LENGTH_MM } from '../../units/length-bounds'
 
 export const SET_SITE_LOCATION = 'site/set-location'
 
@@ -59,8 +60,6 @@ const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
   },
 }
 
-const MAX_GROUND_LEVEL_DISTANCE_MM = 100_000
-
 export const SET_SITE_GRADE_ELEVATION = 'site/set-grade-elevation'
 
 export interface SetSiteGradeElevationParams {
@@ -81,7 +80,7 @@ const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevatio
   apply(state, params) {
     checkNumber(
       params.gradeElevation,
-      (value) => Math.abs(value) <= MAX_GROUND_LEVEL_DISTANCE_MM,
+      (value) => Math.abs(value) <= MAX_LENGTH_MM,
       'The ground level must be a number within 100 m of floor zero.',
     )
     state.site = { ...state.site, gradeElevation: params.gradeElevation }
