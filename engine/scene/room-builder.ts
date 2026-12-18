@@ -215,6 +215,6 @@ export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider)
   group.name = node.id
   group.userData.entityId = node.id
   group.add(buildSlabMesh(node, materials, floorId))
-  group.add(buildCeilingMesh(node, materials, floorId))
+  if (node.openToSky !== true) group.add(buildCeilingMesh(node, materials, floorId))
   return group
 }
