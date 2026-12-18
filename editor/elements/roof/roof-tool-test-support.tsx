@@ -138,6 +138,8 @@ function victorianProject(walls: Wall[], withUpperFloor: boolean): Project {
 }
 
 export interface MountRoofToolOptions {
+  /** The session starts from this project; `walls` and `upperFloor` are then ignored. */
+  readonly project?: Project
   readonly walls?: Wall[]
   /** The active floor, or `null` for none. The ground floor when absent. */
   readonly activeFloorId?: string | null
@@ -178,23 +180,27 @@ function shellOver(
 
 /** The tool rail and the plan over a one-story project, with the Roof tool not yet armed. */
 export function mountRoofTool({
+  project,
   walls = rectangleWalls(),
   activeFloorId = GROUND_FLOOR_ID,
   upperFloor = false,
   strictMode = false,
 }: MountRoofToolOptions = {}) {
-  const session = createEditorSession(victorianProject(walls, upperFloor))
+  const session = createEditorSession(project ?? victorianProject(walls, upperFloor))
   const dispatch = vi.spyOn(session, 'dispatch')
   const selection = createSelectionStore()
   const activeFloor = createActiveFloorStore(activeFloorId)
   const probed: Probed = {}
   const shell = shellOver(session, { selection, activeFloor }, probed)
   render(strictMode ? <StrictMode>{shell}</StrictMode> : shell)
+  const roofsOn = (floorId: string): readonly Roof[] =>
+    session.getProject().floors.find((floor) => floor.id === floorId)?.roofs ?? []
   return {
     session,
     selection,
-    roofs: (): readonly Roof[] =>
-      session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.roofs ?? [],
+    roofs: (): readonly Roof[] => roofsOn(GROUND_FLOOR_ID),
+    /** The roofs of one floor, in the order the floor holds them. */
+    roofsOn,
     /** The commands the plan dispatched, in order. */
     dispatched: () => dispatch.mock.calls.map(([command]) => command),
     ...planPointer(probed, activeFloor),

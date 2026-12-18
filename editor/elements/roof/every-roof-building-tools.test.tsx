@@ -1,0 +1,220 @@
+import { act } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { everyRoofProject } from '../../../bridge/react/every-roof-harness-fixtures'
+import {
+  deriveRoomNodesForFloor,
+  edgeKindsForForm,
+  pointInPolygon,
+  roomTarget,
+  setRoofEdgeKinds,
+  setRoomPurpose,
+  type Command,
+  type Point,
+  type Project,
+  type Roof,
+} from '../../../core'
+import {
+  armRoofTool,
+  coverStory,
+  GROUND_FLOOR_ID,
+  mountRoofTool,
+  planNotice,
+  UPPER_FLOOR_ID,
+} from './roof-tool-test-support'
+
+const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof']
+const CROSS_GABLE_FRONT_LEFT: Point = { x: 3000, y: -1000 }
+const CROSS_GABLE_BACK_RIGHT: Point = { x: 7000, y: 3500 }
+const WING_FRONT_LEFT: Point = { x: 10_000, y: 0 }
+const WING_BACK_RIGHT: Point = { x: 14_000, y: 5000 }
+const COURT_CENTER: Point = { x: 12_000, y: 7000 }
+const MAIN_EAST_WALL_FACE_MM = 10_000
+const BAY_ROOF_ID = 'bay-roof'
+const WING_ROOF_ID = 'wing-roof'
+const CROSS_GABLE_ID = 'cross-gable'
+const MAIN_HIP_ID = 'main-hip'
+
+interface NormalRoof {
+  readonly pitch: number
+  readonly overhang: number
+  readonly rakeOverhang: number
+  readonly plateHeight: number | undefined
+  readonly edges: readonly { readonly x: number; readonly y: number; readonly kind: string }[]
+}
+
+/** A roof with ids dropped, corners in whole millimeters, and the outline started at its southwest corner. */
+function normalized(roof: Roof): NormalRoof {
+  const edges = roof.outline.map((edge) => ({
+    x: Math.round(edge.start.x) + 0,
+    y: Math.round(edge.start.y) + 0,
+    kind: edge.kind,
+  }))
+  const first = edges.reduce(
+    (best, edge, index) =>
+      edge.x < edges[best]!.x || (edge.x === edges[best]!.x && edge.y < edges[best]!.y)
+        ? index
+        : best,
+    0,
+  )
+  return {
+    pitch: roof.pitch,
+    overhang: roof.overhang,
+    rakeOverhang: roof.rakeOverhang,
+    plateHeight: roof.plateHeight,
+    edges: [...edges.slice(first), ...edges.slice(0, first)],
+  }
+}
+
+function isBayRoof(roof: Roof): boolean {
+  return roof.id === BAY_ROOF_ID
+}
+
+function roofsOf(project: Project, floorId: string): readonly Roof[] {
+  return project.floors.find((floor) => floor.id === floorId)?.roofs ?? []
+}
+
+function normalizedRoofs(roofs: readonly Roof[]): NormalRoof[] {
+  return roofs
+    .map(normalized)
+    .sort((a, b) => a.edges[0]!.x - b.edges[0]!.x || a.edges[0]!.y - b.edges[0]!.y)
+}
+
+function fixtureRoof(roofId: string): Roof {
+  const roof = [GROUND_FLOOR_ID, UPPER_FLOOR_ID]
+    .flatMap((floorId) => roofsOf(everyRoofProject(), floorId))
+    .find((candidate) => candidate.id === roofId)
+  expect(roof, roofId).toBeDefined()
+  return roof as Roof
+}
+
+type RoomRecord = NonNullable<Project['roomRecords']>[number]
+
+function withoutPurpose(record: RoomRecord): RoomRecord {
+  const copy = { ...record }
+  delete copy.purpose
+  return copy
+}
+
+/** The fixture without the roofs the tools build and without the court's purpose. */
+function withoutToolBuiltRoofs(): Project {
+  const project = everyRoofProject()
+  return {
+    ...project,
+    floors: project.floors.map((floor) => ({
+      ...floor,
+      roofs: (floor.roofs ?? []).filter((roof) => !BUILT_BY_TOOLS.includes(roof.id)),
+    })),
+    roomRecords: (project.roomRecords ?? []).map((record) => withoutPurpose(record)),
+  }
+}
+
+async function mountArmed() {
+  const mounted = mountRoofTool({ project: withoutToolBuiltRoofs() })
+  await armRoofTool()
+  return mounted
+}
+
+type Mounted = Awaited<ReturnType<typeof mountArmed>>
+
+function dispatch(mounted: Mounted, command: Command): void {
+  act(() => mounted.session.dispatch(command))
+}
+
+function drawCrossGable(mounted: Mounted): void {
+  mounted.changeActiveFloor(UPPER_FLOOR_ID)
+  mounted.pressAt(CROSS_GABLE_FRONT_LEFT)
+  mounted.pressAt(CROSS_GABLE_BACK_RIGHT)
+  const [roof] = mounted.roofsOn(UPPER_FLOOR_ID).slice(-1)
+  dispatch(
+    mounted,
+    setRoofEdgeKinds(UPPER_FLOOR_ID, roof!.id, edgeKindsForForm(roof!.outline, 'gable')),
+  )
+}
+
+/** The wing roof's west edge has no control that makes it abutting yet, so the test dispatches it. */
+function drawWingRoof(mounted: Mounted): void {
+  mounted.changeActiveFloor(GROUND_FLOOR_ID)
+  mounted.pressAt(WING_FRONT_LEFT)
+  mounted.pressAt(WING_BACK_RIGHT)
+  const roof = mounted.roofsOn(GROUND_FLOOR_ID).find((candidate) => !isBayRoof(candidate))!
+  const westEdge = roof.outline.find((edge, index) => {
+    const next = roof.outline[(index + 1) % roof.outline.length]!
+    return (
+      Math.abs(edge.start.x - MAIN_EAST_WALL_FACE_MM) < 1 &&
+      Math.abs(next.start.x - MAIN_EAST_WALL_FACE_MM) < 1
+    )
+  })!
+  dispatch(mounted, setRoofEdgeKinds(GROUND_FLOOR_ID, roof.id, { [westEdge.id]: 'abutting' }))
+}
+
+function setCourtyardPurpose(mounted: Mounted): void {
+  const project = mounted.session.getProject()
+  const ground = project.floors.find((floor) => floor.id === GROUND_FLOOR_ID)!
+  const court = deriveRoomNodesForFloor(ground, project.roomRecords).find((room) =>
+    pointInPolygon(COURT_CENTER, room.polygon),
+  )!
+  dispatch(
+    mounted,
+    setRoomPurpose(
+      roomTarget({ id: court.id, ...(court.recordId ? { recordId: court.recordId } : {}) }),
+      'courtyard',
+    ),
+  )
+}
+
+function builtRoofs(mounted: Mounted, floorId: string): NormalRoof[] {
+  return normalizedRoofs(mounted.roofsOn(floorId))
+}
+
+describe('the Roof tool and the inspector build the roofs of the building with every roof shape', () => {
+  it('covers the upper story with one hip equal to the main hip', async () => {
+    const mounted = await mountArmed()
+    mounted.changeActiveFloor(UPPER_FLOOR_ID)
+
+    await coverStory()
+
+    expect(builtRoofs(mounted, UPPER_FLOOR_ID)).toEqual([normalized(fixtureRoof(MAIN_HIP_ID))])
+  })
+
+  it('draws the cross gable with the Roof tool and gables it like the fixture', async () => {
+    const mounted = await mountArmed()
+
+    drawCrossGable(mounted)
+
+    expect(builtRoofs(mounted, UPPER_FLOOR_ID)).toEqual([normalized(fixtureRoof(CROSS_GABLE_ID))])
+  })
+
+  it('draws the wing roof with the Roof tool and abuts its west edge like the fixture', async () => {
+    const mounted = await mountArmed()
+
+    drawWingRoof(mounted)
+
+    const wing = mounted
+      .roofsOn(GROUND_FLOOR_ID)
+      .filter((roof) => !isBayRoof(roof))
+      .map(normalized)
+    expect(wing).toEqual([normalized(fixtureRoof(WING_ROOF_ID))])
+  })
+
+  it('builds roofs on every floor equal to the fixture roofs and refuses nothing', async () => {
+    const mounted = await mountArmed()
+    const fixture = everyRoofProject()
+
+    mounted.changeActiveFloor(UPPER_FLOOR_ID)
+    await coverStory()
+    drawCrossGable(mounted)
+    mounted.changeActiveFloor(GROUND_FLOOR_ID)
+    setCourtyardPurpose(mounted)
+    drawWingRoof(mounted)
+
+    for (const floorId of [UPPER_FLOOR_ID, GROUND_FLOOR_ID]) {
+      expect(builtRoofs(mounted, floorId), floorId).toEqual(
+        normalizedRoofs(roofsOf(fixture, floorId)),
+      )
+    }
+    expect(planNotice()).toBeNull()
+    expect(mounted.session.getProject().roomRecords?.map((record) => record.purpose)).toContain(
+      'courtyard',
+    )
+  })
+})
