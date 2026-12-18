@@ -20,7 +20,7 @@ const MIDDLE_ABOVE_EAVE_RUN_ON_MM = 1300
 const HARNESS_RUN_ON_MM = 1000
 const THROUGH_THE_RIDGE_RUN_ON_MM = 6400
 const RIDGE_CONTACT_RUN_ON_MM = 3000
-const NARROW_PORCH_RUN_ON_MM = 500
+const NARROW_HIPPED_PORCH_RUN_ON_MM = 500
 const RIDGE_CONTACT_TOLERANCE_DIGITS = 3
 const FAR_HOUSE_LEFT_MM = 30000
 const FAR_HOUSE_RIGHT_MM = 40000
@@ -142,7 +142,7 @@ describe('runOnDistance', () => {
     )
   })
 
-  it('runs a porch 2000 mm wide on a 6000 by 4000 hip only 500 mm into it', () => {
+  it('stops a hipped porch 2000 mm wide 500 mm into a hip where its own side planes fall below the hip', () => {
     // Both roofs have their plate at 2700. At the porch middle (x = 3000) its side planes
     // stand 0.25 * 1000 = 250 above the plate, so the porch passes above the house south
     // plane (slope 0.5) only until 0.5 * y = 250, that is y = 500.
@@ -162,7 +162,7 @@ describe('runOnDistance', () => {
     })
 
     expect(runOnDistance(bodyOf(porchRoof(porch)), 'north', hip)).toBeCloseTo(
-      NARROW_PORCH_RUN_ON_MM,
+      NARROW_HIPPED_PORCH_RUN_ON_MM,
       TOLERANCE_DIGITS,
     )
   })
