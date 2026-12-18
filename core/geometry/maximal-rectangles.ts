@@ -38,16 +38,24 @@ function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: nu
   return angle
 }
 
-/** A cosine or sine within the angle tolerance of a whole number is that number, so a quarter turn is exact. */
-function snappedToWhole(value: number): number {
-  const whole = Math.round(value)
-  return Math.abs(value - whole) < ANGLE_TOLERANCE_RAD ? whole : value
+const QUARTER_TURN_RAD = Math.PI / 2
+const QUARTER_TURN_COSINES = [1, 0, -1, 0]
+const QUARTER_TURN_SINES = [0, 1, 0, -1]
+
+/** The cosine and sine of an angle; one within the angle tolerance of a quarter turn gets that turn's exact values. */
+function cosineAndSine(radians: number): { cos: number; sin: number } {
+  const quarterTurns = Math.round(radians / QUARTER_TURN_RAD)
+  if (Math.abs(radians - quarterTurns * QUARTER_TURN_RAD) < ANGLE_TOLERANCE_RAD) {
+    const turnsInCircle = QUARTER_TURN_COSINES.length
+    const index = ((quarterTurns % turnsInCircle) + turnsInCircle) % turnsInCircle
+    return { cos: QUARTER_TURN_COSINES[index] ?? 1, sin: QUARTER_TURN_SINES[index] ?? 0 }
+  }
+  return { cos: Math.cos(radians), sin: Math.sin(radians) }
 }
 
 /** Rotates about the origin; a turn of a quarter or a half leaves whole coordinates whole. */
 function rotateAboutOrigin(point: Point, radians: number): Point {
-  const cos = snappedToWhole(Math.cos(radians))
-  const sin = snappedToWhole(Math.sin(radians))
+  const { cos, sin } = cosineAndSine(radians)
   return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos }
 }
 
