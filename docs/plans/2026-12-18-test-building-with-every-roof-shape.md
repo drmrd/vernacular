@@ -46,10 +46,12 @@ Each was read on this branch at 2ce1ca014.
 ## Task 1: The fixture and the proof that the tools build it
 
 **Files:**
+
 - Create: `bridge/react/every-roof-harness-fixtures.ts`, `bridge/react/every-roof-harness-fixtures.test.ts`, `editor/elements/roof/every-roof-building-tools.test.tsx`.
 - Modify: `editor/elements/roof/roof-tool-test-support.tsx` (RED only), `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts`, and `bridge/react/porch-harness-fixtures.ts` if the GREEN exports a porch helper.
 
 **Interfaces:**
+
 - `export function everyRoofProject(): Project`: the whole building, floor ids `ground` and `upper`, roof ids as in Decision 1.
 - `export const EVERY_ROOF_HARNESS_FIXTURES: { 'every-roof-building': SceneGraph }`, built with `deriveSceneGraph(everyRoofProject(), BUILTIN_ELEMENT_KINDS)`.
 - `MountRoofToolOptions.project?: Project`: when given, the session starts from it and `walls` and `upperFloor` are ignored. Add `roofsOn(floorId: string): readonly Roof[]` to the returned object.
