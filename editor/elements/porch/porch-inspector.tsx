@@ -39,7 +39,6 @@ interface PressRefusal {
   refusal: string | null
   commit: (command: Command) => void
   press: (command: Command) => void
-  clear: () => void
 }
 
 /** A commit throws a refusal back to its field. A press keeps the rule's sentence instead. */
@@ -57,7 +56,7 @@ function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
       setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
     }
   }
-  return { refusal, commit, press, clear }
+  return { refusal, commit, press }
 }
 
 interface PorchInspectorBodyProps {
@@ -70,7 +69,7 @@ interface PorchInspectorBodyProps {
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
-  const { refusal, commit, press, clear } = usePressRefusal(dispatch)
+  const { refusal, commit, press } = usePressRefusal(dispatch)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
@@ -85,9 +84,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup {...partProps} />
-      <PorchStepsList
-        {...porchStepsListProps({ floor, porch, units, site, commit, press, clear })}
-      />
+      <PorchStepsList {...porchStepsListProps({ floor, porch, units, site, commit, press })} />
       {refusal === null ? null : <p role="alert">{refusal}</p>}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>

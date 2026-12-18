@@ -111,12 +111,14 @@ export function PorchStepsList({
             porchId={porch.id}
             units={units}
             flight={flight}
+            // The fallback is for a flight on an edge the outline lacks, which the porch rules refuse.
             name={names.get(flight.id) ?? 'Steps'}
             onCommitFlight={(updated) =>
               onCommitSteps(porch.steps.map((one) => (one.id === updated.id ? updated : one)))
             }
             onRemove={() => {
               onRemove(flight.id)
+              // Intended even when refused: the only refusal is an unknown id, and the alert holds it.
               addButtonRef.current?.focus()
             }}
           />

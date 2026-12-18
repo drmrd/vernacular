@@ -22,7 +22,6 @@ export interface PorchStepsWiring {
   /** Dispatches, clears the refusal, and throws a refusal to the field. */
   commit: (command: Command) => void
   press: (command: Command) => void
-  clear: () => void
 }
 
 function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean {
