@@ -1,8 +1,10 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import { checkedPorch, type Porch, type PorchSteps } from '../../../core'
+import { clockwiseSampleOutline } from '../../../core/commands/handlers/porch-commands-test-support'
 import {
   porchWithFlightsOnTwoSides,
+  sampleFlight,
   samplePorch,
 } from '../../../core/porch/porch-samples-test-support'
 import {
@@ -22,6 +24,10 @@ const SECOND_NEW_POSITION_MM = 2500
 const NEW_WIDTH_MM = 1500
 const NEW_TREAD_DEPTH_MM = 300
 const PAST_THE_END_POSITION_MM = 5900
+const CLOCKWISE_SOUTH_POSITION_MM = 1000
+const COUNTERCLOCKWISE_SOUTH_POSITION_MM = 5000
+const CLOCKWISE_EAST_POSITION_MM = 800
+const COUNTERCLOCKWISE_EAST_POSITION_MM = 1600
 
 interface FlightEdit {
   label: string
@@ -155,5 +161,42 @@ describe('Porch inspector no-riser notice', () => {
     expect(stepsGroup()).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByText(NO_RISERS_NOTICE)).not.toBeInTheDocument()
+  })
+})
+
+describe('Porch inspector list of flights on a porch stored clockwise', () => {
+  function clockwisePorchWithTwoFlights(): Porch {
+    return samplePorch({
+      outline: clockwiseSampleOutline(),
+      steps: [
+        sampleFlight('front-steps', 'south', CLOCKWISE_SOUTH_POSITION_MM),
+        sampleFlight('side-steps', 'east', CLOCKWISE_EAST_POSITION_MM),
+      ],
+    })
+  }
+
+  it('names each flight by its side and shows its position along the counterclockwise outline', () => {
+    renderPorch(clockwisePorchWithTwoFlights())
+
+    expect(within(flightGroup('South steps')).getByLabelText('Position')).toHaveValue(
+      metersText(COUNTERCLOCKWISE_SOUTH_POSITION_MM),
+    )
+    expect(within(flightGroup('East steps')).getByLabelText('Position')).toHaveValue(
+      metersText(COUNTERCLOCKWISE_EAST_POSITION_MM),
+    )
+  })
+
+  it('leaves the other flight where it was when the width of one flight is edited', async () => {
+    const { session } = renderPorch(clockwisePorchWithTwoFlights())
+
+    await enterLength('Width', NEW_WIDTH_MM, within(flightGroup('East steps')))
+
+    expect(flightsOf(storedPorch(session))).toStrictEqual([
+      sampleFlight('front-steps', 'south', COUNTERCLOCKWISE_SOUTH_POSITION_MM),
+      {
+        ...sampleFlight('side-steps', 'east', COUNTERCLOCKWISE_EAST_POSITION_MM),
+        width: NEW_WIDTH_MM,
+      },
+    ])
   })
 })
