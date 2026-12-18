@@ -89,8 +89,9 @@ change to the pass.
      with no piece left by `subtractConvexPolygons` that is not degenerate;
    - the moved roof is accepted.
 
-   The refusals are these three: no single abutting edge, a reach that would get to the
-   far side of that roof, and a run-on band that leaves the roofs of the floor. A roof that is
+   The refusals are these five: no single abutting edge, no run-on above `LENGTH_TOLERANCE_MM`, a reach
+   that would get to the far side of that roof, a run-on band that leaves the roofs of the floor, and a
+   moved roof that is not accepted. A roof that is
    refused keeps today's body and today's slot. Under the eave every `R_q` is empty, so the 2150 mm
    porch of the existing samples keeps its body exactly.
 
@@ -101,7 +102,9 @@ change to the pass.
    porch's own floor. The abutting edge of a roof, and a roof of another floor, are not run on.
    The functions take a `RoofBody`, so widening the rule later changes one call site.
 7. **The footprint grows, the porch does not.** The placed body's footprint now reaches past the
-   wall. The footprint feeds bounds and the cache of overlapping bodies only. The plan drawing
+   wall. The footprint feeds the bounds of the body, the height of the roof surface where a chimney top
+   stands (`roofSurfaceHeightAt`), the hit bounds of the porch, and the check whether a new roof is
+   covered on its floor (`isRoofCoveredOnFloor`). The plan drawing
    comes from the joined lines, and the deck, columns, beam, and ceiling come from the porch
    outline. The stored porch, its outline, and the schema do not change, and no command is added.
 
@@ -125,9 +128,10 @@ roofs of its floor.
 - A porch past the corner of the house, a porch with two abutting edges, and a porch whose ridge
   stands above the house ridge keep the slot. The last would run through the roof to the far eave
   and show an open end. A porch whose ridge only meets the house ridge does run on, to that ridge.
-- The porch footprint box now reaches past the wall. The main roof node sees the run-on outline
-  through `overlappingBodiesOf`, so a pitch change on the main roof gives a new porch node with its
-  new run-on and no new cache key is needed.
+- The porch footprint box now reaches past the wall. The porch node sees the shape of the house roof
+  through `sameRoofShape`, so a pitch change on the house roof gives a new porch node with its new
+  run-on and no new cache key is needed. The main roof node does not see the run-on outline, because
+  `sameOverlappingBody` stops at the same porch object.
 
 ## Known limits and follow-ups
 
