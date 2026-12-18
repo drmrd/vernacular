@@ -101,6 +101,14 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=joined-roofs', 'scene-joined-roofs-webgl.png')
   })
 
+  // The canted bay fixture is an invented two-story house with a canted bay on the south wall.
+  // The bay has its own hip roof against the main wall, and the baseline shows its three facets.
+  test('renders a canted bay with its own hip roof against the house wall to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=canted-bay-roof', 'scene-canted-bay-roof-webgl.png')
+  })
+
   // The chimney fixtures render a bare 610 mm stack above the wall top, and the same stack
   // passing through the south plane of the hip roof, where the stack and the plane meet
   // without a gap.
