@@ -12,7 +12,7 @@ import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
-import { OCCUPIED_SENTENCE } from './chimney-tool-messages'
+import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
@@ -61,7 +61,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { moveOutline } = useToolFeedback()
+  const { feedback, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
 
   const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost()
@@ -73,9 +73,9 @@ export function useChimneyTool(): ToolPointerHandlers {
       if (placement.refusal === 'occupied') showGhostAt(point, { notice: OCCUPIED_SENTENCE })
       return
     }
-    showGhostAt(point)
     session.dispatch(addChimney(placement.chimney))
     selection.setSelection([{ kind: CHIMNEY_KIND_ID, id: placement.chimney.id }])
+    showGhostAt(point, { announcement: CHIMNEY_PLACED_SENTENCE, transient: true })
   }
 
   useChimneyToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
@@ -86,6 +86,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   }
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
+    if (feedback.transient) showGhostAt(candidateRef.current)
     moveOutline(placedChimneyFootprint(eventToWorld(event, viewport)))
   }
 
