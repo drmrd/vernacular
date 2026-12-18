@@ -248,12 +248,12 @@ The floor views stay inside the 8 ms render budget. Three findings from this fir
 their own issues:
 
 - The building views miss the render budget (ADR-0248, section "Timing"). This is tracked as
-  `#TBD-render-budget`.
+  #1630.
 - The first 3D frame after an edit is far slower than the update itself: about 310 ms on the main
   thread after `paint-surface`, about 55 ms after `set-ceiling-height`, and 10 to 38 ms after the
-  others. This is tracked as `#TBD-frame-after-edit`.
+  others. This is tracked as #1628.
 - The `paint-surface` scene update (about 10.2 ms) is over the 8 ms update budget. This is tracked
-  as `#TBD-update-budget`.
+  as #1636.
 
 To replace the baseline, run `pnpm perf:report --write-baseline` under the same conditions and
 commit the new file in its own pull request.

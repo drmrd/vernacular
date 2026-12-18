@@ -176,7 +176,7 @@ full) takes about 4.0 ms on the main thread and 7.0 ms until the GPU is done. Ev
 variant misses the budget: the building views in the drafting style stay under it on the main
 thread but take 13.7 to 14.5 ms until the GPU is done, and building, daylight, full takes about
 19.8 ms on the main thread and 26.2 ms until the GPU is done. The miss is tracked as
-`#TBD-render-budget`.
+#1630.
 
 Two limits apply to these figures. This machine is far above the floor of the design specification
 (Intel Iris-class integrated GPUs and Apple M1), so the result says nothing about the floor, and no

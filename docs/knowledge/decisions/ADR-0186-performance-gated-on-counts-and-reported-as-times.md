@@ -518,5 +518,5 @@ conditions, and the run-to-run spread are in `tests/performance/README.md`, and 
 are in ADR-0248, section "Timing". The decision does not change. Two results beyond the render
 budget: the first 3D frame after an edit is far slower than the update itself (about 310 ms on the
 main thread after `paint-surface`, about 55 ms after `set-ceiling-height`, and 10 to 38 ms after
-the others), tracked as `#TBD-frame-after-edit`; and the `paint-surface` scene update (about
-10.2 ms) is over the 8 ms update budget, tracked as `#TBD-update-budget`.
+the others), tracked as #1628; and the `paint-surface` scene update (about
+10.2 ms) is over the 8 ms update budget, tracked as #1636.
