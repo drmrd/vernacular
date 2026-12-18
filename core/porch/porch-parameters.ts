@@ -1,21 +1,24 @@
 import type { PorchParameters, PorchRailing, PorchRoof, PorchSupports } from '../model/porch'
 
-const STARTING_COLUMN_WIDTH_MM = 150
-const STARTING_COLUMN_SPACING_MM = 2400
-const STARTING_PIER_HEIGHT_MM = 0
-const STARTING_PIER_WIDTH_MM = 300
-const STARTING_RAILING_HEIGHT_MM = 900
-const STARTING_ROOF_PITCH = 0.2
-const STARTING_ROOF_OVERHANG_MM = 300
+const DEFAULT_COLUMN_WIDTH_MM = 150
+const DEFAULT_COLUMN_SPACING_MM = 2400
+const DEFAULT_PIER_HEIGHT_MM = 0
+const DEFAULT_PIER_WIDTH_MM = 300
+const DEFAULT_RAILING_HEIGHT_MM = 900
+const DEFAULT_ROOF_PITCH = 0.2
+const DEFAULT_ROOF_OVERHANG_MM = 300
 
-const PARAMETER_KEYS = [
-  'deckDrop',
-  'plateHeight',
-  'wallTie',
-  'supports',
-  'railing',
-  'roof',
-] as const satisfies readonly (keyof PorchParameters)[]
+/** Every parameter key, so the compiler rejects a key added to `PorchParameters` but not listed. */
+export const PARAMETER_KEY_FLAGS = {
+  deckDrop: true,
+  plateHeight: true,
+  wallTie: true,
+  supports: true,
+  railing: true,
+  roof: true,
+} satisfies Record<keyof PorchParameters, true>
+
+export const PARAMETER_KEYS = Object.keys(PARAMETER_KEY_FLAGS) as (keyof PorchParameters)[]
 
 /** The parameters of a porch that a switch can turn off, so the porch stores no value for them. */
 export type RemovablePorchParameter = 'plateHeight' | 'supports' | 'railing' | 'roof'
@@ -23,26 +26,26 @@ export type RemovablePorchParameter = 'plateHeight' | 'supports' | 'railing' | '
 /** The supports a porch takes when its supports are turned on. */
 export const DEFAULT_PORCH_SUPPORTS: PorchSupports = {
   shape: 'square',
-  columnWidth: STARTING_COLUMN_WIDTH_MM,
-  maximumSpacing: STARTING_COLUMN_SPACING_MM,
-  pierHeight: STARTING_PIER_HEIGHT_MM,
-  pierWidth: STARTING_PIER_WIDTH_MM,
+  columnWidth: DEFAULT_COLUMN_WIDTH_MM,
+  maximumSpacing: DEFAULT_COLUMN_SPACING_MM,
+  pierHeight: DEFAULT_PIER_HEIGHT_MM,
+  pierWidth: DEFAULT_PIER_WIDTH_MM,
 }
 
 /** The railing a porch takes when its railing is turned on. */
-export const DEFAULT_PORCH_RAILING: PorchRailing = { height: STARTING_RAILING_HEIGHT_MM }
+export const DEFAULT_PORCH_RAILING: PorchRailing = { height: DEFAULT_RAILING_HEIGHT_MM }
 
 /** The roof a porch takes when its roof is turned on. */
 export const DEFAULT_PORCH_ROOF: PorchRoof = {
-  pitch: STARTING_ROOF_PITCH,
-  overhang: STARTING_ROOF_OVERHANG_MM,
+  pitch: DEFAULT_ROOF_PITCH,
+  overhang: DEFAULT_ROOF_OVERHANG_MM,
 }
 
 /** The six parameters of a source. A parameter the source does not store leaves no key. */
 export function porchParametersOf(source: PorchParameters): PorchParameters {
   return Object.fromEntries(
     PARAMETER_KEYS.filter((key) => source[key] !== undefined).map((key) => [key, source[key]]),
-  ) as unknown as PorchParameters
+  ) as PorchParameters
 }
 
 /** The parameters of a source with one of them left out. */

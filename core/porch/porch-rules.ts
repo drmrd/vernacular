@@ -8,6 +8,7 @@ import type { Point } from '../model/types'
 import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
+import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
 import { porchRoof } from './porch-roof'
 import { porchOnWoundOutline, woundStoredPorch } from './porch-winding'
 
@@ -176,18 +177,6 @@ export function porchWithOutlineAndSteps(
 export function porchWithSteps(porch: Porch, steps: readonly PorchSteps[]): Porch {
   return checkedPorch({ ...woundStoredPorch(porch), steps: [...steps] })
 }
-
-/** Every parameter key, so the compiler rejects a key added to `PorchParameters` but not listed. */
-const PARAMETER_KEY_FLAGS = {
-  deckDrop: true,
-  plateHeight: true,
-  wallTie: true,
-  supports: true,
-  railing: true,
-  roof: true,
-} satisfies Record<keyof PorchParameters, true>
-
-const PARAMETER_KEYS = Object.keys(PARAMETER_KEY_FLAGS) as (keyof PorchParameters)[]
 
 /** The porch with the six parameters replaced, checked. A parameter left out leaves no key. */
 export function porchWithParameters(porch: Porch, parameters: PorchParameters): Porch {
