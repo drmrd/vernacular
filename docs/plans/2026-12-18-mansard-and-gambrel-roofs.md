@@ -1,0 +1,593 @@
+# Plan: mansard and gambrel roofs (#1279)
+
+> **Execution:** role-separated red, green, blue cycles, run from the orchestrating session with
+> `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
+> implementation source and the implementer never reads test source. One pull request, or two if
+> the orchestrator splits it after cycle 15 (core geometry and scene) and before cycle 16 (shape,
+> presets, commands, editor).
+
+Branch `feat/mansard-and-gambrel-roofs`, from `main` at e98dea8ab. Spec:
+`docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (sections cited below as "spec 3.1" and so
+on). It amends `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs spec), sections 4.1, 5,
+6.3, 9.1, 9.2, and 16. Decision record: ADR-0284. Prior rulings: ADR-0245 (roofs are authored
+convex bodies), ADR-0267 (roof bodies join in one pass), ADR-0271 (the roof Finish section),
+ADR-0279 (porch run-on), ADR-0178 (schema revisions). Later lane: #1649 (a mansard on a porch),
+which this plan keeps open (spec 8).
+
+## Goal
+
+A roof with an optional `profile` gives each eave edge a steep lower plane and a shallower upper
+plane. Mansard (a profile on a hip outline) and gambrel (a profile on a gable outline) work in the
+single-body and the joined derivation, in the plan and 3D views, in finishes, in the inspector,
+and on disk, with a scene baseline and an e2e journey.
+
+## What the code does today
+
+Each point was read on this branch at e98dea8ab.
+
+1. **One plane per eave edge.** `EavePlane` (`core/roof/roof-body.ts`) is
+   `{ edgeId, origin, inward }`. Its height is `plateHeight + roof.pitch * dot(p - origin, inward)`
+   (`eavePlaneHeightAt`). `eavePlanes(roof)` makes one plane for each eave edge in outline order.
+   Only `roof-body.ts` builds `EavePlane` values, in production and in tests.
+2. **The crease between two planes ignores pitch.** `halfPlaneBelow(plane, other)`
+   (`core/roof/keyed-region-clip.ts`) returns `{ normal: other.inward - plane.inward, offset:
+dot(other.origin, other.inward) - dot(plane.origin, plane.inward) }`, which holds only when the
+   planes share pitch and plate height. The `HalfPlane` convention is `dot(p, normal) >= offset`.
+3. **Consumers that read `eavePlanes` or `roof.pitch` for the surface:** `roof-faces.ts`
+   (`regionLines`), `roofBodyHeightAt` in `roof-body.ts`, `gable-end-walls.ts` (line 57),
+   `joined-gable-end-walls.ts` (line 48), `visible-roof-faces.ts` (line 59), `roof-line-surfaces.ts`
+   (line 26), `roof-hidden-regions.ts` (`eaveHeightPlane` uses `roof.pitch`; `clipBelowBody` line
+   76), `run-on-distance.ts` (`planeSlope` and `planeConstant` use `body.roof.pitch`;
+   `standingAbovePlane` line 69 and `runOnDistance` line 112), `roof-corner-groups.ts` (through
+   `eavePlaneHeightAt`). `roof-hidden-regions.ts` line 114 (`eaveBandRegion` per eave) means the
+   eave, not the surface, and stays on `eavePlanes`.
+4. **Sites keyed by edge id alone:** `roofEaves` (`roof-eaves.ts`, `faces.find` by edge id),
+   `isCutBetweenPieces` (`roof-line-segments.ts`), `visibleRoofFaces` (filters by edge id),
+   `roofPlanesOf` (`core/scene/roof-planes.ts`, groups faces by edge id), and the "Applies to"
+   list of `roof-finish-section.tsx`.
+5. **Line kinds.** `RoofLineKind` is `'eave' | 'rake' | 'abutment' | 'ridge' | 'hip' | 'valley'`
+   (`core/roof/roof-lines.ts`). `creaseKind` tells a ridge from a hip by height alone, so a level
+   break would read as a ridge. `kindAcross` (`joined-roof-lines.ts`) returns `valley` for a
+   concave crease, else `creaseKind`. `STYLE_OF_LINE_KIND` in `core/scene/roof-plan-primitives.ts`
+   is an exhaustive record.
+6. **Paint.** `SurfaceRef` `roof-plane` is `{ kind, roofId, edgeId? }` (`core/model/paint.ts`).
+   `surfaceKey` joins the parts with `:`. `RoofPlaneNode` (`core/scene/roof-scene-node.ts`) has
+   `edgeId`, `surface`, `fallbackSurface`, `frame`, `pieces`. `planeFrame` uses `roof.pitch`.
+7. **Memo.** `sameRoofShape` (`core/scene/overlapping-roof-bodies.ts`) compares id, pitch,
+   overhang, rake overhang, and outline. A profile change would leave a neighbor stale.
+8. **Commands.** `RoofParameters = Pick<Roof, 'pitch' | 'overhang' | 'rakeOverhang' |
+'plateHeight'>`; `setRoofParameters(floorId, roofId, parameters)` coalesces;
+   `setRoofEdgeKinds(floorId, roofId, kinds)`. The inspector's Form picker
+   (`roof-inspector.tsx`) dispatches `setRoofEdgeKinds(floorId, roofId, edgeKindsForForm(outline,
+form))`; `roofFormsFor(outline)` lists the forms an outline can take.
+9. **Schema.** `CURRENT_SCHEMA_VERSION = 19`, `CURRENT_SCHEMA_REVISION = 1`
+   (`core/model/factories.ts`). The last revision commit (da5f7d33f) touched
+   `core/format/generated/current-schema-validator.js`,
+   `core/format/generated/tolerant-schema-validator.js`, `core/model/factories.ts`, the model file,
+   `schema/19/revision-1/vernacular.schema.json`, and `schema/README.md`.
+10. **Engine.** `engine/` builds each `RoofPlaneNode` generically from its pieces and frame, so an
+    upper plane needs no engine change. The scene baseline proves it.
+
+## Global constraints
+
+- Each numbered cycle except the pins and the e2e cycles: one `test:` commit with the failing
+  test, one `feat:` commit that touches no test file, then one `refactor:` commit, or an empty
+  `refactor: mark the <cycle> cycle blue` marker when the review finds nothing. `docs:` and
+  `test(e2e):` commits stand outside the cycle.
+- ESLint: functions at most 40 lines, files at most 300 lines, at most 3 parameters, no magic
+  numbers outside `core/registries/` (tests and stories are exempt).
+- `core/` imports no React or Three.js. All mutations go through `dispatch(command)`.
+- **Bit-identical rule.** For a roof without a profile, every derived number must stay exactly
+  as it is today, so no existing test, snapshot, or scene baseline changes. A cycle whose GREEN
+  changes an existing test's expectation or an existing baseline has broken the design: stop and
+  report to the orchestrator.
+- Lower is the default: an upper plane, face, or scene plane carries `tier: 'upper'`, and a lower
+  one leaves the field out (never `tier: 'lower'`), so existing deep-equality tests keep passing.
+- Test buildings are invented. Pitch is rise over run. Heights are millimeters above the host
+  floor's finished floor.
+- US English. No em-dashes. No internal shorthand. No other product names.
+- Put Node 22 first on `PATH` (`/Users/dan/.nvm/versions/node/v22.22.3/bin`) for tests and proof.
+- Never use `git stash`.
+- Files under `core/roof/` that another lane may own: `cover-story.ts`, `floor-story-cover.ts`.
+  Nothing in this plan needs them.
+
+## Decisions this plan makes
+
+1. **One ADR, ADR-0284**, committed with the spec. No second ADR.
+2. **Two plane lists.** `eavePlanes(roof)` stays one plane per eave edge and keeps meaning "the
+   eave" (eaves, soffits, fascias, eave bands, the finish list's lower planes). A new
+   `roofBodyPlanes(roof)` gives the surface planes: the lower planes in outline order, then the
+   upper planes in outline order. Each surface consumer moves to `roofBodyPlanes` in the cycle
+   whose test needs it, so each cycle has a real RED.
+3. **Planes carry their own pitch and rise.** `EavePlane` gains `pitch: number` and `rise: number`
+   (the height above the plate at the origin line) and `tier?: 'upper'`. For a lower plane,
+   `pitch = roof.pitch` and `rise = 0`. For an upper plane, the origin is on the break line
+   (`breakRun = breakHeight / pitch` in from the plate line along `inward`), `pitch =
+profile.upperPitch`, `rise = profile.breakHeight`.
+4. **The general crease, bit-identical for equal pitches.** With `r = other.pitch / plane.pitch`
+   and `c = dot(origin, inward)`, `halfPlaneBelow(plane, other)` returns
+   `normal = r * other.inward - plane.inward`, `offset = r * c_other - c_plane - (other.rise -
+plane.rise) / plane.pitch`. When both pitches are equal, `r` is exactly 1 and `0 / pitch` is
+   exactly 0, so the result is the same bits as today. Write it so that `r * x` with `r === 1`
+   returns `x` (multiplication by 1 is exact in IEEE 754). `eavePlaneHeightAt` becomes
+   `plateHeight + plane.rise + plane.pitch * dot(p - origin, inward)`, which adds an exact 0 for a
+   lower plane.
+5. **Break lines by slope.** A crease is `break` when the surface falls the same way on both
+   sides. In the single-body pass that is the crease between the lower and the upper face of one
+   edge. In the joined pass, `kindAcross` returns `break` when both gradients point the same way
+   across the line. Across two bodies the visible surface is the upper envelope, so a convex
+   crease there only comes from inside one body, and no existing line changes kind.
+6. **The memo compares the profile** (cycle 12), by value.
+7. **`floor/set-roof-form`** is a new command. Form buttons dispatch it, so a form change is one
+   undo step (spec 6).
+
+## Cycles
+
+| #   | Behavior                                                                                | Test file (new unless noted)                                                                         | Production files                                                                                                                                                     |
+| --- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A document with a roof profile validates and round-trips; an old one is unchanged       | `core/format/two-plane-roof-document.test.ts`                                                        | `core/model/roof.ts`, `core/model/factories.ts`, `core/roof/create-roof.ts`, `core/index.ts`, `schema/19/revision-2/`, `schema/README.md`, `core/format/generated/*` |
+| 2   | The roof rules refuse a profile that is not concave or not positive                     | `core/roof/roof-profile-rules.test.ts`                                                               | `core/roof/roof-rules.ts`                                                                                                                                            |
+| 3   | A plane's height and its crease with another plane honor each plane's pitch and rise    | `core/roof/plane-pitch-and-rise.test.ts`                                                             | `core/roof/roof-body.ts`, `core/roof/keyed-region-clip.ts`                                                                                                           |
+| 4   | `roofBodyPlanes` gives the lower planes, then the upper planes                          | `core/roof/roof-body-planes.test.ts`                                                                 | `core/roof/roof-body.ts`, `core/index.ts`                                                                                                                            |
+| 5   | A mansard rectangle gives eight faces with tiers and eaves on the lower faces           | `core/roof/two-plane-roof-faces.test.ts`                                                             | `core/roof/roof-faces.ts`, `core/roof/roof-eaves.ts`, `core/roof/roof-corner-groups.ts`                                                                              |
+| 6   | Pin: the faces of any two-plane roof tile the footprint and conform                     | `core/roof/two-plane-roof-faces-properties.test.ts`                                                  | none expected                                                                                                                                                        |
+| 7   | The height of a two-plane body reads the upper plane above the break                    | `core/roof/two-plane-roof-height.test.ts`                                                            | `core/roof/roof-body.ts`                                                                                                                                             |
+| 8   | A gambrel's gable-end wall has a five-corner top                                        | `core/roof/two-plane-gable-end-walls.test.ts`                                                        | `core/roof/gable-end-walls.ts`                                                                                                                                       |
+| 9   | The crease between a lower and an upper plane is a break line                           | `core/roof/two-plane-roof-lines.test.ts`                                                             | `core/roof/roof-lines.ts`, `core/roof/roof-line-segments.ts`, `core/roof/joined-roof-lines.ts`, `core/scene/roof-plan-primitives.ts`                                 |
+| 10  | A cross gable on a gambrel joins it along valleys and hides what it covers              | `core/roof/joined-two-plane-roofs.test.ts`                                                           | `core/roof/visible-roof-faces.ts`, `core/roof/roof-line-surfaces.ts`, `core/roof/roof-hidden-regions.ts`, `core/roof/joined-gable-end-walls.ts`                      |
+| 11  | A porch roof runs on into the upper plane of a two-plane roof                           | `core/roof/two-plane-run-on.test.ts`                                                                 | `core/roof/run-on-distance.ts`                                                                                                                                       |
+| 12  | A neighbor's joined geometry follows a profile edit                                     | `core/scene/overlapping-two-plane-roof.test.ts`                                                      | `core/scene/overlapping-roof-bodies.ts`                                                                                                                              |
+| 13  | An upper roof plane has its own paint key                                               | `core/model/upper-roof-plane-key.test.ts`                                                            | `core/model/paint.ts`                                                                                                                                                |
+| 14  | The roof scene node lists the upper planes with their own surface and the roof fallback | `core/scene/two-plane-roof-scene-node.test.ts`                                                       | `core/scene/roof-planes.ts`, `core/scene/roof-scene-node.ts`                                                                                                         |
+| 15  | An upper plane's texture frame runs on across the break                                 | `core/scene/two-plane-roof-frames.test.ts`                                                           | `core/scene/roof-planes.ts`                                                                                                                                          |
+| 16  | `roofShapeOf` reads mansard, gambrel, a plain form, or mixed                            | `core/roof/roof-shape-of.test.ts`                                                                    | `core/roof/roof-form.ts`, `core/index.ts`                                                                                                                            |
+| 17  | Each period has a starting mansard and gambrel pitch and profile                        | `core/registries/two-plane-roof-presets.test.ts`                                                     | `core/registries/two-plane-roof-presets.ts`, `core/index.ts`                                                                                                         |
+| 18  | Setting roof parameters carries the profile, and parameters without one clear it        | `core/commands/handlers/set-roof-profile.test.ts`                                                    | `core/commands/handlers/roof-commands.ts`, `core/commands/handlers/roof-command-handlers.ts`                                                                         |
+| 19  | `setRoofForm` sets edge kinds and parameters in one undo step                           | `core/commands/handlers/set-roof-form.test.ts` (+ coverage fixtures, see cycle)                      | `core/commands/handlers/roof-commands.ts`, `core/commands/handlers/roof-command-handlers.ts`, `core/index.ts`                                                        |
+| 20  | The Form picker offers Mansard and Gambrel and switches in one step                     | `editor/elements/roof/roof-inspector-two-plane-forms.test.tsx`                                       | `editor/elements/roof/roof-inspector.tsx`                                                                                                                            |
+| 21  | A two-plane roof shows Break height and Upper pitch fields                              | `editor/elements/roof/roof-profile-fields.test.tsx`                                                  | `editor/elements/roof/roof-parameter-fields.tsx` (or a new `roof-profile-fields.tsx`), `roof-inspector.tsx`, stories                                                 |
+| 22  | The finish "Applies to" list names lower and upper planes                               | `editor/elements/roof/roof-finish-section-upper-planes.test.tsx`                                     | `editor/elements/roof/roof-finish-section.tsx`                                                                                                                       |
+| 23  | The scene harness has a two-plane roof house                                            | `bridge/react/two-plane-roof-harness-fixtures.test.ts`, `app/harness-environment.test.ts` (existing) | `bridge/react/two-plane-roof-harness-fixtures.ts`, `bridge/react/harness-fixtures.ts`, `app/harness-environment.ts`                                                  |
+| 24  | The two-plane roof house is pinned to a darwin baseline                                 | `e2e/tests/scene-visual-regression.spec.ts` (existing)                                               | baseline PNG only                                                                                                                                                    |
+| 25  | The two-plane roof house is pinned to a Linux baseline                                  | none                                                                                                 | baseline PNG only (orchestrator, after the first push)                                                                                                               |
+| 26  | A user makes a mansard in the inspector, edits its break, and undoes                    | `e2e/tests/journeys/make-a-mansard-roof-in-the-inspector.spec.ts`                                    | none expected                                                                                                                                                        |
+
+## Shared fixtures for the core cycles
+
+The test author may put these in a new `core/roof/two-plane-roof-samples-test-support.ts`
+(created in cycle 3 or 5, extended later). All built with `createRoof` from `core/index.ts`.
+
+**Mansard** (`mansardRoof()`): id `mansard`, edges counterclockwise `south` (0, 0), `east`
+(10000, 0), `north` (10000, 8000), `west` (0, 8000), all `eave`; pitch 2, overhang 0, rake
+overhang 0, plate height 3000, profile `{ breakHeight: 2000, upperPitch: 0.5 }`. So `breakRun` is
+1000, the break is level at 5000, and the upper hip has a ridge at 5000 + 0.5 \* 3000 = 6500.
+
+**Gambrel** (`gambrelRoof()`): the same rectangle with `east` and `west` as `gable`, same pitch,
+overhangs, plate, and profile. The break is at y = 1000 and y = 7000, height 5000; the ridge is at
+y = 4000, height 6500.
+
+**Overhang variant** (`mansardRoof({ overhang: 300 })`): the eave lines move out 300 mm and drop
+to 3000 - 2 \* 300 = 2400; the break stays at the plate line + 1000 and 5000.
+
+Exact corner lists for the mansard (point sets, any start, counterclockwise):
+
+| Face          | Corners (x, y, height)                                                         |
+| ------------- | ------------------------------------------------------------------------------ |
+| lower `south` | (0, 0, 3000), (10000, 0, 3000), (9000, 1000, 5000), (1000, 1000, 5000)         |
+| lower `east`  | (10000, 0, 3000), (10000, 8000, 3000), (9000, 7000, 5000), (9000, 1000, 5000)  |
+| lower `north` | (10000, 8000, 3000), (0, 8000, 3000), (1000, 7000, 5000), (9000, 7000, 5000)   |
+| lower `west`  | (0, 8000, 3000), (0, 0, 3000), (1000, 1000, 5000), (1000, 7000, 5000)          |
+| upper `south` | (1000, 1000, 5000), (9000, 1000, 5000), (6000, 4000, 6500), (4000, 4000, 6500) |
+| upper `east`  | (9000, 1000, 5000), (9000, 7000, 5000), (6000, 4000, 6500)                     |
+| upper `north` | (9000, 7000, 5000), (1000, 7000, 5000), (4000, 4000, 6500), (6000, 4000, 6500) |
+| upper `west`  | (1000, 7000, 5000), (1000, 1000, 5000), (4000, 4000, 6500)                     |
+
+Gambrel faces: lower `south` (0, 0, 3000), (10000, 0, 3000), (10000, 1000, 5000), (0, 1000,
+5000); upper `south` (0, 1000, 5000), (10000, 1000, 5000), (10000, 4000, 6500), (0, 4000, 6500);
+`north` mirrored about y = 4000.
+
+## Cycle details
+
+Every cycle names its layer, the behavior in one sentence, and the public surface the test uses.
+Unless a cycle says otherwise, the surface comes from `core/index.ts`, and `deriveRoofGeometry(roof:
+Roof, floor: Pick<Floor, 'defaultCeilingHeight'>): RoofGeometry` returns `faces` (`RoofFace` with
+`roofId`, `edgeId`, `tier?`, `corners`), `lines` (`RoofLine` with `kind`, `from`, `to`),
+`gableEndWalls`, `soffits`, `fascias`, `eaveEnds`, and `footprint`. Point-set and line-set helpers
+are in `core/roof/roof-samples-test-support.ts` (`isSamePointSet`, `isSameLineSet`) and
+`core/roof/joined-roof-lines-test-support.ts` (`between`, `ofKind`).
+
+### Cycle 1: a document with a roof profile validates and round-trips (core)
+
+Behavior: a project whose roof has `profile: { breakHeight, upperPitch }` validates against the
+current schema, encodes and decodes with the profile intact at `schemaRevision` 2, and a document
+without a profile reads exactly as before.
+
+Public surface: `RoofProfile` type (`{ breakHeight: number; upperPitch: number }`) and the
+optional `Roof.profile`, `NewRoofOptions.profile?` on `createRoof`, `CURRENT_SCHEMA_REVISION`
+(expected 2), and the codec and validation entry points the existing
+`core/format/codec/encode-document*.test.ts` and `validate-document.test.ts` use (the test author
+reads those tests for the call shape). Tests: a profile survives encode then decode; the encoded
+document has `schemaRevision` 2; a profile with an unknown key fails strict validation; a profile
+missing `upperPitch` fails; a roof without a profile encodes with no `profile` key.
+
+GREEN: add `RoofProfile` and `profile?` to `core/model/roof.ts` with a doc comment citing
+ADR-0284; `createRoof` copies `profile` when given; bump `CURRENT_SCHEMA_REVISION` to 2; run
+`pnpm schema:generate` to publish `schema/19/revision-2/vernacular.schema.json` and refresh the
+generated validators; add the revision 2 line to `schema/README.md`; export `RoofProfile`.
+
+Retrofit: a test that pins `CURRENT_SCHEMA_REVISION === 1` or a revision-1 schema path needs its
+expectation moved by the test author in the RED commit (grep `CURRENT_SCHEMA_REVISION` and
+`revision-1` under `core/` and `tests/`).
+
+After the blue step: a `docs:` commit adds `profile` to the Roof entry of
+`docs/specs/2026-06-10-vernacular-floor-plan-format.md` (around lines 129 to 150), with a
+humanizer pass, citing ADR-0284. If a parallel lane has taken revision 2 by landing time, the
+orchestrator renumbers to the next free revision in this cycle's files and the docs.
+
+### Cycle 2: the roof rules refuse a bad profile (core)
+
+Behavior: `checkedRoof` throws for a profile with `breakHeight <= 0`, `upperPitch <= 0`, or
+`upperPitch >= pitch`, and accepts `0 < upperPitch < pitch` with `breakHeight > 0`;
+`acceptedRoof` returns undefined for the same cases.
+
+Public surface: `checkedRoof(roof: Roof): Roof`, `acceptedRoof(roof: Roof): Roof | undefined`
+(`core/roof/roof-rules.ts`, `checkedRoof` exported from `core/index.ts`). Include the case of a
+pitch change that leaves `pitch` equal to `upperPitch`. Check the existing roof-rules tests for the
+error type to assert.
+
+### Cycle 3: planes honor their own pitch and rise (core)
+
+Behavior: `eavePlaneHeightAt` adds the plane's rise and uses the plane's pitch, and
+`halfPlaneBelow(plane, other)` gives the line where the two planes are level for planes of
+different pitch and rise, while for two planes of one pitch and rise 0 it returns the same bits as
+before.
+
+Public surface: `EavePlane` gains `pitch: number`, `rise: number`, `tier?: 'upper'`;
+`eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number`;
+`halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane` from
+`core/roof/keyed-region-clip.ts` (an internal module; the test imports it directly, as other
+`core/roof` tests import internal modules). `eavePlanes(roof)` now fills `pitch: roof.pitch` and
+`rise: 0`.
+
+Tests: a lower plane at pitch 2 from y = 0 and an upper plane at pitch 0.5 with rise 2000 from
+y = 1000, both `inward` (0, 1): heights at (0, 500) are plate + 1000 and plate + 2000 - 250, and
+`halfPlaneBelow(lower, upper)` holds every point with y <= 1000 and no point with y > 1000
+(check with `dot(p, normal) >= offset` at y = 999 and 1001). A bit-identity test: for the planes of
+the existing hip sample (equal pitch, rise 0), `halfPlaneBelow` equals the old formula
+`{ normal: other.inward - plane.inward, offset: dot(other.origin, other.inward) - dot(plane.origin,
+plane.inward) }` with `toStrictEqual`, not a tolerance.
+
+GREEN: decision 4. No other file changes.
+
+### Cycle 4: `roofBodyPlanes` gives lower then upper planes (core)
+
+Behavior: for a roof without a profile, `roofBodyPlanes(roof)` equals `eavePlanes(roof)`; for the
+mansard it returns the four lower planes in outline order, then four upper planes with origin on
+the break line, `pitch` 0.5, `rise` 2000, and `tier: 'upper'`.
+
+Public surface: `roofBodyPlanes(roof: Roof): EavePlane[]`, exported from `core/index.ts`. Tests
+check `edgeId`, `tier`, `pitch`, `rise`, and that each upper origin is 1000 mm from its edge's
+plate line along `inward`, and that the upper plane's height at its origin is plate + 2000.
+
+### Cycle 5: a mansard gives eight faces with tiers (core)
+
+Behavior: `deriveRoofGeometry(mansardRoof(), floor)` gives four lower faces and four upper faces
+with the corners of the fixture table, the upper ones with `tier: 'upper'` and the lower ones
+without a `tier` key; soffits, fascias, and eave ends exist only for the four eaves and match a
+plain hip of the same outline, pitch, and overhang (the overhang variant).
+
+Public surface: `deriveRoofGeometry`, `RoofFace.tier?: 'upper'`. Also assert the faces come lower
+first, in outline order, then upper.
+
+GREEN: `regionLines` in `roof-faces.ts` takes `roofBodyPlanes`; each face copies its plane's
+`tier`; `roofEaves` picks the lower face of an edge; `roof-corner-groups.ts` must join the
+degenerate four-plane corner where a lower hip meets the break (at (1000, 1000), every one of four
+planes is at 5000) into one corner.
+
+### Cycle 6: pin, two-plane faces tile and conform (core)
+
+Behavior: for random convex outlines with random profiles (`upperPitch` below `pitch`), the faces
+cover the footprint without overlap and every face corner lies on a neighbor's edge, as
+`roof-faces-properties.test.ts` and `roof-face-conformance.test.ts` check for plain roofs.
+
+Public surface: as cycle 5, plus the arbitraries in `core/roof/roof-arbitraries-test-support.ts`
+(extend there with a profile arbitrary, or add one in the two-plane samples file).
+
+This may pass when written, since cycle 5 built the faces. A lone `test:` commit is legal (the PR
+body says why). If a property fails, that is a real RED: the GREEN goes to the implementer in
+`roof-faces.ts`, `roof-corner-groups.ts`, or `roof-face-conformance.ts`, with a blue step. Keep
+the run count and seed policy of the existing property tests.
+
+### Cycle 7: the height of a two-plane body (core)
+
+Behavior: `roofBodyHeightAt(roofBody(mansardRoof(), floor), point)` is 4000 at (5000, 500), 5000 at
+(5000, 1000), 5500 at (5000, 2000), and 6500 at (5000, 4000).
+
+Public surface: `roofBody(roof, floor)`, `roofBodyHeightAt(body: RoofBody, point: Point): number |
+undefined`. GREEN: `roofBodyHeightAt` uses `roofBodyPlanes`.
+
+### Cycle 8: a gambrel's gable-end wall has a five-corner top (core)
+
+Behavior: the gambrel's `east` gable-end wall top runs (0 along the edge, 3000), (1000, 5000),
+(4000, 6500), (7000, 5000), (8000, 3000): its pieces have breaks at 1000, 4000, and 7000 mm along
+the edge with those top heights, and its bottoms are the plate.
+
+Public surface: `deriveRoofGeometry(gambrelRoof(), floor).gableEndWalls` (`GableEndWall` with
+`pieces: GableWallPiece[]` of `fromMm`, `toMm`, `topAtFrom`, `topAtTo`, `bottomAtFrom`,
+`bottomAtTo`). The test author reads `core/roof/gable-end-walls.test.ts` for how pieces are
+compared. GREEN: `gable-end-walls.ts` reads `roofBodyPlanes`.
+
+### Cycle 9: break lines (core, scene)
+
+Behavior: the mansard's lines are four eaves, four lower hips (corner to break corner), four
+`break` lines at 5000 along the inner rectangle, four upper hips, and one ridge (4000, 4000, 6500)
+to (6000, 4000, 6500); no line between a lower and an upper face is a ridge, and the break lines
+are not dropped as cuts between pieces. The gambrel's lines are two eaves, four rakes, two breaks,
+and one ridge. The plan primitives draw a break line in the crease style.
+
+Public surface: `deriveRoofGeometry(...).lines`, `RoofLineKind` gains `'break'`,
+`roofPlanPrimitives` from `core/scene/roof-plan-primitives.ts` (the test author reads its existing
+test for the call shape and asserts a break line's style equals a hip's).
+
+GREEN: decision 5 for `roof-lines.ts` and `joined-roof-lines.ts` (`kindAcross`);
+`isCutBetweenPieces` compares tier as well as edge id; `STYLE_OF_LINE_KIND.break =
+CREASE_STYLE`. Check every exhaustive `switch` or `Record` over `RoofLineKind` (`pnpm typecheck`
+finds them) and give `break` the crease treatment.
+
+### Cycle 10: a cross gable on a gambrel (core)
+
+Behavior: an invented gambrel main block with a plain gable wing whose ridge runs into the
+gambrel's south slope: the joined pass gives valleys from the wing eaves up to where the wing
+ridge meets the gambrel surface (on the lower plane, the upper plane, or across the break,
+depending on the wing ridge height; pin one case where the wing ridge meets the upper plane, so
+each valley crosses the break); the part of the gambrel under the wing is hidden; the gambrel's
+break line stops at the valleys; and the wing's gable-end walls do not poke through the gambrel.
+
+Public surface: `deriveJoinedRoofGeometry(placed: PlacedRoofBody, others: readonly
+PlacedRoofBody[]): RoofGeometry` and `placedRoofBodies(project)` or `placedRoofBodyOf` (the test
+author reads `core/roof/joined-roof-samples-test-support.ts` and `joined-roof-lines.test.ts` for
+the setup). The test author fixes the numbers in the RED commit with a throwaway probe of the
+expected planes (the planes are linear, so each valley end is a plane intersection).
+
+GREEN: `visible-roof-faces.ts`, `roof-line-surfaces.ts`, `roof-hidden-regions.ts`
+(`eaveHeightPlane` uses `plane.pitch` and `plane.rise`; `clipBelowBody` uses `roofBodyPlanes`;
+`eaveBandRegion` keeps `eavePlanes`), and `joined-gable-end-walls.ts` read the body planes;
+`visibleRoofFaces` keeps the face tier.
+
+If this cycle grows past one behavior (for example, gable-end walls fail on their own), split it
+into 10a (faces and lines) and 10b (gable-end walls) and tell the orchestrator.
+
+### Cycle 11: a porch roof runs on into an upper plane (core)
+
+Behavior: `runOnDistance(body, edgeId, other)` for a porch-like shed body whose top edge sits
+above the break of a two-plane house roof reads the upper plane, so the distance matches the
+point where the shed meets the upper plane, not where it would meet an extended lower plane.
+
+Public surface: `runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number` from
+`core/roof/run-on-distance.ts` (the test author reads `abutting-edge-run-on.test.ts` and
+`joined-porch-run-on.test.ts` for the setup). GREEN: `planeSlope` and `planeConstant` use the
+plane's pitch and rise; `standingAbovePlane` and `runOnDistance` use `roofBodyPlanes`.
+
+### Cycle 12: the neighbor memo sees a profile edit (core, scene)
+
+Behavior: when the profile of one roof changes (a new object with equal other fields), the
+derived scene of a neighboring roof that joins it changes too; when the profile is replaced by an
+equal one, the neighbor's node is reused.
+
+Public surface: the scene deriver as `core/scene/roof-node-joined-reuse.test.ts` uses it (the test
+author reads that test, which pins node reuse for joined roofs). GREEN: `sameRoofShape` compares
+`profile` by value (both absent, or both present with equal fields).
+
+### Cycle 13: the upper paint key (core)
+
+Behavior: `surfaceKey({ kind: 'roof-plane', roofId: 'r', edgeId: 'e', tier: 'upper' })` is
+`'roof-plane:r:e:upper'`; without `tier` it is `'roof-plane:r:e'`; `surfaceKeyOwnerId` of the
+upper key is `'r'`; `isRoofPaintKey` holds for it, so removing the roof drops it.
+
+Public surface: `SurfaceRef`, `surfaceKey`, `surfaceKeyOwnerId`, `isRoofPaintKey` from
+`core/index.ts`. Also `wholeSurfaceOf` maps the upper ref to `{ kind: 'roof-plane', roofId }`.
+GREEN: `core/model/paint.ts` only (the `roof-plane` member gains `tier?: 'upper'`, and
+`surfaceKeyParts` appends it after the edge id). The `tier` is meaningful only with `edgeId`; the
+type may say so with a union, at the implementer's choice.
+
+Schema: `SurfaceRef` is not stored in the document (paint keys are strings), so no schema change.
+The test author confirms this by reading the schema; if it is stored, stop and report.
+
+### Cycle 14: scene planes split by tier (core, scene)
+
+Behavior: `roofPlanesOf(roof, geometry)` for the mansard gives eight `RoofPlaneNode`s, the upper
+ones with `tier: 'upper'`, `surface` `{ kind: 'roof-plane', roofId, edgeId, tier: 'upper' }`, and
+`fallbackSurface` `{ kind: 'roof-plane', roofId }`; a plain roof's nodes are unchanged.
+
+Public surface: `roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[]`,
+`roofSceneNode(roof, floor, joined?)`, `RoofPlaneNode.tier?: 'upper'`. Assert through
+`roofSceneNode(...).planes` too, so the node carries them.
+
+### Cycle 15: the upper frame runs on across the break (core, scene)
+
+Behavior: for the mansard's `south` planes, the upper frame's `uAxis` equals the lower one's, its
+`vAxis` is the unit vector up the upper slope (`(inward, upperPitch) / hypot(1, upperPitch)`),
+and the v coordinate of a point on the break line is the same in both frames (`1000 * hypot(1,
+2)` mm).
+
+Public surface: `RoofPlaneNode.frame` (`SurfaceFrame` with `origin`, `uAxis`, `vAxis`) and the
+`SurfacePoint` helpers the existing `core/scene/roof-scene-node.test.ts` uses to read u and v. The
+lower frame must not change. GREEN: `planeFrame` takes the plane (pitch, rise, origin) instead of
+reading `roof.pitch`; an upper origin sits one lower slope length below the break line, down the
+upper plane.
+
+### Cycle 16: `roofShapeOf` (core)
+
+Behavior: `roofShapeOf(roof)` is `'mansard'` for a profile on edges that read as hip, `'gambrel'`
+for a profile on edges that read as gable, `'mixed'` for a profile on any other outline, and
+`roofFormOf(roof.outline)` when there is no profile.
+
+Public surface: `type RoofShape = RoofForm | 'mansard' | 'gambrel' | 'mixed'`,
+`roofShapeOf(roof: Roof): RoofShape`, both exported. `roofFormOf(outline)` does not change.
+
+### Cycle 17: two-plane presets (core, registries)
+
+Behavior: `twoPlaneRoofPresetFor(period, shape)` returns the pitch and profile of the spec 7 table
+for every period id, and the `unknown` row for an unknown id.
+
+Public surface: `twoPlaneRoofPresetFor(period: PeriodId, shape: 'mansard' | 'gambrel'): {
+pitch: number; profile: RoofProfile }`, `builtinTwoPlaneRoofPresets`,
+`TWO_PLANE_ROOF_PRESET_REGISTRY_VERSION` (1), from `core/index.ts`. Every entry satisfies the
+cycle 2 rules (assert with `checkedRoof` on a sample roof). Same registry pattern as
+`core/registries/roof-presets.ts`, which is not in `registryVersions`; keep it that way.
+
+### Cycle 18: parameters carry the profile (core, commands)
+
+Behavior: `setRoofParameters` with a profile sets it; with parameters that leave `profile` out it
+clears it; undo restores the earlier profile; a profile that breaks the cycle 2 rules is refused
+and leaves the roof as it was; `roofParametersOf(roof)` copies the profile.
+
+Public surface: `RoofParameters` gains `profile`; `setRoofParameters(floorId, roofId, parameters)`,
+`roofParametersOf`, the dispatcher (the test author reads
+`core/commands/handlers/set-roof-parameters.test.ts`, `roof-parameters-of.test.ts`, and
+`roof-commands-test-support.ts` for the setup). GREEN: `withParameters` deletes `profile` when
+absent, as it does `plateHeight`.
+
+### Cycle 19: `setRoofForm` (core, commands)
+
+Behavior: one `floor/set-roof-form` command sets named edge kinds and the parameters together,
+undo restores both in one step, and a result the rules refuse leaves the roof unchanged.
+
+Public surface: `SET_ROOF_FORM = 'floor/set-roof-form'`, `SetRoofFormParams { floorId; roofId;
+kinds: Record<string, RoofEdgeKind>; parameters: RoofParameters }`, `setRoofForm(floorId: string,
+roofId: string, form: { kinds; parameters }): Command<SetRoofFormParams>` (three parameters for the
+lint limit). Retrofit in the RED commit: the command-coverage tests
+(`core/commands/entrance-every-command.test.ts` and `core/commands/commands-keep-schema.test.ts`)
+need the new command.
+
+### Cycle 20: Mansard and Gambrel in the Form picker (editor)
+
+Behavior: the Form group offers Mansard after Hip when `roofFormsFor` includes `hip`, and Gambrel
+after Gable when it includes `gable`; a click on Mansard dispatches one `setRoofForm` with the hip
+edge kinds, the preset pitch, and the preset profile of the project's period; on a mansard, a
+click on Hip dispatches one `setRoofForm` with the hip kinds, the plain preset pitch, and no
+profile; the selected option reads Mansard or Gambrel from `roofShapeOf`.
+
+Public surface: `RoofInspector(props: ElementInspectorProps)` rendered as in
+`editor/elements/roof/roof-inspector.test.tsx`, with a spy `dispatch`; the expected commands built
+from `setRoofForm`, `edgeKindsForForm`, `twoPlaneRoofPresetFor`, and `roofPresetFor`.
+
+### Cycle 21: Break height and Upper pitch fields (editor)
+
+Behavior: a two-plane roof shows a Break height length field and an Upper pitch field under
+Pitch; a plain roof shows neither; committing a value dispatches `setRoofParameters` with the
+new profile and the other parameters unchanged; a value the rules refuse is not dispatched and
+shows the field's usual invalid state.
+
+Public surface: `RoofInspector` as cycle 20, field labels "Break height" and "Upper pitch". Add a
+story for a mansard roof in `roof-inspector.stories.tsx` or `roof-parameter-fields.stories.tsx`
+(story coverage).
+
+### Cycle 22: the finish list names lower and upper planes (editor)
+
+Behavior: for a mansard, the "Applies to" options read "Whole roof", then "Plane 1 (lower)" to
+"Plane 4 (lower)", then "Plane 1 (upper)" to "Plane 4 (upper)"; picking an upper plane targets
+`{ kind: 'roof-plane', roofId, edgeId, tier: 'upper' }`; a plain roof's list is unchanged.
+
+Public surface: `RoofFinishSection` rendered as in `roof-finish-section.test.tsx`.
+
+### Cycle 23: the harness house (bridge, app)
+
+Behavior: scene key `two-plane-roof-house` resolves to an invented two-story house: a mansard
+main block on the upper floor and a one-story gambrel wing on the south side whose ridge runs
+into the main block, so the scene has a level break on both bodies and valleys from the wing.
+
+Public surface: the fixture factory pattern of `bridge/react/every-roof-harness-fixtures.ts`
+and its test (`deriveSceneGraph`, roof node planes with tiers), `HARNESS_GEOMETRY_SCENE_KEYS` in
+`app/harness-environment.ts` and its test. The fixture names its figures as constants. The
+contract both roles read: main block 9000 by 7000 at elevation 3000 with plate 2700 above it,
+mansard preset values of the Victorian row; wing 4000 wide, 4000 deep, gambrel at the Colonial
+row, on the south wall (the camera looks at low y). The test author may adjust sizes in the RED
+commit if a probe shows the wing ridge misses the main roof; state the final numbers in the
+commit body.
+
+### Cycle 24: darwin baseline (test(e2e), outside the cycle)
+
+Add `test('renders a mansard house with a gambrel wing to a stable canvas', ...)` to
+`e2e/tests/scene-visual-regression.spec.ts`, calling `captureShell(page,
+'&scene=two-plane-roof-house', 'scene-two-plane-roof-house-webgl.png')`. Render with the sandbox
+off from a fresh build on its own port: `pnpm build && E2E_PORT=4184 pnpm exec playwright test
+--project=scene-webgl e2e/tests/scene-visual-regression.spec.ts -g "mansard house"
+--update-snapshots`. Look at the PNG (four steep lower planes, a level break, a shallow top, the
+gambrel wing's five-corner gable, valleys) before committing. Run the whole spec once without
+`--update-snapshots`. Commit: `test(e2e): pin the mansard and gambrel house scene to a baseline`.
+
+### Cycle 25: Linux baseline (orchestrator, after the first push)
+
+`gh workflow run refresh-scene-baselines.yml --repo drmrd/vernacular --ref
+feat/mansard-and-gambrel-roofs`, download the `scene-baselines` artifact, look at the PNG, and
+commit only `scene-two-plane-roof-house-webgl-scene-webgl-linux.png`: `test(e2e): add the Linux
+baseline for the mansard and gambrel house scene`. Until then the CI scene job fails on the
+missing snapshot. The off-hours windowing comes before the first push.
+
+### Cycle 26: e2e journey (test(e2e))
+
+`e2e/tests/journeys/make-a-mansard-roof-in-the-inspector.spec.ts`: draw a rectangle roof (as
+`draw-a-roof.spec.ts` does), pick Mansard in the inspector, check Break height and Upper pitch
+appear with the preset values, change Break height, then undo twice and check the Form reads Hip
+again. Use the helpers of `edit-a-roof-and-a-chimney-in-the-inspector.spec.ts`. Run it locally
+from a fresh build on its own port. If the journey-coverage gate needs a registry entry, add it
+in the same commit. Commit: `test(e2e): make a mansard roof in the inspector and undo it`.
+
+## Review focus
+
+1. **Bit identity.** Any change in an existing roof test or baseline is a defect in this lane.
+   Run the full core roof suite after cycles 3, 5, 9, and 10 and confirm no existing test moved.
+2. **The four-plane corner** at each lower hip's top (cycle 5): corner grouping must make one
+   corner, not two a hair apart, or a sliver face or a short phantom line appears.
+3. **A break above the apex** (a narrow roof with a tall break): no upper faces, no break lines,
+   and no empty upper scene planes. Add this as a test case in cycle 5 or 9 (a 2000 mm wide
+   gambrel at pitch 2 with a 3000 mm break).
+4. **Tier in every edge-id lookup:** `roofEaves`, `isCutBetweenPieces`, `visibleRoofFaces`,
+   `roofPlanesOf`, the finish list. A missed site shows as an eave on an upper face, a missing
+   break line, or merged lower and upper scene planes.
+5. **`eavePlanes` versus `roofBodyPlanes`.** Eaves, soffits, fascias, and eave bands use the eave;
+   everything about the surface uses the body planes.
+6. **Run-on and hidden regions** use each plane's own pitch, not the roof pitch.
+7. **#1649 stays open:** nothing in `core/porch/` changes, and `RoofProfile` is exported.
+
+## Done when
+
+| Issue #1279 acceptance (spec 10)                          | Proved by                         |
+| --------------------------------------------------------- | --------------------------------- |
+| Mansard: four steep planes, shallow top, level break      | Cycles 5, 9, 24                   |
+| Gambrel: two-plane slopes, five-corner gable-end walls    | Cycles 5, 8, 24                   |
+| A cross gable joins a gambrel along valleys               | Cycles 10, 24                     |
+| Save and reload keep the profile; old documents unchanged | Cycle 1                           |
+| Inspector presets; separate upper and lower finishes      | Cycles 13, 14, 17, 20, 21, 22, 26 |
+
+## Gate
+
+```sh
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
+pnpm schema:check
+pnpm rgb:audit
+```
+
+The orchestrating session runs `pnpm green:proof --commit HEAD` in the background after each
+GREEN that touches more than 25 lines of `core/roof/` (ADR-0225), and at least after cycles 3, 5,
+10, and 19. Before landing, `/clean-code-review` and `/review`.
+
+## Records
+
+- ADR-0284 and the spec land in the first `docs:` commit with the roofs spec amendments.
+- Cycle 1 is followed by the `docs:` commit for the format specification.
+- After landing, the knowledge curator checks ADR-0245 and ADR-0271 for lines that say "one plane
+  per eave" and adds a pointer to ADR-0284 if needed.
+
+## Not in this plan
+
+- **A flat mansard deck** (upper pitch 0). Recommend a new issue: "Give a mansard roof a flat
+  deck". Spec 9 says why.
+- **A bellcast eave** (a convex profile). It needs a different rule from the lowest plane.
+- **A profile on each edge.** Planes carrying their own pitch make it a smaller step later.
+- **A mansard on a porch** (#1649). Spec 8 lists what it needs.
+- **Adding mansard and gambrel to the every-roof test building** (#1570 follow-up). Optional,
+  after this lands.
+- **An "All upper planes" finish scope.** It needs a second fallback step; adding it later changes
+  no stored key.
