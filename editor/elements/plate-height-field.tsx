@@ -22,7 +22,7 @@ export function PlateHeightField({
   onCommit,
   onUseWallHeight,
 }: PlateHeightFieldProps): ReactElement {
-  const commitUnlessFollowingWalls = (committed: number) => {
+  const skipUnchangedWallHeight = (committed: number) => {
     if (followsWalls && committed === plateHeight) return
     onCommit(committed)
   }
@@ -33,7 +33,7 @@ export function PlateHeightField({
         label="Plate height"
         valueMm={plateHeight}
         preferences={preferencesForUnits(units)}
-        onCommitMm={commitUnlessFollowingWalls}
+        onCommitMm={skipUnchangedWallHeight}
       />
       <Button disabled={followsWalls} onClick={onUseWallHeight}>
         Use wall height
