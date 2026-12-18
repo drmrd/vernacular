@@ -225,7 +225,7 @@ function deeperDeckParameters(): PorchParameters {
   return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
 }
 
-/** One flight on the first open edge of the main porch, which has none, so the sample adds it. */
+/** One flight on the first open edge of the main porch, which has none, so a sample adds it. */
 function flightOnMainPorch(project: Project): PorchSteps[] {
   const porch = project.floors
     .find((candidate) => candidate.id === floor)
@@ -252,6 +252,13 @@ const PORCH_SAMPLES: CommandSamples = {
     porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
   [porches.SET_PORCH_STEPS]: (project) =>
     porches.setPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
+  [porches.ADD_PORCH_STEPS]: (project) => {
+    const [added] = flightOnMainPorch(project)
+    if (!added) throw new Error('The fixture main porch takes one more flight')
+    return porches.addPorchSteps(floor, ids.mainPorch, added).params
+  },
+  [porches.REMOVE_PORCH_STEPS]: () =>
+    porches.removePorchSteps(floor, ids.mainPorch, ids.mainPorchSteps).params,
 }
 
 const SELECTION = [ids.mainWall, ids.mainDimension]
