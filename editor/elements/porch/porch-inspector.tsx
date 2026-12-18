@@ -11,6 +11,7 @@ import { Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
+import { PorchSupportsGroup } from './porch-supports-group'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
   const node = nodeForFloor(nodes, activeFloorId)
@@ -36,6 +37,13 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
         porch={porch}
         units={units}
         plateHeight={porchPlateHeight(porch, floor)}
+        onCommit={changeParameters}
+        onPress={changeParameters}
+      />
+      <PorchSupportsGroup
+        key={porch.id}
+        porch={porch}
+        units={units}
         onCommit={changeParameters}
         onPress={changeParameters}
       />
