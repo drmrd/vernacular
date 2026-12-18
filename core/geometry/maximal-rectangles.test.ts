@@ -158,3 +158,77 @@ describe('maximalRectangles', () => {
     expect(second).toEqual(box([3000, 0], [7000, 10000]))
   })
 })
+
+describe('maximalRectangles with holes', () => {
+  const court = box([4000, 4000], [8000, 8000])
+
+  it('finds four bars in a square with a square hole, none over the hole', () => {
+    const rectangles = maximalRectangles([box([0, 0], [12000, 12000])], TOLERANCE_MM, [court])
+
+    expect(rectangles).toHaveLength(4)
+    expect(rectangles).toEqual(
+      expect.arrayContaining([
+        box([0, 0], [12000, 4000]),
+        box([0, 8000], [12000, 12000]),
+        box([0, 0], [4000, 12000]),
+        box([8000, 0], [12000, 12000]),
+      ]),
+    )
+  })
+
+  it('gives the same bars when the room around the hole and the hole room both count', () => {
+    const rooms = [box([-100, -100], [12100, 12100]), box([3900, 3900], [8100, 8100])]
+
+    const rectangles = maximalRectangles(rooms, TOLERANCE_MM, [box([4100, 4100], [7900, 7900])])
+
+    expect(rectangles).toHaveLength(4)
+    expect(rectangles).toEqual(
+      expect.arrayContaining([
+        box([-100, -100], [12100, 4100]),
+        box([-100, 7900], [12100, 12100]),
+        box([-100, -100], [4100, 12100]),
+        box([7900, -100], [12100, 12100]),
+      ]),
+    )
+  })
+
+  it('ignores a hole outside every polygon', () => {
+    const rectangles = maximalRectangles([box([0, 0], [10000, 6000])], TOLERANCE_MM, [
+      box([20000, 0], [22000, 2000]),
+    ])
+
+    expect(rectangles).toEqual([box([0, 0], [10000, 6000])])
+  })
+
+  it('gives no rectangles for a hole with a slanted side', () => {
+    const slantedHole = pts([4000, 4000], [8000, 4000], [8000, 8000], [5000, 8000])
+
+    expect(maximalRectangles([box([0, 0], [12000, 12000])], TOLERANCE_MM, [slantedHole])).toEqual(
+      [],
+    )
+  })
+
+  it('gives the same four bars, rotated, for a rotated square with a hole', () => {
+    const rectangles = maximalRectangles(
+      [rotate(box([0, 0], [12000, 12000]), ROTATION_DEGREES)],
+      TOLERANCE_MM,
+      [rotate(court, ROTATION_DEGREES)],
+    )
+
+    expect(rectangles).toHaveLength(4)
+    const expectedBars = [
+      box([0, 0], [12000, 4000]),
+      box([0, 8000], [12000, 12000]),
+      box([0, 0], [4000, 12000]),
+      box([8000, 0], [12000, 12000]),
+    ].map((bar) => rotate(bar, ROTATION_DEGREES))
+    for (const bar of expectedBars) {
+      const matched = rectangles.some((rectangle) =>
+        bar.every((corner) =>
+          rectangle.some((c) => Math.hypot(c.x - corner.x, c.y - corner.y) < 1),
+        ),
+      )
+      expect(matched).toBe(true)
+    }
+  })
+})
