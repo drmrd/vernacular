@@ -23,7 +23,7 @@ function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] 
 }
 
 /** The side of the edge's line that faces away from the roof, or nothing when the body lacks the edge. */
-function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefined {
+export function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefined {
   const { roof } = body
   const index = roof.outline.findIndex((edge) => edge.id === edgeId)
   const edge = roof.outline[index]
@@ -31,7 +31,7 @@ function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefi
 }
 
 /** The footprint of the body with the limit of the edge left out, cut to beyond the edge's line. */
-function bandBeyondEdge(body: RoofBody, edgeId: string): Point[] {
+export function bandBeyondEdge(body: RoofBody, edgeId: string): Point[] {
   const { roof } = body
   const otherLimits = roof.outline.flatMap((edge, index) =>
     edge.id === edgeId ? [] : [outsetHalfPlane(roof, edge, index)],
