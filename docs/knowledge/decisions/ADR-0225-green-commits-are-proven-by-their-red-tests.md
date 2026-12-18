@@ -134,6 +134,11 @@ worktree removal deletes: a Vitest config that narrows `include` to the RED file
 ranges, the JSON reporter, and `thresholds.break` set to null. A green proof run sets
 `incremental` to false, so it never reads or writes the weekly incremental file.
 
+A proof runs Stryker with four processes. By default Stryker starts almost one for each core, and
+half of them load the whole type program before the first mutant runs. A proof has few mutants. On
+an 18-core machine under load, one commit with six mutated ranges took 883 s with the default and
+102 s with four processes, and both runs left the same one survivor.
+
 The checker differs by folder. Mutants in `core/`, `storage/`, and `session/` use the `typescript`
 checker with the committed `tsconfig.stryker.json`. Mutants in `scripts/` run with no checker: the
 scripts are `.mjs` and the tooling config has no `checkJs`, so a checker cannot reject a mutant
