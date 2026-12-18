@@ -1,5 +1,5 @@
 import { createPorch } from './create-porch'
-import type { Porch } from '../model/porch'
+import type { Porch, PorchSteps } from '../model/porch'
 
 export const SAMPLE_PORCH_LENGTH_MM = 6000
 const SAMPLE_PORCH_DEPTH_MM = 2400
@@ -83,4 +83,50 @@ export function porchWithoutRoof(): Porch {
   const porch = samplePorch()
   delete porch.roof
   return porch
+}
+
+const SIDE_STEPS_POSITION_MM = 1200
+const NEAR_STEPS_POSITION_MM = 1500
+const FAR_STEPS_POSITION_MM = 4500
+
+/** A flight of steps like the sample's, on the edge and at the position given. */
+export function sampleFlight(id: string, edgeId: string, position: number): PorchSteps {
+  return {
+    id,
+    edgeId,
+    position,
+    width: SAMPLE_STEPS_WIDTH_MM,
+    treadDepth: SAMPLE_TREAD_DEPTH_MM,
+  }
+}
+
+/** The sample porch with a second flight of steps, on its east side. */
+export function porchWithFlightsOnTwoSides(): Porch {
+  return samplePorch({
+    steps: [
+      sampleFlight('front-steps', 'south', SAMPLE_STEPS_POSITION_MM),
+      sampleFlight('side-steps', 'east', SIDE_STEPS_POSITION_MM),
+    ],
+  })
+}
+
+/** The sample porch with two flights on its south side, the second listed one first along it. */
+export function porchWithTwoFlightsOnOneSide(): Porch {
+  return samplePorch({
+    steps: [
+      sampleFlight('far-steps', 'south', FAR_STEPS_POSITION_MM),
+      sampleFlight('near-steps', 'south', NEAR_STEPS_POSITION_MM),
+    ],
+  })
+}
+
+/** The sample porch with a flight on each of its three open sides. */
+export function porchWithFlightOnEveryOpenSide(): Porch {
+  return samplePorch({
+    steps: [
+      sampleFlight('front-steps', 'south', SAMPLE_STEPS_POSITION_MM),
+      sampleFlight('side-steps', 'east', SIDE_STEPS_POSITION_MM),
+      sampleFlight('back-steps', 'west', SIDE_STEPS_POSITION_MM),
+    ],
+  })
 }

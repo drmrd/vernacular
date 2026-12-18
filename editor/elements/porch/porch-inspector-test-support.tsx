@@ -33,12 +33,14 @@ export interface PorchProjectOptions {
   units?: UnitSystem
   /** The grade elevation of the site. Absent: the project has no site, so the grade is the floor. */
   gradeElevation?: number
+  /** The north bearing of the site in radians, plan-up to true north. Absent: plan-up is north. */
+  northBearing?: number
 }
 
 /** An invented project with one floor, `ground`, that stores the porches given. */
 export function projectWithPorches(
   porches: Porch[],
-  { units = 'metric', gradeElevation }: PorchProjectOptions = {},
+  { units = 'metric', gradeElevation, northBearing }: PorchProjectOptions = {},
 ): Project {
   const project = createEmptyProject({
     name: 'T',
@@ -52,7 +54,12 @@ export function projectWithPorches(
       porches,
     },
   ]
-  if (gradeElevation !== undefined) project.site = { gradeElevation }
+  if (gradeElevation !== undefined || northBearing !== undefined) {
+    project.site = {
+      ...(gradeElevation === undefined ? {} : { gradeElevation }),
+      ...(northBearing === undefined ? {} : { northBearing }),
+    }
+  }
   return project
 }
 
@@ -108,9 +115,14 @@ export function metersText(mm: number): string {
   return String(mm / MILLIMETERS_PER_METER)
 }
 
-export async function enterLength(label: string, millimeters: number) {
+/** Types a length into the field with the label, looked up in `scope` (the whole screen by default). */
+export async function enterLength(
+  label: string,
+  millimeters: number,
+  scope: Pick<typeof screen, 'getByLabelText'> = screen,
+) {
   const user = userEvent.setup()
-  const input = screen.getByLabelText(label)
+  const input = scope.getByLabelText(label)
   await user.clear(input)
   await user.type(input, `${metersText(millimeters)}{Enter}`)
 }
