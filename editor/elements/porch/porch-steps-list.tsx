@@ -118,7 +118,7 @@ export function PorchStepsList({
             }
             onRemove={() => {
               onRemove(flight.id)
-              // Intended even when refused: the only refusal is an unknown id, and the alert holds it.
+              // Focus moves to "Add steps" even on a refusal; the alert then holds the rule's sentence.
               addButtonRef.current?.focus()
             }}
           />
