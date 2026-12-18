@@ -1,14 +1,15 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {
-  DEFAULT_PORCH_SUPPORTS,
-  porchParametersOf,
-  type Porch,
-  type PorchSupports,
-} from '../../../core'
+import { DEFAULT_PORCH_SUPPORTS, porchParametersOf, type PorchSupports } from '../../../core'
 import { samplePorch } from '../../../core/porch/porch-samples-test-support'
-import { enterLength, metersText, renderPorch, storedPorch } from './porch-inspector-test-support'
+import {
+  enterLength,
+  metersText,
+  porchWithoutSupports,
+  renderPorch,
+  storedPorch,
+} from './porch-inspector-test-support'
 
 afterEach(cleanup)
 
@@ -24,12 +25,6 @@ function sampleSupports(): PorchSupports {
   const { supports } = samplePorch()
   if (!supports) throw new Error('The sample porch has no supports')
   return supports
-}
-
-function porchWithoutSupports(): Porch {
-  const porch = samplePorch()
-  delete porch.supports
-  return porch
 }
 
 function supportsGroup() {

@@ -3,15 +3,10 @@ import { fn, within, expect } from 'storybook/test'
 import { DEFAULT_PORCH_SUPPORTS } from '../../../core'
 import { samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
+import { porchWithoutSupports } from './porch-inspector-test-support'
 import { PorchSupportsGroup } from './porch-supports-group'
 
 const PIER_HEIGHT_MM = 600
-
-function porchWithoutSupports() {
-  const porch = samplePorch()
-  delete porch.supports
-  return porch
-}
 
 const meta: Meta<typeof PorchSupportsGroup> = {
   title: 'Editor/Elements/PorchSupportsGroup',
