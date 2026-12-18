@@ -27,13 +27,17 @@ updated: 2026-12-18
 Accepted on 18 December 2026 with the spec `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`
 and the plan `docs/plans/2026-12-18-mansard-and-gambrel-roofs.md`, for issue #1279. It amends
 sections 4.1, 5, 6.3, 9.1, 9.2, and 16 of `docs/specs/2026-12-04-roofs-and-porches.md` (the roofs
-spec), and it extends ADR-0245 without changing its rulings.
+spec). It extends ADR-0245 and treats that record's conventions as provisional.
 
 ## Context
 
 ADR-0245 makes a roof an authored convex body. Each outline edge is an eave, a gable, or abutting,
 and the surface is the lowest of the eave planes, one plane on each eave edge, all at one pitch.
 The model stores no form. Hip, gable, and shed are read from the edge kinds.
+
+Those conventions were meant as a first step. They are to be extended as Vernacular supports more
+roof designs, and this record is the first extension. So it should not fix them in place: a later
+design should be able to add to the profile without a migration.
 
 ADR-0246 moved mansard and gambrel roofs to 1.0, since each adds a second plane to an eave and that
 is easier to build once the one-plane bodies are proven. The one-plane bodies, their joins, and the
@@ -51,60 +55,77 @@ keys are named by the edge id. The line kinds tell a ridge from a hip by height 
 break line would read as a ridge. The texture frame of section 9.2 starts every plane at the plate
 with one pitch.
 
+A mansard often ends in a flat deck. An upper pitch of 0 would make every upper plane the same
+level plane, and the face derivation has no line between two coincident planes.
+
 ## Decision
 
-1. **The profile is one optional field on the roof.** `Roof.profile?: RoofProfile`, with
-   `breakHeight` (millimeters above the plate, above 0) and `upperPitch` (above 0 and below
-   `pitch`). `pitch` stays the pitch of the plane that rises from the eave. The model still stores
-   no form: a mansard is a profile on a hip outline, and a gambrel is a profile on a gable outline.
-   The break is a height, not a horizontal inset, because a designer sizes a mansard by the story
-   it holds.
+1. **The profile is a list of breaks, stored on each roof.** `Roof.profile?: RoofProfile` holds
+   `breaks`, and each `RoofBreak` has a `height` above the plate and a `pitchAbove`. The lower
+   pitch stays in `pitch`. All three values belong to the roof: period presets fill them in, and
+   the inspector edits them. The model still stores no form: a mansard is a profile on a hip
+   outline, and a gambrel is a profile on a gable outline. The rules accept exactly one break for
+   now. The schema sets no upper limit, so a three-pitch roof later needs no schema change.
 
-2. **Each eave edge gives two planes, and the body is the lowest of them all.** The upper plane
-   starts at the break height, `breakHeight / pitch` in from the plate line, and rises at
-   `upperPitch`. A plane carries its own pitch and its height at its origin line, and the line
+2. **The break is a height.** We store the break as a height above the plate, not as a horizontal
+   inset, because a designer sizes a mansard by the story it holds, the height stays put when the
+   lower pitch is edited, and it stays a usable number as the lower plane nears vertical, where an
+   inset shrinks toward 0.
+
+3. **Each eave edge gives a plane for each tier, and the body is the lowest of them all.** The
+   upper plane starts at the break height, `height / pitch` in from the plate line, and rises at
+   `pitchAbove`. A plane carries its own pitch and its height at its origin line, and the line
    where two planes meet is worked out from both. For a roof with no profile, every plane has the
    roof's pitch and a height of 0 at its origin, and the result must not change in any bit, so the
    existing faces and baselines stay as they are.
 
-3. **Faces and scene planes carry a tier.** A face or a scene plane of an upper plane carries
-   `tier: 'upper'`. A lower one leaves the field out, so the output for a roof with no profile is
-   unchanged. Eaves, soffits, fascias, and eave ends belong to the lower plane.
+4. **A pitch of 0 above the break makes one deck plane.** The derivation then builds a single
+   level plane for the whole roof in place of the upper planes, so no two planes coincide and no
+   merge rule is needed. The deck face belongs to no edge. The crease formula handles a level
+   plane without dividing by its pitch.
 
-4. **A new line kind, `break`.** It names a convex crease where the surface falls the same way on
-   both sides. The plan draws it in the crease style. A ridge is level too, but the surface falls
-   away from it on both sides, so the kinds are told apart by slope, not by height. No line of a
-   roof without a profile changes kind.
+5. **Faces and scene planes carry a tier.** The tier counts the breaks below a plane. A lower face
+   or scene plane leaves the field out, so the output for a roof with no profile is unchanged.
+   Eaves, soffits, fascias, and eave ends belong to the lower plane.
 
-5. **An upper plane has its own paint key.** `roof-plane:<roofId>:<edgeId>:upper`, from a
-   `roof-plane` ref with `tier: 'upper'`. The lower plane keeps `roof-plane:<roofId>:<edgeId>`. An
-   upper plane without a treatment falls back to the whole roof, not to the lower plane, because
-   the two usually wear different roofing. A roof's removal drops the upper keys with the rest,
-   since they share the `roof-plane` kind. A scope for "every upper plane" is left for later. It
-   needs a second fallback step, and adding it later changes no stored key.
+6. **A new line kind, `break`.** A convex crease is a ridge or a hip when the surface falls away
+   from it on both sides, and a break when one side falls away and the other rises or stays level.
+   The plan draws it in the crease style. No line of a roof without a profile changes kind.
 
-6. **An upper plane's texture frame continues the lower one.** Its second axis follows
-   `upperPitch`. Its origin sits one lower slope length below the break line, down the upper
-   plane, so courses run on across the break.
+7. **The upper planes and the deck have their own paint keys.** An upper plane is
+   `roof-plane:<roofId>:<edgeId>:upper-1`, from a `roof-plane` ref with `tier: 1`, and a later
+   second break gives `upper-2`. The deck is a new kind, `roof-deck:<roofId>`, which cannot clash
+   with an edge id. The lower plane keeps `roof-plane:<roofId>:<edgeId>`. An upper plane or a deck
+   without a treatment falls back to the whole roof, not to the lower plane, because the two
+   usually wear different roofing. A roof's removal drops these keys with the rest. A scope for
+   "every upper plane" is left for later. It needs a second fallback step, and adding it later
+   changes no stored key.
 
-7. **The change is additive.** `schemaRevision` of version 19 goes from 1 to 2, with no migration
+8. **The texture frames.** An upper plane's second axis follows `pitchAbove`, and its origin sits
+   one lower slope length below the break line, down the upper plane, so courses run on across
+   the break. A deck's frame lies level, along the roof's first eave edge and its inward normal,
+   measured from the plan origin.
+
+9. **The change is additive.** `schemaRevision` of version 19 goes from 1 to 2, with no migration
    (ADR-0178). The format specification gains `profile` in its Roof entry when the field lands.
 
-8. **One command sets a form.** `floor/set-roof-form` sets the edge kinds and the roof parameters
-   in one undo step, so a click on Mansard or Gambrel (edge kinds, pitch, profile) or back to a
-   plain form (edge kinds, pitch, no profile) is one step. `floor/set-roof-parameters` carries the
-   profile, and parameters without one clear it.
+10. **One command sets a form.** `floor/set-roof-form` sets the edge kinds and the roof parameters
+    in one undo step, so a click on Mansard or Gambrel (edge kinds, pitch, profile) or back to a
+    plain form (edge kinds, pitch, no profile) is one step. `floor/set-roof-parameters` carries
+    the profile, and parameters without one clear it.
 
 ## Consequences
 
-- A flat mansard deck (an upper pitch of 0) is refused. Coincident planes would need a merge rule
-  and their own finish key. A follow-up issue tracks it.
+- A flat mansard deck ships with the two-plane roofs, and the scene baseline and the inspector
+  cover it.
 - A tall break on a narrow roof leaves the upper planes with no face, and the roof looks plain.
   That is allowed, and no notice is raised.
 - A memo that compares roofs by their fields must compare `profile` too, or a neighbor roof keeps
   a stale join after a profile edit.
 - A porch roof gets a mansard (#1649) by giving `PorchRoof` an optional profile that `porchRoof`
-  copies onto the body, and a `porch-roof:<porchId>:<edgeId>:upper` key. The geometry needs
-  nothing more.
-- A different profile on each edge, and a different pitch on each edge, stay later work. Planes
-  that carry their own pitch make both smaller steps.
+  copies onto the body, plus porch forms of the upper plane key and the deck key. The geometry
+  needs nothing more.
+- Later roof designs extend this profile. A second break lifts a rule, a different profile on
+  each edge is an optional override on the edge, and a curved or bellcast profile adds a field
+  beside `breaks` and a rule other than the lowest plane. Planes that carry their own pitch also
+  make a different pitch on each edge a smaller step.
