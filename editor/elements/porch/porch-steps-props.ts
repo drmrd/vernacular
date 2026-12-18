@@ -1,6 +1,8 @@
 import {
+  addPorchSteps,
   porchFlights,
   porchLevels,
+  removePorchSteps,
   resolveGradeElevation,
   setPorchSteps,
   type Command,
@@ -8,6 +10,7 @@ import {
   type Porch,
   type Project,
   type UnitSystem,
+  withNewPorchSteps,
 } from '../../../core'
 import type { PorchStepsListProps } from './porch-steps-list'
 
@@ -33,16 +36,17 @@ export function porchStepsListProps({
   units,
   site,
   commit,
-  clear,
+  press,
 }: PorchStepsWiring): PorchStepsListProps {
+  const newFlight = withNewPorchSteps(porch)?.at(-1)
   return {
     porch,
     units,
     northBearing: site?.northBearing,
     noRisers: hasNoRisers(porch, floor, site),
-    canAdd: true,
+    canAdd: newFlight !== undefined,
     onCommitSteps: (steps) => commit(setPorchSteps(floor.id, porch.id, steps)),
-    onRemove: clear,
-    onAdd: clear,
+    onRemove: (stepsId) => press(removePorchSteps(floor.id, porch.id, stepsId)),
+    onAdd: () => newFlight && press(addPorchSteps(floor.id, porch.id, newFlight)),
   }
 }

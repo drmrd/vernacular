@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react'
+import { useId, useRef, type ReactElement, type RefObject } from 'react'
 import { preferencesForUnits, type Porch, type PorchSteps, type UnitSystem } from '../../../core'
 import { Button, Stack } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
@@ -57,17 +57,26 @@ function PorchFlightGroup({
             onCommitMm={(value) => change(key, value)}
           />
         ))}
-        <Button onClick={onRemove}>Remove</Button>
+        <Button aria-label={`Remove ${name.toLowerCase()}`} onClick={onRemove}>
+          Remove
+        </Button>
       </Stack>
     </div>
   )
 }
 
-function AddStepsButton({ canAdd, onAdd }: Pick<PorchStepsListProps, 'canAdd' | 'onAdd'>) {
+function AddStepsButton({
+  canAdd,
+  onAdd,
+  buttonRef,
+}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd'> & {
+  buttonRef: RefObject<HTMLButtonElement | null>
+}) {
   const unavailableReasonId = useId()
   return (
     <>
       <Button
+        ref={buttonRef}
         aria-disabled={canAdd ? undefined : true}
         aria-describedby={canAdd ? undefined : unavailableReasonId}
         onClick={() => {
@@ -92,6 +101,7 @@ export function PorchStepsList({
   onAdd,
 }: PorchStepsListProps): ReactElement {
   const names = porchFlightNames(porch, northBearing)
+  const addButtonRef = useRef<HTMLButtonElement>(null)
   return (
     <div role="group" aria-label="Steps">
       <Stack gap="space-2">
@@ -105,13 +115,16 @@ export function PorchStepsList({
             onCommitFlight={(updated) =>
               onCommitSteps(porch.steps.map((one) => (one.id === updated.id ? updated : one)))
             }
-            onRemove={() => onRemove(flight.id)}
+            onRemove={() => {
+              onRemove(flight.id)
+              addButtonRef.current?.focus()
+            }}
           />
         ))}
         {noRisers && (
           <p role="status">The deck is at or below the ground, so these steps have no risers</p>
         )}
-        <AddStepsButton canAdd={canAdd} onAdd={onAdd} />
+        <AddStepsButton canAdd={canAdd} onAdd={onAdd} buttonRef={addButtonRef} />
       </Stack>
     </div>
   )
