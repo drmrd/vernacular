@@ -245,7 +245,7 @@ describe('runOnAbuttingEdge with several roofs on the floor', () => {
     expect(startsOf(runOnAbuttingEdge(body, [lowerRoof, house]))).toEqual(porchRunTo(1500))
   })
 
-  it('keeps the first of two roofs that give the same run-on', () => {
+  it('does not depend on the order of the roofs when two give the same run-on', () => {
     // A shed (south eave only) over y 0 to 1200 has the house's south plane and a footprint that
     // ends at 1200 + 300 = 1500, so it also runs on 1500 but would reach its far side.
     const shed = bodyOf(
@@ -259,6 +259,6 @@ describe('runOnAbuttingEdge with several roofs on the floor', () => {
     const body = porchBody()
 
     expect(startsOf(runOnAbuttingEdge(body, [house, shed]))).toEqual(porchRunTo(1500))
-    expect(runOnAbuttingEdge(body, [shed, house])).toBe(body.roof)
+    expect(startsOf(runOnAbuttingEdge(body, [shed, house]))).toEqual(porchRunTo(1500))
   })
 })
