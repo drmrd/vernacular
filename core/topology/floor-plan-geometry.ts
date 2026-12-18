@@ -1,5 +1,6 @@
 import { pathLength, pointAlong } from '../geometry/wall-path'
 import type { Floor, Opening, RoomRecord, WallSide } from '../model/types'
+import { isOpenToSkyPurpose } from '../registries/room-purposes'
 import { getOrCreate } from './get-or-create'
 import { distanceAlongEdge, edgeCarriesWall } from './opening-edge'
 import { clampedOpeningPlacement } from './openings'
@@ -151,7 +152,8 @@ function roomsWithRecords(
     const recordId = binding.recordByRoom.get(index)
     if (recordId === undefined) return room
     const record = records.find((candidate) => candidate.id === recordId)
-    return mergeOverride({ ...room, id: roomIdFromRecord(recordId), recordId }, record)
+    const bound = mergeOverride({ ...room, id: roomIdFromRecord(recordId), recordId }, record)
+    return isOpenToSkyPurpose(record?.purpose) ? { ...bound, openToSky: true } : bound
   })
 }
 

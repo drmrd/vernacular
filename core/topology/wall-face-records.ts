@@ -27,6 +27,8 @@ export interface PlanRoom extends Room {
   readonly faces: readonly { readonly wallId: string; readonly side: WallSide }[]
   /** The id of the stored room record bound to this room, set only on a bound room. */
   readonly recordId?: string
+  /** True on a room bound to a record whose purpose has no roof, such as a courtyard. */
+  readonly openToSky?: boolean
 }
 
 const SIDES: readonly WallSide[] = ['positive', 'negative']
