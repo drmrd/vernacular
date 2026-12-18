@@ -58,6 +58,28 @@ const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
   },
 }
 
+export const SET_SITE_GRADE_ELEVATION = 'site/set-grade-elevation'
+
+export interface SetSiteGradeElevationParams {
+  gradeElevation: number
+}
+
+export function setSiteGradeElevation(
+  gradeElevation: number,
+): Command<SetSiteGradeElevationParams> {
+  return {
+    type: SET_SITE_GRADE_ELEVATION,
+    params: { gradeElevation },
+    description: 'Set site ground level',
+  }
+}
+
+const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevationParams> = {
+  apply(state, params) {
+    state.site = { ...state.site, gradeElevation: params.gradeElevation }
+  },
+}
+
 export const ADD_OBSTRUCTION = 'site/add-obstruction'
 
 export interface AddObstructionParams {
@@ -110,6 +132,7 @@ export function registerSiteCommands(registry: CommandRegistry<Project>): Comman
     .register(SET_SITE_LOCATION, setSiteLocationHandler)
     .register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
     .register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
+    .register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
     .register(ADD_OBSTRUCTION, addObstructionHandler)
     .register(REMOVE_OBSTRUCTION, removeObstructionHandler)
 }
