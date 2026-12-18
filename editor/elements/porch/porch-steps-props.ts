@@ -10,7 +10,9 @@ import {
   type Porch,
   type Project,
   type UnitSystem,
+  acceptedPorch,
   withNewPorchSteps,
+  woundStoredPorch,
 } from '../../../core'
 import type { PorchStepsListProps } from './porch-steps-list'
 
@@ -31,12 +33,13 @@ function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean
 
 export function porchStepsListProps({
   floor,
-  porch,
+  porch: storedPorch,
   units,
   site,
   commit,
   press,
 }: PorchStepsWiring): PorchStepsListProps {
+  const porch = acceptedPorch(storedPorch) ?? woundStoredPorch(storedPorch)
   const newFlight = withNewPorchSteps(porch)?.at(-1)
   return {
     porch,

@@ -3,6 +3,7 @@ import { requireRule } from '../../model/require-rule'
 import type { Floor, Project } from '../../model/types'
 import { isPorchPaintKey } from '../../paint/porch-paint-keys'
 import { porchBeamBottom, porchPierTop } from '../../porch/porch-dimensions'
+import { woundStoredPorch } from '../../porch/porch-winding'
 import {
   checkedPorch,
   porchWithOutline,
@@ -147,7 +148,7 @@ const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
         !hasFlight(porch, params.steps.id),
         `Porch ${porch.id} already has steps ${params.steps.id}`,
       )
-      return porchWithSteps(porch, [...porch.steps, params.steps])
+      return porchWithSteps(porch, [...woundStoredPorch(porch).steps, params.steps])
     })
   },
 }
@@ -161,7 +162,7 @@ const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> =
       )
       return porchWithSteps(
         porch,
-        porch.steps.filter((flight) => flight.id !== params.stepsId),
+        woundStoredPorch(porch).steps.filter((flight) => flight.id !== params.stepsId),
       )
     })
   },
