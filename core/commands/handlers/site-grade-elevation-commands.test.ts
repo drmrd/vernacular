@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CLEAR_SITE_GRADE_ELEVATION,
+  clearSiteGradeElevation,
   registerSiteCommands,
   SET_SITE_GRADE_ELEVATION,
   setSiteGradeElevation,
@@ -7,6 +9,7 @@ import {
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { createEmptyProject } from '../../model/factories'
+import { resolveGradeElevation } from '../../model/site'
 import { RuleError } from '../../model/require-rule'
 import type { Project } from '../../model/types'
 
@@ -129,5 +132,58 @@ describe('the rule for the ground level', () => {
     const project = newProject()
     dispatcherFor(project).dispatch(setSiteGradeElevation(level))
     expect(project.site?.gradeElevation).toBe(level)
+  })
+})
+
+describe('clearSiteGradeElevation', () => {
+  it('removes the stored ground level so the site has no own gradeElevation', () => {
+    const project = newProject()
+    project.site = { gradeElevation: -900 }
+    dispatcherFor(project).dispatch(clearSiteGradeElevation())
+    expect(Object.hasOwn(project.site ?? {}, 'gradeElevation')).toBe(false)
+  })
+
+  it('keeps the other site fields when it clears the ground level', () => {
+    const project = newProject()
+    project.site = { northBearing: 0.5, timezone: 'America/New_York', gradeElevation: -900 }
+    dispatcherFor(project).dispatch(clearSiteGradeElevation())
+    expect(project.site).toEqual({ northBearing: 0.5, timezone: 'America/New_York' })
+  })
+
+  it('makes the resolved ground level 0 again', () => {
+    const project = newProject()
+    project.site = { gradeElevation: -900 }
+    dispatcherFor(project).dispatch(clearSiteGradeElevation())
+    expect(resolveGradeElevation(project.site)).toBe(0)
+  })
+
+  it('restores the stored ground level after one undo', () => {
+    const project = newProject()
+    project.site = { northBearing: 0.5, gradeElevation: -900 }
+    const dispatcher = dispatcherFor(project)
+    dispatcher.dispatch(clearSiteGradeElevation())
+    dispatcher.undo()
+    expect(project.site).toEqual({ northBearing: 0.5, gradeElevation: -900 })
+  })
+
+  it('leaves a project with no site without a site', () => {
+    const project = newProject()
+    dispatcherFor(project).dispatch(clearSiteGradeElevation())
+    expect(project.site).toBeUndefined()
+  })
+
+  it('leaves a site with no stored ground level equal to what it was', () => {
+    const project = newProject()
+    project.site = { northBearing: 0.5 }
+    dispatcherFor(project).dispatch(clearSiteGradeElevation())
+    expect(project.site).toEqual({ northBearing: 0.5 })
+  })
+
+  it('describes the command by its type and no params', () => {
+    const command = clearSiteGradeElevation()
+    expect({ type: command.type, params: command.params }).toEqual({
+      type: CLEAR_SITE_GRADE_ELEVATION,
+      params: {},
+    })
   })
 })

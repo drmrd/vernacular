@@ -157,6 +157,7 @@ const PAINT_AND_SITE_SAMPLES: CommandSamples = {
   [sites.SET_SITE_NORTH_BEARING]: () => sites.setSiteNorthBearing(NORTH_BEARING_RADIANS).params,
   [sites.SET_SITE_GRADE_ELEVATION]: () =>
     sites.setSiteGradeElevation(GRADE_ELEVATION_MILLIMETERS).params,
+  [sites.CLEAR_SITE_GRADE_ELEVATION]: () => sites.clearSiteGradeElevation().params,
   [sites.SET_SITE_TIMEZONE]: () => sites.setSiteTimezone('America/Chicago').params,
   [sites.ADD_OBSTRUCTION]: () => sites.addObstruction(structuredClone(ADDED_OBSTRUCTION)).params,
   [sites.REMOVE_OBSTRUCTION]: () => sites.removeObstruction(ids.obstruction).params,
