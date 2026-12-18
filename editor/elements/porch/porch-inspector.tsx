@@ -3,11 +3,13 @@ import {
   formatArea,
   porchArea,
   porchPlateHeight,
+  type Command,
   type Floor,
   type Porch,
+  type PorchParameters,
   preferencesForUnits,
   setPorchParameters,
-  type PorchParameters,
+  type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
 import { lengthRejectionMessage } from '../../plan/length-rejection-message'
@@ -28,35 +30,49 @@ function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspecto
   return { floor, porch }
 }
 
-const REFUSED_PRESS_MESSAGE = 'The porch rules refused that change.'
+const UNAPPLIED_PRESS_MESSAGE = 'That change could not be applied.'
+
+interface PressRefusal {
+  refusal: string | null
+  press: (command: Command) => void
+  clear: () => void
+}
+
+/** Dispatches a press, and keeps the rule's sentence when a refusal comes back instead of throwing. */
+function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
+  const [refusal, setRefusal] = useState<string | null>(null)
+  const clear = () => setRefusal(null)
+  const press = (command: Command) => {
+    try {
+      dispatch(command)
+      clear()
+    } catch (error) {
+      setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
+    }
+  }
+  return { refusal, press, clear }
+}
 
 interface PorchInspectorBodyProps {
   floor: Floor
   porch: Porch
-  units: ElementInspectorProps['project']['meta']['units']
+  units: UnitSystem
   dispatch: ElementInspectorProps['dispatch']
 }
 
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, dispatch }: PorchInspectorBodyProps) {
-  const [refusal, setRefusal] = useState<string | null>(null)
-  const changeParameters = (parameters: PorchParameters) =>
-    dispatch(setPorchParameters(floor.id, porch.id, parameters))
+  const { refusal, press, clear } = usePressRefusal(dispatch)
+  const parametersCommand = (parameters: PorchParameters) =>
+    setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
     porch,
     units,
     onCommit: (parameters) => {
-      changeParameters(parameters)
-      setRefusal(null)
+      dispatch(parametersCommand(parameters))
+      clear()
     },
-    onPress: (parameters) => {
-      try {
-        changeParameters(parameters)
-        setRefusal(null)
-      } catch (error) {
-        setRefusal(lengthRejectionMessage(error, REFUSED_PRESS_MESSAGE))
-      }
-    },
+    onPress: (parameters) => press(parametersCommand(parameters)),
   }
   return (
     <Stack gap="space-2">
