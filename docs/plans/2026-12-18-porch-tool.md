@@ -4,10 +4,9 @@
 > `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
 > implementation source and the implementer never reads test source. Every cycle ends with a
 > `refactor:` commit, empty when the review finds nothing. One branch. It can land as one pull
-> request, or as three (cycles 1 to 9, 10 to 13, 14 to 18) if the owner splits the handles off
-> (owner decision 1).
+> request, or as three (cycles 1 to 9, 10 to 13, 14 to 18).
 
-Branch `feat/draw-a-porch-with-the-porch-tool`, from `origin/main` at e98dea8ab. Spec: `docs/specs/2026-12-11-porch-views.md`, sections 3.3 (the Porch tool), 3.5 (moving and resizing), 8 (the editor entry, "Add steps"), 9 (the four core functions), 11.1 (L-shaped and wrap-around porches), and decisions 4, 5, and 6. Also `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.2 and 4.4 (the porch model and its rules), 12.1 (tools), and 13 (period presets). The porch-views plan `docs/plans/2026-12-11-porch-views.md`, pull request 5 (its cycles 22 to 27), sketched this work; this plan replaces that sketch. Prior rulings: ADR-0272 (the tool registry), ADR-0273 (a registered tool shows its feedback through one context and owns its keys), ADR-0274 (the Roof tool, two corners that snap to wall faces), ADR-0275 (the Chimney tool), ADR-0259 and ADR-0260 (the porch rules, and one outline command that carries the steps), ADR-0276 (the porch inspector adds and removes a flight with its own commands), ADR-0245 (convex bodies), ADR-0115 (keyboard authoring), ADR-0155 (a focused control owns its keys), ADR-0264 (an element kind has an editor entry), ADR-0227 (a control gives its reason), ADR-0111 (story coverage), ADR-0225 (green proof). Related: #1569 and #1564 (L-shaped and wrap-around porches, designed in parallel), #1336, #1512 and #1528 (the tool contract, and handle edits that move into the select tool), #1552 (handles on a selected roof), #79.
+Branch `feat/draw-a-porch-with-the-porch-tool`, from `origin/main` at e98dea8ab. Spec: `docs/specs/2026-12-11-porch-views.md`, sections 3.3 (the Porch tool), 3.5 (moving and resizing), 8 (the editor entry, "Add steps"), 9 (the four core functions), 11.1 (L-shaped and wrap-around porches), and decisions 4, 5, and 6. Also `docs/specs/2026-12-04-roofs-and-porches.md`, sections 4.2 and 4.4 (the porch model and its rules), 12.1 (tools), and 13 (period presets). The porch-views plan `docs/plans/2026-12-11-porch-views.md`, pull request 5 (its cycles 22 to 27), sketched this work; this plan replaces that sketch. Prior rulings: ADR-0272 (the tool registry), ADR-0273 (a registered tool shows its feedback through one context and owns its keys), ADR-0274 (the Roof tool, two corners that snap to wall faces), ADR-0275 (the Chimney tool), ADR-0259 and ADR-0260 (the porch rules, and one outline command that carries the steps), ADR-0276 (the porch inspector adds and removes a flight with its own commands), ADR-0245 (convex bodies), ADR-0115 (keyboard authoring), ADR-0155 (the keyboard and command model), ADR-0264 (an element kind has an editor entry), ADR-0227 (a control gives its reason), ADR-0111 (story coverage), ADR-0225 (green proof). This lane's records: ADR-0287 (the Porch tool, the starting flight, and "Add steps") and ADR-0289 (handles that an element editor defines), both proposed, with the spec edits they explain. Related: #1569 and #1564 (L-shaped and wrap-around porches, designed in parallel), #1336, #1512 and #1528 (the tool contract, and handle edits that move into the select tool), #1552 (handles on a selected roof), #79.
 
 The docs that the lane prompt named as `docs/specs/2026-12-07-porch-core.md`, `docs/specs/2026-12-17-porch-inspector.md`, and `docs/specs/2026-12-17-tool-registry.md` are plans, under `docs/plans/`. No spec has those names.
 
@@ -64,7 +63,7 @@ Each was read on this branch at e98dea8ab.
 2. **The input ends in a list of corners.** The tool turns its two corners into four with `roofRectangleCorners`, then calls one core function that takes `corners: readonly Point[]`. Nothing after the input assumes four corners, so #1569 adds an input and not a second placement path. `startingPorch` takes the same list, which widens the porch-views plan's four-tuple.
 3. **The two-corner input becomes shared.** The roof's corner state, snap, and keys move from `editor/elements/roof/` to `editor/plan/` under neutral names (contract below). The move happens in the GREEN of the first cycle that needs it, as the chimney plan moved two roof helpers.
 4. **The placement comes from core.** `porchPlacement(project, floorId, corners)` reads the floor's walls and rooms and the effective period, and returns the porch or names why not. The hook only wires it. The command carries the built porch, so it replays the same anywhere.
-5. **The starting flight faces away from the house.** It goes to the middle of the longest open edge that shares no corner with an attached edge, and to the longest open edge when every open edge touches one or none is attached. On a porch drawn along one wall this is the edge opposite the wall, as #1515 says. On a wide, shallow porch the spec's rule ("the longest open edge") gives the same edge. They differ only on a porch deeper than it is wide (owner decision 2).
+5. **The starting flight faces away from the house.** It goes to the middle of the longest open edge that shares no corner with an attached edge, and to the longest open edge when every open edge touches one or none is attached. On a porch drawn along one wall this is the edge opposite the wall, as #1515 says. On a wide, shallow porch the spec's rule ("the longest open edge") gives the same edge. They differ only on a porch deeper than it is wide (owner ruling 2).
 6. **The tool stays armed** after a porch is placed, and the new porch is selected, as with roofs. Escape with a first corner set drops it; at rest it is not claimed, so `useEscapeToSelect` returns to Select. Arming the tool leaves "Roof lines" as it is: the deck and steps show without it.
 7. **Steps placement is a second tool of the porch kind, with no chip.** Id `place-porch-steps`, label "Add steps", cursor `crosshair`, no `chip`, as `calibrateTool` has none. `ElementEditor` gains `secondaryTools?: readonly ToolEntry[]`, "tools of the kind that a control other than a chip arms", and `BUILTIN_TOOLS` reads them after the kind's `tool`. A pointer press of "Add steps" arms it; keyboard activation (a click with `detail === 0`) still adds the flight at once. One click on an open edge of the selected porch adds a flight and returns to Select. A click elsewhere adds nothing, shows a notice, and keeps the placement. Escape is unclaimed, so `useEscapeToSelect` ends it.
 8. **The plan marks the open edges through the tool feedback.** `ToolFeedback` gains `marks?: readonly (readonly [Point, Point])[]`, drawn by `ToolFeedbackLayer` as lines with `data-testid="plan-tool-mark"`. The feedback context stays the one channel of ADR-0273.
@@ -73,15 +72,15 @@ Each was read on this branch at e98dea8ab.
 11. **Handles work from the keyboard through proxies.** While one element with handles is selected, the accessible overlay has one button for each handle, named by compass side, for example "North-east corner of Porch 1" and "South edge of Porch 1". An arrow key on a focused handle moves it 100 mm, Shift 1000 mm, as the selection nudge does (`editor/plan/selection-key-actions.ts`). The keys are claimed, so they do not also nudge the whole porch.
 12. **Messages are plain sentences**, in `editor/elements/porch/porch-tool-messages.ts` (table below). "Porch placed" and "Steps added" are transient announcements, so they win over "Selected Porch 1" until the next pointer move. A refusal is a notice and stands until the next press or key the tool handles.
 
-## Owner decisions
+## Owner rulings
 
-Each is a fork that the spec, the issue, and the code do not settle. The plan goes ahead on the default and names the cycle to drop or change.
+The owner ruled on 2026-12-18. ADR-0287 and ADR-0289 record the rulings, and the porch-views spec carries the edits.
 
-1. **Handles in this lane, or an issue of their own?** Decision 5 of the porch-views spec says the handles are built "only if the roof's handle code can serve a second kind", and that otherwise the plan stops and asks before they move to an issue of their own. No roof handle code exists (#1552 is open, in 1.0), while #1515 scopes the handles in. **Default: build the handles here as a kind-neutral seam on the element editor (decisions 9 to 11), so #1552 gives the roof the same handles by filling one field.** The handles then serve two kinds by design. The alternative is to drop cycles 14 to 17 and file "Resize a selected porch with corner and edge handles" in 0.5.0 beside #1552.
-2. **Which open edge gets the starting flight?** **Default: the edge facing away from the house (decision 5), as #1515 says.** The alternative is the spec's "longest open edge", which `withNewPorchSteps` already does. The default refines decision 4 of the spec, so the tool's ADR records it.
-3. **A rectangle that overlaps a room.** The spec does not say. **Default: refuse with "A porch cannot stand inside the house" when the rectangle overlaps a room's outer outline by more than a strip 1 mm deep.** A porch snapped against a wall face overlaps nothing. The alternative is to place it anyway; then drop the refusal from cycles 4 and 7.
-4. **Where does the chip go?** **Default: Draw, after Roof, since a porch is drawn by two corners as a roof is.** The alternative is Period, after Stairs.
-5. **How "Add steps" arms a placement.** **Default: a chipless second tool registered through `ElementEditor.secondaryTools` (decision 7).** #1512 is specifying the tool contract now and may give a kind several tools; the field is the smallest step toward that. The alternative is a mode of the Porch tool (spec decision 6, option 2), which the owner did not take.
+1. **Handles are built in this lane** as a hook any element kind can use (decisions 9 to 11, cycles 14 to 17). #1552 gives the roof the same handles by filling one field. This settles the condition of spec decision 5.
+2. **The starting flight faces away from the house** (decision 5), as #1515 says, and not toward the spec's longest open edge. Spec decision 4 and section 9.2 now say so.
+3. **A rectangle that overlaps a room is refused** with "A porch cannot stand inside the house" when it overlaps a room's outer outline by more than a strip 1 mm deep (cycles 4 and 7).
+4. **The chip goes in the Draw section, after Roof** (cycle 5).
+5. **"Add steps" arms a second porch tool with no chip**, registered through `ElementEditor.secondaryTools` (decision 7, cycles 11 and 12). #1512 may replace the field when it specifies the tool contract.
 
 ## Contract
 
@@ -301,7 +300,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 - **Tests**, with invented walls of an 8000 by 6000 story (front face on y = -100 for a 200 mm wall on y = 0):
   - Corners `(1000,-100) (7000,-100) (7000,-2500) (1000,-2500)` on a Victorian floor give four edges, the one on the face `attached` and three `open`; round columns, the Victorian pier and railing, deck drop 50, roof pitch 0.25 and overhang 300, and roof edge kinds that `edgeKindsForForm` gives for `hip` (the attached edge abuts).
   - Contemporary gives the shed form with its eave on the edge opposite the wall. Postwar gives no supports, railing, or roof, and still one flight.
-  - One flight, 1200 wide, centered on the edge opposite the wall. On a porch 2400 along the wall and 6000 deep, the flight is still on the edge opposite the wall (owner decision 2). With two attached edges (a porch in an inside corner of an L-shaped story), it is on the longer free edge. With nothing attached, it is on the longest edge.
+  - One flight, 1200 wide, centered on the edge opposite the wall. On a porch 2400 along the wall and 6000 deep, the flight is still on the edge opposite the wall (owner ruling 2). With two attached edges (a porch in an inside corner of an L-shaped story), it is on the longer free edge. With nothing attached, it is on the longest edge.
   - Clockwise and counterclockwise corners give the same porch apart from ids. Edge ids are unique. The given id is kept.
   - Corners with no area throw.
 - **Implementer.** `withAttachedEdges`, `porchPresetFor`, `edgeKindsForForm`, `withNewPorchSteps(porch, at)` from cycle 2, and `woundStoredPorch` or the existing winding helper. The flight-edge rule lives here and nowhere else.
@@ -419,10 +418,12 @@ Scope items of the issue: the presets registry (cycle 1); the starting porch (cy
 
 ## ADR needs
 
-No ADR number is assigned to this lane. The implementation needs one, possibly two; the orchestrator assigns the numbers before the knowledge curation step.
+Both records are written ahead of the code, as `proposed`, with the spec edits:
 
-1. **The Porch tool's behavior and the spec edits.** It records the tool (two corners, the shared snap, the tool stays armed, refusals and their sentences), the starting flight facing away from the house (refines decision 4 of the porch-views spec), "Add steps" as a chipless second tool armed by a pointer press, `ToolFeedback.marks`, and `ElementEditor.secondaryTools`. It rules on owner decisions 2 to 5. `docs/specs/2026-12-11-porch-views.md` sections 3.3, 8, and 9.2 change with it. It extends ADR-0273 and ADR-0274.
-2. **Handles on the element editor.** `ElementEditor.handles`, the kind-neutral host ahead of the selection move, live dispatch with a coalescing command, and handle proxies in the overlay with arrow-key moves. It rules on owner decision 1 and is the seam #1552 and #1528 build on. It may be a section of the first ADR if the orchestrator prefers one record; it is its own decision.
+1. **ADR-0287, the Porch tool.** The tool (two corners, the shared snap, the tool stays armed, refusals and their sentences), the starting flight facing away from the house, "Add steps" as a second tool with no chip, `ToolFeedback.marks`, and `ElementEditor.secondaryTools`. It explains the edits to sections 3.3, 8, 9.2, and decision 4 of `docs/specs/2026-12-11-porch-views.md`.
+2. **ADR-0289, handles on the element editor.** `ElementEditor.handles`, the kind-neutral hook ahead of the selection move, one coalescing command per move, and handle proxies in the overlay with arrow-key moves. It explains the edits to section 3.5 and decision 5.
+
+The knowledge curation step at the end of the branch sets both to `current`, adds the files that landed to their `sourceFiles`, and corrects any detail the build changed. Use no other ADR number.
 
 ## Open design questions
 
@@ -436,7 +437,7 @@ These do not block the plan. Each has the choice the plan makes.
 
 ## Records
 
-- One ADR (or two), written by the knowledge curation step and committed with the change, with the spec edits.
+- ADR-0287 and ADR-0289, brought up to date by the knowledge curation step and committed with the change.
 - `ARCHITECTURE.md`: one line that an element editor may carry handles and secondary tools.
 - `CHANGELOG.md` is written by the release tooling from the `feat:` commits.
 
