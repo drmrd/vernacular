@@ -238,11 +238,11 @@ the rest within 10 percent. These rows moved most:
 - The main-thread rows of the building views in the daylight and drafting styles at the plain
   level: 8.6 to 9.5 ms and 6.2 to 6.8 ms.
 
-A change smaller than those spreads is within the noise of this machine. The figures stand for this machine and these
-conditions only. They say nothing about a low-end integrated GPU (see issues #740 and #851). Every
-mount of the 3D view also logged `Failed to load texture` for the ground's grass texture (no
-description exists for that asset), so the timed scene draws the ground without it and the 3D frame
-figures leave out the cost of that texture.
+A change smaller than those spreads is within the noise of this machine. The figures stand for this
+machine and these conditions only. They say nothing about a low-end integrated GPU (see issues #740
+and #851). Every mount of the 3D view also logged `Failed to load texture` for the ground's grass
+texture (no description exists for that asset), so the timed scene draws the ground without it and
+the 3D frame figures leave out the cost of that texture.
 
 The floor views stay inside the 8 ms render budget. Three findings from this first baseline have
 their own issues:
