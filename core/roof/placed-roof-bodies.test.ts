@@ -13,6 +13,7 @@ import {
   oneStory,
   sampleFloor,
   twoStory,
+  wallHeightPorch,
   wingRoof,
 } from './joined-roof-samples-test-support'
 import { sampleRoof, sampleRoofWithoutPlateHeight } from './roof-samples-test-support'
@@ -112,5 +113,52 @@ describe('placedRoofBodies', () => {
     const [placed] = placedRoofBodies(project)
 
     expect(placed?.body.plateHeight).toBe(SHORT_CEILING_MM)
+  })
+})
+
+describe('the porch roof body against a roof of its floor', () => {
+  const PORCH_ID = 'porch-joined'
+
+  function porchStartsOf(project: Parameters<typeof placedRoofBodies>[0]) {
+    const placed = placedRoofBodies(project).find(({ body }) => body.roof.id === PORCH_ID)
+    return {
+      starts: placed?.body.roof.outline.map((edge) => edge.start),
+      source: placed?.source,
+    }
+  }
+
+  it('runs the wall-height porch roof 1500 mm on past its wall', () => {
+    const porch = wallHeightPorch()
+
+    const { starts, source } = porchStartsOf(oneStory([mainRoof()], [porch]))
+
+    expect(starts).toEqual([
+      { x: 2000, y: -2000 },
+      { x: 8000, y: -2000 },
+      { x: 8000, y: 1500 },
+      { x: 2000, y: 1500 },
+    ])
+    expect(source).toBe(porch)
+  })
+
+  it('keeps the porch roof under the eave at its wall', () => {
+    const { starts } = porchStartsOf(oneStory([mainRoof()], [joinedSamplePorch()]))
+
+    expect(starts).toContainEqual({ x: 8000, y: 0 })
+    expect(starts).toContainEqual({ x: 2000, y: 0 })
+  })
+
+  it('keeps the porch roof at its wall when the only roof is on another floor', () => {
+    const project = {
+      floors: [
+        sampleFloor('ground', 0, { porches: [wallHeightPorch()] }),
+        sampleFloor('upper', UPPER_FLOOR_ELEVATION_MM, { roofs: [mainRoof()] }),
+      ],
+    }
+
+    const { starts } = porchStartsOf(project)
+
+    expect(starts).toContainEqual({ x: 8000, y: 0 })
+    expect(starts).toContainEqual({ x: 2000, y: 0 })
   })
 })

@@ -18,6 +18,7 @@ import {
   mainRoof,
   oneStory,
   shortGableRoof,
+  wallHeightPorch,
 } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { SLOW_PROPERTY_TIMEOUT_MS } from './roof-arbitraries-test-support'
@@ -145,6 +146,10 @@ const ORDERED_SAMPLES: { name: string; project: Plan }[] = [
   { name: 'cross gable', project: oneStory([mainRoof(), crossGableRoof()]) },
   { name: 'L-shaped story', project: oneStory([legARoof(), legBRoof()]) },
   { name: 'porch against the main roof', project: oneStory([mainRoof()], [joinedSamplePorch()]) },
+  {
+    name: 'wall-height porch run on into the main roof',
+    project: oneStory([mainRoof()], [wallHeightPorch()]),
+  },
 ]
 
 describe.each(ORDERED_SAMPLES)('the valleys of the $name', ({ project }) => {

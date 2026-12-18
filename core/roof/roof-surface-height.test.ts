@@ -4,6 +4,7 @@ import type { Floor, Project } from '../model/types'
 import type { Roof } from '../model/roof'
 import type { Porch } from '../model/porch'
 import { SAMPLE_PORCH_CONTEXT, samplePorch } from '../porch/porch-samples-test-support'
+import { mainRoof, oneStory, wallHeightPorch } from './joined-roof-samples-test-support'
 import { roofSurfaceHeightAt } from './roof-surface-height'
 import { SAMPLE_PLATE_HEIGHT_MM, sampleRoof } from './roof-samples-test-support'
 
@@ -210,5 +211,16 @@ describe('roofSurfaceHeightAt over a porch with a roof', () => {
     const project = projectOf([floorWithPorches([samplePorch({ id: 'porch:sample' })])])
 
     expect(roofSurfaceHeightAt(project, OVER_PORCH)).toBeUndefined()
+  })
+})
+
+describe('roofSurfaceHeightAt over a porch roof that runs on above the house roof', () => {
+  /** The porch south plane, 2700 + 0.25 * (500 + 2000), where the house is at 2950. */
+  const PORCH_HEIGHT_AT_POINT_MM = 3325
+
+  it('reads the porch roof where it runs above the house roof', () => {
+    const project = oneStory([mainRoof()], [wallHeightPorch()])
+
+    expect(roofSurfaceHeightAt(project, { x: 5000, y: 500 })).toBe(PORCH_HEIGHT_AT_POINT_MM)
   })
 })
