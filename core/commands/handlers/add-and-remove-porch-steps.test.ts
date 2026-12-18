@@ -86,7 +86,24 @@ describe('addPorchSteps', () => {
       addPorchSteps(GROUND_FLOOR_ID, 'porch-sample', flight({ id: 'front-steps' })),
     )
 
-    expect(thrown.message).toMatch(/front-steps/)
+    expect(thrown.message).toBe('Porch porch-sample already has steps front-steps')
+    expect(project).toStrictEqual(before)
+  })
+
+  it('refuses a flight with the id of one of two flights the porch has', () => {
+    const [front] = samplePorch().steps
+    const side = flight({ id: 'side-steps', edgeId: 'west' })
+    const project = projectWithPorches({
+      ground: [samplePorch({ steps: [front as PorchSteps, side] })],
+    })
+    const before = structuredClone(project)
+
+    const thrown = refusalCause(
+      porchDispatcher(project),
+      addPorchSteps(GROUND_FLOOR_ID, 'porch-sample', flight({ id: 'side-steps', edgeId: 'east' })),
+    )
+
+    expect(thrown.message).toBe('Porch porch-sample already has steps side-steps')
     expect(project).toStrictEqual(before)
   })
 

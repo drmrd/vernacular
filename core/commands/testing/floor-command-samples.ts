@@ -27,6 +27,8 @@ import {
   MAIN_WALL_LENGTH_MM,
   PORCH_DECK_DROP_MM,
   PORCH_DEPTH_MM,
+  PORCH_FLIGHT_TREAD_DEPTH_MM,
+  PORCH_FLIGHT_WIDTH_MM,
   PORCH_LENGTH_MM,
   SIDE_WALL_LENGTH_MM,
 } from './extensions-fixture'
@@ -37,8 +39,6 @@ import type { CommandSamples } from './project-command-samples'
 const ids = FIXTURE_IDS
 const floor = ids.groundFloor
 const STEP_MM = 250
-const PORCH_STEPS_WIDTH_MM = 1000
-const PORCH_TREAD_DEPTH_MM = 280
 const NEW_WALL_THICKNESS_MM = 150
 const ADDED_OPENING_POSITION_MM = 3000
 const MOVED_OPENING_POSITION_MM = 1200
@@ -225,22 +225,20 @@ function deeperDeckParameters(): PorchParameters {
   return { deckDrop: PORCH_DECK_DROP_MM + STEP_MM }
 }
 
-/** One flight on the first open edge of the main porch, which has none, so a sample adds it. */
-function flightOnMainPorch(project: Project): PorchSteps[] {
+/** One flight on the first open edge of the main porch (south), which holds no flight yet. */
+function flightOnMainPorch(project: Project): PorchSteps {
   const porch = project.floors
     .find((candidate) => candidate.id === floor)
     ?.porches?.find((candidate) => candidate.id === ids.mainPorch)
   const edge = porch?.outline.find((candidate) => candidate.kind === 'open')
   if (!edge) throw new Error('The fixture main porch has an open edge')
-  return [
-    {
-      id: 'steps-added',
-      edgeId: edge.id,
-      position: PORCH_LENGTH_MM / 2,
-      width: PORCH_STEPS_WIDTH_MM,
-      treadDepth: PORCH_TREAD_DEPTH_MM,
-    },
-  ]
+  return {
+    id: 'steps-added',
+    edgeId: edge.id,
+    position: PORCH_LENGTH_MM / 2,
+    width: PORCH_FLIGHT_WIDTH_MM,
+    treadDepth: PORCH_FLIGHT_TREAD_DEPTH_MM,
+  }
 }
 
 const PORCH_SAMPLES: CommandSamples = {
@@ -251,12 +249,9 @@ const PORCH_SAMPLES: CommandSamples = {
   [porches.SET_PORCH_PARAMETERS]: () =>
     porches.setPorchParameters(floor, ids.mainPorch, deeperDeckParameters()).params,
   [porches.SET_PORCH_STEPS]: (project) =>
-    porches.setPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
-  [porches.ADD_PORCH_STEPS]: (project) => {
-    const [added] = flightOnMainPorch(project)
-    if (!added) throw new Error('The fixture main porch takes one more flight')
-    return porches.addPorchSteps(floor, ids.mainPorch, added).params
-  },
+    porches.setPorchSteps(floor, ids.mainPorch, [flightOnMainPorch(project)]).params,
+  [porches.ADD_PORCH_STEPS]: (project) =>
+    porches.addPorchSteps(floor, ids.mainPorch, flightOnMainPorch(project)).params,
   [porches.REMOVE_PORCH_STEPS]: () =>
     porches.removePorchSteps(floor, ids.mainPorch, ids.mainPorchSteps).params,
 }

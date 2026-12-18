@@ -162,8 +162,8 @@ function roof(id: string, westXMm: number): Roof {
   return probed(boxRoof(id, options), id)
 }
 
-const PORCH_FLIGHT_WIDTH_MM = 1000
-const PORCH_FLIGHT_TREAD_DEPTH_MM = 280
+export const PORCH_FLIGHT_WIDTH_MM = 1000
+export const PORCH_FLIGHT_TREAD_DEPTH_MM = 280
 
 /** A porch of the fixture. The main porch has one flight, on its west edge. */
 function porch(id: string, westXMm: number): Porch {
