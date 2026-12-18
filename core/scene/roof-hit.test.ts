@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createFloor } from '../model/factories'
 import type { Point } from '../model/types'
 import { roofFootprint } from '../roof/roof-body'
+import { createRoof } from '../roof/create-roof'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
 import { ROOF_HIT_PRIORITY, roofHit } from './roof-hit'
 import { roofSceneNode } from './roof-scene-node'
@@ -104,5 +105,25 @@ describe('roofHit bounds of a roof that another roof covers', () => {
     expect(roofHit.bounds(visible)).toEqual(
       planBoundsOf(visible.lines.flatMap((line) => [line.from, line.to])),
     )
+  })
+
+  it('bounds a roof that another roof partly covers by the box around its visible lines', () => {
+    const partlyCovering = createRoof({
+      id: 'partly-covering',
+      edges: [
+        { start: { x: 3000, y: -2000 } },
+        { start: { x: 11000, y: -2000 } },
+        { start: { x: 11000, y: 8000 } },
+        { start: { x: 3000, y: 8000 } },
+      ],
+      pitch: 1.5,
+      overhang: 400,
+    })
+    const roofs = [largeRoof(), partlyCovering]
+    const partlyCovered = roofNodeOf(sceneOfRoofs(roofs), largeRoof().id)
+    const visibleBox = planBoundsOf(partlyCovered.lines.flatMap((line) => [line.from, line.to]))
+
+    expect(roofHit.bounds(partlyCovered)).toEqual(visibleBox)
+    expect(visibleBox).not.toEqual(planBoundsOf(roofFootprint(largeRoof())))
   })
 })
