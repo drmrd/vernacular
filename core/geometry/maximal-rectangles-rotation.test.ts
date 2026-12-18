@@ -30,7 +30,7 @@ const BOX: Point[] = [
 ]
 
 describe('maximalRectangles frame rotation', () => {
-  it.each([Math.PI / 2, -Math.PI / 2])(
+  it.each([Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI, 0])(
     'returns exact integer corners when the longest side is a quarter turn (%s rad) from the axes',
     (turn) => {
       const upright = rotated(BOX, turn).map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) }))
@@ -41,6 +41,23 @@ describe('maximalRectangles frame rotation', () => {
       expect(plainSortedCorners(rectangles[0] ?? [])).toEqual(plainSortedCorners(upright))
     },
   )
+
+  it('returns exact integer corners for a frame within 1e-12 rad of the axes', () => {
+    const nearlyAxisAligned: Point[] = [
+      { x: 0, y: 0 },
+      { x: 1e12, y: 1 },
+      { x: 1e12, y: BOX_DEPTH_MM },
+      { x: 0, y: BOX_DEPTH_MM },
+    ]
+
+    const rectangles = maximalRectangles([nearlyAxisAligned], TOLERANCE_MM)
+
+    expect(rectangles.length).toBeGreaterThan(0)
+    for (const corner of rectangles.flat()) {
+      expect(Number.isInteger(corner.x + 0)).toBe(true)
+      expect(Number.isInteger(corner.y + 0)).toBe(true)
+    }
+  })
 
   it.each([1e-5, 1e-4])(
     'keeps a real turn of %s rad instead of snapping it to the axes',
