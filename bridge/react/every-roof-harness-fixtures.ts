@@ -19,9 +19,10 @@ import { roofedSouthWallPorch } from './porch-harness-fixtures'
 // roof has a cross gable on its front (the low-y side), a canted bay on its ground floor, and a
 // one-story wing on its east side whose roof runs under the main eave to the main wall. A porch
 // on the front of the wing has a roof that joins the wing roof, and a walled courtyard behind the
-// wing has no roof. Walls are 200 mm thick. A wall of one room has its center line 100 mm inside
-// its outer face; a wall that two rooms share has its center line on the round number, because
-// that line is the outer edge of both rooms and the corner the Roof tool snaps to.
+// wing has no roof. Walls are 200 mm thick. Every outer wall has its center line 100 mm inside its
+// outer face, so the east wall of the main block stands on the same center line on both stories
+// (x = 9900) and the wing roof starts at the outer face of that wall (x = 10000), the corner the
+// Roof tool snaps to.
 
 const WALL_THICKNESS_MM = 200
 const FACE_INSET_MM = WALL_THICKNESS_MM / 2
@@ -77,24 +78,24 @@ const GROUND_MAIN_OUTLINE: readonly Point[] = [
   { x: BAY_FRONT_LEFT_MM + BAY_CORNER_SHIFT_MM, y: BAY_FRONT_CENTER_Y },
   { x: BAY_FRONT_RIGHT_MM - BAY_CORNER_SHIFT_MM, y: BAY_FRONT_CENTER_Y },
   { x: BAY_BACK_RIGHT_MM - BAY_CORNER_SHIFT_MM, y: NEAR_CENTER_LINE_MM },
-  { x: MAIN_WIDTH_MM, y: NEAR_CENTER_LINE_MM },
-  { x: MAIN_WIDTH_MM, y: MAIN_FAR_Y },
+  { x: MAIN_FAR_X, y: NEAR_CENTER_LINE_MM },
+  { x: MAIN_FAR_X, y: MAIN_FAR_Y },
   { x: NEAR_CENTER_LINE_MM, y: MAIN_FAR_Y },
 ]
 
 /** The wing front and far walls and the garden walls round the court, ending on the main wall. */
 const WING_AND_COURT_RUN: readonly Point[] = [
-  { x: MAIN_WIDTH_MM, y: NEAR_CENTER_LINE_MM },
+  { x: MAIN_FAR_X, y: NEAR_CENTER_LINE_MM },
   { x: WING_FAR_X, y: NEAR_CENTER_LINE_MM },
   { x: WING_FAR_X, y: COURT_FAR_Y },
-  { x: MAIN_WIDTH_MM, y: COURT_FAR_Y },
-  { x: MAIN_WIDTH_MM, y: MAIN_FAR_Y },
+  { x: MAIN_FAR_X, y: COURT_FAR_Y },
+  { x: MAIN_FAR_X, y: MAIN_FAR_Y },
 ]
 
 /** The back wall of the wing, which also closes the court on its south side. */
 const WING_BACK_RUN: readonly Point[] = [
   { x: WING_FAR_X, y: WING_DEPTH_MM },
-  { x: MAIN_WIDTH_MM, y: WING_DEPTH_MM },
+  { x: MAIN_FAR_X, y: WING_DEPTH_MM },
 ]
 
 function wallRun(corners: readonly Point[], prefix: string): Wall[] {
