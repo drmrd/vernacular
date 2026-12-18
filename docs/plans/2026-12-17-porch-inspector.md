@@ -519,11 +519,12 @@ Each GREEN brief ends with `pnpm vitest run editor app scripts tests/architectur
 
 ## Baselines
 
-Thirteen story baselines under `e2e/stories/__screenshots__/`, Linux only, captured by `e2e/stories/story-visual.spec.ts` on CI after cycle 12 and committed as `test(e2e): record the Linux baselines for the porch inspector stories`:
+Fifteen story baselines under `e2e/stories/__screenshots__/`, Linux only, captured by `e2e/stories/story-visual.spec.ts` on CI after cycle 12 and committed as `test(e2e): record the Linux baselines for the porch inspector stories`:
 
 - `editor-elements-plateheightfield--following-the-walls-linux.png`, `editor-elements-plateheightfield--set-by-hand-linux.png`
 - `editor-elements-porchdeckfields--default-linux.png`
 - `editor-elements-porchsupportsgroup--off-linux.png`, `editor-elements-porchsupportsgroup--on-piers-linux.png`
+- `editor-elements-porchpartgroup--part-off-linux.png`, `editor-elements-porchpartgroup--part-on-linux.png`
 - `editor-elements-porchrailinggroup--default-linux.png`
 - `editor-elements-porchroofgroup--default-linux.png`
 - `editor-elements-porchstepslist--two-flights-linux.png`, `editor-elements-porchstepslist--no-risers-linux.png`, `editor-elements-porchstepslist--every-side-taken-linux.png`

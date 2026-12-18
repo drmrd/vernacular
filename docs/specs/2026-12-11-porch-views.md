@@ -381,7 +381,8 @@ placement. The plan marks the open edges of the selected porch, and a click on o
 a flight centered on the click and moved to fit (9.4). A click anywhere else adds nothing and
 leaves the placement armed, and the cancel key ends it. Activating the button from the keyboard
 still adds the flight at the middle of the longest open edge that has none, so the keyboard path
-needs no pointing. When no open edge has room, the button is unavailable and says why.
+needs no pointing. When every open edge holds a flight, the button is unavailable and says why. When a free edge
+has no room, the button stays available and the press shows the rule's sentence in an alert.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5). Each step of a drag sends
 the steps fitted to the new outline (9.3) and then the outline with its edges marked again
@@ -439,8 +440,9 @@ porch and the new outline itself, so a caller must not wind the steps again, for
 `withNewPorchSteps(porch, at)` returns the steps list with one more flight. Given an edge and a
 position along it, the flight is centered there and moved to fit. Given neither, it goes to the
 middle of the longest open edge that has no flight. The flight is 1200 mm wide, or as wide as a
-shorter edge allows. When no open edge has room, the function returns nothing and the "Add
-steps" button is unavailable with a reason.
+shorter edge allows. When no open edge has room, the function returns nothing and the press of "Add steps" shows
+the rule's sentence in an alert. The button is unavailable only when every open edge holds a
+flight.
 
 ## 10. Tests and baselines
 
