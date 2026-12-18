@@ -129,7 +129,10 @@ function victorianProject(walls: Wall[], withUpperFloor: boolean): Project {
     appVersion: '0.0.0',
   })
   project.floors = [createFloor('Ground', { id: GROUND_FLOOR_ID, walls })]
-  if (withUpperFloor) project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID }))
+  if (withUpperFloor) {
+    const elevation = project.floors[0].defaultCeilingHeight
+    project.floors.push(createFloor('Upper', { id: UPPER_FLOOR_ID, elevation }))
+  }
   return project
 }
 
