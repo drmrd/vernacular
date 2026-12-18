@@ -790,14 +790,21 @@ selected edge is open as #1592.
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.
 - **Chimney.** One press places a stack, as furniture and stairs are placed, and the tool stays
-  armed. The stack has the default size (610 by 610 mm, 914 mm above the roof), rotation 0, and the
-  active floor as its base floor. It is centered on the pressed point with no snap, and it becomes
-  the selection. The inspector has the size, rotation, base floor, and height above the roof. A
-  ghost, the outline of the stack a press would place, follows the last input: the pointer, or the
-  keyboard candidate once an arrow key has moved it. A press inside a stack that already stands is
-  refused with "A chimney already stands there". Two stacks may touch or partly overlap, as long as
-  the new center lies outside every standing stack. The tool handles no Escape, so Escape returns to Select. The chip is in the Period
-  group between Fireplace and Stairs, and it is available (ADR-0275).
+  armed. The stack has the default size (610 by 610 mm, 914 mm above the roof) and the active floor
+  as its base floor, and it becomes the selection. Within the snap radius of a wall face on the
+  active floor, inner or outer, the stack snaps flush against the face on the pointer's side and
+  turns so its width runs along the wall; near a corner it snaps into the corner. Held Alt, or
+  Alt+Enter from the keyboard, places it at the raw point. A stack that does not snap keeps the
+  tool's rotation, 0 when the tool is armed. R turns that rotation to the next direction square to
+  a wall of the room around the stack, and Shift+R steps the other way; the options strip has an angle
+  field for a typed rotation. R and Shift+R turn a selected stack the same way. The inspector has
+  the size, rotation, base floor, height above the roof, and a Finish section with the color
+  picker. A ghost, the outline of the stack a press would place, follows the last input:
+  the pointer, or the keyboard candidate once an arrow key has moved it. A press whose stack center
+  falls inside a stack that already stands is refused with "A chimney already stands there". Two
+  stacks may touch or partly overlap, as long as the new center lies outside every standing stack.
+  The tool handles no Escape, so Escape returns to Select. The chip is in the Period group between
+  Fireplace and Stairs, and it is available (ADR-0275, ADR-0288).
 
 Each tool works from the keyboard as well (ADR-0115), each inspector field has a label, and each
 new entity has a proxy in the accessible overlay so it can be selected without a pointer.
