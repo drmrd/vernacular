@@ -1219,6 +1219,11 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export {
+  NEW_PORCH_STEPS_TREAD_DEPTH_MM,
+  NEW_PORCH_STEPS_WIDTH_MM,
+  withNewPorchSteps,
+} from './porch/new-porch-steps'
 export { withAttachedEdges } from './porch/porch-attachment'
 export type { PorchBeam, PorchCeiling } from './porch/porch-beam-ceiling'
 export { porchBeams, porchCeiling } from './porch/porch-beam-ceiling'

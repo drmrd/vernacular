@@ -13,7 +13,7 @@ import type {
 
 export interface NewPorchEdge {
   start: Point
-  kind?: PorchEdgeKind
+  kind?: PorchEdgeKind | undefined
   roofEdge?: RoofEdgeKind
   id?: string
 }
