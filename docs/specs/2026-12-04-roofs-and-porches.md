@@ -132,9 +132,14 @@ export interface Roof {
   rakeOverhang: number
   /** Plate height above the host floor's finished floor. Absent means the floor's `defaultCeilingHeight`. */
   plateHeight?: number
+  /** A second, shallower plane above each eave plane: a mansard or a gambrel (ADR-0284). */
+  profile?: RoofProfile
   extensions?: Extensions
 }
 ```
+
+`RoofProfile` and its rules are in `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md`. On a
+roof with a profile, `pitch` is the pitch of the lower planes.
 
 A roof lives on the floor whose walls carry it. A main roof over an upper story is on that upper
 floor, and the roof of a one-story wing is on the ground floor.
@@ -317,6 +322,9 @@ later numbers when the lanes are dispatched, as with ADR numbers. `Project.chimn
 revision 4 (ADR-0254), and `Floor.porches` takes revision 5, with `plateHeight` and `wallTie` on
 the porch (ADR-0259).
 
+Later, `Roof.profile` takes revision 2 of schema version 19, again with no migration step
+(ADR-0284).
+
 A build at an older revision opens a newer document tolerantly and keeps the fields it does not
 know (format specification, section 6.4), so a roof survives a round trip through an older build.
 
@@ -443,8 +451,11 @@ Each edge of each visible piece gets a kind, which the plan drawing and the 3D t
 - `eave`, `rake`, or `abutment`, when the edge lies on the footprint boundary, and `abutment` too
   for an edge inside the footprint where a piece stops against the wall, the fascia, or the soffit
   of another body;
-- `ridge`, for a convex crease whose two ends are level;
+- `ridge`, for a convex crease whose two ends are level and where the surface falls away on both
+  sides;
 - `hip`, for a convex crease that is sloped;
+- `break`, for a convex crease where the surface falls the same way on both sides, as between the
+  lower and the upper plane of a mansard or a gambrel (ADR-0284);
 - `valley`, for a concave crease, where the surface rises on both sides or, as with a low-pitch
   porch roof against a steeper house plane, on one side only.
 
@@ -645,26 +656,28 @@ the same SVG (ADR-0254).
 
 Finishes stay surface treatments in `Project.paint` (ADR-0237). `SurfaceRef` gains these kinds:
 
-| Kind            | Fields                     | Key                                   |
-| --------------- | -------------------------- | ------------------------------------- |
-| `roof-plane`    | `roofId`, `edgeId?`        | `roof-plane:<roofId>[:<edgeId>]`      |
-| `gable-wall`    | `roofId`, `edgeId`, `side` | `gable-wall:<roofId>:<edgeId>:<side>` |
-| `roof-trim`     | `roofId`                   | `roof-trim:<roofId>`                  |
-| `porch-floor`   | `porchId`                  | `porch-floor:<porchId>`               |
-| `porch-ceiling` | `porchId`                  | `porch-ceiling:<porchId>`             |
-| `porch-roof`    | `porchId`, `edgeId?`       | `porch-roof:<porchId>[:<edgeId>]`     |
-| `porch-part`    | `porchId`, `part`          | `porch-part:<porchId>:<part>`         |
-| `chimney`       | `chimneyId`                | `chimney:<chimneyId>`                 |
+| Kind            | Fields                       | Key                                      |
+| --------------- | ---------------------------- | ---------------------------------------- |
+| `roof-plane`    | `roofId`, `edgeId?`, `tier?` | `roof-plane:<roofId>[:<edgeId>[:upper]]` |
+| `gable-wall`    | `roofId`, `edgeId`, `side`   | `gable-wall:<roofId>:<edgeId>:<side>`    |
+| `roof-trim`     | `roofId`                     | `roof-trim:<roofId>`                     |
+| `porch-floor`   | `porchId`                    | `porch-floor:<porchId>`                  |
+| `porch-ceiling` | `porchId`                    | `porch-ceiling:<porchId>`                |
+| `porch-roof`    | `porchId`, `edgeId?`         | `porch-roof:<porchId>[:<edgeId>]`        |
+| `porch-part`    | `porchId`, `part`            | `porch-part:<porchId>:<part>`            |
+| `chimney`       | `chimneyId`                  | `chimney:<chimneyId>`                    |
 
-`side` is `outside` or `inside`. `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
+`side` is `outside` or `inside`. `tier` is `upper` for the upper plane of a roof with a profile,
+and it needs an `edgeId` (ADR-0284). `part` is `columns`, `piers`, `steps`, `railing`, or `trim`.
 
 Fallbacks, applied by the resolver:
 
-- A roof plane with no treatment of its own takes the treatment of the whole roof (the key
-  without an edge id). So the first click on a roof finishes every plane of it, and a click on a
-  plane of the roof that is already selected targets that plane alone, so it can override the
-  roof. The roof inspector's Finish section does the same through its "Applies to" list, and
-  "Same as the roof" clears a plane's override (ADR-0271).
+- A roof plane with no treatment of its own takes the treatment of the whole roof (the key without
+  an edge id). So the first click on a roof finishes every plane of it, and a click on a plane of
+  the roof that is already selected targets that plane alone, so it can override the roof. The roof
+  inspector's Finish section does the same through its "Applies to" list, and "Same as the roof"
+  clears a plane's override (ADR-0271). An upper plane with no treatment of its own takes the whole
+  roof's treatment too, not the treatment of the lower plane below it (ADR-0284).
 - The outside of a gable-end wall with no treatment takes the treatment of the exterior face of
   the wall under it, so the wall finish continues up the gable until the user picks another one.
 - Anything else with no treatment gets the neutral material of its role.
@@ -707,6 +720,8 @@ Notes on these choices:
 - The second axis of a roof plane is the slope length, which is the plan distance from the plate
   line times the square root of `1 + pitch * pitch`. Every plane of a body starts at the same
   plate height with the same pitch, so courses of slate meet at the hips and valleys of one body.
+  An upper plane of a mansard or a gambrel uses its own pitch, and its origin sits one lower slope
+  length below the break line, so courses run on across the break (ADR-0284).
 - The first axis is measured from the plan origin, so the texture stays in place when the
   outline is resized.
 - A gable-end wall uses world height so that brick courses line up with the wall below. This
@@ -1012,7 +1027,8 @@ Acceptance:
 - **Dormers.** A small roof body with a host roof; the body rules already combine it.
 - **Skylights.** An opening hosted by a roof plane, addressed by the plane's edge id.
 - **Mansard and gambrel.** A profile on the roof that gives each eave two planes. The lowest
-  plane rule and the clipping stay the same.
+  plane rule and the clipping stay the same. Designed in
+  `docs/specs/2026-12-18-mansard-and-gambrel-roofs.md` (ADR-0284).
 - **Different pitch on each edge.** An optional `pitch` on `RoofEdge`; the face formula already
   allows it.
 - **Roof assemblies.** A layered assembly as in ADR-0237 replaces `roofThickness()`.
