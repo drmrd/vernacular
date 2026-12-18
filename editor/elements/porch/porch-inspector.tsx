@@ -11,6 +11,7 @@ import { Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
+import type { PorchPartProps } from './porch-part-props'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
 import { PorchSupportsGroup } from './porch-supports-group'
@@ -32,33 +33,18 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
   const units = project.meta.units
   const changeParameters = (parameters: PorchParameters) =>
     dispatch(setPorchParameters(floor.id, porch.id, parameters))
+  const partProps: PorchPartProps = {
+    porch,
+    units,
+    onCommit: changeParameters,
+    onPress: changeParameters,
+  }
   return (
     <Stack key={porch.id} gap="space-2">
-      <PorchDeckFields
-        porch={porch}
-        units={units}
-        plateHeight={porchPlateHeight(porch, floor)}
-        onCommit={changeParameters}
-        onPress={changeParameters}
-      />
-      <PorchSupportsGroup
-        porch={porch}
-        units={units}
-        onCommit={changeParameters}
-        onPress={changeParameters}
-      />
-      <PorchRailingGroup
-        porch={porch}
-        units={units}
-        onCommit={changeParameters}
-        onPress={changeParameters}
-      />
-      <PorchRoofGroup
-        porch={porch}
-        units={units}
-        onCommit={changeParameters}
-        onPress={changeParameters}
-      />
+      <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
+      <PorchSupportsGroup {...partProps} />
+      <PorchRailingGroup {...partProps} />
+      <PorchRoofGroup {...partProps} />
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>
   )
