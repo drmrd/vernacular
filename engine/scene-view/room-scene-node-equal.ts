@@ -21,6 +21,7 @@ export function roomSceneNodeEqual(a: RoomSceneNode, b: RoomSceneNode): boolean 
     a.area === b.area &&
     a.name === b.name &&
     a.ceilingHeight === b.ceilingHeight &&
+    a.openToSky === b.openToSky &&
     pointsEqual(a.polygon, b.polygon) &&
     pointsEqual(a.clearPolygon, b.clearPolygon) &&
     pointsEqual(a.outerPolygon, b.outerPolygon) &&

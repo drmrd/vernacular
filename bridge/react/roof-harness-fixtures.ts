@@ -64,6 +64,11 @@ function roofOver(kinds: Record<Side, RoofEdgeKind>): Roof {
   })
 }
 
+/** The all-eave hip roof of the room, on the wall center lines. */
+export function roomHipRoof(): Roof {
+  return roofOver(HIP_KINDS)
+}
+
 function stackAt(position: Point): Chimney {
   return createChimney({ id: 'stack', position, baseFloorId: FLOOR_ID })
 }
@@ -121,7 +126,8 @@ const WING_FAR_MM = MAIN_WIDTH_MM + WING_LENGTH_MM
 const GROUND_FLOOR_ID = 'ground'
 const UPPER_FLOOR_ID = 'upper'
 
-function loopWalls(corners: readonly Point[], prefix: string): Wall[] {
+/** One wall per corner, each running to the next corner and closing the loop. */
+export function loopWalls(corners: readonly Point[], prefix: string): Wall[] {
   return corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length] as Point, {
       id: `${prefix}-${index}`,

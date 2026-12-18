@@ -82,6 +82,8 @@ export interface RoomSceneNode extends ElementSceneNode {
   name?: string
   /** The id of the room record the room is bound to; absent for a room with no record. */
   recordId?: string
+  /** True for a room with no roof over it, such as a courtyard; absent otherwise. */
+  openToSky?: boolean
   /** Interior void rings in floor-plan space, mirroring the derived room's holes. */
   holes?: Point[][]
   /**
@@ -353,6 +355,7 @@ export function roomNodesFromPlanGeometry(
     // Omit the optional name when absent under exactOptionalPropertyTypes.
     ...(room.name !== undefined && { name: room.name }),
     ...(room.recordId !== undefined && { recordId: room.recordId }),
+    ...(room.openToSky === true && { openToSky: true }),
     // Omit holes for a plain room so its projection stays identical under
     // exactOptionalPropertyTypes; only a donut or courtyard room carries them.
     ...(room.holes !== undefined && { holes: room.holes }),

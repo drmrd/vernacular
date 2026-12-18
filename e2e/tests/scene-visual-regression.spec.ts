@@ -101,6 +101,15 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=joined-roofs', 'scene-joined-roofs-webgl.png')
   })
 
+  // The canted bay fixture is an invented two-story house with a canted bay on the south wall.
+  // The bay has its own hip roof against the main wall. The roof is too small for this shell
+  // tolerance to catch alone; the node tests in core/roof/canted-bay-roof.test.ts pin its facets.
+  test('renders a canted bay with its own hip roof against the house wall to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=canted-bay-roof', 'scene-canted-bay-roof-webgl.png')
+  })
+
   // The chimney fixtures render a bare 610 mm stack above the wall top, and the same stack
   // passing through the south plane of the hip roof, where the stack and the plane meet
   // without a gap.
@@ -125,5 +134,13 @@ test.describe('Three-dimensional scene visual baseline', () => {
 
   test('renders a stoop with one flight of steps to a stable canvas', async ({ page }) => {
     await captureShell(page, '&scene=porch-stoop', 'scene-porch-stoop-webgl.png')
+  })
+
+  // The porch roof stands above the eave of the hip roof over the room, so it dies into the hip
+  // roof along two valleys, with no slot left at the wall.
+  test('renders a porch roof joined to a one-story hip roof to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=porch-roof-join', 'scene-porch-roof-join-webgl.png')
   })
 })

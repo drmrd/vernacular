@@ -11,7 +11,7 @@ import { createWall } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { coverStoryRoofs, type RoofStartingValues } from './cover-story'
-import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH } from './roof-samples-test-support'
+import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH, rectangle, shapeOf } from './roof-samples-test-support'
 
 const VALUES: RoofStartingValues = { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM }
 
@@ -27,38 +27,8 @@ const SAMPLE_RECTANGLE: Point[] = [
 const WEST_ROOM_WITH_STRIP: Point[] = rectangle({ x: 0, y: 0 }, { x: 5057, y: 6000 })
 const EAST_ROOM_WITH_STRIP: Point[] = rectangle({ x: 4943, y: 0 }, { x: 10000, y: 6000 })
 
-function rectangle(southWest: Point, northEast: Point): Point[] {
-  return [
-    southWest,
-    { x: northEast.x, y: southWest.y },
-    northEast,
-    { x: southWest.x, y: northEast.y },
-  ]
-}
-
 function cornersOf(roof: Roof): Point[] {
   return roof.outline.map((edge) => edge.start)
-}
-
-/** What a roof is, apart from its ids and which corner its outline starts at. */
-function shapeOf(roof: Roof) {
-  const corners = cornersOf(roof)
-  const first = corners.reduce(
-    (best, corner, index) =>
-      corner.x < (corners[best]?.x ?? Infinity) ||
-      (corner.x === corners[best]?.x && corner.y < (corners[best]?.y ?? Infinity))
-        ? index
-        : best,
-    0,
-  )
-  const turned = (items: readonly unknown[]) => [...items.slice(first), ...items.slice(0, first)]
-  return {
-    corners: turned(corners),
-    kinds: turned(roof.outline.map((edge) => edge.kind)),
-    pitch: roof.pitch,
-    overhang: roof.overhang,
-    rakeOverhang: roof.rakeOverhang,
-  }
 }
 
 function onlyRoof(outerPolygons: readonly (readonly Point[])[]): Roof {

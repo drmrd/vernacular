@@ -17,6 +17,7 @@ import {
   type WallSceneNode,
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
+import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
 
@@ -327,6 +328,7 @@ export const HARNESS_FIXTURES = {
   'image-textures': buildImageTexturesFixture(),
   ...ROOF_HARNESS_FIXTURES,
   ...PORCH_HARNESS_FIXTURES,
+  ...CANTED_BAY_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

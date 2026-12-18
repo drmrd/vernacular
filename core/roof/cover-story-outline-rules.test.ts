@@ -1,27 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Roof } from '../model/roof'
-import type { Point } from '../model/types'
 import {
   coverStoryRoofs,
   MINIMUM_COVER_STORY_SIDE_MM,
   type RoofStartingValues,
 } from './cover-story'
-import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH } from './roof-samples-test-support'
+import { SAMPLE_OVERHANG_MM, SAMPLE_PITCH, rectangle } from './roof-samples-test-support'
 
 const VALUES: RoofStartingValues = { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM }
 
 const LENGTH_ROOM_NORTH = 6000
 const WING_ROOM_EAST = 4000
 const WING_ROOM_NORTH = 10000
-
-function rectangle(southWest: Point, northEast: Point): Point[] {
-  return [
-    southWest,
-    { x: northEast.x, y: southWest.y },
-    northEast,
-    { x: southWest.x, y: northEast.y },
-  ]
-}
 
 const LENGTH_ROOM = rectangle({ x: 0, y: 0 }, { x: 10000, y: LENGTH_ROOM_NORTH })
 const WING_ROOM = rectangle(

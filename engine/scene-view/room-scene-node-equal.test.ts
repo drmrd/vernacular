@@ -170,6 +170,15 @@ describe('roomSceneNodeEqual', () => {
     expect(roomSceneNodeEqual(a, b)).toBe(false)
   })
 
+  it('treats a room open to the sky against one with no flag as unequal in both orders', () => {
+    const open = roomNode()
+    open.openToSky = true
+    const ordinary = roomNode()
+
+    expect(roomSceneNodeEqual(open, ordinary)).toBe(false)
+    expect(roomSceneNodeEqual(ordinary, open)).toBe(false)
+  })
+
   it('treats the same id with otherwise equal fields as equal', () => {
     const a = roomNode()
     const b = roomNode()

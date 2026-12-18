@@ -8,9 +8,11 @@ import {
   type Point,
   type Porch,
   type Project,
+  type Roof,
   type SceneGraph,
   type Wall,
 } from '../../core'
+import { roomHipRoof } from './roof-harness-fixtures'
 
 // Porch scenes for the render harness, built through the real derive pipeline from the public
 // core factories. Each stands against the south wall of the room of the roof fixtures (6000 by
@@ -36,6 +38,8 @@ const ROOF_PITCH = 0.25
 const ROOF_OVERHANG_MM = 300
 const STOOP_WIDTH_MM = 1800
 const STOOP_DEPTH_MM = 1200
+const JOINED_PORCH_LEFT_MM = 1000
+const JOINED_PORCH_WIDTH_MM = 4000
 const ROOM_CORNERS: readonly Point[] = [
   { x: 0, y: 0 },
   { x: ROOM_WIDTH_MM, y: 0 },
@@ -68,7 +72,7 @@ function southWallEdges(left: number, width: number, depth: number) {
   ]
 }
 
-function projectWith(porch: Porch): Project {
+function projectWith(porch: Porch, roofs: Roof[] = []): Project {
   const floor = createFloor('Porch harness', {
     id: FLOOR_ID,
     defaultCeilingHeight: WALL_HEIGHT_MM,
@@ -81,13 +85,13 @@ function projectWith(porch: Porch): Project {
       period: 'victorian',
       appVersion: 'harness',
     }),
-    floors: [{ ...floor, porches: [porch] }],
+    floors: [{ ...floor, porches: [porch], ...(roofs.length > 0 ? { roofs } : {}) }],
     site: { gradeElevation: -GRADE_BELOW_FLOOR_MM },
   }
 }
 
-function sceneOf(porch: Porch): SceneGraph {
-  return deriveSceneGraph(projectWith(porch), BUILTIN_ELEMENT_KINDS)
+function sceneOf(porch: Porch, roofs: Roof[] = []): SceneGraph {
+  return deriveSceneGraph(projectWith(porch, roofs), BUILTIN_ELEMENT_KINDS)
 }
 
 /** A full-width porch with round columns on piers, a railing, one flight, and a hip roof. */
@@ -133,9 +137,40 @@ function stoop(): Porch {
   })
 }
 
+/**
+ * A porch 4000 mm wide on the south wall, with round columns on piers and one flight, whose roof
+ * takes the 2700 mm wall height as its plate. That puts the porch roof above the eave of the
+ * hip roof over the room, so it runs on into that roof and meets it along two valleys.
+ */
+function joinedPorch(): Porch {
+  return createPorch({
+    id: 'porch',
+    edges: southWallEdges(JOINED_PORCH_LEFT_MM, JOINED_PORCH_WIDTH_MM, PORCH_DEPTH_MM),
+    deckDrop: DECK_DROP_MM,
+    supports: {
+      shape: 'round',
+      columnWidth: COLUMN_WIDTH_MM,
+      maximumSpacing: MAXIMUM_COLUMN_SPACING_MM,
+      pierHeight: PIER_HEIGHT_MM,
+      pierWidth: PIER_WIDTH_MM,
+    },
+    steps: [
+      {
+        edgeId: 'south',
+        position: JOINED_PORCH_WIDTH_MM / 2,
+        width: STEPS_WIDTH_MM,
+        treadDepth: TREAD_DEPTH_MM,
+      },
+    ],
+    roof: { pitch: ROOF_PITCH, overhang: ROOF_OVERHANG_MM },
+  })
+}
+
 /** The porch harness fixtures, spread into `HARNESS_FIXTURES`. */
 export const PORCH_HARNESS_FIXTURES = {
   porch: sceneOf(widePorch()),
   // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
   'porch-stoop': sceneOf(stoop()),
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- scene id is a URL query value, not a code identifier
+  'porch-roof-join': sceneOf(joinedPorch(), [roomHipRoof()]),
 } as const

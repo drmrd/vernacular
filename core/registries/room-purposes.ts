@@ -1,4 +1,4 @@
-import { createRegistry, type Registry, type RegistryEntry } from './registry'
+import { createRegistry, getEntry, type Registry, type RegistryEntry } from './registry'
 
 /**
  * A room's primary purpose. Stored on a room as a registry id; the room's
@@ -9,14 +9,20 @@ import { createRegistry, type Registry, type RegistryEntry } from './registry'
 export interface RoomPurpose extends RegistryEntry {
   /** Locale-aware display names. MVP ships en-US only (design spec 7.2). */
   displayName: Record<string, string>
+  /** A room of this purpose has no roof or ceiling: the sky is its ceiling. */
+  openToSky?: true
 }
 
-export const ROOM_PURPOSE_REGISTRY_VERSION = 1
+export const ROOM_PURPOSE_REGISTRY_VERSION = 2
 
 // The locale keys below are BCP 47 language tags (for example "en-US"); they are
 // data, not identifiers, so the camelCase naming convention does not apply.
 /* eslint-disable @typescript-eslint/naming-convention */
 const purpose = (id: string, name: string): RoomPurpose => ({ id, displayName: { 'en-US': name } })
+const openPurpose = (id: string, name: string): RoomPurpose => ({
+  ...purpose(id, name),
+  openToSky: true,
+})
 
 export const builtinRoomPurposes: Registry<RoomPurpose> = createRegistry(
   ROOM_PURPOSE_REGISTRY_VERSION,
@@ -72,8 +78,15 @@ export const builtinRoomPurposes: Registry<RoomPurpose> = createRegistry(
     purpose('sleeping-porch', 'Sleeping Porch'),
     purpose('porch', 'Porch'),
     purpose('sunroom', 'Sunroom'),
+    // Open to the sky
+    openPurpose('courtyard', 'Courtyard'),
+    openPurpose('light-well', 'Light Well'),
     // Catch-all
     purpose('other', 'Other'),
   ],
 )
 /* eslint-enable @typescript-eslint/naming-convention */
+
+export function isOpenToSkyPurpose(purposeId: string | undefined): boolean {
+  return purposeId !== undefined && getEntry(builtinRoomPurposes, purposeId)?.openToSky === true
+}

@@ -160,7 +160,11 @@ export { PERIOD_REGISTRY_VERSION, builtinPeriods } from './registries/periods'
 export type { Style, StyleCategory } from './registries/styles'
 export { STYLE_REGISTRY_VERSION, builtinStyles } from './registries/styles'
 export type { RoomPurpose } from './registries/room-purposes'
-export { ROOM_PURPOSE_REGISTRY_VERSION, builtinRoomPurposes } from './registries/room-purposes'
+export {
+  ROOM_PURPOSE_REGISTRY_VERSION,
+  builtinRoomPurposes,
+  isOpenToSkyPurpose,
+} from './registries/room-purposes'
 export type { PatternMotif } from './patterns/pattern-motif'
 export type { PatternTiling } from './patterns/pattern-tiling'
 export { motifUnitSize, patternTiling } from './patterns/pattern-tiling'

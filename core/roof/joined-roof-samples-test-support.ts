@@ -211,6 +211,16 @@ export function joinedSamplePorch(overrides: Partial<Porch> = {}): Porch {
   return { ...porch, ...overrides }
 }
 
+/**
+ * The sample porch with no plate height, so its roof takes the wall height of its floor, 2700, and
+ * stands above the eave of the main roof beyond the wall.
+ */
+export function wallHeightPorch(overrides: Partial<Porch> = {}): Porch {
+  const porch = joinedSamplePorch(overrides)
+  delete porch.plateHeight
+  return porch
+}
+
 /** A floor of the sample ceiling height that holds the given roofs and porches. */
 export function sampleFloor(
   id: string,

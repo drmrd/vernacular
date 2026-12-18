@@ -48,6 +48,9 @@ the cover of [[ADR-0267-roof-bodies-join-in-one-pass-and-a-right-angle-story-get
 behind a button, which now carries a dated note that points here. The spec changes listed below
 land with it.
 
+Note, 2026-12-17: `floorStoryCover` now leaves a Courtyard or Light Well room open
+([[ADR-0277-a-room-purpose-can-mark-a-room-open-to-the-sky-and-cover-this-story-leaves-it-open]]).
+
 ## Context
 
 Since ADR-0245 a roof has been an authored convex body, and since ADR-0267 `coverStoryRoofs` could

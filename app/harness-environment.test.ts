@@ -313,6 +313,10 @@ describe('resolveHarnessScene', () => {
   it('resolves color-accuracy to the shell fixture', () => {
     expect(resolveHarnessScene('color-accuracy')).toBe('shell')
   })
+
+  it('resolves canted-bay-roof to its own geometry fixture', () => {
+    expect(resolveHarnessScene('canted-bay-roof')).toBe('canted-bay-roof')
+  })
 })
 
 describe('HARNESS_GEOMETRY_SCENE_KEYS', () => {
