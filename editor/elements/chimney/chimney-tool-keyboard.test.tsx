@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CHIMNEY_KIND_ID, elementKey, type Chimney, type Point } from '../../../core'
@@ -31,6 +31,17 @@ async function press(key: string, times = 1): Promise<void> {
       window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
     })
   }
+}
+
+/** Dispatches a key press on the window and returns whether the tool claimed it. */
+async function pressClaimed(key: string): Promise<boolean> {
+  let claimed = false
+  await act(async () => {
+    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    window.dispatchEvent(event)
+    claimed = event.defaultPrevented
+  })
+  return claimed
 }
 
 /** Arrow keys from where the candidate shows to `point`, which is a whole number of steps away. */
@@ -171,6 +182,16 @@ describe('Enter with the Chimney tool', () => {
 
     expect(chimneys()).toEqual([])
     expect(dispatched()).toEqual([])
+  })
+
+  it('with no active floor leaves the key unclaimed, where with an active floor it is claimed', async () => {
+    await mountArmed()
+    expect(await pressClaimed('Enter')).toBe(true)
+    cleanup()
+
+    await mountArmed({ activeFloorId: null })
+
+    expect(await pressClaimed('Enter')).toBe(false)
   })
 })
 
