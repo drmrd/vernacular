@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   nodesOf,
+  planBoundsOf,
   pointInPolygon,
   porchKind,
+  roofFootprint,
+  roofHit,
   roofKind,
   roomKind,
   type Point,
@@ -47,12 +50,12 @@ function valleyCount(node: RoofSceneNode): number {
 }
 
 describe('the building with every roof shape of the scene harness', () => {
-  it('holds a roof node for the main hip, the cross gable, the wing, and the bay, and a porch node with a roof', () => {
+  it('holds a roof node for the main hip, the cross gable, the covered roof, the wing, and the bay, and a porch node with a roof', () => {
     expect(
       nodesOf(SCENE, roofKind)
         .map((node) => node.roofId)
         .sort(),
-    ).toEqual(['bay-roof', 'cross-gable', 'main-hip', 'wing-roof'])
+    ).toEqual(['bay-roof', 'covered-roof', 'cross-gable', 'main-hip', 'wing-roof'])
     const porches = nodesOf(SCENE, porchKind)
     expect(porches).toHaveLength(1)
     expect(porches[0]?.roof).toBeDefined()
@@ -98,5 +101,15 @@ describe('the building with every roof shape of the scene harness', () => {
       (candidate) => candidate.id === court?.recordId,
     )
     expect(record?.purpose).toBe('courtyard')
+  })
+
+  it('holds a small roof on the upper floor that the main hip covers entirely, with no lines and its footprint as its hit bounds', () => {
+    const upper = everyRoofProject().floors.find((floor) => floor.id === 'upper')
+    const covered = upper?.roofs?.find((roof) => roof.id === 'covered-roof')
+    expect(covered).toBeDefined()
+    const node = roofNode('covered-roof')
+
+    expect(node.lines).toEqual([])
+    expect(roofHit.bounds(node)).toEqual(planBoundsOf(roofFootprint(covered!)))
   })
 })

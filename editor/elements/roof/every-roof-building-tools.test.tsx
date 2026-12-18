@@ -7,12 +7,17 @@ import {
   pointInPolygon,
   roomTarget,
   setRoofEdgeKinds,
+  addRoofs,
+  BUILTIN_ELEMENT_KINDS,
+  createRoof,
+  deriveSceneGraph,
   setRoomPurpose,
   type Command,
   type Point,
   type Project,
   type Roof,
 } from '../../../core'
+import { planHitTest } from '../../plan/plan-hit-test'
 import {
   armRoofTool,
   coverStory,
@@ -22,7 +27,7 @@ import {
   UPPER_FLOOR_ID,
 } from './roof-tool-test-support'
 
-const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof']
+const BUILT_BY_TOOLS = ['main-hip', 'cross-gable', 'wing-roof', 'covered-roof']
 const CROSS_GABLE_FRONT_LEFT: Point = { x: 3000, y: -1000 }
 const CROSS_GABLE_BACK_RIGHT: Point = { x: 7000, y: 3500 }
 const WING_FRONT_LEFT: Point = { x: 10_000, y: 0 }
@@ -33,6 +38,10 @@ const BAY_ROOF_ID = 'bay-roof'
 const WING_ROOF_ID = 'wing-roof'
 const CROSS_GABLE_ID = 'cross-gable'
 const MAIN_HIP_ID = 'main-hip'
+const COVERED_ROOF_ID = 'covered-roof'
+const PERIOD_PITCH = 0.75
+const PERIOD_OVERHANG_MM = 400
+const HIT_TOLERANCE_MM = 50
 
 interface NormalRoof {
   readonly pitch: number
@@ -152,6 +161,26 @@ function drawWingRoof(mounted: Mounted): void {
   dispatch(mounted, setRoofEdgeKinds(GROUND_FLOOR_ID, roof.id, { [westEdge.id]: 'abutting' }))
 }
 
+/**
+ * The Roof tool refuses a roof that another roof covers, so the covered roof arrives the way a
+ * plan file would bring it: one add-roofs command with the fixture's corners.
+ */
+function addCoveredRoof(mounted: Mounted): Point {
+  const fixture = fixtureRoof(COVERED_ROOF_ID)
+  const roof = createRoof({
+    id: COVERED_ROOF_ID,
+    edges: fixture.outline.map(({ start }) => ({ start })),
+    pitch: PERIOD_PITCH,
+    overhang: PERIOD_OVERHANG_MM,
+  })
+  dispatch(mounted, addRoofs(UPPER_FLOOR_ID, [roof]))
+  const corners = roof.outline.map((edge) => edge.start)
+  return {
+    x: corners.reduce((sum, corner) => sum + corner.x, 0) / corners.length,
+    y: corners.reduce((sum, corner) => sum + corner.y, 0) / corners.length,
+  }
+}
+
 function setCourtyardPurpose(mounted: Mounted): void {
   const project = mounted.session.getProject()
   const ground = project.floors.find((floor) => floor.id === GROUND_FLOOR_ID)!
@@ -171,7 +200,7 @@ function builtRoofs(mounted: Mounted, floorId: string): NormalRoof[] {
   return normalizedRoofs(mounted.roofsOn(floorId))
 }
 
-describe('the Roof tool and the inspector build the roofs of the building with every roof shape', () => {
+describe('the Roof tool, with edge kind and purpose commands, builds the roofs of the building with every roof shape', () => {
   it('covers the upper story with one hip equal to the main hip', async () => {
     const mounted = await mountArmed()
     mounted.changeActiveFloor(UPPER_FLOOR_ID)
@@ -213,6 +242,7 @@ describe('the Roof tool and the inspector build the roofs of the building with e
     mounted.changeActiveFloor(UPPER_FLOOR_ID)
     await coverStory()
     drawCrossGable(mounted)
+    addCoveredRoof(mounted)
     mounted.changeActiveFloor(GROUND_FLOOR_ID)
     setCourtyardPurpose(mounted)
     drawWingRoof(mounted)
@@ -226,5 +256,16 @@ describe('the Roof tool and the inspector build the roofs of the building with e
     expect(mounted.session.getProject().roomRecords?.map((record) => record.purpose)).toContain(
       'courtyard',
     )
+  })
+
+  it('answers a click over the covered roof from the plan hit test without throwing', async () => {
+    const mounted = await mountArmed()
+    mounted.changeActiveFloor(UPPER_FLOOR_ID)
+    await coverStory()
+    const center = addCoveredRoof(mounted)
+    const graph = deriveSceneGraph(mounted.session.getProject(), BUILTIN_ELEMENT_KINDS)
+    const selectables = { graph, kinds: BUILTIN_ELEMENT_KINDS, hiddenNodeIds: new Set<string>() }
+
+    expect(() => planHitTest(selectables, center, HIT_TOLERANCE_MM)).not.toThrow()
   })
 })
