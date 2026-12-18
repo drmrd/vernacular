@@ -261,4 +261,24 @@ describe('runOnAbuttingEdge with several roofs on the floor', () => {
     expect(startsOf(runOnAbuttingEdge(body, [house, shed]))).toEqual(porchRunTo(1500))
     expect(startsOf(runOnAbuttingEdge(body, [shed, house]))).toEqual(porchRunTo(1500))
   })
+
+  it('takes the longer run-on over a shorter one whose far side lies farther away', () => {
+    // The same south wall at y = -400 gives a run-on of 1100, short of the house's 1500 by more
+    // than the tolerance; the north wall at y = 9600 puts its far side beyond the house's.
+    const deeperRoof = bodyOf(
+      roofOfCorners(
+        'roof-deeper',
+        eaveCorners(
+          { x: 0, y: -400 },
+          { x: 10000, y: -400 },
+          { x: 10000, y: 9600 },
+          { x: 0, y: 9600 },
+        ),
+      ),
+    )
+    const body = porchBody()
+
+    expect(startsOf(runOnAbuttingEdge(body, [house, deeperRoof]))).toEqual(porchRunTo(1500))
+    expect(startsOf(runOnAbuttingEdge(body, [deeperRoof, house]))).toEqual(porchRunTo(1500))
+  })
 })
