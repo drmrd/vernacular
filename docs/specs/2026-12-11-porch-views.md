@@ -7,6 +7,9 @@ uses the element kind descriptors (#688) and the scene view object (#689). It le
 #1272 and the choice of deck and step materials to #1334.
 Decision records: ADR-0260 (the porch is one element kind and its node carries its roof), written
 with this document. It builds on ADR-0245, ADR-0246, ADR-0257, ADR-0258, and ADR-0259.
+Revised 2026-12-18 for the Porch tool (#1515): ADR-0287 (the tool, the starting flight, and "Add
+steps") and ADR-0289 (handles that an element editor defines) explain the edits to sections 3.3,
+3.5, 8, 9.2, and decisions 4 and 5.
 
 ## 1. Purpose
 
@@ -92,10 +95,19 @@ The tools panel gains a Porch tool. The user draws a rectangle by two corners ag
 The corners snap to the outer faces of walls, as the Roof tool's corners do. Each edge of the
 rectangle that lies on a wall face becomes an attached edge, and the others are open. The new
 porch takes its starting values from the effective period of the floor (section 9.2), is
-selected as soon as it exists, and is one undo step.
+selected as soon as it exists, and is one undo step. The live region says "Porch placed", and the
+tool stays armed for the next porch.
 
-The tool draws only rectangles. Section 11.1 says what that means for an L-shaped or
-wrap-around porch.
+The tool's chip sits in the Draw section, after Roof. The Roof tool and the Porch tool share one
+two-corner input (ADR-0287).
+
+The tool refuses a rectangle with no area, or one the porch rules refuse, with "No porch fits that
+rectangle". It refuses a rectangle that overlaps a room by more than a strip 1 mm deep with "A
+porch cannot stand inside the house". Nothing is added after a refusal.
+
+The tool draws only rectangles. Its corners go to one core function that takes any list of
+corners (section 9.2), so a later input can draw an L-shaped or wrap-around porch. Section 11.1
+says what that porch still needs.
 
 The tool works from the keyboard (ADR-0115): the arrow keys move the corner candidate, the
 activation key sets a corner, and the cancel key drops a half-drawn rectangle. The porch has a
@@ -134,10 +146,15 @@ proposed text is "The deck is at or below the ground, so these steps have no ris
 
 ### 3.5 Moving and resizing
 
-A selected porch shows a handle at each corner and at the middle of each edge, as a selected
-roof does. An edge handle moves its edge in or out. A corner handle moves the two edges that
-meet at it. The outline stays a rectangle, and the handles work from the keyboard as the roof's
-do.
+A selected porch shows a handle at each corner and at the middle of each edge. An edge handle
+moves its edge in or out. A corner handle moves the two edges that meet at it. The outline stays
+a rectangle, and the handle snaps to wall faces as the tool's corners do. The porch editor
+defines the handles, and one plan hook that serves any element kind draws them and runs the drag
+(ADR-0289). A selected roof gets its handles the same way (#1552).
+
+The handles work from the keyboard. While the porch is selected, the accessible overlay has a
+button for each handle, such as "North-east corner of Porch 1". An arrow key moves a focused
+handle 100 mm, and Shift with an arrow moves it 1000 mm.
 
 The roof of a porch has no outline and no handles of its own. Its plate outline is the porch
 outline, so it is resized with the porch and reaches past it by the overhang.
@@ -374,19 +391,22 @@ list. "Add steps" and "Remove" send `floor/add-porch-steps` and `floor/remove-po
 carry one flight and one flight id. Neither merges with a neighbor, so each press is one undo step
 (ADR-0276).
 
-"Add steps" is a button in the steps list (decision 6). Until the Porch tool arms the placement,
-pressing it adds the flight at once, for the pointer and the keyboard alike, at the middle of the
-longest open edge that has none. With the Porch tool, pressing it with the pointer arms one
-placement. The plan marks the open edges of the selected porch, and a click on one of them adds
-a flight centered on the click and moved to fit (9.4). A click anywhere else adds nothing and
-leaves the placement armed, and the cancel key ends it. Activating the button from the keyboard
-still adds the flight at the middle of the longest open edge that has none, so the keyboard path
-needs no pointing. When every open edge holds a flight, the button is unavailable and says why. When a free edge
-has no room, the button stays available and the press shows the rule's sentence in an alert.
+"Add steps" is a button in the steps list (decision 6). A pointer click on it arms one
+placement. The placement is a second tool of the porch, with no chip in the tools panel, that the
+porch editor registers beside the Porch tool (ADR-0287). While it is armed, the plan marks the
+free open edges of the selected porch, and a click on one of them adds a flight centered on the
+click and moved to fit (9.4). The live region says "Steps added", and the Select tool returns. A
+click anywhere else adds nothing, says "Steps go on an open side", and leaves the placement
+armed. The cancel key ends it. Activating the button from the keyboard still adds the flight at
+once, at the middle of the longest open edge that has none, so the keyboard path needs no
+pointing. When every open edge holds a flight, the button is unavailable and says why. When a
+free edge has no room, the button stays available and the press shows the rule's sentence in an
+alert.
 
-The entry also gives a selected porch the handles of 3.5 (decision 5). Each step of a drag sends
-the steps fitted to the new outline (9.3) and then the outline with its edges marked again
-(9.1). The whole drag is one undo step.
+The entry also gives a selected porch the handles of 3.5 (decision 5) through the handles field of
+its element editor (ADR-0289). Each step of a drag sends one command with the outline, its edges
+marked again (9.1), and the steps fitted to it from the porch as it stood when the drag began
+(9.3). The command coalesces, so the whole drag is one undo step.
 
 ## 9. What core gains for the tool
 
@@ -412,6 +432,16 @@ period, and sets the roof edge kinds for the preset's roof form with `edgeKindsF
 function the roof form buttons use. The presets live in `core/registries/porch-presets.ts`, beside
 the roof presets, and the document stores the values and never the preset id. Decision 4 holds
 the values. They are first guesses, and the owner took them as such.
+
+`corners` is a list of any length, not four, so the input of an L-shaped or wrap-around porch can
+use the same function. The one starting flight goes to the middle of the longest open edge that
+shares no corner with an attached edge. On a porch along one wall, that is the edge facing away
+from the house. When every open edge touches an attached edge, or no edge is attached, it goes to
+the longest open edge (ADR-0287).
+
+`porchPlacement(project, floorId, corners)` wraps `startingPorch` for the tool. It reads the
+floor's walls, rooms, and effective period, and it returns the porch or the reason none fits: no
+floor, no porch fits, or inside the house (section 3.3).
 
 ### 9.3 Steps that follow an outline edit
 
@@ -643,8 +673,11 @@ millimeters.
 | Contemporary, Unknown    | square, 150 | 2400    | none                 | none    | shed, 0.2, 300             |
 | Colonial, Early Republic | as Unknown  |         |                      |         |                            |
 
-Every preset has a deck drop of 50 mm and one flight, 1200 mm wide with treads 280 mm deep,
-centered on the longest open edge.
+Every preset has a deck drop of 50 mm and one flight, 1200 mm wide with treads 280 mm deep.
+
+Note, 2026-12-18: the flight was first centered on the longest open edge. It now goes on the open
+edge that faces away from the house (section 9.2, ADR-0287), as issue #1515 asks. The two rules
+differ only on a porch deeper than it is wide.
 
 1. **Take the table as the first guesses,** and correct the values when the period sources are
    checked. Chosen. The document stores values and never a preset id, so a later correction
@@ -666,14 +699,17 @@ manner of other wrap-around porches are common and need to be definable in the U
 here resize a rectangle. Section 11.1 records what is missing for an L-shaped or wrap-around
 porch and for its roof.
 
-Option 1 came with a condition, and it stands. If the roof's handle code cannot serve a second
-kind, the plan stops and asks the owner before the handles move to an issue of their own.
+Option 1 came with a condition: if the roof's handle code could not serve a second kind, the plan
+would stop and ask the owner before the handles moved to an issue of their own.
+
+Note, 2026-12-18: no roof handle code existed when the Porch tool was planned, so the owner was
+asked. He chose to build the handles with the Porch tool as one plan hook that serves any element
+kind, which the roof then uses (ADR-0289).
 
 The spec gives corner and edge handles to a selected roof and names none for a porch.
 
 1. **Corner and edge handles, as the roof has.** Chosen. A drag sends the fitted steps and then
-   the outline (9.3) and coalesces into one step. It is built only if the roof's handle code
-   can serve a second kind, and otherwise it becomes its own issue.
+   the outline (9.3) and coalesces into one step.
 2. **No handles for the beta.** The user deletes the porch and draws it again, and loses its
    settings.
 
