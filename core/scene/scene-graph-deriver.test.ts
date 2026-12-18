@@ -194,6 +194,18 @@ describe('createSceneGraphDeriver rooms with room records', () => {
     expect(onlyRoom(second).name).toBe('Parlor')
   })
 
+  it('rebuilds the room node open to the sky when a bound record changes only its purpose to courtyard', () => {
+    const floor = enclosedRoomFloor()
+    const derive = createSceneGraphDeriver()
+    const parlor = parlorRecordOf(floor)
+
+    const first = derive(projectWithRecords([floor], [parlor]))
+    const second = derive(projectWithRecords([floor], [{ ...parlor, purpose: 'courtyard' }]))
+
+    expect(onlyRoom(first).openToSky).toBeUndefined()
+    expect(onlyRoom(second).openToSky).toBe(true)
+  })
+
   it('keeps wall node references when only room records change', () => {
     const floor = enclosedRoomFloor()
     const derive = createSceneGraphDeriver()

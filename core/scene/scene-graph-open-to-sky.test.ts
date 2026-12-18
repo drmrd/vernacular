@@ -43,22 +43,33 @@ function courtRecord(purpose: string): RoomRecord {
   }
 }
 
-// The field is added by the GREEN step; read it through a structural cast until then.
-function openToSky(node: object): boolean | undefined {
-  return (node as { openToSky?: boolean }).openToSky
-}
-
 describe('deriveRoomNodesForFloor open to the sky', () => {
-  it('marks a room bound to a Courtyard record open to the sky and leaves the surrounding room unmarked', () => {
+  it.each([
+    ['Courtyard', 'courtyard'],
+    ['Light Well', 'light-well'],
+  ])(
+    'marks a room bound to a %s record open to the sky and leaves the surrounding room unmarked',
+    (_label, purpose) => {
+      const floor = courtyardFloor()
+
+      const nodes = deriveRoomNodesForFloor(floor, [courtRecord(purpose)])
+
+      const court = nodes.find((node) => node.recordId === COURT_RECORD_ID)
+      const others = nodes.filter((node) => node.recordId !== COURT_RECORD_ID)
+      expect(court).toBeDefined()
+      expect(others.length).toBeGreaterThan(0)
+      expect(court!.openToSky).toBe(true)
+      for (const node of others) expect(node.openToSky).not.toBe(true)
+    },
+  )
+
+  it('leaves openToSky absent on a room bound to an ordinary purpose', () => {
     const floor = courtyardFloor()
 
-    const nodes = deriveRoomNodesForFloor(floor, [courtRecord('courtyard')])
+    const nodes = deriveRoomNodesForFloor(floor, [courtRecord('living-room')])
 
     const court = nodes.find((node) => node.recordId === COURT_RECORD_ID)
-    const others = nodes.filter((node) => node.recordId !== COURT_RECORD_ID)
     expect(court).toBeDefined()
-    expect(others.length).toBeGreaterThan(0)
-    expect(openToSky(court!)).toBe(true)
-    for (const node of others) expect(openToSky(node)).not.toBe(true)
+    expect(court!.openToSky).toBeUndefined()
   })
 })
