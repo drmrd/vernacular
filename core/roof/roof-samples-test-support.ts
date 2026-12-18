@@ -207,3 +207,35 @@ export function expectWellShapedFace(corners: readonly Point[]): void {
   }
   expect(sweep).toBeCloseTo(FULL_TURN_RAD, SWEEP_DIGITS)
 }
+
+/** The four corners of an axis-aligned rectangle, counterclockwise from its south-west corner. */
+export function rectangle(southWest: Point, northEast: Point): Point[] {
+  return [
+    southWest,
+    { x: northEast.x, y: southWest.y },
+    northEast,
+    { x: southWest.x, y: northEast.y },
+  ]
+}
+
+/** The index of the corner furthest west, the furthest south of those when several tie. */
+function lowestLeftIndex(corners: readonly Point[]): number {
+  const order = corners
+    .map((corner, index) => ({ corner, index }))
+    .sort((a, b) => a.corner.x - b.corner.x || a.corner.y - b.corner.y)
+  return order[0]?.index ?? 0
+}
+
+/** What a roof is, apart from its ids and which corner its outline starts at. */
+export function shapeOf(roof: Roof) {
+  const corners = roof.outline.map((edge) => edge.start)
+  const first = lowestLeftIndex(corners)
+  const turned = <T>(items: readonly T[]): T[] => [...items.slice(first), ...items.slice(0, first)]
+  return {
+    corners: turned(corners),
+    kinds: turned(roof.outline.map((edge) => edge.kind)),
+    pitch: roof.pitch,
+    overhang: roof.overhang,
+    rakeOverhang: roof.rakeOverhang,
+  }
+}

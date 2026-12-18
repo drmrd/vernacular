@@ -22,7 +22,12 @@ import {
 import { oneStory, placedOf } from './joined-roof-samples-test-support'
 import { placedRoofBodies } from './placed-roof-bodies'
 import { acceptedRoof } from './roof-rules'
-import { isSameLineSet, SAMPLE_OVERHANG_MM, SAMPLE_PITCH } from './roof-samples-test-support'
+import {
+  isSameLineSet,
+  SAMPLE_OVERHANG_MM,
+  SAMPLE_PITCH,
+  rectangle,
+} from './roof-samples-test-support'
 import { othersOf } from './visible-roof-faces-test-support'
 
 const VALUES: RoofStartingValues = { pitch: SAMPLE_PITCH, overhang: SAMPLE_OVERHANG_MM }
@@ -34,15 +39,6 @@ const LENGTH_ROOM_EAST = 10000
 const LENGTH_ROOM_NORTH = 6000
 const WING_ROOM_EAST = 4000
 const WING_ROOM_NORTH = 10000
-
-function rectangle(southWest: Point, northEast: Point): Point[] {
-  return [
-    southWest,
-    { x: northEast.x, y: southWest.y },
-    northEast,
-    { x: southWest.x, y: northEast.y },
-  ]
-}
 
 const LENGTH_ROOM = rectangle({ x: 0, y: 0 }, { x: LENGTH_ROOM_EAST, y: LENGTH_ROOM_NORTH })
 const WING_ROOM = rectangle(
