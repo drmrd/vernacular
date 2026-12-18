@@ -53,11 +53,19 @@ function bandLiesOverRoofs(
   return uncovered.every(isDegeneratePolygon)
 }
 
+/**
+ * The longest reach. A reach wins when its distance is greater by more than the length tolerance,
+ * or when the two distances are within the tolerance of each other and it reaches a farther far
+ * side, so the result does not depend on the order of the floor roofs on a tie.
+ */
 function longestRunOn(reaches: readonly RunOn[]): RunOn | undefined {
-  return reaches.reduce<RunOn | undefined>(
-    (best, reach) => (!best || reach.distance > best.distance ? reach : best),
-    undefined,
-  )
+  return reaches.reduce<RunOn | undefined>((best, reach) => {
+    if (!best) return reach
+    const distanceGain = reach.distance - best.distance
+    if (distanceGain > LENGTH_TOLERANCE_MM) return reach
+    const tied = Math.abs(distanceGain) <= LENGTH_TOLERANCE_MM
+    return tied && reach.farSideDistance > best.farSideDistance ? reach : best
+  }, undefined)
 }
 
 /**
