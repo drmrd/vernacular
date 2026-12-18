@@ -1,0 +1,103 @@
+import { clipConvexPolygon, halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
+import type { HalfPlane } from '../geometry/convex-clip'
+import { ANGLE_TOLERANCE_RAD, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
+import { dot, subtract } from '../geometry/vector'
+import type { Point } from '../model/types'
+import {
+  eavePlanes,
+  nextEdge,
+  outsetHalfPlane,
+  SUPPORTED_SQUARE,
+  type EavePlane,
+  type RoofBody,
+} from './roof-body'
+
+interface BodyPlane {
+  body: RoofBody
+  plane: EavePlane
+}
+
+function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] {
+  return halfPlanes.reduce((region, halfPlane) => clipConvexPolygon(region, halfPlane), polygon)
+}
+
+function footprintHalfPlanes(body: RoofBody): HalfPlane[] {
+  const { roof } = body
+  return roof.outline.map((edge, index) => outsetHalfPlane(roof, edge, index))
+}
+
+/** The side of the edge's line that faces away from the inside of the roof. */
+function beyondEdgeHalfPlanes(body: RoofBody, edgeId: string): HalfPlane[] {
+  const { roof } = body
+  return roof.outline.flatMap((edge, index) =>
+    edge.id === edgeId ? [halfPlaneLeftOf(nextEdge(roof, index, edge).start, edge.start)] : [],
+  )
+}
+
+/** The footprint of the body with the limit of the edge left out, cut to beyond the edge's line. */
+function bandBeyondEdge(body: RoofBody, edgeId: string): Point[] {
+  const { roof } = body
+  const otherLimits = roof.outline.flatMap((edge, index) =>
+    edge.id === edgeId ? [] : [outsetHalfPlane(roof, edge, index)],
+  )
+  return clippedTo([...SUPPORTED_SQUARE], [...otherLimits, ...beyondEdgeHalfPlanes(body, edgeId)])
+}
+
+function planeSlope({ body, plane }: BodyPlane): Point {
+  return { x: plane.inward.x * body.roof.pitch, y: plane.inward.y * body.roof.pitch }
+}
+
+function planeConstant({ body, plane }: BodyPlane): number {
+  return body.plateHeight - dot(plane.origin, planeSlope({ body, plane }))
+}
+
+/** The part of the region where the first plane is at or above the second. */
+function whereAbove(region: Point[], above: BodyPlane, below: BodyPlane): Point[] {
+  const normal = subtract(planeSlope(above), planeSlope(below))
+  const offset = planeConstant(below) - planeConstant(above)
+  if (Math.hypot(normal.x, normal.y) < ANGLE_TOLERANCE_RAD) {
+    return -offset > LENGTH_TOLERANCE_MM ? region : []
+  }
+  return clipConvexPolygon(region, { normal, offset })
+}
+
+function standingAbovePlane(band: Point[], body: RoofBody, otherPlane: BodyPlane): Point[] {
+  return eavePlanes(body.roof).reduce(
+    (region, plane) => whereAbove(region, { body, plane }, otherPlane),
+    band,
+  )
+}
+
+interface Span {
+  near: number
+  far: number
+}
+
+/** The farthest end of the spans that join up with the line of the edge, with no gap between them. */
+function reachOfJoinedSpans(spans: readonly Span[], reach = 0): number {
+  const joined = spans.filter((span) => span.near <= reach + LENGTH_TOLERANCE_MM)
+  const farthest = Math.max(reach, ...joined.map((span) => span.far))
+  return farthest > reach ? reachOfJoinedSpans(spans, farthest) : reach
+}
+
+function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
+  const distances = corners.map((corner) => signedDistance(corner, beyond))
+  return distances.length === 0
+    ? []
+    : [{ near: Math.min(...distances), far: Math.max(...distances) }]
+}
+
+/**
+ * How far, in millimeters beyond the line of the edge, the body stands above the other roof in one
+ * unbroken stretch from that line, or 0 when it stands above no part of it there. Both bodies stand
+ * on one floor.
+ */
+export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number {
+  const band = clippedTo(bandBeyondEdge(body, edgeId), footprintHalfPlanes(other))
+  const spans = beyondEdgeHalfPlanes(body, edgeId).flatMap((beyond) =>
+    eavePlanes(other.roof).flatMap((plane) =>
+      spanBeyond(standingAbovePlane(band, body, { body: other, plane }), beyond),
+    ),
+  )
+  return reachOfJoinedSpans(spans)
+}
