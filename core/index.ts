@@ -1231,6 +1231,14 @@ export {
   withNewPorchSteps,
 } from './porch/new-porch-steps'
 export { withAttachedEdges } from './porch/porch-attachment'
+export type { RemovablePorchParameter } from './porch/porch-parameters'
+export {
+  DEFAULT_PORCH_RAILING,
+  DEFAULT_PORCH_ROOF,
+  DEFAULT_PORCH_SUPPORTS,
+  porchParametersOf,
+  porchParametersWithout,
+} from './porch/porch-parameters'
 export type { PorchBeam, PorchCeiling } from './porch/porch-beam-ceiling'
 export { porchBeams, porchCeiling } from './porch/porch-beam-ceiling'
 export type { PorchApron, PorchDeck } from './porch/porch-deck'
@@ -1324,6 +1332,7 @@ export {
   PORCH_BOTTOM_RAIL_CLEARANCE_MM,
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_HEIGHT_MM,
+  porchPlateHeight,
 } from './porch/porch-dimensions'
 export type { ElementHitFields } from './elements/element-hit'
 export { polygonHitFields, segmentHitFields } from './elements/element-hit'
