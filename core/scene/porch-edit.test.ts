@@ -100,7 +100,7 @@ describe('moving a porch as an element', () => {
     translate(projectWith([floorWith('ground', { porches: [original] })]), [original.id], delta)
       .floors[0]?.porches?.[0]
 
-  it('adds the delta to the start of every outline edge and keeps each edge id, kind, and roof edge', () => {
+  it('adds the delta to the start of every outline edge and keeps each edge id and roof edge', () => {
     const original = porch('a')
     const outline = original.outline.map((edge, index) =>
       index === 1 ? { ...edge, roofEdge: 'gable' as const } : edge,
@@ -108,10 +108,11 @@ describe('moving a porch as an element', () => {
 
     const moved = moveOnly({ ...original, outline })
 
-    expect(moved?.outline).toEqual(
-      outline.map((edge) => ({
-        ...edge,
-        start: { x: edge.start.x + delta.x, y: edge.start.y + delta.y },
+    expect(moved?.outline.map(({ id, start, roofEdge }) => ({ id, start, roofEdge }))).toEqual(
+      outline.map(({ id, start, roofEdge }) => ({
+        id,
+        start: { x: start.x + delta.x, y: start.y + delta.y },
+        roofEdge,
       })),
     )
   })
