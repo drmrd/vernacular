@@ -360,7 +360,8 @@ export function harnessEnvironmentState(name: string | null): HarnessEnvironment
  * room under a roof, with a bare stack, or both. The porch scenes (`porch`, `porch-stoop`) stand a
  * porch and a small stoop on the south wall of that room, with the site grade below the floor. The
  * `joined-roofs` scene is a two-story test house whose hip roof meets a cross gable and whose
- * one-story wing roof meets the main walls.
+ * one-story wing roof meets the main walls. The `canted-bay-roof` scene is a two-story test house
+ * whose ground-floor canted bay has its own hip roof against the main wall.
  */
 export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'junctions',
@@ -374,6 +375,7 @@ export const HARNESS_GEOMETRY_SCENE_KEYS: readonly HarnessScene[] = [
   'porch',
   'porch-stoop',
   'joined-roofs',
+  'canted-bay-roof',
 ]
 
 /**
