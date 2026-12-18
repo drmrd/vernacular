@@ -4,6 +4,7 @@ import type { Point, SceneGraph, UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { EditLayer } from '../tools/edit-layer-context'
+import { useToolFeedback } from '../tools/tool-feedback-context'
 import { dimensionChips, type DimensionChip } from './dimension-chip'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
@@ -13,16 +14,20 @@ import { useOpeningTool } from './opening-tool-context'
 import type { OverlayEntity } from './overlay-entities'
 import {
   angleLockAnnouncement,
+  announcementCarrierKey,
   refusalText,
   selectionAnnouncement,
   snapAnnouncement,
   snapStatusLabel,
+  toolFeedbackSpeech,
 } from './overlay-announce'
 import type { SnapResult } from './snap'
+import { CandidateDot } from './candidate-marker'
 import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
 import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
+import { ToolFeedbackLayer } from './tool-feedback-layer'
 import { useOverlayKeyboard } from './use-overlay-keyboard'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
@@ -149,14 +154,7 @@ function CandidateMarker({ candidate, tool, viewport }: CandidateMarkerProps): R
   if (candidate === undefined || !isCreativeAuthoringTool(tool)) {
     return null
   }
-  const screen = worldToScreen(candidate, viewport)
-  return (
-    <div
-      className="plan-overlay__candidate"
-      data-testid="plan-authoring-candidate"
-      style={{ position: 'absolute', left: screen.x, top: screen.y }}
-    />
-  )
+  return <CandidateDot screen={worldToScreen(candidate, viewport)} />
 }
 
 // The live-region text. A keyboard authoring step ("Wall vertex dropped") wins
@@ -167,14 +165,14 @@ function CandidateMarker({ candidate, tool, viewport }: CandidateMarkerProps): R
 function liveAnnouncement(
   props: PlanOverlayProps,
   selected: readonly OverlayEntity[],
-  refusal: string,
+  standingSentence: string,
 ): string {
   const { authoringAnnouncement, snap, preview } = props
   if (authoringAnnouncement !== undefined && authoringAnnouncement !== '') {
     return authoringAnnouncement
   }
-  if (refusal !== '') {
-    return refusal
+  if (standingSentence !== '') {
+    return standingSentence
   }
   if (snap?.kind === 'angle' && preview) {
     return angleLockAnnouncement(segmentReadout(preview).bearingDeg)
@@ -253,18 +251,26 @@ interface StatusLayerProps {
   selected: readonly OverlayEntity[]
 }
 
-// The status readouts stacked over the plan: the refused-placement notice along the
-// top, the engaged snap in the lower left, and the polite live region carrying
-// whichever sentence assistive technology should hear. The notice is aria-hidden
-// because the live region already speaks it, so a screen reader hears it once. The
-// text sits in one carrier element: while a refusal stands its key carries the attempt
-// count, so a repeat of the same sentence replaces the element and is spoken again;
-// otherwise the key is constant and a changed sentence updates the same node.
+// The status readouts stacked over the plan: a notice along the top (the refused
+// placement, else the wall notice, else a registered tool's notice), the engaged snap
+// in the lower left, and the polite live region carrying whichever sentence assistive
+// technology should hear. The notice is aria-hidden because the live region already
+// speaks it, so a screen reader hears it once. The text sits in one carrier element.
+// Its key is the refusal's attempt count, else the tool sentence's attempt count, else
+// the wall notice's attempt, so a repeat of the same sentence replaces the element and
+// is spoken again; with none of them the key is undefined and a changed sentence
+// updates the same node.
 function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
   const { placementRefusal, refusalAttempt } = useOpeningTool()
+  const { feedback, attempt: feedbackAttempt } = useToolFeedback()
+  const toolSpeech = toolFeedbackSpeech(feedback)
   const refusal = refusalText(overlay.tool, placementRefusal)
-  const notice = refusal || overlay.wallNotice?.text
-  const announcementKey = refusal ? `refusal-${refusalAttempt}` : overlay.wallNotice?.attempt
+  const notice = refusal || overlay.wallNotice?.text || feedback.notice
+  const announcementKey = announcementCarrierKey({
+    refusalKey: refusal && `refusal-${refusalAttempt}`,
+    toolKey: toolSpeech && `tool-${feedbackAttempt}`,
+    wallAttempt: overlay.wallNotice?.attempt,
+  })
   const snapStatus = snapStatusLabel(overlay.snap)
   return (
     <>
@@ -275,7 +281,9 @@ function StatusLayer({ overlay, selected }: StatusLayerProps): ReactElement {
       ) : null}
       {snapStatus ? <output className="plan-overlay__snap-status">{snapStatus}</output> : null}
       <div className="plan-overlay__live" role="status" aria-live="polite" aria-atomic="true">
-        <span key={announcementKey}>{liveAnnouncement(overlay, selected, refusal)}</span>
+        <span key={announcementKey}>
+          {liveAnnouncement(overlay, selected, refusal || toolSpeech)}
+        </span>
       </div>
     </>
   )
@@ -310,6 +318,7 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
       <ChipLayer chips={dimensionChips(graph.dimensions, viewport, preferences)} />
       <FocusTooltip entity={focusedEntity} viewport={viewport} visible={focused} />
       <CandidateMarker candidate={authoringCandidate} tool={tool} viewport={viewport} />
+      <ToolFeedbackLayer viewport={viewport} />
       <OverlayReadouts
         viewport={viewport}
         preferences={preferences}

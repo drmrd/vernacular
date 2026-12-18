@@ -117,7 +117,16 @@ A selected porch shows:
 - the porch area, read only.
 
 Every field has a label. A value the porch rules refuse leaves the porch as it was, and the
-field shows the rule's message, as the length fields do today.
+field shows the rule's message, as the length fields do today. A checkbox, a choice, or a button
+has no field, so the inspector shows the message in an alert that the next accepted change clears.
+
+A part that is turned on starts with fixed values until the presets of the Porch tool choose them
+by period. The supports are square, 150 mm wide, at most 2400 mm apart, with a pier height of 0
+and a pier width of 300 mm. The railing is 900 mm high. The roof has a pitch of 0.2 and an
+overhang of 300 mm. Turning a part off drops its values, and undo brings them back. Each flight
+is named by the compass side its edge faces, as "South steps", and flights that share a side are
+numbered in outline order and then by position: "South steps 1" and "South steps 2" (ADR-0276,
+which applies ADR-0269).
 
 The inspector also carries the notice of section 12.4 of the roofs and porches spec, for a porch
 whose deck is at or below the grade while it has steps. It shows when a flight has no riser. The
@@ -346,7 +355,10 @@ The porch brings the fields of element slices 6 and 7:
 - `translate` moves every corner of the outline by the delta. Steps keep their place, because a
   flight's position is a distance along its edge. A moved porch can leave its wall or reach
   another one, so `translate` then marks the edges again by the rule of 9.1 (decision 7). An
-  edge that holds a flight stays open whatever it now lies on, so a move never drops steps.
+  edge that holds a flight stays open whatever it now lies on, so a move never drops steps. If the
+  rules would refuse the newly marked porch, for example because every edge now lies on a wall
+  face and a porch needs one open edge, the moved porch keeps the kinds it had, so a move never
+  fails (ADR-0276).
 
 Copy, paste, mirror, and rotation come with slice 13 of the element design, for every kind at
 once.
@@ -357,14 +369,20 @@ once.
 `tool` is the Porch tool of 3.3. Both sit in the porch's own folder under `editor/elements/`.
 
 The inspector sends `floor/set-porch-parameters` for a field edit, and the command coalesces
-while a value is scrubbed. The steps list sends `floor/set-porch-steps`.
+while a value is scrubbed. A field edit of a flight sends `floor/set-porch-steps` with the whole
+list. "Add steps" and "Remove" send `floor/add-porch-steps` and `floor/remove-porch-steps`, which
+carry one flight and one flight id. Neither merges with a neighbor, so each press is one undo step
+(ADR-0276).
 
-"Add steps" is a button in the steps list (decision 6). Pressing it with the pointer arms one
+"Add steps" is a button in the steps list (decision 6). Until the Porch tool arms the placement,
+pressing it adds the flight at once, for the pointer and the keyboard alike, at the middle of the
+longest open edge that has none. With the Porch tool, pressing it with the pointer arms one
 placement. The plan marks the open edges of the selected porch, and a click on one of them adds
 a flight centered on the click and moved to fit (9.4). A click anywhere else adds nothing and
 leaves the placement armed, and the cancel key ends it. Activating the button from the keyboard
-adds the flight at the middle of the longest open edge that has none, so the keyboard path needs
-no pointing. When no open edge has room, the button is unavailable and says why.
+still adds the flight at the middle of the longest open edge that has none, so the keyboard path
+needs no pointing. When every open edge holds a flight, the button is unavailable and says why. When a free edge
+has no room, the button stays available and the press shows the rule's sentence in an alert.
 
 The entry also gives a selected porch the handles of 3.5 (decision 5). Each step of a drag sends
 the steps fitted to the new outline (9.3) and then the outline with its edges marked again
@@ -422,8 +440,9 @@ porch and the new outline itself, so a caller must not wind the steps again, for
 `withNewPorchSteps(porch, at)` returns the steps list with one more flight. Given an edge and a
 position along it, the flight is centered there and moved to fit. Given neither, it goes to the
 middle of the longest open edge that has no flight. The flight is 1200 mm wide, or as wide as a
-shorter edge allows. When no open edge has room, the function returns nothing and the "Add
-steps" button is unavailable with a reason.
+shorter edge allows. The function returns nothing only when every open edge holds a flight, and
+then the button is unavailable. A new flight that the rules refuse shows the rule's sentence in
+an alert.
 
 ## 10. Tests and baselines
 

@@ -28,7 +28,7 @@ sourceFiles:
     e2e/tests/scene-solar.spec.ts,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-17
 ---
 
 # ADR-0248: The 3D view renders at a quality level that follows the backend unless pinned
@@ -135,8 +135,9 @@ threshold are decided with that work.
 
 ## Timing
 
-No figure is recorded yet. The numbers are owner-scheduled and belong to a later amendment of
-this record.
+The first figures were recorded on 2026-12-17. They are in the table below. The full method, the
+other timings, and the run-to-run spread are in `tests/performance/README.md`, and
+`tests/performance/baseline-times.json` holds the run file.
 
 The timing run now has eight variants, listed in `tests/performance/timing/render-variants.ts`:
 floor and building, each in the daylight and drafting styles, each at the full and plain levels.
@@ -151,9 +152,37 @@ The run conditions are the ones in section 6.7 of the spec:
   as a side effect, because other applications normally run on that machine and a casual run
   proves nothing.
 
-The record will state two limits with the figures. The M5 Pro is far above the floor of the design
-specification (Intel Iris-class integrated GPUs and Apple M1), so its result says nothing about
-the floor. And no Intel-class integrated GPU has been measured; #740 and #851 track that.
+The figures come from three full runs on the maintainer's Apple M5 Pro Mac (18 logical cores, 48
+GiB, macOS on arm64), in Chromium 148 on the hardware WebGPU adapter (Metal). The Mac was on
+mains power, the window stayed visible and focused, and other applications were closed. The
+display ran at a pixel ratio of 2, and the 3D canvas was 960 x 600 CSS pixels (a 1920 x 1200
+drawing buffer). Each cell below is the median of the three runs' medians (or of their p95
+values), in milliseconds. `GPU done` runs from the start of the frame until the GPU reports it is finished,
+so it is an upper bound.
+
+| View                      | Main thread median | Main thread p95 | GPU done median | GPU done p95 |
+| ------------------------- | -----------------: | --------------: | --------------: | -----------: |
+| floor, daylight, full     |               4.04 |            4.41 |            6.97 |         7.47 |
+| floor, daylight, plain    |               1.88 |            2.14 |            3.50 |         3.88 |
+| floor, drafting, full     |               1.42 |            1.71 |            4.09 |         4.68 |
+| floor, drafting, plain    |               1.47 |            1.73 |            3.87 |         4.50 |
+| building, daylight, full  |              19.79 |           20.38 |           26.20 |        26.81 |
+| building, daylight, plain |               9.04 |            9.56 |           14.38 |        15.28 |
+| building, drafting, full  |               6.85 |            7.23 |           14.46 |        15.43 |
+| building, drafting, plain |               6.60 |            7.36 |           13.72 |        14.97 |
+
+The floor variants stay inside the 8 ms render budget. The planned default view (floor, daylight,
+full) takes about 4.0 ms on the main thread and 7.0 ms until the GPU is done. Every building
+variant misses the budget: the building views in the drafting style stay under it on the main
+thread but take 13.7 to 14.5 ms until the GPU is done, and building, daylight, full takes about
+19.8 ms on the main thread and 26.2 ms until the GPU is done. The miss is tracked as
+#1630.
+
+Two limits apply to these figures. This machine is far above the floor of the design specification
+(Intel Iris-class integrated GPUs and Apple M1), so the result says nothing about the floor, and no
+Intel-class integrated GPU has been measured; #740 and #851 track that. And the timed scene draws
+the ground without its grass texture: every mount of the 3D view logged `Failed to load texture`
+for that asset, which has no description. The figures leave out the cost of that texture.
 
 The owner ruled on 4 December 2026 that the timing run does not gate the switch to daylight as
 the default. That ruling replaces the sentence of spec row 19, and the last bullet of section 6.7,

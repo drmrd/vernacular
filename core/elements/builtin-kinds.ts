@@ -11,6 +11,7 @@ import { wallKind } from '../scene/wall-kind'
 import { createElementKindRegistry, type ElementKindRegistry } from './element-kind'
 
 export const BUILTIN_ELEMENT_KINDS: ElementKindRegistry = createElementKindRegistry([
+  // Order matters: porchKind after wallKind marks a porch moved with its wall against the moved wall.
   wallKind,
   roomKind,
   openingKind,

@@ -9,6 +9,7 @@ related:
     decisions/ADR-0113-component-local-contrast-guards,
     decisions/ADR-0114-responsive-strategy-below-1024,
     decisions/ADR-0243-one-wall-run-shared-by-keyboard-and-pointer,
+    decisions/ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys,
   ]
 sourceFiles:
   [
@@ -19,7 +20,7 @@ sourceFiles:
     editor/plan/plan-overlay.tsx,
   ]
 status: current
-updated: 2026-12-02
+updated: 2026-12-17
 ---
 
 # ADR-0115: Keyboard authoring path for plan drawing
@@ -123,6 +124,12 @@ begun by pointer and a run begun by keyboard are separate runs.
   dispatch, which silently swallowed the pointer Escape and Enter. The pointer wall keyboard listener
   now subscribes once per tool and reads its handlers through a ref, so it stays controllable no
   matter what else listens on the window.
+
+Note, 2026-12-17: a tool from the tool registry, such as the Roof tool, is not a case in the routing
+switch. It owns its own window key listener while it is armed and applies the shared guards itself,
+until the keyboard router of #1512 lands. It speaks in the same live region, after the texts of the
+built-in tools, and Escape at rest now leaves every tool but Select
+([[ADR-0273-a-registered-tool-shows-its-feedback-through-one-context-and-owns-its-keys]]).
 
 ## References
 

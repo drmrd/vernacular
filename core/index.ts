@@ -287,20 +287,26 @@ export {
 export { registerRoofCommands } from './commands/handlers/roof-command-handlers'
 export type {
   AddPorchParams,
+  AddPorchStepsParams,
   PorchParameters,
   RemovePorchParams,
+  RemovePorchStepsParams,
   SetPorchOutlineParams,
   SetPorchParametersParams,
   SetPorchStepsParams,
 } from './commands/handlers/porch-commands'
 export {
   ADD_PORCH,
+  ADD_PORCH_STEPS,
   REMOVE_PORCH,
+  REMOVE_PORCH_STEPS,
   SET_PORCH_OUTLINE,
   SET_PORCH_PARAMETERS,
   SET_PORCH_STEPS,
   addPorch,
+  addPorchSteps,
   removePorch,
+  removePorchSteps,
   setPorchOutline,
   setPorchOutlineAndSteps,
   setPorchParameters,
@@ -741,6 +747,8 @@ export {
 } from './geometry/plan-bounds'
 export { dot, leftNormal, leftPerp, shift, subtract, unit } from './geometry/vector'
 export { rectangleOutline, regularPolygonOutline, squareOutline } from './geometry/turned-outlines'
+export type { OutlineSnap } from './geometry/outline-snap'
+export { snapToOutlines } from './geometry/outline-snap'
 export {
   ANGLE_TOLERANCE_RAD,
   CAP_AREA_LIMIT_MM2,
@@ -1161,8 +1169,12 @@ export { exteriorFaceSide, SURFACE_TEXTURE_ROLES, surfaceRefsByRole } from './sc
 export type { Roof, RoofEdge, RoofEdgeKind } from './model/roof'
 export type { NewRoofEdge, NewRoofOptions } from './roof/create-roof'
 export { createRoof } from './roof/create-roof'
-export type { RoofStartingValues } from './roof/cover-story'
-export { coverStoryRoofs } from './roof/cover-story'
+export type { RoofStartingValues, StoryCover, StoryCoverRefusal } from './roof/cover-story'
+export { coverStoryRoofs, storyCover } from './roof/cover-story'
+export type { FloorStoryCoverRefusal } from './roof/floor-story-cover'
+export { floorStoryCover } from './roof/floor-story-cover'
+export type { RoofRectangle } from './roof/rectangle-roof'
+export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
 export {
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
@@ -1184,7 +1196,8 @@ export type { RoofFace } from './roof/roof-faces'
 export { roofFaces } from './roof/roof-faces'
 export type { RoofLine, RoofLineKind } from './roof/roof-lines'
 export { roofLines } from './roof/roof-lines'
-export type { CompassPoint } from './roof/roof-edge-facing'
+export type { CompassPoint } from './geometry/outline-edge-facing'
+export { outlineEdgeFacing } from './geometry/outline-edge-facing'
 export { roofEdgeFacing } from './roof/roof-edge-facing'
 export type { GableEndWall, GableWallPiece } from './roof/gable-end-walls'
 export { gableEndWalls } from './roof/gable-end-walls'
@@ -1213,7 +1226,20 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export {
+  NEW_PORCH_STEPS_TREAD_DEPTH_MM,
+  NEW_PORCH_STEPS_WIDTH_MM,
+  withNewPorchSteps,
+} from './porch/new-porch-steps'
 export { withAttachedEdges } from './porch/porch-attachment'
+export type { RemovablePorchParameter } from './porch/porch-parameters'
+export {
+  DEFAULT_PORCH_RAILING,
+  DEFAULT_PORCH_ROOF,
+  DEFAULT_PORCH_SUPPORTS,
+  porchParametersOf,
+  porchParametersWithout,
+} from './porch/porch-parameters'
 export type { PorchBeam, PorchCeiling } from './porch/porch-beam-ceiling'
 export { porchBeams, porchCeiling } from './porch/porch-beam-ceiling'
 export type { PorchApron, PorchDeck } from './porch/porch-deck'
@@ -1226,6 +1252,7 @@ export type { PorchRailingRun } from './porch/porch-railing'
 export { porchRailing } from './porch/porch-railing'
 export { porchRoof } from './porch/porch-roof'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'
+export { woundStoredPorch } from './porch/porch-winding'
 export type { PorchFlight, PorchTread } from './porch/porch-steps'
 export { porchFlights } from './porch/porch-steps'
 export { stepsFittedTo } from './porch/porch-steps-fit'
@@ -1241,7 +1268,7 @@ export {
 } from './roof/roof-form'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
-export { placedRoofBodies } from './roof/placed-roof-bodies'
+export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
 export { eaveHeightPlane, hiddenRegions } from './roof/roof-hidden-regions'
 export { visibleRoofFaces } from './roof/visible-roof-faces'
@@ -1249,10 +1276,13 @@ export { joinedRoofLines, ROOF_LINE_SAMPLE_MM } from './roof/joined-roof-lines'
 export { joinedGableEndWalls } from './roof/joined-gable-end-walls'
 export { joinedRoofEaves } from './roof/joined-roof-eaves'
 export { deriveJoinedRoofGeometry } from './roof/joined-roof-geometry'
+export { isRoofCovered } from './roof/roof-covered'
 export { gableEdgesAboveAnotherRoof } from './roof/roof-notices'
 export type { ChimneyExtent, ChimneyExtentContext, RoofHeightQuery } from './chimney/chimney-extent'
 export { NO_ROOF_OVER, chimneyExtent } from './chimney/chimney-extent'
 export { chimneyFootprintCorners } from './chimney/chimney-footprint'
+export type { ChimneyPlacement, ChimneyPlacementRefusal } from './chimney/chimney-placement'
+export { chimneyPlacement, placedChimneyFootprint } from './chimney/chimney-placement'
 export type { ChimneyCap, ChimneySceneNode } from './scene/chimney-scene-node'
 export {
   CHIMNEY_CAP_HEIGHT_MM,
@@ -1304,6 +1334,7 @@ export {
   PORCH_BOTTOM_RAIL_CLEARANCE_MM,
   PORCH_RAIL_DEPTH_MM,
   PORCH_RAIL_HEIGHT_MM,
+  porchPlateHeight,
 } from './porch/porch-dimensions'
 export type { ElementHitFields } from './elements/element-hit'
 export { polygonHitFields, segmentHitFields } from './elements/element-hit'

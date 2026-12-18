@@ -3,6 +3,7 @@ import { chimneyEditor } from './chimney/chimney-editor'
 import { dimensionEditor } from './dimension/dimension-editor'
 import { furnitureEditor } from './furniture/furniture-editor'
 import { openingEditor } from './opening/opening-editor'
+import { porchEditor } from './porch/porch-editor'
 import { roofEditor } from './roof/roof-editor'
 import { roomEditor } from './room/room-editor'
 import { stairEditor } from './stair/stair-editor'
@@ -17,4 +18,5 @@ export const BUILTIN_ELEMENT_EDITORS: ElementEditorRegistry = createElementEdito
   stairEditor,
   chimneyEditor,
   roofEditor,
+  porchEditor,
 ])

@@ -1,21 +1,7 @@
-import type { ToolId } from './active-tool-context'
+import type { ToolRegistry } from './tool-entry'
+import type { ToolId } from './tool-types'
 
-/** A short human-readable label for the active editor tool, shown in the status bar. */
-export function toolLabel(tool: ToolId): string {
-  switch (tool) {
-    case 'select':
-      return 'Select'
-    case 'draw-wall':
-      return 'Wall'
-    case 'place-opening':
-      return 'Opening'
-    case 'dimension':
-      return 'Dimension'
-    case 'calibrate':
-      return 'Calibrate'
-    case 'place-furniture':
-      return 'Furniture'
-    case 'place-stair':
-      return 'Stairs'
-  }
+/** A short human-readable label for a tool, shown in the status bar. An unregistered id is its own label. */
+export function toolLabel(registry: ToolRegistry, id: ToolId): string {
+  return registry.tool(id)?.label ?? id
 }

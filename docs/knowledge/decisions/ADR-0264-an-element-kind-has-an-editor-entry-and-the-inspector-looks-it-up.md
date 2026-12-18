@@ -42,7 +42,7 @@ sourceFiles:
     tests/architecture/selection-knows-no-kind.test.ts,
   ]
 status: current
-updated: 2026-12-14
+updated: 2026-12-17
 ---
 
 # ADR-0264: An element kind has an editor entry, and the inspector looks it up
@@ -143,6 +143,10 @@ folder and the built-in list import the entry of one kind.
 
 `tool?` is not declared yet. Slice 9 adds it when it gives `ElementToolEntry` a shape. An
 optional field of a type that does not exist would be a guess.
+
+Note, 2026-12-17: `tool?` is declared now, and its type is `ToolEntry`, not `ElementToolEntry`.
+It holds the label, the cursor, the chip placement, the rail options, and the pointer-handler
+hook ([[ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool]]).
 
 ### The props of a section
 

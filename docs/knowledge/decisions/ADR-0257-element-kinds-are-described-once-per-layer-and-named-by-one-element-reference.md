@@ -46,7 +46,7 @@ sourceFiles:
     editor/commands/editor-commands.ts,
   ]
 status: current
-updated: 2026-12-12
+updated: 2026-12-17
 ---
 
 # ADR-0257: Element kinds are described once per layer and named by one element reference
@@ -207,6 +207,10 @@ changes the stage order written in the refactor round.
 - The room kind's id follows ADR-0203 when room records land.
 - The placement tool entry is a stopgap until the tool contract (#691) exists. The tools that
   register through it are ported then.
+
+Note, 2026-12-17: the tool contract now exists as the tool registry, and the stopgap is gone.
+A tool is a `ToolEntry` that hangs off its kind's editor as `ElementEditor.tool`
+([[ADR-0272-a-tool-is-one-entry-in-a-tool-registry-and-its-readers-name-no-tool]]).
 
 ## References
 

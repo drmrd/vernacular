@@ -1,5 +1,6 @@
 import { SNAP_KIND_LABELS } from '../commands/snap-commands'
 import type { ToolId } from '../tools/active-tool-context'
+import type { ToolFeedback } from '../tools/tool-feedback-context'
 import type { OverlayEntity } from './overlay-entities'
 import type { SnapResult } from './snap'
 
@@ -82,4 +83,23 @@ export function snapStatusLabel(snap: SnapResult | null): string {
     return ''
   }
   return `Snap: ${sentenceCase(snapLabel(snap))}`
+}
+
+/** What a registered tool asked the live region to say: its notice, else its announcement. */
+export function toolFeedbackSpeech(feedback: ToolFeedback): string {
+  return feedback.notice ?? feedback.announcement ?? ''
+}
+
+/**
+ * The key of the live region's carrier element. A standing refusal or tool sentence carries its
+ * attempt count, so a repeat replaces the element and is spoken again; the wall notice has its own.
+ */
+export function announcementCarrierKey(
+  keys: Readonly<{
+    refusalKey: string
+    toolKey: string
+    wallAttempt: number | undefined
+  }>,
+): string | number | undefined {
+  return keys.refusalKey || keys.toolKey || keys.wallAttempt
 }

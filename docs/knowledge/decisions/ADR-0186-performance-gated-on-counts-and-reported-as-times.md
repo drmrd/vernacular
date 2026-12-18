@@ -52,7 +52,7 @@ sourceFiles:
     tests/performance/timing/page/live-view.tsx,
   ]
 status: current
-updated: 2026-11-18
+updated: 2026-12-17
 ---
 
 # ADR-0186: Performance is gated on counts of work and reported as times
@@ -509,3 +509,14 @@ out of date. The second frame row is labeled `GPU done`, where the text above sa
 done`. The `Canvas` header line gives one drawing buffer, the one of the last mounted view, which
 is a full-level view; the plain rows render at a pixel ratio of 1 and so draw fewer pixels on a
 display with a higher ratio.
+
+Note, 2026-12-17: the baseline now exists. `tests/performance/baseline-times.json` holds the first
+full run, taken at commit `a189fa9f` on the maintainer's Apple M5 Pro Mac, with two more runs
+compared against it. So the statements above that no timing figure exists, that the baseline file
+"does not exist yet", and that every figure is "not measured" are out of date. The machine, the
+conditions, and the run-to-run spread are in `tests/performance/README.md`, and the render figures
+are in ADR-0248, section "Timing". The decision does not change. Two results beyond the render
+budget: the first 3D frame after an edit is far slower than the update itself (about 310 ms on the
+main thread after `paint-surface`, about 55 ms after `set-ceiling-height`, and 10 to 38 ms after
+the others), tracked as #1628; and the `paint-surface` scene update (about
+10.2 ms) is over the 8 ms update budget, tracked as #1636.

@@ -7,6 +7,7 @@ export interface ViewOverlayValue {
   toggleGrid: () => void
   toggleDimensions: () => void
   toggleRoofLines: () => void
+  setShowRoofLines: (show: boolean) => void
 }
 
 const ViewOverlayContext = createContext<ViewOverlayValue | null>(null)
@@ -35,6 +36,7 @@ export function ViewOverlayProvider({ children }: ViewOverlayProviderProps) {
       toggleGrid: () => setShowGrid((prev) => !prev),
       toggleDimensions: () => setShowDimensions((prev) => !prev),
       toggleRoofLines: () => setShowRoofLines((prev) => !prev),
+      setShowRoofLines,
     }),
     [showGrid, showDimensions, showRoofLines],
   )

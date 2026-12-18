@@ -527,9 +527,10 @@ dimension entries carry `measure` and `anchor`. The wall and dimension entries c
 and any other kind that can move shows the box of its bounds during a drag (ADR-0263). The three
 fields arrive with the second pull request of the editor registry plan.
 
-`tool?` arrives with slice 9, which gives `ElementToolEntry` its shape. It will hold what the
-tools panel, the tool labels, the cursor, and the pointer handler composition need to offer a
-tool. The owner ruled that the small entry is built ahead of the tool contract (decision 5).
+`tool?` is a `ToolEntry` (`editor/tools/tool-entry.ts`, ADR-0272). It holds the label, the
+cursor, the chip placement, the rail options, and the pointer-handler hook. Tools that belong to
+no kind are direct entries in `BUILTIN_TOOLS`. The owner ruled that the small entry is built
+ahead of the tool contract (decision 5).
 
 ## 6. How a kind flows through the layers
 

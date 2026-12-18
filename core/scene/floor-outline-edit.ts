@@ -45,7 +45,7 @@ function translated<Edge extends { start: Point }, Item extends { outline: Edge[
 export function floorOutlineEdit(
   key: FloorOutlineKey,
   isPaintKey: (key: string, id: string) => boolean,
-): ElementEditFields {
+): Required<ElementEditFields> {
   return {
     remove(project: Project, ids: readonly string[]): Project {
       const named = new Set(ids)

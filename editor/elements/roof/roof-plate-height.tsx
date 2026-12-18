@@ -1,6 +1,5 @@
-import { preferencesForUnits, type Roof, type UnitSystem } from '../../../core'
-import { Button } from '../../design-system'
-import { LengthField } from '../../plan/length-field'
+import type { Roof, UnitSystem } from '../../../core'
+import { PlateHeightField } from '../plate-height-field'
 
 interface RoofPlateHeightProps {
   roof: Roof
@@ -19,22 +18,16 @@ export function RoofPlateHeight({
   onCommit,
   onUseWallHeight,
 }: RoofPlateHeightProps) {
-  const commitUnlessFollowingWalls = (committed: number) => {
-    if (roof.plateHeight === undefined && committed === plateHeight) return
-    onCommit(committed)
-  }
   return (
     <>
-      <LengthField
+      <PlateHeightField
         inputId={`roof-plate-height-${roof.id}`}
-        label="Plate height"
-        valueMm={plateHeight}
-        preferences={preferencesForUnits(units)}
-        onCommitMm={commitUnlessFollowingWalls}
+        units={units}
+        plateHeight={plateHeight}
+        followsWalls={roof.plateHeight === undefined}
+        onCommit={onCommit}
+        onUseWallHeight={onUseWallHeight}
       />
-      <Button disabled={roof.plateHeight === undefined} onClick={onUseWallHeight}>
-        Use wall height
-      </Button>
       {belowWalls ? (
         <p role="status">
           The plate height is below the wall height, so the walls show through the roof.

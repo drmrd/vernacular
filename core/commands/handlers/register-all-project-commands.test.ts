@@ -24,7 +24,7 @@ import { ROTATE_ENTITIES } from './transform-commands'
 import { PLACE_UNDERLAY } from './underlay-commands'
 import { ADD_WALL } from './wall-commands'
 
-const REGISTERED_COMMAND_COUNT = 87
+const REGISTERED_COMMAND_COUNT = 89
 
 const ONE_COMMAND_PER_HANDLER_FILE: readonly (readonly [string, string])[] = [
   ['chimney-commands', ADD_CHIMNEY],

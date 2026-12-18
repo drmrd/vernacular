@@ -66,6 +66,7 @@ export const FIXTURE_IDS = {
   mainChimney: 'chimney-main',
   spareChimney: 'chimney-spare',
   mainPorch: 'porch-main',
+  mainPorchSteps: 'porch-main-steps',
   sparePorch: 'porch-spare',
   roomKey: 'room:wall-main|wall-side',
   mainRoomRecord: 'room-record-main',
@@ -161,15 +162,31 @@ function roof(id: string, westXMm: number): Roof {
   return probed(boxRoof(id, options), id)
 }
 
+export const PORCH_FLIGHT_WIDTH_MM = 1000
+export const PORCH_FLIGHT_TREAD_DEPTH_MM = 280
+
+/** A porch of the fixture. The main porch has one flight, on its west edge. */
 function porch(id: string, westXMm: number): Porch {
   const east = westXMm + PORCH_LENGTH_MM
   const edges = [
-    { start: { x: westXMm, y: 0 } },
-    { start: { x: east, y: 0 } },
-    { start: { x: east, y: PORCH_DEPTH_MM }, kind: 'attached' as const },
-    { start: { x: westXMm, y: PORCH_DEPTH_MM } },
+    { id: 'porch-edge-south', start: { x: westXMm, y: 0 } },
+    { id: 'porch-edge-east', start: { x: east, y: 0 } },
+    { id: 'porch-edge-north', start: { x: east, y: PORCH_DEPTH_MM }, kind: 'attached' as const },
+    { id: 'porch-edge-west', start: { x: westXMm, y: PORCH_DEPTH_MM } },
   ]
-  return probed(createPorch({ id, edges, deckDrop: PORCH_DECK_DROP_MM }), id)
+  const steps =
+    id === FIXTURE_IDS.mainPorch
+      ? [
+          {
+            id: FIXTURE_IDS.mainPorchSteps,
+            edgeId: 'porch-edge-west',
+            position: PORCH_DEPTH_MM / 2,
+            width: PORCH_FLIGHT_WIDTH_MM,
+            treadDepth: PORCH_FLIGHT_TREAD_DEPTH_MM,
+          },
+        ]
+      : []
+  return probed(createPorch({ id, edges, deckDrop: PORCH_DECK_DROP_MM, steps }), id)
 }
 
 function groundFloor(): Floor {

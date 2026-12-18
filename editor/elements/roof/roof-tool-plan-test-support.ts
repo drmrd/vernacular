@@ -1,0 +1,167 @@
+import { act, fireEvent, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { vi } from 'vitest'
+import type { ActiveFloorStore } from '../../../bridge'
+import type { Point, Roof } from '../../../core'
+import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
+import { DEFAULT_SNAP_PREFERENCES } from '../../plan/snap-preferences'
+import { useSnapPreferencesStore } from '../../plan/snap-preferences-context'
+import type { SnapPreferencesStore } from '../../plan/snap-preferences-store'
+import { screenToWorld, worldToScreen, type Viewport } from '../../plan/viewport'
+import { useViewport, type ViewportValue } from '../../plan/viewport-context'
+
+const PLAN_SCALE = 0.08
+const PLAN_OFFSET_PX = { x: 300, y: 400 }
+const PRIMARY_BUTTON = 0
+
+/** What the tests read from inside the shell: the live viewport and the snap preferences. */
+export interface Probed {
+  viewport?: ViewportValue
+  snap?: SnapPreferencesStore
+}
+
+/**
+ * A component of the tests, built with `createElement` in a `.ts` file so that this support module
+ * exports no component of the application. It reports the shell's viewport and snap preferences.
+ */
+export function PlanProbe({ report }: { report: (probed: Probed) => void }): null {
+  report({ viewport: useViewport(), snap: useSnapPreferencesStore() })
+  return null
+}
+
+export function planProbeElement(probed: Probed) {
+  return createElement(PlanProbe, { report: (value) => Object.assign(probed, value) })
+}
+
+const stubbedCanvases = new WeakSet<HTMLCanvasElement>()
+
+function canvasOfPlan(): HTMLCanvasElement {
+  const canvas = screen.getByLabelText('Floor plan') as HTMLCanvasElement
+  if (!stubbedCanvases.has(canvas)) {
+    stubbedCanvases.add(canvas)
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, canvas.width, canvas.height),
+    )
+    canvas.setPointerCapture = () => {}
+    canvas.releasePointerCapture = () => {}
+    Object.defineProperty(canvas, 'hasPointerCapture', { value: () => false })
+  }
+  return canvas
+}
+
+/** The points to whole millimeters, ordered west to east and south to north. */
+export function inMillimeters(points: readonly Point[]): Point[] {
+  return points
+    .map(({ x, y }) => ({ x: Math.round(x), y: Math.round(y) }))
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+}
+
+/** The corners of a roof in whole millimeters, ordered west to east and south to north. */
+export function roofCorners(roof: Roof): Point[] {
+  return inMillimeters(roof.outline.map((edge) => edge.start))
+}
+
+/** The corners of the plan-axis rectangle with `first` and `second` opposite. */
+export function axisRectangle(first: Point, second: Point): Point[] {
+  return inMillimeters([first, { x: first.x, y: second.y }, second, { x: second.x, y: first.y }])
+}
+
+export interface PressOptions {
+  /** The button of the press; the primary button when absent. */
+  readonly button?: number
+}
+
+/** Presses Escape on the window and waits until the keystroke is settled; says if a tool claimed it. */
+export async function pressEscape(): Promise<{ readonly claimed: boolean }> {
+  const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  await act(async () => {
+    window.dispatchEvent(event)
+    await new Promise((resolve) => setTimeout(resolve))
+  })
+  return { claimed: wasKeystrokeClaimed(event) }
+}
+
+interface Held {
+  readonly button: number
+  readonly buttons: number
+}
+
+const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
+const DOWN: Held = { button: PRIMARY_BUTTON, buttons: 1 }
+
+/** The sentence in the plan's live region. */
+export function liveRegionText(): string {
+  return document.querySelector('.plan-overlay__live')?.textContent ?? ''
+}
+
+/** Where the candidate marker shows in whole plan millimeters, or `null` when it is not shown. */
+function shownCandidate(viewport: Viewport): Point | null {
+  const marker = screen.queryByTestId('plan-authoring-candidate')
+  if (marker === null) return null
+  const world = screenToWorld(
+    { x: Number.parseFloat(marker.style.left), y: Number.parseFloat(marker.style.top) },
+    viewport,
+  )
+  // Adding 0 turns a rounded -0 into 0, which `toEqual` tells apart.
+  return { x: Math.round(world.x) + 0, y: Math.round(world.y) + 0 }
+}
+
+/** The corners of the outline in progress in plan millimeters, or `null` when none is shown. */
+function shownOutline(viewport: Viewport): Point[] | null {
+  const polygon = screen.queryByTestId('plan-tool-outline')
+  if (polygon === null) return null
+  const numbers = (polygon.getAttribute('points') ?? '')
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number)
+  return Array.from({ length: numbers.length / 2 }, (_, index) =>
+    screenToWorld({ x: numbers[2 * index]!, y: numbers[2 * index + 1]! }, viewport),
+  )
+}
+
+/**
+ * Pointer input on the plan canvas, mapped through a fixed viewport so a pointer event lands on a
+ * known plan point. jsdom has no layout, so the canvas gets a bounding box the size of its pixels.
+ */
+export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
+  act(() => probed.viewport?.setViewport({ scale: PLAN_SCALE, offset: PLAN_OFFSET_PX }))
+  const viewport = (): Viewport => {
+    if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
+    return probed.viewport.viewport
+  }
+  const send = (type: string, point: Point, held: Held): void => {
+    const at = worldToScreen(point, viewport())
+    const init = { bubbles: true, clientX: at.x, clientY: at.y, ...held }
+    fireEvent(canvasOfPlan(), new MouseEvent(type, init))
+  }
+  const moveTo = (point: Point): void => send('pointermove', point, MOVE)
+  const tapAt = (point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void => {
+    send('pointerdown', point, { button, buttons: 1 })
+    send('pointerup', point, { button, buttons: 0 })
+  }
+  return {
+    moveTo,
+    /** A pointer move to `point`, then a press and release there. */
+    pressAt(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+      moveTo(point)
+      tapAt(point, { button })
+    },
+    /** A press and release at `point` with no pointer move before it, as a touch tap arrives. */
+    tapAt,
+    /** A press at `from`, a move, and a release at `to`, with the primary button held. */
+    dragFromTo(from: Point, to: Point): void {
+      moveTo(from)
+      send('pointerdown', from, DOWN)
+      send('pointermove', to, DOWN)
+      send('pointerup', to, MOVE)
+    },
+    holdSpace: () => fireEvent.keyDown(window, { key: ' ', code: 'Space' }),
+    releaseSpace: () => fireEvent.keyUp(window, { key: ' ', code: 'Space' }),
+    changeActiveFloor: (floorId: string) => act(() => activeFloor.setActiveFloorId(floorId)),
+    turnSnappingOff: () => act(() => probed.snap?.setEnabled(false)),
+    /** The catch radius of the default snap preferences, in plan millimeters at the live zoom. */
+    snapRadiusMm: () => DEFAULT_SNAP_PREFERENCES.pixelRadius / viewport().scale,
+    outlineCorners: () => shownOutline(viewport()),
+    candidate: () => shownCandidate(viewport()),
+  }
+}

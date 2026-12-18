@@ -5,11 +5,14 @@ import {
   createElementKindRegistry,
   elementKey,
   elementLabels,
+  requiredPlanBounds,
+  roofFootprint,
   type ElementSceneNode,
   type Point,
   type SceneGraph,
 } from '../../core'
 import { testElementKind } from '../../core/elements/element-kind-test-support'
+import { largeRoof, sceneOfRoofs, smallRoof } from '../../core/scene/covered-roof-test-support'
 import { sceneGraph } from '../../core/scene/scene-node-test-support'
 import { BUILTIN_ELEMENT_EDITORS } from '../elements/builtin-editors'
 import { createElementEditorRegistry, type ElementEditorRegistry } from '../elements/element-editor'
@@ -185,6 +188,19 @@ describe('overlayEntities labels', () => {
     expect(result.map((entity) => [entity.id, entity.label])).toEqual([
       ['chimney:stack', 'Chimney 1'],
     ])
+  })
+})
+
+describe('overlayEntities for a roof that another roof covers', () => {
+  it('puts the proxy of the covered roof at the center of its footprint', () => {
+    const covered = smallRoof()
+    const graph = sceneOfRoofs([largeRoof(), covered])
+
+    const result = overlayEntities(sourceOf(graph))
+
+    const proxy = entityOf(result, `roof:${covered.id}`)
+    expect(proxy.label).toBe('Roof 2')
+    expect(proxy.anchor).toEqual(centerOf(requiredPlanBounds(roofFootprint(covered))))
   })
 })
 

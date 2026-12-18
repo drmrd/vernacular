@@ -1,0 +1,269 @@
+{
+  "format": 1,
+  "quick": false,
+  "commit": "a189fa9f25fa1e20aa879a40b78d1cd3e49368d4",
+  "uncommittedChanges": false,
+  "takenAt": "2026-12-17T09:16:50-05:00",
+  "build": {
+    "mode": "production",
+    "timerResolutionMs": 0.005
+  },
+  "machine": {
+    "processor": "Apple M5 Pro",
+    "logicalCores": 18,
+    "memoryGiB": 48,
+    "operatingSystem": "Darwin 25.5.0 (arm64)",
+    "browser": "Chromium 148.0.7778.96",
+    "webGpuAdapter": "apple / metal-3 / unknown",
+    "webGlRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Pro, Unspecified Version)",
+    "renderer": "webgpu"
+  },
+  "conditions": {
+    "visibleThroughout": true,
+    "focused": true,
+    "power": "mains",
+    "devicePixelRatio": 2,
+    "displayFrameMs": 8.33,
+    "planCanvasPx": {
+      "width": 800,
+      "height": 600
+    },
+    "sceneCanvasCssPx": {
+      "width": 960,
+      "height": 600
+    },
+    "sceneDrawingBufferPx": {
+      "width": 1920,
+      "height": 1200
+    }
+  },
+  "method": {
+    "planRedraw": {
+      "warmup": 60,
+      "timed": 300
+    },
+    "sceneUpdate": {
+      "warmup": 10,
+      "timed": 100
+    },
+    "renderFrame": {
+      "warmup": 120,
+      "timed": 300
+    },
+    "renderAfterEdit": {
+      "warmup": 0,
+      "timed": 30
+    }
+  },
+  "times": {
+    "planRedraw": {
+      "samples": 300,
+      "medianMs": 0.45,
+      "p95Ms": 1.05
+    },
+    "sceneUpdate": {
+      "move-wall-endpoint": {
+        "samples": 100,
+        "medianMs": 4.27,
+        "p95Ms": 4.93
+      },
+      "move-furniture": {
+        "samples": 100,
+        "medianMs": 2.89,
+        "p95Ms": 3.28
+      },
+      "resize-opening": {
+        "samples": 100,
+        "medianMs": 3.55,
+        "p95Ms": 4.15
+      },
+      "paint-surface": {
+        "samples": 100,
+        "medianMs": 10.24,
+        "p95Ms": 11.2
+      },
+      "set-ceiling-height": {
+        "samples": 100,
+        "medianMs": 3.54,
+        "p95Ms": 4.67
+      },
+      "rename-project": {
+        "samples": 100,
+        "medianMs": 0.1,
+        "p95Ms": 0.11
+      }
+    },
+    "renderFrame": {
+      "floor, daylight, full": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 4.01,
+          "p95Ms": 4.3
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 6.97,
+          "p95Ms": 7.26
+        }
+      },
+      "floor, daylight, plain": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 1.94,
+          "p95Ms": 2.08
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 3.63,
+          "p95Ms": 3.92
+        }
+      },
+      "floor, drafting, full": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 1.45,
+          "p95Ms": 1.71
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 4.58,
+          "p95Ms": 4.9
+        }
+      },
+      "floor, drafting, plain": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 1.48,
+          "p95Ms": 1.73
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 4.15,
+          "p95Ms": 4.5
+        }
+      },
+      "building, daylight, full": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 19.72,
+          "p95Ms": 20.1
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 26.09,
+          "p95Ms": 26.57
+        }
+      },
+      "building, daylight, plain": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 8.55,
+          "p95Ms": 9.04
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 13.7,
+          "p95Ms": 14.33
+        }
+      },
+      "building, drafting, full": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 6.49,
+          "p95Ms": 7.08
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 14.12,
+          "p95Ms": 14.9
+        }
+      },
+      "building, drafting, plain": {
+        "mainThread": {
+          "samples": 300,
+          "medianMs": 6.17,
+          "p95Ms": 7.14
+        },
+        "untilGpuDone": {
+          "samples": 300,
+          "medianMs": 13.21,
+          "p95Ms": 14.35
+        }
+      }
+    },
+    "renderAfterEdit": {
+      "move-wall-endpoint": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 24.47,
+          "p95Ms": 27.54
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 35.68,
+          "p95Ms": 39.15
+        }
+      },
+      "move-furniture": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 14.45,
+          "p95Ms": 15.11
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 22.53,
+          "p95Ms": 23.16
+        }
+      },
+      "resize-opening": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 27.04,
+          "p95Ms": 29.22
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 37.95,
+          "p95Ms": 40.69
+        }
+      },
+      "paint-surface": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 308.8,
+          "p95Ms": 409.9
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 344.53,
+          "p95Ms": 438.94
+        }
+      },
+      "set-ceiling-height": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 54.6,
+          "p95Ms": 57.05
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 67.42,
+          "p95Ms": 70.86
+        }
+      },
+      "rename-project": {
+        "mainThread": {
+          "samples": 30,
+          "medianMs": 10.31,
+          "p95Ms": 11.46
+        },
+        "untilGpuDone": {
+          "samples": 30,
+          "medianMs": 19.22,
+          "p95Ms": 20.63
+        }
+      }
+    }
+  }
+}

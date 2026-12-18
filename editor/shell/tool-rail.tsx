@@ -18,10 +18,10 @@ import { EnvironmentScenes } from '../environment/environment-scenes'
 import { OpeningLightControl } from '../environment/opening-light-control'
 import { LibraryLauncherPanel } from '../library/library-launcher-panel'
 import { SiteEditor } from '../metadata/site-editor'
-import { OpeningTypeChooser } from '../plan/opening-type-chooser'
 import { UnderlayMenuPanel } from '../plan/underlay-menu-panel'
 import { planExtent } from '../plan/fit'
 import { useActiveTool } from '../tools/active-tool-context'
+import { useToolRegistry } from '../tools/tool-registry-context'
 import { ToolsPanel } from '../tools/tools-panel'
 import { EditLayerPanel } from '../tools/edit-layer-panel'
 import { SectionLabel } from '../design-system'
@@ -29,14 +29,14 @@ import { OverallDimensions } from './overall-dimensions'
 import { ProjectIdentity } from './project-identity'
 import './tool-rail.css'
 
-// The tools nav: the tool buttons, plus the opening-type chooser surfaced only
-// while the place-opening tool is active so the user picks what to place.
+// The tools nav: the tool buttons, plus the active tool entry's options.
 function ToolsNav() {
   const { tool } = useActiveTool()
+  const Options = useToolRegistry().tool(tool)?.Options
   return (
     <nav className="editor-shell__tools" aria-label="Tools">
       <ToolsPanel />
-      {tool === 'place-opening' ? <OpeningTypeChooser /> : null}
+      {Options === undefined ? null : <Options />}
     </nav>
   )
 }

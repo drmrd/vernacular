@@ -1,3 +1,4 @@
+import { Minus } from '@phosphor-icons/react'
 import {
   WALL_KIND_ID,
   distance,
@@ -29,4 +30,11 @@ export const wallEditor: ElementEditor<WallSceneNode> = {
     return midpoint(start, end)
   },
   moveGhost: (wall) => [chord(wall)],
+  tool: {
+    id: 'draw-wall',
+    label: 'Wall',
+    icon: Minus,
+    cursor: 'crosshair',
+    chip: { section: 'draw', order: 0 },
+  },
 }

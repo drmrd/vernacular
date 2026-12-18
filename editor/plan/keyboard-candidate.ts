@@ -24,3 +24,8 @@ export function nudgeCandidate(point: Point, key: string, step: number): Point |
       return null
   }
 }
+
+/** Where the keyboard candidate is, in the sentence the built-in tools speak. */
+export function candidateSentence(point: Point): string {
+  return `Candidate at ${point.x}, ${point.y}`
+}

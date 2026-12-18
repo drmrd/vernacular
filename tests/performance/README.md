@@ -72,7 +72,8 @@ old one. A failed gate prints these steps in its message.
 
 `pnpm perf:report` reports how long the plan redraw, the 3D update, and the 3D frame take for the
 reference project, in a real browser. It reports times and never gates on them. No CI job runs it,
-and a time never changes its exit code. The method is in ADR-0186.
+and a time never changes its exit code. The method is in ADR-0186. The first baseline is described
+under "The baseline" below.
 
 ### Running the command
 
@@ -218,9 +219,44 @@ A run can also carry warnings. They print at the end of the report and do not st
 
 ### The baseline
 
-The baseline is `tests/performance/baseline-times.json`. It does not exist yet, so every comparison
-reads "not measured". The first baseline comes from a run that the owner of the project schedules on
-his machine. Until then this repository holds no timing figures.
+The baseline is `tests/performance/baseline-times.json`. It comes from the first full run, taken on
+2026-12-17 at commit `a189fa9f` on the maintainer's Mac: an Apple M5 Pro with 18 logical cores and
+48 GiB of memory, macOS (Darwin 25.5.0, arm64), Chromium 148 in a visible window, and the hardware
+WebGPU adapter (Metal). The Mac was on mains power, the window stayed visible and focused, other
+applications were closed, and the display ran at a device pixel ratio of 2 with a frame every
+8.33 ms. The plan canvas was 800 x 600, and the 3D canvas was 960 x 600 CSS pixels with a
+1920 x 1200 drawing buffer.
+
+Three full runs were made in a row, and the second and third compared themselves with the first.
+Of the 32 rows, 22 had medians within 5 percent of each other across the three runs, and most of
+the rest within 10 percent. These rows moved most:
+
+- The first frame after the `rename-project` edit: 9.1 to 12.6 ms on the main thread, and 17.4 to
+  23.0 ms until the GPU was done.
+- The plan redraw: 0.45 to 0.59 ms.
+- The `GPU done` row of the floor view in the drafting style at the full level: 4.07 to 4.58 ms.
+- The main-thread rows of the building views in the daylight and drafting styles at the plain
+  level: 8.6 to 9.5 ms and 6.2 to 6.8 ms.
+
+A change smaller than those spreads is within the noise of this machine. The figures stand for this
+machine and these conditions only. They say nothing about a low-end integrated GPU (see issues #740
+and #851). Every mount of the 3D view also logged `Failed to load texture` for the ground's grass
+texture (no description exists for that asset), so the timed scene draws the ground without it and
+the 3D frame figures leave out the cost of that texture.
+
+The floor views stay inside the 8 ms render budget. Three findings from this first baseline have
+their own issues:
+
+- The building views miss the render budget (ADR-0248, section "Timing"). This is tracked as
+  #1630.
+- The first 3D frame after an edit is far slower than the update itself: about 310 ms on the main
+  thread after `paint-surface`, about 55 ms after `set-ceiling-height`, and 10 to 38 ms after the
+  others. This is tracked as #1628.
+- The `paint-surface` scene update (about 10.2 ms) is over the 8 ms update budget. This is tracked
+  as #1636.
+
+To replace the baseline, run `pnpm perf:report --write-baseline` under the same conditions and
+commit the new file in its own pull request.
 
 `pnpm perf:report --write-baseline` writes the file after a full run. Two refusals come before
 anything is built: `--quick` with `--write-baseline` exits with code 1 as a flag error, and

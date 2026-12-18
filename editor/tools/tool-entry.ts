@@ -1,0 +1,69 @@
+import type { Icon } from '@phosphor-icons/react'
+import type { ComponentType, PointerEvent } from 'react'
+import type { ToolId } from './tool-types'
+
+export type ToolSection = 'select' | 'draw' | 'period' | 'annotate'
+export type ToolCursor = 'crosshair' | 'grab' | 'default'
+
+/**
+ * Pointer up, cancel, and leave can reach a tool that never saw the press (for
+ * example after a pan), so a tool must check its own press state, as the built-in
+ * tools do.
+ */
+export interface ToolPointerHandlers {
+  readonly onPointerDown?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerMove?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerUp?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerCancel?: (event: PointerEvent<HTMLCanvasElement>) => void
+  readonly onPointerLeave?: () => void
+  readonly onDoubleClick?: () => void
+}
+
+export interface ToolChipProps {
+  readonly entry: ToolEntry
+  readonly active: boolean
+  readonly select: () => void
+  /** Takes the group's single tab stop when no chip is checked. */
+  readonly fallbackTabStop: boolean
+}
+
+export interface ToolChipPlacement {
+  readonly section: ToolSection
+  readonly order: number
+  /** Absent: the panel draws the standard chip. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
+  readonly Chip?: ComponentType<ToolChipProps>
+}
+
+export interface ToolEntry {
+  readonly id: ToolId
+  readonly label: string
+  readonly icon?: Icon
+  readonly cursor: ToolCursor
+  /** Absent: the tool has no chip in the tools panel. */
+  readonly chip?: ToolChipPlacement
+  /** Absent: the tool rail shows no options while the tool is active. */
+  // eslint-disable-next-line @typescript-eslint/naming-convention -- the field is a component, so its name is PascalCase.
+  readonly Options?: ComponentType
+  /** Runs in a host keyed by the tool id, so its hook order is stable per mount. */
+  readonly usePointerHandlers?: () => ToolPointerHandlers
+}
+
+export interface ToolRegistry {
+  readonly tools: readonly ToolEntry[]
+  tool(id: ToolId): ToolEntry | undefined
+}
+
+export function createToolRegistry(tools: readonly ToolEntry[]): ToolRegistry {
+  const toolsById = new Map<ToolId, ToolEntry>()
+  for (const entry of tools) {
+    if (toolsById.has(entry.id)) {
+      throw new Error(`Tool "${entry.id}" is registered twice`)
+    }
+    toolsById.set(entry.id, entry)
+  }
+  return {
+    tools: [...tools],
+    tool: (id) => toolsById.get(id),
+  }
+}

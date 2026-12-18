@@ -10,7 +10,7 @@ import {
   type LibraryItem,
 } from '../../core'
 import type { EditorSession, SelectionStore } from '../../bridge'
-import { CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
+import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard-candidate'
 import { DEFAULT_HIT_TOLERANCE_MM } from './hit-test'
 import type { PlacementRefusal } from './overlay-announce'
 import { placementWouldOverlap, placeOpeningTarget } from './place-opening'
@@ -82,11 +82,6 @@ export function resolveFloorId(ctx: AuthoringRun): string | undefined {
   return ctx.activeFloorId ?? ctx.session.getProject().floors[0]?.id
 }
 
-// The announcement for a moved candidate, naming its world coordinate.
-function candidateMessage(point: Point): string {
-  return `Candidate at ${point.x}, ${point.y}`
-}
-
 // The announcement for a measured dimension, naming its span and unit.
 function dimensionAnnouncement(span: number): string {
   return `Dimension measured ${span} ${DISTANCE_UNIT}`
@@ -115,7 +110,7 @@ export function handleNudge(ctx: AuthoringRun, event: KeyboardEvent): boolean {
   }
   event.preventDefault()
   ctx.setCandidate(next)
-  ctx.setAnnouncement(candidateMessage(next))
+  ctx.setAnnouncement(candidateSentence(next))
   return true
 }
 

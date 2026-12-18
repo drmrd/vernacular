@@ -1,7 +1,7 @@
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import type { SurfaceRef } from '../model/paint'
 import type { Roof } from '../model/roof'
-import type { Floor } from '../model/types'
+import type { Floor, Point } from '../model/types'
 import { deriveJoinedRoofGeometry } from '../roof/joined-roof-geometry'
 import type { PlacedRoofBody } from '../roof/placed-roof-bodies'
 import type { RoofPoint } from '../roof/roof-body'
@@ -38,6 +38,11 @@ export interface RoofSceneNode extends ElementSceneNode {
   eaveEnds: readonly RoofEaveEnd[]
   trimSurface: SurfaceRef
   lines: readonly RoofLine[]
+  /**
+   * The eave outline in plan millimeters: the stored outline moved out by each edge's overhang.
+   * A roof that other roofs cover has no lines but keeps it.
+   */
+  footprint: readonly Point[]
   /** The gable edges whose gable-end wall rises above another roof body (roofs spec section 12.4). */
   edgesAboveAnotherRoof: readonly string[]
   /** The highest point, in millimeters above the host floor. */
@@ -107,6 +112,7 @@ export function roofSceneNode(roof: Roof, floor: Floor, joined?: JoinedRoofBodie
     eaveEnds: geometry.eaveEnds.map(snappedEaveEnd),
     trimSurface: { kind: 'roof-trim', roofId: roof.id },
     lines: geometry.lines,
+    footprint: geometry.footprint,
     edgesAboveAnotherRoof: gableEdgesAboveAnotherRoof(geometry),
     top: Math.max(geometry.plateHeight, ...heights),
   }
@@ -121,4 +127,12 @@ export function withFloorAbove(
 
 export function isRoofSceneNode(node: ElementSceneNode): node is RoofSceneNode {
   return node.kind === 'roof'
+}
+
+/**
+ * The lines' ends, or the footprint's corners for a roof that other roofs cover and that has no
+ * lines.
+ */
+export function roofBoundingPoints(node: RoofSceneNode): readonly Point[] {
+  return node.lines.length > 0 ? node.lines.flatMap((line) => [line.from, line.to]) : node.footprint
 }

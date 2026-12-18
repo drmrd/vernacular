@@ -43,6 +43,7 @@ import { PointerReadoutProvider } from '../plan/pointer-readout'
 import { ViewModeProvider, useViewMode } from '../viewport/view-mode'
 import { ViewOverlayProvider } from '../viewport/view-overlay-context'
 import { ToastRegion } from '../design-system'
+import { ToolFeedbackProvider } from '../tools/tool-feedback-provider'
 
 interface ShellCommandHandlers {
   onSave?: (() => void) | undefined
@@ -187,11 +188,13 @@ export function ShellProviders({ onSave, onOpenSettings, children }: ProviderLay
               <PointerReadoutProvider>
                 <UnderlayProvider>
                   <OpeningToolProvider>
-                    <FurniturePlacementProvider>
-                      <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
-                        {children}
-                      </SessionStateProviders>
-                    </FurniturePlacementProvider>
+                    <ToolFeedbackProvider>
+                      <FurniturePlacementProvider>
+                        <SessionStateProviders onSave={onSave} onOpenSettings={onOpenSettings}>
+                          {children}
+                        </SessionStateProviders>
+                      </FurniturePlacementProvider>
+                    </ToolFeedbackProvider>
                   </OpeningToolProvider>
                 </UnderlayProvider>
               </PointerReadoutProvider>

@@ -1,225 +1,91 @@
-import type { Icon } from '@phosphor-icons/react'
-import {
-  Buildings,
-  CursorClick,
-  Door,
-  Flame,
-  FrameCorners,
-  Minus,
-  Ruler,
-  Stairs,
-  Tag,
-} from '@phosphor-icons/react'
-import { useContext, useId, useSyncExternalStore } from 'react'
-import { builtinElementTypes, openingKindOfType, type Floor } from '../../core'
-import { ActiveFloorContext, ReasonDescription } from '../../bridge'
-import { EditorSessionContext } from '../../bridge/react/editor-session-context'
+import { useActiveTool } from './active-tool-context'
+import { Chip, ToolChip } from './tool-chip'
+import type { ToolEntry, ToolRegistry, ToolSection } from './tool-entry'
+import { TOOL_PLACEHOLDERS, TOOL_SECTIONS, type ToolPlaceholder } from './tool-sections'
+import { useToolRegistry } from './tool-registry-context'
 import { SectionLabel } from '../design-system'
-import { useActiveTool, type ToolId } from './active-tool-context'
-import { useOpeningTool } from '../plan/opening-tool-context'
-import { placementRefusalMessage } from '../plan/overlay-announce'
-import { hasFloorAbove } from '../plan/place-stair'
 import { useRovingRadioGroup } from './roving-radio-group'
 import '../design-system/segmented.css'
 import './tools-panel.css'
 
-function openingEntries() {
-  return Object.values(builtinElementTypes.entries).filter((t) => t.category === 'opening')
+type SectionItem =
+  | { order: number; entry: ToolEntry; placeholder?: undefined }
+  | { order: number; entry?: undefined; placeholder: ToolPlaceholder }
+
+// The chips of one section: the registered tools placed there and the placeholders
+// for planned tools, by order. The sort is stable, so equal orders keep registry order.
+function sectionItems(registry: ToolRegistry, section: ToolSection): SectionItem[] {
+  const entries: SectionItem[] = registry.tools.flatMap((entry) =>
+    entry.chip?.section === section ? [{ order: entry.chip.order, entry }] : [],
+  )
+  const placeholders: SectionItem[] = TOOL_PLACEHOLDERS.filter(
+    (placeholder) => placeholder.section === section,
+  ).map((placeholder) => ({ order: placeholder.order, placeholder }))
+  return [...entries, ...placeholders].sort((a, b) => a.order - b.order)
 }
 
-/** The kind of chip an armed placement type belongs to. */
-type OpeningChipKind = 'door' | 'window'
-
-// The chip kind an armed placement type belongs to. An unknown or non-opening id
-// reads as a door, matching the door-first default the panel arms.
-function armedOpeningKind(id: string): OpeningChipKind {
-  return openingKindOfType(id) === 'window' ? 'window' : 'door'
-}
-
-const DEFAULT_DOOR_TYPE: string =
-  openingEntries().find((t) => openingKindOfType(t.id) === 'door')?.id ?? 'single-swing-door'
-
-const DEFAULT_WINDOW_TYPE: string =
-  openingEntries().find((t) => openingKindOfType(t.id) === 'window')?.id ?? 'double-hung-window'
-
-const PLANNED_TOOL_REASON = 'Planned, not yet available'
-
-interface ChipProps {
-  toolId?: ToolId
-  label: string
-  unavailable?: boolean
-  icon?: Icon
-  /** Takes the group's single tab stop when no chip is checked. See `orphanTool`. */
-  fallbackTabStop?: boolean
-  /** Why an unavailable chip cannot be used; defaults to the planned-tool wording. */
-  unavailableReason?: string
-}
-
-// The tooltip an unavailable chip carries: the caller's reason when it has one,
-// otherwise the planned-tool wording the placeholder chips share. An available chip
-// carries no tooltip at all.
-function chipTitle({ unavailable, unavailableReason }: ChipProps): string | undefined {
-  if (unavailable !== true) {
-    return undefined
-  }
-  return unavailableReason ?? PLANNED_TOOL_REASON
-}
-
-function Chip(props: ChipProps) {
-  const { toolId, label, unavailable, icon, fallbackTabStop } = props
+function RegisteredChip({
+  entry,
+  fallbackTabStop,
+}: {
+  entry: ToolEntry
+  fallbackTabStop: boolean
+}) {
   const { tool, setTool } = useActiveTool()
-  const isActive = toolId !== undefined && tool === toolId
-  const IconComponent = icon
-  const reasonId = useId()
-  const reason = chipTitle(props)
+  const ChipComponent = entry.chip?.Chip ?? ToolChip
   return (
-    <>
-      <button
-        type="button"
-        role="radio"
-        aria-checked={isActive}
-        aria-disabled={unavailable || undefined}
-        tabIndex={isActive || fallbackTabStop ? 0 : -1}
-        className={`ds-segmented__option tools-panel__chip${isActive ? ' is-active' : ''}`}
-        aria-describedby={reason ? reasonId : undefined}
-        title={reason}
-        onClick={toolId !== undefined && !unavailable ? () => setTool(toolId) : undefined}
-      >
-        {IconComponent ? <IconComponent size={16} aria-hidden="true" /> : null}
-        {label}
-      </button>
-      <ReasonDescription id={reasonId} reason={reason} />
-    </>
+    <ChipComponent
+      entry={entry}
+      active={tool === entry.id}
+      select={() => setTool(entry.id)}
+      fallbackTabStop={fallbackTabStop}
+    />
   )
 }
 
-interface OpeningChipProps {
-  kind: OpeningChipKind
-  icon: Icon
-  label: string
-}
-
-function OpeningChip({ kind, icon, label }: OpeningChipProps) {
-  const { tool, setTool } = useActiveTool()
-  const { placementType, setPlacementType } = useOpeningTool()
-  const defaultType = kind === 'door' ? DEFAULT_DOOR_TYPE : DEFAULT_WINDOW_TYPE
-  const armedKind = armedOpeningKind(placementType)
-  const isActive = tool === 'place-opening' && armedKind === kind
-  const IconComponent = icon
-
-  // Arming this chip's kind only reaches for the default type when the armed type
-  // belongs to the other kind. A pocket door stays a pocket door when the Door chip
-  // is pressed again, so a press never silently discards the variant the user chose
-  // in the type chooser.
-  function handleClick() {
-    setTool('place-opening')
-    if (armedKind !== kind) {
-      setPlacementType(defaultType)
-    }
-  }
-
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={isActive}
-      tabIndex={isActive ? 0 : -1}
-      className={`ds-segmented__option tools-panel__chip${isActive ? ' is-active' : ''}`}
-      onClick={handleClick}
-    >
-      <IconComponent size={16} aria-hidden="true" />
-      {label}
-    </button>
-  )
-}
-
-// The tools the rack shows a chip for. Some tools are armed from elsewhere in the
-// editor (the library panel arms place-furniture, the underlay panel arms
-// calibrate), and while one of those runs no chip is checked.
-const CHIP_TOOLS: ReadonlySet<ToolId> = new Set<ToolId>([
-  'select',
-  'draw-wall',
-  'place-opening',
-  'place-stair',
-  'dimension',
-])
-
-const NO_FLOORS: readonly Floor[] = []
-const IGNORE_CHANGES = () => () => {}
-
-// The rack renders bare in stories and isolated tests, outside the editor session
-// and active-floor providers. Reading both contexts directly, rather than through
-// the hooks that throw without a provider, keeps that bare render working: with no
-// project in scope the panel cannot know the floor stack, so it does not withhold a
-// tool over a question it cannot answer.
-function useStairsUnavailable(): boolean {
-  const session = useContext(EditorSessionContext)
-  const activeFloor = useContext(ActiveFloorContext)
-  const floors = useSyncExternalStore(
-    session?.subscribe ?? IGNORE_CHANGES,
-    session === null ? () => NO_FLOORS : () => session.getProject().floors,
-  )
-  const activeFloorId = useSyncExternalStore(
-    activeFloor?.subscribe ?? IGNORE_CHANGES,
-    activeFloor === null ? () => null : activeFloor.getActiveFloorId,
-  )
-  return session !== null && !hasFloorAbove(floors, activeFloorId)
-}
-
-// The period-detail chips. Stairs is the one chip the project can withhold: a stair
-// spans two floors, so it is offered only while a floor sits above the one in hand,
-// and it borrows the refusal the placement glue would otherwise raise on a click.
-function PeriodSection() {
-  const stairsUnavailable = useStairsUnavailable()
-  return (
-    <section className="tools-panel__section">
-      <SectionLabel className="tools-panel__section-heading">Period</SectionLabel>
-      <div className="tools-panel__grid">
-        <Chip label="Fireplace" icon={Flame} unavailable />
-        <Chip label="Chimney" icon={Buildings} unavailable />
-        <Chip
-          toolId="place-stair"
-          label="Stairs"
-          icon={Stairs}
-          unavailable={stairsUnavailable}
-          unavailableReason={placementRefusalMessage('no-floor-above')}
-        />
-      </div>
-    </section>
+function SectionChip({ item, fallbackTabStop }: { item: SectionItem; fallbackTabStop: boolean }) {
+  return item.entry ? (
+    <RegisteredChip entry={item.entry} fallbackTabStop={fallbackTabStop} />
+  ) : (
+    <Chip label={item.placeholder.label} icon={item.placeholder.icon} unavailable />
   )
 }
 
 function ToolRailSections() {
   const { tool } = useActiveTool()
+  const registry = useToolRegistry()
   // A radiogroup with no checked option would leave every chip at tabindex -1 and
-  // drop the whole rack out of the tab order, so the first chip holds the tab stop
-  // until a chip is checked again.
-  const orphanTool = !CHIP_TOOLS.has(tool)
+  // drop the whole rack out of the tab order, so the first registered chip (placeholders
+  // are skipped) holds the tab stop until a chip is checked again. Some tools are armed from elsewhere in the editor
+  // (the library panel arms place-furniture, the underlay panel arms calibrate), and
+  // while one of those runs no chip is checked.
+  const orphanTool = registry.tool(tool)?.chip === undefined
+  const sections = TOOL_SECTIONS.map((layout) => ({
+    layout,
+    items: sectionItems(registry, layout.section),
+  })).filter(({ items }) => items.length > 0)
+  const firstRegisteredId = orphanTool
+    ? sections.flatMap(({ items }) => items).find((item) => item.entry)?.entry?.id
+    : undefined
   return (
     <>
-      <section className="tools-panel__section">
-        <SectionLabel className="tools-panel__section-heading">Select</SectionLabel>
-        <Chip toolId="select" label="Select" icon={CursorClick} fallbackTabStop={orphanTool} />
-      </section>
-
-      <section className="tools-panel__section">
-        <SectionLabel className="tools-panel__section-heading">Draw</SectionLabel>
-        <div className="tools-panel__grid">
-          <Chip toolId="draw-wall" label="Wall" icon={Minus} />
-          <OpeningChip kind="door" icon={Door} label="Door" />
-          <OpeningChip kind="window" icon={FrameCorners} label="Window" />
-        </div>
-      </section>
-
-      <PeriodSection />
-
-      <section className="tools-panel__section">
-        <SectionLabel className="tools-panel__section-heading">Annotate</SectionLabel>
-        <div className="tools-panel__grid">
-          <Chip toolId="dimension" label="Dimension" icon={Ruler} />
-          <Chip label="Label" icon={Tag} unavailable />
-        </div>
-      </section>
+      {sections.map(({ layout, items }) => {
+        const chips = items.map((item) => (
+          <SectionChip
+            key={item.entry ? item.entry.id : `placeholder:${item.placeholder.label}`}
+            item={item}
+            fallbackTabStop={
+              orphanTool && item.entry !== undefined && item.entry.id === firstRegisteredId
+            }
+          />
+        ))
+        return (
+          <section key={layout.section} className="tools-panel__section">
+            <SectionLabel className="tools-panel__section-heading">{layout.heading}</SectionLabel>
+            {layout.grid ? <div className="tools-panel__grid">{chips}</div> : chips}
+          </section>
+        )
+      })}
     </>
   )
 }

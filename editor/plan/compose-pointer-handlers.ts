@@ -1,4 +1,5 @@
 import type { PointerEvent } from 'react'
+import type { ToolPointerHandlers } from '../tools/tool-entry'
 import type { DimensionTool } from './use-dimension-tool'
 import type { OpeningEditing } from './use-opening-editing'
 import type { OpeningPlacement } from './use-opening-placement'
@@ -52,6 +53,8 @@ export interface PointerSources {
   // dropped") that would otherwise keep masking the live snap/selection text.
   clearAuthoringAnnouncement: () => void
   reportWallDraw?: (note: string | undefined) => void
+  // The registered tool's handlers, read at event time; empty under a built-in tool.
+  activeTool: () => ToolPointerHandlers
 }
 
 // The select-tool footprint grabs, in priority order: an opening jamb resize beats
@@ -105,6 +108,49 @@ function composedPointerDown(
   furniturePlacement.onPointerDown(event)
   sources.stairPlacement.onPointerDown(event)
   selection.onPointerDown(event)
+  sources.activeTool().onPointerDown?.(event)
+}
+
+function composedPointerMove(
+  sources: PointerSources,
+  event: PointerEvent<HTMLCanvasElement>,
+): void {
+  const { controls, wallEditing, selectionMove, calibration, interaction } = sources
+  const { dimensionTool, furniturePlacement, selection, hover } = sources
+  // A pointer move supersedes any standing keyboard-authoring announcement, so a
+  // fresh snap or selection reads in the live region rather than the last
+  // "Wall vertex dropped". No-op (a stable empty set) when nothing is standing.
+  sources.clearAuthoringAnnouncement()
+  // Runs before the guards: hover self-gates on event.buttons, so the highlight
+  // always updates regardless of which handler below claims the rest of the move.
+  hover.onPointerMove(event)
+  // Self-gates on a single selected wall under the select tool, so it can run
+  // alongside hover without claiming the move; previews the hovered face's A/B chip.
+  sources.wallFaceHighlight.onPointerMove(event)
+  // The placement ghost tracks the cursor; it self-gates on the place-furniture tool.
+  furniturePlacement.onPointerMove(event)
+  if (controls.onPanPointerMove(event) || wallEditing.onPointerMove(event)) return
+  if (entityPointerMove(sources, event) || selectionMove.onPointerMove(event)) return
+  if (sources.underlayMove.onPointerMove(event)) return
+  calibration.onPointerMove(event)
+  interaction.onPointerMove(event)
+  dimensionTool.onPointerMove(event)
+  selection.onPointerMove(event)
+  sources.activeTool().onPointerMove?.(event)
+}
+
+function composedPointerUp(sources: PointerSources, event: PointerEvent<HTMLCanvasElement>): void {
+  const { controls, wallEditing, openingResizing, openingEditing, selectionMove } = sources
+  controls.onPanPointerUp(event)
+  wallEditing.onPointerUp(event)
+  openingResizing.onPointerUp(event)
+  openingEditing.onPointerUp(event)
+  sources.furnitureEditing.onPointerUp(event)
+  sources.stairEditing.onPointerUp(event)
+  sources.interaction.onPointerUp(event, sources.reportWallDraw)
+  if (selectionMove.onPointerUp(event) || sources.underlayMove.onPointerUp(event)) return
+  sources.selection.onPointerUp(event)
+  sources.activeTool().onPointerUp?.(event)
 }
 
 function composedPointerCancel(
@@ -113,6 +159,17 @@ function composedPointerCancel(
 ): void {
   sources.interaction.onPointerCancel()
   sources.underlayMove.onPointerCancel(event)
+  sources.activeTool().onPointerCancel?.(event)
+}
+
+// Clear the wall-tool, dimension-tool, and calibration cursors on leave.
+function composedPointerLeave(sources: PointerSources): void {
+  sources.interaction.onPointerLeave()
+  sources.dimensionTool.onPointerLeave()
+  sources.calibration.onPointerLeave()
+  sources.hover.onPointerLeave()
+  sources.wallFaceHighlight.onPointerLeave()
+  sources.activeTool().onPointerLeave?.()
 }
 
 /**
@@ -124,54 +181,20 @@ function composedPointerCancel(
  * selection move-drag sits beneath them and above the marquee. The calibration
  * interaction runs next but is inert unless the calibrate tool is active. Otherwise
  * the wall tool, the place-opening tool, the place-furniture tool, and the
- * select-tool selection all see the pointer, each inert under the others' tool.
+ * select-tool selection all see the pointer, each inert under the others' tool. The
+ * registered active tool runs last and is skipped when an earlier member claims the
+ * event.
  */
 export function composePointerHandlers(sources: PointerSources): ComposedPointerHandlers {
-  const { controls, wallEditing, openingResizing, openingEditing, selectionMove } = sources
-  const { interaction, dimensionTool, calibration, selection, furniturePlacement, hover } = sources
   return {
     onPointerDown: (event: PointerEvent<HTMLCanvasElement>) => composedPointerDown(sources, event),
-    onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => {
-      // A pointer move supersedes any standing keyboard-authoring announcement, so a
-      // fresh snap or selection reads in the live region rather than the last
-      // "Wall vertex dropped". No-op (a stable empty set) when nothing is standing.
-      sources.clearAuthoringAnnouncement()
-      // Runs before the guards: hover self-gates on event.buttons, so the highlight
-      // always updates regardless of which handler below claims the rest of the move.
-      hover.onPointerMove(event)
-      // Self-gates on a single selected wall under the select tool, so it can run
-      // alongside hover without claiming the move; previews the hovered face's A/B chip.
-      sources.wallFaceHighlight.onPointerMove(event)
-      // The placement ghost tracks the cursor; it self-gates on the place-furniture tool.
-      furniturePlacement.onPointerMove(event)
-      if (controls.onPanPointerMove(event) || wallEditing.onPointerMove(event)) return
-      if (entityPointerMove(sources, event) || selectionMove.onPointerMove(event)) return
-      if (sources.underlayMove.onPointerMove(event)) return
-      calibration.onPointerMove(event)
-      interaction.onPointerMove(event)
-      dimensionTool.onPointerMove(event)
-      selection.onPointerMove(event)
-    },
-    onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => {
-      controls.onPanPointerUp(event)
-      wallEditing.onPointerUp(event)
-      openingResizing.onPointerUp(event)
-      openingEditing.onPointerUp(event)
-      sources.furnitureEditing.onPointerUp(event)
-      sources.stairEditing.onPointerUp(event)
-      interaction.onPointerUp(event, sources.reportWallDraw)
-      if (selectionMove.onPointerUp(event) || sources.underlayMove.onPointerUp(event)) return
-      selection.onPointerUp(event)
-    },
+    onPointerMove: (event: PointerEvent<HTMLCanvasElement>) => composedPointerMove(sources, event),
+    onPointerUp: (event: PointerEvent<HTMLCanvasElement>) => composedPointerUp(sources, event),
     onPointerCancel: (event) => composedPointerCancel(sources, event),
-    onDoubleClick: interaction.onDoubleClick,
-    // Clear the wall-tool, dimension-tool, and calibration cursors on leave.
-    onPointerLeave: () => {
-      interaction.onPointerLeave()
-      dimensionTool.onPointerLeave()
-      calibration.onPointerLeave()
-      hover.onPointerLeave()
-      sources.wallFaceHighlight.onPointerLeave()
+    onDoubleClick: () => {
+      sources.interaction.onDoubleClick()
+      sources.activeTool().onDoubleClick?.()
     },
+    onPointerLeave: () => composedPointerLeave(sources),
   }
 }

@@ -1,19 +1,8 @@
-import type { ToolId } from '../tools/active-tool-context'
+import type { ToolEntry } from '../tools/tool-entry'
 
-const CROSSHAIR_TOOLS: ReadonlySet<ToolId> = new Set([
-  'draw-wall',
-  'calibrate',
-  'place-opening',
-  'place-stair',
-  'dimension',
-])
-
-export function planCursor(tool: ToolId, panning: boolean): string {
+export function planCursor(entry: ToolEntry | undefined, panning: boolean): string {
   if (panning) {
     return 'grabbing'
   }
-  if (tool === 'select') {
-    return 'grab'
-  }
-  return CROSSHAIR_TOOLS.has(tool) ? 'crosshair' : 'default'
+  return entry?.cursor ?? 'default'
 }
