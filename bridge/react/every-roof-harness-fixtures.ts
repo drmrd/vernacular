@@ -21,8 +21,8 @@ import { roofedSouthWallPorch } from './porch-harness-fixtures'
 // on the front of the wing has a roof that joins the wing roof, and a walled courtyard behind the
 // wing has no roof. Walls are 200 mm thick. Every outer wall has its center line 100 mm inside its
 // outer face, so the east wall of the main block stands on the same center line on both stories
-// (x = 9900) and the wing roof starts at the outer face of that wall (x = 10000), the corner the
-// Roof tool snaps to.
+// (x = 9900). The Roof tool snaps to that shared center line, so the wing roof's west corners are
+// drawn with snapping off, at the outer face of the upper wall (x = 10000).
 
 const WALL_THICKNESS_MM = 200
 const FACE_INSET_MM = WALL_THICKNESS_MM / 2
@@ -43,6 +43,10 @@ const BAY_FRONT_LEFT_MM = 1000
 const BAY_FRONT_RIGHT_MM = 2200
 const BAY_BACK_RIGHT_MM = 2800
 const BAY_FRONT_MM = -600
+const COVERED_ROOF_LEFT_MM = 4000
+const COVERED_ROOF_FRONT_MM = 4000
+const COVERED_ROOF_RIGHT_MM = 6000
+const COVERED_ROOF_BACK_MM = 6000
 const BAY_PITCH = 0.5
 const BAY_OVERHANG_MM = 300
 /** How far a bay corner on a center line moves along the wall from its outer corner: the 45 degree turn. */
@@ -157,6 +161,22 @@ function rectangleCorners(
   ]
 }
 
+/** A roof nobody sees: it pins a roof that another roof, the main hip, covers entirely. */
+function coveredRoof(): Roof {
+  return periodRoof(
+    'covered-roof',
+    rectangleCorners(
+      {
+        left: COVERED_ROOF_LEFT_MM,
+        front: COVERED_ROOF_FRONT_MM,
+        right: COVERED_ROOF_RIGHT_MM,
+        back: COVERED_ROOF_BACK_MM,
+      },
+      ['eave', 'eave', 'eave', 'eave'],
+    ),
+  )
+}
+
 function upperRoofs(): Roof[] {
   const mainCorners = rectangleCorners(
     { left: 0, front: 0, right: MAIN_WIDTH_MM, back: MAIN_DEPTH_MM },
@@ -171,7 +191,11 @@ function upperRoofs(): Roof[] {
     },
     ['gable', 'eave', 'gable', 'eave'],
   )
-  return [periodRoof('main-hip', mainCorners), periodRoof('cross-gable', gableCorners)]
+  return [
+    periodRoof('main-hip', mainCorners),
+    periodRoof('cross-gable', gableCorners),
+    coveredRoof(),
+  ]
 }
 
 function groundRoofs(): Roof[] {
