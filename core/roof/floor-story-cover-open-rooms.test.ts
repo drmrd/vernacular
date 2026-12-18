@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import { CommandRegistry } from '../commands/command-registry'
+import { Dispatcher } from '../commands/dispatcher'
+import {
+  registerRoomCommands,
+  roomTarget,
+  setRoomPurpose,
+} from '../commands/handlers/room-commands'
 import { GROUND_FLOOR_ID, projectWithRoofs } from '../commands/handlers/roof-commands-test-support'
 import { createWall } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Point, Project, RoomRecord, Wall } from '../model/types'
+import { deriveFloorPlanGeometry } from '../topology/floor-plan-geometry'
 import { floorStoryCover } from './floor-story-cover'
 
 const WALL_THICKNESS_MM = 200
@@ -121,6 +129,23 @@ describe('covering a story with a room that is open to the sky', () => {
     ]
     const roofs = roofsOf(ringWithCourt(spokes, [recordOf(COURT_WALL_IDS, 'courtyard')]))
 
+    expect(roofs).toHaveLength(4)
+    expect(allCorners(roofs)).toEqual(FOUR_BARS)
+  })
+
+  it('leaves open a room that the room command set to Courtyard', () => {
+    const project = ringWithCourt([], [])
+    const floor = project.floors.find((candidate) => candidate.id === GROUND_FLOOR_ID)!
+    const court = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms.find(
+      (room) => room.faces.every((face) => face.wallId.startsWith('court-')),
+    )!
+    const registry = registerRoomCommands(new CommandRegistry<Project>())
+
+    new Dispatcher<Project>(project, registry).dispatch(
+      setRoomPurpose(roomTarget(court), 'courtyard'),
+    )
+
+    const roofs = roofsOf(project)
     expect(roofs).toHaveLength(4)
     expect(allCorners(roofs)).toEqual(FOUR_BARS)
   })

@@ -40,6 +40,13 @@ describe('RoomPurposeEditor', () => {
     expect(select).toContainElement(screen.getByRole('option', { name: 'Parlor' }))
   })
 
+  it('offers Courtyard and Light Well as purposes', () => {
+    renderEditor(SEEDED_PURPOSE, vi.fn())
+
+    expect(screen.getByRole('option', { name: 'Courtyard' })).toHaveValue('courtyard')
+    expect(screen.getByRole('option', { name: 'Light Well' })).toHaveValue('light-well')
+  })
+
   it('dispatches setRoomPurpose with the chosen registry id when a purpose is selected', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
