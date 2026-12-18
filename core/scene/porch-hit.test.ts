@@ -102,7 +102,10 @@ describe('porchHit', () => {
 })
 
 describe('porchHit bounds of a porch whose roof another roof covers', () => {
-  /** A wide roof, higher than the porch roof everywhere, over the porch from (2000, -2000) to (8000, 0). */
+  /**
+   * A wide roof, higher than the porch roof everywhere,
+   * over the porch from (2000, -2000) to (8000, 0).
+   */
   const coveringRoof = roofOfCorners('roof-covering', [
     { point: { x: -1000, y: -3500 }, kind: 'eave' },
     { point: { x: 11000, y: -3500 }, kind: 'eave' },
@@ -127,6 +130,8 @@ describe('porchHit bounds of a porch whose roof another roof covers', () => {
     }
 
     expect(covered.roof?.lines).toEqual([])
+    // The 300 mm overhang passes the deck (2000..8000, -2000..0) on the three free sides;
+    // the attached north side stays at 0.
     expect(porchHit.bounds(covered)).toEqual({
       min: { x: 1700, y: -2300 },
       max: { x: 8300, y: 0 },
