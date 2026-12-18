@@ -18,6 +18,7 @@ import {
 } from '../../core'
 import { buildAdjacentRoomsFixture } from './adjacent-rooms-fixture'
 import { CANTED_BAY_HARNESS_FIXTURES } from './canted-bay-harness-fixtures'
+import { EVERY_ROOF_HARNESS_FIXTURES } from './every-roof-harness-fixtures'
 import { PORCH_HARNESS_FIXTURES } from './porch-harness-fixtures'
 import { ROOF_HARNESS_FIXTURES } from './roof-harness-fixtures'
 
@@ -329,6 +330,7 @@ export const HARNESS_FIXTURES = {
   ...ROOF_HARNESS_FIXTURES,
   ...PORCH_HARNESS_FIXTURES,
   ...CANTED_BAY_HARNESS_FIXTURES,
+  ...EVERY_ROOF_HARNESS_FIXTURES,
 } as const
 
 /** Which harness fixture to render; defaults to the wall-shell room. */

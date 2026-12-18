@@ -62,7 +62,7 @@ function roomWalls(): Wall[] {
  * The corners of a rectangle on the south wall, counterclockwise from its southwest corner: the
  * south edge faces the yard and the north edge lies on the wall.
  */
-function southWallEdges(left: number, width: number, depth: number) {
+export function southWallEdges(left: number, width: number, depth: number) {
   const right = left + width
   return [
     { id: 'south', start: { x: left, y: -depth } },
