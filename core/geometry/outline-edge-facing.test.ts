@@ -46,6 +46,13 @@ describe('outlineEdgeFacing', () => {
     }
   })
 
+  it('treats a zero-area outline as counterclockwise', () => {
+    const outAndBack: FacingEdge[] = [edge('out', 0, 0), edge('back', WIDTH_MM, 0)]
+
+    expect(outlineEdgeFacing(outAndBack, 'out')).toBe('south')
+    expect(outlineEdgeFacing(outAndBack, 'back')).toBe('north')
+  })
+
   it('gives no side for an edge id the outline does not have', () => {
     expect(outlineEdgeFacing(rectangle, 'missing')).toBeUndefined()
   })
