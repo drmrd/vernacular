@@ -2,13 +2,19 @@ import { useState, type ReactElement } from 'react'
 import {
   formatArea,
   porchArea,
+  porchFlights,
+  porchLevels,
   porchPlateHeight,
   type Command,
   type Floor,
   type Porch,
   type PorchParameters,
+  type PorchSteps,
+  type Project,
   preferencesForUnits,
+  resolveGradeElevation,
   setPorchParameters,
+  setPorchSteps,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
@@ -19,6 +25,7 @@ import { PorchDeckFields } from './porch-deck-fields'
 import type { PorchPartProps } from './porch-part-props'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
+import { PorchStepsList } from './porch-steps-list'
 import { PorchSupportsGroup } from './porch-supports-group'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
@@ -57,11 +64,17 @@ interface PorchInspectorBodyProps {
   floor: Floor
   porch: Porch
   units: UnitSystem
+  site: Project['site']
   dispatch: ElementInspectorProps['dispatch']
 }
 
+function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean {
+  const levels = porchLevels(porch, { floor, gradeElevation: resolveGradeElevation(site) })
+  return porchFlights(porch, levels).some((flight) => flight.riserCount === 0)
+}
+
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
-function PorchInspectorBody({ floor, porch, units, dispatch }: PorchInspectorBodyProps) {
+function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
   const { refusal, press, clear } = usePressRefusal(dispatch)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
@@ -74,12 +87,26 @@ function PorchInspectorBody({ floor, porch, units, dispatch }: PorchInspectorBod
     },
     onPress: (parameters) => press(parametersCommand(parameters)),
   }
+  const commitSteps = (steps: PorchSteps[]) => {
+    dispatch(setPorchSteps(floor.id, porch.id, steps))
+    clear()
+  }
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />
       <PorchSupportsGroup {...partProps} />
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup {...partProps} />
+      <PorchStepsList
+        porch={porch}
+        units={units}
+        northBearing={site?.northBearing}
+        noRisers={hasNoRisers(porch, floor, site)}
+        canAdd
+        onCommitSteps={commitSteps}
+        onRemove={clear}
+        onAdd={clear}
+      />
       {refusal === null ? null : <p role="alert">{refusal}</p>}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>
@@ -96,6 +123,7 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
       floor={floor}
       porch={porch}
       units={props.project.meta.units}
+      site={props.project.site}
       dispatch={props.dispatch}
     />
   )
