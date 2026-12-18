@@ -39,21 +39,38 @@ function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: nu
 }
 
 const QUARTER_TURN_RAD = Math.PI / 2
-const QUARTER_TURN_COSINES = [1, 0, -1, 0]
-const QUARTER_TURN_SINES = [0, 1, 0, -1]
+
+interface CosineAndSine {
+  readonly cos: number
+  readonly sin: number
+}
+
+const TURNS_IN_CIRCLE = 4
+
+/** The exact cosine and sine of a whole number of quarter turns, negative turns included. */
+function quarterTurnCosineAndSine(quarterTurns: number): CosineAndSine {
+  switch (((quarterTurns % TURNS_IN_CIRCLE) + TURNS_IN_CIRCLE) % TURNS_IN_CIRCLE) {
+    case 1:
+      return { cos: 0, sin: 1 }
+    case 2:
+      return { cos: -1, sin: 0 }
+    case 0:
+      return { cos: 1, sin: 0 }
+    default:
+      return { cos: 0, sin: -1 }
+  }
+}
 
 /** The cosine and sine of an angle; one within the angle tolerance of a quarter turn gets that turn's exact values. */
-function cosineAndSine(radians: number): { cos: number; sin: number } {
+function cosineAndSine(radians: number): CosineAndSine {
   const quarterTurns = Math.round(radians / QUARTER_TURN_RAD)
   if (Math.abs(radians - quarterTurns * QUARTER_TURN_RAD) < ANGLE_TOLERANCE_RAD) {
-    const turnsInCircle = QUARTER_TURN_COSINES.length
-    const index = ((quarterTurns % turnsInCircle) + turnsInCircle) % turnsInCircle
-    return { cos: QUARTER_TURN_COSINES[index] ?? 1, sin: QUARTER_TURN_SINES[index] ?? 0 }
+    return quarterTurnCosineAndSine(quarterTurns)
   }
   return { cos: Math.cos(radians), sin: Math.sin(radians) }
 }
 
-/** Rotates about the origin; a turn of a quarter or a half leaves whole coordinates whole. */
+/** Rotates about the origin; any whole number of quarter turns, negative turns included, leaves whole coordinates whole. */
 function rotateAboutOrigin(point: Point, radians: number): Point {
   const { cos, sin } = cosineAndSine(radians)
   return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos }
