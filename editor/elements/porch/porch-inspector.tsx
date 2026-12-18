@@ -2,19 +2,14 @@ import { useState, type ReactElement } from 'react'
 import {
   formatArea,
   porchArea,
-  porchFlights,
-  porchLevels,
   porchPlateHeight,
   type Command,
   type Floor,
   type Porch,
   type PorchParameters,
-  type PorchSteps,
   type Project,
   preferencesForUnits,
-  resolveGradeElevation,
   setPorchParameters,
-  setPorchSteps,
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
@@ -26,6 +21,7 @@ import type { PorchPartProps } from './porch-part-props'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
 import { PorchStepsList } from './porch-steps-list'
+import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
@@ -41,23 +37,27 @@ const UNAPPLIED_PRESS_MESSAGE = 'That change could not be applied.'
 
 interface PressRefusal {
   refusal: string | null
+  commit: (command: Command) => void
   press: (command: Command) => void
   clear: () => void
 }
 
-/** Dispatches a press, and keeps the rule's sentence when a refusal comes back instead of throwing. */
+/** A commit throws a refusal back to its field. A press keeps the rule's sentence instead. */
 function usePressRefusal(dispatch: (command: Command) => void): PressRefusal {
   const [refusal, setRefusal] = useState<string | null>(null)
   const clear = () => setRefusal(null)
+  const commit = (command: Command) => {
+    dispatch(command)
+    clear()
+  }
   const press = (command: Command) => {
     try {
-      dispatch(command)
-      clear()
+      commit(command)
     } catch (error) {
       setRefusal(lengthRejectionMessage(error, UNAPPLIED_PRESS_MESSAGE))
     }
   }
-  return { refusal, press, clear }
+  return { refusal, commit, press, clear }
 }
 
 interface PorchInspectorBodyProps {
@@ -68,28 +68,16 @@ interface PorchInspectorBodyProps {
   dispatch: ElementInspectorProps['dispatch']
 }
 
-function hasNoRisers(porch: Porch, floor: Floor, site: Project['site']): boolean {
-  const levels = porchLevels(porch, { floor, gradeElevation: resolveGradeElevation(site) })
-  return porchFlights(porch, levels).some((flight) => flight.riserCount === 0)
-}
-
 // Keyed by the porch id where it is rendered, so a refusal never follows the selection.
 function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspectorBodyProps) {
-  const { refusal, press, clear } = usePressRefusal(dispatch)
+  const { refusal, commit, press, clear } = usePressRefusal(dispatch)
   const parametersCommand = (parameters: PorchParameters) =>
     setPorchParameters(floor.id, porch.id, parameters)
   const partProps: PorchPartProps = {
     porch,
     units,
-    onCommit: (parameters) => {
-      dispatch(parametersCommand(parameters))
-      clear()
-    },
+    onCommit: (parameters) => commit(parametersCommand(parameters)),
     onPress: (parameters) => press(parametersCommand(parameters)),
-  }
-  const commitSteps = (steps: PorchSteps[]) => {
-    dispatch(setPorchSteps(floor.id, porch.id, steps))
-    clear()
   }
   return (
     <Stack gap="space-2">
@@ -98,14 +86,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchRailingGroup {...partProps} />
       <PorchRoofGroup {...partProps} />
       <PorchStepsList
-        porch={porch}
-        units={units}
-        northBearing={site?.northBearing}
-        noRisers={hasNoRisers(porch, floor, site)}
-        canAdd
-        onCommitSteps={commitSteps}
-        onRemove={clear}
-        onAdd={clear}
+        {...porchStepsListProps({ floor, porch, units, site, commit, press, clear })}
       />
       {refusal === null ? null : <p role="alert">{refusal}</p>}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>

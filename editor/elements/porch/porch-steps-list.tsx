@@ -20,9 +20,11 @@ export interface PorchStepsListProps {
   onAdd: () => void
 }
 
-type FlightGroupProps = Pick<PorchStepsListProps, 'porch' | 'units' | 'onCommitSteps'> & {
+type FlightGroupProps = Pick<PorchStepsListProps, 'units'> & {
+  porchId: string
   flight: PorchSteps
   name: string
+  onCommitFlight: (flight: PorchSteps) => void
   onRemove: () => void
 }
 
@@ -33,22 +35,22 @@ const FLIGHT_FIELDS = [
 ] as const
 
 function PorchFlightGroup({
-  porch,
+  porchId,
   units,
   flight,
   name,
-  onCommitSteps,
+  onCommitFlight,
   onRemove,
 }: FlightGroupProps): ReactElement {
   const change = (key: (typeof FLIGHT_FIELDS)[number]['key'], value: number) =>
-    onCommitSteps(porch.steps.map((one) => (one.id === flight.id ? { ...one, [key]: value } : one)))
+    onCommitFlight({ ...flight, [key]: value })
   return (
     <div role="group" aria-label={name}>
       <Stack gap="space-2">
         {FLIGHT_FIELDS.map(({ key, label }) => (
           <LengthField
             key={key}
-            inputId={`porch-steps-${porch.id}-${flight.id}-${key}`}
+            inputId={`porch-steps-${porchId}-${flight.id}-${key}`}
             label={label}
             valueMm={flight[key]}
             preferences={preferencesForUnits(units)}
@@ -68,7 +70,9 @@ function AddStepsButton({ canAdd, onAdd }: Pick<PorchStepsListProps, 'canAdd' | 
       <Button
         aria-disabled={canAdd ? undefined : true}
         aria-describedby={canAdd ? undefined : unavailableReasonId}
-        onClick={() => canAdd && onAdd()}
+        onClick={() => {
+          if (canAdd) onAdd()
+        }}
       >
         Add steps
       </Button>
@@ -94,11 +98,13 @@ export function PorchStepsList({
         {porch.steps.map((flight) => (
           <PorchFlightGroup
             key={flight.id}
-            porch={porch}
+            porchId={porch.id}
             units={units}
             flight={flight}
-            name={names.get(flight.id) ?? flight.id}
-            onCommitSteps={onCommitSteps}
+            name={names.get(flight.id) ?? 'Steps'}
+            onCommitFlight={(updated) =>
+              onCommitSteps(porch.steps.map((one) => (one.id === updated.id ? updated : one)))
+            }
             onRemove={() => onRemove(flight.id)}
           />
         ))}
