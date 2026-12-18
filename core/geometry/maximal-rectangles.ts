@@ -61,16 +61,25 @@ function lineAt(lines: readonly number[], index: number): number {
   return lines[index] ?? Number.NaN
 }
 
-/** For each column and row of grid cells, whether the cell's middle lies in a polygon. */
+/** The polygons that add area and the holes that take it away, in the frame of the longest side. */
+interface FramedShapes {
+  readonly polygons: readonly (readonly Point[])[]
+  readonly holes: readonly (readonly Point[])[]
+}
+
+/** For each column and row of grid cells, whether the middle lies in a polygon and in no hole. */
 function markedCells(
-  polygons: readonly (readonly Point[])[],
+  { polygons, holes }: FramedShapes,
   xs: readonly number[],
   ys: readonly number[],
 ): boolean[][] {
   return xs.slice(1).map((right, column) =>
     ys.slice(1).map((top, row) => {
       const middle = { x: (lineAt(xs, column) + right) / 2, y: (lineAt(ys, row) + top) / 2 }
-      return polygons.some((polygon) => pointInPolygon(middle, polygon))
+      return (
+        polygons.some((polygon) => pointInPolygon(middle, polygon)) &&
+        !holes.some((hole) => pointInPolygon(middle, hole))
+      )
     }),
   )
 }
@@ -175,20 +184,23 @@ function largestFirst(a: FrameRectangle, b: FrameRectangle): number {
 
 /**
  * The maximal rectangles inside the union of the polygons, largest first, or `[]` when a side is
- * neither parallel nor square to the longest side within the tolerance.
+ * neither parallel nor square to the longest side within the tolerance. The holes are left out of
+ * the union; their corners add grid lines and their sides must be square too, but only the polygons
+ * set the frame.
  */
 export function maximalRectangles(
   polygons: readonly (readonly Point[])[],
   tolerance: number,
+  holes: readonly (readonly Point[])[] = [],
 ): Point[][] {
   const angle = longestSideAngle(polygons, tolerance)
-  const framed = polygons.map((polygon) =>
-    polygon.map((point) => rotatePoint(point, ORIGIN, -angle)),
-  )
-  if (!isRightAngled(framed, tolerance)) {
+  const intoFrame = (shapes: readonly (readonly Point[])[]): Point[][] =>
+    shapes.map((shape) => shape.map((point) => rotatePoint(point, ORIGIN, -angle)))
+  const framed = { polygons: intoFrame(polygons), holes: intoFrame(holes) }
+  if (!isRightAngled([...framed.polygons, ...framed.holes], tolerance)) {
     return []
   }
-  const corners = framed.flat()
+  const corners = [...framed.polygons, ...framed.holes].flat()
   const xs = gridLines(
     corners.map((point) => point.x),
     tolerance,
