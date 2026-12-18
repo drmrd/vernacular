@@ -114,6 +114,11 @@
       "id": "draw-a-roof",
       "title": "covers a story with a roof in one undo step, then draws a roof with the pointer and from the keyboard",
       "status": "required"
+    },
+    {
+      "id": "place-chimney-stack",
+      "title": "places a chimney stack with a press in one undo step, then places one from the keyboard",
+      "status": "required"
     }
   ]
 }
