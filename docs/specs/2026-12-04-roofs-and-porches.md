@@ -431,7 +431,10 @@ What this rule gives on the cases of section 1.1:
 - **Wing roof.** The wing's roof is far below the soffit of the main roof. Rule 2 does not hide
   it, so it runs under the main eave to the wall, where its abutting edge ends it.
 - **Bay roof.** A trapezoid body with three eaves and one abutting edge gives the three facets.
-- **Porch roof.** The same as the bay, with a low pitch.
+- **Porch roof.** The same as the bay, with a low pitch. Where the porch roof stands above the eave
+  of a roof of its own floor, its abutting edge runs on into that roof as far as it stands above it,
+  so it dies into the roof along valleys. Under the eave it runs to the wall as a wing roof does
+  (ADR-0279).
 
 ### 6.3 Lines
 
@@ -1045,6 +1048,9 @@ plan, and ADR-0267 records those rulings.
   gable-end notice of section 12.4 lands now, with its inspector row (#1557). Two other notices are already built: the plate height below the wall
   height and the chimney with no roof over it. The roof edge that has left its wall (#1591) and the porch
   whose deck is at or below grade while it has steps still wait.
+- **A porch roof above the eave.** The body of a porch roof whose surface stands above the eave of a roof
+  of its floor runs its abutting edge on into that roof, and the joined pass cuts it along valleys
+  (section 6.2, ADR-0279).
 
 ### 17.2 Still open
 

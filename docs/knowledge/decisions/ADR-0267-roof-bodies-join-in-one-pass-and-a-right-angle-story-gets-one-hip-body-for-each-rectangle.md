@@ -68,6 +68,10 @@ This record supersedes in part
 [[ADR-0255-the-roof-core-lands-as-pure-functions-ahead-of-the-views]]: it replaces the rule that a
 story which is not convex gets no roof.
 
+Note, 2026-12-18: a porch roof that stands above the eave of a roof of its floor now runs its
+abutting edge on into that roof before the pass, so the pass finds the valleys
+([[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]]). The rulings here stand.
+
 ## Context
 
 ADR-0245 makes every roof a convex body and says that the parts of one body inside the solid of
