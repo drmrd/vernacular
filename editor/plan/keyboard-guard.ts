@@ -123,7 +123,7 @@ export function useArmedToolKeydown(
   }, [armed])
 }
 
-/** A field, a button's own Enter, and a press a proxy already handled keep the key from the tool. */
+/** Whether a key is not the armed tool's: a text field, a button's own Enter, or a press an entity proxy already handled. */
 export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
   return (
     isTextEntry(event.target) ||
