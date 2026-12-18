@@ -25,19 +25,21 @@ export interface RoofCandidate {
   roof: Roof
 }
 
+function placedBody(
+  { source, body }: { source: Roof | Porch; body: RoofBody },
+  floor: Floor,
+  order: number,
+): PlacedRoofBody {
+  return { body, elevation: floor.elevation, floorId: floor.id, order, source }
+}
+
 /** The body that the roof of a candidate places on a floor, at a given place in the pass. */
 export function placedRoofBodyOf(
   { source, roof }: RoofCandidate,
   floor: Floor,
   order: number,
 ): PlacedRoofBody {
-  return {
-    body: roofBody(roof, floor),
-    elevation: floor.elevation,
-    floorId: floor.id,
-    order,
-    source,
-  }
+  return placedBody({ source, body: roofBody(roof, floor) }, floor, order)
 }
 
 function acceptedCandidates(candidates: RoofCandidate[]): RoofCandidate[] {
@@ -55,7 +57,7 @@ function porchCandidatesOf(floor: Floor): RoofCandidate[] {
   })
 }
 
-function porchCandidatesRunOnto(
+function porchCandidatesJoinedTo(
   floor: Floor,
   floorRoofBodies: readonly RoofBody[],
 ): RoofCandidate[] {
@@ -75,9 +77,12 @@ export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBo
   for (const floor of project.floors) {
     const floorRoofs = acceptedCandidates(
       (floor.roofs ?? []).map((roof) => ({ source: roof, roof })),
-    )
-    const floorRoofBodies = floorRoofs.map(({ roof }) => roofBody(roof, floor))
-    for (const candidate of [...floorRoofs, ...porchCandidatesRunOnto(floor, floorRoofBodies)]) {
+    ).map(({ source, roof }) => ({ source, body: roofBody(roof, floor) }))
+    for (const floorRoof of floorRoofs) {
+      placed.push(placedBody(floorRoof, floor, placed.length))
+    }
+    const floorRoofBodies = floorRoofs.map(({ body }) => body)
+    for (const candidate of porchCandidatesJoinedTo(floor, floorRoofBodies)) {
       placed.push(placedRoofBodyOf(candidate, floor, placed.length))
     }
   }
