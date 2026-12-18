@@ -23,6 +23,9 @@ function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
 /**
  * The steps of the porch with one more flight, last in the list, at the middle of the longest
  * open edge that holds no flight. Undefined when every open edge holds a flight.
+ * On a tie in length, the first edge in outline order wins. On an edge shorter than the default
+ * width, the flight is as wide as the edge. The new flight gets a fresh random id; the function
+ * is otherwise pure.
  */
 export function withNewPorchSteps(porch: Porch): PorchSteps[] | undefined {
   const edge = longestFreeOpenEdge(porch)
