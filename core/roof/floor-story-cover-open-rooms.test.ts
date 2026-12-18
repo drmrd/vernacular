@@ -71,12 +71,16 @@ function sortedCorners(roof: Roof): Point[] {
     .map(({ x, y }) => ({ x, y }))
 }
 
+function byCorner(a: Point, b: Point): number {
+  return a.x - b.x || a.y - b.y
+}
+
+function byFirstThenLastCorner(a: Point[], b: Point[]): number {
+  return byCorner(a[0]!, b[0]!) || byCorner(a[3]!, b[3]!)
+}
+
 function allCorners(roofs: readonly Roof[]): Point[][] {
-  return roofs
-    .map(sortedCorners)
-    .sort(
-      (a, b) => a[0]!.x - b[0]!.x || a[0]!.y - b[0]!.y || a[3]!.x - b[3]!.x || a[3]!.y - b[3]!.y,
-    )
+  return roofs.map(sortedCorners).sort(byFirstThenLastCorner)
 }
 
 function barCorners(southWest: Point, northEast: Point): Point[] {
