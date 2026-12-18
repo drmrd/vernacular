@@ -70,11 +70,19 @@ interface Span {
   far: number
 }
 
-/** The farthest end of the spans that join up with the line of the edge, with no gap between them. */
-function reachOfJoinedSpans(spans: readonly Span[], reach = 0): number {
-  const joined = spans.filter((span) => span.near <= reach + LENGTH_TOLERANCE_MM)
-  const farthest = Math.max(reach, ...joined.map((span) => span.far))
-  return farthest > reach ? reachOfJoinedSpans(spans, farthest) : reach
+/** The farthest end of the spans that carry the reach on by straddling it; a span that only touches it does not. */
+function extendedReach(spans: readonly Span[], reach: number): number {
+  const straddling = spans.filter(
+    (span) => span.near < reach - LENGTH_TOLERANCE_MM && span.far > reach,
+  )
+  const farthest = Math.max(reach, ...straddling.map((span) => span.far))
+  return farthest > reach ? extendedReach(spans, farthest) : reach
+}
+
+/** The farthest end of the spans that begin at the line of the edge and the spans that straddle on from them. */
+function reachOfJoinedSpans(spans: readonly Span[]): number {
+  const rooted = spans.filter((span) => span.near <= LENGTH_TOLERANCE_MM)
+  return extendedReach(spans, Math.max(0, ...rooted.map((span) => span.far)))
 }
 
 function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
@@ -86,8 +94,8 @@ function spanBeyond(corners: readonly Point[], beyond: HalfPlane): Span[] {
 
 /**
  * How far, in millimeters beyond the line of the edge, the body stands above the other roof in one
- * unbroken stretch from that line, or 0 when it stands above no part of it there. Both bodies stand
- * on one floor.
+ * unbroken stretch from that line, or 0 when it stands above no part of it there. The stretch ends
+ * where regions only touch. Both bodies stand on one floor.
  */
 export function runOnDistance(body: RoofBody, edgeId: string, other: RoofBody): number {
   const beyond = beyondEdgeHalfPlane(body, edgeId)
