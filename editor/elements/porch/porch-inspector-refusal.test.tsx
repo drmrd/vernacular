@@ -51,6 +51,12 @@ function supportsBox() {
   })
 }
 
+function railingBox() {
+  return within(screen.getByRole('group', { name: 'Railing' })).getByRole('checkbox', {
+    name: 'Railing',
+  })
+}
+
 async function pressUseWallHeight() {
   const user = userEvent.setup()
   await user.click(screen.getByRole('button', { name: 'Use wall height' }))
@@ -98,6 +104,18 @@ describe('Porch inspector refused presses', () => {
     await enterLength('Column width', NEW_COLUMN_WIDTH_MM)
 
     expect(storedPorch(session)?.supports?.columnWidth).toBe(NEW_COLUMN_WIDTH_MM)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('clears the alert after the next press the rules accept', async () => {
+    const user = userEvent.setup()
+    const { session } = renderPorch(porchWithPlateAbovePier())
+    await pressUseWallHeight()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+
+    await user.click(railingBox())
+
+    expect(storedPorch(session)?.railing).toBeUndefined()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
