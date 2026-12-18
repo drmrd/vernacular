@@ -57,11 +57,28 @@ describe('roofWithEdgeMovedOut', () => {
     ])
     expect(moved).toEqual({
       ...rectangle,
-      outline: rectangle.outline.map((edge, index) => ({
-        ...edge,
-        start: moved!.outline[index]!.start,
-      })),
+      outline: [
+        { ...rectangle.outline[0]!, start: { x: 2000, y: -2000 } },
+        { ...rectangle.outline[1]!, start: { x: 8000, y: -2000 } },
+        { ...rectangle.outline[2]!, start: { x: 8000, y: 1500 } },
+        { ...rectangle.outline[3]!, start: { x: 2000, y: 1500 } },
+      ],
     })
+  })
+
+  it('moves the west edge, the last one, out and carries the first outline corner with it', () => {
+    const moved = roofWithEdgeMovedOut(rectangle, 'west', 1000)
+
+    expect(startsOf(moved)).toEqual([
+      { x: 1000, y: -2000 },
+      { x: 8000, y: -2000 },
+      { x: 8000, y: 0 },
+      { x: 1000, y: 0 },
+    ])
+  })
+
+  it('gives nothing for an edge id the roof does not have', () => {
+    expect(roofWithEdgeMovedOut(rectangle, 'missing', 1000)).toBeUndefined()
   })
 
   it('follows the slanted sides of a trapezoid that widens toward the edge', () => {
