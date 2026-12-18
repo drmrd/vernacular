@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { BUILTIN_ELEMENT_KINDS, planBoundsOf, type PlanBounds, type Point } from '../../core'
 import {
-  footprintOf,
+  BUILTIN_ELEMENT_KINDS,
+  planBoundsOf,
+  roofFootprint,
+  type PlanBounds,
+  type Point,
+} from '../../core'
+import {
   largeRoof,
   roofNodeOf,
   sceneOfRoofs,
@@ -41,7 +46,7 @@ describe('the plan with a roof that another roof covers', () => {
     const twinGraph = sceneOfRoofs([largeRoof('first'), largeRoof('twin')])
 
     expect(planFitBounds(twinGraph, BUILTIN_ELEMENT_KINDS)).toEqual(
-      planBoundsOf(footprintOf(largeRoof())),
+      planBoundsOf(roofFootprint(largeRoof())),
     )
   })
 

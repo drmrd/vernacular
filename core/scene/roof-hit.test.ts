@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createFloor } from '../model/factories'
 import type { Point } from '../model/types'
+import { roofFootprint } from '../roof/roof-body'
 import { HIP_KINDS, sampleRoof } from '../roof/roof-samples-test-support'
 import { ROOF_HIT_PRIORITY, roofHit } from './roof-hit'
 import { roofSceneNode } from './roof-scene-node'
 import { planBoundsOf } from '../geometry/plan-bounds'
 import {
   COVERED_ROOF_CASES,
-  footprintOf,
   largeRoof,
   roofNodeOf,
   sceneOfRoofs,
@@ -93,7 +93,7 @@ describe('roofHit bounds of a roof that another roof covers', () => {
       }
 
       expect(covered.lines).toEqual([])
-      expect(roofHit.bounds(covered)).toEqual(planBoundsOf(footprintOf(roof)))
+      expect(roofHit.bounds(covered)).toEqual(planBoundsOf(roofFootprint(roof)))
     },
   )
 

@@ -2,7 +2,6 @@ import { createEmptyProject, createFloor } from '../model/factories'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import { createRoof } from '../roof/create-roof'
-import { roofFootprint } from '../roof/roof-body'
 import { nodesOf } from './nodes-of'
 import { roofKind } from './roof-kind'
 import type { RoofSceneNode } from './roof-scene-node'
@@ -80,9 +79,4 @@ export function roofNodeOf(graph: SceneGraph, roofId: string): RoofSceneNode {
     throw new Error(`no roof node for ${roofId}`)
   }
   return found
-}
-
-/** The footprint outline of a roof as the roof derivation computes it. */
-export function footprintOf(roof: Roof): Point[] {
-  return roofFootprint(roof)
 }
