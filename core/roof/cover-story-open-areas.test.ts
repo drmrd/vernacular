@@ -123,4 +123,25 @@ describe('storyCover with open areas', () => {
 
     expect(storyCover([house, yard], VALUES, [yardClear])).toEqual({ refusal: 'short-side' })
   })
+
+  it('covers two rooms offset along a shared wall with four bodies', () => {
+    const roomA: Point[] = [
+      { x: -100, y: -100 },
+      { x: 5100, y: -100 },
+      { x: 5100, y: 2000 },
+      { x: 5000, y: 2000 },
+      { x: 5000, y: 4100 },
+      { x: -100, y: 4100 },
+    ]
+    const roomB: Point[] = [
+      { x: 4900, y: 4000 },
+      { x: 5000, y: 4000 },
+      { x: 5000, y: 1900 },
+      { x: 10100, y: 1900 },
+      { x: 10100, y: 6100 },
+      { x: 4900, y: 6100 },
+    ]
+
+    expect(roofsOf(storyCover([roomA, roomB], VALUES))).toHaveLength(4)
+  })
 })
