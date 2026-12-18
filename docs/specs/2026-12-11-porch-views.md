@@ -440,9 +440,9 @@ porch and the new outline itself, so a caller must not wind the steps again, for
 `withNewPorchSteps(porch, at)` returns the steps list with one more flight. Given an edge and a
 position along it, the flight is centered there and moved to fit. Given neither, it goes to the
 middle of the longest open edge that has no flight. The flight is 1200 mm wide, or as wide as a
-shorter edge allows. When no open edge has room, the function returns nothing and the press of "Add steps" shows
-the rule's sentence in an alert. The button is unavailable only when every open edge holds a
-flight.
+shorter edge allows. The function returns nothing only when every open edge holds a flight, and
+then the button is unavailable. A new flight that the rules refuse shows the rule's sentence in
+an alert.
 
 ## 10. Tests and baselines
 
