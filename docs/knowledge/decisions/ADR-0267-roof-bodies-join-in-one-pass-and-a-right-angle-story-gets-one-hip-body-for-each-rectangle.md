@@ -194,6 +194,10 @@ A roof that earlier bodies cover entirely has a joined node with no faces and no
 that node, so the user can still select it, inspect it, and see its label. Only a roof that has no
 lines on its own, because it is too thin or rejected, gives no node.
 
+A covered roof's node keeps its eave outline as `footprint`. With no lines to measure, its plan
+bounds come from that outline, and window marquee selection and the label position use them. A
+click or a crossing marquee still cannot pick it, because both test the lines.
+
 A body overlaps when the bounding box of its footprint overlaps the bounding box of this body's
 footprint. Boxes that only touch count as overlapping, and the body may be on any floor.
 
