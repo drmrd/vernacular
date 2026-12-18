@@ -1,6 +1,7 @@
 import type { Point } from '../model/types'
-import { distance, rotatePoint } from './point'
+import { distance } from './point'
 import { pointInPolygon } from './polygon'
+import { ANGLE_TOLERANCE_RAD } from './tolerance'
 import { directionAngle, subtract } from './vector'
 
 const ORIGIN: Point = { x: 0, y: 0 }
@@ -35,6 +36,19 @@ function longestSideAngle(polygons: readonly (readonly Point[])[], tolerance: nu
     }
   }
   return angle
+}
+
+/** A cosine or sine within the angle tolerance of a whole number is that number, so a quarter turn is exact. */
+function snappedToWhole(value: number): number {
+  const whole = Math.round(value)
+  return Math.abs(value - whole) < ANGLE_TOLERANCE_RAD ? whole : value
+}
+
+/** Rotates about the origin; a turn of a quarter or a half leaves whole coordinates whole. */
+function rotateAboutOrigin(point: Point, radians: number): Point {
+  const cos = snappedToWhole(Math.cos(radians))
+  const sin = snappedToWhole(Math.sin(radians))
+  return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos }
 }
 
 function isRightAngled(polygons: readonly (readonly Point[])[], tolerance: number): boolean {
@@ -195,7 +209,7 @@ export function maximalRectangles(
 ): Point[][] {
   const angle = longestSideAngle(polygons, tolerance)
   const intoFrame = (shapes: readonly (readonly Point[])[]): Point[][] =>
-    shapes.map((shape) => shape.map((point) => rotatePoint(point, ORIGIN, -angle)))
+    shapes.map((shape) => shape.map((point) => rotateAboutOrigin(point, -angle)))
   const framed = { polygons: intoFrame(polygons), holes: intoFrame(holes) }
   const shapes = [...framed.polygons, ...framed.holes]
   if (!isRightAngled(shapes, tolerance)) {
@@ -213,5 +227,5 @@ export function maximalRectangles(
   return maximalRanges(markedCells(framed, xs, ys))
     .map((range) => frameRectangle(range, xs, ys))
     .sort(largestFirst)
-    .map((rectangle) => rectangle.corners.map((corner) => rotatePoint(corner, ORIGIN, angle)))
+    .map((rectangle) => rectangle.corners.map((corner) => rotateAboutOrigin(corner, angle)))
 }
