@@ -12,14 +12,17 @@ export interface ChimneyKeyActions {
   readonly moveCandidate: (point: Point) => void
   /** Places a stack at a point, as a press there does. */
   readonly placeAt: (point: Point) => void
+  /** Whether a stack can be placed at all, which takes an active floor. */
+  readonly canPlace: boolean
 }
 
 /** The arrow keys and Enter of the Chimney tool, on the one key listener the tool owns. */
 export function useChimneyToolKeys(actions: ChimneyKeyActions): void {
-  const { candidateRef, moveCandidate, placeAt } = actions
+  const { candidateRef, moveCandidate, placeAt, canPlace } = actions
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ENTER_KEY) {
+      if (!canPlace) return
       event.preventDefault()
       placeAt(candidateRef.current)
       return

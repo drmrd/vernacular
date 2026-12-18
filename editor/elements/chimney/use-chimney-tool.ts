@@ -78,7 +78,7 @@ export function useChimneyTool(): ToolPointerHandlers {
     selection.setSelection([{ kind: CHIMNEY_KIND_ID, id: placement.chimney.id }])
   }
 
-  useChimneyToolKeys({ candidateRef, moveCandidate, placeAt })
+  useChimneyToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
     if (event.button !== PRIMARY_BUTTON) return
