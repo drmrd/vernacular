@@ -70,14 +70,15 @@ never merges, and it does not pin how neighboring fields of two different parts 
 
 The `translate` of the porch kind moves the corners, marks each edge attached or open against the
 walls of the floor that stores the porch (`withAttachedEdges`), and puts back `open` on every edge
-that holds a flight. This is the rule of ADR-0260, which `main` did not yet carry out: the shared
-`translate` shifted the edge starts and nothing more.
+that holds a flight. ADR-0260 already set this rule, but the shared `translate` only shifted the edge starts, so
+nothing carried it out.
 
 The porch rules can refuse the marked porch. If every edge now lies on a wall face, no edge is open,
 and a porch needs one. In that case the moved porch keeps the kinds it had before the move. The
-function returns the project it received when no id names a porch. So a move of a porch does not
-throw and does not drop steps. A wall that moves away from a porch still leaves the edge attached, because only a move
-of the porch marks the edges and the node deriver reads no wall (ADR-0260).
+function returns the project it received when no id names a porch. A move of a porch therefore
+never throws and never drops steps. A wall that moves away from a porch still leaves the edge
+attached, because only a move of the porch marks the edges and the node deriver reads no wall
+(ADR-0260).
 
 ### Starting values of a part that is turned on
 
@@ -121,15 +122,15 @@ sentence in one `role="alert"` paragraph, and the next accepted change clears it
 
 ## Alternatives considered
 
-- **Send `floor/set-porch-steps` for every steps edit.** Rejected. It needs no new command, and it
-  merges two presses of "Add steps" into one undo step until #1459 settles the merge rule. The issue
-  rules that out.
+- **Send `floor/set-porch-steps` for every steps edit.** Rejected. It needs no new command, but it
+  merges two presses of "Add steps" into one undo step until #1459 settles the merge rule, and the
+  issue rules that out.
 - **Let a move fail when the rules refuse the marked porch.** Rejected. A drag has no place to show
   an error, and a move that throws leaves the user holding a porch they cannot put down. Keeping the
   old kinds costs one stale mark and loses nothing.
-- **Bring the preset registry of #1515 into the inspector.** Rejected for now. It would let a
-  Victorian floor turn on round columns on piers, but it pulls the preset design into an inspector
-  change. The constants are a short step and #1515 replaces them.
+- **Bring the preset registry of #1515 into the inspector.** Rejected for now. A Victorian floor
+  could then turn on round columns on piers, but the preset design would land inside an inspector
+  change. The constants are a short step, and #1515 replaces them.
 - **Name a flight relative to the house (front, left, right, back).** Rejected. It needs a rule for
   a porch with no attached edge. Compass sides match the gable notices and need no rule.
 - **A railing of 750 mm.** Rejected. That is the value of the Victorian and Edwardian rows. The
