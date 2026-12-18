@@ -98,13 +98,6 @@ export function samplePorchWithoutPlateHeight(): Porch {
   return porch
 }
 
-/** The sample porch with no supports stored, so the porch stands on nothing. */
-export function porchWithoutSupports(): Porch {
-  const porch = samplePorch()
-  delete porch.supports
-  return porch
-}
-
 /** The porch the session stores on the floor, or undefined when it holds none. */
 export function storedPorch(session: EditorSession): Porch | undefined {
   return session.getProject().floors[0]?.porches?.[0]

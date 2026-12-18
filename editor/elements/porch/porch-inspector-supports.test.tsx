@@ -2,14 +2,8 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { act, cleanup, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { DEFAULT_PORCH_SUPPORTS, porchParametersOf, type PorchSupports } from '../../../core'
-import { samplePorch } from '../../../core/porch/porch-samples-test-support'
-import {
-  enterLength,
-  metersText,
-  porchWithoutSupports,
-  renderPorch,
-  storedPorch,
-} from './porch-inspector-test-support'
+import { porchWithoutSupports, samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { enterLength, metersText, renderPorch, storedPorch } from './porch-inspector-test-support'
 
 afterEach(cleanup)
 

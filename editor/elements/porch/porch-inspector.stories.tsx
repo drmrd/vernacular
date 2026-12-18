@@ -7,7 +7,7 @@ import {
   createFloor,
   type Porch,
 } from '../../../core'
-import { samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { porchWithoutSupports, samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { createEditorSession } from '../../../session/testing'
 import { inspectorStoryScene } from '../element-inspector-story-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
@@ -31,12 +31,6 @@ function sceneOf(porch: Porch, gradeElevation?: number) {
     { kind: PORCH_KIND_ID, id: porch.id },
     FLOOR_ID,
   )
-}
-
-function porchWithoutSupports(): Porch {
-  const porch = samplePorch()
-  delete porch.supports
-  return porch
 }
 
 const NO_SUPPORTS = sceneOf(porchWithoutSupports(), GRADE_WITH_RISERS_MM)

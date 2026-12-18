@@ -1,9 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { fn, within, expect } from 'storybook/test'
 import { DEFAULT_PORCH_SUPPORTS } from '../../../core'
-import { samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { porchWithoutSupports, samplePorch } from '../../../core/porch/porch-samples-test-support'
 import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
-import { porchWithoutSupports } from './porch-inspector-test-support'
 import { PorchSupportsGroup } from './porch-supports-group'
 
 const PIER_HEIGHT_MM = 600

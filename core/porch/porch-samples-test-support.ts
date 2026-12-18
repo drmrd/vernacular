@@ -63,3 +63,10 @@ export function samplePorch(overrides: Partial<Porch> = {}): Porch {
   })
   return { ...porch, ...overrides }
 }
+
+/** The sample porch with no supports stored, so the porch stands on nothing. */
+export function porchWithoutSupports(): Porch {
+  const porch = samplePorch()
+  delete porch.supports
+  return porch
+}
