@@ -7,6 +7,7 @@ import {
 import { CommandRegistry } from '../command-registry'
 import { Dispatcher } from '../dispatcher'
 import { createEmptyProject } from '../../model/factories'
+import { RuleError } from '../../model/require-rule'
 import type { Project } from '../../model/types'
 
 function newProject(): Project {
@@ -71,5 +72,62 @@ describe('setSiteGradeElevation', () => {
       type: SET_SITE_GRADE_ELEVATION,
       params: { gradeElevation: -900 },
     })
+  })
+})
+
+function captureFailure(run: () => void): Error {
+  try {
+    run()
+  } catch (error) {
+    return error as Error
+  }
+  throw new Error('expected the command to fail')
+}
+
+describe('the rule for the ground level', () => {
+  const REFUSED_LEVELS = [
+    ['not a number', Number.NaN],
+    ['infinite', Number.POSITIVE_INFINITY],
+    ['negative infinity', Number.NEGATIVE_INFINITY],
+    ['more than 100 m above floor zero', 100_001],
+    ['more than 100 m below floor zero', -100_001],
+  ] as const
+
+  it.each(REFUSED_LEVELS)('refuses a ground level that is %s with a RuleError', (_name, level) => {
+    const project = newProject()
+    const failure = captureFailure(() =>
+      dispatcherFor(project).dispatch(setSiteGradeElevation(level)),
+    )
+    expect(failure.cause).toBeInstanceOf(RuleError)
+  })
+
+  it.each(REFUSED_LEVELS)(
+    'tells the user the limit when the ground level is %s',
+    (_name, level) => {
+      const failure = captureFailure(() =>
+        dispatcherFor(newProject()).dispatch(setSiteGradeElevation(level)),
+      )
+      expect((failure.cause as Error).message).toBe(
+        'The ground level must be a number within 100 m of floor zero.',
+      )
+    },
+  )
+
+  it.each(REFUSED_LEVELS)(
+    'leaves the site as it was when the ground level is %s',
+    (_name, level) => {
+      const project = newProject()
+      project.site = { northBearing: 0.5 }
+      const before = project.site
+      captureFailure(() => dispatcherFor(project).dispatch(setSiteGradeElevation(level)))
+      expect(project.site).toBe(before)
+      expect(project.site).toEqual({ northBearing: 0.5 })
+    },
+  )
+
+  it.each([100_000, -100_000])('stores %s, which is exactly 100 m from floor zero', (level) => {
+    const project = newProject()
+    dispatcherFor(project).dispatch(setSiteGradeElevation(level))
+    expect(project.site?.gradeElevation).toBe(level)
   })
 })
