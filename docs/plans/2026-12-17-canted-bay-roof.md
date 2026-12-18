@@ -136,9 +136,9 @@ Pick<Floor, 'defaultCeilingHeight'>): RoofGeometry` (fields `faces` with `edgeId
 | `right` | (1800, -600) | `eave`     |
 | `wall`  | (2400, 0)    | `abutting` |
 
-The wall runs along y = 0 with the house at y > 0. Exact values: 600 _ sqrt(2) = 848.528,
-2400 - 600 _ sqrt(2) = 1551.472, 300 _ sqrt(2) = 424.264. Eave height 2700 - 0.5 _ 300 = 2550; the
-top of the front facet at the wall is 2700 + 0.5 \* 600 = 3000.
+The wall runs along y = 0 with the house at y > 0. Exact values: `600 * sqrt(2) = 848.528`,
+`2400 - 600 * sqrt(2) = 1551.472`, `300 * sqrt(2) = 424.264`. Eave height `2700 - 0.5 * 300 = 2550`;
+the top of the front facet at the wall is `2700 + 0.5 * 600 = 3000`.
 
 **Tests** (`describe('a hip roof over a canted bay 2400 mm wide at the wall, 600 deep, with a 1200 mm front')`),
 comparing corners as point sets to 3 decimals:
