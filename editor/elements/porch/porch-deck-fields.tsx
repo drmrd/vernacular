@@ -8,6 +8,7 @@ import {
 import { Segmented } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
 import { PlateHeightField } from '../plate-height-field'
+import { changedChoice } from './porch-option-choice'
 import type { PorchPartProps } from './porch-part-props'
 
 export interface PorchDeckFieldsProps extends PorchPartProps {
@@ -30,9 +31,8 @@ export function PorchDeckFields({
   const stored = porchParametersOf(porch)
   const currentTie = porch.wallTie ?? 'column'
   const chooseTie = (value: string) => {
-    const wallTie = WALL_TIE_OPTIONS.find((option) => option.value === value)?.value
-    if (wallTie === undefined || wallTie === currentTie) return
-    onPress({ ...stored, wallTie })
+    const wallTie = changedChoice(WALL_TIE_OPTIONS, value, currentTie)
+    if (wallTie !== undefined) onPress({ ...stored, wallTie })
   }
   return (
     <>

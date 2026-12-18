@@ -2,12 +2,13 @@ import type { ReactElement } from 'react'
 import {
   DEFAULT_PORCH_SUPPORTS,
   porchParametersOf,
-  porchParametersWithout,
   preferencesForUnits,
   type PorchSupports,
 } from '../../../core'
-import { Segmented, Stack } from '../../design-system'
+import { Segmented } from '../../design-system'
 import { LengthField } from '../../plan/length-field'
+import { changedChoice } from './porch-option-choice'
+import { PorchPartGroup } from './porch-part-group'
 import type { PorchPartProps } from './porch-part-props'
 
 type SupportsLengthKey = 'columnWidth' | 'maximumSpacing' | 'pierHeight' | 'pierWidth'
@@ -31,9 +32,8 @@ interface SupportsFieldsProps extends PorchPartProps {
 function SupportsFields({ porch, units, supports, onCommit, onPress }: SupportsFieldsProps) {
   const stored = porchParametersOf(porch)
   const chooseShape = (value: string) => {
-    const shape = SHAPE_OPTIONS.find((option) => option.value === value)?.value
-    if (shape === undefined || shape === supports.shape) return
-    onPress({ ...stored, supports: { ...supports, shape } })
+    const shape = changedChoice(SHAPE_OPTIONS, value, supports.shape)
+    if (shape !== undefined) onPress({ ...stored, supports: { ...supports, shape } })
   }
   return (
     <>
@@ -60,21 +60,15 @@ function SupportsFields({ porch, units, supports, onCommit, onPress }: SupportsF
 export function PorchSupportsGroup(props: PorchPartProps): ReactElement {
   const { porch, onPress } = props
   const { supports } = porch
-  const toggle = () =>
-    onPress(
-      supports === undefined
-        ? { ...porchParametersOf(porch), supports: DEFAULT_PORCH_SUPPORTS }
-        : porchParametersWithout(porch, 'supports'),
-    )
   return (
-    <div role="group" aria-label="Supports">
-      <Stack gap="space-2">
-        <label>
-          <input type="checkbox" checked={supports !== undefined} onChange={toggle} />
-          Supports
-        </label>
-        {supports !== undefined && <SupportsFields {...props} supports={supports} />}
-      </Stack>
-    </div>
+    <PorchPartGroup
+      porch={porch}
+      part="supports"
+      label="Supports"
+      defaultValue={DEFAULT_PORCH_SUPPORTS}
+      onPress={onPress}
+    >
+      {supports !== undefined && <SupportsFields {...props} supports={supports} />}
+    </PorchPartGroup>
   )
 }

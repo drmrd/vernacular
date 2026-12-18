@@ -31,9 +31,8 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
   const changeParameters = (parameters: PorchParameters) =>
     dispatch(setPorchParameters(floor.id, porch.id, parameters))
   return (
-    <Stack gap="space-2">
+    <Stack key={porch.id} gap="space-2">
       <PorchDeckFields
-        key={porch.id}
         porch={porch}
         units={units}
         plateHeight={porchPlateHeight(porch, floor)}
@@ -41,7 +40,6 @@ export function PorchInspector(props: ElementInspectorProps): ReactElement | nul
         onPress={changeParameters}
       />
       <PorchSupportsGroup
-        key={porch.id}
         porch={porch}
         units={units}
         onCommit={changeParameters}
