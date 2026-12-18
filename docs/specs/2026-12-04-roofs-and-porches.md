@@ -712,7 +712,7 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
   convention for something above the cut. Ridges, hips, and valleys are drawn dashed and lighter.
 - **With the Roof tool active**, the lines are solid, each outline edge shows its kind, and the
   corners show handles. The first slice of the tool builds none of the three (ADR-0274): the
-  handles are #1552, and the solid lines and edge kinds are #TBD-roof-solid-lines. It shows the
+  handles are #1552, and the solid lines and edge kinds are #1633. It shows the
   rectangle in progress as an outline in the DOM overlay and the keyboard candidate as a dot, and
   a refusal as a notice over the plan. Arming the tool turns "Roof lines" on, so a new roof is
   drawn and has a proxy. The lines turn on whenever the plan mounts with the tool armed, which

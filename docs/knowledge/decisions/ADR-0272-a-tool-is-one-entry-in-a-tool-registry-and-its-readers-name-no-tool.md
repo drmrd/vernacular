@@ -69,7 +69,7 @@ The seven built-in tools have no `usePointerHandlers`. They keep their place in 
 
 - Moving the built-in tools to registry hooks now. It rewrites the chain twice, because their hooks also feed the redraw.
 - A panel-owned ordered id list. A new tool would edit it.
-- A branded `ToolId`. It costs casts at every boundary. A plain string `ToolId` gives up the typo checking that the closed union had for comparisons against built-in ids. A follow-up issue (#TBD-builtin-tool-id) tracks a `BuiltinToolId` union for those comparisons.
+- A branded `ToolId`. It costs casts at every boundary. A plain string `ToolId` gives up the typo checking that the closed union had for comparisons against built-in ids. A follow-up issue (#1624) tracks a `BuiltinToolId` union for those comparisons.
 
 ## Consequences
 

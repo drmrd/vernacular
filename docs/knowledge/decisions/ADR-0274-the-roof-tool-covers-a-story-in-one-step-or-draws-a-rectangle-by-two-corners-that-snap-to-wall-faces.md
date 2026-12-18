@@ -170,7 +170,7 @@ The plan took five product decisions as defaults. The owner may revisit any of t
    story" needs rooms too.
 5. **Solid roof lines under the Roof tool.** Spec section 10 asks for solid lines, edge kinds, and
    corner handles while the tool is active. None is built. The handles are #1552, and the solid
-   lines and edge kinds are #TBD-roof-solid-lines.
+   lines and edge kinds are #1633.
 6. **A disabled button.** "Cover this story" is always enabled and gives its reason on a click, so
    the cover is computed once per click and not on every render. Showing the reason before the
    click (ADR-0227) remains the alternative.
@@ -189,7 +189,7 @@ The plan took five product decisions as defaults. The owner may revisit any of t
 - #1552: corner and edge handles on a selected roof.
 - #1591: the refit notice and "Refit to walls". #1592: the kind of the selected edge.
 - #1556: a roof over a canted bay. #1602: a courtyard with its own walls.
-- #TBD-roof-solid-lines: solid roof lines and edge kinds while the Roof tool is active.
+- #1633: solid roof lines and edge kinds while the Roof tool is active.
 
 ## References
 
