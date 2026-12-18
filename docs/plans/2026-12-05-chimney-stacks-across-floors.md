@@ -32,6 +32,11 @@ for these rulings. Where a recommendation was changed, the ruling says so.
 5. **Do stacks take area from rooms?** Not for now. The stack is drawn over the rooms, takes no
    area, and cuts no room. A chimney breast that cuts the room is tracked as public-beta issue
    #1311.
+
+   Amended on 2026-12-18: a stack now cuts its footprint out of the rooms it overlaps on each floor
+   it crosses (#1562, #1563). See `docs/specs/2026-12-18-cut-chimney-breast-from-room.md` and
+   ADR-0285.
+
 6. **Default size of a new stack.** 610 mm wide, 610 mm deep, and 914 mm above the roof (2 ft, 2
    ft, and 3 ft), the same for every period until the period presets are checked against sources
    (design section 17.2).

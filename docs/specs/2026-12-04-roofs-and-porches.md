@@ -630,9 +630,10 @@ A new stack is 610 mm wide, 610 mm deep, and 914 mm above the roof, the same for
 until the period presets are checked against sources (ADR-0254).
 
 The stack does not cut the roof. It passes through, and the roof plane behind it is hidden by
-depth. It does not change room derivation either: on each floor it crosses, the plan draws it
-over the room, and it takes no room area for now. Issue #1311 tracks a chimney breast that cuts
-the room (ADR-0254).
+depth. On each floor it crosses, the stack cuts its footprint out of the rooms it overlaps: out of
+the plan fill, the area, and the floor and ceiling in 3D. The room topology, the room keys, and the
+wall-derived outlines on the room node stay as they are, and the room stays one room. The rule is
+in `docs/specs/2026-12-18-cut-chimney-breast-from-room.md` (ADR-0285, which amends ADR-0254 here).
 
 The exported plan draws each stack with the plan's wall poche fill and wall-ink outline, in its own
 layer, and the stack's corners count toward the drawing bounds. The PNG and PDF exports draw from
@@ -738,7 +739,8 @@ A new view toggle, "Roof lines", joins the existing toggles (`editor/shell/view-
 - **Porch.** The deck outline with a tint from its finish, columns as circles or squares, piers
   as squares, treads as lines with a direction arrow, the railing as a thin line, and the
   roof lines, drawn as a house roof's are.
-- **Chimney.** A filled rectangle on every floor the stack crosses.
+- **Chimney.** A filled rectangle on every floor the stack crosses. The room fill stops at it
+  (ADR-0285).
 
 `PlanDrawingContext` gains `setLineDash`. The SVG exporter (`core/export/svg`) is a separate
 path and gains the same kinds with `stroke-dasharray`; PNG and PDF follow from it. The deck fill
@@ -1043,8 +1045,9 @@ plan, and ADR-0267 records those rulings.
   (#689).
 - **Question 8: Porches and area.** The porch entity, with its own name and area, left out of the
   floor area, settles #79 for the beta. `room.coveredOutdoor` stays reserved (ADR-0259).
-- **Question 6: Chimneys and rooms.** The stack is drawn over the rooms and takes no area for now.
-  Issue #1311 (public beta) tracks a chimney breast that cuts the room (ADR-0254).
+- **Question 6: Chimneys and rooms.** The beta default drew the stack over the rooms with no area
+  taken (ADR-0254). It is replaced: the stack cuts its footprint out of each room it overlaps, on
+  every floor it crosses, and the room stays one room (#1562, #1563, ADR-0285).
 - **Joined roof bodies: six questions of the plan.** The owner accepted all six on 2026-12-15
   (ADR-0267). The same solids that hide planes hide soffits, fascias, and eave ends. Of two bodies
   that share a surface, the one first in the pass order keeps it. A crease is a `valley` when it is

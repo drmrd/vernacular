@@ -43,6 +43,10 @@ and room area (decision 8), so five of those six questions remain open.
 Note, 2026-12-17: the Chimney tool is built. One press places a stack on the active floor, and the
 tool stays armed ([[ADR-0275-the-chimney-tool-places-one-stack-per-press-on-the-active-floor]]).
 
+Note, 2026-12-18: a stack now cuts its footprint out of the rooms it overlaps on each floor it
+crosses, which reverses the ruling here that it takes no room area
+([[ADR-0285-a-chimney-stack-cuts-its-footprint-out-of-the-rooms-on-each-floor-it-crosses]]).
+
 ## Context
 
 ADR-0245 stores a stack as a rectangle at the root of the project, with a base floor and a height
