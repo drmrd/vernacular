@@ -93,6 +93,8 @@ purpose is the place the project already stores that.
 - An edge court is refused with `short-side`. When the garden walls are 300 mm thick or more, an
   edge court still gets thin bodies over the walls, and that limit belongs to #1658.
 - A room nested inside an open room, such as a well house in a court, is left open with it.
+- The 3D view draws no ceiling over a Courtyard or Light Well. The derived plan room and its scene
+  node carry `openToSky`, so the roof cover and the room builder read one flag.
 - The daylight field already has `DaylightRoom.openToSky`. When #1535 builds its rooms from the
   floor plan, it should set that field from `isOpenToSkyPurpose` of the room's record purpose, so
   both readers share one attribute.
