@@ -314,6 +314,9 @@ Note, 2026-12-17: the Roof tool and its "Cover this story" button are built
 The button calls `storyCover`, which gives the same bodies as `coverStoryRoofs` or the reason a
 story gets none, and it refuses a story that already has a roof.
 
+Note, 2026-12-17: a room whose purpose is open to the sky is left open and gets no roof
+([[ADR-0277-a-room-purpose-can-mark-a-room-open-to-the-sky-and-cover-this-story-leaves-it-open]]).
+
 ## Known limits and follow-ups
 
 - A gable-end wall inside another body's boxed eave band is not cut. That body's eave hides the
