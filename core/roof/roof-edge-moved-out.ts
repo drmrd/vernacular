@@ -1,5 +1,6 @@
+import { nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { lineIntersection } from '../geometry/segment'
-import { dot, leftNormal, negate, shift, subtract } from '../geometry/vector'
+import { leftPerp, negate, shift, subtract, unit } from '../geometry/vector'
 import type { Roof } from '../model/roof'
 import { acceptedRoof } from './roof-rules'
 
@@ -7,8 +8,9 @@ import { acceptedRoof } from './roof-rules'
  * The roof with one edge's line moved out, away from the inside of the roof, by `distance`. The
  * edge's start meets the previous edge's line and the next edge's start meets the next edge's
  * line, so the neighbors keep their directions. Ids, kinds, pitch, overhangs, and plate stay.
- * Undefined when a neighbor is parallel to the edge, when the edge turns around, or when the
- * moved roof is not accepted. The input is an accepted (counterclockwise) roof.
+ * Undefined when the moved roof is not accepted, which covers a moved edge that passes its
+ * neighbors' meeting point. The input is an accepted (counterclockwise) roof and `distance` is
+ * zero or more.
  */
 export function roofWithEdgeMovedOut(
   roof: Roof,
@@ -18,26 +20,25 @@ export function roofWithEdgeMovedOut(
   const count = roof.outline.length
   const index = roof.outline.findIndex((edge) => edge.id === edgeId)
   const edge = roof.outline[index]
-  const before = roof.outline[(index + count - 1) % count]
-  const after = roof.outline[(index + 1) % count]
-  const following = roof.outline[(index + 2) % count]
-  if (!edge || !before || !after || !following) return undefined
-  const direction = subtract(after.start, edge.start)
-  const movedLinePoint = shift(edge.start, negate(leftNormal(edge.start, after.start)), distance)
+  if (!edge) return undefined
+  const previous = previousOf(roof.outline, index, edge)
+  const next = nextOf(roof.outline, index, edge)
+  const nextAfterNext = nextOf(roof.outline, index + 1, next)
+  const direction = subtract(next.start, edge.start)
+  const movedLinePoint = shift(edge.start, negate(leftPerp(unit(direction))), distance)
   const movedStart = lineIntersection(
     movedLinePoint,
     direction,
-    before.start,
-    subtract(edge.start, before.start),
+    previous.start,
+    subtract(edge.start, previous.start),
   )
   const movedAfterStart = lineIntersection(
     movedLinePoint,
     direction,
-    after.start,
-    subtract(following.start, after.start),
+    next.start,
+    subtract(nextAfterNext.start, next.start),
   )
   if (!movedStart || !movedAfterStart) return undefined
-  if (dot(subtract(movedAfterStart, movedStart), direction) <= 0) return undefined
   const outline = roof.outline.map((candidate, candidateIndex) => {
     if (candidateIndex === index) return { ...candidate, start: movedStart }
     if (candidateIndex === (index + 1) % count) return { ...candidate, start: movedAfterStart }
