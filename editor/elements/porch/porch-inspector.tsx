@@ -9,10 +9,11 @@ import {
 } from '../../../core'
 import { Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
+import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
-  const node = nodes.find((candidate) => candidate.floorId === activeFloorId)
+  const node = nodeForFloor(nodes, activeFloorId)
   if (node === undefined) return undefined
   const floor = project.floors.find((candidate) => candidate.id === node.floorId)
   const porch = floor?.porches?.find((candidate) => candidate.id === element.id)
