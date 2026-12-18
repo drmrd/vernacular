@@ -131,9 +131,14 @@ function drawCrossGable(mounted: Mounted): void {
   )
 }
 
-/** The wing roof's west edge has no control that makes it abutting yet, so the test dispatches it. */
+/**
+ * The wing roof's west corners lie on the outer face of the upper wall, 100 mm east of the shared
+ * wall center line the Roof tool would snap to, so snapping is off. The west edge has no control
+ * that makes it abutting yet, so the test dispatches that.
+ */
 function drawWingRoof(mounted: Mounted): void {
   mounted.changeActiveFloor(GROUND_FLOOR_ID)
+  mounted.turnSnappingOff()
   mounted.pressAt(WING_FRONT_LEFT)
   mounted.pressAt(WING_BACK_RIGHT)
   const roof = mounted.roofsOn(GROUND_FLOOR_ID).find((candidate) => !isBayRoof(candidate))!
@@ -194,6 +199,11 @@ describe('the Roof tool and the inspector build the roofs of the building with e
       .filter((roof) => !isBayRoof(roof))
       .map(normalized)
     expect(wing).toEqual([normalized(fixtureRoof(WING_ROOF_ID))])
+    const westCorners = wing[0]!.edges.filter((edge) => edge.x < WING_FRONT_LEFT.x + 1)
+    expect(westCorners.map((edge) => edge.x)).toEqual([
+      MAIN_EAST_WALL_FACE_MM,
+      MAIN_EAST_WALL_FACE_MM,
+    ])
   })
 
   it('builds roofs on every floor equal to the fixture roofs and refuses nothing', async () => {

@@ -13,6 +13,10 @@ import { HARNESS_FIXTURES } from './harness-fixtures'
 
 const SCENE = HARNESS_FIXTURES['every-roof-building']
 const MAIN_EAST_WALL_FACE_MM = 10_000
+const MAIN_EAST_WALL_CENTER_MM = 9900
+const WALL_SEARCH_MM = 500
+const NEAR_END_MM = 100
+const FAR_END_MM = 6900
 const COURT_CENTER: Point = { x: 12_000, y: 7000 }
 const POSITION_TOLERANCE_MM = 1
 const CROSS_GABLE_VALLEY_COUNT = 2
@@ -22,6 +26,20 @@ function roofNode(roofId: string): RoofSceneNode {
   const node = nodesOf(SCENE, roofKind).find((candidate) => candidate.roofId === roofId)
   expect(node, roofId).toBeDefined()
   return node as RoofSceneNode
+}
+
+/** The center line x of the main block's east wall on one floor: the vertical wall that spans the block's depth. */
+function mainEastWallCenterXs(floorId: string): number[] {
+  const floor = everyRoofProject().floors.find((candidate) => candidate.id === floorId)
+  return (floor?.walls ?? [])
+    .filter(
+      (wall) =>
+        wall.start.x === wall.end.x &&
+        Math.abs(wall.start.x - MAIN_EAST_WALL_FACE_MM) <= WALL_SEARCH_MM &&
+        Math.min(wall.start.y, wall.end.y) <= NEAR_END_MM &&
+        Math.max(wall.start.y, wall.end.y) >= FAR_END_MM,
+    )
+    .map((wall) => wall.start.x)
 }
 
 function valleyCount(node: RoofSceneNode): number {
@@ -52,6 +70,11 @@ describe('the building with every roof shape of the scene harness', () => {
       ),
     )
     expect(Math.abs(westmost - MAIN_EAST_WALL_FACE_MM)).toBeLessThanOrEqual(POSITION_TOLERANCE_MM)
+  })
+
+  it('stacks the east wall of the main block on both stories with its center line on x = 9900', () => {
+    expect(mainEastWallCenterXs('ground')).toEqual([MAIN_EAST_WALL_CENTER_MM])
+    expect(mainEastWallCenterXs('upper')).toEqual([MAIN_EAST_WALL_CENTER_MM])
   })
 
   it('joins the porch roof to the wing roof with valleys on the wing roof', () => {
