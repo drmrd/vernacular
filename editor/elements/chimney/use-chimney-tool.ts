@@ -1,4 +1,4 @@
-import { useEffect, type PointerEvent } from 'react'
+import { useCallback, useEffect, useRef, type PointerEvent } from 'react'
 import {
   addChimney,
   chimneyPlacement,
@@ -13,7 +13,7 @@ import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { OCCUPIED_SENTENCE } from './chimney-tool-messages'
 
-const CANDIDATE: Point = { x: 0, y: 0 }
+const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
 /**
  * One primary press places a default stack at the pointer on the active floor and selects it. The
@@ -27,13 +27,18 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { show, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
 
-  function showGhostAt(point: Point, rest: ToolFeedback = {}): void {
-    show({ candidate: CANDIDATE, outline: placedChimneyFootprint(point), ...rest })
-  }
+  const candidateRef = useRef<Point>(PLAN_ORIGIN)
+
+  const showGhostAt = useCallback(
+    (point: Point, rest: ToolFeedback = {}): void => {
+      show({ candidate: candidateRef.current, outline: placedChimneyFootprint(point), ...rest })
+    },
+    [show],
+  )
 
   useEffect(() => {
-    show({ candidate: CANDIDATE, outline: placedChimneyFootprint(CANDIDATE) })
-  }, [show])
+    showGhostAt(candidateRef.current)
+  }, [showGhostAt])
 
   function placeAt(point: Point): void {
     if (floorId === null) return
@@ -57,7 +62,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   }
 
   function onPointerLeave(): void {
-    moveOutline(placedChimneyFootprint(CANDIDATE))
+    moveOutline(placedChimneyFootprint(candidateRef.current))
   }
 
   return { onPointerDown, onPointerMove, onPointerLeave }
