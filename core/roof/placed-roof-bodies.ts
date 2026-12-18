@@ -3,6 +3,7 @@ import type { Roof } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { porchRoof } from '../porch/porch-roof'
 import { acceptedPorch } from '../porch/porch-rules'
+import { runOnAbuttingEdge } from './abutting-edge-run-on'
 import { roofBody, type RoofBody } from './roof-body'
 import { acceptedRoof } from './roof-rules'
 
@@ -39,6 +40,13 @@ export function placedRoofBodyOf(
   }
 }
 
+function acceptedCandidates(candidates: RoofCandidate[]): RoofCandidate[] {
+  return candidates.flatMap(({ source, roof }) => {
+    const accepted = acceptedRoof(roof)
+    return accepted === undefined ? [] : [{ source, roof: accepted }]
+  })
+}
+
 function porchCandidatesOf(floor: Floor): RoofCandidate[] {
   return (floor.porches ?? []).flatMap((porch) => {
     const accepted = acceptedPorch(porch)
@@ -47,18 +55,30 @@ function porchCandidatesOf(floor: Floor): RoofCandidate[] {
   })
 }
 
+function porchCandidatesRunOnto(
+  floor: Floor,
+  floorRoofBodies: readonly RoofBody[],
+): RoofCandidate[] {
+  return acceptedCandidates(porchCandidatesOf(floor)).map(({ source, roof }) => ({
+    source,
+    roof: runOnAbuttingEdge(roofBody(roof, floor), floorRoofBodies),
+  }))
+}
+
 /**
  * Every roof body of the project in pass order: in the order of the floor list, then the roofs of a floor, then its
- * porches. A roof or porch that the rules reject is skipped, and a clockwise roof is wound first.
+ * porches. A roof or porch that the rules reject is skipped, and a clockwise roof is wound first. A porch roof that
+ * stands above the eave of a roof of its floor runs on into that roof.
  */
 export function placedRoofBodies(project: Pick<Project, 'floors'>): PlacedRoofBody[] {
   const placed: PlacedRoofBody[] = []
   for (const floor of project.floors) {
-    const roofCandidates = (floor.roofs ?? []).map((roof) => ({ source: roof, roof }))
-    for (const candidate of [...roofCandidates, ...porchCandidatesOf(floor)]) {
-      const roof = acceptedRoof(candidate.roof)
-      if (roof === undefined) continue
-      placed.push(placedRoofBodyOf({ source: candidate.source, roof }, floor, placed.length))
+    const floorRoofs = acceptedCandidates(
+      (floor.roofs ?? []).map((roof) => ({ source: roof, roof })),
+    )
+    const floorRoofBodies = floorRoofs.map(({ roof }) => roofBody(roof, floor))
+    for (const candidate of [...floorRoofs, ...porchCandidatesRunOnto(floor, floorRoofBodies)]) {
+      placed.push(placedRoofBodyOf(candidate, floor, placed.length))
     }
   }
   return placed
