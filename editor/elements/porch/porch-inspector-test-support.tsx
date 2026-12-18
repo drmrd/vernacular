@@ -1,0 +1,87 @@
+// editor/elements/porch/porch-inspector-test-support.tsx
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { EditorSession } from '../../../bridge'
+import {
+  PORCH_KIND_ID,
+  createEmptyProject,
+  createFloor,
+  type Porch,
+  type Project,
+  type UnitSystem,
+} from '../../../core'
+import { samplePorch } from '../../../core/porch/porch-samples-test-support'
+import { renderElementInspector } from '../element-editor-test-support'
+import { porchEditor } from './porch-editor'
+
+export const PORCH_REF = { kind: PORCH_KIND_ID, id: 'porch-sample' }
+export const PORCH_FLOOR_ID = 'ground'
+/** The wall height of the floor that stores the porch, in millimeters. */
+export const FLOOR_WALL_HEIGHT_MM = 2500
+/** The grade that puts the deck of the sample porch well above the ground, so its flights have risers. */
+export const GRADE_WITH_RISERS_MM = -1200
+
+const MILLIMETERS_PER_METER = 1000
+
+export interface PorchProjectOptions {
+  units?: UnitSystem
+  /** The grade elevation of the site. Absent: the project has no site, so the grade is the floor. */
+  gradeElevation?: number
+}
+
+/** An invented project with one floor, `ground`, that stores the porches given. */
+export function projectWithPorches(
+  porches: Porch[],
+  { units = 'metric', gradeElevation }: PorchProjectOptions = {},
+): Project {
+  const project = createEmptyProject({
+    name: 'T',
+    units,
+    period: 'modern',
+    appVersion: '0.0.0',
+  })
+  project.floors = [
+    {
+      ...createFloor('Ground', { id: PORCH_FLOOR_ID, defaultCeilingHeight: FLOOR_WALL_HEIGHT_MM }),
+      porches,
+    },
+  ]
+  if (gradeElevation !== undefined) project.site = { gradeElevation }
+  return project
+}
+
+/** Renders the porch section for a porch of the invented project, with risers unless told. */
+export function renderPorch(
+  porch: Porch,
+  options: PorchProjectOptions = { gradeElevation: GRADE_WITH_RISERS_MM },
+): { session: EditorSession } {
+  return renderElementInspector(porchEditor, {
+    project: projectWithPorches([porch], options),
+    element: PORCH_REF,
+    activeFloorId: PORCH_FLOOR_ID,
+  })
+}
+
+/** The sample porch with no plate height stored, so the plate follows the walls. */
+export function samplePorchWithoutPlateHeight(): Porch {
+  const porch = samplePorch()
+  delete porch.plateHeight
+  return porch
+}
+
+/** The porch the session stores on the floor, or undefined when it holds none. */
+export function storedPorch(session: EditorSession): Porch | undefined {
+  return session.getProject().floors[0]?.porches?.[0]
+}
+
+/** The text a length field shows for a value in millimeters, as meters. */
+export function metersText(mm: number): string {
+  return String(mm / MILLIMETERS_PER_METER)
+}
+
+export async function enterLength(label: string, millimeters: number) {
+  const user = userEvent.setup()
+  const input = screen.getByLabelText(label)
+  await user.clear(input)
+  await user.type(input, `${metersText(millimeters)}{Enter}`)
+}

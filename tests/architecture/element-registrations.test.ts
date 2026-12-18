@@ -14,7 +14,7 @@ const DRAWN_IN_THE_PLAN_ONLY = ['dimension', 'stair', 'underlay']
 const HAS_NO_INSPECTOR = ['underlay']
 // These kinds get an inspector section from a later cycle of the editor registry plan. A kind
 // leaves this list when its entry joins the editor list.
-const WAITS_FOR_ITS_INSPECTOR = ['porch']
+const WAITS_FOR_ITS_INSPECTOR: readonly string[] = []
 
 const builderKinds = () => BUILTIN_ELEMENT_BUILDERS.builders.map((builder) => builder.kind)
 const coreKinds = () => BUILTIN_ELEMENT_KINDS.kinds.map((kind) => kind.id)
