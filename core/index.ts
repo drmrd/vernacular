@@ -1035,12 +1035,14 @@ export type {
 } from './commands/handlers/site-commands'
 export {
   ADD_OBSTRUCTION,
+  CLEAR_SITE_GRADE_ELEVATION,
   REMOVE_OBSTRUCTION,
   SET_SITE_GRADE_ELEVATION,
   SET_SITE_LOCATION,
   SET_SITE_NORTH_BEARING,
   SET_SITE_TIMEZONE,
   addObstruction,
+  clearSiteGradeElevation,
   registerSiteCommands,
   removeObstruction,
   setSiteGradeElevation,

@@ -87,6 +87,25 @@ const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevatio
   },
 }
 
+export const CLEAR_SITE_GRADE_ELEVATION = 'site/clear-grade-elevation'
+
+export function clearSiteGradeElevation(): Command<Record<string, never>> {
+  return {
+    type: CLEAR_SITE_GRADE_ELEVATION,
+    params: {},
+    description: 'Clear site ground level',
+  }
+}
+
+const clearSiteGradeElevationHandler: CommandHandler<Project, Record<string, never>> = {
+  apply(state) {
+    if (!state.site) return
+    const rebuilt: Site = { ...state.site }
+    delete rebuilt.gradeElevation
+    state.site = rebuilt
+  },
+}
+
 export const ADD_OBSTRUCTION = 'site/add-obstruction'
 
 export interface AddObstructionParams {
@@ -140,6 +159,7 @@ export function registerSiteCommands(registry: CommandRegistry<Project>): Comman
     .register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
     .register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
     .register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
+    .register(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
     .register(ADD_OBSTRUCTION, addObstructionHandler)
     .register(REMOVE_OBSTRUCTION, removeObstructionHandler)
 }
