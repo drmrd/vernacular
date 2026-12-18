@@ -1,4 +1,4 @@
-import type { FloorStoryCoverRefusal, Point } from '../../../core'
+import type { FloorStoryCoverRefusal } from '../../../core'
 import type { RoofCorner } from './roof-corners'
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
@@ -31,9 +31,4 @@ export const CORNER_CLEARED_SENTENCE = 'Roof corner cleared'
 /** The sentence for a first corner set from the keyboard, which says whether it snapped. */
 export function cornerSetSentence(corner: RoofCorner): string {
   return corner.along === undefined ? 'Roof corner set' : 'Roof corner set on a wall face'
-}
-
-/** Where the keyboard candidate is, in the sentence the built-in tools speak. */
-export function candidateSentence(point: Point): string {
-  return `Candidate at ${point.x}, ${point.y}`
 }

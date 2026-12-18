@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { isActivationPressAlreadyHandled } from './activation-keys'
 
 // Fields that swallow whatever is typed into them: editing a name, a thickness,
 // or an angle, and choosing from a menu, all belong to the control rather than to
@@ -120,4 +121,13 @@ export function useArmedToolKeydown(
     window.addEventListener('keydown', listener)
     return () => window.removeEventListener('keydown', listener)
   }, [armed])
+}
+
+/** A field, a button's own Enter, and a press a proxy already handled keep the key from the tool. */
+export function keyBelongsElsewhere(event: KeyboardEvent): boolean {
+  return (
+    isTextEntry(event.target) ||
+    buttonOwnsEnter(event.target, event.key) ||
+    isActivationPressAlreadyHandled(event)
+  )
 }

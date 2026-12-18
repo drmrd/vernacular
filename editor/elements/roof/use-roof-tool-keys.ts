@@ -1,14 +1,8 @@
 import type { Point, RoofRectangle } from '../../../core'
-import { isActivationPressAlreadyHandled } from '../../plan/activation-keys'
-import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
-import {
-  buttonOwnsEnter,
-  claimKeystroke,
-  isTextEntry,
-  useArmedToolKeydown,
-} from '../../plan/keyboard-guard'
+import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
+import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
 import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
-import { candidateSentence, CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
+import { CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
 
 const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
@@ -20,15 +14,6 @@ export interface RoofKeyActions {
   readonly snap: (point: Point) => RoofCorner
   /** Places the roof on the rectangle the two corners span, on the floor. */
   readonly place: (rectangle: RoofRectangle, floorId: string) => void
-}
-
-/** A field, a button's own Enter, and a press a proxy already handled keep the key from the tool. */
-function keyBelongsElsewhere(event: KeyboardEvent): boolean {
-  return (
-    isTextEntry(event.target) ||
-    buttonOwnsEnter(event.target, event.key) ||
-    isActivationPressAlreadyHandled(event)
-  )
 }
 
 /** Escape with a first corner drops it and claims the key, so the tool stays armed. */

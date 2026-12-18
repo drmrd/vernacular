@@ -12,6 +12,7 @@ import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { OCCUPIED_SENTENCE } from './chimney-tool-messages'
+import { useChimneyToolKeys } from './use-chimney-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
@@ -51,6 +52,8 @@ export function useChimneyTool(): ToolPointerHandlers {
     session.dispatch(addChimney(placement.chimney))
     selection.setSelection([{ kind: CHIMNEY_KIND_ID, id: placement.chimney.id }])
   }
+
+  useChimneyToolKeys({ candidateRef, showGhostAt, placeAt })
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
     if (event.button !== PRIMARY_BUTTON) return
