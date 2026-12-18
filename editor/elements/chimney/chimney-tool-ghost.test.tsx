@@ -8,10 +8,10 @@ import {
   liveRegionText,
   mountChimneyTool,
   planNotice,
+  stackAround,
   UPPER_FLOOR_ID,
 } from './chimney-tool-test-support'
 
-const HALF_STACK_MM = 305
 const OCCUPIED = 'A chimney already stands there'
 
 const ORIGIN: Point = { x: 0, y: 0 }
@@ -19,16 +19,6 @@ const FIRST: Point = { x: 2000, y: 3000 }
 const INSIDE_FIRST: Point = { x: 2100, y: 3100 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const THIRD: Point = { x: 6000, y: 2000 }
-
-/** The corners, west to east and south to north, of the default stack centered on `center`. */
-function stackAround(center: Point): Point[] {
-  return [
-    { x: center.x - HALF_STACK_MM, y: center.y - HALF_STACK_MM },
-    { x: center.x - HALF_STACK_MM, y: center.y + HALF_STACK_MM },
-    { x: center.x + HALF_STACK_MM, y: center.y - HALF_STACK_MM },
-    { x: center.x + HALF_STACK_MM, y: center.y + HALF_STACK_MM },
-  ]
-}
 
 async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
   const mounted = mountChimneyTool(options)
@@ -76,6 +66,14 @@ describe('the ghost of the Chimney tool', () => {
     expect(ghostCorners()).toEqual(stackAround(FIRST))
     moveTo(SECOND)
     expect(ghostCorners()).toEqual(stackAround(SECOND))
+  })
+
+  it('moves to the point of a tap that had no pointer move before it', async () => {
+    const { tapAt, ghostCorners } = await mountArmed()
+
+    tapAt(FIRST)
+
+    expect(ghostCorners()).toEqual(stackAround(FIRST))
   })
 
   it('stays under the pointer after a refused press', async () => {

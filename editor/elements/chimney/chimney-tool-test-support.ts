@@ -4,7 +4,7 @@ import type { Chimney, Point } from '../../../core'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import { mountRoofTool, type MountRoofToolOptions } from '../roof/roof-tool-test-support'
 
-export { liveRegionText } from '../roof/roof-tool-plan-test-support'
+export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
 
 /** The tool rail and the plan over the invented story, with the Chimney tool not yet armed. */
@@ -30,4 +30,16 @@ export function mountChimneyTool(options: MountRoofToolOptions = {}) {
 export async function armChimneyTool(): Promise<void> {
   await userEvent.click(screen.getByRole('radio', { name: 'Chimney' }))
   act(() => (document.activeElement as HTMLElement).blur())
+}
+
+const HALF_STACK_MM = 305
+
+/** The corners, west to east and south to north, of the default stack centered on `center`. */
+export function stackAround(center: Point): Point[] {
+  return [
+    { x: center.x - HALF_STACK_MM, y: center.y - HALF_STACK_MM },
+    { x: center.x - HALF_STACK_MM, y: center.y + HALF_STACK_MM },
+    { x: center.x + HALF_STACK_MM, y: center.y - HALF_STACK_MM },
+    { x: center.x + HALF_STACK_MM, y: center.y + HALF_STACK_MM },
+  ]
 }
