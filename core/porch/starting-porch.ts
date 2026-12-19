@@ -58,7 +58,7 @@ function presetOptions(
  */
 export function startingPorch(input: StartingPorchInput): Porch {
   const preset = porchPresetFor(input.period)
-  const corners = input.corners.map((start) => ({ id: globalThis.crypto.randomUUID(), start }))
+  const corners = input.corners.map((start, index) => ({ id: `${input.id}-edge-${index}`, start }))
   const marked = withAttachedEdges(woundConvexLoop(corners, 'porch').edges, input.walls)
   const edges = preset.roof === undefined ? marked : withRoofEdgeKinds(marked, preset.roof.form)
   const place = flightPlaceFor(edges)
@@ -68,5 +68,6 @@ export function startingPorch(input: StartingPorchInput): Porch {
     deckDrop: preset.deckDrop,
     ...presetOptions(preset),
   })
-  return { ...porch, steps: place === undefined ? [] : (withNewPorchSteps(porch, place) ?? []) }
+  const flights = place === undefined ? [] : (withNewPorchSteps(porch, place) ?? [])
+  return { ...porch, steps: flights.map((flight) => ({ ...flight, id: `${input.id}-steps` })) }
 }
