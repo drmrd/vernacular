@@ -4,7 +4,7 @@ import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { closedRectangleWalls, WALL_THICKNESS_MM } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
-import { wallFaceLines } from './wall-face-lines'
+import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
 const SNAP_RADIUS_MM = 150
 const HALF_DEPTH_MM = 305
@@ -38,12 +38,16 @@ function footprintCorners(position: Point, rotation: number): Point[] {
   )
 }
 
-function wallsAlong(points: readonly Point[], closed: boolean): Wall[] {
+function wallsAlong(
+  points: readonly Point[],
+  closed: boolean,
+  thickness = WALL_THICKNESS_MM,
+): Wall[] {
   const count = closed ? points.length : points.length - 1
   return Array.from({ length: count }, (_, index) =>
     createWall(points[index]!, points[(index + 1) % points.length]!, {
       id: `wall-${index}`,
-      thickness: WALL_THICKNESS_MM,
+      thickness,
     }),
   )
 }
@@ -151,4 +155,127 @@ describe('chimneyPoseAgainstWall where a wall meets the middle of another', () =
       expectPose(pose, { x, y: -(FACE_OFFSET_MM + HALF_DEPTH_MM) }, 0)
     },
   )
+})
+
+describe('chimneyPoseAgainstWall for a pointer in a wall near a corner', () => {
+  it('sets the stack on the outer side when the pointer in the wall is nearer the outer face', () => {
+    const pose = chimneyPoseAgainstWall({ x: 180, y: -20 }, queryOver(closedRectangleWalls()))
+
+    expectPose(pose, { x: 180, y: -(FACE_OFFSET_MM + HALF_DEPTH_MM) }, 0)
+  })
+
+  it('keeps the stack outside a thin-walled building for a pointer just outside near a corner', () => {
+    const thinWalls = wallsAlong(
+      [
+        { x: 0, y: 0 },
+        { x: 8000, y: 0 },
+        { x: 8000, y: 6000 },
+        { x: 0, y: 6000 },
+      ],
+      true,
+      100,
+    )
+
+    const pose = chimneyPoseAgainstWall({ x: 100, y: -60 }, queryOver(thinWalls))
+
+    expectPose(pose, { x: 100, y: -(50 + HALF_DEPTH_MM) }, 0)
+  })
+})
+
+describe('chimneyPoseAgainstWall at a junction, in either face order', () => {
+  const faces = wallFaceLines(
+    wallsAlong(
+      [
+        { x: 0, y: 0 },
+        { x: 8000, y: 0 },
+      ],
+      false,
+    ).concat(
+      wallsAlong(
+        [
+          { x: 4000, y: 0 },
+          { x: 4000, y: 3000 },
+        ],
+        false,
+      ).map((wall) => ({ ...wall, id: 'wall-branch' })),
+    ),
+  )
+  const inEitherOrder = [
+    { order: 'as built', ordered: faces },
+    { order: 'reversed', ordered: [...faces].reverse() },
+  ]
+  const westOfBranch = { x: 3900 - HALF_DEPTH_MM, y: FACE_OFFSET_MM + HALF_DEPTH_MM }
+  const eastOfBranch = { x: 4100 + HALF_DEPTH_MM, y: FACE_OFFSET_MM + HALF_DEPTH_MM }
+
+  it.each(inEitherOrder)(
+    'gives the positive face of the branch for a pointer on its center line, faces $order',
+    ({ ordered }) => {
+      const pose = chimneyPoseAgainstWall(
+        { x: 4000, y: 130 },
+        {
+          faces: ordered,
+          toleranceMm: SNAP_RADIUS_MM,
+        },
+      )
+
+      expectPose(pose, westOfBranch, Math.PI / 2)
+    },
+  )
+
+  it.each(inEitherOrder)(
+    'sets the stack in the corner nearer the pointer when two corners are in range, faces $order',
+    ({ ordered }) => {
+      const query = { faces: ordered, toleranceMm: SNAP_RADIUS_MM }
+
+      expectPose(chimneyPoseAgainstWall({ x: 3980, y: 130 }, query), westOfBranch, Math.PI / 2)
+      expectPose(chimneyPoseAgainstWall({ x: 4020, y: 130 }, query), eastOfBranch, Math.PI / 2)
+    },
+  )
+})
+
+describe('chimneyPoseAgainstWall at the edge of the corner snap radius', () => {
+  const query = queryOver(closedRectangleWalls())
+
+  it.each([
+    { x: 100 + SNAP_RADIUS_MM - 1, label: 'just inside', position: { x: 405, y: 405 } },
+    { x: 100 + SNAP_RADIUS_MM, label: 'exactly at', position: { x: 405, y: 405 } },
+    { x: 100 + SNAP_RADIUS_MM + 1, label: 'just outside', position: { x: 251, y: 405 } },
+  ])('treats a pointer $label the radius of the inside corner accordingly', ({ x, position }) => {
+    const pose = chimneyPoseAgainstWall({ x, y: 100 }, query)
+
+    expectPose(pose, position, 0)
+  })
+})
+
+describe('chimneyPoseAgainstWall where two faces end almost together', () => {
+  const JOIN_GAP_ABOVE_MM = 1.1
+  const JOIN_GAP_BELOW_MM = 0.9
+  const POINTER: Point = { x: 150, y: 130 }
+
+  function southAndWestFaces(gapMm: number): readonly WallFaceLine[] {
+    return [
+      { start: { x: 100, y: 100 }, end: { x: 7900, y: 100 }, positiveSide: true },
+      { start: { x: 100, y: 5900 }, end: { x: 100, y: 100 + gapMm }, positiveSide: true },
+    ]
+  }
+
+  it('sets the stack into the corner when the ends are within a millimeter', () => {
+    const pose = chimneyPoseAgainstWall(POINTER, {
+      faces: southAndWestFaces(JOIN_GAP_BELOW_MM),
+      toleranceMm: SNAP_RADIUS_MM,
+    })
+
+    expect(pose).toBeDefined()
+    expect(Math.hypot(pose!.position.x - 405, pose!.position.y - 405)).toBeLessThan(1)
+    expect(pose!.rotation).toBeCloseTo(0, PRECISION)
+  })
+
+  it('sets the stack flush on the side when the ends are more than a millimeter apart', () => {
+    const pose = chimneyPoseAgainstWall(POINTER, {
+      faces: southAndWestFaces(JOIN_GAP_ABOVE_MM),
+      toleranceMm: SNAP_RADIUS_MM,
+    })
+
+    expectPose(pose, { x: POINTER.x, y: 405 }, 0)
+  })
 })
