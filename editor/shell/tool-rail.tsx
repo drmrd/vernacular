@@ -60,23 +60,18 @@ function siteEditorKey(site: Project['site']): string {
 }
 
 interface SiteRailSectionProps {
-  project: Project
+  site: Project['site']
+  units: Project['meta']['units']
   dispatch: (command: Command) => void
 }
 
-// Site renders apart from the rail, while Environment is its own component so its
-// useEnvironmentSession subscription re-renders only that section rather than the
-// whole rail on every environment change.
-function SiteRailSection({ project, dispatch }: SiteRailSectionProps) {
+// The rail's Site section: edits the project's site identity and dispatches the
+// resulting commands.
+function SiteRailSection({ site, units, dispatch }: SiteRailSectionProps) {
   return (
     <section aria-label="Site">
       <SectionLabel>Site</SectionLabel>
-      <SiteEditor
-        key={siteEditorKey(project.site)}
-        site={project.site ?? {}}
-        units={project.meta.units}
-        dispatch={dispatch}
-      />
+      <SiteEditor key={siteEditorKey(site)} site={site ?? {}} units={units} dispatch={dispatch} />
     </section>
   )
 }
@@ -154,7 +149,7 @@ export function ToolRail() {
       <OverallDimensions extent={overall} />
       <LibraryLauncherPanel />
       <UnderlayMenuPanel />
-      <SiteRailSection project={project} dispatch={session.dispatch} />
+      <SiteRailSection site={project.site} units={project.meta.units} dispatch={session.dispatch} />
       <EnvironmentRailSection site={project.site} />
     </div>
   )
