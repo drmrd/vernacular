@@ -3,11 +3,12 @@ import { rotatePoint } from '../geometry/point'
 import type { Point } from '../model/types'
 import { closedRectangleWalls } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
-import { wallFaceLines } from './wall-face-lines'
+import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
 const SNAP_RADIUS_MM = 150
 const HALF_DEPTH_MM = 305
 const FACE_OFFSET_MM = 100
+const POINTER_INSET_MM = 50
 const TURN_RADIANS = Math.PI / 6
 const PRECISION = 6
 
@@ -66,8 +67,8 @@ describe('chimneyPoseAgainstWall', () => {
       const openSide = { x: -(end.y - start.y) / length, y: (end.x - start.x) / length }
       const midpoint = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }
       const pointer = {
-        x: midpoint.x + openSide.x * (FACE_OFFSET_MM / 2),
-        y: midpoint.y + openSide.y * (FACE_OFFSET_MM / 2),
+        x: midpoint.x + openSide.x * POINTER_INSET_MM,
+        y: midpoint.y + openSide.y * POINTER_INSET_MM,
       }
 
       const pose = chimneyPoseAgainstWall(pointer, query)
@@ -93,8 +94,8 @@ describe('chimneyPoseAgainstWall', () => {
     const faceMiddle = rotatePoint({ x: 4000, y: FACE_OFFSET_MM }, ORIGIN, TURN_RADIANS)
     const inward = { x: -Math.sin(TURN_RADIANS), y: Math.cos(TURN_RADIANS) }
     const pointer = {
-      x: faceMiddle.x + inward.x * (FACE_OFFSET_MM / 2),
-      y: faceMiddle.y + inward.y * (FACE_OFFSET_MM / 2),
+      x: faceMiddle.x + inward.x * POINTER_INSET_MM,
+      y: faceMiddle.y + inward.y * POINTER_INSET_MM,
     }
 
     const pose = chimneyPoseAgainstWall(pointer, query)
@@ -107,6 +108,57 @@ describe('chimneyPoseAgainstWall', () => {
       },
       TURN_RADIANS,
     )
+  })
+
+  it.each([30, 45, 60, 120, 200, 300])(
+    'gives a pointer on the center line to the inner face when the story is turned %i degrees',
+    (degrees) => {
+      const turn = (degrees * Math.PI) / 180
+      const query = queryOver(turn)
+
+      for (const localX of [1000, 2500, 4000, 6500]) {
+        const pointer = rotatePoint({ x: localX, y: 0 }, ORIGIN, turn)
+
+        const pose = chimneyPoseAgainstWall(pointer, query)
+
+        expectPose(
+          pose,
+          rotatePoint({ x: localX, y: FACE_OFFSET_MM + HALF_DEPTH_MM }, ORIGIN, turn),
+          turn % Math.PI,
+        )
+      }
+    },
+  )
+
+  it('gives rotation zero, not a half turn, for a rectangle turned a half turn', () => {
+    const pointer = rotatePoint({ x: 4000, y: FACE_OFFSET_MM + POINTER_INSET_MM }, ORIGIN, Math.PI)
+
+    const pose = chimneyPoseAgainstWall(pointer, queryOver(Math.PI))
+
+    expect(pose!.rotation).toBe(0)
+  })
+
+  it('gives a rotation of positive zero for a face that ends at negative zero', () => {
+    const face: WallFaceLine = {
+      start: { x: 1000, y: 0 },
+      end: { x: 0, y: -0 },
+      positiveSide: true,
+    }
+
+    const pose = chimneyPoseAgainstWall(
+      { x: 500, y: -POINTER_INSET_MM },
+      { faces: [face], toleranceMm: SNAP_RADIUS_MM },
+    )
+
+    expect(Object.is(pose!.rotation, 0)).toBe(true)
+  })
+
+  it('snaps a pointer exactly the tolerance from a face and not one just beyond it', () => {
+    const face: WallFaceLine = { start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, positiveSide: true }
+    const query = { faces: [face], toleranceMm: SNAP_RADIUS_MM }
+
+    expect(chimneyPoseAgainstWall({ x: 500, y: SNAP_RADIUS_MM }, query)).toBeDefined()
+    expect(chimneyPoseAgainstWall({ x: 500, y: SNAP_RADIUS_MM + 1 }, query)).toBeUndefined()
   })
 
   it('gives no pose at a tolerance of zero for a pointer off every face', () => {
