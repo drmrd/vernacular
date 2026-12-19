@@ -74,7 +74,11 @@ function regionStrictlyContains(region: PlanRegion, point: Point): boolean {
  */
 function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
   const middle = midpoint(edge.from, edge.to)
-  const shared = sideThrough(middle, footprint)
+  const shared = ringEdges(footprint).find(
+    (side) =>
+      pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
+      pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
+  )
   if (shared === undefined) return !pointInPolygon(middle, footprint)
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
@@ -118,32 +122,37 @@ function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
 
 /**
  * The footprint corner on the region where it lies within the length tolerance of it: the region
- * corner it coincides with, or else its foot on the region edge it touches.
+ * corner it coincides with, or else its foot on the region edge it touches. Undefined when the
+ * corner lies farther than the tolerance from the region.
  */
-function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point {
+function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point | undefined {
   const nearCorner = regionEdges.find((edge) => pointsCoincide(edge.from, corner))
   if (nearCorner !== undefined) return nearCorner.from
   const nearEdge = regionEdges.find((edge) =>
     pointOnSegment(corner, edge.from, edge.to, LENGTH_TOLERANCE_MM),
   )
   return nearEdge === undefined
-    ? corner
+    ? undefined
     : snapPointToDerivedGrid(nearestPointOnSegment(corner, nearEdge.from, nearEdge.to))
 }
 
 /**
  * The footprint moved onto the region where it lies within the length tolerance of it. It shifts
- * whole by its largest corner weld, so a stack that stops just short of a face cuts the notch a
- * flush stack cuts, and then each corner welds.
+ * whole by its largest corner weld, so a stack that stops just short of one face keeps its area
+ * and cuts the notch a flush stack cuts, and then each corner welds. A corner the shift carries
+ * off the region keeps its own weld, so a side already flush with a face stays on it.
  */
 function weldedFootprint(footprint: readonly Point[], regionEdges: readonly Edge[]): Point[] {
-  const shifts = footprint.map((corner) => subtract(weldedCorner(corner, regionEdges), corner))
+  const shifts = footprint.map((corner) =>
+    subtract(weldedCorner(corner, regionEdges) ?? corner, corner),
+  )
   const largest = shifts.reduce((longest, shift) =>
     Math.hypot(shift.x, shift.y) > Math.hypot(longest.x, longest.y) ? shift : longest,
   )
-  return footprint.map((corner) =>
-    weldedCorner(snapPointToDerivedGrid(translatePoint(corner, largest)), regionEdges),
-  )
+  return footprint.map((corner) => {
+    const moved = snapPointToDerivedGrid(translatePoint(corner, largest))
+    return weldedCorner(moved, regionEdges) ?? weldedCorner(corner, regionEdges) ?? moved
+  })
 }
 
 function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): PlanRegion[] {
