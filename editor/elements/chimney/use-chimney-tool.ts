@@ -10,10 +10,10 @@ import {
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { candidateSentence } from '../../plan/keyboard-candidate'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
+import { useHeldAltKey } from '../../plan/use-held-alt-key'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
-import { useHeldAltKey } from '../../plan/use-held-alt-key'
 import { snapBypassed } from './chimney-snap-bypass'
 import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
 import { useChimneyPose } from './use-chimney-pose'
@@ -70,10 +70,10 @@ interface PointerFollowingGhost {
 }
 
 /**
- * Draws the ghost for a raw pointer point, bypassing the snap while Alt is held. While the pointer
- * is on the plan, the last point is re-resolved whenever the draw changes, that is when Alt is
- * pressed or released, the snap tolerance changes (zoom or the snap setting), or the active floor
- * changes, so the ghost follows without a pointer move. Depend on the draw, not on Alt alone.
+ * Draws the ghost for a raw pointer point, skipping the snap while Alt is held. The last point is
+ * drawn again whenever the draw changes: Alt pressed or released, a new snap tolerance (zoom or the
+ * snap setting), or a new active floor. Keying the effect on the draw, not on Alt alone, keeps the
+ * ghost current in all of those cases. `forget` stops the redraw once the pointer has left.
  */
 function useGhostFollowingPointer(
   poseAt: (raw: Point, bypassed: boolean) => ChimneyPose,
