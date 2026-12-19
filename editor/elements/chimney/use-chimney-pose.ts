@@ -15,12 +15,14 @@ interface FaceLineCache {
   faces: readonly WallFaceLine[]
 }
 
+export type ChimneyPoseAt = (raw: Point, bypassed: boolean) => ChimneyPose
+
 /**
  * A function from a raw plan point to the pose a stack takes there: flush against the nearest wall
  * face of the active floor when snapping is on, is not bypassed, and a face lies within the snap
  * radius, else the raw point with no turn.
  */
-export function useChimneyPose(): (raw: Point, bypassed: boolean) => ChimneyPose {
+export function useChimneyPose(): ChimneyPoseAt {
   const session = useEditorSession()
   const floorId = useActiveFloorId()
   const toleranceMm = useSnapToleranceMm()
