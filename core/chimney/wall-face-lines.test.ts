@@ -3,29 +3,16 @@ import { pointInPolygon } from '../geometry/polygon'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
 import { wallNetworkFor } from '../topology/wall-network-memo'
+import {
+  closedRectangleWalls,
+  RECTANGLE_EAST_MM as EAST_MM,
+  WALL_THICKNESS_MM as THICKNESS_MM,
+} from './chimney-wall-test-support'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
-const EAST_MM = 8000
-const NORTH_MM = 6000
-const THICKNESS_MM = 200
 const HALF_THICKNESS_MM = 100
 const PROBE_MM = 10
 const FREE_WALL_LENGTH_MM = 4000
-
-function closedRectangle(): Wall[] {
-  const corners: Point[] = [
-    { x: 0, y: 0 },
-    { x: EAST_MM, y: 0 },
-    { x: EAST_MM, y: NORTH_MM },
-    { x: 0, y: NORTH_MM },
-  ]
-  return corners.map((corner, index) =>
-    createWall(corner, corners[(index + 1) % corners.length]!, {
-      id: `wall-${index}`,
-      thickness: THICKNESS_MM,
-    }),
-  )
-}
 
 function lineBetween(
   lines: readonly WallFaceLine[],
@@ -46,11 +33,11 @@ function insideSomeWall(point: Point, bodies: readonly Point[][]): boolean {
 
 describe('wallFaceLines', () => {
   it('lists the inner and outer long face of every wall of a closed rectangle, and no end caps', () => {
-    expect(wallFaceLines(closedRectangle())).toHaveLength(8)
+    expect(wallFaceLines(closedRectangleWalls())).toHaveLength(8)
   })
 
   it('runs the south wall faces between the mitered corners, the positive face on the room side', () => {
-    const lines = wallFaceLines(closedRectangle())
+    const lines = wallFaceLines(closedRectangleWalls())
 
     const positive = lineBetween(
       lines,
@@ -68,7 +55,7 @@ describe('wallFaceLines', () => {
   })
 
   it('keeps the wall body on the right of every line and the open side on its left', () => {
-    const walls = closedRectangle()
+    const walls = closedRectangleWalls()
     const bodies = wallBodies(walls)
 
     for (const { start, end } of wallFaceLines(walls)) {
