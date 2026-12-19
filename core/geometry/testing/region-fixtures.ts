@@ -73,3 +73,14 @@ export function expectDistinctCorners(ring: readonly Point[]): void {
     })
   })
 }
+
+/** Four rectangles that close a ring of the given thickness around `outer`, overlapping at the corners. */
+export function frameFootprints(outer: Box, thickness: number): Point[][] {
+  const { minX, minY, maxX, maxY } = outer
+  return [
+    box({ minX, minY, maxX, maxY: minY + thickness }),
+    box({ minX, minY: maxY - thickness, maxX, maxY }),
+    box({ minX, minY, maxX: minX + thickness, maxY }),
+    box({ minX: maxX - thickness, minY, maxX, maxY }),
+  ]
+}
