@@ -12,7 +12,7 @@ import {
 /** The y of the outer face of the invented story's front wall, which stands on y = 0. */
 export const FRONT_FACE_MM = -WALL_THICKNESS_MM / 2
 
-/** The corners of a porch in whole millimeters, ordered west to east and south to north. */
+/** The corners of a porch in whole millimeters, in the order of the porch's outline. */
 export function porchCorners(porch: Porch): Point[] {
   return inMillimeters(porch.outline.map((edge) => edge.start))
 }

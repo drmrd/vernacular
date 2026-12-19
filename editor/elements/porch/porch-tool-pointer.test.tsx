@@ -21,7 +21,8 @@ const ROUNDING_MM = 1
 const WEST_ON_FACE: Point = { x: 1000, y: FRONT_FACE_MM }
 const NEAR_WEST_ON_FACE: Point = { x: 1000, y: FRONT_FACE_MM - NEAR_MM }
 const EAST_OUT: Point = { x: 7000, y: -2500 }
-const NEAR_EAST_OUT: Point = { x: 7000, y: -2500 - NEAR_MM }
+// Not near any face, so it stays where it is pressed.
+const EAST_OUT_SHIFTED: Point = { x: 7000, y: -2500 - NEAR_MM }
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
 const OPEN_SECOND: Point = { x: 5000, y: -6000 }
 
@@ -53,13 +54,11 @@ describe('two presses with the Porch tool against the front wall', () => {
     const { pressAt, porches, dispatched } = await mountArmed()
 
     pressAt(NEAR_WEST_ON_FACE)
-    pressAt(NEAR_EAST_OUT)
+    pressAt(EAST_OUT_SHIFTED)
 
     expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch'])
     expect(porches()).toHaveLength(1)
-    expect(porchCorners(porches()[0]!)).toEqual(
-      axisRectangle(WEST_ON_FACE, { x: 7000, y: NEAR_EAST_OUT.y }),
-    )
+    expect(porchCorners(porches()[0]!)).toEqual(axisRectangle(WEST_ON_FACE, EAST_OUT_SHIFTED))
   })
 
   it('attach the edge on the wall face and leave the other three edges open', async () => {
