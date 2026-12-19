@@ -26,7 +26,16 @@ const SAMPLE_LENGTH_TOLERANCES = 10
  */
 export const ROOF_LINE_SAMPLE_MM = SAMPLE_LENGTH_TOLERANCES * LENGTH_TOLERANCE_MM
 
-const FOOTPRINT_LINE_KINDS: ReadonlySet<RoofLineKind> = new Set(['eave', 'rake', 'abutment'])
+/**
+ * The kinds the body names alone: its footprint lines, and a break between two of its own visible
+ * pieces, which no other body's surface takes part in.
+ */
+const LINE_KINDS_OF_THE_BODY_ALONE: ReadonlySet<RoofLineKind> = new Set([
+  'eave',
+  'rake',
+  'abutment',
+  'break',
+])
 
 /** The surfaces to the left and right of an edge, its left unit normal, and its world ends. */
 interface EdgeSides {
@@ -119,7 +128,7 @@ function namedEdgesAmong(
   const otherFaces = allFaces.filter((other) => other !== body).flatMap((other) => other.faces)
   const pieces = facesSplitAtCorners(body.faces, otherFaces)
   const named = roofLines(body.placed.body, pieces).map((line) => {
-    if (FOOTPRINT_LINE_KINDS.has(line.kind)) return { lines: [line], creaseParts: [] }
+    if (LINE_KINDS_OF_THE_BODY_ALONE.has(line.kind)) return { lines: [line], creaseParts: [] }
     if (isCutBetweenPieces(line, pieces)) return NO_LINE
     return namedEdge(line, bodies, body.placed)
   })
