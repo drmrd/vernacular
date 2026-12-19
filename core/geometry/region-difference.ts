@@ -55,26 +55,26 @@ function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
   })
 }
 
-function sideThrough(point: Point, ring: readonly Point[]): Edge | undefined {
-  return ringEdges(ring).find((side) =>
-    pointOnSegment(point, side.from, side.to, LENGTH_TOLERANCE_MM),
-  )
-}
-
-function regionStrictlyContains(region: PlanRegion, point: Point): boolean {
-  return (
-    pointInPolygon(point, region.outline) &&
-    !region.holes.some((hole) => pointInPolygon(point, hole)) &&
-    [region.outline, ...region.holes].every((ring) => sideThrough(point, ring) === undefined)
-  )
-}
-
 /** The side of `ring` that both ends of `edge` lie on, within the length tolerance. */
 function sideAlong(edge: Edge, ring: readonly Point[]): Edge | undefined {
   return ringEdges(ring).find(
     (side) =>
       pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
       pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
+  )
+}
+
+/**
+ * A footprint edge stays when its midpoint is in the region and it runs along none of its sides.
+ * Only an edge with both ends on a side runs along it, so a short step from a side to a footprint
+ * corner just past the tolerance stays, though its midpoint lies within the tolerance of the side.
+ */
+function keepsFootprintEdge(edge: Edge, region: PlanRegion): boolean {
+  const middle = midpoint(edge.from, edge.to)
+  return (
+    pointInPolygon(middle, region.outline) &&
+    !region.holes.some((hole) => pointInPolygon(middle, hole)) &&
+    [region.outline, ...region.holes].every((ring) => sideAlong(edge, ring) === undefined)
   )
 }
 
@@ -89,30 +89,33 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
-/** The ring that starts with `start`, or null when its chain of edges does not close. */
-function ringFrom(start: Edge, unused: Set<Edge>): Edge[] | null {
+/**
+ * The ring that starts with `start`: its chain of edges up to the one that returns to it. A chain
+ * that stops short closes straight back to its start, so a gap between two edges cannot drop the
+ * footprint that made them.
+ */
+function ringFrom(start: Edge, unused: Set<Edge>): Edge[] {
   const ring: Edge[] = []
   let edge: Edge | undefined = start
   while (edge !== undefined) {
     const current: Edge = edge
     unused.delete(current)
     ring.push(current)
-    if (pointsCoincide(current.to, start.from)) return ring
-    edge = [...unused].find((next) => pointsCoincide(next.from, current.to))
+    edge = pointsCoincide(current.to, start.from)
+      ? undefined
+      : [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
-  return null
+  return ring
 }
 
-/** The rings the edges link into, or null when any chain of them does not close. */
-function linkedRings(edges: readonly Edge[]): Point[][] | null {
+/** The rings the edges link into. */
+function linkedRings(edges: readonly Edge[]): Point[][] {
   const unused = new Set(edges)
-  const rings: (Edge[] | null)[] = []
+  const rings: Edge[][] = []
   for (const start of edges) {
     if (unused.has(start)) rings.push(ringFrom(start, unused))
   }
-  return rings.every((ring) => ring !== null)
-    ? rings.map((ring) => ring.map((edge) => edge.from))
-    : null
+  return rings.map((ring) => ring.map((edge) => edge.from))
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
@@ -166,10 +169,9 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
     keepsRegionEdge(edge, welded),
   )
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
-    .filter((edge) => regionStrictlyContains(region, midpoint(edge.from, edge.to)))
+    .filter((edge) => keepsFootprintEdge(edge, region))
     .map((edge) => ({ from: edge.to, to: edge.from }))
-  const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
-  return rings === null ? [region] : regionsFromRings(rings)
+  return regionsFromRings(linkedRings([...keptRegionEdges, ...keptFootprintEdges]))
 }
 
 /** The ring on the derived grid, wound counterclockwise. */
