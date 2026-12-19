@@ -63,13 +63,21 @@ function useCandidateGhost(): CandidateGhost {
   return { candidateRef, showGhostAt, moveCandidate }
 }
 
+interface PointerFollowingGhost {
+  readonly follow: (raw: Point) => void
+  /** Drops the last pointer point, so later re-resolving leaves the ghost where it is. */
+  readonly forget: () => void
+}
+
 /**
- * Draws the ghost for a raw pointer point, bypassing the snap while Alt is held. Pressing or
- * releasing Alt re-resolves the last point, so the ghost changes without a pointer move.
+ * Draws the ghost for a raw pointer point, bypassing the snap while Alt is held. While the pointer
+ * is on the plan, the last point is re-resolved whenever the draw changes, that is when Alt is
+ * pressed or released, the snap tolerance changes (zoom or the snap setting), or the active floor
+ * changes, so the ghost follows without a pointer move. Depend on the draw, not on Alt alone.
  */
 function useGhostFollowingPointer(
   poseAt: (raw: Point, bypassed: boolean) => ChimneyPose,
-): (raw: Point) => void {
+): PointerFollowingGhost {
   const { moveOutline } = useToolFeedback()
   const altHeld = useHeldAltKey(true)
   const lastRawPoint = useRef<Point | null>(null)
@@ -86,7 +94,11 @@ function useGhostFollowingPointer(
     if (lastRawPoint.current !== null) draw(lastRawPoint.current)
   }, [draw])
 
-  return draw
+  const forget = useCallback((): void => {
+    lastRawPoint.current = null
+  }, [])
+
+  return { follow: draw, forget }
 }
 
 /**
@@ -102,7 +114,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { feedback, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
-  const followPointer = useGhostFollowingPointer(poseAt)
+  const { follow: followPointer, forget: forgetPointer } = useGhostFollowingPointer(poseAt)
 
   const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost()
 
@@ -132,6 +144,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   }
 
   function onPointerLeave(): void {
+    forgetPointer()
     moveOutline(placedChimneyFootprint(unturnedAt(candidateRef.current)))
   }
 
