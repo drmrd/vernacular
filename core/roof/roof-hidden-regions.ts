@@ -4,7 +4,7 @@ import { LENGTH_TOLERANCE_MM, SHARED_SURFACE_SLOPE_TOLERANCE } from '../geometry
 import { dot, negate, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { eavePlanes, roofFootprint, type EavePlane } from './roof-body'
+import { eavePlanes, roofBodyPlanes, roofFootprint, type EavePlane } from './roof-body'
 import { soffitHeight } from './soffit-height'
 
 /** A world height over the plan: base + dot(point, gradient). A level surface has a zero gradient. */
@@ -19,12 +19,13 @@ export interface OwnedSurface {
   order: number
 }
 
-/** The world plane over one eave edge of a placed body. */
+/** The world plane of one roof plane of a placed body, below or above a break. */
 export function eaveHeightPlane(placed: PlacedRoofBody, plane: EavePlane): HeightPlane {
-  const { plateHeight, roof } = placed.body
+  const { plateHeight } = placed.body
   return {
-    base: placed.elevation + plateHeight - roof.pitch * dot(plane.origin, plane.inward),
-    gradient: { x: roof.pitch * plane.inward.x, y: roof.pitch * plane.inward.y },
+    base:
+      placed.elevation + plateHeight + plane.rise - plane.pitch * dot(plane.origin, plane.inward),
+    gradient: { x: plane.pitch * plane.inward.x, y: plane.pitch * plane.inward.y },
   }
 }
 
@@ -70,10 +71,10 @@ export function keepsShared(otherOrder: number, ownOrder: number): boolean {
   return otherOrder < ownOrder
 }
 
-/** The part of `polygon` where `surface` is at or below every eave plane of `other`. */
+/** The part of `polygon` where `surface` is at or below every surface plane of `other`. */
 function clipBelowBody(polygon: Point[], surface: OwnedSurface, other: PlacedRoofBody): Point[] {
   const sharedIsBelow = keepsShared(other.order, surface.order)
-  return eavePlanes(other.body.roof).reduce(
+  return roofBodyPlanes(other.body.roof).reduce(
     (remaining, plane) =>
       clipBelow(remaining, {
         surface: surface.plane,
@@ -91,7 +92,7 @@ function soffitHeightPlane(other: PlacedRoofBody): HeightPlane {
 
 /**
  * The part of the boxed eave of `other` over one eave edge where the surface lies: outside the
- * edge's plate line, below every eave plane, and at or above the soffit.
+ * edge's plate line, below every surface plane, and at or above the soffit.
  */
 function eaveBandRegion(surface: OwnedSurface, other: PlacedRoofBody, plane: EavePlane): Point[] {
   const beyondPlate = { normal: negate(plane.inward), offset: -dot(plane.origin, plane.inward) }
