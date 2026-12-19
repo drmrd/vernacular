@@ -41,7 +41,8 @@ export interface RegionLines {
  * The plan points where `plane` is at most as high as `other`. Dividing through by the larger
  * pitch keeps both ratios at most 1, so the line stays finite for any positive pitches; for two
  * planes of one pitch and rise both ratios are exactly 1 and the rise term exactly 0, so the
- * result keeps the bits of the equal-pitch formula.
+ * result keeps the bits of the equal-pitch formula. At least one of the two pitches must be above
+ * 0: two level planes give NaN until they get their own branch.
  */
 export function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
   const scale = Math.max(plane.pitch, other.pitch)

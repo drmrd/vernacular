@@ -20,7 +20,8 @@ export interface RoofBody {
 
 /**
  * A roof plane over one eave edge: plateHeight + rise + pitch * dot(point - origin, inward). The
- * tier counts the breaks below the plane; a lower plane leaves it out.
+ * tier counts the breaks below the plane; a lower plane leaves it out. A plane above a break keeps
+ * the edge id of the eave below it, though it no longer sits over that eave.
  */
 export interface EavePlane {
   edgeId: string
