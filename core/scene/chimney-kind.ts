@@ -4,6 +4,7 @@ import { chimneyEdit } from './chimney-edit'
 import { chimneyLabel } from './chimney-label'
 import { createChimneyNodeCache } from './chimney-node-cache'
 import { chimneyPlanPrimitives } from './chimney-plan-primitives'
+import { chimneyRoomCut } from './chimney-room-cut'
 import type { ChimneySceneNode } from './chimney-scene-node'
 
 export const CHIMNEY_KIND_ID = 'chimney'
@@ -16,4 +17,5 @@ export const chimneyKind: ElementKind<ChimneySceneNode> = {
   ...chimneyHit,
   ...chimneyEdit,
   label: chimneyLabel,
+  roomCut: chimneyRoomCut,
 }

@@ -1,4 +1,4 @@
-import type { Project } from '../model/types'
+import type { Point, Project } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type { ElementEditFields } from './element-edit'
 import type { ElementHitFields } from './element-hit'
@@ -24,12 +24,21 @@ export type NodeDeriver<Node extends ElementSceneNode> = (
   context: DerivationContext,
 ) => readonly Node[]
 
+/** The plan area an element takes out of the rooms on one floor. */
+export interface RoomCutShape {
+  readonly floorId: string
+  /** A convex ring of plan corners in millimeters, wound either way. */
+  readonly footprint: readonly Point[]
+}
+
 export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
   extends ElementHitFields<Node>, ElementEditFields {
   readonly id: string
   createNodeDeriver(): NodeDeriver<Node>
   planPrimitives(node: Node, context: PlanContext): readonly PlanPrimitive[]
   label(node: Node, index: number, context: LabelContext<Node>): string
+  /** Absent for a kind that cuts no rooms; undefined for a node that cuts none. */
+  roomCut?(node: Node): RoomCutShape | undefined
 }
 
 export interface ElementKindRegistry {

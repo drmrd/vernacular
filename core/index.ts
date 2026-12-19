@@ -515,6 +515,7 @@ export type {
   UnderlaySceneNode,
   WallSceneNode,
 } from './scene/scene-graph'
+export type { RoomCut } from './scene/room-cut'
 export {
   DIMENSION_NODE_PREFIX,
   FLOOR_NODE_PREFIX,
@@ -1275,6 +1276,7 @@ export {
   roofFormsFor,
 } from './roof/roof-form'
 export { subtractConvexPolygon, subtractConvexPolygons } from './geometry/convex-subtract'
+export type { PlanRegion } from './geometry/region-difference'
 export type { PlacedRoofBody } from './roof/placed-roof-bodies'
 export { placedRoofBodies, placedRoofBodyOf } from './roof/placed-roof-bodies'
 export type { HeightPlane, OwnedSurface } from './roof/roof-hidden-regions'
@@ -1316,6 +1318,7 @@ export type {
   ElementKind,
   ElementKindRegistry,
   NodeDeriver,
+  RoomCutShape,
 } from './elements/element-kind'
 export { createElementKindRegistry } from './elements/element-kind'
 export type { SceneGraphParts } from './scene/scene-graph-of'
