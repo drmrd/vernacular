@@ -100,6 +100,46 @@ describe('LengthField with a clear action', () => {
     expect(hint()).toHaveTextContent('The ground level cannot be cleared while a porch needs it.')
     expect(input).toHaveAttribute('aria-invalid', 'true')
   })
+
+  it('commits a typed length and never calls the clear action', async () => {
+    const onCommitMm = vi.fn()
+    const onClear = vi.fn()
+    const user = userEvent.setup()
+    const input = renderField({ onCommitMm, onClear })
+
+    await user.clear(input)
+    await user.type(input, '-0.6{Enter}')
+
+    expect(onCommitMm).toHaveBeenCalledTimes(1)
+    expect(onCommitMm).toHaveBeenCalledWith(-600)
+    expect(onClear).not.toHaveBeenCalled()
+  })
+
+  it('calls the clear action exactly once when Enter is pressed and the field is then left', async () => {
+    const onCommitMm = vi.fn()
+    const onClear = vi.fn()
+    const user = userEvent.setup()
+    const input = renderField({ onCommitMm, onClear })
+
+    await user.clear(input)
+    await user.type(input, '{Enter}')
+    await user.tab()
+
+    expect(onClear).toHaveBeenCalledTimes(1)
+    expect(onCommitMm).not.toHaveBeenCalled()
+  })
+
+  it('shows the unchanged length again when a clear leaves the value as it was', async () => {
+    const user = userEvent.setup()
+    const input = renderField({ onCommitMm: vi.fn(), onClear: vi.fn() })
+    const shownBefore = (input as HTMLInputElement).value
+
+    await user.clear(input)
+    await user.type(input, '{Enter}')
+
+    expect(shownBefore).not.toBe('')
+    expect(input).toHaveValue(shownBefore)
+  })
 })
 
 describe('LengthField without a clear action', () => {
