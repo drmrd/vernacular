@@ -89,7 +89,7 @@ form))`; `roofFormsFor(outline)` lists the forms an outline can take.
   deep-equality tests keep passing.
 - **No division by a pitch that may be 0.** The deck plane has pitch 0. Every formula that divides
   by a plane's pitch (`keyed-region-clip.ts`, `run-on-distance.ts`, `roof-hidden-regions.ts`,
-  `roof-planes.ts`) must branch or multiply through for a level plane, and keep the old bits for a
+  `roof-planes.ts`, `roof-body.ts`) must branch or multiply through for a level plane, and keep the old bits for a
   sloped one.
 - Test buildings are invented. Pitch is rise over run. Heights are millimeters above the host
   floor's finished floor.
@@ -111,7 +111,10 @@ form))`; `roofFormsFor(outline)` lists the forms an outline can take.
 3. **The stored profile is a list of breaks** (spec 2): `RoofProfile { breaks: RoofBreak[] }`,
    `RoofBreak { height: number; pitchAbove: number }`. The lower pitch stays `roof.pitch`. The
    rules accept exactly one break; the schema has `minItems: 1` and no `maxItems`. Geometry code
-   loops over `breaks` rather than reading `breaks[0]`, so a later lane lifts only the rule.
+   loops over `breaks` rather than reading `breaks[0]`. Lifting the one-break rule also needs
+   rules for strictly rising heights, each `pitchAbove` below the pitch under it, and a level
+   break (pitch 0) only as the last break; without them the loop gives non-finite or misplaced
+   origins.
 4. **Planes carry their own pitch and rise.** `EavePlane` gains `pitch: number` and `rise: number`
    (the height above the plate at the origin line) and `tier?: number`. For a lower plane,
    `pitch = roof.pitch`, `rise = 0`, and no `tier`. For the upper plane above break `k` (counting
@@ -505,6 +508,11 @@ id; for the decked gambrel, the two lower planes and one deck plane. `eavePlanes
 
 Public surface: `roofBodyPlanes(roof)` and the plane type of decision 6 (the test reads `deck`,
 `pitch`, `rise`, `tier`, and `edgeId`).
+
+GREEN: the loop in `roofBodyPlanes` ends at a break with `pitchAbove === 0`, since nothing lies
+above a deck, so it never divides by a deck pitch. Today it does divide by `pitchBelow`: with
+pitch 2 and breaks `[{ height: 2000, pitchAbove: 0 }, { height: 3000, pitchAbove: 0.5 }]` the
+second run is `1000 + 1000 / 0 = Infinity` and the upper origins come out `NaN`.
 
 ### Cycle 18: deck faces (core)
 
