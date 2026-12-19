@@ -60,9 +60,17 @@ function coincident(left: SampledSurface, right: SampledSurface): boolean {
   return Math.hypot(difference.x, difference.y) < COINCIDENT_GRADIENT_TOLERANCE
 }
 
+/**
+ * The crease named by the slope on each side, never by the order of the bodies: a valley where
+ * both sides rise away from it, a ridge or hip where both fall away, else a break.
+ */
 function kindAcross({ left, right, normal }: EdgeSides, line: RoofLine): RoofLineKind {
-  const rise = dot(left.plane.gradient, normal) - dot(right.plane.gradient, normal)
-  return rise > 0 ? 'valley' : creaseKind(line.from, line.to)
+  const leftSlope = dot(left.plane.gradient, normal)
+  const rightSlope = dot(right.plane.gradient, normal)
+  if (leftSlope - rightSlope > 0) return 'valley'
+  const fallsAwayOnBothSides =
+    leftSlope < -COINCIDENT_GRADIENT_TOLERANCE && rightSlope > COINCIDENT_GRADIENT_TOLERANCE
+  return fallsAwayOnBothSides ? creaseKind(line.from, line.to) : 'break'
 }
 
 function inWorld(point: RoofPoint, elevation: number): RoofPoint {
