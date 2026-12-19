@@ -13,6 +13,7 @@ import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-cor
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
+import { porchRefusalSentence } from './porch-tool-messages'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
@@ -30,16 +31,24 @@ export function usePorchTool(): ToolPointerHandlers {
   function placePorch(rectangle: RoofRectangle, targetFloorId: string): void {
     const outline = roofRectangleCorners(rectangle)
     const placement = porchPlacement(session.getProject(), targetFloorId, outline)
-    if ('refusal' in placement) return
+    if ('refusal' in placement) {
+      corners.drop({ notice: porchRefusalSentence(placement.refusal) })
+      return
+    }
     session.dispatch(addPorch(targetFloorId, placement.porch))
     selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
     corners.drop()
   }
 
   function onPointerDown(event: PlanPointerEvent): void {
-    if (event.button !== PRIMARY_BUTTON || floorId === null) return
+    if (event.button !== PRIMARY_BUTTON) return
+    if (floorId === null) {
+      corners.show({ notice: porchRefusalSentence('no-floor') })
+      return
+    }
     const rectangle = advanceCorners(corners, cornerAt(event))
-    if (rectangle !== undefined) placePorch(rectangle, floorId)
+    if (rectangle === undefined) corners.show({})
+    else placePorch(rectangle, floorId)
   }
 
   function onPointerMove(event: PlanPointerEvent): void {
