@@ -6,7 +6,7 @@ import {
 } from '../geometry/tolerance'
 import { distance } from '../geometry/point'
 import { distanceToSegment, nearestPointOnSegment } from '../geometry/segment'
-import { directionAngle, leftNormal, shift, subtract, unit } from '../geometry/vector'
+import { directionAngle, dot, leftNormal, shift, subtract, unit } from '../geometry/vector'
 import { DEFAULT_CHIMNEY_DEPTH_MM, DEFAULT_CHIMNEY_WIDTH_MM } from '../model/factories'
 import type { Point } from '../model/types'
 import type { ChimneyPose } from './chimney-pose'
@@ -21,18 +21,44 @@ export interface ChimneyWallSnapQuery {
 interface FaceDistance {
   readonly face: WallFaceLine
   readonly distanceMm: number
+  /** How far `raw` lies out from the face on its open side; negative behind the face. */
+  readonly openSideOffsetMm: number
+}
+
+/** `first - second`, or zero when the two lie within `tolerance` of each other. */
+function differenceBeyond(first: number, second: number, tolerance: number): number {
+  const gap = first - second
+  return Math.abs(gap) < tolerance ? 0 : gap
+}
+
+/**
+ * Negative when `candidate` should win over `best`: the nearer face, then the face `raw` lies
+ * farther out from, then the positive side, then the smaller rotation, so the face order never matters.
+ */
+function preference(candidate: FaceDistance, best: FaceDistance): number {
+  return (
+    differenceBeyond(candidate.distanceMm, best.distanceMm, LENGTH_TOLERANCE_MM) ||
+    differenceBeyond(best.openSideOffsetMm, candidate.openSideOffsetMm, LENGTH_TOLERANCE_MM) ||
+    Number(best.face.positiveSide) - Number(candidate.face.positiveSide) ||
+    differenceBeyond(
+      halfTurnRotation(candidate.face),
+      halfTurnRotation(best.face),
+      ANGLE_TOLERANCE_RAD,
+    )
+  )
 }
 
 function nearerFace(best: FaceDistance | undefined, candidate: FaceDistance): FaceDistance {
-  if (best === undefined) return candidate
-  const gap = candidate.distanceMm - best.distanceMm
-  if (Math.abs(gap) < LENGTH_TOLERANCE_MM) return candidate.face.positiveSide ? candidate : best
-  return gap < 0 ? candidate : best
+  return best === undefined || preference(candidate, best) < 0 ? candidate : best
 }
 
 function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly FaceDistance[] {
   return query.faces
-    .map((face) => ({ face, distanceMm: distanceToSegment(raw, face.start, face.end) }))
+    .map((face) => ({
+      face,
+      distanceMm: distanceToSegment(raw, face.start, face.end),
+      openSideOffsetMm: dot(subtract(raw, face.start), leftNormal(face.start, face.end)),
+    }))
     .filter((entry) => entry.distanceMm <= query.toleranceMm)
 }
 
