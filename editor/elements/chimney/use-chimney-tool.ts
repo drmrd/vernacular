@@ -21,9 +21,8 @@ import { useChimneyToolKeys } from './use-chimney-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
-function unturnedAt(position: Point): ChimneyPose {
-  return { position, rotation: 0 }
-}
+/** The pose the ghost shows for a raw point: snapped, or raw while Alt is held. */
+type GhostPose = (raw: Point) => ChimneyPose
 
 interface CandidateGhost {
   /** The point the arrow keys move and Enter places at. */
@@ -32,8 +31,8 @@ interface CandidateGhost {
   readonly moveCandidate: (point: Point) => void
 }
 
-/** The candidate point and the ghost drawn for it, shown once on arming. */
-function useCandidateGhost(): CandidateGhost {
+/** The candidate point and the ghost drawn for it, with the candidate marker shown once on arming. */
+function useCandidateGhost(ghostPose: GhostPose): CandidateGhost {
   const { show } = useToolFeedback()
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
 
@@ -51,54 +50,60 @@ function useCandidateGhost(): CandidateGhost {
   const moveCandidate = useCallback(
     (point: Point): void => {
       candidateRef.current = point
-      showGhostAt(unturnedAt(point), { announcement: candidateSentence(point) })
+      showGhostAt(ghostPose(point), { announcement: candidateSentence(point) })
     },
-    [showGhostAt],
+    [ghostPose, showGhostAt],
   )
 
   useEffect(() => {
-    showGhostAt(unturnedAt(candidateRef.current))
-  }, [showGhostAt])
+    show({ candidate: candidateRef.current })
+  }, [show])
 
   return { candidateRef, showGhostAt, moveCandidate }
 }
 
 interface PointerFollowingGhost {
   readonly follow: (raw: Point) => void
-  /** Drops the last pointer point, so later re-resolving leaves the ghost where it is. */
-  readonly forget: () => void
+  /** Drops the last pointer point and draws the ghost at the candidate. */
+  readonly leave: () => void
 }
 
 /**
- * Draws the ghost for a raw pointer point, skipping the snap while Alt is held. The last point is
- * drawn again whenever the draw changes: Alt pressed or released, a new snap tolerance (zoom or the
- * snap setting), or a new active floor. Keying the effect on the draw, not on Alt alone, keeps the
- * ghost current in all of those cases. `forget` stops the redraw once the pointer has left.
+ * Draws the ghost at the last raw pointer point, or at the candidate once the pointer has left the
+ * plan. The ghost is drawn again whenever its pose changes: Alt pressed or released, a new snap
+ * tolerance (zoom or the snap setting), or a new active floor. Keying the effect on the pose, not
+ * on Alt alone, keeps the ghost current in all of those cases.
  */
 function useGhostFollowingPointer(
-  poseAt: (raw: Point, bypassed: boolean) => ChimneyPose,
+  ghostPose: GhostPose,
+  candidateRef: MutableRefObject<Point>,
 ): PointerFollowingGhost {
   const { moveOutline } = useToolFeedback()
-  const altHeld = useHeldAltKey(true)
   const lastRawPoint = useRef<Point | null>(null)
 
-  const draw = useCallback(
-    (raw: Point): void => {
-      lastRawPoint.current = raw
-      moveOutline(placedChimneyFootprint(poseAt(raw, snapBypassed({ altKey: altHeld }))))
-    },
-    [altHeld, moveOutline, poseAt],
-  )
+  const drawGhost = useCallback((): void => {
+    const raw = lastRawPoint.current ?? candidateRef.current
+    moveOutline(placedChimneyFootprint(ghostPose(raw)))
+  }, [candidateRef, ghostPose, moveOutline])
 
   useEffect(() => {
-    if (lastRawPoint.current !== null) draw(lastRawPoint.current)
-  }, [draw])
+    drawGhost()
+  }, [drawGhost])
 
-  const forget = useCallback((): void => {
+  const follow = useCallback(
+    (raw: Point): void => {
+      lastRawPoint.current = raw
+      drawGhost()
+    },
+    [drawGhost],
+  )
+
+  const leave = useCallback((): void => {
     lastRawPoint.current = null
-  }, [])
+    drawGhost()
+  }, [drawGhost])
 
-  return { follow: draw, forget }
+  return { follow, leave }
 }
 
 /**
@@ -111,14 +116,19 @@ export function useChimneyTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
   const floorId = useActiveFloorId()
-  const { feedback, moveOutline } = useToolFeedback()
+  const { feedback } = useToolFeedback()
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
-  const { follow: followPointer, forget: forgetPointer } = useGhostFollowingPointer(poseAt)
+  const altHeld = useHeldAltKey(true)
+  const ghostPose = useCallback(
+    (raw: Point): ChimneyPose => poseAt(raw, snapBypassed({ altKey: altHeld })),
+    [altHeld, poseAt],
+  )
 
-  const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost()
+  const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost(ghostPose)
+  const pointerGhost = useGhostFollowingPointer(ghostPose, candidateRef)
 
-  function placeAt(point: Point, bypassed = false): void {
+  function placeAt(point: Point, bypassed: boolean): void {
     if (floorId === null) return
     const pose = poseAt(point, bypassed)
     const placement = chimneyPlacement(session.getProject(), floorId, pose)
@@ -139,14 +149,9 @@ export function useChimneyTool(): ToolPointerHandlers {
   }
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
-    if (feedback.transient) showGhostAt(unturnedAt(candidateRef.current))
-    followPointer(eventToWorld(event, viewport))
+    if (feedback.transient) showGhostAt(ghostPose(candidateRef.current))
+    pointerGhost.follow(eventToWorld(event, viewport))
   }
 
-  function onPointerLeave(): void {
-    forgetPointer()
-    moveOutline(placedChimneyFootprint(unturnedAt(candidateRef.current)))
-  }
-
-  return { onPointerDown, onPointerMove, onPointerLeave }
+  return { onPointerDown, onPointerMove, onPointerLeave: pointerGhost.leave }
 }

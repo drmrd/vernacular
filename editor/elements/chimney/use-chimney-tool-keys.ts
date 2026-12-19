@@ -2,6 +2,7 @@ import type { MutableRefObject } from 'react'
 import type { Point } from '../../../core'
 import { CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
+import { snapBypassed } from './chimney-snap-bypass'
 
 const ENTER_KEY = 'Enter'
 
@@ -10,8 +11,8 @@ export interface ChimneyKeyActions {
   readonly candidateRef: MutableRefObject<Point>
   /** Makes a point the candidate and shows the ghost there, announcing it. */
   readonly moveCandidate: (point: Point) => void
-  /** Places a stack at a point, as a press there does. */
-  readonly placeAt: (point: Point) => void
+  /** Places a stack at a point, as a press there does, at the raw point when the snap is bypassed. */
+  readonly placeAt: (point: Point, bypassed: boolean) => void
   /** Whether a stack can be placed at all, which takes an active floor. */
   readonly canPlace: boolean
 }
@@ -24,7 +25,7 @@ export function useChimneyToolKeys(actions: ChimneyKeyActions): void {
     if (event.key === ENTER_KEY) {
       if (!canPlace) return
       event.preventDefault()
-      placeAt(candidateRef.current)
+      placeAt(candidateRef.current, snapBypassed(event))
       return
     }
     const next = nudgeCandidate(candidateRef.current, event.key, CANDIDATE_STEP_MM)
