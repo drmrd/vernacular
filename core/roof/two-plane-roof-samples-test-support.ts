@@ -63,6 +63,8 @@ const WING_PITCH = 1
 
 export interface CrossWingOptions {
   halfWidth?: number
+  /** How far north the wing runs: the y of its north gable wall. */
+  northY?: number
 }
 
 /**
@@ -70,7 +72,10 @@ export interface CrossWingOptions {
  * 2 m in front of it. It shares the plate height of the sample, has no overhang, and has pitch 1,
  * so its ridge on x = 5000 is as high above the plate as the wing is half wide.
  */
-export function crossWingRoof({ halfWidth = WING_HALF_WIDTH_MM }: CrossWingOptions = {}): Roof {
+export function crossWingRoof({
+  halfWidth = WING_HALF_WIDTH_MM,
+  northY = WING_NORTH_Y_MM,
+}: CrossWingOptions = {}): Roof {
   const west = WING_RIDGE_X_MM - halfWidth
   const east = WING_RIDGE_X_MM + halfWidth
   return createRoof({
@@ -78,8 +83,8 @@ export function crossWingRoof({ halfWidth = WING_HALF_WIDTH_MM }: CrossWingOptio
     edges: [
       { id: 'south', start: { x: west, y: WING_SOUTH_Y_MM }, kind: 'gable' },
       { id: 'east', start: { x: east, y: WING_SOUTH_Y_MM }, kind: 'eave' },
-      { id: 'north', start: { x: east, y: WING_NORTH_Y_MM }, kind: 'gable' },
-      { id: 'west', start: { x: west, y: WING_NORTH_Y_MM }, kind: 'eave' },
+      { id: 'north', start: { x: east, y: northY }, kind: 'gable' },
+      { id: 'west', start: { x: west, y: northY }, kind: 'eave' },
     ],
     pitch: WING_PITCH,
     overhang: 0,
