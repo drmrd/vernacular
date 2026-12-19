@@ -32,8 +32,12 @@ function placedStack(project = chimneyProject(), pose: ChimneyPose = poseAt(PLAC
   return placement.chimney
 }
 
-function refusalAt(chimneys: Chimney[], position: Point): string | undefined {
-  const placement = chimneyPlacement(chimneyProject(chimneys), GROUND_FLOOR_ID, poseAt(position))
+function refusalAt(chimneys: Chimney[], position: Point, rotation = 0): string | undefined {
+  const placement = chimneyPlacement(
+    chimneyProject(chimneys),
+    GROUND_FLOOR_ID,
+    poseAt(position, rotation),
+  )
   return 'refusal' in placement ? placement.refusal : undefined
 }
 
@@ -106,8 +110,25 @@ describe('chimneyPlacement', () => {
     expect(refusalAt(standing, CLEAR_OF_BESIDE_WALL)).toBeUndefined()
   })
 
-  it('places a stack 610 mm from the center of a default stack, where the footprints touch', () => {
-    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE, y: 0 })).toBeUndefined()
+  it('places a stack 610 mm from the center of a default stack, flush against its edge', () => {
+    const standing = originChimney('c1')
+    const flush = placedStack(chimneyProject([standing]), poseAt({ x: STACK_SIZE, y: 0 }))
+    const minX = Math.min(...chimneyFootprintCorners(flush).map((corner) => corner.x))
+    const standingMaxX = Math.max(...chimneyFootprintCorners(standing).map((corner) => corner.x))
+
+    expect(minX).toBe(standingMaxX)
+  })
+
+  it('refuses a center on the edge and accepts one just past it', () => {
+    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2, y: 0 })).toBe('occupied')
+    expect(refusalAt([originChimney('c1')], { x: STACK_SIZE / 2 + 0.001, y: 0 })).toBeUndefined()
+  })
+
+  it('refuses by the pose center and not its rotation', () => {
+    const standing = [originChimney('c1', { position: BESIDE_WALL })]
+
+    expect(refusalAt(standing, INSIDE_BESIDE_WALL, EIGHTH_TURN)).toBe('occupied')
+    expect(refusalAt(standing, CLEAR_OF_BESIDE_WALL, EIGHTH_TURN)).toBeUndefined()
   })
 
   it('tests the footprint of a turned stack, not its bounding box', () => {
