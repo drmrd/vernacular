@@ -114,17 +114,21 @@ export function eavePlanes(roof: Roof): EavePlane[] {
 }
 
 /**
- * The planes of the roof surface: the lower plane of each eave edge in outline order, then the
- * planes above each break in the same order, each with its origin on the break line.
+ * The planes of the roof surface: the lower plane of each eave edge in outline order, then, for
+ * each break, one plane per eave edge in the same order, with its origin on that break's line (the
+ * summed run of the slopes below, in from the eave).
+ *
+ * The breaks rise, and a sloped plane lies below every break but the last, as `checkedRoof`
+ * ensures today with one break; a level plane below a break gives non-finite origins.
  */
 export function roofBodyPlanes(roof: Roof): EavePlane[] {
   const lowerPlanes = eavePlanes(roof)
   const planes = [...lowerPlanes]
-  let runBelow = 0
-  let pitchBelow = roof.pitch
-  let riseBelow = 0
+  let previousBreakRun = 0
+  let previousPitch = roof.pitch
+  let previousRise = 0
   for (const [index, roofBreak] of (roof.profile?.breaks ?? []).entries()) {
-    const breakRun = runBelow + (roofBreak.height - riseBelow) / pitchBelow
+    const breakRun = previousBreakRun + (roofBreak.height - previousRise) / previousPitch
     const tierPlanes = lowerPlanes.map((plane) => ({
       ...plane,
       origin: shift(plane.origin, plane.inward, breakRun),
@@ -133,9 +137,9 @@ export function roofBodyPlanes(roof: Roof): EavePlane[] {
       tier: index + 1,
     }))
     planes.push(...tierPlanes)
-    runBelow = breakRun
-    pitchBelow = roofBreak.pitchAbove
-    riseBelow = roofBreak.height
+    previousBreakRun = breakRun
+    previousPitch = roofBreak.pitchAbove
+    previousRise = roofBreak.height
   }
   return planes
 }
