@@ -23,6 +23,8 @@ interface FaceDistance {
   readonly distanceMm: number
   /** How far `raw` lies out from the face on its open side; negative behind the face. */
   readonly openSideOffsetMm: number
+  /** The point on the face nearest `raw`. */
+  readonly foot: Point
 }
 
 /** `first - second`, or zero when the two lie within `tolerance` of each other. */
@@ -31,9 +33,19 @@ function differenceBeyond(first: number, second: number, tolerance: number): num
   return Math.abs(gap) < tolerance ? 0 : gap
 }
 
+/** Negative when the foot of `candidate` lies farther north, then farther west, than `best`'s. */
+function footOrder(candidate: FaceDistance, best: FaceDistance): number {
+  return (
+    differenceBeyond(best.foot.y, candidate.foot.y, LENGTH_TOLERANCE_MM) ||
+    differenceBeyond(candidate.foot.x, best.foot.x, LENGTH_TOLERANCE_MM)
+  )
+}
+
 /**
  * Negative when `candidate` should win over `best`: the nearer face, then the face `raw` lies
- * farther out from, then the positive side, then the smaller rotation, so the face order never matters.
+ * farther out from, then the positive side, then the smaller rotation, then the face whose nearest
+ * point lies farther north and then farther west, so the face order matters only for faces that
+ * share their nearest point, side and direction.
  */
 function preference(candidate: FaceDistance, best: FaceDistance): number {
   return (
@@ -44,7 +56,8 @@ function preference(candidate: FaceDistance, best: FaceDistance): number {
       halfTurnRotation(candidate.face),
       halfTurnRotation(best.face),
       ANGLE_TOLERANCE_RAD,
-    )
+    ) ||
+    footOrder(candidate, best)
   )
 }
 
@@ -58,6 +71,7 @@ function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly
       face,
       distanceMm: distanceToSegment(raw, face.start, face.end),
       openSideOffsetMm: dot(subtract(raw, face.start), leftNormal(face.start, face.end)),
+      foot: nearestPointOnSegment(raw, face.start, face.end),
     }))
     .filter((entry) => entry.distanceMm <= query.toleranceMm)
 }
