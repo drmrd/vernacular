@@ -100,6 +100,7 @@ describe('a press with the Porch tool and no active floor', () => {
     expect(planNotice()).toBe(NO_FLOOR)
     expect(mounted.porches()).toEqual([])
     mounted.changeActiveFloor(GROUND_FLOOR_ID)
+    expect(planNotice()).toBeNull()
     expectNextTwoPressesToDrawThePorch(mounted)
   })
 })
