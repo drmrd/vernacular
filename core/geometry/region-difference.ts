@@ -89,11 +89,7 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
-/**
- * The ring that starts with `start`: its chain of edges up to the one that returns to it. A chain
- * that stops short closes straight back to its start, so a gap between two edges cannot drop the
- * footprint that made them.
- */
+/** The ring that starts with `start`: its chain of edges up to the one that returns to it. */
 function ringFrom(start: Edge, unused: Set<Edge>): Edge[] {
   const ring: Edge[] = []
   let edge: Edge | undefined = start
@@ -108,14 +104,21 @@ function ringFrom(start: Edge, unused: Set<Edge>): Edge[] {
   return ring
 }
 
-/** The rings the edges link into. */
-function linkedRings(edges: readonly Edge[]): Point[][] {
+/** The chains the edges link into, each edge used once and the first match taken at a junction. */
+function linkedRings(edges: readonly Edge[]): Edge[][] {
   const unused = new Set(edges)
   const rings: Edge[][] = []
   for (const start of edges) {
     if (unused.has(start)) rings.push(ringFrom(start, unused))
   }
-  return rings.map((ring) => ring.map((edge) => edge.from))
+  return rings
+}
+
+/** Whether the chain's last edge returns to the start of its first. */
+function closesOnItself(ring: readonly Edge[]): boolean {
+  const first = ring[0]
+  const last = ring.at(-1)
+  return first !== undefined && last !== undefined && pointsCoincide(last.to, first.from)
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
@@ -171,7 +174,10 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
     .filter((edge) => keepsFootprintEdge(edge, region))
     .map((edge) => ({ from: edge.to, to: edge.from }))
-  return regionsFromRings(linkedRings([...keptRegionEdges, ...keptFootprintEdges]))
+  const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
+  return rings.every(closesOnItself)
+    ? regionsFromRings(rings.map((ring) => ring.map((edge) => edge.from)))
+    : [region]
 }
 
 /** The ring on the derived grid, wound counterclockwise. */
@@ -192,17 +198,22 @@ function isStraightCorner(corner: Point, index: number, ring: readonly Point[]):
  * ran straight through it there. Cutting adds such points where a footprint side meets a region
  * side, and it turns real corners straight where a footprint merges with a hole or fills to a
  * reflex corner; none of them bounds anything. A straight corner the caller drew stays, so the
- * outline keeps every point the input marked on a straight run.
+ * outline keeps every point the input marked on a straight run. Each corner is judged against the
+ * last corner kept before it, and the last corner against the first kept, so of the two ends of a
+ * short step only one goes.
  */
 function withoutAddedStraightCorners(
   ring: readonly Point[],
   inputStraightCorners: readonly Point[],
 ): Point[] {
-  return ring.filter(
-    (corner, index) =>
-      !isStraightCorner(corner, index, ring) ||
-      inputStraightCorners.some((inputCorner) => pointsCoincide(inputCorner, corner)),
-  )
+  return ring.reduce<Point[]>((kept, corner, index) => {
+    const previous = kept.at(-1) ?? ring.at(-1) ?? corner
+    const next = (index === ring.length - 1 ? kept[0] : ring[index + 1]) ?? corner
+    const isAddedStraightCorner =
+      pointOnSegment(corner, previous, next, LENGTH_TOLERANCE_MM) &&
+      !inputStraightCorners.some((inputCorner) => pointsCoincide(inputCorner, corner))
+    return isAddedStraightCorner ? kept : [...kept, corner]
+  }, [])
 }
 
 /**
