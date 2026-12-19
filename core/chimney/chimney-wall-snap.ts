@@ -30,60 +30,37 @@ function nearerFace(best: FaceDistance | undefined, candidate: FaceDistance): Fa
   return gap < 0 ? candidate : best
 }
 
-/** A point where the ends of two faces that are not parallel meet. */
-interface WallCorner {
-  readonly point: Point
-  readonly faces: readonly [WallFaceLine, WallFaceLine]
-}
-
-interface CornerDistance {
-  readonly corner: WallCorner
-  readonly distanceMm: number
-}
-
-function sharedEnd(first: WallFaceLine, second: WallFaceLine): Point | undefined {
-  return [first.start, first.end].find((end) =>
-    [second.start, second.end].some((other) => distance(end, other) <= JOIN_DISTANCE_MM),
-  )
-}
-
-/** Every corner of the faces; collinear faces that meet end to end make no corner. */
-function wallCorners(faces: readonly WallFaceLine[]): readonly WallCorner[] {
-  return faces.flatMap((first, index) =>
-    faces.slice(index + 1).flatMap((second): WallCorner[] => {
-      if (areParallel(first.start, first.end, second.start, second.end)) return []
-      const point = sharedEnd(first, second)
-      return point === undefined ? [] : [{ point, faces: [first, second] }]
-    }),
-  )
-}
-
-function nearestCorner(raw: Point, query: ChimneyWallSnapQuery): WallCorner | undefined {
-  return wallCorners(query.faces)
-    .map((corner) => ({ corner, distanceMm: distance(raw, corner.point) }))
+function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly FaceDistance[] {
+  return query.faces
+    .map((face) => ({ face, distanceMm: distanceToSegment(raw, face.start, face.end) }))
     .filter((entry) => entry.distanceMm <= query.toleranceMm)
-    .reduce<CornerDistance | undefined>(
-      (best, candidate) =>
-        best === undefined || candidate.distanceMm < best.distanceMm ? candidate : best,
-      undefined,
-    )?.corner
 }
 
-/** The stack flush against the corner face nearer `raw`, with one end at the corner. */
-function poseInCorner(raw: Point, corner: WallCorner): ChimneyPose {
-  const { face } = corner.faces
-    .map((candidate) => ({
-      face: candidate,
-      distanceMm: distanceToSegment(raw, candidate.start, candidate.end),
-    }))
-    .reduce(nearerFace)
-  const farEnd =
-    distance(face.start, corner.point) < distance(face.end, corner.point) ? face.end : face.start
-  const endAtCorner = shift(
-    corner.point,
-    unit(subtract(farEnd, corner.point)),
-    DEFAULT_CHIMNEY_WIDTH_MM / 2,
-  )
+/** True when `other` meets `face` at an angle, with one of its ends at `end`. */
+function meetsAtAngle(end: Point, face: WallFaceLine, other: WallFaceLine): boolean {
+  if (areParallel(face.start, face.end, other.start, other.end)) return false
+  return [other.start, other.end].some((otherEnd) => distance(end, otherEnd) <= JOIN_DISTANCE_MM)
+}
+
+/** The end of `face` nearest `raw` within the tolerance where another nearby face turns a corner. */
+function cornerEnd(
+  raw: Point,
+  face: WallFaceLine,
+  nearby: ChimneyWallSnapQuery,
+): Point | undefined {
+  return [face.start, face.end]
+    .filter((end) => distance(raw, end) <= nearby.toleranceMm)
+    .filter((end) => nearby.faces.some((other) => meetsAtAngle(end, face, other)))
+    .reduce<Point | undefined>(
+      (best, end) => (best === undefined || distance(raw, end) < distance(raw, best) ? end : best),
+      undefined,
+    )
+}
+
+/** The stack flush against `face`, with one end at the corner end of that face. */
+function poseInCorner(face: WallFaceLine, corner: Point): ChimneyPose {
+  const farEnd = corner === face.start ? face.end : face.start
+  const endAtCorner = shift(corner, unit(subtract(farEnd, corner)), DEFAULT_CHIMNEY_WIDTH_MM / 2)
   return {
     position: shift(endAtCorner, leftNormal(face.start, face.end), DEFAULT_CHIMNEY_DEPTH_MM / 2),
     rotation: halfTurnRotation(face),
@@ -98,22 +75,23 @@ function halfTurnRotation(face: WallFaceLine): number {
 }
 
 /**
- * The pose of a stack set into the wall corner nearest `raw`, or else standing flush against the
- * wall face nearest `raw`, on that face's open side; undefined when no face lies within the
- * tolerance. The rotation is the face direction folded into at least zero and less than a half turn.
+ * The pose of a stack flush against the wall face nearest `raw`, on that face's open side, set into
+ * a corner at an end of that face when the corner lies within the tolerance; undefined when no
+ * face lies within the tolerance. The rotation is the face direction folded into at least zero and less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
   query: ChimneyWallSnapQuery,
 ): ChimneyPose | undefined {
-  const corner = nearestCorner(raw, query)
-  if (corner !== undefined) return poseInCorner(raw, corner)
-  const nearest = query.faces
-    .map((face) => ({ face, distanceMm: distanceToSegment(raw, face.start, face.end) }))
-    .filter((entry) => entry.distanceMm <= query.toleranceMm)
-    .reduce<FaceDistance | undefined>(nearerFace, undefined)
+  const nearby = facesWithinTolerance(raw, query)
+  const nearest = nearby.reduce<FaceDistance | undefined>(nearerFace, undefined)
   if (nearest === undefined) return undefined
   const { face } = nearest
+  const corner = cornerEnd(raw, face, {
+    faces: nearby.map((entry) => entry.face),
+    toleranceMm: query.toleranceMm,
+  })
+  if (corner !== undefined) return poseInCorner(face, corner)
   const foot = nearestPointOnSegment(raw, face.start, face.end)
   return {
     position: shift(foot, leftNormal(face.start, face.end), DEFAULT_CHIMNEY_DEPTH_MM / 2),
