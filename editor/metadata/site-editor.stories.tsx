@@ -11,6 +11,7 @@ const meta: Meta<typeof SiteEditor> = {
   tags: ['autodocs'],
   args: {
     site: SITE,
+    units: 'metric',
     dispatch: fn(),
   },
 }
