@@ -1,11 +1,12 @@
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
-import { edgeLength } from './porch-flight-span'
+import { edgeLength, endOf, startOf } from './porch-flight-span'
 import { flightFittedTo } from './porch-steps-fit'
-import { flightsSlidApart } from './porch-steps-slide'
+import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
   readonly edgeId: string
-  /** Distance of the flight's center from the edge's start, along the outline. */
+  /** Distance of the flight's center from the edge's start, along the outline wound counterclockwise. */
   readonly position: number
 }
 
@@ -38,19 +39,50 @@ function newFlightOn(edge: PorchEdge, position: number): PorchSteps {
   }
 }
 
-/** The steps with one more flight at the place, fitted to its open edge and slid clear of the rest. */
-function withNewPorchStepsAt(porch: Porch, at: NewFlightPlace): PorchSteps[] | undefined {
-  const edge = porch.outline.find((candidate) => candidate.id === at.edgeId)
+/** A stretch of an edge that no flight covers. */
+interface Gap {
+  readonly start: number
+  readonly end: number
+}
+
+/** The stretches between the flights and the edge ends, in order along the edge. */
+function gapsAround(flights: readonly PorchSteps[], length: number): Gap[] {
+  const gaps: Gap[] = []
+  let cursor = 0
+  for (const flight of [...flights].sort((earlier, later) => earlier.position - later.position)) {
+    gaps.push({ start: cursor, end: startOf(flight) })
+    cursor = Math.max(cursor, endOf(flight))
+  }
+  gaps.push({ start: cursor, end: length })
+  return gaps
+}
+
+/** The flight moved the least distance into the gap, or none when the gap is too small for it. */
+function flightWithinGap(flight: PorchSteps, gap: Gap): PorchSteps[] {
+  if (gap.end - gap.start < flight.width - LENGTH_TOLERANCE_MM) return []
+  const halfWidth = flight.width / 2
+  const position = Math.min(Math.max(flight.position, gap.start + halfWidth), gap.end - halfWidth)
+  return [{ ...flight, position }]
+}
+
+/** The steps with one more flight at the place, in the nearest gap that holds it. */
+function withNewPorchStepsAt(porch: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
+  const wound = woundStoredPorch(porch)
+  const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
-  const length = edgeLength(porch.outline, edge)
-  const fitted = flightFittedTo(newFlightOn(edge, at.position), length)
-  const byPosition = [...porch.steps.filter((flight) => flight.edgeId === edge.id), fitted].sort(
-    (earlier, later) => earlier.position - later.position,
+  const length = edgeLength(wound.outline, edge)
+  const fitted = flightFittedTo(newFlightOn(edge, place.position), length)
+  const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
+  const placements = gapsAround(onEdge, length).flatMap((gap) => flightWithinGap(fitted, gap))
+  const nearest = placements.reduce<PorchSteps | undefined>(
+    (best, candidate) =>
+      best === undefined ||
+      Math.abs(candidate.position - place.position) < Math.abs(best.position - place.position)
+        ? candidate
+        : best,
+    undefined,
   )
-  const slid = flightsSlidApart(byPosition, length)
-  const slidOf = (flight: PorchSteps): PorchSteps | undefined => slid[byPosition.indexOf(flight)]
-  const moved = [...porch.steps, fitted].map((flight) => slidOf(flight) ?? flight)
-  return slid.length === byPosition.length ? moved : undefined
+  return nearest === undefined ? undefined : [...wound.steps, nearest]
 }
 
 /**
@@ -59,21 +91,16 @@ function withNewPorchStepsAt(porch: Porch, at: NewFlightPlace): PorchSteps[] | u
  * On a tie in length, the first edge in outline order wins. On an edge shorter than the default
  * width, the flight is as wide as the edge. The new flight gets a fresh random id; the function
  * is otherwise pure.
- * With `at`, the flight is instead centered at that place on that edge, moved flush when it would
- * pass an edge end, narrowed to a short edge, and slid clear of flights already on the edge.
- * Undefined when the edge is unknown or attached, or the flights no longer all fit.
+ * With `at`, the flight is instead centered at that place on that edge, narrowed to a short edge,
+ * and moved to the nearest gap between the flights already on the edge that holds it, flush with a
+ * flight or an edge end when the place is too close. Flights already on the edge stay where they
+ * are. Undefined when the edge is unknown or attached, or no gap holds the flight.
  */
 export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps[] | undefined {
   if (at !== undefined) return withNewPorchStepsAt(porch, at)
   const edge = longestFreeOpenEdge(porch)
   if (edge === undefined) return undefined
   const length = edgeLength(porch.outline, edge)
-  const flight: PorchSteps = {
-    id: globalThis.crypto.randomUUID(),
-    edgeId: edge.id,
-    position: length / 2,
-    width: Math.min(NEW_PORCH_STEPS_WIDTH_MM, length),
-    treadDepth: NEW_PORCH_STEPS_TREAD_DEPTH_MM,
-  }
+  const flight = flightFittedTo(newFlightOn(edge, length / 2), length)
   return [...porch.steps, flight]
 }
