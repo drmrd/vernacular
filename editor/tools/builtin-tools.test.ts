@@ -4,6 +4,7 @@ import {
   DIMENSION_KIND_ID,
   FURNITURE_KIND_ID,
   OPENING_KIND_ID,
+  PORCH_KIND_ID,
   ROOF_KIND_ID,
   ROOM_KIND_ID,
   STAIR_KIND_ID,
@@ -23,6 +24,7 @@ describe('BUILTIN_TOOLS', () => {
       'place-stair',
       'place-chimney',
       'draw-roof',
+      'draw-porch',
       'calibrate',
     ])
   })
@@ -36,6 +38,7 @@ describe('BUILTIN_TOOLS', () => {
     { id: 'place-stair', label: 'Stairs', cursor: 'crosshair', section: 'period', order: 2 },
     { id: 'place-chimney', label: 'Chimney', cursor: 'crosshair', section: 'period', order: 1 },
     { id: 'draw-roof', label: 'Roof', cursor: 'crosshair', section: 'draw', order: 2 },
+    { id: 'draw-porch', label: 'Porch', cursor: 'crosshair', section: 'draw', order: 3 },
     { id: 'calibrate', label: 'Calibrate', cursor: 'crosshair' },
   ])('describes $id with its label, cursor, and chip placement', (expected) => {
     const tool = BUILTIN_TOOLS.tool(expected.id)
@@ -53,6 +56,7 @@ describe('BUILTIN_TOOLS', () => {
     [FURNITURE_KIND_ID, 'place-furniture'],
     [STAIR_KIND_ID, 'place-stair'],
     [ROOF_KIND_ID, 'draw-roof'],
+    [PORCH_KIND_ID, 'draw-porch'],
     [CHIMNEY_KIND_ID, 'place-chimney'],
   ])('takes the tool of the %s editor from that editor', (kind, toolId) => {
     const tool = BUILTIN_ELEMENT_EDITORS.editor(kind)?.tool

@@ -324,7 +324,7 @@ describe('ToolsPanel keyboard navigation', () => {
     const user = userEvent.setup()
     renderPanel()
 
-    screen.getByRole('radio', { name: /roof/i }).focus()
+    screen.getByRole('radio', { name: /porch/i }).focus()
     await user.keyboard('{ArrowDown}')
 
     const chimney = screen.getByRole('radio', { name: /chimney/i })
@@ -334,6 +334,16 @@ describe('ToolsPanel keyboard navigation', () => {
       'aria-checked',
       'false',
     )
+  })
+
+  it('moves from the Roof chip to the Porch chip on ArrowDown', async () => {
+    const user = userEvent.setup()
+    renderPanel()
+
+    screen.getByRole('radio', { name: /roof/i }).focus()
+    await user.keyboard('{ArrowDown}')
+
+    expect(screen.getByRole('radio', { name: /porch/i })).toHaveFocus()
   })
 
   it('wraps to the last enabled tool when moving before the first on ArrowUp', async () => {
