@@ -19,11 +19,11 @@ function withBreak(change: Partial<RoofBreak>): Roof {
 
 describe('checkedRoof with a profile', () => {
   it.each([
-    ['an empty list of breaks', mansard({ profile: { breaks: [] } }), /break/i],
+    ['an empty list of breaks', mansard({ profile: { breaks: [] } }), /exactly one break/i],
     [
       'two breaks, because one is the limit for now',
       mansard({ profile: { breaks: [BREAK, { height: 3000, pitchAbove: 0.2 }] } }),
-      /break/i,
+      /exactly one break/i,
     ],
     ['a break height of 0', withBreak({ height: 0 }), /break height/i],
     ['a negative break height', withBreak({ height: -500 }), /break height/i],
