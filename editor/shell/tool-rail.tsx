@@ -11,6 +11,7 @@ import {
   formatAdaptiveLength,
   preferencesForUnits,
   sceneGraphForFloor,
+  type Command,
   type Project,
 } from '../../core'
 import { EnvironmentPanel } from '../environment/environment-panel'
@@ -56,6 +57,28 @@ function railPeriodLabel(period: string): string | undefined {
 // site identity changes, for example after undo, so the fields reflect the model.
 function siteEditorKey(site: Project['site']): string {
   return JSON.stringify(site ?? {})
+}
+
+interface SiteRailSectionProps {
+  project: Project
+  dispatch: (command: Command) => void
+}
+
+// Site renders apart from the rail, while Environment is its own component so its
+// useEnvironmentSession subscription re-renders only that section rather than the
+// whole rail on every environment change.
+function SiteRailSection({ project, dispatch }: SiteRailSectionProps) {
+  return (
+    <section aria-label="Site">
+      <SectionLabel>Site</SectionLabel>
+      <SiteEditor
+        key={siteEditorKey(project.site)}
+        site={project.site ?? {}}
+        units={project.meta.units}
+        dispatch={dispatch}
+      />
+    </section>
+  )
 }
 
 // The rail's Edit layer section: wrapped in its own element so the kerf line
@@ -131,17 +154,7 @@ export function ToolRail() {
       <OverallDimensions extent={overall} />
       <LibraryLauncherPanel />
       <UnderlayMenuPanel />
-      {/* Site renders inline, while Environment is its own component so its
-          useEnvironmentSession subscription re-renders only that section rather
-          than the whole rail on every environment change. */}
-      <section aria-label="Site">
-        <SectionLabel>Site</SectionLabel>
-        <SiteEditor
-          key={siteEditorKey(project.site)}
-          site={project.site ?? {}}
-          dispatch={session.dispatch}
-        />
-      </section>
+      <SiteRailSection project={project} dispatch={session.dispatch} />
       <EnvironmentRailSection site={project.site} />
     </div>
   )

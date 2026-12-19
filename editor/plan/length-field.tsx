@@ -8,6 +8,7 @@ import {
   type UnitSystem,
 } from '../../core'
 import { Field, isComposingKey, Segmented, type SegmentedOption } from '../design-system'
+import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { lengthRejectionMessage } from './length-rejection-message'
 
 // The selectable entry units per system, in display order. The value and label
@@ -15,12 +16,6 @@ import { lengthRejectionMessage } from './length-rejection-message'
 const ENTRY_UNITS: Record<UnitSystem, readonly AssumedUnit[]> = {
   metric: ['m', 'cm', 'mm'],
   imperial: ['ft', 'in'],
-}
-
-// The unit a bare number is read as until the user picks another.
-const DEFAULT_ENTRY_UNIT: Record<UnitSystem, AssumedUnit> = {
-  metric: 'm',
-  imperial: 'ft',
 }
 
 function entryOptions(system: UnitSystem): SegmentedOption[] {
