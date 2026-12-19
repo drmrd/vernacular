@@ -2,10 +2,12 @@ import { act, fireEvent } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { addChimney, createChimney, type Point } from '../../../core'
 import {
-  armChimneyTool,
   GROUND_FLOOR_ID,
-  mountChimneyTool,
+  holdAlt,
+  mountArmed,
   planNotice,
+  releaseAlt,
+  roundedPosition,
   stackAround,
   UPPER_FLOOR_ID,
 } from './chimney-tool-test-support'
@@ -17,24 +19,6 @@ const FLUSH_ON_SOUTH: Point = { x: 4000, y: 405 }
 const IN_THE_SOUTH_WALL: Point = { x: 4000, y: 50 }
 const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
 
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
-
-function holdAlt(): void {
-  act(() => {
-    fireEvent.keyDown(window, { key: 'Alt', altKey: true })
-  })
-}
-
-function releaseAlt(): void {
-  act(() => {
-    fireEvent.keyUp(window, { key: 'Alt', altKey: false })
-  })
-}
-
 function loseWindowFocus(): void {
   act(() => {
     fireEvent.blur(window)
@@ -42,10 +26,6 @@ function loseWindowFocus(): void {
 }
 
 const ORIGIN: Point = { x: 0, y: 0 }
-
-function roundedPosition(chimney: { readonly position: Point }): Point {
-  return { x: Math.round(chimney.position.x), y: Math.round(chimney.position.y) }
-}
 
 describe('a press with the Chimney tool while Alt is held', () => {
   it('places the stack at the pressed point, unturned, instead of snapping to the wall face', async () => {
@@ -114,7 +94,7 @@ describe('the ghost of the Chimney tool while Alt is held', () => {
 })
 
 describe('the ghost of the Chimney tool after the pointer has left the plan', () => {
-  async function mountWithPointerGone(options?: Parameters<typeof mountChimneyTool>[0]) {
+  async function mountWithPointerGone(options?: Parameters<typeof mountArmed>[0]) {
     const mounted = await mountArmed(options)
     mounted.moveTo(INSIDE_SOUTH)
     mounted.leavePlan()

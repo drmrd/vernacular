@@ -6,7 +6,7 @@ import {
   armChimneyTool,
   GROUND_FLOOR_ID,
   liveRegionText,
-  mountChimneyTool,
+  mountArmed,
   planNotice,
   stackAround,
   UPPER_FLOOR_ID,
@@ -19,12 +19,6 @@ const FIRST: Point = { x: 2000, y: 3000 }
 const INSIDE_FIRST: Point = { x: 2100, y: 3100 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const THIRD: Point = { x: 6000, y: 2000 }
-
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
 
 describe('the ghost of the Chimney tool', () => {
   it('shows one outline of the stack the plan origin snaps to, with the candidate marker on the origin', async () => {

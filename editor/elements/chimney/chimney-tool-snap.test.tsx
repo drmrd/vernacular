@@ -5,10 +5,11 @@ import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import { turned, turnedRectangleWalls } from '../roof/roof-tool-test-support'
 import {
-  armChimneyTool,
   GROUND_FLOOR_ID,
-  mountChimneyTool,
+  mountArmed,
   planNotice,
+  press,
+  roundedPosition,
   stackAround,
   UPPER_FLOOR_ID,
 } from './chimney-tool-test-support'
@@ -29,22 +30,6 @@ const FLUSH_ON_SOUTH: Point = { x: 4000, y: 405 }
 const BESIDE_STANDING_STACK_IN_SNAP_RANGE: Point = { x: 4100, y: 60 }
 const NEXT_TO_FLUSH: Point = { x: 4700, y: 150 }
 const ONE_STEP_EAST_OF_ORIGIN: Point = { x: CANDIDATE_STEP_MM, y: 0 }
-
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
-
-async function pressArrow(key: string): Promise<void> {
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-  })
-}
-
-function roundedPosition(chimney: { readonly position: Point }): Point {
-  return { x: Math.round(chimney.position.x), y: Math.round(chimney.position.y) }
-}
 
 /** A point `intoRoomMm` into the room from the middle of the turned south wall's inner face. */
 function besideTurnedSouthFace(intoRoomMm: number): Point {
@@ -175,7 +160,7 @@ describe('the keyboard candidate of the Chimney tool next to a wall face', () =>
   it('shows the stack where a press at the candidate would set it', async () => {
     const { ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
 
-    await pressArrow('ArrowRight')
+    await press('ArrowRight')
 
     expect(candidate()).toEqual(ONE_STEP_EAST_OF_ORIGIN)
     expect(ghostCorners()).toEqual(stackWhereItSnaps(ONE_STEP_EAST_OF_ORIGIN))
@@ -183,7 +168,7 @@ describe('the keyboard candidate of the Chimney tool next to a wall face', () =>
 
   it('is what the ghost returns to when the pointer leaves the plan', async () => {
     const { moveTo, leavePlan, ghostCorners, stackWhereItSnaps } = await mountArmed()
-    await pressArrow('ArrowRight')
+    await press('ArrowRight')
     moveTo(INSIDE_SOUTH)
     expect(ghostCorners()).toEqual(stackAround(FLUSH_ON_SOUTH))
 

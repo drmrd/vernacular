@@ -1,46 +1,21 @@
-import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../../../core'
-import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
-  armChimneyTool,
   liveRegionText,
-  mountChimneyTool,
+  mountArmed,
+  moveCandidateTo,
   planNotice,
+  press,
   stackAround,
 } from './chimney-tool-test-support'
 
 const CHIMNEY_PLACED = 'Chimney placed'
 const OCCUPIED = 'A chimney already stands there'
 
-const ORIGIN: Point = { x: 0, y: 0 }
 const FIRST: Point = { x: 2000, y: 3000 }
 const INSIDE_FIRST: Point = { x: 2100, y: 3100 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const THIRD: Point = { x: 6000, y: 2000 }
-
-async function mountArmed() {
-  const mounted = mountChimneyTool()
-  await armChimneyTool()
-  return mounted
-}
-
-async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    })
-  }
-}
-
-/** Arrow keys from where the candidate shows to `point`, which is a whole number of steps away. */
-async function moveCandidateTo(candidate: () => Point | null, point: Point): Promise<void> {
-  const from = candidate() ?? ORIGIN
-  const across = (point.x - from.x) / CANDIDATE_STEP_MM
-  const up = (point.y - from.y) / CANDIDATE_STEP_MM
-  await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(across))
-  await press(up < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(up))
-}
 
 /** The element that carries the live region's sentence; a repeated sentence replaces it. */
 function carrier(): Element | null {

@@ -1,13 +1,17 @@
-import { act, fireEvent } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { addChimney, createChimney, type Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
-  armChimneyTool,
   GROUND_FLOOR_ID,
+  holdAlt,
   liveRegionText,
-  mountChimneyTool,
+  mountArmed,
+  moveCandidateTo,
   planNotice,
+  press,
+  releaseAlt,
+  roundedPosition,
   stackAround,
 } from './chimney-tool-test-support'
 
@@ -21,44 +25,6 @@ const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
 const TWO_STEPS_EAST: Point = { x: 2 * CANDIDATE_STEP_MM, y: 0 }
 const NEAR_SOUTH_WALL: Point = { x: 4000, y: 150 }
 
-async function mountArmed() {
-  const mounted = mountChimneyTool()
-  await armChimneyTool()
-  return mounted
-}
-
-async function press(key: string, times = 1, modifiers: KeyboardEventInit = {}): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(
-        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers }),
-      )
-    })
-  }
-}
-
-/** Arrow keys from the origin to `point`, which is a whole number of steps east and north of it. */
-async function moveCandidateTo(point: Point): Promise<void> {
-  await press('ArrowRight', point.x / CANDIDATE_STEP_MM)
-  await press('ArrowUp', point.y / CANDIDATE_STEP_MM)
-}
-
-function holdAlt(): void {
-  act(() => {
-    fireEvent.keyDown(window, { key: 'Alt', altKey: true })
-  })
-}
-
-function releaseAlt(): void {
-  act(() => {
-    fireEvent.keyUp(window, { key: 'Alt', altKey: false })
-  })
-}
-
-function roundedPosition(chimney: { readonly position: Point }): Point {
-  return { x: Math.round(chimney.position.x), y: Math.round(chimney.position.y) }
-}
-
 describe('the candidate ghost of the Chimney tool next to a wall face', () => {
   it('shows, before any arrow key, the stack that the plan origin snaps to', async () => {
     const { candidate, ghostCorners, stackWhereItSnaps } = await mountArmed()
@@ -71,7 +37,7 @@ describe('the candidate ghost of the Chimney tool next to a wall face', () => {
   it('shows the stack flush on the wall face after arrow keys bring the candidate near it', async () => {
     const { candidate, ghostCorners } = await mountArmed()
 
-    await moveCandidateTo(ALONG_SOUTH_WALL)
+    await moveCandidateTo(candidate, ALONG_SOUTH_WALL)
 
     expect(candidate()).toEqual(ALONG_SOUTH_WALL)
     expect(ghostCorners()).toEqual(stackAround(FLUSH_ON_SOUTH))
@@ -79,10 +45,9 @@ describe('the candidate ghost of the Chimney tool next to a wall face', () => {
 })
 
 describe('Enter with the Chimney tool at a candidate near a wall face', () => {
-  // Enter already places through the snapping pose, so this guards behavior that holds today.
   it('places the stack flush on the face, unturned, and says it was placed', async () => {
-    const { chimneys } = await mountArmed()
-    await moveCandidateTo(ALONG_SOUTH_WALL)
+    const { candidate, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, ALONG_SOUTH_WALL)
 
     await press('Enter')
 
@@ -93,8 +58,8 @@ describe('Enter with the Chimney tool at a candidate near a wall face', () => {
   })
 
   it('places a stack centered on a candidate that lies far from every face', async () => {
-    const { chimneys } = await mountArmed()
-    await moveCandidateTo(OPEN_FLOOR)
+    const { candidate, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, OPEN_FLOOR)
 
     await press('Enter')
 
@@ -103,15 +68,14 @@ describe('Enter with the Chimney tool at a candidate near a wall face', () => {
     expect(chimneys()[0]!.rotation).toBe(0)
   })
 
-  // The refusal already reads the snapped center, so this guards behavior that holds today.
   it('is refused where the snapped center lies inside a stack that already stands', async () => {
-    const { chimneys, session } = await mountArmed()
+    const { candidate, chimneys, session } = await mountArmed()
     act(() =>
       session.dispatch(
         addChimney(createChimney({ position: FLUSH_ON_SOUTH, baseFloorId: GROUND_FLOOR_ID })),
       ),
     )
-    await moveCandidateTo(ALONG_SOUTH_WALL)
+    await moveCandidateTo(candidate, ALONG_SOUTH_WALL)
 
     await press('Enter')
 
@@ -122,8 +86,8 @@ describe('Enter with the Chimney tool at a candidate near a wall face', () => {
 
 describe('Alt with Enter with the Chimney tool', () => {
   it('places the stack at the candidate, unturned, not flush on the face', async () => {
-    const { chimneys } = await mountArmed()
-    await moveCandidateTo(ALONG_SOUTH_WALL)
+    const { candidate, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, ALONG_SOUTH_WALL)
 
     await press('Enter', 1, { altKey: true })
 
@@ -134,8 +98,8 @@ describe('Alt with Enter with the Chimney tool', () => {
   })
 
   it('lands where the ghost showed it while Alt was held', async () => {
-    const { ghostCorners, chimneys } = await mountArmed()
-    await moveCandidateTo(ALONG_SOUTH_WALL)
+    const { candidate, ghostCorners, chimneys } = await mountArmed()
+    await moveCandidateTo(candidate, ALONG_SOUTH_WALL)
     holdAlt()
     const shownBeforeEnter = ghostCorners()
 
@@ -151,7 +115,7 @@ describe('the ghost of the Chimney tool after an arrow key while the pointer res
   async function mountWithCandidateMovedAwayFromPointer() {
     const mounted = await mountArmed()
     mounted.moveTo(OPEN_FLOOR)
-    await moveCandidateTo(TWO_STEPS_EAST)
+    await moveCandidateTo(mounted.candidate, TWO_STEPS_EAST)
     expect(mounted.candidate()).toEqual(TWO_STEPS_EAST)
     expect(mounted.stackWhereItSnaps(TWO_STEPS_EAST)).not.toEqual(stackAround(TWO_STEPS_EAST))
     expect(mounted.ghostCorners()).toEqual(mounted.stackWhereItSnaps(TWO_STEPS_EAST))
@@ -187,7 +151,7 @@ describe('the ghost of the Chimney tool after an arrow key while the pointer res
     expect(ghostCorners()).toEqual(stackWhereItSnaps(TWO_STEPS_EAST))
   })
 
-  it('makes the pointer the candidate again once it moves', async () => {
+  it('follows the pointer again once it moves', async () => {
     const { moveTo, ghostCorners, stackWhereItSnaps } =
       await mountWithCandidateMovedAwayFromPointer()
 

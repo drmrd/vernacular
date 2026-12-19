@@ -1,13 +1,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { CHIMNEY_KIND_ID, elementKey, type Chimney, type Point } from '../../../core'
+import type { Chimney, Point } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
-  armChimneyTool,
+  keyOf,
   liveRegionText,
-  mountChimneyTool,
+  mountArmed,
+  moveCandidateTo,
   planNotice,
+  press,
   pressEscape,
   stackAround,
 } from './chimney-tool-test-support'
@@ -19,20 +21,6 @@ const FIRST: Point = { x: 2000, y: 3000 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const POINTER_SPOT: Point = { x: 6000, y: 2000 }
 
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
-
-async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    })
-  }
-}
-
 /** Dispatches a key press on the window and returns whether the tool claimed it. */
 async function pressClaimed(key: string): Promise<boolean> {
   let claimed = false
@@ -42,19 +30,6 @@ async function pressClaimed(key: string): Promise<boolean> {
     claimed = event.defaultPrevented
   })
   return claimed
-}
-
-/** Arrow keys from where the candidate shows to `point`, which is a whole number of steps away. */
-async function moveCandidateTo(candidate: () => Point | null, point: Point): Promise<void> {
-  const from = candidate() ?? ORIGIN
-  const across = (point.x - from.x) / CANDIDATE_STEP_MM
-  const up = (point.y - from.y) / CANDIDATE_STEP_MM
-  await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(across))
-  await press(up < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(up))
-}
-
-function keyOf(chimney: Chimney): string {
-  return elementKey({ kind: CHIMNEY_KIND_ID, id: chimney.id })
 }
 
 /** The stack without its id, at whole millimeters, so two placements compare by what they place. */

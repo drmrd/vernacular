@@ -1,10 +1,10 @@
 import { act, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { CHIMNEY_KIND_ID, elementKey, type Chimney, type Point } from '../../../core'
+import type { Point } from '../../../core'
 import {
-  armChimneyTool,
   GROUND_FLOOR_ID,
-  mountChimneyTool,
+  keyOf,
+  mountArmed,
   planNotice,
   UPPER_FLOOR_ID,
 } from './chimney-tool-test-support'
@@ -22,16 +22,6 @@ const ON_SOUTH_WALL: Point = { x: 4000, y: 0 }
 const FLUSH_ON_SOUTH_WALL_Y = 405
 const OUTSIDE_SOUTHWEST: Point = { x: -1000, y: -1000 }
 const OUTSIDE_NORTHEAST: Point = { x: 9000, y: 7000 }
-
-async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
-  const mounted = mountChimneyTool(options)
-  await armChimneyTool()
-  return mounted
-}
-
-function keyOf(chimney: Chimney): string {
-  return elementKey({ kind: CHIMNEY_KIND_ID, id: chimney.id })
-}
 
 function chimneyOption(name: string): HTMLElement | null {
   return screen.queryByRole('option', { name })

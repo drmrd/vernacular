@@ -1,12 +1,15 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
+  CHIMNEY_KIND_ID,
   chimneyPoseAgainstWall,
+  elementKey,
   placedChimneyFootprint,
   wallFaceLines,
   type Chimney,
   type Point,
 } from '../../../core'
+import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
 import {
   GROUND_FLOOR_ID,
@@ -18,7 +21,7 @@ export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
 
 /** The tool rail and the plan over the invented story, with the Chimney tool not yet armed. */
-export function mountChimneyTool(options: MountRoofToolOptions = {}) {
+function mountChimneyTool(options: MountRoofToolOptions = {}) {
   const mounted = mountRoofTool(options)
   return {
     ...mounted,
@@ -55,6 +58,58 @@ export function mountChimneyTool(options: MountRoofToolOptions = {}) {
 export async function armChimneyTool(): Promise<void> {
   await userEvent.click(screen.getByRole('radio', { name: 'Chimney' }))
   act(() => (document.activeElement as HTMLElement).blur())
+}
+
+/** The tool rail and the plan over the invented story, with the Chimney tool armed. */
+export async function mountArmed(options?: MountRoofToolOptions) {
+  const mounted = mountChimneyTool(options)
+  await armChimneyTool()
+  return mounted
+}
+
+/** Presses a key on the window `times` times over. */
+export async function press(
+  key: string,
+  times = 1,
+  modifiers: KeyboardEventInit = {},
+): Promise<void> {
+  for (let count = 0; count < times; count += 1) {
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers }),
+      )
+    })
+  }
+}
+
+/** Arrow keys from where the candidate shows to `point`, which is a whole number of steps away. */
+export async function moveCandidateTo(candidate: () => Point | null, point: Point): Promise<void> {
+  const from = candidate() ?? { x: 0, y: 0 }
+  const across = (point.x - from.x) / CANDIDATE_STEP_MM
+  const up = (point.y - from.y) / CANDIDATE_STEP_MM
+  await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(across))
+  await press(up < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(up))
+}
+
+export function holdAlt(): void {
+  act(() => {
+    fireEvent.keyDown(window, { key: 'Alt', altKey: true })
+  })
+}
+
+export function releaseAlt(): void {
+  act(() => {
+    fireEvent.keyUp(window, { key: 'Alt', altKey: false })
+  })
+}
+
+export function keyOf(chimney: Chimney): string {
+  return elementKey({ kind: CHIMNEY_KIND_ID, id: chimney.id })
+}
+
+/** The center of a stack in whole millimeters. */
+export function roundedPosition(chimney: { readonly position: Point }): Point {
+  return { x: Math.round(chimney.position.x), y: Math.round(chimney.position.y) }
 }
 
 const HALF_STACK_MM = 305
