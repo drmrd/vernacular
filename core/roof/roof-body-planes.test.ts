@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+import { dot, subtract } from '../geometry/vector'
+import { eavePlanes, roofBody, roofBodyPlanes } from '../index'
+import { eavePlaneHeightAt } from './roof-body'
+import { sampleRoof } from './roof-samples-test-support'
+import {
+  MANSARD_BREAK_HEIGHT_MM,
+  MANSARD_BREAK_RUN_MM,
+  MANSARD_LOWER_PITCH,
+  MANSARD_PLATE_HEIGHT_MM,
+  MANSARD_UPPER_PITCH,
+  mansardRoof,
+} from './two-plane-roof-samples-test-support'
+
+const FLOOR = { defaultCeilingHeight: 2438 }
+const SIDES = ['south', 'east', 'north', 'west']
+const LOWER_PLANE_COUNT = 4
+
+describe('roofBodyPlanes', () => {
+  it('is the eave planes for a roof without a profile', () => {
+    const roof = sampleRoof()
+
+    expect(roofBodyPlanes(roof)).toStrictEqual(eavePlanes(roof))
+  })
+
+  it('starts with the eave planes in outline order for a roof with a profile', () => {
+    const roof = mansardRoof()
+
+    expect(roofBodyPlanes(roof).slice(0, LOWER_PLANE_COUNT)).toStrictEqual(eavePlanes(roof))
+  })
+
+  it('follows the lower planes with one upper plane per edge in outline order', () => {
+    const planes = roofBodyPlanes(mansardRoof())
+
+    expect(planes.map((plane) => plane.edgeId)).toStrictEqual([...SIDES, ...SIDES])
+  })
+
+  it('gives the lower planes the roof pitch, no rise, and no tier', () => {
+    const lower = roofBodyPlanes(mansardRoof()).slice(0, LOWER_PLANE_COUNT)
+
+    expect(lower.map((plane) => [plane.pitch, plane.rise, 'tier' in plane])).toStrictEqual(
+      SIDES.map(() => [MANSARD_LOWER_PITCH, 0, false]),
+    )
+  })
+
+  it('gives the upper planes the pitch above the break, the break height as rise, and tier 1', () => {
+    const upper = roofBodyPlanes(mansardRoof()).slice(LOWER_PLANE_COUNT)
+
+    expect(upper.map((plane) => [plane.pitch, plane.rise, plane.tier])).toStrictEqual(
+      SIDES.map(() => [MANSARD_UPPER_PITCH, MANSARD_BREAK_HEIGHT_MM, 1]),
+    )
+  })
+
+  it('puts each upper plane origin on the break line, the break run in from its eave', () => {
+    const roof = mansardRoof()
+    const upper = roofBodyPlanes(roof).slice(LOWER_PLANE_COUNT)
+
+    const runs = upper.map((plane) => {
+      const edge = roof.outline.find((candidate) => candidate.id === plane.edgeId)
+      if (edge === undefined) throw new Error(`no edge ${plane.edgeId}`)
+      return dot(subtract(plane.origin, edge.start), plane.inward)
+    })
+
+    expect(runs).toStrictEqual(SIDES.map(() => MANSARD_BREAK_RUN_MM))
+  })
+
+  it('has each upper plane at the plate height plus the break height over its origin', () => {
+    const roof = mansardRoof()
+    const body = roofBody(roof, FLOOR)
+    const upper = roofBodyPlanes(roof).slice(LOWER_PLANE_COUNT)
+
+    const heights = upper.map((plane) => eavePlaneHeightAt(body, plane, plane.origin))
+
+    expect(heights).toStrictEqual(
+      SIDES.map(() => MANSARD_PLATE_HEIGHT_MM + MANSARD_BREAK_HEIGHT_MM),
+    )
+  })
+})
