@@ -212,6 +212,24 @@ function snappedCounterclockwise(ring: readonly Point[]): Point[] {
 }
 
 /**
+ * The ring less each corner the boundary runs straight through, unless the input region had it.
+ * A corner one footprint leaves on a straight run stays off the outline after later footprints.
+ */
+function withoutAddedStraightCorners(
+  ring: readonly Point[],
+  inputCorners: readonly Point[],
+): Point[] {
+  return ring.filter((corner, index) => {
+    const previous = ring[(index + ring.length - 1) % ring.length] ?? corner
+    const next = ring[(index + 1) % ring.length] ?? corner
+    return (
+      inputCorners.some((inputCorner) => pointsCoincide(inputCorner, corner)) ||
+      !pointOnSegment(corner, previous, next, LENGTH_TOLERANCE_MM)
+    )
+  })
+}
+
+/**
  * The pieces of `region` left after each convex footprint is taken out of it. Region and
  * footprints may wind either way; each piece has a counterclockwise outline and clockwise holes.
  * A footprint inside the region becomes a hole, one across the outline notches it, and one that
@@ -225,11 +243,18 @@ export function subtractFootprints(
     outline: snappedCounterclockwise(region.outline),
     holes: region.holes.map((hole) => snappedCounterclockwise(hole).reverse()),
   }
+  const inputCorners = [oriented.outline, ...oriented.holes].flat()
   return footprints
     .filter((footprint) => !isDegeneratePolygon(footprint))
-    .reduce<
-      PlanRegion[]
-    >((pieces, footprint) => pieces.flatMap((piece) => subtractFootprint(piece, snappedCounterclockwise(footprint))), [oriented])
+    .reduce<PlanRegion[]>(
+      (pieces, footprint) =>
+        pieces.flatMap((piece) => subtractFootprint(piece, snappedCounterclockwise(footprint))),
+      [oriented],
+    )
+    .map((piece) => ({
+      outline: withoutAddedStraightCorners(piece.outline, inputCorners),
+      holes: piece.holes.map((hole) => withoutAddedStraightCorners(hole, inputCorners)),
+    }))
 }
 
 /** The total area of the regions: each outline's area less the areas of its holes. */
