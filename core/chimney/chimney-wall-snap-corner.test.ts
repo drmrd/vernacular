@@ -2,29 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
-import { closedRectangleWalls, WALL_THICKNESS_MM } from './chimney-wall-test-support'
+import {
+  closedRectangleWalls,
+  expectPose,
+  HALF_DEPTH_MM,
+  SNAP_RADIUS_MM,
+  WALL_THICKNESS_MM,
+} from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
-const SNAP_RADIUS_MM = 150
-const HALF_DEPTH_MM = 305
 const PRECISION = 6
 const CANT_RADIANS = Math.PI / 4
 const FACE_OFFSET_MM = WALL_THICKNESS_MM / 2
 
 function queryOver(walls: readonly Wall[]): ChimneyWallSnapQuery {
   return { faces: wallFaceLines(walls), toleranceMm: SNAP_RADIUS_MM }
-}
-
-function expectPose(
-  pose: ReturnType<typeof chimneyPoseAgainstWall>,
-  position: Point,
-  rotation: number,
-): void {
-  expect(pose).toBeDefined()
-  expect(pose!.position.x).toBeCloseTo(position.x, PRECISION)
-  expect(pose!.position.y).toBeCloseTo(position.y, PRECISION)
-  expect(pose!.rotation).toBeCloseTo(rotation, PRECISION)
 }
 
 function footprintCorners(position: Point, rotation: number): Point[] {
@@ -250,6 +243,7 @@ describe('chimneyPoseAgainstWall at the edge of the corner snap radius', () => {
 describe('chimneyPoseAgainstWall where two faces end almost together', () => {
   const JOIN_GAP_ABOVE_MM = 1.1
   const JOIN_GAP_BELOW_MM = 0.9
+  const JOIN_GAP_EXACT_MM = 1
   const POINTER: Point = { x: 150, y: 130 }
 
   function southAndWestFaces(gapMm: number): readonly WallFaceLine[] {
@@ -262,6 +256,17 @@ describe('chimneyPoseAgainstWall where two faces end almost together', () => {
   it('sets the stack into the corner when the ends are within a millimeter', () => {
     const pose = chimneyPoseAgainstWall(POINTER, {
       faces: southAndWestFaces(JOIN_GAP_BELOW_MM),
+      toleranceMm: SNAP_RADIUS_MM,
+    })
+
+    expect(pose).toBeDefined()
+    expect(Math.hypot(pose!.position.x - 405, pose!.position.y - 405)).toBeLessThan(1)
+    expect(pose!.rotation).toBeCloseTo(0, PRECISION)
+  })
+
+  it('sets the stack into the corner when the ends are exactly a millimeter apart', () => {
+    const pose = chimneyPoseAgainstWall(POINTER, {
+      faces: southAndWestFaces(JOIN_GAP_EXACT_MM),
       toleranceMm: SNAP_RADIUS_MM,
     })
 
