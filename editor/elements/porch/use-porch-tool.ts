@@ -10,14 +10,17 @@ import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridg
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
+import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { porchRefusalSentence } from './porch-tool-messages'
+import { PORCH_CORNER_CLEARED_SENTENCE, porchRefusalSentence } from './porch-tool-messages'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
-/** Two primary presses draw a porch on their rectangle, with corners that snap to wall faces. */
+const PORCH_KEYS = { cleared: PORCH_CORNER_CLEARED_SENTENCE }
+
+/** Two primary presses, or two Enters at the keyboard candidate, draw a porch on their rectangle, with corners that snap to wall faces. */
 export function usePorchTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const selection = useSelection()
@@ -39,6 +42,8 @@ export function usePorchTool(): ToolPointerHandlers {
     selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
     corners.drop()
   }
+
+  useRectangleToolKeys(corners, PORCH_KEYS, { floorId, snap: snapCorner, place: placePorch })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON) return

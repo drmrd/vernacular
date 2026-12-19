@@ -11,3 +11,5 @@ const REFUSAL_SENTENCES: Record<PorchPlacementRefusal, string> = {
 export function porchRefusalSentence(refusal: PorchPlacementRefusal): string {
   return REFUSAL_SENTENCES[refusal]
 }
+
+export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'

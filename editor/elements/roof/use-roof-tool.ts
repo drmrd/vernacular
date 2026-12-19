@@ -14,16 +14,20 @@ import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
+import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import {
+  CORNER_CLEARED_SENTENCE,
+  cornerSetSentence,
   COVERED_RECTANGLE_SENTENCE,
   RECTANGLE_REFUSAL_SENTENCE,
   ROOF_PLACED_SENTENCE,
 } from './roof-tool-messages'
-import { useRoofToolKeys } from './use-roof-tool-keys'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
+
+const ROOF_KEYS = { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence }
 
 /**
  * Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept.
@@ -67,7 +71,7 @@ export function useRoofTool(): ToolPointerHandlers {
     corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
   }
 
-  useRoofToolKeys(corners, { floorId, snap: snapCorner, place: placeRoof })
+  useRectangleToolKeys(corners, ROOF_KEYS, { floorId, snap: snapCorner, place: placeRoof })
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
