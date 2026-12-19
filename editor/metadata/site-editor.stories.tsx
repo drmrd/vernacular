@@ -31,3 +31,15 @@ export const Default: Story = {
     await expect(args.dispatch).toHaveBeenCalled()
   },
 }
+
+export const GroundLevelBelowFloorZero: Story = {
+  args: {
+    site: { gradeElevation: -900 },
+    units: 'metric',
+  },
+  play: async ({ canvasElement }) => {
+    const groundLevel = within(canvasElement).getByRole('textbox', { name: 'Ground level' })
+    await expect(groundLevel).toHaveValue('-0.9')
+    await expect(groundLevel).toHaveAccessibleDescription(/floor zero/i)
+  },
+}
