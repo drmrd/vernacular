@@ -89,35 +89,38 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
-/** The ring that starts with `start`: its chain of edges up to the one that returns to it. */
-function ringFrom(start: Edge, unused: Set<Edge>): Edge[] {
-  const ring: Edge[] = []
+/**
+ * The chain of edges from `start`, each taken from `unused`. It stops at the edge that returns
+ * to its start, or, left open, where no unused edge continues it.
+ */
+function chainFrom(start: Edge, unused: Set<Edge>): Edge[] {
+  const chain: Edge[] = []
   let edge: Edge | undefined = start
   while (edge !== undefined) {
     const current: Edge = edge
     unused.delete(current)
-    ring.push(current)
+    chain.push(current)
     edge = pointsCoincide(current.to, start.from)
       ? undefined
       : [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
-  return ring
+  return chain
 }
 
 /** The chains the edges link into, each edge used once and the first match taken at a junction. */
-function linkedRings(edges: readonly Edge[]): Edge[][] {
+function linkedChains(edges: readonly Edge[]): Edge[][] {
   const unused = new Set(edges)
-  const rings: Edge[][] = []
+  const chains: Edge[][] = []
   for (const start of edges) {
-    if (unused.has(start)) rings.push(ringFrom(start, unused))
+    if (unused.has(start)) chains.push(chainFrom(start, unused))
   }
-  return rings
+  return chains
 }
 
 /** Whether the chain's last edge returns to the start of its first. */
-function closesOnItself(ring: readonly Edge[]): boolean {
-  const first = ring[0]
-  const last = ring.at(-1)
+function closesOnItself(chain: readonly Edge[]): boolean {
+  const first = chain[0]
+  const last = chain.at(-1)
   return first !== undefined && last !== undefined && pointsCoincide(last.to, first.from)
 }
 
@@ -174,9 +177,9 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
     .filter((edge) => keepsFootprintEdge(edge, region))
     .map((edge) => ({ from: edge.to, to: edge.from }))
-  const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
-  return rings.every(closesOnItself)
-    ? regionsFromRings(rings.map((ring) => ring.map((edge) => edge.from)))
+  const chains = linkedChains([...keptRegionEdges, ...keptFootprintEdges])
+  return chains.every(closesOnItself)
+    ? regionsFromRings(chains.map((chain) => chain.map((edge) => edge.from)))
     : [region]
 }
 
