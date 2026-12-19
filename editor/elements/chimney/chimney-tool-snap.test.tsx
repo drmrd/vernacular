@@ -17,8 +17,9 @@ const OCCUPIED = 'A chimney already stands there'
 const HALF_STACK_MM = 305
 const WALL_FACE_OFFSET_MM = 100
 const TURN_DEGREES = 30
-const TURN_RADIANS = Math.PI / 6
-const TURNED_TOLERANCE_MM = 1e-6
+const TURN_RADIANS = (TURN_DEGREES * Math.PI) / 180
+const ANGLE_TOLERANCE_RAD = 1e-9
+const DISTANCE_TOLERANCE_MM = 1e-6
 
 const INSIDE_SOUTH: Point = { x: 4000, y: 150 }
 const OUTSIDE_SOUTH: Point = { x: 4000, y: -150 }
@@ -99,9 +100,9 @@ describe('a press with the Chimney tool near a wall face', () => {
 
     expect(chimneys()).toHaveLength(1)
     const stack = chimneys()[0]!
-    expect(Math.abs(stack.rotation - TURN_RADIANS)).toBeLessThan(TURNED_TOLERANCE_MM)
+    expect(Math.abs(stack.rotation - TURN_RADIANS)).toBeLessThan(ANGLE_TOLERANCE_RAD)
     expect(Math.abs(distanceFromTurnedSouthFace(stack.position) - HALF_STACK_MM)).toBeLessThan(
-      TURNED_TOLERANCE_MM,
+      DISTANCE_TOLERANCE_MM,
     )
   })
 
@@ -153,7 +154,7 @@ describe('the ghost of the Chimney tool near a wall face', () => {
     pressAt(near)
 
     const placed = chimneys()[0]!
-    expect(Math.abs(placed.rotation - TURN_RADIANS)).toBeLessThan(TURNED_TOLERANCE_MM)
+    expect(Math.abs(placed.rotation - TURN_RADIANS)).toBeLessThan(ANGLE_TOLERANCE_RAD)
     expect(ghost).toEqual(
       inMillimeters(
         placedChimneyFootprint({ position: placed.position, rotation: placed.rotation }),
