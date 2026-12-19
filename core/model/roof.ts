@@ -12,9 +12,15 @@ export interface RoofEdge {
 
 /** One bend of a roof profile: the slope changes at a height above the plate. */
 export interface RoofBreak {
-  /** Height of the bend above the plate line, in millimeters. */
+  /**
+   * Height of the bend above the plate line, in millimeters.
+   * @exclusiveMinimum 0
+   */
   height: number
-  /** Rise over run of the plane above the bend. 0 is a flat deck. */
+  /**
+   * Rise over run of the plane above the bend. 0 is a flat deck.
+   * @minimum 0
+   */
   pitchAbove: number
 }
 

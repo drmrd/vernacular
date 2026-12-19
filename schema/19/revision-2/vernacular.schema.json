@@ -742,11 +742,13 @@
       "properties": {
         "height": {
           "type": "number",
-          "description": "Height of the bend above the plate line, in millimeters."
+          "description": "Height of the bend above the plate line, in millimeters.",
+          "exclusiveMinimum": 0
         },
         "pitchAbove": {
           "type": "number",
-          "description": "Rise over run of the plane above the bend. 0 is a flat deck."
+          "description": "Rise over run of the plane above the bend. 0 is a flat deck.",
+          "minimum": 0
         }
       },
       "required": [
