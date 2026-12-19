@@ -191,3 +191,14 @@ describe('clearSiteGradeElevation', () => {
     expect(clearSiteGradeElevation().description).toBe('Clear site ground level')
   })
 })
+
+describe('the stored names of the ground level commands', () => {
+  it('keeps the exact command type ids that saved histories refer to', () => {
+    expect(SET_SITE_GRADE_ELEVATION).toBe('site/set-grade-elevation')
+    expect(CLEAR_SITE_GRADE_ELEVATION).toBe('site/clear-grade-elevation')
+  })
+
+  it('names the set undo step Set site ground level', () => {
+    expect(setSiteGradeElevation(0).description).toBe('Set site ground level')
+  })
+})
