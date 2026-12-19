@@ -1,8 +1,9 @@
 import type { Point } from '../model/types'
 import { distance, midpoint } from './point'
-import { pointInPolygon, polygonArea } from './polygon'
-import { segmentIntersection } from './segment'
-import { pointsCoincide } from './tolerance'
+import { isDegeneratePolygon, pointInPolygon, polygonArea } from './polygon'
+import { pointOnSegment, segmentIntersection } from './segment'
+import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
+import { dot, subtract } from './vector'
 
 /** A plan area with an outline and the holes inside it. */
 export interface PlanRegion {
@@ -25,6 +26,7 @@ function crossingsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
   return cutters
     .map((cutter) => segmentIntersection(edge.from, edge.to, cutter.from, cutter.to))
     .filter((crossing): crossing is Point => crossing !== null)
+    .map(snapPointToDerivedGrid)
     .filter(
       (crossing) => !pointsCoincide(crossing, edge.from) && !pointsCoincide(crossing, edge.to),
     )
@@ -38,11 +40,29 @@ function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
   })
 }
 
-function regionContains(region: PlanRegion, point: Point): boolean {
+function sideThrough(point: Point, ring: readonly Point[]): Edge | undefined {
+  return ringEdges(ring).find((side) =>
+    pointOnSegment(point, side.from, side.to, LENGTH_TOLERANCE_MM),
+  )
+}
+
+function regionStrictlyContains(region: PlanRegion, point: Point): boolean {
   return (
     pointInPolygon(point, region.outline) &&
-    !region.holes.some((hole) => pointInPolygon(point, hole))
+    !region.holes.some((hole) => pointInPolygon(point, hole)) &&
+    [region.outline, ...region.holes].every((ring) => sideThrough(point, ring) === undefined)
   )
+}
+
+/**
+ * A region edge outside the footprint stays. One along a footprint side stays only when the two
+ * run opposite ways, so the region lies on one side and the footprint on the other.
+ */
+function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
+  const middle = midpoint(edge.from, edge.to)
+  const shared = sideThrough(middle, footprint)
+  if (shared === undefined) return !pointInPolygon(middle, footprint)
+  return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
 function ringFrom(start: Edge, unused: Set<Edge>): Point[] {
@@ -52,7 +72,9 @@ function ringFrom(start: Edge, unused: Set<Edge>): Point[] {
     const current: Edge = edge
     unused.delete(current)
     corners.push(current.from)
-    edge = [...unused].find((next) => pointsCoincide(next.from, current.to))
+    edge = pointsCoincide(current.to, start.from)
+      ? undefined
+      : [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
   return corners
 }
@@ -67,8 +89,9 @@ function linkedRings(edges: readonly Edge[]): Point[][] {
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
-  const outlines = rings.filter((ring) => polygonArea(ring) > 0)
-  const holes = rings.filter((ring) => polygonArea(ring) < 0)
+  const usable = rings.filter((ring) => !isDegeneratePolygon(ring))
+  const outlines = usable.filter((ring) => polygonArea(ring) > 0)
+  const holes = usable.filter((ring) => polygonArea(ring) < 0)
   return outlines.map((outline) => ({
     outline,
     holes: holes.filter((hole) => hole.every((corner) => pointInPolygon(corner, outline))),
@@ -78,13 +101,19 @@ function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
 function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): PlanRegion[] {
   const regionEdges = [region.outline, ...region.holes].flatMap(ringEdges)
   const footprintEdges = ringEdges(footprint)
-  const keptRegionEdges = splitEdges(regionEdges, footprintEdges).filter(
-    (edge) => !pointInPolygon(midpoint(edge.from, edge.to), footprint),
+  const keptRegionEdges = splitEdges(regionEdges, footprintEdges).filter((edge) =>
+    keepsRegionEdge(edge, footprint),
   )
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
-    .filter((edge) => regionContains(region, midpoint(edge.from, edge.to)))
+    .filter((edge) => regionStrictlyContains(region, midpoint(edge.from, edge.to)))
     .map((edge) => ({ from: edge.to, to: edge.from }))
   return regionsFromRings(linkedRings([...keptRegionEdges, ...keptFootprintEdges]))
+}
+
+/** The ring on the derived grid, wound counterclockwise. */
+function counterclockwise(ring: readonly Point[]): Point[] {
+  const snapped = ring.map(snapPointToDerivedGrid)
+  return polygonArea(snapped) < 0 ? snapped.reverse() : snapped
 }
 
 /**
@@ -96,9 +125,14 @@ export function subtractFootprints(
   region: PlanRegion,
   footprints: readonly (readonly Point[])[],
 ): PlanRegion[] {
+  const oriented: PlanRegion = {
+    outline: counterclockwise(region.outline),
+    holes: region.holes.map((hole) => counterclockwise(hole).reverse()),
+  }
   return footprints.reduce<PlanRegion[]>(
-    (pieces, footprint) => pieces.flatMap((piece) => subtractFootprint(piece, footprint)),
-    [region],
+    (pieces, footprint) =>
+      pieces.flatMap((piece) => subtractFootprint(piece, counterclockwise(footprint))),
+    [oriented],
   )
 }
 
