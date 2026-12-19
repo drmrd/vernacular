@@ -1,7 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
-import { edgeLength, endOf, startOf } from './porch-flight-span'
-import { flightFittedTo } from './porch-steps-fit'
+import { edgeLength, endOf, flightFittedTo, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -86,17 +85,16 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
 
 /**
  * The steps of the porch with one more flight, last in the list, at the middle of the longest
- * open edge that holds no flight. Undefined when every open edge holds a flight.
- * The porch is wound counterclockwise first, so the list is in the frame `setPorchSteps` expects,
- * whichever way the outline is stored.
- * On a tie in length, the first edge in the wound outline order wins. On an edge shorter than the default
- * width, the flight is as wide as the edge. The new flight gets a fresh random id; the function
- * is otherwise pure.
- * With `at`, the flight is instead centered at that place on that edge, narrowed to a short edge,
- * and moved to the nearest gap between the flights already on the edge that holds it, flush with a
- * flight or an edge end when the place is too close. On a tie in distance, the gap earlier along
- * the counterclockwise edge wins. Flights already on the edge stay where they
- * are. Undefined when the edge is unknown or attached, or no gap holds the flight.
+ * open edge that holds no flight. Undefined when every open edge holds a flight. The porch is
+ * wound counterclockwise first, so the list is in the frame `setPorchSteps` expects, whichever
+ * way the outline is stored. On a tie in length, the first edge in the wound outline order wins.
+ * On an edge shorter than the default width, the flight is as wide as the edge. The new flight
+ * gets a fresh random id; the function is otherwise pure.
+ * With `at`, the flight is instead centered at that place on that edge, narrowed to a short
+ * edge, and moved to the nearest gap between the flights already on the edge that holds it,
+ * flush with a flight or an edge end when the place is too close. On a tie in distance, the gap
+ * earlier along the counterclockwise edge wins. Flights already on the edge stay where they are.
+ * Undefined when the edge is unknown or attached, or no gap holds the flight.
  */
 export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps[] | undefined {
   const wound = woundStoredPorch(porch)

@@ -36,3 +36,12 @@ export function flightsOverlap(first: PorchSteps, second: PorchSteps): boolean {
 export function flightLiesWithin(flight: PorchSteps, length: number): boolean {
   return startOf(flight) >= -LENGTH_TOLERANCE_MM && endOf(flight) <= length + LENGTH_TOLERANCE_MM
 }
+
+/** The flight moved the least distance along an edge of this length, or narrowed to fill it. */
+export function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
+  if (flightLiesWithin(flight, length)) return flight
+  if (flight.width > length) return { ...flight, width: length, position: length / 2 }
+  const halfWidth = flight.width / 2
+  const position = Math.min(Math.max(flight.position, halfWidth), length - halfWidth)
+  return { ...flight, position }
+}

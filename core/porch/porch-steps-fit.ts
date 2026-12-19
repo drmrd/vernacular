@@ -2,7 +2,7 @@ import { nextOf, woundByArea } from '../geometry/convex-loop-rules'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Point } from '../model/types'
-import { edgeLength, flightLiesWithin } from './porch-flight-span'
+import { edgeLength, flightFittedTo } from './porch-flight-span'
 import { flightsSlidApart } from './porch-steps-slide'
 import { woundStoredPorch } from './porch-winding'
 
@@ -39,15 +39,6 @@ function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineC
   }
   const direction = directionOf(change.after, edge)
   return (center.x - edge.start.x) * direction.x + (center.y - edge.start.y) * direction.y
-}
-
-/** The flight moved the least distance along an edge of this length, or narrowed to fill it. */
-export function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
-  if (flightLiesWithin(flight, length)) return flight
-  if (flight.width > length) return { ...flight, width: length, position: length / 2 }
-  const halfWidth = flight.width / 2
-  const position = Math.min(Math.max(flight.position, halfWidth), length - halfWidth)
-  return { ...flight, position }
 }
 
 /** The flight fitted alone to its open edge, or none when that edge is gone, attached, or empty. */
