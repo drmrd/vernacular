@@ -20,8 +20,8 @@ interface FaceDistance {
 function nearerFace(best: FaceDistance | undefined, candidate: FaceDistance): FaceDistance {
   if (best === undefined) return candidate
   const gap = candidate.distanceMm - best.distanceMm
-  const isTie = Math.abs(gap) < LENGTH_TOLERANCE_MM
-  return gap < 0 || (isTie && candidate.face.positiveSide) ? candidate : best
+  if (Math.abs(gap) < LENGTH_TOLERANCE_MM) return candidate.face.positiveSide ? candidate : best
+  return gap < 0 ? candidate : best
 }
 
 /** The face direction as a turn of at least zero and less than a half turn. */
@@ -33,7 +33,8 @@ function halfTurnRotation(face: WallFaceLine): number {
 
 /**
  * The pose of a stack standing flush against the wall face nearest `raw`, on that face's open side,
- * or undefined when no face lies within the tolerance.
+ * or undefined when no face lies within the tolerance. The rotation is the face direction folded
+ * into at least zero and less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
