@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchSteps } from '../model/porch'
 import {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
@@ -28,6 +29,7 @@ const NEW_FLIGHT_FLUSH_AFTER_NEAR_FLIGHT_MM = 2700
 const CLOCKWISE_FLIGHT_POSITION_MM = 1000
 const COUNTERCLOCKWISE_FLIGHT_POSITION_MM = 5000
 const PLACE_ON_WOUND_OUTLINE_MM = 1500
+const GAP_JUST_FITTING_FLIGHT_POSITION_MM = NEW_FLIGHT_FLUSH_BEFORE_SAMPLE_MM - LENGTH_TOLERANCE_MM
 const CROWDED_FLIGHT_POSITIONS_MM = [1000, 2600, 4200, 5400]
 
 function positionsOf(steps: PorchSteps[] | undefined): number[] {
@@ -209,5 +211,52 @@ describe('withNewPorchSteps with a place among flights already on the edge', () 
     expect(positionsOf(fromClockwise)).toEqual(
       positionsOf(withNewPorchSteps(counterclockwise, place)),
     )
+  })
+})
+
+describe('withNewPorchSteps boundaries and winding', () => {
+  it('puts the new flight flush before a flight that is centered exactly at the place given', () => {
+    const steps = withNewPorchSteps(samplePorch(), {
+      edgeId: 'south',
+      position: SAMPLE_FLIGHT_CENTER_MM,
+    })
+
+    expect(lastOf(steps).position).toBe(NEW_FLIGHT_FLUSH_BEFORE_SAMPLE_MM)
+  })
+
+  it('uses a gap that is as wide as the new flight less the length tolerance', () => {
+    const porch = samplePorch({
+      steps: [sampleFlight('boundary-steps', 'south', GAP_JUST_FITTING_FLIGHT_POSITION_MM)],
+    })
+
+    const steps = withNewPorchSteps(porch, { edgeId: 'south', position: 100 })
+
+    expect(steps).toHaveLength(2)
+    expect(lastOf(steps).position).toBeCloseTo(
+      NEW_PORCH_STEPS_WIDTH_MM / 2 - LENGTH_TOLERANCE_MM,
+      4,
+    )
+  })
+
+  describe('with no place on a porch stored clockwise', () => {
+    function clockwiseWithFlightOnSouth(): Porch {
+      return clockwiseForm(
+        samplePorch({
+          steps: [sampleFlight('front-steps', 'south', CLOCKWISE_FLIGHT_POSITION_MM)],
+        }),
+      )
+    }
+
+    it('lists the flights already there in the counterclockwise frame that setPorchSteps expects', () => {
+      const steps = withNewPorchSteps(clockwiseWithFlightOnSouth())
+
+      expect(steps?.[0]?.position).toBe(COUNTERCLOCKWISE_FLIGHT_POSITION_MM)
+    })
+
+    it('breaks a tie between the longest free edges by the counterclockwise order', () => {
+      const steps = withNewPorchSteps(clockwiseWithFlightOnSouth())
+
+      expect(lastOf(steps).edgeId).toBe('east')
+    })
   })
 })
