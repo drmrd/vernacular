@@ -85,6 +85,23 @@ interface LengthEntry {
   pressUnit: () => void
 }
 
+// The unit the user picked and the unit system it was picked under.
+interface UnitChoice {
+  system: UnitSystem
+  unit: AssumedUnit
+}
+
+// The entry unit follows the project's unit system: a unit the user picked holds only while
+// the system it was picked under stays current, otherwise the system's default unit applies.
+function useUnitChoice(system: UnitSystem) {
+  const [choice, setChoice] = useState<UnitChoice>({ system, unit: DEFAULT_ENTRY_UNIT[system] })
+  return {
+    entryUnit: choice.system === system ? choice.unit : DEFAULT_ENTRY_UNIT[system],
+    outdated: choice.system !== system,
+    pickUnit: (unit: AssumedUnit) => setChoice({ system, unit }),
+  }
+}
+
 interface LengthActions {
   onCommitMm: (mm: number) => void
   onClear?: (() => void) | undefined
@@ -168,9 +185,16 @@ function useEntryText(
 // than a commit, so a unit switch never dispatches a resize.
 function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActions): LengthEntry {
   const switchingUnit = useRef(false)
-  const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
+  const { entryUnit, outdated, pickUnit } = useUnitChoice(system)
   const { text, setText, edited, error, setError, settle, typeText, commitMm, clearValue } =
     useEntryText(valueMm, entryUnit, actions)
+  if (outdated) {
+    // The project switched unit systems, so the picked unit no longer applies.
+    pickUnit(entryUnit)
+    setText(formatEntryMagnitude(valueMm, entryUnit))
+    setError(null)
+    settle()
+  }
   const commit = (): void =>
     commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
 
@@ -179,7 +203,7 @@ function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActi
     if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
     setText(formatEntryMagnitude(currentMm(text, entryUnit, valueMm), nextUnit))
-    setEntryUnit(nextUnit)
+    pickUnit(nextUnit)
     setError(null)
     settle()
     switchingUnit.current = false
