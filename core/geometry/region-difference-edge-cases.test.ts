@@ -158,3 +158,76 @@ describe('subtractFootprints where footprints merge into one hole', () => {
     expect(sortedCorners(piece.holes[0] ?? [])).toEqual(MERGED_HOLE_CORNERS)
   })
 })
+
+describe('subtractFootprints for corners that the input region did not have', () => {
+  function sortedPoints(ring: readonly Point[]): Point[] {
+    return [...ring].sort((a, b) => a.x - b.x || a.y - b.y)
+  }
+
+  const lShape: PlanRegion = {
+    outline: [
+      { x: 0, y: 0 },
+      { x: 4000, y: 0 },
+      { x: 4000, y: 2000 },
+      { x: 2000, y: 2000 },
+      { x: 2000, y: 4000 },
+      { x: 0, y: 4000 },
+    ],
+    holes: [],
+  }
+
+  const roomWithStraightCorner: PlanRegion = {
+    outline: [
+      { x: 0, y: 0 },
+      { x: 3000, y: 0 },
+      { x: 6000, y: 0 },
+      { x: 6000, y: 4000 },
+      { x: 0, y: 4000 },
+    ],
+    holes: [],
+  }
+
+  it('drops the corner where an earlier footprint joins a later one on a straight edge', () => {
+    const footprints = [
+      rectangle({ x: 1500, y: 2000 }, 300, 300),
+      rectangle({ x: 1500, y: 1500 }, 1000, 500),
+    ]
+
+    const piece = onlyRegion(subtractFootprints(lShape, footprints))
+
+    expect(piece.holes).toHaveLength(0)
+    expect(sortedPoints(piece.outline)).toEqual(
+      sortedPoints([
+        { x: 0, y: 0 },
+        { x: 4000, y: 0 },
+        { x: 4000, y: 2000 },
+        { x: 2500, y: 2000 },
+        { x: 2500, y: 1500 },
+        { x: 1500, y: 1500 },
+        { x: 1500, y: 2300 },
+        { x: 1800, y: 2300 },
+        { x: 1800, y: 2000 },
+        { x: 2000, y: 2000 },
+        { x: 2000, y: 4000 },
+        { x: 0, y: 4000 },
+      ]),
+    )
+  })
+
+  it('keeps a straight-through corner of the input region when a footprint cuts elsewhere', () => {
+    const notchInSouthEdge = rectangle({ x: 2695, y: 3695 }, STACK_SIZE_MM, STACK_SIZE_MM)
+
+    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [notchInSouthEdge]))
+
+    expect(sortedPoints(piece.outline)).toContainEqual({ x: 3000, y: 0 })
+    expect(piece.outline).toHaveLength(NOTCH_CORNERS + 1)
+  })
+
+  it('keeps a straight-through corner of the input region when a footprint runs along its edge', () => {
+    const alongNorthEdge = rectangle({ x: 2695, y: -STACK_SIZE_MM }, STACK_SIZE_MM, STACK_SIZE_MM)
+
+    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [alongNorthEdge]))
+
+    expect(sortedPoints(piece.outline)).toEqual(sortedPoints(roomWithStraightCorner.outline))
+  })
+})
