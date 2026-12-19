@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useCallback, useRef } from 'react'
 import {
   chimneyPoseAgainstWall,
   wallFaceLines,
@@ -17,24 +17,27 @@ interface FaceLineCache {
 
 /**
  * A function from a raw plan point to the pose a stack takes there: flush against the nearest wall
- * face of the active floor when snapping is on and a face lies within the snap radius, else the raw
- * point with no turn.
+ * face of the active floor when snapping is on, is not bypassed, and a face lies within the snap
+ * radius, else the raw point with no turn.
  */
-export function useChimneyPose(): (raw: Point) => ChimneyPose {
+export function useChimneyPose(): (raw: Point, bypassed: boolean) => ChimneyPose {
   const session = useEditorSession()
   const floorId = useActiveFloorId()
   const toleranceMm = useSnapToleranceMm()
   const cache = useRef<FaceLineCache | null>(null)
 
-  function faceLines(): readonly WallFaceLine[] {
+  const faceLines = useCallback((): readonly WallFaceLine[] => {
     const walls = session.getProject().floors.find((floor) => floor.id === floorId)?.walls ?? []
     if (cache.current?.walls !== walls) cache.current = { walls, faces: wallFaceLines(walls) }
     return cache.current.faces
-  }
+  }, [session, floorId])
 
-  return (raw) => {
-    const unsnapped: ChimneyPose = { position: raw, rotation: 0 }
-    if (toleranceMm === undefined) return unsnapped
-    return chimneyPoseAgainstWall(raw, { faces: faceLines(), toleranceMm }) ?? unsnapped
-  }
+  return useCallback(
+    (raw, bypassed) => {
+      const unsnapped: ChimneyPose = { position: raw, rotation: 0 }
+      if (bypassed || toleranceMm === undefined) return unsnapped
+      return chimneyPoseAgainstWall(raw, { faces: faceLines(), toleranceMm }) ?? unsnapped
+    },
+    [toleranceMm, faceLines],
+  )
 }

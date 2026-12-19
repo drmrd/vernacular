@@ -13,6 +13,8 @@ import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useViewport } from '../../plan/viewport-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
+import { useHeldAltKey } from '../../plan/use-held-alt-key'
+import { snapBypassed } from './chimney-snap-bypass'
 import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
 import { useChimneyPose } from './use-chimney-pose'
 import { useChimneyToolKeys } from './use-chimney-tool-keys'
@@ -62,6 +64,32 @@ function useCandidateGhost(): CandidateGhost {
 }
 
 /**
+ * Draws the ghost for a raw pointer point, bypassing the snap while Alt is held. Pressing or
+ * releasing Alt re-resolves the last point, so the ghost changes without a pointer move.
+ */
+function useGhostFollowingPointer(
+  poseAt: (raw: Point, bypassed: boolean) => ChimneyPose,
+): (raw: Point) => void {
+  const { moveOutline } = useToolFeedback()
+  const altHeld = useHeldAltKey(true)
+  const lastRawPoint = useRef<Point | null>(null)
+
+  const draw = useCallback(
+    (raw: Point): void => {
+      lastRawPoint.current = raw
+      moveOutline(placedChimneyFootprint(poseAt(raw, snapBypassed({ altKey: altHeld }))))
+    },
+    [altHeld, moveOutline, poseAt],
+  )
+
+  useEffect(() => {
+    if (lastRawPoint.current !== null) draw(lastRawPoint.current)
+  }, [draw])
+
+  return draw
+}
+
+/**
  * One primary press places a default stack at the pointer on the active floor and selects it. The
  * ghost, the outline of the stack a press would place, follows the pointer and returns to the
  * candidate when the pointer leaves the plan. The arrow keys move the candidate and Enter places at
@@ -74,12 +102,13 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { feedback, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
+  const followPointer = useGhostFollowingPointer(poseAt)
 
   const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost()
 
-  function placeAt(point: Point): void {
+  function placeAt(point: Point, bypassed = false): void {
     if (floorId === null) return
-    const pose = poseAt(point)
+    const pose = poseAt(point, bypassed)
     const placement = chimneyPlacement(session.getProject(), floorId, pose)
     if ('refusal' in placement) {
       if (placement.refusal === 'occupied') showGhostAt(pose, { notice: OCCUPIED_SENTENCE })
@@ -94,12 +123,12 @@ export function useChimneyTool(): ToolPointerHandlers {
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
     if (event.button !== PRIMARY_BUTTON) return
-    placeAt(eventToWorld(event, viewport))
+    placeAt(eventToWorld(event, viewport), snapBypassed(event))
   }
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
     if (feedback.transient) showGhostAt(unturnedAt(candidateRef.current))
-    moveOutline(placedChimneyFootprint(poseAt(eventToWorld(event, viewport))))
+    followPointer(eventToWorld(event, viewport))
   }
 
   function onPointerLeave(): void {
