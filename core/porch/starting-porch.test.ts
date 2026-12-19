@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { createWall } from '../model/factories'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdgeKind } from '../model/roof'
-import type { Point, Wall } from '../model/types'
+import type { Point } from '../model/types'
 import { porchPresetFor } from '../registries/porch-presets'
 import { NEW_PORCH_STEPS_TREAD_DEPTH_MM, NEW_PORCH_STEPS_WIDTH_MM } from './new-porch-steps'
+import { FRONT_FACE_Y_MM, STORY_WIDTH_MM, storyWalls, wall } from './porch-story-test-support'
 import { startingPorch } from './starting-porch'
 
-const WALL_THICKNESS_MM = 200
-const STORY_WIDTH_MM = 8000
-const STORY_DEPTH_MM = 6000
-const FRONT_FACE_Y_MM = -100
 const PORCH_ID = 'porch-under-test'
 const PORCH_WIDTH_MM = 6000
 const PORCH_DEPTH_MM = 2400
@@ -29,22 +25,6 @@ const FRONT_FACE_START: Point = FRONT_PORCH_CLOCKWISE[0] as Point
 const FRONT_FACE_END: Point = FRONT_PORCH_CLOCKWISE[1] as Point
 const FAR_EDGE_START: Point = FRONT_PORCH_CLOCKWISE[2] as Point
 const FAR_EDGE_END: Point = FRONT_PORCH_CLOCKWISE[3] as Point
-
-function wall(id: string, start: Point, end: Point): Wall {
-  return createWall(start, end, { id, thickness: WALL_THICKNESS_MM })
-}
-
-function storyWalls(): Wall[] {
-  const corners: Point[] = [
-    { x: 0, y: 0 },
-    { x: STORY_WIDTH_MM, y: 0 },
-    { x: STORY_WIDTH_MM, y: STORY_DEPTH_MM },
-    { x: 0, y: STORY_DEPTH_MM },
-  ]
-  return corners.map((corner, index) =>
-    wall(`wall-${index}`, corner, corners[(index + 1) % corners.length] as Point),
-  )
-}
 
 function front(period: Period, corners = FRONT_PORCH_CLOCKWISE): Porch {
   return startingPorch({ id: PORCH_ID, corners, walls: storyWalls(), period })
