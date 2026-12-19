@@ -44,6 +44,11 @@ function shapeOf(room: RoomSceneNode) {
   }
 }
 
+/** No stack stands in a room, so each room keeps the whole area the walls give it. */
+function twoStoreyProjectWithoutStack(): Project {
+  return { ...twoStoreyProject(), chimneys: [] }
+}
+
 describe('the plan geometry of the pure scene graph', () => {
   it('carries one plan geometry per floor, in floor order', () => {
     const project = twoStoreyProject()
@@ -65,8 +70,8 @@ describe('the plan geometry of the pure scene graph', () => {
     })
   })
 
-  it('gives each room node without a custom polygon the area of its plan geometry room', () => {
-    const project = twoStoreyProject()
+  it('gives each room node that no stack cuts the area of its plan geometry room', () => {
+    const project = twoStoreyProjectWithoutStack()
     const graph = deriveSceneGraph(project)
 
     for (const floor of project.floors) {
@@ -80,8 +85,8 @@ describe('the plan geometry of the pure scene graph', () => {
     }
   })
 
-  it('gives the room nodes of a floor on its own as the scene graph does', () => {
-    const project = twoStoreyProject()
+  it('gives the room nodes of a floor on its own as the scene graph does when no stack cuts them', () => {
+    const project = twoStoreyProjectWithoutStack()
     const graph = deriveSceneGraph(project)
 
     for (const floor of project.floors) {
