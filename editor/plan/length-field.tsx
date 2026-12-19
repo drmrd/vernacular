@@ -59,6 +59,12 @@ export interface LengthFieldProps {
   preferences: UnitPreferences
   onCommitMm: (mm: number) => void
   /**
+   * Offered when emptying the field is meaningful, such as removing an optional value.
+   * An empty commit (empty or spaces only, on Enter or blur) then calls it once and never
+   * `onCommitMm`; without it, an empty commit is a rejected entry.
+   */
+  onClear?: (() => void) | undefined
+  /**
    * An explanation of the accepted value from the field's owner, such as a limit
    * the owner applies. It is not a validation failure, so it never marks the
    * control invalid, and a rejected entry takes the hint slot away from it.
@@ -79,16 +85,22 @@ interface LengthEntry {
   pressUnit: () => void
 }
 
-interface CommitSinks {
+interface LengthActions {
   onCommitMm: (mm: number) => void
+  onClear?: (() => void) | undefined
+}
+
+interface CommitSinks extends LengthActions {
   setError: (message: string | null) => void
 }
 
 // Parses the text in the selected unit and dispatches it, recording a rejection
-// message instead when the command or the entry is refused.
+// message instead when the command or the entry is refused. An empty entry clears the
+// value when the owner offers a clear action.
 function commitText(text: string, entryUnit: AssumedUnit, sinks: CommitSinks): void {
   try {
-    sinks.onCommitMm(parseLength(text, { assumeUnit: entryUnit }))
+    if (sinks.onClear && text.trim() === '') sinks.onClear()
+    else sinks.onCommitMm(parseLength(text, { assumeUnit: entryUnit }))
     sinks.setError(null)
   } catch (err) {
     // A rejected command or unparseable entry keeps the text without dispatching,
@@ -110,7 +122,11 @@ function currentMm(text: string, entryUnit: AssumedUnit, fallbackMm: number): nu
 // Holds the editable text. Whenever the value changes and no uncommitted edit is pending (after an
 // undo, an edit elsewhere, or a commit from this field), the text shows the new value in the
 // selected entry unit.
-function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: number) => void) {
+function useEntryText(
+  valueMm: number,
+  entryUnit: AssumedUnit,
+  { onCommitMm, onClear }: LengthActions,
+) {
   const [text, setText] = useState(() => formatEntryMagnitude(valueMm, entryUnit))
   const [edited, setEdited] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -137,25 +153,25 @@ function useEntryText(valueMm: number, entryUnit: AssumedUnit, onCommitMm: (mm: 
       onCommitMm(mm)
       setEdited(false)
     },
+    clearValue:
+      onClear &&
+      (() => {
+        onClear()
+        setEdited(false)
+      }),
   }
 }
 
 // Drives the editable text and selected entry unit. Pressing a unit button steals
 // focus from the input; the switching flag turns that blur into a re-express rather
 // than a commit, so a unit switch never dispatches a resize.
-function useLengthEntry(
-  system: UnitSystem,
-  valueMm: number,
-  onCommitMm: (mm: number) => void,
-): LengthEntry {
+function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActions): LengthEntry {
   const switchingUnit = useRef(false)
   const [entryUnit, setEntryUnit] = useState<AssumedUnit>(DEFAULT_ENTRY_UNIT[system])
-  const { text, setText, edited, error, setError, settle, typeText, commitMm } = useEntryText(
-    valueMm,
-    entryUnit,
-    onCommitMm,
-  )
-  const commit = (): void => commitText(text, entryUnit, { onCommitMm: commitMm, setError })
+  const { text, setText, edited, error, setError, settle, typeText, commitMm, clearValue } =
+    useEntryText(valueMm, entryUnit, actions)
+  const commit = (): void =>
+    commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
 
   function changeUnit(next: string): void {
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
@@ -191,8 +207,8 @@ function useLengthEntry(
  * A unit-aware length input whose entry unit is user-selectable via a segmented
  * picker, decoupled from how values are displayed elsewhere. The text holds a bare
  * magnitude in the chosen entry unit; an unparseable entry dispatches nothing and
- * keeps its text. Shared by the opening, furniture, wall, and room inspectors. The text
- * follows `valueMm` unless it holds an uncommitted edit.
+ * keeps its text. Shared by the opening, furniture, wall, and room inspectors and the site
+ * panel's ground level field. The text follows `valueMm` unless it holds an uncommitted edit.
  */
 export function LengthField({
   inputId,
@@ -200,16 +216,15 @@ export function LengthField({
   valueMm,
   preferences,
   onCommitMm,
+  onClear,
   notice,
 }: LengthFieldProps): ReactElement {
   const system = preferences.system
-  const entry = useLengthEntry(system, valueMm, onCommitMm)
+  const entry = useLengthEntry(system, valueMm, { onCommitMm, onClear })
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
     // An Enter inside a text composition belongs to the input method.
-    if (event.key === 'Enter' && !isComposingKey(event)) {
-      entry.commit()
-    }
+    if (event.key === 'Enter' && !isComposingKey(event)) entry.commit()
   }
 
   return (
