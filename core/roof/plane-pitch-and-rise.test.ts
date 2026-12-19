@@ -128,6 +128,44 @@ describe('halfPlaneBelow for planes of different pitch that face along x or diag
   })
 })
 
+describe('halfPlaneBelow for an upper pitch far below the lower pitch', () => {
+  const TINY_PITCHES = [1e-150, 1e-306, 1e-310]
+
+  function numbersOf(plane: EavePlane, other: EavePlane): number[] {
+    const { normal, offset } = halfPlaneBelow(plane, other)
+    return [normal.x, normal.y, offset]
+  }
+
+  it.each(TINY_PITCHES)('gives finite numbers for the crease at an upper pitch of %s', (pitch) => {
+    const upper = upperPlane(pitch)
+
+    expect(numbersOf(lowerPlane, upper).filter((value) => !Number.isFinite(value))).toEqual([])
+    expect(numbersOf(upper, lowerPlane).filter((value) => !Number.isFinite(value))).toEqual([])
+  })
+
+  it.each(TINY_PITCHES)(
+    'keeps the crease on the line where the planes are level at %s',
+    (pitch) => {
+      const upper = upperPlane(pitch)
+
+      expect(isBelow(lowerPlane, upper, { x: 0, y: BREAK_LINE_Y_MM - 1 })).toBe(true)
+      expect(isBelow(lowerPlane, upper, { x: 0, y: BREAK_LINE_Y_MM + 1 })).toBe(false)
+      expect(isBelow(upper, lowerPlane, { x: 0, y: BREAK_LINE_Y_MM - 1 })).toBe(false)
+      expect(isBelow(upper, lowerPlane, { x: 0, y: BREAK_LINE_Y_MM + 1 })).toBe(true)
+    },
+  )
+
+  it('gives the same crease bits as the equal-pitch formula for two upper planes of one pitch', () => {
+    const near = upperPlane(UPPER_PITCH)
+    const far: EavePlane = { ...near, inward: { x: 0, y: -1 }, origin: { x: 0, y: 4000 } }
+
+    expect(halfPlaneBelow(near, far)).toStrictEqual({
+      normal: { x: far.inward.x - near.inward.x, y: far.inward.y - near.inward.y },
+      offset: dot(far.origin, far.inward) - dot(near.origin, near.inward),
+    })
+  })
+})
+
 describe('eavePlanes', () => {
   it("gives every plane the roof's pitch and a rise of 0", () => {
     const roof = sampleRoof({}, { pitch: LOWER_PITCH })
