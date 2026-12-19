@@ -116,16 +116,18 @@ function ringFrom(start: SplitEdge, unused: Set<SplitEdge>): SplitEdge[] | null 
 }
 
 /**
- * The corners of a closed ring of edges, less the points the split added that the ring runs
- * straight through. Corners of the input rings stay, even where they are collinear.
+ * The corners of a closed ring of edges, less the straight-through points that either edge got
+ * from a split. That covers points the split added and corners of a hole that a footprint merges
+ * with, where the footprint side runs on past them. A collinear input corner stays when neither of
+ * its edges was split there.
  */
 function ringCorners(ring: readonly SplitEdge[]): Point[] {
   return ring
     .filter((edge, index) => {
       const previous = ring[(index + ring.length - 1) % ring.length] ?? edge
-      const addedBySplit = previous.splitTo && edge.splitFrom
+      const splitAtCorner = previous.splitTo || edge.splitFrom
       return !(
-        addedBySplit && pointOnSegment(edge.from, previous.from, edge.to, LENGTH_TOLERANCE_MM)
+        splitAtCorner && pointOnSegment(edge.from, previous.from, edge.to, LENGTH_TOLERANCE_MM)
       )
     })
     .map((edge) => edge.from)
