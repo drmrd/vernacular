@@ -19,12 +19,6 @@ interface Edge {
   readonly to: Point
 }
 
-/** A piece of a split edge, with which of its ends are points the split added. */
-interface SplitEdge extends Edge {
-  readonly splitFrom: boolean
-  readonly splitTo: boolean
-}
-
 function ringEdges(ring: readonly Point[]): Edge[] {
   return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
 }
@@ -54,16 +48,10 @@ function splitPointsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
     .sort((first, second) => distance(edge.from, first) - distance(edge.from, second))
 }
 
-function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): SplitEdge[] {
+function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
   return edges.flatMap((edge) => {
     const corners = [edge.from, ...splitPointsAlong(edge, cutters), edge.to]
-    const lastIndex = corners.length - 1
-    return corners.slice(1).map((to, index) => ({
-      from: corners[index] ?? to,
-      to,
-      splitFrom: index > 0,
-      splitTo: index + 1 < lastIndex,
-    }))
+    return corners.slice(1).map((to, index) => ({ from: corners[index] ?? to, to }))
   })
 }
 
@@ -102,11 +90,11 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
 }
 
 /** The ring that starts with `start`, or null when its chain of edges does not close. */
-function ringFrom(start: SplitEdge, unused: Set<SplitEdge>): SplitEdge[] | null {
-  const ring: SplitEdge[] = []
-  let edge: SplitEdge | undefined = start
+function ringFrom(start: Edge, unused: Set<Edge>): Edge[] | null {
+  const ring: Edge[] = []
+  let edge: Edge | undefined = start
   while (edge !== undefined) {
-    const current: SplitEdge = edge
+    const current: Edge = edge
     unused.delete(current)
     ring.push(current)
     if (pointsCoincide(current.to, start.from)) return ring
@@ -115,32 +103,16 @@ function ringFrom(start: SplitEdge, unused: Set<SplitEdge>): SplitEdge[] | null 
   return null
 }
 
-/**
- * The corners of a closed ring of edges, less the straight-through points that either edge got
- * from a split. That covers points the split added and corners of a hole that a footprint merges
- * with, where the footprint side runs on past them. A collinear input corner stays when neither of
- * its edges was split there.
- */
-function ringCorners(ring: readonly SplitEdge[]): Point[] {
-  return ring
-    .filter((edge, index) => {
-      const previous = ring[(index + ring.length - 1) % ring.length] ?? edge
-      const splitAtCorner = previous.splitTo || edge.splitFrom
-      return !(
-        splitAtCorner && pointOnSegment(edge.from, previous.from, edge.to, LENGTH_TOLERANCE_MM)
-      )
-    })
-    .map((edge) => edge.from)
-}
-
 /** The rings the edges link into, or null when any chain of them does not close. */
-function linkedRings(edges: readonly SplitEdge[]): Point[][] | null {
+function linkedRings(edges: readonly Edge[]): Point[][] | null {
   const unused = new Set(edges)
-  const rings: (SplitEdge[] | null)[] = []
+  const rings: (Edge[] | null)[] = []
   for (const start of edges) {
     if (unused.has(start)) rings.push(ringFrom(start, unused))
   }
-  return rings.every((ring) => ring !== null) ? rings.map(ringCorners) : null
+  return rings.every((ring) => ring !== null)
+    ? rings.map((ring) => ring.map((edge) => edge.from))
+    : null
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
@@ -195,12 +167,7 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
   )
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
     .filter((edge) => regionStrictlyContains(region, midpoint(edge.from, edge.to)))
-    .map((edge) => ({
-      from: edge.to,
-      to: edge.from,
-      splitFrom: edge.splitTo,
-      splitTo: edge.splitFrom,
-    }))
+    .map((edge) => ({ from: edge.to, to: edge.from }))
   const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
   return rings === null ? [region] : regionsFromRings(rings)
 }
@@ -211,22 +178,29 @@ function snappedCounterclockwise(ring: readonly Point[]): Point[] {
   return polygonArea(snapped) < 0 ? snapped.reverse() : snapped
 }
 
+/** Whether `ring` runs straight through `corner`, its corner at `index`, within tolerance. */
+function isStraightCorner(corner: Point, index: number, ring: readonly Point[]): boolean {
+  const previous = ring[(index + ring.length - 1) % ring.length] ?? corner
+  const next = ring[(index + 1) % ring.length] ?? corner
+  return pointOnSegment(corner, previous, next, LENGTH_TOLERANCE_MM)
+}
+
 /**
- * The ring less each corner the boundary runs straight through, unless the input region had it.
- * A corner one footprint leaves on a straight run stays off the outline after later footprints.
+ * The ring less each corner the boundary runs straight through, unless the input region already
+ * ran straight through it there. Cutting adds such points where a footprint side meets a region
+ * side, and it turns real corners straight where a footprint merges with a hole or fills to a
+ * reflex corner; none of them bounds anything. A straight corner the caller drew stays, so the
+ * outline keeps every point the input marked on a straight run.
  */
 function withoutAddedStraightCorners(
   ring: readonly Point[],
-  inputCorners: readonly Point[],
+  inputStraightCorners: readonly Point[],
 ): Point[] {
-  return ring.filter((corner, index) => {
-    const previous = ring[(index + ring.length - 1) % ring.length] ?? corner
-    const next = ring[(index + 1) % ring.length] ?? corner
-    return (
-      inputCorners.some((inputCorner) => pointsCoincide(inputCorner, corner)) ||
-      !pointOnSegment(corner, previous, next, LENGTH_TOLERANCE_MM)
-    )
-  })
+  return ring.filter(
+    (corner, index) =>
+      !isStraightCorner(corner, index, ring) ||
+      inputStraightCorners.some((inputCorner) => pointsCoincide(inputCorner, corner)),
+  )
 }
 
 /**
@@ -243,7 +217,9 @@ export function subtractFootprints(
     outline: snappedCounterclockwise(region.outline),
     holes: region.holes.map((hole) => snappedCounterclockwise(hole).reverse()),
   }
-  const inputCorners = [oriented.outline, ...oriented.holes].flat()
+  const inputStraightCorners = [oriented.outline, ...oriented.holes].flatMap((ring) =>
+    ring.filter(isStraightCorner),
+  )
   return footprints
     .filter((footprint) => !isDegeneratePolygon(footprint))
     .reduce<PlanRegion[]>(
@@ -252,8 +228,8 @@ export function subtractFootprints(
       [oriented],
     )
     .map((piece) => ({
-      outline: withoutAddedStraightCorners(piece.outline, inputCorners),
-      holes: piece.holes.map((hole) => withoutAddedStraightCorners(hole, inputCorners)),
+      outline: withoutAddedStraightCorners(piece.outline, inputStraightCorners),
+      holes: piece.holes.map((hole) => withoutAddedStraightCorners(hole, inputStraightCorners)),
     }))
 }
 
