@@ -42,7 +42,7 @@ function positionCarriedTo(flight: PorchSteps, edge: PorchEdge, change: OutlineC
 }
 
 /** The flight moved the least distance along an edge of this length, or narrowed to fill it. */
-function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
+export function flightFittedTo(flight: PorchSteps, length: number): PorchSteps {
   if (flightLiesWithin(flight, length)) return flight
   if (flight.width > length) return { ...flight, width: length, position: length / 2 }
   const halfWidth = flight.width / 2

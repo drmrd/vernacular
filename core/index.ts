@@ -1253,6 +1253,7 @@ export type {
 } from './model/porch'
 export type { NewPorchEdge, NewPorchOptions, NewPorchSteps } from './porch/create-porch'
 export { createPorch } from './porch/create-porch'
+export type { NewFlightPlace } from './porch/new-porch-steps'
 export {
   NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   NEW_PORCH_STEPS_WIDTH_MM,
