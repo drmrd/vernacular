@@ -5,12 +5,44 @@ import {
   NEW_PORCH_STEPS_WIDTH_MM,
   withNewPorchSteps,
 } from './new-porch-steps'
-import { samplePorch } from './porch-samples-test-support'
+import {
+  porchWithFlightsOnTwoSides,
+  porchWithTwoFlightsOnOneSide,
+  sampleFlight,
+  samplePorch,
+} from './porch-samples-test-support'
 import { outlineWithSouthLength } from './porch-steps-test-support'
 
 const SHORT_SOUTH_EDGE_MM = 800
 const POSITION_NEAR_START_MM = 200
 const POSITION_ON_EXISTING_FLIGHT_MM = 3200
+const POSITION_BEFORE_SAMPLE_FLIGHT_MM = 2500
+const POSITION_PAST_SAMPLE_FLIGHT_MM = 3500
+const POSITION_BETWEEN_FLIGHTS_MM = 3000
+const POSITION_NEAR_NEAR_FLIGHT_MM = 2200
+const SAMPLE_FLIGHT_CENTER_MM = 3000
+const NEW_FLIGHT_FLUSH_BEFORE_SAMPLE_MM = 1800
+const NEW_FLIGHT_FLUSH_AFTER_SAMPLE_MM = 4200
+const NEW_FLIGHT_FLUSH_AFTER_NEAR_FLIGHT_MM = 2700
+const CLOCKWISE_FLIGHT_POSITION_MM = 1000
+const COUNTERCLOCKWISE_FLIGHT_POSITION_MM = 5000
+const PLACE_ON_WOUND_OUTLINE_MM = 1500
+const CROWDED_FLIGHT_POSITIONS_MM = [1000, 2600, 4200, 5400]
+
+/** The same porch stored clockwise: edges in reverse order, each running the other way. */
+function storedClockwise(porch: Porch): Porch {
+  const outline = porch.outline
+    .map((edge, index) => ({
+      ...edge,
+      start: (porch.outline[(index + 1) % porch.outline.length] ?? edge).start,
+    }))
+    .reverse()
+  return { ...porch, outline }
+}
+
+function positionsOf(steps: PorchSteps[] | undefined): number[] {
+  return (steps ?? []).map((flight) => flight.position)
+}
 
 function emptyPorch(): Porch {
   return samplePorch({ steps: [] })
@@ -90,5 +122,102 @@ describe('withNewPorchSteps with a place', () => {
     const second = lastOf(withNewPorchSteps(emptyPorch(), at))
 
     expect(first.id).not.toBe(second.id)
+  })
+})
+
+describe('withNewPorchSteps with a place among flights already on the edge', () => {
+  it('leaves a flight already on the edge where it is and puts the new one flush before it', () => {
+    const porch = samplePorch()
+
+    const steps = withNewPorchSteps(porch, {
+      edgeId: 'south',
+      position: POSITION_BEFORE_SAMPLE_FLIGHT_MM,
+    })
+
+    expect(steps?.[0]).toBe(porch.steps[0])
+    expect(steps).toHaveLength(2)
+    expect(lastOf(steps).position).toBe(NEW_FLIGHT_FLUSH_BEFORE_SAMPLE_MM)
+  })
+
+  it('puts the new flight flush after an existing one when the place is past its center', () => {
+    const porch = samplePorch()
+
+    const steps = withNewPorchSteps(porch, {
+      edgeId: 'south',
+      position: POSITION_PAST_SAMPLE_FLIGHT_MM,
+    })
+
+    expect(steps?.[0]).toBe(porch.steps[0])
+    expect(positionsOf(steps)).toEqual([SAMPLE_FLIGHT_CENTER_MM, NEW_FLIGHT_FLUSH_AFTER_SAMPLE_MM])
+  })
+
+  it('puts the new flight in the gap between two flights listed out of order along the edge', () => {
+    const porch = porchWithTwoFlightsOnOneSide()
+
+    const steps = withNewPorchSteps(porch, {
+      edgeId: 'south',
+      position: POSITION_BETWEEN_FLIGHTS_MM,
+    })
+
+    expect(steps?.slice(0, 2)).toEqual(porch.steps)
+    expect(lastOf(steps).position).toBe(POSITION_BETWEEN_FLIGHTS_MM)
+  })
+
+  it('moves a new flight asked for beside the nearer flight flush against it, in the gap between', () => {
+    const porch = porchWithTwoFlightsOnOneSide()
+
+    const steps = withNewPorchSteps(porch, {
+      edgeId: 'south',
+      position: POSITION_NEAR_NEAR_FLIGHT_MM,
+    })
+
+    expect(steps?.slice(0, 2)).toEqual(porch.steps)
+    expect(lastOf(steps).position).toBe(NEW_FLIGHT_FLUSH_AFTER_NEAR_FLIGHT_MM)
+  })
+
+  it('ignores flights on other edges when it places the new flight', () => {
+    const porch = porchWithFlightsOnTwoSides()
+
+    const steps = withNewPorchSteps(porch, {
+      edgeId: 'south',
+      position: PLACE_ON_WOUND_OUTLINE_MM,
+    })
+
+    expect(steps?.slice(0, 2)).toEqual(porch.steps)
+    expect(lastOf(steps)).toMatchObject({ edgeId: 'south', position: PLACE_ON_WOUND_OUTLINE_MM })
+  })
+
+  it('adds no flight when no gap on the edge holds one', () => {
+    const crowded = samplePorch({
+      steps: CROWDED_FLIGHT_POSITIONS_MM.map((position, index) =>
+        sampleFlight(`crowded-${index}`, 'south', position),
+      ),
+    })
+
+    expect(
+      withNewPorchSteps(crowded, { edgeId: 'south', position: POSITION_BETWEEN_FLIGHTS_MM }),
+    ).toBeUndefined()
+  })
+
+  it('measures the place along the counterclockwise outline of a porch stored clockwise', () => {
+    const counterclockwise = samplePorch({
+      steps: [sampleFlight('front-steps', 'south', COUNTERCLOCKWISE_FLIGHT_POSITION_MM)],
+    })
+    const clockwise = storedClockwise(
+      samplePorch({
+        steps: [sampleFlight('front-steps', 'south', CLOCKWISE_FLIGHT_POSITION_MM)],
+      }),
+    )
+    const place = { edgeId: 'south', position: PLACE_ON_WOUND_OUTLINE_MM }
+
+    const fromClockwise = withNewPorchSteps(clockwise, place)
+
+    expect(positionsOf(fromClockwise)).toEqual([
+      COUNTERCLOCKWISE_FLIGHT_POSITION_MM,
+      PLACE_ON_WOUND_OUTLINE_MM,
+    ])
+    expect(positionsOf(fromClockwise)).toEqual(
+      positionsOf(withNewPorchSteps(counterclockwise, place)),
+    )
   })
 })
