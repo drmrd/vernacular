@@ -1,7 +1,8 @@
 import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import {
-  formatEntryMagnitude,
+  preferencesForUnits,
   resolveGradeElevation,
+  setSiteGradeElevation,
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
@@ -9,8 +10,8 @@ import {
   type Site,
   type UnitSystem,
 } from '../../core'
-import { Field, isComposingKey, Stack } from '../design-system'
-import { DEFAULT_ENTRY_UNIT } from '../plan/default-entry-unit'
+import { isComposingKey, Stack } from '../design-system'
+import { LengthField } from '../plan/length-field'
 
 // Name the per-degree scalar so the no-magic-numbers lint rule stays quiet.
 const DEGREES_PER_HALF_TURN = 180
@@ -138,19 +139,20 @@ interface LocationControls {
 interface GroundLevelFieldProps {
   site: Site
   units: UnitSystem
+  dispatch: (command: Command) => void
 }
 
-function GroundLevelField({ site, units }: GroundLevelFieldProps) {
+function GroundLevelField({ site, units, dispatch }: GroundLevelFieldProps) {
   const id = useId()
-  const text = formatEntryMagnitude(resolveGradeElevation(site), DEFAULT_ENTRY_UNIT[units])
   return (
-    <Field
-      htmlFor={id}
+    <LengthField
+      inputId={id}
       label="Ground level"
-      hint="Height of the ground measured from floor zero. Below floor zero is negative."
-    >
-      <input id={id} type="text" value={text} readOnly />
-    </Field>
+      valueMm={resolveGradeElevation(site)}
+      preferences={preferencesForUnits(units)}
+      notice="Measured from the level of floor zero. Below it is negative."
+      onCommitMm={(mm) => dispatch(setSiteGradeElevation(mm))}
+    />
   )
 }
 
@@ -213,7 +215,7 @@ export function SiteEditor({ site, units, dispatch }: SiteEditorProps) {
 
   return (
     <SiteFields
-      groundLevel={{ site, units }}
+      groundLevel={{ site, units, dispatch }}
       location={{
         latitude,
         longitude,
