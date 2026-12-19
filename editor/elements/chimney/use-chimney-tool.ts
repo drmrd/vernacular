@@ -17,7 +17,7 @@ import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-co
 import { snapBypassed } from './chimney-snap-bypass'
 import { CHIMNEY_PLACED_SENTENCE, OCCUPIED_SENTENCE } from './chimney-tool-messages'
 import { useChimneyPose } from './use-chimney-pose'
-import { useChimneyToolKeys } from './use-chimney-tool-keys'
+import { useChimneyToolKeys, type ChimneyKeyActions } from './use-chimney-tool-keys'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
@@ -64,6 +64,8 @@ function useCandidateGhost(ghostPose: GhostPose): CandidateGhost {
 
 interface PointerFollowingGhost {
   readonly follow: (raw: Point) => void
+  /** Drops the last pointer point, so the ghost follows the candidate until the pointer moves. */
+  readonly forget: () => void
   /** Drops the last pointer point and draws the ghost at the candidate. */
   readonly leave: () => void
 }
@@ -98,12 +100,45 @@ function useGhostFollowingPointer(
     [drawGhost],
   )
 
-  const leave = useCallback((): void => {
+  const forget = useCallback((): void => {
     lastRawPoint.current = null
-    drawGhost()
-  }, [drawGhost])
+  }, [])
 
-  return { follow, leave }
+  const leave = useCallback((): void => {
+    forget()
+    drawGhost()
+  }, [drawGhost, forget])
+
+  return { follow, forget, leave }
+}
+
+/** The pose function the ghost uses: it changes identity when Alt is pressed or released. */
+function useGhostPose(poseAt: ReturnType<typeof useChimneyPose>): GhostPose {
+  const altHeld = useHeldAltKey(true)
+  return useCallback(
+    (raw: Point): ChimneyPose => poseAt(raw, snapBypassed({ altKey: altHeld })),
+    [altHeld, poseAt],
+  )
+}
+
+interface KeyboardTakeover extends ChimneyKeyActions {
+  readonly forgetPointer: () => void
+}
+
+/** The arrow keys and Enter, each of which makes the ghost follow the candidate, not the pointer. */
+function useKeyboardTakingOverGhost(takeover: KeyboardTakeover): void {
+  const { forgetPointer, moveCandidate, placeAt, ...rest } = takeover
+  useChimneyToolKeys({
+    ...rest,
+    moveCandidate: (point) => {
+      forgetPointer()
+      moveCandidate(point)
+    },
+    placeAt: (point, bypassed) => {
+      forgetPointer()
+      placeAt(point, bypassed)
+    },
+  })
 }
 
 /**
@@ -119,11 +154,7 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { feedback } = useToolFeedback()
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
-  const altHeld = useHeldAltKey(true)
-  const ghostPose = useCallback(
-    (raw: Point): ChimneyPose => poseAt(raw, snapBypassed({ altKey: altHeld })),
-    [altHeld, poseAt],
-  )
+  const ghostPose = useGhostPose(poseAt)
 
   const { candidateRef, showGhostAt, moveCandidate } = useCandidateGhost(ghostPose)
   const pointerGhost = useGhostFollowingPointer(ghostPose, candidateRef)
@@ -141,7 +172,13 @@ export function useChimneyTool(): ToolPointerHandlers {
     showGhostAt(pose, { announcement: CHIMNEY_PLACED_SENTENCE, transient: true })
   }
 
-  useChimneyToolKeys({ candidateRef, moveCandidate, placeAt, canPlace: floorId !== null })
+  useKeyboardTakingOverGhost({
+    candidateRef,
+    moveCandidate,
+    placeAt,
+    canPlace: floorId !== null,
+    forgetPointer: pointerGhost.forget,
+  })
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
     if (event.button !== PRIMARY_BUTTON) return
