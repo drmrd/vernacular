@@ -186,4 +186,8 @@ describe('clearSiteGradeElevation', () => {
       params: {},
     })
   })
+
+  it('names the undo step Clear site ground level', () => {
+    expect(clearSiteGradeElevation().description).toBe('Clear site ground level')
+  })
 })
