@@ -116,6 +116,15 @@ describe('a roof profile in a document', () => {
     expect(failureKindOf(writtenDocument(projectWith(roof)))).toBeUndefined()
   })
 
+  it('accepts a pitchAbove of 0, which is a flat deck', () => {
+    const deck: Roof = {
+      ...MANSARD_ROOF,
+      profile: { breaks: [{ height: BREAK_HEIGHT_MM, pitchAbove: 0 }] },
+    }
+
+    expect(failureKindOf(writtenDocument(projectWith(deck)))).toBeUndefined()
+  })
+
   it.each([
     {
       name: 'an unknown key in the profile',
@@ -132,6 +141,18 @@ describe('a roof profile in a document', () => {
     {
       name: 'a break with no height',
       damage: (roof: Json) => delete breaksOf(roof)[0]!.height,
+    },
+    {
+      name: 'a break height of 0',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.height = 0),
+    },
+    {
+      name: 'a negative break height',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.height = -1),
+    },
+    {
+      name: 'a negative pitchAbove',
+      damage: (roof: Json) => (breaksOf(roof)[0]!.pitchAbove = -0.1),
     },
     {
       name: 'an empty list of breaks',
