@@ -34,3 +34,19 @@ export function mansardRoof({ overhang = 0 }: MansardOptions = {}): Roof {
     },
   })
 }
+
+/**
+ * The mansard's rectangle with the short sides, `east` and `west`, as gable ends: the same lower
+ * pitch, break, and upper pitch, so each long side has a steep lower slope under a shallow upper
+ * one, as on a gambrel.
+ */
+export function gambrelRoof({ overhang = 0 }: MansardOptions = {}): Roof {
+  const mansard = mansardRoof({ overhang })
+  return {
+    ...mansard,
+    id: 'gambrel',
+    outline: mansard.outline.map((edge) =>
+      edge.id === 'east' || edge.id === 'west' ? { ...edge, kind: 'gable' } : edge,
+    ),
+  }
+}
