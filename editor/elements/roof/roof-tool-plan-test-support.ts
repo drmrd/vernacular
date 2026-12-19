@@ -96,6 +96,26 @@ export async function pressEscape(): Promise<{ readonly claimed: boolean }> {
   return { claimed: wasKeystrokeClaimed(event) }
 }
 
+export interface KeyPressInit {
+  readonly shiftKey?: boolean
+}
+
+/** Dispatches `times` keydown events for `key` on the window, each settled before the next. */
+export async function press(key: string, times = 1, init: KeyPressInit = {}): Promise<void> {
+  for (let count = 0; count < times; count += 1) {
+    await act(async () => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key, ...init, bubbles: true, cancelable: true }),
+      )
+    })
+  }
+}
+
+/** Whether the tool chip of that name is the chosen one. */
+export function toolIsChecked(name: string): boolean {
+  return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'
+}
+
 interface Held {
   readonly button: number
   readonly buttons: number

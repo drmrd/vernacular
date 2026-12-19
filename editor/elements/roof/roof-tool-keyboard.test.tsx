@@ -7,8 +7,10 @@ import {
   axisRectangle,
   inMillimeters,
   liveRegionText,
+  press,
   pressEscape,
   roofCorners,
+  toolIsChecked,
 } from './roof-tool-plan-test-support'
 import {
   armRoofTool,
@@ -40,14 +42,6 @@ async function mountArmed() {
   return mounted
 }
 
-async function press(key: string, times = 1): Promise<void> {
-  for (let count = 0; count < times; count += 1) {
-    await act(async () => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
-    })
-  }
-}
-
 /** Arrow keys from the plan origin to `point`, which is a whole number of steps away. */
 async function moveCandidateTo(point: Point): Promise<void> {
   await press(point.x < 0 ? 'ArrowLeft' : 'ArrowRight', Math.abs(point.x) / CANDIDATE_STEP_MM)
@@ -63,10 +57,6 @@ function withoutIds(roof: Roof) {
   const { pitch, overhang, rakeOverhang, plateHeight, name } = roof
   const outline = roof.outline.map(({ start, kind }) => ({ start, kind }))
   return { name, outline, pitch, overhang, rakeOverhang, plateHeight }
-}
-
-function toolIsChecked(name: 'Roof' | 'Select'): boolean {
-  return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'
 }
 
 interface Pressable {
