@@ -75,4 +75,28 @@ describe('roofBodyPlanes', () => {
       SIDES.map(() => MANSARD_PLATE_HEIGHT_MM + MANSARD_BREAK_HEIGHT_MM),
     )
   })
+
+  it('sums the run across two breaks and carries each break rise into the next', () => {
+    const roof = {
+      ...mansardRoof(),
+      profile: {
+        breaks: [
+          { height: 2000, pitchAbove: 1 },
+          { height: 3000, pitchAbove: 0.5 },
+        ],
+      },
+    }
+    const secondTier = roofBodyPlanes(roof).slice(2 * LOWER_PLANE_COUNT)
+
+    const runs = secondTier.map((plane) => {
+      const edge = roof.outline.find((candidate) => candidate.id === plane.edgeId)
+      if (edge === undefined) throw new Error(`no edge ${plane.edgeId}`)
+      return dot(subtract(plane.origin, edge.start), plane.inward)
+    })
+
+    expect(secondTier.map((plane) => [plane.pitch, plane.rise, plane.tier])).toStrictEqual(
+      SIDES.map(() => [0.5, 3000, 2]),
+    )
+    expect(runs).toStrictEqual(SIDES.map(() => 2000))
+  })
 })
