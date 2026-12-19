@@ -99,6 +99,7 @@ function useUnitChoice(system: UnitSystem) {
     entryUnit: choice.system === system ? choice.unit : DEFAULT_ENTRY_UNIT[system],
     outdated: choice.system !== system,
     pickUnit: (unit: AssumedUnit) => setChoice({ system, unit }),
+    adoptSystemDefault: () => setChoice({ system, unit: DEFAULT_ENTRY_UNIT[system] }),
   }
 }
 
@@ -148,19 +149,20 @@ function useEntryText(
   const [edited, setEdited] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [seenMm, setSeenMm] = useState(valueMm)
-  if (seenMm !== valueMm) {
-    setSeenMm(valueMm)
-    if (!edited) {
-      setText(formatEntryMagnitude(valueMm, entryUnit))
-      setError(null)
-    }
+  const showValue = (mm: number, unit: AssumedUnit): void => {
+    setText(formatEntryMagnitude(mm, unit))
+    setError(null)
+    setEdited(false)
   }
+  const valueChanged = seenMm !== valueMm
+  if (valueChanged) setSeenMm(valueMm)
+  if (valueChanged && !edited) showValue(valueMm, entryUnit)
   return {
     text,
-    setText,
     edited,
     error,
     setError,
+    showValue,
     settle: () => setEdited(false),
     typeText: (typed: string) => {
       setText(typed)
@@ -174,8 +176,7 @@ function useEntryText(
       onClear &&
       (() => {
         onClear()
-        setEdited(false)
-        setText(formatEntryMagnitude(valueMm, entryUnit))
+        showValue(valueMm, entryUnit)
       }),
   }
 }
@@ -185,15 +186,13 @@ function useEntryText(
 // than a commit, so a unit switch never dispatches a resize.
 function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActions): LengthEntry {
   const switchingUnit = useRef(false)
-  const { entryUnit, outdated, pickUnit } = useUnitChoice(system)
-  const { text, setText, edited, error, setError, settle, typeText, commitMm, clearValue } =
+  const { entryUnit, outdated, pickUnit, adoptSystemDefault } = useUnitChoice(system)
+  const { text, edited, error, setError, showValue, settle, typeText, commitMm, clearValue } =
     useEntryText(valueMm, entryUnit, actions)
   if (outdated) {
     // The project switched unit systems, so the picked unit no longer applies.
-    pickUnit(entryUnit)
-    setText(formatEntryMagnitude(valueMm, entryUnit))
-    setError(null)
-    settle()
+    adoptSystemDefault()
+    showValue(valueMm, entryUnit)
   }
   const commit = (): void =>
     commitText(text, entryUnit, { onCommitMm: commitMm, onClear: clearValue, setError })
@@ -202,10 +201,8 @@ function useLengthEntry(system: UnitSystem, valueMm: number, actions: LengthActi
     // Ignore an unrecognised option so a stray value never formats with a bad unit.
     if (!ENTRY_UNITS[system].includes(next as AssumedUnit)) return
     const nextUnit = next as AssumedUnit
-    setText(formatEntryMagnitude(currentMm(text, entryUnit, valueMm), nextUnit))
+    showValue(currentMm(text, entryUnit, valueMm), nextUnit)
     pickUnit(nextUnit)
-    setError(null)
-    settle()
     switchingUnit.current = false
   }
 
