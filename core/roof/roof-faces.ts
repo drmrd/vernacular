@@ -1,4 +1,6 @@
 import { halfPlaneLeftOf } from '../geometry/convex-clip'
+import { nextOf } from '../geometry/convex-loop-rules'
+import { pointsCoincide } from '../geometry/tolerance'
 import type { Roof } from '../model/roof'
 import type { Point } from '../model/types'
 import {
@@ -26,6 +28,14 @@ export interface RoofFace {
   /** The count of breaks below the face; a lower face leaves it out. */
   tier?: number
   corners: RoofPoint[]
+}
+
+/** Whether the face has an edge from `from` to `to`, in that direction. */
+export function hasEdge(face: RoofFace, from: RoofPoint, to: RoofPoint): boolean {
+  return face.corners.some((corner, index) => {
+    const next = nextOf(face.corners, index, corner)
+    return pointsCoincide(corner, from) && pointsCoincide(next, to)
+  })
 }
 
 const MINIMUM_CORNERS = 3

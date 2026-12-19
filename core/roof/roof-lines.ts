@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM, pointsCoincide } from '../geometry/tolerance'
 import { midpoint } from '../geometry/point'
 import { dot } from '../geometry/vector'
 import { outsetHalfPlane, type RoofBody, type RoofPoint } from './roof-body'
-import { type RoofFace, roofFaces } from './roof-faces'
+import { hasEdge, type RoofFace, roofFaces } from './roof-faces'
 
 export type RoofLineKind = 'eave' | 'rake' | 'abutment' | 'ridge' | 'hip' | 'valley' | 'break'
 
@@ -23,14 +23,6 @@ export function creaseKind(from: RoofPoint, to: RoofPoint): RoofLineKind {
 }
 
 type LineKindOf = (face: RoofFace, from: RoofPoint, to: RoofPoint) => RoofLineKind
-
-/** Whether the face has an edge from `from` to `to`, in that direction. */
-function hasEdge(face: RoofFace, from: RoofPoint, to: RoofPoint): boolean {
-  return face.corners.some((corner, index) => {
-    const next = face.corners[(index + 1) % face.corners.length] ?? corner
-    return pointsCoincide(corner, from) && pointsCoincide(next, to)
-  })
-}
 
 /** Whether the face edge meets a plane of the same eave across a break, above or below it. */
 function isBreakEdge(
