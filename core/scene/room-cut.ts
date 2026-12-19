@@ -1,4 +1,5 @@
 import type { Point } from '../model/types'
+import { planBoundsOf, planBoundsOverlap } from '../geometry/plan-bounds'
 import { polygonPerimeter } from '../geometry/polygon'
 import { regionsArea, subtractFootprints, type PlanRegion } from '../geometry/region-difference'
 import { isDegenerateFace } from '../geometry/tolerance'
@@ -15,11 +16,22 @@ export interface RoomCut {
 }
 
 /** Whether `footprint` takes more than a sliver within the length tolerance out of `region`. */
-function overlapsRegion(footprint: readonly Point[], region: PlanRegion): boolean {
+function takesMoreThanASliver(footprint: readonly Point[], region: PlanRegion): boolean {
   const takenArea =
     regionsArea(subtractFootprints(region, [])) -
     regionsArea(subtractFootprints(region, [footprint]))
   return !isDegenerateFace(takenArea, polygonPerimeter(footprint))
+}
+
+/** Cheap first test: the exact one runs only for a footprint whose box meets the region's box. */
+function overlapsRegion(footprint: readonly Point[], region: PlanRegion): boolean {
+  const footprintBounds = planBoundsOf(footprint)
+  const regionBounds = planBoundsOf(region.outline)
+  const boxesMeet =
+    footprintBounds !== null &&
+    regionBounds !== null &&
+    planBoundsOverlap(footprintBounds, regionBounds)
+  return boxesMeet && takesMoreThanASliver(footprint, region)
 }
 
 /**
