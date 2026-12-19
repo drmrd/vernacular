@@ -1,13 +1,13 @@
 import { nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
 import type { Porch, PorchEdge } from '../model/porch'
-import type { RoofEdgeKind } from '../model/roof'
 import type { Floor, PeriodId, Point } from '../model/types'
 import { porchPresetFor, type PorchPreset } from '../registries/porch-presets'
 import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
-import { createPorch } from './create-porch'
+import { createPorch, type NewPorchOptions } from './create-porch'
 import { withNewPorchSteps, type NewFlightPlace } from './new-porch-steps'
 import { withAttachedEdges } from './porch-attachment'
-import { edgeLength } from './porch-flight-span'
+import { edgeLength, longestEdge } from './porch-flight-span'
+import { porchRoofEdge } from './porch-roof'
 
 export interface StartingPorchInput {
   readonly id: string
@@ -17,16 +17,10 @@ export interface StartingPorchInput {
   readonly period: PeriodId
 }
 
-function defaultRoofEdgeKind(edge: PorchEdge): RoofEdgeKind {
-  return edge.kind === 'attached' ? 'abutting' : 'eave'
-}
-
 function withRoofEdgeKinds(edges: readonly PorchEdge[], form: RoofForm): PorchEdge[] {
-  const kinds = edgeKindsForForm(
-    edges.map((edge) => ({ id: edge.id, start: edge.start, kind: defaultRoofEdgeKind(edge) })),
-    form,
-  )
-  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? defaultRoofEdgeKind(edge) }))
+  const kinds = edgeKindsForForm(edges.map(porchRoofEdge), form)
+  // The fallback only satisfies noUncheckedIndexedAccess; edgeKindsForForm keys every edge.
+  return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? porchRoofEdge(edge).kind }))
 }
 
 /** The open edges that share no corner with an attached edge, or all open edges when none qualify. */
@@ -43,15 +37,13 @@ function openEdgesClearOfTheHouse(outline: readonly PorchEdge[]): PorchEdge[] {
 }
 
 function flightPlaceFor(outline: readonly PorchEdge[]): NewFlightPlace | undefined {
-  const longest = openEdgesClearOfTheHouse(outline).reduce<PorchEdge | undefined>(
-    (best, edge) =>
-      best === undefined || edgeLength(outline, edge) > edgeLength(outline, best) ? edge : best,
-    undefined,
-  )
+  const longest = longestEdge(outline, openEdgesClearOfTheHouse(outline))
   return longest && { edgeId: longest.id, position: edgeLength(outline, longest) / 2 }
 }
 
-function presetOptions(preset: PorchPreset): Partial<Parameters<typeof createPorch>[0]> {
+function presetOptions(
+  preset: PorchPreset,
+): Pick<NewPorchOptions, 'supports' | 'railing' | 'roof'> {
   return {
     ...(preset.supports && { supports: { ...preset.supports } }),
     ...(preset.railing && { railing: { ...preset.railing } }),
@@ -60,7 +52,7 @@ function presetOptions(preset: PorchPreset): Partial<Parameters<typeof createPor
 }
 
 /**
- * The porch a drawn rectangle starts as: edges on a wall face marked attached and the rest open,
+ * The porch a drawn outline starts as: edges on a wall face marked attached and the rest open,
  * the period's deck, supports, railing, and roof copied from its preset, and one flight on the
  * longest open edge clear of the house. Throws when the corners enclose no area.
  */

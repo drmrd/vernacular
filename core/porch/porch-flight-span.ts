@@ -8,6 +8,18 @@ export function edgeLength(outline: readonly PorchEdge[], edge: PorchEdge): numb
   return distance(edge.start, nextOf(outline, outline.indexOf(edge), edge).start)
 }
 
+/** The longest of the candidate edges, the first of them on a tie in length; undefined when none. */
+export function longestEdge(
+  outline: readonly PorchEdge[],
+  candidates: readonly PorchEdge[],
+): PorchEdge | undefined {
+  return candidates.reduce<PorchEdge | undefined>(
+    (best, edge) =>
+      best === undefined || edgeLength(outline, edge) > edgeLength(outline, best) ? edge : best,
+    undefined,
+  )
+}
+
 /** Where the flight starts along its edge. */
 export function startOf(flight: PorchSteps): number {
   return flight.position - flight.width / 2

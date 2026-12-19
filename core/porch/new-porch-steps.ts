@@ -1,6 +1,6 @@
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
-import { edgeLength, endOf, flightFittedTo, startOf } from './porch-flight-span'
+import { edgeLength, endOf, flightFittedTo, longestEdge, startOf } from './porch-flight-span'
 import { woundStoredPorch } from './porch-winding'
 
 export interface NewFlightPlace {
@@ -16,16 +16,7 @@ function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
   const free = porch.outline.filter(
     (edge) => edge.kind === 'open' && !porch.steps.some((flight) => flight.edgeId === edge.id),
   )
-  let longest: PorchEdge | undefined
-  for (const edge of free) {
-    if (
-      longest === undefined ||
-      edgeLength(porch.outline, edge) > edgeLength(porch.outline, longest)
-    ) {
-      longest = edge
-    }
-  }
-  return longest
+  return longestEdge(porch.outline, free)
 }
 
 function newFlightOn(edge: PorchEdge, position: number): PorchSteps {
