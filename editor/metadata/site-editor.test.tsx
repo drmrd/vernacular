@@ -214,7 +214,7 @@ describe('SiteEditor untouched fields', () => {
       />,
     )
 
-    const tabsToTraverseEveryField = 6
+    const tabsToTraverseEveryField = 9
     for (let step = 0; step < tabsToTraverseEveryField; step += 1) {
       await user.tab()
     }
