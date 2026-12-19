@@ -43,3 +43,19 @@ export function expectPose(
   expect(pose!.position.y).toBeCloseTo(position.y, PRECISION)
   expect(pose!.rotation).toBeCloseTo(rotation, PRECISION)
 }
+
+/**
+ * The faces in several orders: as built, reversed, rotated by one, and interleaved from both ends.
+ * A result that depends on the order of the faces shows up as a difference between these.
+ */
+export function faceOrders<T>(faces: readonly T[]): { order: string; ordered: T[] }[] {
+  const interleaved = faces.map((_, index) =>
+    index % 2 === 0 ? faces[index / 2]! : faces[faces.length - 1 - (index - 1) / 2]!,
+  )
+  return [
+    { order: 'as built', ordered: [...faces] },
+    { order: 'reversed', ordered: [...faces].reverse() },
+    { order: 'rotated by one', ordered: [...faces.slice(1), ...faces.slice(0, 1)] },
+    { order: 'interleaved', ordered: interleaved },
+  ]
+}

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { createWall } from '../model/factories'
+import type { Point } from '../model/types'
 import {
   closedRectangleWalls,
   expectPose,
+  faceOrders,
   HALF_DEPTH_MM,
   SNAP_RADIUS_MM,
 } from './chimney-wall-test-support'
@@ -36,6 +39,67 @@ describe('chimneyPoseAgainstWall for a pointer equally far from two faces', () =
 
     expectPose(pose, { x: at[0]!, y: at[1]! }, (turn * Math.PI) / 2)
   })
+})
+
+function wallBetween(id: string, start: Point, end: Point) {
+  return createWall(start, end, { id, thickness: 200 })
+}
+
+const mainWall = wallBetween('wall-main', { x: 0, y: 0 }, { x: 8000, y: 0 })
+const tJunctionFaces = wallFaceLines([
+  mainWall,
+  wallBetween('wall-branch', { x: 4000, y: 0 }, { x: 4000, y: 3000 }),
+])
+const crossingFaces = wallFaceLines([
+  mainWall,
+  wallBetween('wall-cross', { x: 4000, y: -3000 }, { x: 4000, y: 3000 }),
+])
+
+// Plan y is north and plan x is east, so "north" is larger y and "west" is smaller x.
+describe('chimneyPoseAgainstWall for a pointer on the center line of a wall at a junction', () => {
+  const cases = [
+    {
+      name: 'in the main wall of a T junction (4000, 50): north face of the main wall',
+      faces: tJunctionFaces,
+      pointer: { x: 4000, y: 50 },
+      position: { x: 3595, y: 405 },
+      rotation: 0,
+    },
+    {
+      name: 'in the main wall of a crossing (3950, 0): the farther north piece of the west face',
+      faces: crossingFaces,
+      pointer: { x: 3950, y: 0 },
+      position: { x: 3595, y: 405 },
+      rotation: Math.PI / 2,
+    },
+    {
+      name: 'in the main wall of a crossing (4100, 0): the farther north piece of the east face',
+      faces: crossingFaces,
+      pointer: { x: 4100, y: 0 },
+      position: { x: 4405, y: 405 },
+      rotation: Math.PI / 2,
+    },
+    {
+      name: 'at the center of a crossing (4000, 0): the main wall, then the farther west piece',
+      faces: crossingFaces,
+      pointer: { x: 4000, y: 0 },
+      position: { x: 3595, y: 405 },
+      rotation: 0,
+    },
+  ]
+
+  it.each(
+    cases.flatMap((tieCase) =>
+      faceOrders(tieCase.faces).map((faceOrder) => ({ ...tieCase, ...faceOrder })),
+    ),
+  )(
+    'picks the face with the nearest point farther north, then farther west, for a pointer $name, faces $order',
+    ({ pointer, position, rotation, ordered }) => {
+      const pose = chimneyPoseAgainstWall(pointer, { faces: ordered, toleranceMm: SNAP_RADIUS_MM })
+
+      expectPose(pose, position, rotation)
+    },
+  )
 })
 
 describe('chimneyPoseAgainstWall on a face shorter than the stack', () => {
