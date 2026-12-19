@@ -124,12 +124,25 @@ function closesOnItself(chain: readonly Edge[]): boolean {
   return first !== undefined && last !== undefined && pointsCoincide(last.to, first.from)
 }
 
+/**
+ * The outline that takes `hole`: of the outlines that hold every corner of it, the one with the
+ * smallest area. Undefined when no outline holds it.
+ */
+function innermostOutline(
+  hole: readonly Point[],
+  outlines: readonly (readonly Point[])[],
+): readonly Point[] | undefined {
+  return outlines
+    .filter((outline) => hole.every((corner) => pointInPolygon(corner, outline)))
+    .sort((first, second) => polygonArea(first) - polygonArea(second))[0]
+}
+
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
   const outlines = rings.filter((ring) => polygonArea(ring) > 0)
   const holes = rings.filter((ring) => polygonArea(ring) < 0)
   return outlines.map((outline) => ({
     outline,
-    holes: holes.filter((hole) => hole.every((corner) => pointInPolygon(corner, outline))),
+    holes: holes.filter((hole) => innermostOutline(hole, outlines) === outline),
   }))
 }
 
