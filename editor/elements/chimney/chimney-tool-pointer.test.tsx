@@ -19,6 +19,7 @@ const FIRST: Point = { x: 2000, y: 3000 }
 const INSIDE_FIRST: Point = { x: 2100, y: 3100 }
 const SECOND: Point = { x: 4000, y: 3000 }
 const ON_SOUTH_WALL: Point = { x: 4000, y: 0 }
+const FLUSH_ON_SOUTH_WALL_Y = 405
 const OUTSIDE_SOUTHWEST: Point = { x: -1000, y: -1000 }
 const OUTSIDE_NORTHEAST: Point = { x: 9000, y: 7000 }
 
@@ -210,6 +211,15 @@ describe('a press on a wall with the Chimney tool', () => {
 
     expect(chimneys()).toHaveLength(1)
     expect([...selection.getSelectedIds()]).toEqual([keyOf(chimneys()[0]!)])
+  })
+
+  it('sets the stack flush on the wall face on the positive side of the center line', async () => {
+    const { pressAt, chimneys } = await mountArmed()
+
+    pressAt(ON_SOUTH_WALL)
+
+    expect(Math.round(chimneys()[0]!.position.x)).toBe(ON_SOUTH_WALL.x)
+    expect(Math.round(chimneys()[0]!.position.y)).toBe(FLUSH_ON_SOUTH_WALL_Y)
   })
 
   it('as a drag across the walls starts no marquee and selects only the stack it places', async () => {
