@@ -264,12 +264,14 @@ They are not claims about history.
 | Period                               | Mansard: pitch, break, upper | Gambrel: pitch, break, upper |
 | ------------------------------------ | ---------------------------- | ---------------------------- |
 | Colonial, Early Republic, Antebellum | 2.5, 2100 mm, 0.33           | 1.5, 1500 mm, 0.6            |
-| Victorian, Edwardian                 | 3, 2400 mm, 0.25             | 1.75, 2100 mm, 0.5           |
+| Victorian                            | 3, 2400 mm, 0 (flat deck)    | 1.75, 2100 mm, 0.5           |
+| Edwardian                            | 3, 2400 mm, 0.25             | 1.75, 2100 mm, 0.5           |
 | Interwar                             | 2.5, 2100 mm, 0.33           | 2, 2400 mm, 0.5              |
 | Postwar, Contemporary, Unknown       | 2, 1800 mm, 0.25             | 1.5, 1800 mm, 0.5            |
 
-The overhang is the one from the roof preset of the period. No preset starts with a deck. The
-owner should also check whether a Victorian mansard ought to start with one.
+The overhang is the one from the roof preset of the period. The Victorian mansard starts with a
+flat deck, by the owner's ruling: its upper pitch is 0, so the upper planes become one level deck
+plane (section 3.2). No other preset starts with a deck.
 
 ## 8. A mansard porch roof
 

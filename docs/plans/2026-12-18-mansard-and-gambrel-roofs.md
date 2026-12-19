@@ -598,7 +598,8 @@ Public surface: `type RoofShape = RoofForm | 'mansard' | 'gambrel' | 'mixed'`,
 ### Cycle 27: two-plane presets (core, registries)
 
 Behavior: `twoPlaneRoofPresetFor(period, shape)` returns the pitch and profile of the spec 7 table
-for every period id (each profile one break, `height` and `pitchAbove` from the table), and the
+for every period id (each profile one break, `height` and `pitchAbove` from the table; the Victorian
+mansard has `pitchAbove` 0, a flat deck, and the Edwardian mansard has 0.25), and the
 `unknown` row for an unknown id. The values are first guesses (spec 7); the registry's doc
 comment says so.
 
