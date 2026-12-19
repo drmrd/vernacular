@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import {
   preferencesForUnits,
+  clearSiteGradeElevation,
   resolveGradeElevation,
   setSiteGradeElevation,
   setSiteLocation,
@@ -152,6 +153,7 @@ function GroundLevelField({ site, units, dispatch }: GroundLevelFieldProps) {
       preferences={preferencesForUnits(units)}
       notice="Measured from the level of floor zero. Below it is negative."
       onCommitMm={(mm) => dispatch(setSiteGradeElevation(mm))}
+      onClear={() => dispatch(clearSiteGradeElevation())}
     />
   )
 }
