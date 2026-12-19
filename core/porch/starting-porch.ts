@@ -51,7 +51,10 @@ function presetOptions(
   }
 }
 
-/** The one flight a porch starts with, given an id from the porch's own, or none when no edge takes it. */
+/**
+ * The porch's one starting flight, with an id derived from the porch's own.
+ * Empty when no edge can take a flight.
+ */
 function startingSteps(porch: Porch, place: NewFlightPlace | undefined): PorchSteps[] {
   const [flight] = place === undefined ? [] : (withNewPorchSteps(porch, place) ?? [])
   return flight === undefined ? [] : [{ ...flight, id: `${porch.id}-steps` }]
