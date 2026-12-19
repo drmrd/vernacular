@@ -2,32 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
-import { closedRectangleWalls } from './chimney-wall-test-support'
+import {
+  closedRectangleWalls,
+  expectPose,
+  HALF_DEPTH_MM,
+  SNAP_RADIUS_MM,
+} from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
-const SNAP_RADIUS_MM = 150
-const HALF_DEPTH_MM = 305
 const FACE_OFFSET_MM = 100
 const POINTER_INSET_MM = 50
 const TURN_RADIANS = Math.PI / 6
-const PRECISION = 6
 
 const ORIGIN: Point = { x: 0, y: 0 }
 
 function queryOver(turnRadians = 0, toleranceMm = SNAP_RADIUS_MM): ChimneyWallSnapQuery {
   return { faces: wallFaceLines(closedRectangleWalls(turnRadians)), toleranceMm }
-}
-
-function expectPose(
-  pose: ReturnType<typeof chimneyPoseAgainstWall>,
-  position: Point,
-  rotation: number,
-): void {
-  expect(pose).toBeDefined()
-  expect(pose!.position.x).toBeCloseTo(position.x, PRECISION)
-  expect(pose!.position.y).toBeCloseTo(position.y, PRECISION)
-  expect(pose!.rotation).toBeCloseTo(rotation, PRECISION)
 }
 
 describe('chimneyPoseAgainstWall', () => {

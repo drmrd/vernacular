@@ -5,14 +5,16 @@ import type { Point, Wall } from '../model/types'
 import {
   closedRectangleWalls,
   expectPose,
+  faceOrders,
   HALF_DEPTH_MM,
+  PRECISION,
   SNAP_RADIUS_MM,
+  tJunctionFaces,
   WALL_THICKNESS_MM,
 } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
 import { wallFaceLines, type WallFaceLine } from './wall-face-lines'
 
-const PRECISION = 6
 const CANT_RADIANS = Math.PI / 4
 const FACE_OFFSET_MM = WALL_THICKNESS_MM / 2
 
@@ -116,23 +118,7 @@ describe('chimneyPoseAgainstWall at a 135 degree corner', () => {
 })
 
 describe('chimneyPoseAgainstWall where a wall meets the middle of another', () => {
-  const query = queryOver(
-    wallsAlong(
-      [
-        { x: 0, y: 0 },
-        { x: 8000, y: 0 },
-      ],
-      false,
-    ).concat(
-      wallsAlong(
-        [
-          { x: 4000, y: 0 },
-          { x: 4000, y: 3000 },
-        ],
-        false,
-      ).map((wall) => ({ ...wall, id: 'wall-branch' })),
-    ),
-  )
+  const query: ChimneyWallSnapQuery = { faces: tJunctionFaces(), toleranceMm: SNAP_RADIUS_MM }
 
   it('sets the stack into the inside corner of the junction', () => {
     const pose = chimneyPoseAgainstWall({ x: 3860, y: 130 }, query)
@@ -175,32 +161,12 @@ describe('chimneyPoseAgainstWall for a pointer in a wall near a corner', () => {
   })
 })
 
-describe('chimneyPoseAgainstWall at a junction, in either face order', () => {
-  const faces = wallFaceLines(
-    wallsAlong(
-      [
-        { x: 0, y: 0 },
-        { x: 8000, y: 0 },
-      ],
-      false,
-    ).concat(
-      wallsAlong(
-        [
-          { x: 4000, y: 0 },
-          { x: 4000, y: 3000 },
-        ],
-        false,
-      ).map((wall) => ({ ...wall, id: 'wall-branch' })),
-    ),
-  )
-  const inEitherOrder = [
-    { order: 'as built', ordered: faces },
-    { order: 'reversed', ordered: [...faces].reverse() },
-  ]
+describe('chimneyPoseAgainstWall at a junction, in every face order', () => {
+  const faces = tJunctionFaces()
   const westOfBranch = { x: 3900 - HALF_DEPTH_MM, y: FACE_OFFSET_MM + HALF_DEPTH_MM }
   const eastOfBranch = { x: 4100 + HALF_DEPTH_MM, y: FACE_OFFSET_MM + HALF_DEPTH_MM }
 
-  it.each(inEitherOrder)(
+  it.each(faceOrders(faces))(
     'gives the positive face of the branch for a pointer on its center line, faces $order',
     ({ ordered }) => {
       const pose = chimneyPoseAgainstWall(
@@ -215,7 +181,7 @@ describe('chimneyPoseAgainstWall at a junction, in either face order', () => {
     },
   )
 
-  it.each(inEitherOrder)(
+  it.each(faceOrders(faces))(
     'sets the stack in the corner nearer the pointer when two corners are in range, faces $order',
     ({ ordered }) => {
       const query = { faces: ordered, toleranceMm: SNAP_RADIUS_MM }
@@ -253,20 +219,12 @@ describe('chimneyPoseAgainstWall where two faces end almost together', () => {
     ]
   }
 
-  it('sets the stack into the corner when the ends are within a millimeter', () => {
+  it.each([
+    { gapMm: JOIN_GAP_BELOW_MM, label: 'within a millimeter' },
+    { gapMm: JOIN_GAP_EXACT_MM, label: 'exactly a millimeter apart' },
+  ])('sets the stack into the corner when the ends are $label', ({ gapMm }) => {
     const pose = chimneyPoseAgainstWall(POINTER, {
-      faces: southAndWestFaces(JOIN_GAP_BELOW_MM),
-      toleranceMm: SNAP_RADIUS_MM,
-    })
-
-    expect(pose).toBeDefined()
-    expect(Math.hypot(pose!.position.x - 405, pose!.position.y - 405)).toBeLessThan(1)
-    expect(pose!.rotation).toBeCloseTo(0, PRECISION)
-  })
-
-  it('sets the stack into the corner when the ends are exactly a millimeter apart', () => {
-    const pose = chimneyPoseAgainstWall(POINTER, {
-      faces: southAndWestFaces(JOIN_GAP_EXACT_MM),
+      faces: southAndWestFaces(gapMm),
       toleranceMm: SNAP_RADIUS_MM,
     })
 
