@@ -1198,6 +1198,7 @@ export {
   eavePlanes,
   roofBody,
   roofBodyHeightAt,
+  roofBodyPlanes,
   roofFootprint,
   roofPlateBelowWalls,
   roofPlateHeight,

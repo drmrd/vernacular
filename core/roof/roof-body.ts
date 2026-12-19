@@ -1,7 +1,7 @@
 import { clipConvexPolygon, type HalfPlane } from '../geometry/convex-clip'
 import { pointInPolygon } from '../geometry/polygon'
 import { SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
-import { dot, leftNormal, subtract } from '../geometry/vector'
+import { dot, leftNormal, shift, subtract } from '../geometry/vector'
 import type { Floor, Point } from '../model/types'
 import type { Roof, RoofEdge } from '../model/roof'
 
@@ -111,6 +111,33 @@ export function eavePlanes(roof: Roof): EavePlane[] {
       },
     ]
   })
+}
+
+/**
+ * The planes of the roof surface: the lower plane of each eave edge in outline order, then the
+ * planes above each break in the same order, each with its origin on the break line.
+ */
+export function roofBodyPlanes(roof: Roof): EavePlane[] {
+  const lowerPlanes = eavePlanes(roof)
+  const planes = [...lowerPlanes]
+  let runBelow = 0
+  let pitchBelow = roof.pitch
+  let riseBelow = 0
+  for (const [index, roofBreak] of (roof.profile?.breaks ?? []).entries()) {
+    const breakRun = runBelow + (roofBreak.height - riseBelow) / pitchBelow
+    const tierPlanes = lowerPlanes.map((plane) => ({
+      ...plane,
+      origin: shift(plane.origin, plane.inward, breakRun),
+      pitch: roofBreak.pitchAbove,
+      rise: roofBreak.height,
+      tier: index + 1,
+    }))
+    planes.push(...tierPlanes)
+    runBelow = breakRun
+    pitchBelow = roofBreak.pitchAbove
+    riseBelow = roofBreak.height
+  }
+  return planes
 }
 
 export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number {
