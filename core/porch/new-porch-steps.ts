@@ -66,8 +66,7 @@ function flightWithinGap(flight: PorchSteps, gap: Gap): PorchSteps[] {
 }
 
 /** The steps with one more flight at the place, in the nearest gap that holds it. */
-function withNewPorchStepsAt(porch: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
-  const wound = woundStoredPorch(porch)
+function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
   const length = edgeLength(wound.outline, edge)
@@ -88,19 +87,23 @@ function withNewPorchStepsAt(porch: Porch, place: NewFlightPlace): PorchSteps[] 
 /**
  * The steps of the porch with one more flight, last in the list, at the middle of the longest
  * open edge that holds no flight. Undefined when every open edge holds a flight.
- * On a tie in length, the first edge in outline order wins. On an edge shorter than the default
+ * The porch is wound counterclockwise first, so the list is in the frame `setPorchSteps` expects,
+ * whichever way the outline is stored.
+ * On a tie in length, the first edge in the wound outline order wins. On an edge shorter than the default
  * width, the flight is as wide as the edge. The new flight gets a fresh random id; the function
  * is otherwise pure.
  * With `at`, the flight is instead centered at that place on that edge, narrowed to a short edge,
  * and moved to the nearest gap between the flights already on the edge that holds it, flush with a
- * flight or an edge end when the place is too close. Flights already on the edge stay where they
+ * flight or an edge end when the place is too close. On a tie in distance, the gap earlier along
+ * the counterclockwise edge wins. Flights already on the edge stay where they
  * are. Undefined when the edge is unknown or attached, or no gap holds the flight.
  */
 export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps[] | undefined {
-  if (at !== undefined) return withNewPorchStepsAt(porch, at)
-  const edge = longestFreeOpenEdge(porch)
+  const wound = woundStoredPorch(porch)
+  if (at !== undefined) return withNewPorchStepsAt(wound, at)
+  const edge = longestFreeOpenEdge(wound)
   if (edge === undefined) return undefined
-  const length = edgeLength(porch.outline, edge)
+  const length = edgeLength(wound.outline, edge)
   const flight = flightFittedTo(newFlightOn(edge, length / 2), length)
-  return [...porch.steps, flight]
+  return [...wound.steps, flight]
 }
