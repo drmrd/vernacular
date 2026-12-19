@@ -1,7 +1,7 @@
 import type { Point } from '../model/types'
-import { distance, midpoint } from './point'
+import { distance, midpoint, translatePoint } from './point'
 import { isDegeneratePolygon, pointInPolygon, polygonArea } from './polygon'
-import { pointOnSegment, segmentIntersection } from './segment'
+import { nearestPointOnSegment, pointOnSegment, segmentIntersection } from './segment'
 import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
 import { dot, subtract } from './vector'
 
@@ -22,14 +22,28 @@ function ringEdges(ring: readonly Point[]): Edge[] {
   return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
 }
 
-function crossingsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
+function cornersOn(edge: Edge, cutters: readonly Edge[]): Point[] {
   return cutters
+    .map((cutter) => cutter.from)
+    .filter((corner) => pointOnSegment(corner, edge.from, edge.to, LENGTH_TOLERANCE_MM))
+}
+
+/**
+ * The points that split `edge`: the cutter corners on it and the crossings of the cutters, less
+ * any that coincide with the edge's ends or with one another, in order from `edge.from`.
+ */
+function crossingsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
+  const crossings = cutters
     .map((cutter) => segmentIntersection(edge.from, edge.to, cutter.from, cutter.to))
     .filter((crossing): crossing is Point => crossing !== null)
     .map(snapPointToDerivedGrid)
-    .filter(
-      (crossing) => !pointsCoincide(crossing, edge.from) && !pointsCoincide(crossing, edge.to),
+  return [...cornersOn(edge, cutters), ...crossings]
+    .reduce<Point[]>(
+      (distinct, point) =>
+        distinct.some((kept) => pointsCoincide(kept, point)) ? distinct : [...distinct, point],
+      [edge.from, edge.to],
     )
+    .slice(2)
     .sort((first, second) => distance(edge.from, first) - distance(edge.from, second))
 }
 
@@ -65,27 +79,31 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
-function ringFrom(start: Edge, unused: Set<Edge>): Point[] {
+/** The ring that starts with `start`, or null when its chain of edges does not close. */
+function ringFrom(start: Edge, unused: Set<Edge>): Point[] | null {
   const corners: Point[] = []
   let edge: Edge | undefined = start
+  let last: Edge = start
   while (edge !== undefined) {
     const current: Edge = edge
+    last = current
     unused.delete(current)
     corners.push(current.from)
     edge = pointsCoincide(current.to, start.from)
       ? undefined
       : [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
-  return corners
+  return pointsCoincide(last.to, start.from) ? corners : null
 }
 
-function linkedRings(edges: readonly Edge[]): Point[][] {
+/** The rings the edges link into, or null when any chain of them does not close. */
+function linkedRings(edges: readonly Edge[]): Point[][] | null {
   const unused = new Set(edges)
-  const rings: Point[][] = []
+  const rings: (Point[] | null)[] = []
   for (const start of edges) {
     if (unused.has(start)) rings.push(ringFrom(start, unused))
   }
-  return rings
+  return rings.every((ring) => ring !== null) ? rings : null
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
@@ -98,16 +116,48 @@ function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
   }))
 }
 
+/**
+ * The footprint corner on the region where it lies within the length tolerance of it: the region
+ * corner it coincides with, or else its foot on the region edge it touches.
+ */
+function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point {
+  const nearCorner = regionEdges.find((edge) => pointsCoincide(edge.from, corner))
+  if (nearCorner !== undefined) return nearCorner.from
+  const nearEdge = regionEdges.find((edge) =>
+    pointOnSegment(corner, edge.from, edge.to, LENGTH_TOLERANCE_MM),
+  )
+  return nearEdge === undefined
+    ? corner
+    : snapPointToDerivedGrid(nearestPointOnSegment(corner, nearEdge.from, nearEdge.to))
+}
+
+/**
+ * The footprint moved onto the region where it lies within the length tolerance of it. It shifts
+ * whole by its largest corner weld, so a stack that stops just short of a face cuts the notch a
+ * flush stack cuts, and then each corner welds.
+ */
+function weldedFootprint(footprint: readonly Point[], regionEdges: readonly Edge[]): Point[] {
+  const shifts = footprint.map((corner) => subtract(weldedCorner(corner, regionEdges), corner))
+  const largest = shifts.reduce((longest, shift) =>
+    Math.hypot(shift.x, shift.y) > Math.hypot(longest.x, longest.y) ? shift : longest,
+  )
+  return footprint.map((corner) =>
+    weldedCorner(snapPointToDerivedGrid(translatePoint(corner, largest)), regionEdges),
+  )
+}
+
 function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): PlanRegion[] {
   const regionEdges = [region.outline, ...region.holes].flatMap(ringEdges)
-  const footprintEdges = ringEdges(footprint)
+  const welded = weldedFootprint(footprint, regionEdges)
+  const footprintEdges = ringEdges(welded)
   const keptRegionEdges = splitEdges(regionEdges, footprintEdges).filter((edge) =>
-    keepsRegionEdge(edge, footprint),
+    keepsRegionEdge(edge, welded),
   )
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
     .filter((edge) => regionStrictlyContains(region, midpoint(edge.from, edge.to)))
     .map((edge) => ({ from: edge.to, to: edge.from }))
-  return regionsFromRings(linkedRings([...keptRegionEdges, ...keptFootprintEdges]))
+  const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
+  return rings === null ? [region] : regionsFromRings(rings)
 }
 
 /** The ring on the derived grid, wound counterclockwise. */
@@ -129,11 +179,11 @@ export function subtractFootprints(
     outline: counterclockwise(region.outline),
     holes: region.holes.map((hole) => counterclockwise(hole).reverse()),
   }
-  return footprints.reduce<PlanRegion[]>(
-    (pieces, footprint) =>
-      pieces.flatMap((piece) => subtractFootprint(piece, counterclockwise(footprint))),
-    [oriented],
-  )
+  return footprints
+    .filter((footprint) => !isDegeneratePolygon(footprint))
+    .reduce<
+      PlanRegion[]
+    >((pieces, footprint) => pieces.flatMap((piece) => subtractFootprint(piece, counterclockwise(footprint))), [oriented])
 }
 
 /** The total area of the regions: each outline's area less the areas of its holes. */
