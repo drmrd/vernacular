@@ -11,6 +11,8 @@ const STACK_SIZE_MM = 610
 const HALF_STACK_MM = STACK_SIZE_MM / 2
 const STACK_AREA_MM2 = STACK_SIZE_MM ** 2
 const SHORT_OF_FACE_MM = 0.0005
+const SHORT_OF_BOTH_FACES_MM = 0.0008
+const JUST_BEYOND_TOLERANCE_MM = 0.0015
 const AREA_TOLERANCE_MM2 = 1e-2
 const SOUTH_FLUSH_CENTER_Y_MM = FACE_MAX_Y_MM - HALF_STACK_MM
 const MID_WALL_CORNERS = 8
@@ -65,13 +67,25 @@ function expectNoDuplicateCorners(ring: readonly Point[]): void {
   })
 }
 
+function rectangle(min: Point, width: number, height: number): Point[] {
+  const { x: minX, y: minY } = min
+  return [
+    { x: minX, y: minY },
+    { x: minX + width, y: minY },
+    { x: minX + width, y: minY + height },
+    { x: minX, y: minY + height },
+  ]
+}
+
+function expectAreaWithinTolerance(regions: readonly PlanRegion[], expected: number): void {
+  expect(Math.abs(regionsArea(regions) - expected)).toBeLessThan(AREA_TOLERANCE_MM2)
+}
+
 function expectCleanNotch(result: readonly PlanRegion[], corners: number): void {
   const piece = onlyRegion(result)
   expect(piece.holes).toHaveLength(0)
   expect(piece.outline).toHaveLength(corners)
-  expect(Math.abs(regionsArea(result) - (FACE_AREA_MM2 - STACK_AREA_MM2))).toBeLessThan(
-    AREA_TOLERANCE_MM2,
-  )
+  expectAreaWithinTolerance(result, FACE_AREA_MM2 - STACK_AREA_MM2)
   expectNoDuplicateCorners(piece.outline)
 }
 
@@ -151,7 +165,7 @@ describe('subtractFootprints for footprints that bound no usable area', () => {
     const result = subtractFootprints(faceRoom, [hairline])
 
     expect(onlyRegion(result).holes).toHaveLength(0)
-    expect(Math.abs(regionsArea(result) - FACE_AREA_MM2)).toBeLessThan(AREA_TOLERANCE_MM2)
+    expectAreaWithinTolerance(result, FACE_AREA_MM2)
   })
 
   it('leaves the region whole for a footprint of no area that runs along a wall past a corner', () => {
@@ -192,26 +206,10 @@ describe('subtractFootprints for a footprint corner that touches a wall from ins
 
     const piece = onlyRegion(result)
     expect(piece.outline).toHaveLength(7)
-    expect(Math.abs(regionsArea(result) - (FACE_AREA_MM2 - diamondRadiusMm ** 2))).toBeLessThan(
-      AREA_TOLERANCE_MM2,
-    )
+    expectAreaWithinTolerance(result, FACE_AREA_MM2 - diamondRadiusMm ** 2)
     expectNoDuplicateCorners(piece.outline)
   })
 })
-
-function rectangle(min: Point, width: number, height: number): Point[] {
-  const { x: minX, y: minY } = min
-  return [
-    { x: minX, y: minY },
-    { x: minX + width, y: minY },
-    { x: minX + width, y: minY + height },
-    { x: minX, y: minY + height },
-  ]
-}
-
-function expectAreaWithinTolerance(regions: readonly PlanRegion[], expected: number): void {
-  expect(Math.abs(regionsArea(regions) - expected)).toBeLessThan(AREA_TOLERANCE_MM2)
-}
 
 describe('subtractFootprints for a stack that spans a room from wall to wall', () => {
   const corridorLengthMm = 4000
@@ -221,7 +219,11 @@ describe('subtractFootprints for a stack that spans a room from wall to wall', (
   it.each([0, Math.PI / 6, (2 * Math.PI) / 17])(
     'splits the room into two pieces with no neck when the stack stops 0.0008 mm short of both faces, turned %f radians',
     (radians) => {
-      const stack = rectangle({ x: stackX, y: 0.0008 }, STACK_SIZE_MM, STACK_SIZE_MM - 2 * 0.0008)
+      const stack = rectangle(
+        { x: stackX, y: SHORT_OF_BOTH_FACES_MM },
+        STACK_SIZE_MM,
+        STACK_SIZE_MM - 2 * SHORT_OF_BOTH_FACES_MM,
+      )
 
       const result = subtractFootprints({ outline: turned(corridor, radians), holes: [] }, [
         turned(stack, radians),
@@ -238,7 +240,7 @@ describe('subtractFootprints for a stack that spans a room from wall to wall', (
 })
 
 describe('subtractFootprints for a corner stack a hair off one wall face', () => {
-  it.each([0.0011, 0.0015])(
+  it.each([0.0011, JUST_BEYOND_TOLERANCE_MM])(
     'keeps the whole cut for a stack flush to the north face and %f mm off the west face',
     (offsetMm) => {
       const stack = rectangle(
@@ -258,7 +260,7 @@ describe('subtractFootprints for a corner stack a hair off one wall face', () =>
     'keeps the whole cut for a stack 0.0015 mm off the west face, turned %f radians',
     (radians) => {
       const stack = rectangle(
-        { x: FACE_MIN_MM + 0.0015, y: FACE_MIN_MM },
+        { x: FACE_MIN_MM + JUST_BEYOND_TOLERANCE_MM, y: FACE_MIN_MM },
         STACK_SIZE_MM,
         STACK_SIZE_MM,
       )
@@ -293,7 +295,9 @@ describe('subtractFootprints keeps the stack area when welding a stack to faces'
 
     expectAreaWithinTolerance(subtractFootprints(faceRoom, [stack]), FACE_AREA_MM2 - STACK_AREA_MM2)
   })
+})
 
+describe('subtractFootprints for a stack just outside the east face', () => {
   it.each([0.626, 0.939])(
     'leaves the room area unchanged for a stack just outside the east face, turned %f radians',
     (radians) => {
