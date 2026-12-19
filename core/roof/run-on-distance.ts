@@ -1,4 +1,9 @@
-import { clipConvexPolygon, halfPlaneLeftOf, signedDistance } from '../geometry/convex-clip'
+import {
+  clipConvexPolygon,
+  clipToHalfPlanes,
+  halfPlaneLeftOf,
+  signedDistance,
+} from '../geometry/convex-clip'
 import type { HalfPlane } from '../geometry/convex-clip'
 import { COINCIDENT_GRADIENT_TOLERANCE, LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
@@ -16,10 +21,6 @@ import {
 interface BodyPlane {
   body: RoofBody
   plane: RoofBodyPlane
-}
-
-function clippedTo(polygon: Point[], halfPlanes: readonly HalfPlane[]): Point[] {
-  return halfPlanes.reduce((region, halfPlane) => clipConvexPolygon(region, halfPlane), polygon)
 }
 
 function beyondEdgeHalfPlane(body: RoofBody, edgeId: string): HalfPlane | undefined {
@@ -44,7 +45,7 @@ export function bandBeyondEdge(body: RoofBody, edgeId: string): EdgeBand | undef
   const otherLimits = roof.outline.flatMap((edge, index) =>
     edge.id === edgeId ? [] : [outsetHalfPlane(roof, edge, index)],
   )
-  return { beyond, band: clippedTo([...SUPPORTED_SQUARE], [...otherLimits, beyond]) }
+  return { beyond, band: clipToHalfPlanes([...SUPPORTED_SQUARE], [...otherLimits, beyond]) }
 }
 
 function planeSlope(plane: RoofBodyPlane): Point {

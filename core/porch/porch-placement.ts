@@ -1,5 +1,5 @@
 import { resolvePeriod } from '../architecture-era/resolve-period'
-import { clipConvexPolygon, halfPlaneLeftOf } from '../geometry/convex-clip'
+import { clipToHalfPlanes, insideHalfPlanes } from '../geometry/convex-clip'
 import { polygonArea } from '../geometry/polygon'
 import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
 import type { Porch } from '../model/porch'
@@ -28,16 +28,11 @@ function builtPorch(project: Project, floor: Floor, corners: readonly Point[]): 
 
 /** Whether the porch overlaps a room's outer outline by more than a strip as deep as a join. */
 function standsInsideTheHouse(project: Project, floor: Floor, porch: Porch): boolean {
-  const halfPlanes = porch.outline.map((edge, index) =>
-    halfPlaneLeftOf(edge.start, (porch.outline[(index + 1) % porch.outline.length] ?? edge).start),
-  )
+  const halfPlanes = insideHalfPlanes(porch.outline.map((edge) => edge.start))
   const longestSide = Math.max(...porch.outline.map((edge) => edgeLength(porch.outline, edge)))
   const rooms = deriveFloorPlanGeometry(floor, { records: project.roomRecords }).rooms
   return rooms.some((room) => {
-    const overlap = halfPlanes.reduce<Point[]>(
-      (clipped, halfPlane) => clipConvexPolygon(clipped, halfPlane),
-      room.outerPolygon,
-    )
+    const overlap = clipToHalfPlanes(room.outerPolygon, halfPlanes)
     return polygonArea(overlap) > JOIN_DISTANCE_MM * longestSide
   })
 }

@@ -1,4 +1,5 @@
 import type { Point } from '../model/types'
+import { nextOf } from './convex-loop-rules'
 import { isDegeneratePolygon } from './polygon'
 import { LENGTH_TOLERANCE_MM, snappedPointBetween } from './tolerance'
 import { dot, leftPerp, subtract } from './vector'
@@ -57,4 +58,20 @@ export function clipConvexPolygon(polygon: readonly Point[], halfPlane: HalfPlan
     if (crosses(corner, next)) clipped.push(crossing(corner, next))
   }
   return isDegeneratePolygon(clipped) ? [] : clipped
+}
+
+/** The half-planes that bound a convex loop wound counterclockwise, each facing the inside. */
+export function insideHalfPlanes(loop: readonly Point[]): HalfPlane[] {
+  return loop.map((corner, index) => halfPlaneLeftOf(corner, nextOf(loop, index, corner)))
+}
+
+/** The convex polygon clipped to every half-plane in turn. */
+export function clipToHalfPlanes(
+  polygon: readonly Point[],
+  halfPlanes: readonly HalfPlane[],
+): Point[] {
+  return halfPlanes.reduce<Point[]>(
+    (region, halfPlane) => clipConvexPolygon(region, halfPlane),
+    [...polygon],
+  )
 }

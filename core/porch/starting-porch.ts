@@ -1,5 +1,5 @@
 import { nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
-import type { Porch, PorchEdge } from '../model/porch'
+import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, PeriodId, Point } from '../model/types'
 import { porchPresetFor, type PorchPreset } from '../registries/porch-presets'
 import { edgeKindsForForm, type RoofForm } from '../roof/roof-form'
@@ -51,6 +51,12 @@ function presetOptions(
   }
 }
 
+/** The one flight a porch starts with, given an id from the porch's own, or none when no edge takes it. */
+function startingSteps(porch: Porch, place: NewFlightPlace | undefined): PorchSteps[] {
+  const [flight] = place === undefined ? [] : (withNewPorchSteps(porch, place) ?? [])
+  return flight === undefined ? [] : [{ ...flight, id: `${porch.id}-steps` }]
+}
+
 /**
  * The porch a drawn outline starts as: edges on a wall face marked attached and the rest open,
  * the period's deck, supports, railing, and roof copied from its preset, and one flight on the
@@ -68,6 +74,5 @@ export function startingPorch(input: StartingPorchInput): Porch {
     deckDrop: preset.deckDrop,
     ...presetOptions(preset),
   })
-  const flights = place === undefined ? [] : (withNewPorchSteps(porch, place) ?? [])
-  return { ...porch, steps: flights.map((flight) => ({ ...flight, id: `${input.id}-steps` })) }
+  return { ...porch, steps: startingSteps(porch, place) }
 }
