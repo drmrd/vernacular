@@ -156,7 +156,7 @@ function fasciasOn(body: RoofBody, face: RoofFace, eaveLine: HalfPlane): RoofFas
 }
 
 /**
- * The soffit and fascias of each eave edge with an overhang. The soffit is the edge's face
+ * The soffit and fascias of each eave edge with an overhang. The soffit is the edge's lower face
  * clipped to the outer side of its plate line; an overhang of 0 leaves no soffit and no fascia.
  * Known limit: where the outset lines of an eave's neighbors meet before its own outset line,
  * the face never reaches the eave line, so that eave gets a level soffit and no fascia.
@@ -164,7 +164,9 @@ function fasciasOn(body: RoofBody, face: RoofFace, eaveLine: HalfPlane): RoofFas
  */
 export function roofEaves(body: RoofBody, faces: readonly RoofFace[] = roofFaces(body)): RoofEaves {
   const eaves = body.roof.outline.flatMap((edge, index) => {
-    const face = faces.find((candidate) => candidate.edgeId === edge.id)
+    const face = faces.find(
+      (candidate) => candidate.edgeId === edge.id && candidate.tier === undefined,
+    )
     // Only eave edges have faces.
     if (!face) return []
     const beyondPlate = halfPlaneLeftOf(nextEdge(body.roof, index, edge).start, edge.start)

@@ -62,7 +62,7 @@ function keyedFootprint(lines: RegionLines): KeyedCorner[] {
     )
 }
 
-/** The part of the footprint where the plane at `planeIndex` is the lowest of all eave planes. */
+/** The part of the footprint where the plane at `planeIndex` is the lowest of all surface planes. */
 function lowestRegion(
   lines: RegionLines,
   planeIndex: number,
