@@ -6,6 +6,7 @@ import {
   withNewPorchSteps,
 } from './new-porch-steps'
 import {
+  clockwiseForm,
   porchWithFlightsOnTwoSides,
   porchWithTwoFlightsOnOneSide,
   sampleFlight,
@@ -28,17 +29,6 @@ const CLOCKWISE_FLIGHT_POSITION_MM = 1000
 const COUNTERCLOCKWISE_FLIGHT_POSITION_MM = 5000
 const PLACE_ON_WOUND_OUTLINE_MM = 1500
 const CROWDED_FLIGHT_POSITIONS_MM = [1000, 2600, 4200, 5400]
-
-/** The same porch stored clockwise: edges in reverse order, each running the other way. */
-function storedClockwise(porch: Porch): Porch {
-  const outline = porch.outline
-    .map((edge, index) => ({
-      ...edge,
-      start: (porch.outline[(index + 1) % porch.outline.length] ?? edge).start,
-    }))
-    .reverse()
-  return { ...porch, outline }
-}
 
 function positionsOf(steps: PorchSteps[] | undefined): number[] {
   return (steps ?? []).map((flight) => flight.position)
@@ -203,7 +193,7 @@ describe('withNewPorchSteps with a place among flights already on the edge', () 
     const counterclockwise = samplePorch({
       steps: [sampleFlight('front-steps', 'south', COUNTERCLOCKWISE_FLIGHT_POSITION_MM)],
     })
-    const clockwise = storedClockwise(
+    const clockwise = clockwiseForm(
       samplePorch({
         steps: [sampleFlight('front-steps', 'south', CLOCKWISE_FLIGHT_POSITION_MM)],
       }),

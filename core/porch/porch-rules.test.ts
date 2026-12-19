@@ -3,7 +3,7 @@ import { LENGTH_TOLERANCE_MM, SUPPORTED_EXTENT_MM } from '../geometry/tolerance'
 import type { Porch, PorchEdge, PorchSteps, PorchSupports } from '../model/porch'
 import type { Point } from '../model/types'
 import { acceptedPorch, checkedPorch } from './porch-rules'
-import { samplePorch } from './porch-samples-test-support'
+import { clockwiseForm, samplePorch } from './porch-samples-test-support'
 
 const SAMPLE_SOUTH_LENGTH_MM = 6000
 
@@ -63,17 +63,6 @@ function withFirstEdgeId(porch: Porch, id: string): Porch {
     ...porch,
     outline: porch.outline.map((edge, index) => (index === 0 ? { ...edge, id } : edge)),
   }
-}
-
-/** The same porch wound clockwise: edges in reverse order, each starting where it used to end. */
-function clockwiseForm(porch: Porch): Porch {
-  const outline = porch.outline
-    .map((edge, index, edges) => ({
-      ...edge,
-      start: edges[(index + 1) % edges.length]?.start ?? edge.start,
-    }))
-    .reverse()
-  return { ...porch, outline }
 }
 
 function starCorners(): Point[] {

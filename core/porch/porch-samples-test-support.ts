@@ -130,3 +130,14 @@ export function porchWithFlightOnEveryOpenSide(): Porch {
     ],
   })
 }
+
+/** The same porch stored clockwise: edges in reverse order, each starting where it used to end. */
+export function clockwiseForm(porch: Porch): Porch {
+  const outline = porch.outline
+    .map((edge, index, edges) => ({
+      ...edge,
+      start: edges[(index + 1) % edges.length]?.start ?? edge.start,
+    }))
+    .reverse()
+  return { ...porch, outline }
+}
