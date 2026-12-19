@@ -158,6 +158,7 @@ function useEntryText(
       (() => {
         onClear()
         setEdited(false)
+        setText(formatEntryMagnitude(valueMm, entryUnit))
       }),
   }
 }
