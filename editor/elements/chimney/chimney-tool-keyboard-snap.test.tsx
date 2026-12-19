@@ -18,6 +18,8 @@ const ORIGIN: Point = { x: 0, y: 0 }
 const ALONG_SOUTH_WALL: Point = { x: 1000, y: 0 }
 const FLUSH_ON_SOUTH: Point = { x: 1000, y: 405 }
 const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
+const TWO_STEPS_EAST: Point = { x: 2 * CANDIDATE_STEP_MM, y: 0 }
+const NEAR_SOUTH_WALL: Point = { x: 4000, y: 150 }
 
 async function mountArmed() {
   const mounted = mountChimneyTool()
@@ -44,6 +46,12 @@ async function moveCandidateTo(point: Point): Promise<void> {
 function holdAlt(): void {
   act(() => {
     fireEvent.keyDown(window, { key: 'Alt', altKey: true })
+  })
+}
+
+function releaseAlt(): void {
+  act(() => {
+    fireEvent.keyUp(window, { key: 'Alt', altKey: false })
   })
 }
 
@@ -136,5 +144,84 @@ describe('Alt with Enter with the Chimney tool', () => {
     expect(shownBeforeEnter).toEqual(stackAround(ALONG_SOUTH_WALL))
     expect(chimneys()).toHaveLength(1)
     expect(ghostCorners()).toEqual(shownBeforeEnter)
+  })
+})
+
+describe('the ghost of the Chimney tool after an arrow key while the pointer rests on the plan', () => {
+  async function mountWithCandidateMovedAwayFromPointer() {
+    const mounted = await mountArmed()
+    mounted.moveTo(OPEN_FLOOR)
+    await moveCandidateTo(TWO_STEPS_EAST)
+    expect(mounted.candidate()).toEqual(TWO_STEPS_EAST)
+    expect(mounted.stackWhereItSnaps(TWO_STEPS_EAST)).not.toEqual(stackAround(TWO_STEPS_EAST))
+    expect(mounted.ghostCorners()).toEqual(mounted.stackWhereItSnaps(TWO_STEPS_EAST))
+    return mounted
+  }
+
+  it('shows the raw keyboard candidate, not the pointer point, when Alt is held', async () => {
+    const { ghostCorners } = await mountWithCandidateMovedAwayFromPointer()
+
+    holdAlt()
+
+    expect(ghostCorners()).toEqual(stackAround(TWO_STEPS_EAST))
+  })
+
+  it('lets Alt with Enter place the stack where that ghost showed', async () => {
+    const { ghostCorners, chimneys } = await mountWithCandidateMovedAwayFromPointer()
+    holdAlt()
+    const shownBeforeEnter = ghostCorners()
+
+    await press('Enter', 1, { altKey: true })
+
+    expect(chimneys()).toHaveLength(1)
+    expect(roundedPosition(chimneys()[0]!)).toEqual(TWO_STEPS_EAST)
+    expect(ghostCorners()).toEqual(shownBeforeEnter)
+  })
+
+  it('shows the keyboard candidate where it snaps when Alt is released', async () => {
+    const { ghostCorners, stackWhereItSnaps } = await mountWithCandidateMovedAwayFromPointer()
+    holdAlt()
+
+    releaseAlt()
+
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(TWO_STEPS_EAST))
+  })
+
+  it('makes the pointer the candidate again once it moves', async () => {
+    const { moveTo, ghostCorners, stackWhereItSnaps } =
+      await mountWithCandidateMovedAwayFromPointer()
+
+    moveTo(NEAR_SOUTH_WALL)
+    holdAlt()
+    expect(ghostCorners()).toEqual(stackAround(NEAR_SOUTH_WALL))
+
+    releaseAlt()
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(NEAR_SOUTH_WALL))
+  })
+
+  it('shows the raw keyboard candidate, not the last pointer point, when Alt is held after the pointer left the plan', async () => {
+    const { moveTo, leavePlan, ghostCorners, stackWhereItSnaps } =
+      await mountWithCandidateMovedAwayFromPointer()
+    moveTo(NEAR_SOUTH_WALL)
+
+    leavePlan()
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(TWO_STEPS_EAST))
+
+    holdAlt()
+    expect(ghostCorners()).toEqual(stackAround(TWO_STEPS_EAST))
+  })
+})
+
+describe('the ghost of the Chimney tool after Enter while the pointer rests on the plan', () => {
+  it('shows the raw keyboard candidate, not the pointer point, when Alt is held', async () => {
+    const { moveTo, ghostCorners, chimneys, stackWhereItSnaps } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+
+    await press('Enter')
+    expect(chimneys()).toHaveLength(1)
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
+
+    holdAlt()
+    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
   })
 })
