@@ -118,11 +118,11 @@ describe('the ghost of the Chimney tool after the pointer has left the plan', ()
     const mounted = await mountArmed(options)
     mounted.moveTo(INSIDE_SOUTH)
     mounted.leavePlan()
-    expect(mounted.ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(mounted.ghostCorners()).toEqual(mounted.stackWhereItSnaps(ORIGIN))
     return mounted
   }
 
-  it('stays on the candidate when Alt is pressed', async () => {
+  it('shows the raw candidate when Alt is pressed, not the last pointer point', async () => {
     const { ghostCorners } = await mountWithPointerGone()
 
     holdAlt()
@@ -130,16 +130,16 @@ describe('the ghost of the Chimney tool after the pointer has left the plan', ()
     expect(ghostCorners()).toEqual(stackAround(ORIGIN))
   })
 
-  it('stays on the candidate when Alt is released', async () => {
-    const { ghostCorners } = await mountWithPointerGone()
+  it('shows the candidate where it snaps when Alt is released', async () => {
+    const { ghostCorners, stackWhereItSnaps } = await mountWithPointerGone()
     holdAlt()
 
     releaseAlt()
 
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
   })
 
-  it('stays on the candidate when snapping is turned off', async () => {
+  it('shows the raw candidate when snapping is turned off', async () => {
     const { turnSnappingOff, ghostCorners } = await mountWithPointerGone()
 
     turnSnappingOff()
@@ -147,7 +147,7 @@ describe('the ghost of the Chimney tool after the pointer has left the plan', ()
     expect(ghostCorners()).toEqual(stackAround(ORIGIN))
   })
 
-  it('stays on the candidate when the active floor changes', async () => {
+  it('shows the candidate as the new active floor, which has no walls, would set it', async () => {
     const { changeActiveFloor, ghostCorners } = await mountWithPointerGone({ upperFloor: true })
 
     changeActiveFloor(UPPER_FLOOR_ID)

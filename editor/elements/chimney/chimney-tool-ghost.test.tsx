@@ -27,11 +27,11 @@ async function mountArmed(options?: Parameters<typeof mountChimneyTool>[0]) {
 }
 
 describe('the ghost of the Chimney tool', () => {
-  it('shows one outline of the default stack on the plan origin, with the candidate marker there', async () => {
-    const { ghostCorners, candidate } = await mountArmed()
+  it('shows one outline of the stack the plan origin snaps to, with the candidate marker on the origin', async () => {
+    const { ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
 
     expect(screen.getAllByTestId('plan-tool-outline')).toHaveLength(1)
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     expect(candidate()).toEqual(ORIGIN)
   })
 
@@ -87,12 +87,12 @@ describe('the ghost of the Chimney tool', () => {
   })
 
   it('returns to the candidate when the pointer leaves the plan', async () => {
-    const { moveTo, leavePlan, ghostCorners, candidate } = await mountArmed()
+    const { moveTo, leavePlan, ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
     moveTo(FIRST)
 
     leavePlan()
 
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     expect(candidate()).toEqual(ORIGIN)
   })
 
@@ -107,7 +107,7 @@ describe('the ghost of the Chimney tool', () => {
   })
 
   it('is removed with the candidate when Select is chosen, and shown at the origin when the Chimney tool is chosen again', async () => {
-    const { moveTo, ghostCorners, candidate } = await mountArmed()
+    const { moveTo, ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
     moveTo(FIRST)
 
     await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
@@ -115,7 +115,7 @@ describe('the ghost of the Chimney tool', () => {
     expect(candidate()).toBeNull()
 
     await armChimneyTool()
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     expect(candidate()).toEqual(ORIGIN)
   })
 
@@ -151,11 +151,11 @@ describe('the Chimney tool working from a point on the plan', () => {
   })
 
   it('returns the outline to the candidate when the pointer leaves, and follows it again on the next move', async () => {
-    const { moveTo, leavePlan, ghostCorners } = await mountArmed()
+    const { moveTo, leavePlan, ghostCorners, stackWhereItSnaps } = await mountArmed()
     moveTo(SECOND)
 
     leavePlan()
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     moveTo(THIRD)
 
     expect(ghostCorners()).toEqual(stackAround(THIRD))

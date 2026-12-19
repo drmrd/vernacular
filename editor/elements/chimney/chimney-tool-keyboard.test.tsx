@@ -69,12 +69,12 @@ function toolIsChecked(name: 'Chimney' | 'Select'): boolean {
 
 describe('an arrow key with the Chimney tool', () => {
   it('moves the candidate by one step, puts the ghost on it, and says where it is', async () => {
-    const { candidate, ghostCorners } = await mountArmed()
+    const { candidate, ghostCorners, stackWhereItSnaps } = await mountArmed()
 
     await press('ArrowRight')
 
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
-    expect(ghostCorners()).toEqual(stackAround({ x: CANDIDATE_STEP_MM, y: 0 }))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps({ x: CANDIDATE_STEP_MM, y: 0 }))
     expect(liveRegionText()).toBe('Candidate at 100, 0')
     await press('ArrowUp')
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
@@ -82,7 +82,7 @@ describe('an arrow key with the Chimney tool', () => {
   })
 
   it('after a pointer move puts the ghost back on the candidate that the pointer left where it was', async () => {
-    const { moveTo, candidate, ghostCorners } = await mountArmed()
+    const { moveTo, candidate, ghostCorners, stackWhereItSnaps } = await mountArmed()
     await press('ArrowRight')
 
     moveTo(POINTER_SPOT)
@@ -91,7 +91,7 @@ describe('an arrow key with the Chimney tool', () => {
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
     await press('ArrowRight')
     expect(candidate()).toEqual({ x: 2 * CANDIDATE_STEP_MM, y: 0 })
-    expect(ghostCorners()).toEqual(stackAround({ x: 2 * CANDIDATE_STEP_MM, y: 0 }))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps({ x: 2 * CANDIDATE_STEP_MM, y: 0 }))
   })
 })
 
@@ -197,7 +197,7 @@ describe('Enter with the Chimney tool', () => {
 
 describe('keys that belong to something other than the plan', () => {
   it('typed in a text field move no candidate and place no stack', async () => {
-    const { candidate, ghostCorners, chimneys, dispatched } = await mountArmed()
+    const { candidate, ghostCorners, chimneys, dispatched, stackWhereItSnaps } = await mountArmed()
     render(<input aria-label="Scratch note" />)
     await userEvent.click(screen.getByRole('textbox', { name: 'Scratch note' }))
     const spoken = liveRegionText()
@@ -205,7 +205,7 @@ describe('keys that belong to something other than the plan', () => {
     await userEvent.keyboard('{ArrowRight}{ArrowUp}{Enter}{ArrowLeft}')
 
     expect(candidate()).toEqual(ORIGIN)
-    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ORIGIN))
     expect(liveRegionText()).toBe(spoken)
     expect(chimneys()).toEqual([])
     expect(dispatched()).toEqual([])

@@ -1,8 +1,18 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Chimney, Point } from '../../../core'
+import {
+  chimneyPoseAgainstWall,
+  placedChimneyFootprint,
+  wallFaceLines,
+  type Chimney,
+  type Point,
+} from '../../../core'
 import { inMillimeters } from '../roof/roof-tool-plan-test-support'
-import { mountRoofTool, type MountRoofToolOptions } from '../roof/roof-tool-test-support'
+import {
+  GROUND_FLOOR_ID,
+  mountRoofTool,
+  type MountRoofToolOptions,
+} from '../roof/roof-tool-test-support'
 
 export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
@@ -20,6 +30,21 @@ export function mountChimneyTool(options: MountRoofToolOptions = {}) {
     /** The pointer leaves the plan canvas. */
     leavePlan: (): void => {
       fireEvent.pointerLeave(screen.getByLabelText('Floor plan'))
+    },
+    /**
+     * The corners, as `ghostCorners` gives them, of the stack a press at `point` sets on the ground
+     * floor: the pose core gives over the story's wall faces within the live snap radius, else the
+     * unturned stack centered on `point`.
+     */
+    stackWhereItSnaps: (point: Point): Point[] => {
+      const walls =
+        mounted.session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.walls ??
+        []
+      const snapped = chimneyPoseAgainstWall(point, {
+        faces: wallFaceLines(walls),
+        toleranceMm: mounted.snapRadiusMm(),
+      })
+      return inMillimeters(placedChimneyFootprint(snapped ?? { position: point, rotation: 0 }))
     },
     /** The stacks of the project, in the order they were added. */
     chimneys: (): readonly Chimney[] => mounted.session.getProject().chimneys ?? [],

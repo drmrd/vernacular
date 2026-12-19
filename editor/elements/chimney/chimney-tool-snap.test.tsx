@@ -172,24 +172,24 @@ describe('the ghost of the Chimney tool near a wall face', () => {
 })
 
 describe('the keyboard candidate of the Chimney tool next to a wall face', () => {
-  it('shows an unturned stack centered on the candidate, where a press would snap', async () => {
-    const { ghostCorners, candidate } = await mountArmed()
+  it('shows the stack where a press at the candidate would set it', async () => {
+    const { ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
 
     await pressArrow('ArrowRight')
 
     expect(candidate()).toEqual(ONE_STEP_EAST_OF_ORIGIN)
-    expect(ghostCorners()).toEqual(stackAround(ONE_STEP_EAST_OF_ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ONE_STEP_EAST_OF_ORIGIN))
   })
 
   it('is what the ghost returns to when the pointer leaves the plan', async () => {
-    const { moveTo, leavePlan, ghostCorners } = await mountArmed()
+    const { moveTo, leavePlan, ghostCorners, stackWhereItSnaps } = await mountArmed()
     await pressArrow('ArrowRight')
     moveTo(INSIDE_SOUTH)
     expect(ghostCorners()).toEqual(stackAround(FLUSH_ON_SOUTH))
 
     leavePlan()
 
-    expect(ghostCorners()).toEqual(stackAround(ONE_STEP_EAST_OF_ORIGIN))
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(ONE_STEP_EAST_OF_ORIGIN))
   })
 })
 
