@@ -5,11 +5,12 @@ import { nearestPointOnSegment, pointOnSegment, segmentIntersection } from './se
 import { LENGTH_TOLERANCE_MM, pointsCoincide, snapPointToDerivedGrid } from './tolerance'
 import { dot, subtract } from './vector'
 
-/** A plan area with an outline and the holes inside it. */
+/**
+ * A plan area with an outline and the holes inside it. Input to `subtractFootprints` may wind
+ * either way; the regions it returns have a counterclockwise outline and clockwise holes.
+ */
 export interface PlanRegion {
-  /** Counterclockwise. */
   readonly outline: readonly Point[]
-  /** Each clockwise. */
   readonly holes: readonly (readonly Point[])[]
 }
 
@@ -32,7 +33,7 @@ function cornersOn(edge: Edge, cutters: readonly Edge[]): Point[] {
  * The points that split `edge`: the cutter corners on it and the crossings of the cutters, less
  * any that coincide with the edge's ends or with one another, in order from `edge.from`.
  */
-function crossingsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
+function splitPointsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
   const crossings = cutters
     .map((cutter) => segmentIntersection(edge.from, edge.to, cutter.from, cutter.to))
     .filter((crossing): crossing is Point => crossing !== null)
@@ -49,7 +50,7 @@ function crossingsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
 
 function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
   return edges.flatMap((edge) => {
-    const corners = [edge.from, ...crossingsAlong(edge, cutters), edge.to]
+    const corners = [edge.from, ...splitPointsAlong(edge, cutters), edge.to]
     return corners.slice(1).map((to, index) => ({ from: corners[index] ?? to, to }))
   })
 }
@@ -68,18 +69,23 @@ function regionStrictlyContains(region: PlanRegion, point: Point): boolean {
   )
 }
 
-/**
- * A region edge outside the footprint stays. One along a footprint side stays only when the two
- * run opposite ways, so the region lies on one side and the footprint on the other.
- */
-function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
-  const middle = midpoint(edge.from, edge.to)
-  const shared = ringEdges(footprint).find(
+/** The side of `ring` that both ends of `edge` lie on, within the length tolerance. */
+function sideAlong(edge: Edge, ring: readonly Point[]): Edge | undefined {
+  return ringEdges(ring).find(
     (side) =>
       pointOnSegment(edge.from, side.from, side.to, LENGTH_TOLERANCE_MM) &&
       pointOnSegment(edge.to, side.from, side.to, LENGTH_TOLERANCE_MM),
   )
-  if (shared === undefined) return !pointInPolygon(middle, footprint)
+}
+
+/**
+ * A region edge that lies along no footprint side stays when it is outside the footprint. One
+ * along a footprint side, with both ends on it, stays only when the two run opposite ways, so the
+ * region lies on one side and the footprint on the other.
+ */
+function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
+  const shared = sideAlong(edge, footprint)
+  if (shared === undefined) return !pointInPolygon(midpoint(edge.from, edge.to), footprint)
   return dot(subtract(edge.to, edge.from), subtract(shared.to, shared.from)) < 0
 }
 
@@ -87,17 +93,14 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
 function ringFrom(start: Edge, unused: Set<Edge>): Point[] | null {
   const corners: Point[] = []
   let edge: Edge | undefined = start
-  let last: Edge = start
   while (edge !== undefined) {
     const current: Edge = edge
-    last = current
     unused.delete(current)
     corners.push(current.from)
-    edge = pointsCoincide(current.to, start.from)
-      ? undefined
-      : [...unused].find((next) => pointsCoincide(next.from, current.to))
+    if (pointsCoincide(current.to, start.from)) return corners
+    edge = [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
-  return pointsCoincide(last.to, start.from) ? corners : null
+  return null
 }
 
 /** The rings the edges link into, or null when any chain of them does not close. */
@@ -111,9 +114,8 @@ function linkedRings(edges: readonly Edge[]): Point[][] | null {
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
-  const usable = rings.filter((ring) => !isDegeneratePolygon(ring))
-  const outlines = usable.filter((ring) => polygonArea(ring) > 0)
-  const holes = usable.filter((ring) => polygonArea(ring) < 0)
+  const outlines = rings.filter((ring) => polygonArea(ring) > 0)
+  const holes = rings.filter((ring) => polygonArea(ring) < 0)
   return outlines.map((outline) => ({
     outline,
     holes: holes.filter((hole) => hole.every((corner) => pointInPolygon(corner, outline))),
@@ -143,15 +145,14 @@ function weldedCorner(corner: Point, regionEdges: readonly Edge[]): Point | unde
  * off the region keeps its own weld, so a side already flush with a face stays on it.
  */
 function weldedFootprint(footprint: readonly Point[], regionEdges: readonly Edge[]): Point[] {
-  const shifts = footprint.map((corner) =>
-    subtract(weldedCorner(corner, regionEdges) ?? corner, corner),
-  )
+  const welds = footprint.map((corner) => weldedCorner(corner, regionEdges))
+  const shifts = footprint.map((corner, index) => subtract(welds[index] ?? corner, corner))
   const largest = shifts.reduce((longest, shift) =>
     Math.hypot(shift.x, shift.y) > Math.hypot(longest.x, longest.y) ? shift : longest,
   )
-  return footprint.map((corner) => {
+  return footprint.map((corner, index) => {
     const moved = snapPointToDerivedGrid(translatePoint(corner, largest))
-    return weldedCorner(moved, regionEdges) ?? weldedCorner(corner, regionEdges) ?? moved
+    return weldedCorner(moved, regionEdges) ?? welds[index] ?? moved
   })
 }
 
@@ -170,29 +171,30 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
 }
 
 /** The ring on the derived grid, wound counterclockwise. */
-function counterclockwise(ring: readonly Point[]): Point[] {
+function snappedCounterclockwise(ring: readonly Point[]): Point[] {
   const snapped = ring.map(snapPointToDerivedGrid)
   return polygonArea(snapped) < 0 ? snapped.reverse() : snapped
 }
 
 /**
- * The pieces of `region` left after each convex footprint is taken out of it. A footprint inside
- * the region becomes a hole, one across the outline notches it, and one that misses the region
- * leaves it whole. A footprint that divides the region leaves several pieces.
+ * The pieces of `region` left after each convex footprint is taken out of it. Region and
+ * footprints may wind either way; each piece has a counterclockwise outline and clockwise holes.
+ * A footprint inside the region becomes a hole, one across the outline notches it, and one that
+ * misses the region leaves it whole. A footprint that divides the region leaves several pieces.
  */
 export function subtractFootprints(
   region: PlanRegion,
   footprints: readonly (readonly Point[])[],
 ): PlanRegion[] {
   const oriented: PlanRegion = {
-    outline: counterclockwise(region.outline),
-    holes: region.holes.map((hole) => counterclockwise(hole).reverse()),
+    outline: snappedCounterclockwise(region.outline),
+    holes: region.holes.map((hole) => snappedCounterclockwise(hole).reverse()),
   }
   return footprints
     .filter((footprint) => !isDegeneratePolygon(footprint))
     .reduce<
       PlanRegion[]
-    >((pieces, footprint) => pieces.flatMap((piece) => subtractFootprint(piece, counterclockwise(footprint))), [oriented])
+    >((pieces, footprint) => pieces.flatMap((piece) => subtractFootprint(piece, snappedCounterclockwise(footprint))), [oriented])
 }
 
 /** The total area of the regions: each outline's area less the areas of its holes. */
