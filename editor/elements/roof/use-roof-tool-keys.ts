@@ -1,7 +1,12 @@
 import type { Point, RoofRectangle } from '../../../core'
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
-import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
+import {
+  advanceCorners,
+  outlineTo,
+  type RectangleCorner,
+  type RectangleCorners,
+} from '../../plan/rectangle-corners'
 import { CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages'
 
 const ENTER_KEY = 'Enter'
@@ -11,20 +16,20 @@ export interface RoofKeyActions {
   /** The active floor, or null with none: a roof needs an active floor to stand on. */
   readonly floorId: string | null
   /** The corner a point sets, snapped as a press at that point would be. */
-  readonly snap: (point: Point) => RoofCorner
+  readonly snap: (point: Point) => RectangleCorner
   /** Places the roof on the rectangle the two corners span, on the floor. */
   readonly place: (rectangle: RoofRectangle, floorId: string) => void
 }
 
 /** Escape with a first corner drops it and claims the key, so the tool stays armed. */
-function dropOnEscape(corners: RoofCorners, event: KeyboardEvent): void {
+function dropOnEscape(corners: RectangleCorners, event: KeyboardEvent): void {
   if (corners.first() === undefined) return
   corners.drop({ announcement: CORNER_CLEARED_SENTENCE })
   claimKeystroke(event)
 }
 
 /** Enter sets the first corner at the candidate, or places the roof on the second. */
-function setCorner(event: KeyboardEvent, corners: RoofCorners, actions: RoofKeyActions): void {
+function setCorner(event: KeyboardEvent, corners: RectangleCorners, actions: RoofKeyActions): void {
   const { floorId } = actions
   if (floorId === null) return
   event.preventDefault()
@@ -35,7 +40,11 @@ function setCorner(event: KeyboardEvent, corners: RoofCorners, actions: RoofKeyA
 }
 
 /** An arrow key moves the candidate one step and, after the first corner, the outline with it. */
-function moveCandidate(event: KeyboardEvent, corners: RoofCorners, actions: RoofKeyActions): void {
+function moveCandidate(
+  event: KeyboardEvent,
+  corners: RectangleCorners,
+  actions: RoofKeyActions,
+): void {
   const next = nudgeCandidate(corners.candidate(), event.key, CANDIDATE_STEP_MM)
   if (next === null) return
   event.preventDefault()
@@ -45,7 +54,7 @@ function moveCandidate(event: KeyboardEvent, corners: RoofCorners, actions: Roof
 }
 
 /** The arrow keys, Enter, and Escape of the Roof tool, on the one key listener the tool owns. */
-export function useRoofToolKeys(corners: RoofCorners, actions: RoofKeyActions): void {
+export function useRoofToolKeys(corners: RectangleCorners, actions: RoofKeyActions): void {
   useArmedToolKeydown(true, (event) => {
     if (keyBelongsElsewhere(event)) return
     if (event.key === ESCAPE_KEY) dropOnEscape(corners, event)

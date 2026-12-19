@@ -1,0 +1,51 @@
+import type { PointerEvent } from 'react'
+import {
+  addPorch,
+  porchPlacement,
+  PORCH_KIND_ID,
+  roofRectangleCorners,
+  type RoofRectangle,
+} from '../../../core'
+import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
+import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
+import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
+import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
+import { useViewport } from '../../plan/viewport-context'
+import type { ToolPointerHandlers } from '../../tools/tool-entry'
+import { useToolFeedback } from '../../tools/tool-feedback-context'
+
+type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
+
+/** Two primary presses draw a porch on their rectangle, with corners that snap to wall faces. */
+export function usePorchTool(): ToolPointerHandlers {
+  const session = useEditorSession()
+  const selection = useSelection()
+  const floorId = useActiveFloorId()
+  const { moveOutline } = useToolFeedback()
+  const { viewport } = useViewport()
+  const snapCorner = useCornerSnap(floorId)
+  const corners = useRectangleCorners(floorId)
+  const cornerAt = (event: PlanPointerEvent) => snapCorner(eventToWorld(event, viewport))
+
+  function placePorch(rectangle: RoofRectangle, targetFloorId: string): void {
+    const outline = roofRectangleCorners(rectangle)
+    const placement = porchPlacement(session.getProject(), targetFloorId, outline)
+    if ('refusal' in placement) return
+    session.dispatch(addPorch(targetFloorId, placement.porch))
+    selection.setSelection([{ kind: PORCH_KIND_ID, id: placement.porch.id }])
+    corners.drop()
+  }
+
+  function onPointerDown(event: PlanPointerEvent): void {
+    if (event.button !== PRIMARY_BUTTON || floorId === null) return
+    const rectangle = advanceCorners(corners, cornerAt(event))
+    if (rectangle !== undefined) placePorch(rectangle, floorId)
+  }
+
+  function onPointerMove(event: PlanPointerEvent): void {
+    const outline = outlineTo(corners, cornerAt(event))
+    if (outline !== undefined) moveOutline(outline)
+  }
+
+  return { onPointerDown, onPointerMove }
+}

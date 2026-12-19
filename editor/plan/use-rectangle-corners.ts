@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { snapToOutlines, type Point } from '../../core'
+import { useSceneGraph } from '../../bridge'
+import { useToolFeedback, type ToolFeedback } from '../tools/tool-feedback-context'
+import type { RectangleCorner, RectangleCorners } from './rectangle-corners'
+import { useSnapToleranceMm } from './use-snap-tolerance'
+
+const PLAN_ORIGIN: Point = { x: 0, y: 0 }
+
+/** The outer faces of the walls of the floor's rooms: the lines a corner snaps to. */
+export function useOuterOutlines(floorId: string | null): readonly (readonly Point[])[] {
+  const graph = useSceneGraph()
+  return useMemo(
+    () =>
+      graph.rooms
+        .filter((room) => room.floorId === floorId)
+        .map((room) => room.outerPolygon ?? room.polygon),
+    [graph, floorId],
+  )
+}
+
+/** The corner a point sets, snapped to a wall face within the snap radius when snapping is on. */
+export function useCornerSnap(floorId: string | null): (raw: Point) => RectangleCorner {
+  const outlines = useOuterOutlines(floorId)
+  const toleranceMm = useSnapToleranceMm()
+  return (raw) => {
+    if (toleranceMm === undefined) return { point: raw }
+    return snapToOutlines(raw, outlines, toleranceMm) ?? { point: raw }
+  }
+}
+
+/**
+ * A sentence shown from outside the plan, such as by "Cover this story" in the tool rail, drops the
+ * first corner. The returned `show` records what the plan hook shows, so a raised attempt with other
+ * feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces the
+ * feedback without one. The check runs in the layout phase of the commit, before any event can
+ * change what the hook last showed.
+ */
+function useDropFirstCornerOnFeedbackShownElsewhere(
+  firstRef: RefObject<RectangleCorner | undefined>,
+): (feedback: ToolFeedback) => void {
+  const { feedback, attempt, show } = useToolFeedback()
+  const shownRef = useRef<ToolFeedback | undefined>(undefined)
+  const feedbackRef = useRef(feedback)
+  feedbackRef.current = feedback
+  useLayoutEffect(() => {
+    // Transient feedback never stands while a first corner is set, so a `show({})` batched with
+    // `moveOutline` cannot drop a corner.
+    if (feedbackRef.current !== shownRef.current) firstRef.current = undefined
+  }, [attempt, firstRef])
+  return useCallback(
+    (shown) => {
+      shownRef.current = shown
+      show(shown)
+    },
+    [show],
+  )
+}
+
+/**
+ * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
+ * mount, where it replaces the provider's feedback with the candidate before any corner exists,
+ * and again on each change of floor, which drops the first corner along with its outline. Feedback
+ * shown from elsewhere drops the first corner too.
+ */
+export function useRectangleCorners(floorId: string | null): RectangleCorners {
+  const firstRef = useRef<RectangleCorner | undefined>(undefined)
+  const candidateRef = useRef<Point>(PLAN_ORIGIN)
+  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(firstRef)
+  const showWithCandidate = useCallback(
+    (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
+    [showRecorded],
+  )
+  const drop = useCallback(
+    (feedback: ToolFeedback = {}) => {
+      firstRef.current = undefined
+      showWithCandidate(feedback)
+    },
+    [showWithCandidate],
+  )
+  useEffect(drop, [floorId, drop])
+  return {
+    first: () => firstRef.current,
+    setFirst: (corner) => {
+      firstRef.current = corner
+    },
+    candidate: () => candidateRef.current,
+    setCandidate: (point) => {
+      candidateRef.current = point
+    },
+    show: showWithCandidate,
+    drop,
+  }
+}

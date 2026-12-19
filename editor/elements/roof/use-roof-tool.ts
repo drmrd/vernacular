@@ -1,30 +1,20 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type PointerEvent,
-  type RefObject,
-} from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import {
   addRoofs,
   rectangleRoof,
   resolvePeriod,
   roofPresetFor,
   ROOF_KIND_ID,
-  snapToOutlines,
-  type Point,
   type RoofRectangle,
 } from '../../../core'
-import { useActiveFloorId, useEditorSession, useSceneGraph, useSelection } from '../../../bridge'
+import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { useSnapToleranceMm } from '../../plan/use-snap-tolerance'
 import { useViewport } from '../../plan/viewport-context'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
-import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
-import { advanceCorners, outlineTo, type RoofCorner, type RoofCorners } from './roof-corners'
+import { useToolFeedback } from '../../tools/tool-feedback-context'
+import { advanceCorners, outlineTo } from '../../plan/rectangle-corners'
+import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
 import {
   COVERED_RECTANGLE_SENTENCE,
@@ -33,95 +23,7 @@ import {
 } from './roof-tool-messages'
 import { useRoofToolKeys } from './use-roof-tool-keys'
 
-const PLAN_ORIGIN: Point = { x: 0, y: 0 }
-
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
-
-/** The outer faces of the walls of the floor's rooms: the lines a corner snaps to. */
-function useOuterOutlines(floorId: string | null): readonly (readonly Point[])[] {
-  const graph = useSceneGraph()
-  return useMemo(
-    () =>
-      graph.rooms
-        .filter((room) => room.floorId === floorId)
-        .map((room) => room.outerPolygon ?? room.polygon),
-    [graph, floorId],
-  )
-}
-
-/** The corner a point sets, snapped to a wall face within the snap radius when snapping is on. */
-function useCornerSnap(floorId: string | null): (raw: Point) => RoofCorner {
-  const outlines = useOuterOutlines(floorId)
-  const toleranceMm = useSnapToleranceMm()
-  return (raw) => {
-    if (toleranceMm === undefined) return { point: raw }
-    return snapToOutlines(raw, outlines, toleranceMm) ?? { point: raw }
-  }
-}
-
-/**
- * A sentence shown from outside the plan, such as by "Cover this story" in the tool rail, drops the
- * first corner. The returned `show` records what the plan hook shows, so a raised attempt with other
- * feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces the
- * feedback without one. The check runs in the layout phase of the commit, before any event can
- * change what the hook last showed.
- */
-function useDropFirstCornerOnFeedbackShownElsewhere(
-  firstRef: RefObject<RoofCorner | undefined>,
-): (feedback: ToolFeedback) => void {
-  const { feedback, attempt, show } = useToolFeedback()
-  const shownRef = useRef<ToolFeedback | undefined>(undefined)
-  const feedbackRef = useRef(feedback)
-  feedbackRef.current = feedback
-  useLayoutEffect(() => {
-    // Transient feedback never stands while a first corner is set, so a `show({})` batched with
-    // `moveOutline` cannot drop a corner.
-    if (feedbackRef.current !== shownRef.current) firstRef.current = undefined
-  }, [attempt, firstRef])
-  return useCallback(
-    (shown) => {
-      shownRef.current = shown
-      show(shown)
-    },
-    [show],
-  )
-}
-
-/**
- * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
- * mount, where it replaces the provider's feedback with the candidate before any corner exists,
- * and again on each change of floor, which drops the first corner along with its outline. Feedback
- * shown from elsewhere drops the first corner too.
- */
-function useRoofCorners(floorId: string | null): RoofCorners {
-  const firstRef = useRef<RoofCorner | undefined>(undefined)
-  const candidateRef = useRef<Point>(PLAN_ORIGIN)
-  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(firstRef)
-  const showWithCandidate = useCallback(
-    (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
-    [showRecorded],
-  )
-  const drop = useCallback(
-    (feedback: ToolFeedback = {}) => {
-      firstRef.current = undefined
-      showWithCandidate(feedback)
-    },
-    [showWithCandidate],
-  )
-  useEffect(drop, [floorId, drop])
-  return {
-    first: () => firstRef.current,
-    setFirst: (corner) => {
-      firstRef.current = corner
-    },
-    candidate: () => candidateRef.current,
-    setCandidate: (point) => {
-      candidateRef.current = point
-    },
-    show: showWithCandidate,
-    drop,
-  }
-}
 
 /**
  * Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept.
@@ -144,7 +46,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const { feedback, moveOutline } = useToolFeedback()
   const { viewport } = useViewport()
   const snapCorner = useCornerSnap(floorId)
-  const corners = useRoofCorners(floorId)
+  const corners = useRectangleCorners(floorId)
   useShowRoofLinesOnArming()
   const cornerAt = (event: PlanPointerEvent) => snapCorner(eventToWorld(event, viewport))
 
