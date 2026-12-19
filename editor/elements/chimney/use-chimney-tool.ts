@@ -31,7 +31,11 @@ function useCandidateGhost(): CandidateGhost {
 
   const showGhostAt = useCallback(
     (point: Point, rest: ToolFeedback = {}): void => {
-      show({ candidate: candidateRef.current, outline: placedChimneyFootprint(point), ...rest })
+      show({
+        candidate: candidateRef.current,
+        outline: placedChimneyFootprint({ position: point, rotation: 0 }),
+        ...rest,
+      })
     },
     [show],
   )
@@ -68,7 +72,10 @@ export function useChimneyTool(): ToolPointerHandlers {
 
   function placeAt(point: Point): void {
     if (floorId === null) return
-    const placement = chimneyPlacement(session.getProject(), floorId, point)
+    const placement = chimneyPlacement(session.getProject(), floorId, {
+      position: point,
+      rotation: 0,
+    })
     if ('refusal' in placement) {
       if (placement.refusal === 'occupied') showGhostAt(point, { notice: OCCUPIED_SENTENCE })
       return
@@ -87,11 +94,11 @@ export function useChimneyTool(): ToolPointerHandlers {
 
   function onPointerMove(event: PointerEvent<HTMLCanvasElement>): void {
     if (feedback.transient) showGhostAt(candidateRef.current)
-    moveOutline(placedChimneyFootprint(eventToWorld(event, viewport)))
+    moveOutline(placedChimneyFootprint({ position: eventToWorld(event, viewport), rotation: 0 }))
   }
 
   function onPointerLeave(): void {
-    moveOutline(placedChimneyFootprint(candidateRef.current))
+    moveOutline(placedChimneyFootprint({ position: candidateRef.current, rotation: 0 }))
   }
 
   return { onPointerDown, onPointerMove, onPointerLeave }
