@@ -8,7 +8,10 @@ export const MANSARD_UPPER_PITCH = 0.5
 /** The run of the lower slope up to the break: the break height over the lower pitch. */
 export const MANSARD_BREAK_RUN_MM = MANSARD_BREAK_HEIGHT_MM / MANSARD_LOWER_PITCH
 
-export interface MansardOptions {
+/** The four sides of the two-plane samples, in outline order. */
+export const SIDES = ['south', 'east', 'north', 'west']
+
+export interface TwoPlaneRoofOptions {
   overhang?: number
 }
 
@@ -16,7 +19,7 @@ export interface MansardOptions {
  * A 10 m by 8 m roof with every side an eave and a break 2 m above the plate: a steep lower slope
  * (pitch 2) under a shallow upper slope (pitch 0.5), as on a mansard.
  */
-export function mansardRoof({ overhang = 0 }: MansardOptions = {}): Roof {
+export function mansardRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
   return createRoof({
     id: 'mansard',
     edges: [
@@ -40,7 +43,7 @@ export function mansardRoof({ overhang = 0 }: MansardOptions = {}): Roof {
  * pitch, break, and upper pitch, so each long side has a steep lower slope under a shallow upper
  * one, as on a gambrel.
  */
-export function gambrelRoof({ overhang = 0 }: MansardOptions = {}): Roof {
+export function gambrelRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
   const mansard = mansardRoof({ overhang })
   return {
     ...mansard,

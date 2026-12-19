@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { deriveRoofGeometry } from '../index'
 import type { Roof } from '../model/roof'
-import { isSamePointSet } from './roof-samples-test-support'
-import { mansardRoof } from './two-plane-roof-samples-test-support'
+import { gambrelRoof, mansardRoof, SIDES } from './two-plane-roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
-const SIDES = ['south', 'east', 'north', 'west']
 const EAVE_OVERHANG_MM = 300
+const GAMBREL_EAVE_END_COUNT = 4
 
 interface Corner {
   x: number
@@ -66,6 +65,26 @@ const UPPER_CORNERS: Record<string, Corner[]> = {
   ],
 }
 
+/** Rounds to whole millimeters; adding 0 turns a rounded -0 into 0. */
+function roundMm(value: number): number {
+  return Math.round(value) + 0
+}
+
+/** The corners ordered by position, so a failure shows coordinates and ignores where a face starts. */
+function sortedCorners(corners: readonly Corner[]): Corner[] {
+  return corners
+    .map(({ x, y, height }) => ({ x: roundMm(x), y: roundMm(y), height: roundMm(height) }))
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+}
+
+function cornersByEdge(faces: readonly { edgeId: string; corners: readonly Corner[] }[]) {
+  return Object.fromEntries(faces.map((face) => [face.edgeId, sortedCorners(face.corners)]))
+}
+
+function expectedCorners(table: Record<string, Corner[]>) {
+  return Object.fromEntries(Object.entries(table).map(([edgeId, c]) => [edgeId, sortedCorners(c)]))
+}
+
 function withoutProfile(roof: Roof): Roof {
   const plain = { ...roof }
   delete plain.profile
@@ -82,17 +101,13 @@ describe('the faces of a mansard', () => {
   it('give each lower face the corners from the plate up to the break', () => {
     const lower = faces.slice(0, SIDES.length)
 
-    expect(
-      lower.map((face) => isSamePointSet(face.corners, LOWER_CORNERS[face.edgeId] ?? [])),
-    ).toEqual(SIDES.map(() => true))
+    expect(cornersByEdge(lower)).toEqual(expectedCorners(LOWER_CORNERS))
   })
 
   it('give each upper face the corners from the break up to the ridge', () => {
     const upper = faces.slice(SIDES.length)
 
-    expect(
-      upper.map((face) => isSamePointSet(face.corners, UPPER_CORNERS[face.edgeId] ?? [])),
-    ).toEqual(SIDES.map(() => true))
+    expect(cornersByEdge(upper)).toEqual(expectedCorners(UPPER_CORNERS))
   })
 
   it('mark the upper faces with tier 1 and leave the tier off the lower faces', () => {
@@ -112,5 +127,20 @@ describe('the faces of a mansard', () => {
     expect(mansard.soffits).toEqual(hip.soffits)
     expect(mansard.fascias).toEqual(hip.fascias)
     expect(mansard.eaveEnds).toEqual(hip.eaveEnds)
+  })
+})
+
+describe('the faces of a gambrel', () => {
+  it('have the soffits, fascias, and eave ends of the same roof without a profile', () => {
+    const gambrel = deriveRoofGeometry(gambrelRoof({ overhang: EAVE_OVERHANG_MM }), FLOOR)
+    const plain = deriveRoofGeometry(
+      withoutProfile(gambrelRoof({ overhang: EAVE_OVERHANG_MM })),
+      FLOOR,
+    )
+
+    expect(gambrel.eaveEnds).toHaveLength(GAMBREL_EAVE_END_COUNT)
+    expect(gambrel.eaveEnds).toEqual(plain.eaveEnds)
+    expect(gambrel.soffits).toEqual(plain.soffits)
+    expect(gambrel.fascias).toEqual(plain.fascias)
   })
 })

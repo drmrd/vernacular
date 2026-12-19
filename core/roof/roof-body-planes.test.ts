@@ -13,10 +13,10 @@ import {
   MANSARD_PLATE_HEIGHT_MM,
   MANSARD_UPPER_PITCH,
   mansardRoof,
+  SIDES,
 } from './two-plane-roof-samples-test-support'
 
 const FLOOR = { defaultCeilingHeight: 2438 }
-const SIDES = ['south', 'east', 'north', 'west']
 const LOWER_PLANE_COUNT = 4
 const FASCIA_OVERHANG_MM = 500
 
