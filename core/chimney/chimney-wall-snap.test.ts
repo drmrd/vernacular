@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
+import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import type { Point } from '../model/types'
 import { closedRectangleWalls } from './chimney-wall-test-support'
 import { chimneyPoseAgainstWall, type ChimneyWallSnapQuery } from './chimney-wall-snap'
@@ -171,6 +172,62 @@ describe('chimneyPoseAgainstWall', () => {
       { x: 150, y: 3000 },
     ]) {
       expect(chimneyPoseAgainstWall(pointer, query)).toBeUndefined()
+    }
+  })
+})
+
+describe('chimneyPoseAgainstWall ties', () => {
+  it('gives a center-line pointer the positive face whatever order the faces come in', () => {
+    const faces = [...wallFaceLines(closedRectangleWalls())].reverse()
+
+    const pose = chimneyPoseAgainstWall({ x: 4000, y: 0 }, { faces, toleranceMm: SNAP_RADIUS_MM })
+
+    expectPose(pose, { x: 4000, y: 405 }, 0)
+  })
+
+  it('gives the nearer face when two faces differ in distance by exactly the length tolerance', () => {
+    const positive: WallFaceLine = {
+      start: { x: 0, y: 0 },
+      end: { x: 1, y: 0 },
+      positiveSide: true,
+    }
+    const nearer: WallFaceLine = {
+      start: { x: 1, y: LENGTH_TOLERANCE_MM },
+      end: { x: 0, y: LENGTH_TOLERANCE_MM },
+      positiveSide: false,
+    }
+    const pointer = { x: 0.5, y: LENGTH_TOLERANCE_MM }
+
+    for (const faces of [
+      [positive, nearer],
+      [nearer, positive],
+    ]) {
+      const pose = chimneyPoseAgainstWall(pointer, { faces, toleranceMm: SNAP_RADIUS_MM })
+
+      expectPose(pose, { x: 0.5, y: LENGTH_TOLERANCE_MM - HALF_DEPTH_MM }, 0)
+    }
+  })
+
+  it('gives the positive face when two faces differ in distance by less than the length tolerance', () => {
+    const positive: WallFaceLine = {
+      start: { x: 0, y: 0 },
+      end: { x: 1, y: 0 },
+      positiveSide: true,
+    }
+    const nearer: WallFaceLine = {
+      start: { x: 1, y: LENGTH_TOLERANCE_MM / 2 },
+      end: { x: 0, y: LENGTH_TOLERANCE_MM / 2 },
+      positiveSide: false,
+    }
+    const pointer = { x: 0.5, y: LENGTH_TOLERANCE_MM / 2 }
+
+    for (const faces of [
+      [positive, nearer],
+      [nearer, positive],
+    ]) {
+      const pose = chimneyPoseAgainstWall(pointer, { faces, toleranceMm: SNAP_RADIUS_MM })
+
+      expectPose(pose, { x: 0.5, y: HALF_DEPTH_MM }, 0)
     }
   })
 })
