@@ -1,9 +1,9 @@
 import type { Point, Wall } from '../model/types'
 import { wallNetworkFor } from '../topology/wall-network-memo'
 
+/** One long wall face; the wall body lies to the right of the direction `start` to `end`. */
 export interface WallFaceLine {
   readonly start: Point
-  /** The wall body lies to the right of `start` to `end`. */
   readonly end: Point
   /** True for the face on the left-hand normal side of the wall's own direction. */
   readonly positiveSide: boolean
