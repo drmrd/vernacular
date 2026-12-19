@@ -1,5 +1,4 @@
-import { nextOf, woundConvexLoop } from '../geometry/convex-loop-rules'
-import { subtract, unit, dot } from '../geometry/vector'
+import { nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
 import type { Porch, PorchEdge } from '../model/porch'
 import type { RoofEdgeKind } from '../model/roof'
 import type { Floor, PeriodId, Point } from '../model/types'
@@ -30,25 +29,21 @@ function withRoofEdgeKinds(edges: readonly PorchEdge[], form: RoofForm): PorchEd
   return edges.map((edge) => ({ ...edge, roofEdge: kinds[edge.id] ?? defaultRoofEdgeKind(edge) }))
 }
 
-function directionOf(outline: readonly PorchEdge[], index: number, edge: PorchEdge): Point {
-  return unit(subtract(nextOf(outline, index, edge).start, edge.start))
-}
-
-/** The open edges that face away from the single attached edge, or all open edges otherwise. */
-function edgesFacingAwayFromHouse(outline: readonly PorchEdge[]): PorchEdge[] {
+/** The open edges that share no corner with an attached edge, or all open edges when none qualify. */
+function openEdgesClearOfTheHouse(outline: readonly PorchEdge[]): PorchEdge[] {
   const open = outline.filter((edge) => edge.kind === 'open')
-  const attached = outline.filter((edge) => edge.kind === 'attached')
-  const [house] = attached
-  if (house === undefined || attached.length > 1) return open
-  const houseDirection = directionOf(outline, outline.indexOf(house), house)
-  const alignment = (edge: PorchEdge): number =>
-    dot(directionOf(outline, outline.indexOf(edge), edge), houseDirection)
-  const mostOpposed = Math.min(...open.map(alignment))
-  return open.filter((edge) => alignment(edge) <= mostOpposed + Number.EPSILON)
+  const clear = open.filter((edge) => {
+    const index = outline.indexOf(edge)
+    return (
+      previousOf(outline, index, edge).kind !== 'attached' &&
+      nextOf(outline, index, edge).kind !== 'attached'
+    )
+  })
+  return clear.length > 0 ? clear : open
 }
 
 function flightPlaceFor(outline: readonly PorchEdge[]): NewFlightPlace | undefined {
-  const longest = edgesFacingAwayFromHouse(outline).reduce<PorchEdge | undefined>(
+  const longest = openEdgesClearOfTheHouse(outline).reduce<PorchEdge | undefined>(
     (best, edge) =>
       best === undefined || edgeLength(outline, edge) > edgeLength(outline, best) ? edge : best,
     undefined,
@@ -67,7 +62,7 @@ function presetOptions(preset: PorchPreset): Partial<Parameters<typeof createPor
 /**
  * The porch a drawn rectangle starts as: edges on a wall face marked attached and the rest open,
  * the period's deck, supports, railing, and roof copied from its preset, and one flight on the
- * open edge facing away from the house. Throws when the corners enclose no area.
+ * longest open edge clear of the house. Throws when the corners enclose no area.
  */
 export function startingPorch(input: StartingPorchInput): Porch {
   const preset = porchPresetFor(input.period)
