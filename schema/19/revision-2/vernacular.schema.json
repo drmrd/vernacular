@@ -725,7 +725,7 @@
         "breaks": {
           "type": "array",
           "items": {
-            "$ref": "#/definitions/RoofProfileBreak"
+            "$ref": "#/definitions/RoofBreak"
           },
           "description": "The bends from the plate upward. The roof's own `pitch` applies below the first.",
           "minItems": 1
@@ -735,9 +735,9 @@
         "breaks"
       ],
       "additionalProperties": false,
-      "description": "A roof whose slope changes with height, such as a mansard or a gambrel."
+      "description": "A roof whose slope changes with height, such as a mansard or a gambrel (ADR-0284). Each break height is above 0. The list holds one entry for now."
     },
-    "RoofProfileBreak": {
+    "RoofBreak": {
       "type": "object",
       "properties": {
         "height": {

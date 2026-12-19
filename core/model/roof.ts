@@ -11,20 +11,23 @@ export interface RoofEdge {
 }
 
 /** One bend of a roof profile: the slope changes at a height above the plate. */
-export interface RoofProfileBreak {
+export interface RoofBreak {
   /** Height of the bend above the plate line, in millimeters. */
   height: number
   /** Rise over run of the plane above the bend. 0 is a flat deck. */
   pitchAbove: number
 }
 
-/** A roof whose slope changes with height, such as a mansard or a gambrel. */
+/**
+ * A roof whose slope changes with height, such as a mansard or a gambrel (ADR-0284). Each break
+ * height is above 0. The list holds one entry for now.
+ */
 export interface RoofProfile {
   /**
    * The bends from the plate upward. The roof's own `pitch` applies below the first.
    * @minItems 1
    */
-  breaks: RoofProfileBreak[]
+  breaks: RoofBreak[]
 }
 
 export interface Roof {

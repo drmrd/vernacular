@@ -567,13 +567,13 @@
         "kind": "array",
         "item": {
           "kind": "object",
-          "type": "RoofProfileBreak"
+          "type": "RoofBreak"
         }
       }
     },
     "optional": []
   },
-  "RoofProfileBreak": {
+  "RoofBreak": {
     "keys": {
       "height": {
         "kind": "leaf"
