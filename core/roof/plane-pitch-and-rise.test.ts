@@ -11,6 +11,7 @@ const LOWER_PITCH = 2
 const UPPER_PITCH = 0.5
 const BREAK_HEIGHT_MM = 2000
 const BREAK_LINE_Y_MM = 1000
+const HIP_EAVE_COUNT = 4
 const INWARD: Point = { x: 0, y: 1 }
 
 const body = roofBody(sampleRoof({}, { pitch: LOWER_PITCH, plateHeight: PLATE_HEIGHT_MM }), FLOOR)
@@ -79,12 +80,9 @@ describe('halfPlaneBelow for planes of different pitch and rise', () => {
     const half = halfPlaneBelow(lowerPlane, nearlyLevel)
     const opposite = halfPlaneBelow(nearlyLevel, lowerPlane)
 
-    expect(
-      [half.normal.x, half.normal.y, half.offset, opposite.normal.x, opposite.normal.y].every(
-        Number.isFinite,
-      ),
-    ).toBe(true)
-    expect(Number.isFinite(opposite.offset)).toBe(true)
+    const values = [half.normal.x, half.normal.y, half.offset]
+    values.push(opposite.normal.x, opposite.normal.y, opposite.offset)
+    expect(values.filter((value) => !Number.isFinite(value))).toEqual([])
     expect(isBelow(lowerPlane, nearlyLevel, { x: 0, y: BREAK_LINE_Y_MM - 1 })).toBe(true)
     expect(isBelow(lowerPlane, nearlyLevel, { x: 0, y: BREAK_LINE_Y_MM + 1 })).toBe(false)
     expect(Number.isFinite(eavePlaneHeightAt(body, nearlyLevel, { x: 0, y: 5000 }))).toBe(true)
@@ -168,20 +166,25 @@ describe('halfPlaneBelow for an upper pitch far below the lower pitch', () => {
 
 describe('eavePlanes', () => {
   it("gives every plane the roof's pitch and a rise of 0", () => {
-    const roof = sampleRoof({}, { pitch: LOWER_PITCH })
+    const planes = eavePlanes(sampleRoof({}, { pitch: LOWER_PITCH }))
 
-    for (const plane of eavePlanes(roof)) {
+    expect(planes).toHaveLength(HIP_EAVE_COUNT)
+    for (const plane of planes) {
       expect(plane).toMatchObject({ pitch: LOWER_PITCH, rise: 0 })
     }
   })
 
   it('leaves the tier out of a lower plane', () => {
-    expect(eavePlanes(sampleRoof()).every((plane) => !('tier' in plane))).toBe(true)
+    const planes = eavePlanes(sampleRoof())
+
+    expect(planes).toHaveLength(HIP_EAVE_COUNT)
+    expect(planes.every((plane) => !('tier' in plane))).toBe(true)
   })
 
   it('gives the same crease bits as the equal-pitch formula for every pair of hip planes', () => {
     const planes = eavePlanes(sampleRoof())
 
+    expect(planes).toHaveLength(HIP_EAVE_COUNT)
     for (const plane of planes) {
       for (const other of planes) {
         expect(halfPlaneBelow(plane, other)).toStrictEqual({
