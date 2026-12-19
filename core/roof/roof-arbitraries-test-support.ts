@@ -1,7 +1,7 @@
 import fc from 'fast-check'
 import { distance } from '../geometry/point'
 import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
-import { checkedRoof } from './roof-rules'
+import { acceptedRoof, checkedRoof } from './roof-rules'
 
 /**
  * The roof property blocks run slowly under coverage on CI, and a slow runner can take twice as
@@ -22,6 +22,11 @@ const MIN_PLATE_HEIGHT_MM = 2000
 const MAX_PLATE_HEIGHT_MM = 4000
 const MIN_PITCH = 0.05
 const MAX_PITCH = 5
+
+const MIN_BREAK_HEIGHT_MM = 100
+const MAX_BREAK_HEIGHT_MM = 8000
+const MIN_UPPER_PITCH_SHARE = 0.05
+const MAX_UPPER_PITCH_SHARE = 0.95
 
 const MIN_BEND_MM = 0.002
 const MAX_BEND_MM = 10
@@ -77,6 +82,28 @@ export const roofArbitrary: fc.Arbitrary<Roof> = fc
     plateHeight: fc.integer({ min: MIN_PLATE_HEIGHT_MM, max: MAX_PLATE_HEIGHT_MM }),
   })
   .map((fields) => ({ id: 'roof-random', ...fields }))
+
+/**
+ * Roofs like `roofArbitrary` with one break of a profile, at a height from 100 mm to 8 m, above a
+ * pitch that is 5 to 95 percent of the roof pitch, so it is never a deck and never as steep as
+ * the pitch below. Some breaks lie above the highest point of the roof, so no upper face appears.
+ * Edges that are gables make gambrels, and edges that are eaves make mansards.
+ */
+export const twoPlaneRoofArbitrary: fc.Arbitrary<Roof> = fc
+  .record({
+    roof: roofArbitrary,
+    height: fc.integer({ min: MIN_BREAK_HEIGHT_MM, max: MAX_BREAK_HEIGHT_MM }),
+    upperPitchShare: fc.double({
+      min: MIN_UPPER_PITCH_SHARE,
+      max: MAX_UPPER_PITCH_SHARE,
+      noNaN: true,
+    }),
+  })
+  .map(({ roof, height, upperPitchShare }) => ({
+    ...roof,
+    profile: { breaks: [{ height, pitchAbove: roof.pitch * upperPitchShare }] },
+  }))
+  .filter((roof) => acceptedRoof(roof) !== undefined)
 
 function isAccepted(roof: Roof): boolean {
   try {
