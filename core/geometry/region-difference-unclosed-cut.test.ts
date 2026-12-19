@@ -2,38 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { polygonArea } from './polygon'
 import { regionsArea, subtractFootprints, type PlanRegion } from './region-difference'
+import { box, turned } from './testing/region-fixtures'
 
 const AREA_TOLERANCE_MM2 = 1
-
-interface Box {
-  readonly minX: number
-  readonly minY: number
-  readonly maxX: number
-  readonly maxY: number
-}
-
-function box({ minX, minY, maxX, maxY }: Box): Point[] {
-  return [
-    { x: minX, y: minY },
-    { x: maxX, y: minY },
-    { x: maxX, y: maxY },
-    { x: minX, y: maxY },
-  ]
-}
-
-/** Turns the points about the origin by `radians`, then moves them by `offset`. */
-function turned(
-  points: readonly Point[],
-  radians: number,
-  offset: Point = { x: 0, y: 0 },
-): Point[] {
-  const cos = Math.cos(radians)
-  const sin = Math.sin(radians)
-  return points.map(({ x, y }) => ({
-    x: x * cos - y * sin + offset.x,
-    y: x * sin + y * cos + offset.y,
-  }))
-}
 
 describe('subtractFootprints for a footprint that overlaps the region by less than the tolerance', () => {
   const ROOM_AREA_MM2 = 6000 * 4000
@@ -147,6 +118,6 @@ describe('subtractFootprints for a footprint beside the corner of a hole within 
     const expectedArea = polygonArea(ROOM) - polygonArea(HOLE) - polygonArea(FOOTPRINT)
     expect(Math.abs(regionsArea(result) - expectedArea)).toBeLessThan(AREA_TOLERANCE_MM2)
     expect(result).toHaveLength(1)
-    expect(result[0]?.holes[0]?.length).toBeGreaterThanOrEqual(4)
+    expect(result[0]?.holes.map((hole) => hole.length)).toEqual([4, 4])
   })
 })

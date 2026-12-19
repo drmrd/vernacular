@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { regionsArea, subtractFootprints, type PlanRegion } from './region-difference'
-import { LENGTH_TOLERANCE_MM } from './tolerance'
+import {
+  expectDistinctCorners,
+  onlyRegion,
+  rectangle,
+  squareAround,
+  turned,
+} from './testing/region-fixtures'
 
 const FACE_MIN_MM = 57
 const FACE_MAX_X_MM = 5943
@@ -17,6 +23,7 @@ const AREA_TOLERANCE_MM2 = 1e-2
 const SOUTH_FLUSH_CENTER_Y_MM = FACE_MAX_Y_MM - HALF_STACK_MM
 const MID_WALL_CORNERS = 8
 const CORNER_CORNERS = 6
+const NOT_ROUND_OFFSET: Point = { x: 0.1234567, y: 0.7654321 }
 
 function faceOutline(): Point[] {
   return [
@@ -29,54 +36,6 @@ function faceOutline(): Point[] {
 
 const faceRoom: PlanRegion = { outline: faceOutline(), holes: [] }
 
-function squareAround(center: Point, size: number): Point[] {
-  const half = size / 2
-  return [
-    { x: center.x - half, y: center.y - half },
-    { x: center.x + half, y: center.y - half },
-    { x: center.x + half, y: center.y + half },
-    { x: center.x - half, y: center.y + half },
-  ]
-}
-
-/** Turns the points about the origin, then moves them by an amount that is not a round number. */
-function turned(points: readonly Point[], radians: number): Point[] {
-  const cos = Math.cos(radians)
-  const sin = Math.sin(radians)
-  return points.map(({ x, y }) => ({
-    x: x * cos - y * sin + 0.1234567,
-    y: x * sin + y * cos + 0.7654321,
-  }))
-}
-
-function onlyRegion(regions: readonly PlanRegion[]): PlanRegion {
-  const [region] = regions
-  if (regions.length !== 1 || region === undefined) {
-    throw new Error(`expected exactly one region, got ${regions.length}`)
-  }
-  return region
-}
-
-function expectNoDuplicateCorners(ring: readonly Point[]): void {
-  ring.forEach((corner, index) => {
-    ring.slice(index + 1).forEach((other) => {
-      expect(Math.hypot(corner.x - other.x, corner.y - other.y)).toBeGreaterThan(
-        LENGTH_TOLERANCE_MM,
-      )
-    })
-  })
-}
-
-function rectangle(min: Point, width: number, height: number): Point[] {
-  const { x: minX, y: minY } = min
-  return [
-    { x: minX, y: minY },
-    { x: minX + width, y: minY },
-    { x: minX + width, y: minY + height },
-    { x: minX, y: minY + height },
-  ]
-}
-
 function expectAreaWithinTolerance(regions: readonly PlanRegion[], expected: number): void {
   expect(Math.abs(regionsArea(regions) - expected)).toBeLessThan(AREA_TOLERANCE_MM2)
 }
@@ -86,7 +45,7 @@ function expectCleanNotch(result: readonly PlanRegion[], corners: number): void 
   expect(piece.holes).toHaveLength(0)
   expect(piece.outline).toHaveLength(corners)
   expectAreaWithinTolerance(result, FACE_AREA_MM2 - STACK_AREA_MM2)
-  expectNoDuplicateCorners(piece.outline)
+  expectDistinctCorners(piece.outline)
 }
 
 describe('subtractFootprints for a stack that stops just short of a room face', () => {
@@ -128,9 +87,10 @@ describe('subtractFootprints for a room turned off the axes', () => {
     (radians) => {
       const stack = squareAround({ x: 3000, y: SOUTH_FLUSH_CENTER_Y_MM }, STACK_SIZE_MM)
 
-      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
-        turned(stack, radians),
-      ])
+      const result = subtractFootprints(
+        { outline: turned(faceOutline(), radians, NOT_ROUND_OFFSET), holes: [] },
+        [turned(stack, radians, NOT_ROUND_OFFSET)],
+      )
 
       expectCleanNotch(result, MID_WALL_CORNERS)
     },
@@ -144,9 +104,10 @@ describe('subtractFootprints for a room turned off the axes', () => {
         STACK_SIZE_MM,
       )
 
-      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
-        turned(stack, radians),
-      ])
+      const result = subtractFootprints(
+        { outline: turned(faceOutline(), radians, NOT_ROUND_OFFSET), holes: [] },
+        [turned(stack, radians, NOT_ROUND_OFFSET)],
+      )
 
       expectCleanNotch(result, CORNER_CORNERS)
     },
@@ -207,7 +168,7 @@ describe('subtractFootprints for a footprint corner that touches a wall from ins
     const piece = onlyRegion(result)
     expect(piece.outline).toHaveLength(7)
     expectAreaWithinTolerance(result, FACE_AREA_MM2 - diamondRadiusMm ** 2)
-    expectNoDuplicateCorners(piece.outline)
+    expectDistinctCorners(piece.outline)
   })
 })
 
@@ -225,9 +186,10 @@ describe('subtractFootprints for a stack that spans a room from wall to wall', (
         STACK_SIZE_MM - 2 * SHORT_OF_BOTH_FACES_MM,
       )
 
-      const result = subtractFootprints({ outline: turned(corridor, radians), holes: [] }, [
-        turned(stack, radians),
-      ])
+      const result = subtractFootprints(
+        { outline: turned(corridor, radians, NOT_ROUND_OFFSET), holes: [] },
+        [turned(stack, radians, NOT_ROUND_OFFSET)],
+      )
 
       expect(result).toHaveLength(2)
       result.forEach((piece) => {
@@ -265,9 +227,10 @@ describe('subtractFootprints for a corner stack a hair off one wall face', () =>
         STACK_SIZE_MM,
       )
 
-      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
-        turned(stack, radians),
-      ])
+      const result = subtractFootprints(
+        { outline: turned(faceOutline(), radians, NOT_ROUND_OFFSET), holes: [] },
+        [turned(stack, radians, NOT_ROUND_OFFSET)],
+      )
 
       expect(onlyRegion(result).holes).toHaveLength(0)
       expectAreaWithinTolerance(result, FACE_AREA_MM2 - STACK_AREA_MM2)
@@ -307,13 +270,14 @@ describe('subtractFootprints for a stack just outside the east face', () => {
         STACK_SIZE_MM,
       )
 
-      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
-        turned(stack, radians),
-      ])
+      const result = subtractFootprints(
+        { outline: turned(faceOutline(), radians, NOT_ROUND_OFFSET), holes: [] },
+        [turned(stack, radians, NOT_ROUND_OFFSET)],
+      )
 
       const piece = onlyRegion(result)
       expectAreaWithinTolerance(result, FACE_AREA_MM2)
-      expectNoDuplicateCorners(piece.outline)
+      expectDistinctCorners(piece.outline)
     },
   )
 })

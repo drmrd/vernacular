@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { polygonArea } from './polygon'
 import { regionsArea, subtractFootprints, type PlanRegion } from './region-difference'
+import {
+  expectDistinctCorners,
+  onlyRegion,
+  rectangle,
+  sortedCorners,
+  squareAround,
+} from './testing/region-fixtures'
 import { LENGTH_TOLERANCE_MM } from './tolerance'
 
 const ROOM_WIDTH_MM = 6000
@@ -10,26 +17,10 @@ const ROOM_AREA_MM2 = ROOM_WIDTH_MM * ROOM_DEPTH_MM
 const STACK_SIZE_MM = 610
 const STACK_AREA_MM2 = STACK_SIZE_MM ** 2
 const SHORT_OF_FACE_MM = 0.0005
+const UNDER_TOLERANCE_OFFSET_MM = 0.0005
 const RELATIVE_AREA_ERROR = 1e-6
 const NOTCH_CORNERS = 8
 const ROOM_CORNERS = 4
-
-function rectangle(min: Point, width: number, height: number): Point[] {
-  return [
-    { x: min.x, y: min.y },
-    { x: min.x + width, y: min.y },
-    { x: min.x + width, y: min.y + height },
-    { x: min.x, y: min.y + height },
-  ]
-}
-
-function squareAround(center: Point, size: number): Point[] {
-  return rectangle({ x: center.x - size / 2, y: center.y - size / 2 }, size, size)
-}
-
-function sortedCorners(ring: readonly Point[]): Point[] {
-  return [...ring].sort((a, b) => a.x - b.x || a.y - b.y)
-}
 
 function regionOf(width: number, depth: number): PlanRegion {
   return { outline: rectangle({ x: 0, y: 0 }, width, depth), holes: [] }
@@ -37,25 +28,37 @@ function regionOf(width: number, depth: number): PlanRegion {
 
 const room = regionOf(ROOM_WIDTH_MM, ROOM_DEPTH_MM)
 
-function onlyRegion(regions: readonly PlanRegion[]): PlanRegion {
-  const [region] = regions
-  if (regions.length !== 1 || region === undefined) {
-    throw new Error(`expected exactly one region, got ${regions.length}`)
-  }
-  return region
+const lShape: PlanRegion = {
+  outline: [
+    { x: 0, y: 0 },
+    { x: 4000, y: 0 },
+    { x: 4000, y: 2000 },
+    { x: 2000, y: 2000 },
+    { x: 2000, y: 4000 },
+    { x: 0, y: 4000 },
+  ],
+  holes: [],
 }
+
+const MERGED_HOLE_CORNERS: Point[] = [
+  { x: 2495, y: 1695 },
+  { x: 2495, y: 2305 },
+  { x: 3405, y: 1695 },
+  { x: 3405, y: 2305 },
+]
 
 function expectAreaWithinRelativeError(regions: readonly PlanRegion[], expected: number): void {
   expect(Math.abs(regionsArea(regions) - expected) / expected).toBeLessThan(RELATIVE_AREA_ERROR)
 }
 
-function expectDistinctCorners(ring: readonly Point[]): void {
-  ring.forEach((corner, index) => {
-    ring.slice(index + 1).forEach((other) => {
-      expect(Math.hypot(corner.x - other.x, corner.y - other.y)).toBeGreaterThan(
-        LENGTH_TOLERANCE_MM,
-      )
-    })
+/** Expects the corners to pair up in order, each within the length tolerance of its partner. */
+function expectCornersNear(actual: readonly Point[], expected: readonly Point[]): void {
+  expect(actual).toHaveLength(expected.length)
+  actual.forEach((corner, index) => {
+    const partner = expected[index] ?? corner
+    expect(Math.hypot(corner.x - partner.x, corner.y - partner.y)).toBeLessThanOrEqual(
+      LENGTH_TOLERANCE_MM,
+    )
   })
 }
 
@@ -126,26 +129,7 @@ describe('subtractFootprints for several footprints', () => {
   })
 })
 
-const lShape: PlanRegion = {
-  outline: [
-    { x: 0, y: 0 },
-    { x: 4000, y: 0 },
-    { x: 4000, y: 2000 },
-    { x: 2000, y: 2000 },
-    { x: 2000, y: 4000 },
-    { x: 0, y: 4000 },
-  ],
-  holes: [],
-}
-
 describe('subtractFootprints where footprints merge into one hole', () => {
-  const MERGED_HOLE_CORNERS: Point[] = [
-    { x: 2495, y: 1695 },
-    { x: 2495, y: 2305 },
-    { x: 3405, y: 1695 },
-    { x: 3405, y: 2305 },
-  ]
-
   it('keeps only the four turning corners when two stacks side by side merge', () => {
     const stacks = [
       squareAround({ x: 2800, y: 2000 }, STACK_SIZE_MM),
@@ -169,20 +153,21 @@ describe('subtractFootprints where footprints merge into one hole', () => {
     expect(piece.holes).toHaveLength(1)
     expect(sortedCorners(piece.holes[0] ?? [])).toEqual(MERGED_HOLE_CORNERS)
   })
+
+  it('merges stacks whose sides differ by less than the length tolerance into four corners', () => {
+    const stacks = [
+      rectangle({ x: 2495, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM),
+      rectangle({ x: 2795, y: 1695 + UNDER_TOLERANCE_OFFSET_MM }, STACK_SIZE_MM, STACK_SIZE_MM),
+    ]
+
+    const piece = onlyRegion(subtractFootprints(room, stacks))
+
+    expect(piece.holes).toHaveLength(1)
+    expectCornersNear(sortedCorners(piece.holes[0] ?? []), MERGED_HOLE_CORNERS)
+  })
 })
 
-describe('subtractFootprints for corners that the input region did not have', () => {
-  const roomWithStraightCorner: PlanRegion = {
-    outline: [
-      { x: 0, y: 0 },
-      { x: 3000, y: 0 },
-      { x: 6000, y: 0 },
-      { x: 6000, y: 4000 },
-      { x: 0, y: 4000 },
-    ],
-    holes: [],
-  }
-
+describe('subtractFootprints for corners that a cut leaves straight', () => {
   it('drops the corner where an earlier footprint joins a later one on a straight edge', () => {
     const footprints = [
       rectangle({ x: 1500, y: 2000 }, 300, 300),
@@ -210,25 +195,6 @@ describe('subtractFootprints for corners that the input region did not have', ()
     )
   })
 
-  it('keeps a straight-through corner of the input region when a footprint cuts elsewhere', () => {
-    const notchInSouthEdge = rectangle({ x: 2695, y: 3695 }, STACK_SIZE_MM, STACK_SIZE_MM)
-
-    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [notchInSouthEdge]))
-
-    expect(sortedCorners(piece.outline)).toContainEqual({ x: 3000, y: 0 })
-    expect(piece.outline).toHaveLength(NOTCH_CORNERS + 1)
-  })
-
-  it('keeps a straight-through corner of the input region when a footprint runs along its edge', () => {
-    const alongNorthEdge = rectangle({ x: 2695, y: -STACK_SIZE_MM }, STACK_SIZE_MM, STACK_SIZE_MM)
-
-    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [alongNorthEdge]))
-
-    expect(sortedCorners(piece.outline)).toEqual(sortedCorners(roomWithStraightCorner.outline))
-  })
-})
-
-describe('subtractFootprints for corners that the input region turned at', () => {
   it('drops the corner of an existing hole that a stack abuts exactly, like an overlap', () => {
     const existingHole = rectangle({ x: 2495, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM).reverse()
     const abuttingStack = rectangle({ x: 3105, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM)
@@ -262,6 +228,36 @@ describe('subtractFootprints for corners that the input region turned at', () =>
       ]),
     )
   })
+})
+
+describe('subtractFootprints for straight corners that the input region had', () => {
+  const roomWithStraightCorner: PlanRegion = {
+    outline: [
+      { x: 0, y: 0 },
+      { x: 3000, y: 0 },
+      { x: 6000, y: 0 },
+      { x: 6000, y: 4000 },
+      { x: 0, y: 4000 },
+    ],
+    holes: [],
+  }
+
+  it('keeps a straight-through corner of the input region when a footprint cuts elsewhere', () => {
+    const notchInSouthEdge = rectangle({ x: 2695, y: 3695 }, STACK_SIZE_MM, STACK_SIZE_MM)
+
+    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [notchInSouthEdge]))
+
+    expect(piece.outline).toContainEqual({ x: 3000, y: 0 })
+    expect(piece.outline).toHaveLength(NOTCH_CORNERS + 1)
+  })
+
+  it('keeps a straight-through corner of the input region when a footprint runs along its edge', () => {
+    const alongNorthEdge = rectangle({ x: 2695, y: -STACK_SIZE_MM }, STACK_SIZE_MM, STACK_SIZE_MM)
+
+    const piece = onlyRegion(subtractFootprints(roomWithStraightCorner, [alongNorthEdge]))
+
+    expect(sortedCorners(piece.outline)).toEqual(sortedCorners(roomWithStraightCorner.outline))
+  })
 
   it('keeps a straight-through corner of an input hole when a footprint cuts elsewhere', () => {
     const holeWithStraightCorner = [
@@ -281,29 +277,5 @@ describe('subtractFootprints for corners that the input region turned at', () =>
 
     expect(piece.holes).toHaveLength(1)
     expect(sortedCorners(piece.holes[0] ?? [])).toEqual(sortedCorners(holeWithStraightCorner))
-  })
-
-  it('merges stacks whose sides differ by less than the length tolerance into four corners', () => {
-    const stacks = [
-      rectangle({ x: 2495, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM),
-      rectangle({ x: 2795, y: 1695 + SHORT_OF_FACE_MM }, STACK_SIZE_MM, STACK_SIZE_MM),
-    ]
-
-    const piece = onlyRegion(subtractFootprints(room, stacks))
-
-    expect(piece.holes).toHaveLength(1)
-    const corners = sortedCorners(piece.holes[0] ?? [])
-    expect(corners).toHaveLength(4)
-    corners.forEach((corner, index) => {
-      const expected = [
-        { x: 2495, y: 1695 },
-        { x: 2495, y: 2305 },
-        { x: 3405, y: 1695 },
-        { x: 3405, y: 2305 },
-      ][index] as Point
-      expect(Math.hypot(corner.x - expected.x, corner.y - expected.y)).toBeLessThanOrEqual(
-        LENGTH_TOLERANCE_MM,
-      )
-    })
   })
 })

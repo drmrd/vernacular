@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { polygonArea } from './polygon'
 import { regionsArea, subtractFootprints, type PlanRegion } from './region-difference'
+import { onlyRegion, squareAround } from './testing/region-fixtures'
 import { LENGTH_TOLERANCE_MM, snapPointToDerivedGrid } from './tolerance'
 
 const ROOM_WIDTH_MM = 6000
@@ -11,16 +12,6 @@ const HALF_STACK_MM = STACK_SIZE_MM / 2
 const ROOM_AREA_MM2 = ROOM_WIDTH_MM * ROOM_DEPTH_MM
 const AREA_TOLERANCE_MM2 = 1e-6
 
-function squareAround(center: Point, size: number): Point[] {
-  const half = size / 2
-  return [
-    { x: center.x - half, y: center.y - half },
-    { x: center.x + half, y: center.y - half },
-    { x: center.x + half, y: center.y + half },
-    { x: center.x - half, y: center.y + half },
-  ]
-}
-
 const room: PlanRegion = {
   outline: [
     { x: 0, y: 0 },
@@ -29,14 +20,6 @@ const room: PlanRegion = {
     { x: 0, y: ROOM_DEPTH_MM },
   ],
   holes: [],
-}
-
-function onlyRegion(regions: readonly PlanRegion[]): PlanRegion {
-  const [region] = regions
-  if (regions.length !== 1 || region === undefined) {
-    throw new Error(`expected exactly one region, got ${regions.length}`)
-  }
-  return region
 }
 
 function expectWindingConvention(regions: readonly PlanRegion[]): void {

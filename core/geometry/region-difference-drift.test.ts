@@ -1,20 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '../model/types'
 import { regionsArea, subtractFootprints, type PlanRegion } from './region-difference'
+import { rectangle } from './testing/region-fixtures'
 
 const ROOM_WIDTH_MM = 6000
 const ROOM_DEPTH_MM = 4000
 const ROOM_AREA_MM2 = ROOM_WIDTH_MM * ROOM_DEPTH_MM
 const STACK_SIZE_MM = 610
-
-function rectangle(min: Point, width: number, height: number): Point[] {
-  return [
-    { x: min.x, y: min.y },
-    { x: min.x + width, y: min.y },
-    { x: min.x + width, y: min.y + height },
-    { x: min.x, y: min.y + height },
-  ]
-}
 
 const room: PlanRegion = {
   outline: rectangle({ x: 0, y: 0 }, ROOM_WIDTH_MM, ROOM_DEPTH_MM),
@@ -36,27 +28,12 @@ describe('subtractFootprints for a chain of footprints that drift by less than t
     )
   }
 
-  function unionAreaOfChain(count: number, driftMm: number): number {
-    const covered = (x: number): [number, number][] =>
-      Array.from({ length: count }, (_, k) => k)
-        .filter((k) => {
-          const left = CHAIN_ORIGIN_MM + STACK_PITCH_MM * k
-          return x >= left && x < left + STACK_SIZE_MM
-        })
-        .map((k) => [CHAIN_ORIGIN_MM + driftMm * k, CHAIN_ORIGIN_MM + driftMm * k + STACK_SIZE_MM])
-    const breaks = Array.from({ length: count }, (_, k) => [
-      CHAIN_ORIGIN_MM + STACK_PITCH_MM * k,
-      CHAIN_ORIGIN_MM + STACK_PITCH_MM * k + STACK_SIZE_MM,
-    ])
-      .flat()
-      .sort((a, b) => a - b)
-    return breaks.slice(1).reduce((sum, right, index) => {
-      const left = breaks[index] as number
-      const spans = covered(left)
-      const first = spans[0]
-      const last = spans[spans.length - 1]
-      return first && last ? sum + (right - left) * (last[1] - first[0]) : sum
-    }, 0)
+  /**
+   * The union of the stacks as if they did not drift. The drift adds under 0.6 mm2 to it, inside
+   * the area tolerance, while a stack left out of the cut costs about 183,000 mm2.
+   */
+  function unionAreaWithoutDrift(count: number): number {
+    return STACK_SIZE_MM * (STACK_SIZE_MM + STACK_PITCH_MM * (count - 1))
   }
 
   it.each([
@@ -70,7 +47,7 @@ describe('subtractFootprints for a chain of footprints that drift by less than t
 
       expect(result).not.toEqual([room])
       expect(
-        Math.abs(regionsArea(result) - (ROOM_AREA_MM2 - unionAreaOfChain(count, driftMm))),
+        Math.abs(regionsArea(result) - (ROOM_AREA_MM2 - unionAreaWithoutDrift(count))),
       ).toBeLessThan(AREA_TOLERANCE_MM2)
     },
   )
