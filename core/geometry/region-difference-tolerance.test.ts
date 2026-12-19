@@ -5,6 +5,7 @@ import {
   expectDistinctCorners,
   onlyRegion,
   rectangle,
+  sortedCorners,
   squareAround,
   turned,
 } from './testing/region-fixtures'
@@ -257,6 +258,29 @@ describe('subtractFootprints keeps the stack area when welding a stack to faces'
     )
 
     expectAreaWithinTolerance(subtractFootprints(faceRoom, [stack]), FACE_AREA_MM2 - STACK_AREA_MM2)
+  })
+})
+
+describe('subtractFootprints for a footprint equally near two faces', () => {
+  it('shifts the whole footprint by the weld of its first corner that lies near a face', () => {
+    const roomAtOrigin: PlanRegion = {
+      outline: rectangle({ x: 0, y: 0 }, 6000, 4000),
+      holes: [],
+    }
+    const counterclockwiseTriangle = [
+      { x: 1500, y: 800 },
+      { x: SHORT_OF_FACE_MM, y: 1000 },
+      { x: 1000, y: SHORT_OF_FACE_MM },
+    ]
+
+    const piece = onlyRegion(subtractFootprints(roomAtOrigin, [counterclockwiseTriangle]))
+
+    expect(piece.holes).toHaveLength(1)
+    expect(sortedCorners(piece.holes[0] ?? [])).toEqual([
+      { x: 0, y: 1000 },
+      { x: 1000 - SHORT_OF_FACE_MM, y: 0 },
+      { x: 1500 - SHORT_OF_FACE_MM, y: 800 },
+    ])
   })
 })
 
