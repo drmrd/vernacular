@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest'
-import { render, screen, cleanup, within } from '@testing-library/react'
+import { render, screen, cleanup, within, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToolRail } from './tool-rail'
 import { EditLayerPanel } from '../tools/edit-layer-panel'
@@ -19,7 +19,7 @@ import {
   createSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor, type Project } from '../../core'
+import { createEmptyProject, createFloor, setSiteTimezone, type Project } from '../../core'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 
@@ -181,5 +181,48 @@ describe('ToolRail active tool options', () => {
     renderRail({ initialTool: 'select' })
 
     expect(screen.queryByLabelText('Opening type')).toBeNull()
+  })
+})
+
+describe('ToolRail site section', () => {
+  afterEach(cleanup)
+
+  async function commitGroundLevelInInches() {
+    const user = userEvent.setup()
+    renderRail()
+    const site = screen.getByRole('region', { name: 'Site' })
+    const unitPicker = within(site).getByRole('group', { name: 'Ground level unit' })
+    await user.click(within(unitPicker).getByRole('button', { name: 'in' }))
+    const field = within(site).getByRole('textbox', { name: 'Ground level' })
+    await user.clear(field)
+    await user.type(field, '-36{Enter}')
+    return site
+  }
+
+  it('keeps keyboard focus in the ground level field after Enter commits', async () => {
+    const site = await commitGroundLevelInInches()
+
+    expect(within(site).getByRole('textbox', { name: 'Ground level' })).toHaveFocus()
+  })
+
+  it('keeps the picked unit selected after Enter commits a ground level', async () => {
+    const site = await commitGroundLevelInInches()
+
+    const unitPicker = within(site).getByRole('group', { name: 'Ground level unit' })
+    expect(within(unitPicker).getByRole('button', { name: 'in' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('shows a site change made elsewhere in the timezone field', () => {
+    const { session } = renderRail()
+
+    act(() => {
+      session.dispatch(setSiteTimezone('Europe/Paris'))
+    })
+
+    const site = screen.getByRole('region', { name: 'Site' })
+    expect(within(site).getByLabelText(/timezone/i)).toHaveValue('Europe/Paris')
   })
 })

@@ -14,6 +14,7 @@ import { SiteEditor } from './site-editor'
 const SITE: Site = { latLong: { latitude: 42.36, longitude: -71.06 } }
 const QUARTER_TURN_RADIANS = Math.PI / 2
 const RADIANS_PER_DEGREE = Math.PI / 180
+const MAX_TAB_STOPS = 50
 
 afterEach(cleanup)
 
@@ -206,7 +207,7 @@ describe('SiteEditor untouched fields', () => {
   it('does not dispatch anything when tabbing through fields without editing them', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(
+    const { container } = render(
       <SiteEditor
         units="metric"
         site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS, timezone: 'America/New_York' }}
@@ -214,9 +215,11 @@ describe('SiteEditor untouched fields', () => {
       />,
     )
 
-    const tabsToTraverseEveryField = 9
-    for (let step = 0; step < tabsToTraverseEveryField; step += 1) {
+    let tabStops = 0
+    await user.tab()
+    while (container.contains(document.activeElement) && tabStops < MAX_TAB_STOPS) {
       await user.tab()
+      tabStops += 1
     }
 
     expect(dispatch).not.toHaveBeenCalled()

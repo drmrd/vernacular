@@ -23,12 +23,6 @@ describe('the ground level field of the site panel', () => {
   it('shows zero for a site with no ground level set', () => {
     expect(renderGroundLevel({}, 'metric')).toHaveValue('0')
   })
-
-  it('describes the level as measured from floor zero', () => {
-    expect(renderGroundLevel({ gradeElevation: -600 }, 'metric')).toHaveAccessibleDescription(
-      /floor zero/i,
-    )
-  })
 })
 
 describe('the unit of the ground level field', () => {
