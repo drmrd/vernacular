@@ -19,7 +19,13 @@ import {
   createSelectionStore,
 } from '../../bridge'
 import { createEditorSession } from '../../session/testing'
-import { createEmptyProject, createFloor, setSiteTimezone, type Project } from '../../core'
+import {
+  createEmptyProject,
+  createFloor,
+  setSiteGradeElevation,
+  setSiteTimezone,
+  type Project,
+} from '../../core'
 import { ThemeProvider } from '../design-system'
 import { NotificationProvider } from '../design-system/notifications/use-notifications'
 
@@ -189,30 +195,50 @@ describe('ToolRail site section', () => {
 
   async function commitGroundLevelInInches() {
     const user = userEvent.setup()
-    renderRail()
+    const { session } = renderRail()
     const site = screen.getByRole('region', { name: 'Site' })
     const unitPicker = within(site).getByRole('group', { name: 'Ground level unit' })
     await user.click(within(unitPicker).getByRole('button', { name: 'in' }))
     const field = within(site).getByRole('textbox', { name: 'Ground level' })
     await user.clear(field)
     await user.type(field, '-36{Enter}')
-    return site
+    return { site, session }
   }
 
   it('keeps keyboard focus in the ground level field after Enter commits', async () => {
-    const site = await commitGroundLevelInInches()
+    const { site } = await commitGroundLevelInInches()
 
     expect(within(site).getByRole('textbox', { name: 'Ground level' })).toHaveFocus()
   })
 
   it('keeps the picked unit selected after Enter commits a ground level', async () => {
-    const site = await commitGroundLevelInInches()
+    const { site } = await commitGroundLevelInInches()
 
     const unitPicker = within(site).getByRole('group', { name: 'Ground level unit' })
     expect(within(unitPicker).getByRole('button', { name: 'in' })).toHaveAttribute(
       'aria-pressed',
       'true',
     )
+  })
+
+  it('shows the earlier ground level in the field after undo', async () => {
+    const { site, session } = await commitGroundLevelInInches()
+    expect(within(site).getByRole('textbox', { name: 'Ground level' })).toHaveValue('-36')
+
+    act(() => session.undo())
+
+    expect(within(site).getByRole('textbox', { name: 'Ground level' })).toHaveValue('0')
+  })
+
+  it('shows a ground level change made outside the panel in the field', () => {
+    const { session } = renderRail()
+
+    act(() => {
+      session.dispatch(setSiteGradeElevation(-1200))
+    })
+
+    const site = screen.getByRole('region', { name: 'Site' })
+    expect(within(site).getByRole('textbox', { name: 'Ground level' })).toHaveValue('-3.937')
   })
 
   it('shows a site change made elsewhere in the timezone field', () => {

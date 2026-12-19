@@ -216,6 +216,7 @@ describe('SiteEditor untouched fields', () => {
     )
 
     let tabStops = 0
+    // The first tab moves focus from the document body into the first field.
     await user.tab()
     while (container.contains(document.activeElement) && tabStops < MAX_TAB_STOPS) {
       await user.tab()
