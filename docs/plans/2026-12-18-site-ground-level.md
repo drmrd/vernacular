@@ -69,7 +69,8 @@ Each was read on this branch at e98dea8ab.
 
 ## Global constraints
 
-- Work only in `/Users/dan/workspace/vernacular.wt/site-ground-level`. Never run `git stash`.
+- Work only in the worktree of this branch, `vernacular.wt/site-ground-level` beside the main
+  clone. Never run `git stash`.
 - Node v22 first on `PATH` for vitest and stryker.
 - The `test-author` touches only the test, story, and fixture files its cycle names; the
   `implementer` touches only the implementation files its cycle names. If a cycle needs a file
@@ -84,14 +85,14 @@ Each was read on this branch at e98dea8ab.
    `core/commands/handlers/site-grade-commands.ts` and registers them from `registerSiteCommands`.
 2. The rule is one `requireRule` call: `Number.isFinite(value) && Math.abs(value) <= MAX_LENGTH_MM`,
    with the sentence "The ground level must be a number within 100 m of floor zero."
-3. Clear removes the key with a rest spread. With no stored level it does not assign
-   `state.site`, so a project with no site keeps none and the history entry restores nothing.
+3. Clear removes the key with a rest spread. With no site it assigns nothing, so a project with
+   no site keeps none; a site with no stored level is replaced by an equal copy.
 4. `LengthField` gains `onClear?: () => void`. With it, a committed empty or blank text calls
    `onClear` and not `onCommitMm`, shows the notice, and is not invalid. A throw from `onClear` is
    caught like one from `onCommitMm`. Without it, nothing changes. `useLengthEntry` moves to one
    options object to stay within three parameters.
 5. The ground field is a private function in `site-editor.tsx`, so it needs no story of its own.
-   It shows `resolveGradeElevation(site)`, uses `inputId` `site-ground-level`, and passes the
+   It shows `resolveGradeElevation(site)`, takes its `inputId` from `useId()`, and passes the
    notice "Measured from the level of floor zero. Below it is negative."
 6. `SiteEditor` takes a required `units: UnitSystem` and builds the preferences with
    `preferencesForUnits(units)`. The tool rail passes `project.meta.units`.
@@ -169,7 +170,7 @@ stored.
 **Tests** (same file). **Implementer.** `site-commands.ts`.
 
 **Commits.** `test: pin the rule for the ground level of the site`,
-`feat: refuse a ground level that is not a number within 100 m of floor zero`, then the blue.
+`feat: refuse a ground level that is not finite or is over 100 m from floor zero`, then the blue.
 
 ### Cycle 3: a command clears the ground level
 
@@ -203,7 +204,7 @@ lines, move the existing private inputs, not the new field, to a non-exported mo
 report if a story gate fires.
 
 **Commits.** `test: pin the ground level field of the site panel`,
-`feat: show the ground level of the site in the site panel`, then the blue.
+`feat: show the ground level in the site panel in the project units`, then the blue.
 
 ### Cycle 5: an edited ground level commits once on Enter or blur
 
@@ -217,7 +218,7 @@ nothing; a dispatch that throws an `Error` with a `RuleError` cause keeps the ty
 GREEN wired the commit; then it is a pin and the cycle goes straight to the blue.
 
 **Commits.** `test: pin when the ground level field commits`,
-`feat: commit the ground level of the site from the site panel`, then the blue.
+`feat: edit the site ground level in a length field that commits on Enter or blur`, then the blue.
 
 ### Cycle 6: a length field with a clear action clears on an empty commit
 
@@ -244,7 +245,7 @@ and no set command.
 **Tests** (`site-editor-ground-level.test.tsx`). **Implementer.** `site-editor.tsx`.
 
 **Commits.** `test: pin clearing the ground level from the site panel`,
-`feat: clear the ground level of the site from an empty field`, then the blue.
+`feat: clear the ground level of the site from the site panel`, then the blue.
 
 ### Cycle 8: the readers follow the commands (a pin)
 
@@ -268,6 +269,9 @@ one `createSceneGraphDeriver()` reused across edits.
   `new FolderFiles(id, new InMemoryDirectory(), { durable: true })` as
   `storage/underlay-persistence.test.ts` does, reads back `site.gradeElevation` -900; after the
   clear, it reads back a site with no `gradeElevation` key.
+- The porch's `aprons` and `piers` are empty at 0 and non-empty after the set; a second test with
+  a cellar floor at -500 shows that floor in the whole-building view (`sceneGraphForBuilding`
+  without underground floors) after the set and hides it again after the clear.
 
 **Commits.** `test: pin the ground plane, porch steps, and chimney base to the ground level`,
 then `refactor:` or `refactor: mark the ground level readers pin blue`.
@@ -300,10 +304,26 @@ Run it on a fresh `pnpm build` on its own port.
 
 **Commits.** `test(e2e): set the ground level of the site and read it back after a reload`.
 
+## Review fixes
+
+Review found three defects after the cycles, each fixed with a RED and a GREEN of its own, and
+two gaps in the tests. A refactor or an empty marker follows each pair.
+
+- Keep focus and the picked unit after a commit: `30c6d076c` (test), `f49e0b020` (fix). The tool
+  rail key leaves out `gradeElevation`, so the site panel stays mounted when the level changes.
+  The other site fields still lose focus after Enter, and a follow-up issue tracks it.
+- A clear that leaves the length unchanged: `2dc11fae2` (test), `8aa845322` (fix). The field
+  shows the stored value again instead of staying blank.
+- The entry unit follows the project units: `fea74245c` (test), `a6230818f` (fix).
+  `31bf2ce01` pins that a unit pick or a change of units clears a rejected entry and settles the
+  edit.
+- The readers pin covers the underground filter and the aprons and piers: `b8f4daa3c`.
+
 ## After the cycles
 
 - `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`, then
   `pnpm rgb:audit` over the branch.
 - `/review` before the pull request. The pull request closes #1419.
-- Not in this work: the focus loss after Enter in every site field, caused by the remount key in
-  the tool rail. File an issue if the review finds it worth fixing.
+- Not in this work: the focus loss after Enter in the other site fields (timezone, location,
+  bearing), caused by the remount key in the tool rail. The ground level field keeps focus after
+  Enter (`f49e0b020`); a follow-up issue tracks the other fields.
