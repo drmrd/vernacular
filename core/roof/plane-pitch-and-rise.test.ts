@@ -91,6 +91,43 @@ describe('halfPlaneBelow for planes of different pitch and rise', () => {
   })
 })
 
+describe('halfPlaneBelow for planes of different pitch that face along x or diagonally', () => {
+  function pairFacing(inward: Point, breakOrigin: Point) {
+    return {
+      lower: { ...lowerPlane, inward },
+      upper: { ...upperPlane(UPPER_PITCH), inward, origin: breakOrigin },
+    }
+  }
+
+  it('holds the lower plane side of the crease for planes that face along the x axis', () => {
+    const { lower, upper } = pairFacing({ x: 1, y: 0 }, { x: BREAK_LINE_Y_MM, y: 0 })
+
+    expect(isBelow(lower, upper, { x: BREAK_LINE_Y_MM - 1, y: 0 })).toBe(true)
+    expect(isBelow(lower, upper, { x: BREAK_LINE_Y_MM + 1, y: 0 })).toBe(false)
+    expect(isBelow(lower, upper, { x: BREAK_LINE_Y_MM - 1, y: 5000 })).toBe(true)
+    expect(isBelow(lower, upper, { x: BREAK_LINE_Y_MM + 1, y: 5000 })).toBe(false)
+    expect(isBelow(upper, lower, { x: BREAK_LINE_Y_MM - 1, y: 0 })).toBe(false)
+    expect(isBelow(upper, lower, { x: BREAK_LINE_Y_MM + 1, y: 0 })).toBe(true)
+  })
+
+  it('holds the lower plane side of the crease for planes that face diagonally', () => {
+    const inward = { x: 0.6, y: 0.8 }
+    const { lower, upper } = pairFacing(inward, { x: 600, y: 800 })
+    const alongCrease = { x: -0.8, y: 0.6 }
+    const pointAt = (distanceInward: number, distanceAlong: number): Point => ({
+      x: 600 + inward.x * distanceInward + alongCrease.x * distanceAlong,
+      y: 800 + inward.y * distanceInward + alongCrease.y * distanceAlong,
+    })
+
+    for (const distanceAlong of [0, 5000, -5000]) {
+      expect(isBelow(lower, upper, pointAt(-1, distanceAlong))).toBe(true)
+      expect(isBelow(lower, upper, pointAt(1, distanceAlong))).toBe(false)
+      expect(isBelow(upper, lower, pointAt(-1, distanceAlong))).toBe(false)
+      expect(isBelow(upper, lower, pointAt(1, distanceAlong))).toBe(true)
+    }
+  })
+})
+
 describe('eavePlanes', () => {
   it("gives every plane the roof's pitch and a rise of 0", () => {
     const roof = sampleRoof({}, { pitch: LOWER_PITCH })
