@@ -14,8 +14,8 @@ import { PlanView } from '../plan/plan-view'
 import { ShellProviders } from '../shell/shell-providers'
 import { ActiveToolProvider } from './active-tool-provider'
 import { EditLayerProvider } from './edit-layer-provider'
-import { ToolsPanel } from './tools-panel'
 import { ActiveToolStatus } from './active-tool-status-test-support'
+import { ToolsPanel } from './tools-panel'
 
 export function renderEditorWithBuiltInTools(): void {
   const project = createEmptyProject({
