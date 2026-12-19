@@ -121,3 +121,40 @@ describe('subtractFootprints for several footprints', () => {
     expect(regionsArea(result)).toBeCloseTo(ROOM_AREA_MM2 - union, 6)
   })
 })
+
+describe('subtractFootprints where footprints merge into one hole', () => {
+  const MERGED_HOLE_CORNERS: Point[] = [
+    { x: 2495, y: 1695 },
+    { x: 2495, y: 2305 },
+    { x: 3405, y: 1695 },
+    { x: 3405, y: 2305 },
+  ]
+
+  function sortedCorners(ring: readonly Point[]): Point[] {
+    return [...ring].sort((a, b) => a.x - b.x || a.y - b.y)
+  }
+
+  it('keeps only the four turning corners when two stacks side by side merge', () => {
+    const stacks = [
+      squareAround({ x: 2800, y: 2000 }, STACK_SIZE_MM),
+      squareAround({ x: 3100, y: 2000 }, STACK_SIZE_MM),
+    ]
+
+    const piece = onlyRegion(subtractFootprints(room, stacks))
+
+    expect(piece.holes).toHaveLength(1)
+    expect(sortedCorners(piece.holes[0] ?? [])).toEqual(MERGED_HOLE_CORNERS)
+  })
+
+  it('keeps only the four turning corners when a stack overlaps an existing hole', () => {
+    const existingHole = rectangle({ x: 2495, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM).reverse()
+    const stack = rectangle({ x: 2795, y: 1695 }, STACK_SIZE_MM, STACK_SIZE_MM)
+
+    const piece = onlyRegion(
+      subtractFootprints({ outline: room.outline, holes: [existingHole] }, [stack]),
+    )
+
+    expect(piece.holes).toHaveLength(1)
+    expect(sortedCorners(piece.holes[0] ?? [])).toEqual(MERGED_HOLE_CORNERS)
+  })
+})
