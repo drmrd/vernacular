@@ -139,3 +139,47 @@ describe('the notice of a refused press with the Chimney tool', () => {
     expect(planNotice()).toBeNull()
   })
 })
+
+describe('the Chimney tool working from a point on the plan', () => {
+  it('outlines the stack at the latest point the pointer moved to', async () => {
+    const { moveTo, ghostCorners } = await mountArmed()
+
+    moveTo(FIRST)
+    moveTo(SECOND)
+
+    expect(ghostCorners()).toEqual(stackAround(SECOND))
+  })
+
+  it('returns the outline to the candidate when the pointer leaves, and follows it again on the next move', async () => {
+    const { moveTo, leavePlan, ghostCorners } = await mountArmed()
+    moveTo(SECOND)
+
+    leavePlan()
+    expect(ghostCorners()).toEqual(stackAround(ORIGIN))
+    moveTo(THIRD)
+
+    expect(ghostCorners()).toEqual(stackAround(THIRD))
+  })
+
+  it('places an unrotated stack at the point of a press on a free spot', async () => {
+    const { pressAt, chimneys } = await mountArmed()
+
+    pressAt(THIRD)
+
+    const stack = chimneys()[0]!
+    expect({ x: Math.round(stack.position.x), y: Math.round(stack.position.y) }).toEqual(THIRD)
+    expect(stack.rotation).toBe(0)
+    expect(planNotice()).toBeNull()
+  })
+
+  it('shows the outline at an occupied spot with the occupied notice and places nothing', async () => {
+    const { pressAt, chimneys, ghostCorners } = await mountArmed()
+    pressAt(THIRD)
+
+    pressAt(THIRD)
+
+    expect(chimneys()).toHaveLength(1)
+    expect(planNotice()).toBe(OCCUPIED)
+    expect(ghostCorners()).toEqual(stackAround(THIRD))
+  })
+})
