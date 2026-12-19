@@ -33,6 +33,11 @@ function pressedUnit() {
     .map((button) => button.textContent)
 }
 
+function unitButton(name: string) {
+  const picker = screen.getByRole('group', { name: `${LABEL} unit` })
+  return within(picker).getByRole('button', { name })
+}
+
 afterEach(cleanup)
 
 describe('LengthField after the project units change', () => {
@@ -80,5 +85,66 @@ describe('LengthField after the project units change', () => {
 
     expect(screen.getByLabelText(LABEL)).toHaveValue('5')
     expect(pressedUnit()).toEqual(['ft'])
+  })
+
+  it('drops the invalid mark and sends nothing on blur when the units change after a rejected entry', async () => {
+    const onCommitMm = vi.fn()
+    const user = userEvent.setup()
+    const { changeUnitsTo } = renderFollowingUnits(DEFAULT_IMPERIAL_PREFERENCES, onCommitMm)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, 'abc{Enter}')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    changeUnitsTo(DEFAULT_METRIC_PREFERENCES)
+    await user.tab()
+
+    expect(input).not.toHaveAttribute('aria-invalid')
+    expect(input).toHaveValue('1.524')
+    expect(onCommitMm).not.toHaveBeenCalled()
+  })
+
+  it('returns to the default unit of the system after a picked unit and a round trip of the units', async () => {
+    const user = userEvent.setup()
+    const { changeUnitsTo } = renderFollowingUnits(DEFAULT_METRIC_PREFERENCES, vi.fn())
+
+    await user.click(unitButton('cm'))
+    expect(pressedUnit()).toEqual(['cm'])
+    changeUnitsTo(DEFAULT_IMPERIAL_PREFERENCES)
+    expect(pressedUnit()).toEqual(['ft'])
+    changeUnitsTo(DEFAULT_METRIC_PREFERENCES)
+
+    expect(pressedUnit()).toEqual(['m'])
+    expect(screen.getByLabelText(LABEL)).toHaveValue('1.524')
+  })
+})
+
+describe('LengthField after the entry unit is picked', () => {
+  it('drops the invalid mark when a unit is picked after a rejected entry', async () => {
+    const user = userEvent.setup()
+    renderFollowingUnits(DEFAULT_METRIC_PREFERENCES, vi.fn())
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, 'abc{Enter}')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    await user.click(unitButton('cm'))
+
+    expect(input).not.toHaveAttribute('aria-invalid')
+  })
+
+  it('records no commit when focus leaves the field after a unit was picked over an edit', async () => {
+    const onCommitMm = vi.fn()
+    const user = userEvent.setup()
+    renderFollowingUnits(DEFAULT_METRIC_PREFERENCES, onCommitMm)
+    const input = screen.getByLabelText(LABEL)
+
+    await user.clear(input)
+    await user.type(input, '2')
+    await user.click(unitButton('cm'))
+    await user.click(input)
+    await user.tab()
+
+    expect(onCommitMm).not.toHaveBeenCalled()
   })
 })
