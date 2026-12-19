@@ -260,6 +260,43 @@ describe('startingPorch flight and winding', () => {
     expect(flight.position).toBe(1700)
   })
 
+  it('keeps the flight off a short chamfer of a bay porch and on the longest edge clear of the house', () => {
+    const corners: Point[] = [
+      { x: 0, y: FRONT_FACE_Y_MM },
+      { x: 6000, y: FRONT_FACE_Y_MM },
+      { x: 6000, y: -1500 },
+      { x: 4000, y: -3500 },
+      { x: 3000, y: -3500 },
+      { x: 0, y: -1500 },
+    ]
+
+    const porch = front('victorian', corners)
+    const longestClear = edgeAlong(porch, corners[5] as Point, corners[4] as Point)
+    const flight = onlyFlight(porch)
+
+    expect(flight.edgeId).toBe(longestClear.id)
+    expect(flight.position).toBeCloseTo(Math.hypot(3000, 2000) / 2, 1)
+    expect(flight.width).toBe(NEW_PORCH_STEPS_WIDTH_MM)
+  })
+
+  it('prefers a shorter open edge that touches no attached edge over a longer one that does', () => {
+    const corners: Point[] = [
+      { x: 0, y: FRONT_FACE_Y_MM },
+      { x: 6000, y: FRONT_FACE_Y_MM },
+      { x: 6000, y: -5100 },
+      { x: 4000, y: -5600 },
+      { x: 2000, y: -5600 },
+      { x: 0, y: -5000 },
+    ]
+
+    const porch = front('victorian', corners)
+    const longestClear = edgeAlong(porch, corners[4] as Point, corners[5] as Point)
+    const flight = onlyFlight(porch)
+
+    expect(flight.edgeId).toBe(longestClear.id)
+    expect(flight.position).toBeCloseTo(Math.hypot(2000, 600) / 2, 1)
+  })
+
   it('puts the flight on the longest edge when no edge is attached', () => {
     const corners: Point[] = [
       { x: 0, y: -5000 },
@@ -301,6 +338,6 @@ describe('startingPorch flight and winding', () => {
       { x: 3000, y: -500 },
     ]
 
-    expect(() => front('victorian', line)).toThrow()
+    expect(() => front('victorian', line)).toThrow(/porch/)
   })
 })
