@@ -11,7 +11,7 @@ Starting in Phase 0e, this file is maintained automatically by
 `release-please` from Conventional Commit messages. Until then, entries
 are added by hand and intentionally coarse-grained (one bullet per phase).
 
-## [0.4.0](https://github.com/drmrd/vernacular/compare/v0.3.13...v0.4.0) (2026-12-19)
+## [0.4.0](https://github.com/drmrd/vernacular/compare/c53e8b6c2a0e1823370d876ca356915e8a8002d1...v0.4.0) (2026-12-19)
 
 
 ### Features
