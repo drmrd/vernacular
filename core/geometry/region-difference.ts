@@ -19,6 +19,12 @@ interface Edge {
   readonly to: Point
 }
 
+/** A piece of a split edge, with which of its ends are points the split added. */
+interface SplitEdge extends Edge {
+  readonly splitFrom: boolean
+  readonly splitTo: boolean
+}
+
 function ringEdges(ring: readonly Point[]): Edge[] {
   return ring.map((from, index) => ({ from, to: ring[(index + 1) % ring.length] ?? from }))
 }
@@ -48,10 +54,16 @@ function splitPointsAlong(edge: Edge, cutters: readonly Edge[]): Point[] {
     .sort((first, second) => distance(edge.from, first) - distance(edge.from, second))
 }
 
-function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): Edge[] {
+function splitEdges(edges: readonly Edge[], cutters: readonly Edge[]): SplitEdge[] {
   return edges.flatMap((edge) => {
     const corners = [edge.from, ...splitPointsAlong(edge, cutters), edge.to]
-    return corners.slice(1).map((to, index) => ({ from: corners[index] ?? to, to }))
+    const lastIndex = corners.length - 1
+    return corners.slice(1).map((to, index) => ({
+      from: corners[index] ?? to,
+      to,
+      splitFrom: index > 0,
+      splitTo: index + 1 < lastIndex,
+    }))
   })
 }
 
@@ -90,27 +102,43 @@ function keepsRegionEdge(edge: Edge, footprint: readonly Point[]): boolean {
 }
 
 /** The ring that starts with `start`, or null when its chain of edges does not close. */
-function ringFrom(start: Edge, unused: Set<Edge>): Point[] | null {
-  const corners: Point[] = []
-  let edge: Edge | undefined = start
+function ringFrom(start: SplitEdge, unused: Set<SplitEdge>): SplitEdge[] | null {
+  const ring: SplitEdge[] = []
+  let edge: SplitEdge | undefined = start
   while (edge !== undefined) {
-    const current: Edge = edge
+    const current: SplitEdge = edge
     unused.delete(current)
-    corners.push(current.from)
-    if (pointsCoincide(current.to, start.from)) return corners
+    ring.push(current)
+    if (pointsCoincide(current.to, start.from)) return ring
     edge = [...unused].find((next) => pointsCoincide(next.from, current.to))
   }
   return null
 }
 
+/**
+ * The corners of a closed ring of edges, less the points the split added that the ring runs
+ * straight through. Corners of the input rings stay, even where they are collinear.
+ */
+function ringCorners(ring: readonly SplitEdge[]): Point[] {
+  return ring
+    .filter((edge, index) => {
+      const previous = ring[(index + ring.length - 1) % ring.length] ?? edge
+      const addedBySplit = previous.splitTo && edge.splitFrom
+      return !(
+        addedBySplit && pointOnSegment(edge.from, previous.from, edge.to, LENGTH_TOLERANCE_MM)
+      )
+    })
+    .map((edge) => edge.from)
+}
+
 /** The rings the edges link into, or null when any chain of them does not close. */
-function linkedRings(edges: readonly Edge[]): Point[][] | null {
+function linkedRings(edges: readonly SplitEdge[]): Point[][] | null {
   const unused = new Set(edges)
-  const rings: (Point[] | null)[] = []
+  const rings: (SplitEdge[] | null)[] = []
   for (const start of edges) {
     if (unused.has(start)) rings.push(ringFrom(start, unused))
   }
-  return rings.every((ring) => ring !== null) ? rings : null
+  return rings.every((ring) => ring !== null) ? rings.map(ringCorners) : null
 }
 
 function regionsFromRings(rings: readonly Point[][]): PlanRegion[] {
@@ -165,7 +193,12 @@ function subtractFootprint(region: PlanRegion, footprint: readonly Point[]): Pla
   )
   const keptFootprintEdges = splitEdges(footprintEdges, regionEdges)
     .filter((edge) => regionStrictlyContains(region, midpoint(edge.from, edge.to)))
-    .map((edge) => ({ from: edge.to, to: edge.from }))
+    .map((edge) => ({
+      from: edge.to,
+      to: edge.from,
+      splitFrom: edge.splitTo,
+      splitTo: edge.splitFrom,
+    }))
   const rings = linkedRings([...keptRegionEdges, ...keptFootprintEdges])
   return rings === null ? [region] : regionsFromRings(rings)
 }
