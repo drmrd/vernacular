@@ -38,21 +38,24 @@ export interface RegionLines {
 }
 
 /**
- * The plan points where `plane` is at most as high as `other`. Dividing through by `plane.pitch`
- * makes the ratio exactly 1 and the rise term exactly 0 for two planes of one pitch and rise, so
- * the result keeps the bits of the equal-pitch formula.
+ * The plan points where `plane` is at most as high as `other`. Dividing through by the larger
+ * pitch keeps both ratios at most 1, so the line stays finite for any positive pitches; for two
+ * planes of one pitch and rise both ratios are exactly 1 and the rise term exactly 0, so the
+ * result keeps the bits of the equal-pitch formula.
  */
 export function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
-  const pitchRatio = other.pitch / plane.pitch
+  const scale = Math.max(plane.pitch, other.pitch)
+  const planeRatio = plane.pitch / scale
+  const otherRatio = other.pitch / scale
   return {
     normal: {
-      x: pitchRatio * other.inward.x - plane.inward.x,
-      y: pitchRatio * other.inward.y - plane.inward.y,
+      x: otherRatio * other.inward.x - planeRatio * plane.inward.x,
+      y: otherRatio * other.inward.y - planeRatio * plane.inward.y,
     },
     offset:
-      pitchRatio * dot(other.origin, other.inward) -
-      dot(plane.origin, plane.inward) -
-      (other.rise - plane.rise) / plane.pitch,
+      otherRatio * dot(other.origin, other.inward) -
+      planeRatio * dot(plane.origin, plane.inward) -
+      (other.rise - plane.rise) / scale,
   }
 }
 
