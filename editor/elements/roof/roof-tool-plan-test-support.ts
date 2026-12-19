@@ -69,6 +69,8 @@ export function axisRectangle(first: Point, second: Point): Point[] {
 export interface PressOptions {
   /** The button of the press; the primary button when absent. */
   readonly button?: number
+  /** Whether Alt (Option on a Mac) is held on the press; it is not when absent. */
+  readonly altKey?: boolean
 }
 
 /** Presses Escape on the window and waits until the keystroke is settled; says if a tool claimed it. */
@@ -84,10 +86,19 @@ export async function pressEscape(): Promise<{ readonly claimed: boolean }> {
 interface Held {
   readonly button: number
   readonly buttons: number
+  readonly altKey?: boolean
 }
 
 const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
 const DOWN: Held = { button: PRIMARY_BUTTON, buttons: 1 }
+
+/** What is held at the pointer-down and the pointer-up of a press. */
+function heldDuring({ button = PRIMARY_BUTTON, altKey = false }: PressOptions): {
+  readonly down: Held
+  readonly up: Held
+} {
+  return { down: { button, buttons: 1, altKey }, up: { button, buttons: 0, altKey } }
+}
 
 /** The sentence in the plan's live region. */
 export function liveRegionText(): string {
@@ -135,16 +146,17 @@ export function planPointer(probed: Probed, activeFloor: ActiveFloorStore) {
     fireEvent(canvasOfPlan(), new MouseEvent(type, init))
   }
   const moveTo = (point: Point): void => send('pointermove', point, MOVE)
-  const tapAt = (point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void => {
-    send('pointerdown', point, { button, buttons: 1 })
-    send('pointerup', point, { button, buttons: 0 })
+  const tapAt = (point: Point, options: PressOptions = {}): void => {
+    const { down, up } = heldDuring(options)
+    send('pointerdown', point, down)
+    send('pointerup', point, up)
   }
   return {
     moveTo,
     /** A pointer move to `point`, then a press and release there. */
-    pressAt(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
+    pressAt(point: Point, options: PressOptions = {}): void {
       moveTo(point)
-      tapAt(point, { button })
+      tapAt(point, options)
     },
     /** A press and release at `point` with no pointer move before it, as a touch tap arrives. */
     tapAt,
