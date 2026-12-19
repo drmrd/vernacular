@@ -96,6 +96,14 @@ describe('the candidate with the Roof tool', () => {
     expect(candidate()).toEqual({ x: -CANDIDATE_STEP_MM, y: 0 })
     expect(liveRegionText()).toBe('Candidate at -100, 0')
   })
+
+  it('moves by one step for each repeat of an arrow key held down', async () => {
+    const { candidate } = await mountArmed()
+
+    await press('ArrowRight', 3, { repeat: true })
+
+    expect(candidate()).toEqual({ x: 3 * CANDIDATE_STEP_MM, y: 0 })
+  })
 })
 
 describe('Enter with the Roof tool', () => {
@@ -192,6 +200,41 @@ describe('Enter with the Roof tool', () => {
     expect(liveRegionText()).toBe(CORNER_SET)
   })
 
+  it('held down sets the first corner once and does not set a second corner at the same point', async () => {
+    const { outlineCorners, roofs, dispatched } = await mountArmed()
+    await moveCandidateTo(OPEN_FIRST)
+    await press('Enter')
+
+    await press('Enter', 3, { repeat: true })
+
+    expect(planNotice()).toBeNull()
+    expect(roofs()).toEqual([])
+    expect(dispatched()).toEqual([])
+    await press('ArrowRight')
+    await press('ArrowUp')
+    expect(inMillimeters(outlineCorners() ?? [])).toEqual(
+      axisRectangle(OPEN_FIRST, {
+        x: OPEN_FIRST.x + CANDIDATE_STEP_MM,
+        y: OPEN_FIRST.y + CANDIDATE_STEP_MM,
+      }),
+    )
+  })
+
+  it('held down after the roof is placed sets no new first corner', async () => {
+    const { outlineCorners, roofs } = await mountArmed()
+    await setCornerAt(OPEN_FIRST)
+    await press('ArrowRight', (OPEN_SECOND.x - OPEN_FIRST.x) / CANDIDATE_STEP_MM)
+    await press('ArrowUp', (OPEN_SECOND.y - OPEN_FIRST.y) / CANDIDATE_STEP_MM)
+    await press('Enter')
+    expect(roofs()).toHaveLength(1)
+
+    await press('Enter', 3, { repeat: true })
+
+    await press('ArrowRight')
+    expect(outlineCorners()).toBeNull()
+    expect(roofs()).toHaveLength(1)
+  })
+
   it('and a press for the second corner draw one roof', async () => {
     const { pressAt, roofs, dispatched } = await mountArmed()
     await setCornerAt(OPEN_FIRST)
@@ -244,6 +287,17 @@ describe('keys that belong to something other than the plan', () => {
     expect(liveRegionText()).toBe(spoken)
     expect(mounted.outlineCorners()).toBeNull()
     expectNextTwoPressesToDrawTheRoof(mounted)
+  })
+
+  it('an arrow on a focused plain button moves the candidate, as it does for every tool', async () => {
+    const { candidate, outlineCorners } = await mountArmed()
+    screen.getByRole('button', { name: 'Cover this story' }).focus()
+
+    await userEvent.keyboard('{ArrowRight}{ArrowUp}')
+
+    expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
+    expect(liveRegionText()).toBe('Candidate at 100, 100')
+    expect(outlineCorners()).toBeNull()
   })
 
   it('on the focused "Cover this story" button cover the story and set no corner', async () => {

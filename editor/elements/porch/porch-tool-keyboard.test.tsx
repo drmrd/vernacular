@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { elementKey, PORCH_KIND_ID, type Point, type Porch } from '../../../core'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
 import {
@@ -11,7 +11,7 @@ import {
   pressEscape,
   toolIsChecked,
 } from '../roof/roof-tool-plan-test-support'
-import { planNotice } from '../roof/roof-tool-test-support'
+import { GROUND_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
 import {
   armPorchTool,
   FRONT_FACE_MM,
@@ -20,6 +20,7 @@ import {
 } from './porch-tool-test-support'
 
 const CORNER_CLEARED = 'Porch corner cleared'
+const NO_FLOOR = 'Choose a floor to draw a porch'
 
 const ORIGIN: Point = { x: 0, y: 0 }
 // A press here lands on the front face, so the porch stands against the wall.
@@ -28,8 +29,8 @@ const EAST_OUT: Point = { x: 7000, y: -2500 }
 const OPEN_FIRST: Point = { x: 2000, y: -4000 }
 const OPEN_SECOND: Point = { x: 5000, y: -6000 }
 
-async function mountArmed() {
-  const mounted = mountPorchTool()
+async function mountArmed(options?: Parameters<typeof mountPorchTool>[0]) {
+  const mounted = mountPorchTool(options)
   await armPorchTool()
   return mounted
 }
@@ -98,6 +99,14 @@ describe('the candidate with the Porch tool', () => {
     expect(candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
     expect(liveRegionText()).toBe('Candidate at 100, 100')
   })
+
+  it('moves by one step for each repeat of an arrow key held down', async () => {
+    const { candidate } = await mountArmed()
+
+    await press('ArrowRight', 3, { repeat: true })
+
+    expect(candidate()).toEqual({ x: 3 * CANDIDATE_STEP_MM, y: 0 })
+  })
 })
 
 describe('Enter with the Porch tool', () => {
@@ -140,6 +149,60 @@ describe('Enter with the Porch tool', () => {
 
     expect(porches()).toHaveLength(1)
     expect(withNeutralId(porches()[0]!)).toEqual(withNeutralId(keyboardPorch))
+  })
+
+  it('on the focused armed Porch chip sets a corner', async () => {
+    const mounted = await mountArmed()
+    await nudgeCandidateBy(WEST_ON_FACE.x, WEST_ON_FACE.y)
+    const chip = screen.getByRole('radio', { name: 'Porch' })
+    act(() => chip.focus())
+
+    fireEvent.keyDown(chip, { key: 'Enter' })
+
+    await nudgeCandidateBy(EAST_OUT.x - WEST_ON_FACE.x, EAST_OUT.y - WEST_ON_FACE.y)
+    expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
+      axisRectangle(WEST_ON_FACE, EAST_OUT),
+    )
+  })
+
+  it('held down sets the first corner once and neither drops it nor refuses a rectangle', async () => {
+    const mounted = await mountArmed()
+    await setFirstCornerOnTheFace()
+
+    await press('Enter', 3, { repeat: true })
+
+    expect(planNotice()).toBeNull()
+    expect(mounted.porches()).toEqual([])
+    expect(mounted.dispatched()).toEqual([])
+    await nudgeCandidateBy(EAST_OUT.x - WEST_ON_FACE.x, EAST_OUT.y - WEST_ON_FACE.y)
+    expect(inMillimeters(mounted.outlineCorners() ?? [])).toEqual(
+      axisRectangle(WEST_ON_FACE, EAST_OUT),
+    )
+  })
+
+  it('held down after the porch is placed sets no new first corner', async () => {
+    const mounted = await mountArmed()
+    await setPorchCornersFromTheFace()
+    expect(mounted.porches()).toHaveLength(1)
+
+    await press('Enter', 3, { repeat: true })
+
+    await press('ArrowRight')
+    expect(mounted.outlineCorners()).toBeNull()
+    expect(mounted.porches()).toHaveLength(1)
+  })
+
+  it('with no active floor says to choose a floor, until a floor is chosen', async () => {
+    const mounted = await mountArmed({ activeFloorId: null })
+
+    await press('Enter')
+
+    expect(planNotice()).toBe(NO_FLOOR)
+    expect(mounted.porches()).toEqual([])
+    expect(mounted.dispatched()).toEqual([])
+    mounted.changeActiveFloor(GROUND_FLOOR_ID)
+    expect(planNotice()).toBeNull()
+    expectNextTwoPressesToDrawThePorch(mounted)
   })
 
   it('and a press for the second corner draw one porch', async () => {
@@ -197,18 +260,33 @@ describe('keys that belong to something other than the plan', () => {
     expect(mounted.candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
   })
 
-  it('on a focused button move no candidate and set no corner', async () => {
+  it('on a focused button presses the button and sets no corner', async () => {
+    const mounted = await mountArmed()
+    const pressed = vi.fn()
+    render(<button onClick={pressed}>Scratch action</button>)
+    screen.getByRole('button', { name: 'Scratch action' }).focus()
+
+    await userEvent.keyboard('{Enter}')
+
+    expect(pressed).toHaveBeenCalledTimes(1)
+    expect(mounted.outlineCorners()).toBeNull()
+    expect(mounted.dispatched()).toEqual([])
+    expect(planNotice()).toBeNull()
+    expectNextTwoPressesToDrawThePorch(mounted)
+  })
+
+  // Until the plan has a keyboard focus stop of its own, a plain button is where a user who works
+  // with the keyboard alone moves the candidate on an empty floor, as under every other tool.
+  it('an arrow on a focused plain button moves the candidate', async () => {
     const mounted = await mountArmed()
     render(<button type="button">Scratch action</button>)
     screen.getByRole('button', { name: 'Scratch action' }).focus()
 
-    await userEvent.keyboard('{ArrowRight}{Enter}{ArrowUp}')
+    await userEvent.keyboard('{ArrowRight}{ArrowUp}')
 
-    expect(mounted.candidate()).toEqual(ORIGIN)
+    expect(mounted.candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: CANDIDATE_STEP_MM })
+    expect(liveRegionText()).toBe('Candidate at 100, 100')
     expect(mounted.outlineCorners()).toBeNull()
-    await press('ArrowRight')
-    expect(mounted.candidate()).toEqual({ x: CANDIDATE_STEP_MM, y: 0 })
-    expect(planNotice()).toBeNull()
   })
 
   it('on an overlay proxy select its element and set no corner', async () => {

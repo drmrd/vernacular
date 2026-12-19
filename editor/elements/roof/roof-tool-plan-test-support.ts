@@ -98,6 +98,8 @@ export async function pressEscape(): Promise<{ readonly claimed: boolean }> {
 
 export interface KeyPressInit {
   readonly shiftKey?: boolean
+  /** True for a key held down, as the second and later keydown of one press. */
+  readonly repeat?: boolean
 }
 
 /** Dispatches `times` keydown events for `key` on the window, each settled before the next. */
