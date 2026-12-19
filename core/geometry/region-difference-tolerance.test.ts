@@ -198,3 +198,118 @@ describe('subtractFootprints for a footprint corner that touches a wall from ins
     expectNoDuplicateCorners(piece.outline)
   })
 })
+
+function rectangle(min: Point, width: number, height: number): Point[] {
+  const { x: minX, y: minY } = min
+  return [
+    { x: minX, y: minY },
+    { x: minX + width, y: minY },
+    { x: minX + width, y: minY + height },
+    { x: minX, y: minY + height },
+  ]
+}
+
+function expectAreaWithinTolerance(regions: readonly PlanRegion[], expected: number): void {
+  expect(Math.abs(regionsArea(regions) - expected)).toBeLessThan(AREA_TOLERANCE_MM2)
+}
+
+describe('subtractFootprints for a stack that spans a room from wall to wall', () => {
+  const corridorLengthMm = 4000
+  const corridor: Point[] = rectangle({ x: 0, y: 0 }, corridorLengthMm, STACK_SIZE_MM)
+  const stackX = 1000
+
+  it.each([0, Math.PI / 6, (2 * Math.PI) / 17])(
+    'splits the room into two pieces with no neck when the stack stops 0.0008 mm short of both faces, turned %f radians',
+    (radians) => {
+      const stack = rectangle({ x: stackX, y: 0.0008 }, STACK_SIZE_MM, STACK_SIZE_MM - 2 * 0.0008)
+
+      const result = subtractFootprints({ outline: turned(corridor, radians), holes: [] }, [
+        turned(stack, radians),
+      ])
+
+      expect(result).toHaveLength(2)
+      result.forEach((piece) => {
+        expect(piece.holes).toHaveLength(0)
+        expect(piece.outline).toHaveLength(4)
+      })
+      expectAreaWithinTolerance(result, (corridorLengthMm - STACK_SIZE_MM) * STACK_SIZE_MM)
+    },
+  )
+})
+
+describe('subtractFootprints for a corner stack a hair off one wall face', () => {
+  it.each([0.0011, 0.0015])(
+    'keeps the whole cut for a stack flush to the north face and %f mm off the west face',
+    (offsetMm) => {
+      const stack = rectangle(
+        { x: FACE_MIN_MM + offsetMm, y: FACE_MIN_MM },
+        STACK_SIZE_MM,
+        STACK_SIZE_MM,
+      )
+
+      const result = subtractFootprints(faceRoom, [stack])
+
+      expect(onlyRegion(result).holes).toHaveLength(0)
+      expectAreaWithinTolerance(result, FACE_AREA_MM2 - STACK_AREA_MM2)
+    },
+  )
+
+  it.each([0, Math.PI / 6])(
+    'keeps the whole cut for a stack 0.0015 mm off the west face, turned %f radians',
+    (radians) => {
+      const stack = rectangle(
+        { x: FACE_MIN_MM + 0.0015, y: FACE_MIN_MM },
+        STACK_SIZE_MM,
+        STACK_SIZE_MM,
+      )
+
+      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
+        turned(stack, radians),
+      ])
+
+      expect(onlyRegion(result).holes).toHaveLength(0)
+      expectAreaWithinTolerance(result, FACE_AREA_MM2 - STACK_AREA_MM2)
+    },
+  )
+})
+
+describe('subtractFootprints keeps the stack area when welding a stack to faces', () => {
+  it('cuts the full stack area for a corner stack 0.0005 mm short of the west face and 0.0003 mm short of the north face', () => {
+    const stack = rectangle(
+      { x: FACE_MIN_MM + 0.0005, y: FACE_MIN_MM + 0.0003 },
+      STACK_SIZE_MM,
+      STACK_SIZE_MM,
+    )
+
+    expectAreaWithinTolerance(subtractFootprints(faceRoom, [stack]), FACE_AREA_MM2 - STACK_AREA_MM2)
+  })
+
+  it('cuts the full stack area for a mid-wall stack 0.0005 mm short of the north face', () => {
+    const stack = rectangle(
+      { x: 3000 - HALF_STACK_MM, y: FACE_MIN_MM + SHORT_OF_FACE_MM },
+      STACK_SIZE_MM,
+      STACK_SIZE_MM,
+    )
+
+    expectAreaWithinTolerance(subtractFootprints(faceRoom, [stack]), FACE_AREA_MM2 - STACK_AREA_MM2)
+  })
+
+  it.each([0.626, 0.939])(
+    'leaves the room area unchanged for a stack just outside the east face, turned %f radians',
+    (radians) => {
+      const stack = rectangle(
+        { x: FACE_MAX_X_MM - 0.0009, y: FACE_MIN_MM - 0.0025 },
+        STACK_SIZE_MM,
+        STACK_SIZE_MM,
+      )
+
+      const result = subtractFootprints({ outline: turned(faceOutline(), radians), holes: [] }, [
+        turned(stack, radians),
+      ])
+
+      const piece = onlyRegion(result)
+      expectAreaWithinTolerance(result, FACE_AREA_MM2)
+      expectNoDuplicateCorners(piece.outline)
+    },
+  )
+})
