@@ -37,11 +37,22 @@ export interface RegionLines {
   pointByKey: Map<string, Point>
 }
 
-/** The plan points where `plane` is at most as high as `other`. */
+/**
+ * The plan points where `plane` is at most as high as `other`. Dividing through by `plane.pitch`
+ * makes the ratio exactly 1 and the rise term exactly 0 for two planes of one pitch and rise, so
+ * the result keeps the bits of the equal-pitch formula.
+ */
 export function halfPlaneBelow(plane: EavePlane, other: EavePlane): HalfPlane {
+  const pitchRatio = other.pitch / plane.pitch
   return {
-    normal: subtract(other.inward, plane.inward),
-    offset: dot(other.origin, other.inward) - dot(plane.origin, plane.inward),
+    normal: {
+      x: pitchRatio * other.inward.x - plane.inward.x,
+      y: pitchRatio * other.inward.y - plane.inward.y,
+    },
+    offset:
+      pitchRatio * dot(other.origin, other.inward) -
+      dot(plane.origin, plane.inward) -
+      (other.rise - plane.rise) / plane.pitch,
   }
 }
 

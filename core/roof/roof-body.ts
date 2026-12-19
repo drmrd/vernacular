@@ -18,11 +18,17 @@ export interface RoofBody {
   plateHeight: number
 }
 
-/** The plane over one eave edge: plateHeight + pitch * dot(point - origin, inward). */
+/**
+ * A roof plane over one eave edge: plateHeight + rise + pitch * dot(point - origin, inward). The
+ * tier counts the breaks below the plane; a lower plane leaves it out.
+ */
 export interface EavePlane {
   edgeId: string
   origin: Point
   inward: Point
+  pitch: number
+  rise: number
+  tier?: number
 }
 
 /** The height of the roof's plate above the finished floor of its floor. */
@@ -99,13 +105,17 @@ export function eavePlanes(roof: Roof): EavePlane[] {
         edgeId: edge.id,
         origin: edge.start,
         inward: leftNormal(edge.start, nextEdge(roof, index, edge).start),
+        pitch: roof.pitch,
+        rise: 0,
       },
     ]
   })
 }
 
 export function eavePlaneHeightAt(body: RoofBody, plane: EavePlane, point: Point): number {
-  return body.plateHeight + body.roof.pitch * dot(subtract(point, plane.origin), plane.inward)
+  return (
+    body.plateHeight + plane.rise + plane.pitch * dot(subtract(point, plane.origin), plane.inward)
+  )
 }
 
 /** The height of the lowest of the eave planes over the point. */
