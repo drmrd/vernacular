@@ -5,8 +5,14 @@ import type { Roof } from '../model/roof'
 import type { Point, Project } from '../model/types'
 import { sampleFloor, UPPER_FLOOR_ELEVATION_MM } from './joined-roof-samples-test-support'
 import type { PlacedRoofBody } from './placed-roof-bodies'
-import { roofArbitrary } from './roof-arbitraries-test-support'
-import { type EavePlane, eavePlanes, lowestEavePlaneHeightAt, roofFootprint } from './roof-body'
+import { roofArbitrary, twoPlaneRoofArbitrary } from './roof-arbitraries-test-support'
+import {
+  type EavePlane,
+  eavePlanes,
+  lowestEavePlaneHeightAt,
+  roofBodyPlanes,
+  roofFootprint,
+} from './roof-body'
 import { acceptedRoof } from './roof-rules'
 import { soffitHeight } from './soffit-height'
 
@@ -20,7 +26,10 @@ const POINTS_PER_FACE = 50
 interface SolidParts {
   plateOutline: Point[]
   footprint: Point[]
-  planes: EavePlane[]
+  /** The planes of the roof surface: the lower ones and those above a break. */
+  surfacePlanes: EavePlane[]
+  /** The lower planes alone, whose origin lines are the plate lines that bound the overhang band. */
+  eavePlanes: EavePlane[]
   soffit: number
 }
 
@@ -33,7 +42,8 @@ function partsOf(placed: PlacedRoofBody): SolidParts {
   const parts = {
     plateOutline: body.roof.outline.map(({ start }) => start),
     footprint: roofFootprint(body.roof),
-    planes: eavePlanes(body.roof),
+    surfacePlanes: roofBodyPlanes(body.roof),
+    eavePlanes: eavePlanes(body.roof),
     soffit: placed.elevation + soffitHeight(body),
   }
   solidPartsOf.set(placed, parts)
@@ -44,15 +54,17 @@ function partsOf(placed: PlacedRoofBody): SolidParts {
  * Whether the point, at the given world height, lies in the solid of the body (section 6.2):
  * inside its plate outline, everything at or below its roof surface; in the overhang band of
  * an eave edge, between the level soffit and the roof surface; under a rake overhang, nothing.
- * The roof surface is the lowest of the eave planes.
+ * The roof surface is the lowest of the planes of the body, those above a break included.
  */
 export function insideSolid(point: Point, height: number, placed: PlacedRoofBody): boolean {
-  const { plateOutline, footprint, planes, soffit } = partsOf(placed)
-  const surface = placed.elevation + lowestEavePlaneHeightAt(placed.body, planes, point)
+  const parts = partsOf(placed)
+  const { plateOutline, footprint, soffit } = parts
+  const surface =
+    placed.elevation + lowestEavePlaneHeightAt(placed.body, parts.surfacePlanes, point)
   if (height > surface) return false
   if (pointInPolygon(point, plateOutline)) return true
   if (height < soffit || !pointInPolygon(point, footprint)) return false
-  return planes.some((plane) => dot(subtract(point, plane.origin), plane.inward) < 0)
+  return parts.eavePlanes.some((plane) => dot(subtract(point, plane.origin), plane.inward) < 0)
 }
 
 function vertexCenter(roof: Roof): Point {
@@ -110,20 +122,33 @@ const centerOffsetArbitrary: fc.Arbitrary<Point> = fc.record({
   y: fc.integer({ min: -MAX_CENTER_SPREAD_MM, max: MAX_CENTER_SPREAD_MM }),
 })
 
+/** Two or three of the given roofs, placed as `joinedBodiesArbitrary` says. */
+function bodiesNearOneAnother(roofs: fc.Arbitrary<Roof>): fc.Arbitrary<Pick<Project, 'floors'>> {
+  return fc
+    .array(
+      fc.record({
+        roof: roofs,
+        centerOffset: centerOffsetArbitrary,
+        onUpperFloor: fc.boolean(),
+      }),
+      { minLength: MIN_BODIES, maxLength: MAX_BODIES },
+    )
+    .map(projectOf)
+}
+
 /**
  * Two or three random roofs, centered near one another so their footprints overlap, each on a
  * floor at elevation 0 or 3000.
  */
-export const joinedBodiesArbitrary: fc.Arbitrary<Pick<Project, 'floors'>> = fc
-  .array(
-    fc.record({
-      roof: acceptedRoofArbitrary,
-      centerOffset: centerOffsetArbitrary,
-      onUpperFloor: fc.boolean(),
-    }),
-    { minLength: MIN_BODIES, maxLength: MAX_BODIES },
-  )
-  .map(projectOf)
+export const joinedBodiesArbitrary = bodiesNearOneAnother(acceptedRoofArbitrary)
+
+/** Bodies like `joinedBodiesArbitrary`, where about two of three roofs have a break. */
+export const joinedTwoPlaneBodiesArbitrary = bodiesNearOneAnother(
+  fc.oneof(
+    { weight: 1, arbitrary: acceptedRoofArbitrary },
+    { weight: 2, arbitrary: twoPlaneRoofArbitrary },
+  ),
+)
 
 const unitArbitrary = fc.double({ min: 0, max: 1, noNaN: true, maxExcluded: true })
 

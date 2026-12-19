@@ -5,13 +5,14 @@ import type { Point, Project } from '../model/types'
 import {
   insideSolid,
   joinedBodiesArbitrary,
+  joinedTwoPlaneBodiesArbitrary,
   type PointSample,
   pointSamplesArbitrary,
   samplePointInConvexPolygon,
 } from './joined-roof-arbitraries-test-support'
 import { placedRoofBodies, type PlacedRoofBody } from './placed-roof-bodies'
 import { SLOW_PROPERTY_TIMEOUT_MS } from './roof-arbitraries-test-support'
-import { eavePlaneHeightAt, eavePlanes } from './roof-body'
+import { eavePlaneHeightAt, roofBodyPlanes } from './roof-body'
 import { roofFaces, type RoofFace } from './roof-faces'
 import { isSamePointSet } from './roof-samples-test-support'
 import { liesWithin, othersOf, piecesArea } from './visible-roof-faces-test-support'
@@ -19,6 +20,7 @@ import { visibleRoofFaces } from './visible-roof-faces'
 
 const RUNS = 100
 const POINT_CHECK_SEED = 2026121401
+const TWO_PLANE_POINT_CHECK_SEED = 2026121901
 const MOTION_SEED = 2026121402
 const MAX_SHIFT_MM = 50000
 const AREA_RELATIVE_TOLERANCE = 1e-6
@@ -47,6 +49,17 @@ function answerChangesNearby(
   )
 }
 
+type PlaneKey = Pick<RoofFace, 'edgeId' | 'tier'>
+
+/** Whether both lie on one plane of a body: the same edge, and the same side of its break. */
+function isOnSamePlane(first: PlaneKey, second: PlaneKey): boolean {
+  return first.edgeId === second.edgeId && first.tier === second.tier
+}
+
+function faceName({ roofId, edgeId, tier }: RoofFace): string {
+  return `${roofId} ${edgeId} ${tier === undefined ? 'lower' : 'upper'}`
+}
+
 interface FaceCheck {
   body: PlacedRoofBody
   others: readonly PlacedRoofBody[]
@@ -57,17 +70,16 @@ interface FaceCheck {
 /** Expects each sampled point of the face to be in a piece exactly when no other solid holds it. */
 function expectPiecesMatchSolids(check: FaceCheck, samples: readonly PointSample[]): void {
   const { body, others, face, pieces } = check
-  const plane = eavePlanes(body.body.roof).find(({ edgeId }) => edgeId === face.edgeId)
-  if (plane === undefined) throw new Error(`no eave plane ${face.edgeId}`)
+  const plane = roofBodyPlanes(body.body.roof).find((candidate) => isOnSamePlane(candidate, face))
+  if (plane === undefined) throw new Error(`no plane for ${faceName(face)}`)
   for (const sample of samples) {
     const point = samplePointInConvexPolygon(face.corners, sample)
     const height = body.elevation + eavePlaneHeightAt(body.body, plane, point)
     if (answerChangesNearby(point, height, others)) continue
     const visible = pieces.some(({ corners }) => liesWithin(point, corners))
-    expect(
-      visible,
-      `${face.roofId} ${face.edgeId} at ${point.x}, ${point.y}, height ${height}`,
-    ).toBe(!insideAnyOther(point, height, others))
+    expect(visible, `${faceName(face)} at ${point.x}, ${point.y}, height ${height}`).toBe(
+      !insideAnyOther(point, height, others),
+    )
   }
 }
 
@@ -79,21 +91,28 @@ function expectBodyMatchesSolids(
   const others = othersOf(placed, body)
   const visible = visibleRoofFaces(body, others)
   for (const face of roofFaces(body.body)) {
-    const pieces = visible.filter(({ edgeId }) => edgeId === face.edgeId)
+    const pieces = visible.filter((piece) => isOnSamePlane(piece, face))
     expectPiecesMatchSolids({ body, others, face, pieces }, samples)
   }
 }
 
 describe('visibleRoofFaces over random bodies that overlap', () => {
-  it(
-    'puts a point of a face in a visible piece exactly when no other body holds it in its solid',
-    () => {
+  it.each([
+    { roofs: 'one-plane roofs', bodies: joinedBodiesArbitrary, seed: POINT_CHECK_SEED },
+    {
+      roofs: 'roofs with and without a break',
+      bodies: joinedTwoPlaneBodiesArbitrary,
+      seed: TWO_PLANE_POINT_CHECK_SEED,
+    },
+  ])(
+    'puts a point of a face in a visible piece exactly when no other body holds it in its solid, for $roofs',
+    ({ bodies, seed }) => {
       fc.assert(
-        fc.property(joinedBodiesArbitrary, pointSamplesArbitrary, (project, samples) => {
+        fc.property(bodies, pointSamplesArbitrary, (project, samples) => {
           const placed = placedRoofBodies(project)
           for (const body of placed) expectBodyMatchesSolids(body, placed, samples)
         }),
-        { numRuns: RUNS, seed: POINT_CHECK_SEED },
+        { numRuns: RUNS, seed },
       )
     },
     SLOW_PROPERTY_TIMEOUT_MS,
