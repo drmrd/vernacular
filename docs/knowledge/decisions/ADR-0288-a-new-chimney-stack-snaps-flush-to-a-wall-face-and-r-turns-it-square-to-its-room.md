@@ -71,7 +71,11 @@ the snap preferences, the tool does not snap.
   of the nearer face, so the stack never lands inside the wall.
 - **Near a corner,** the stack snaps into the corner. At an inside corner, two sides of the stack
   lie on the two faces. At an outside corner, the stack sits flush on the face nearer the pointer
-  with its end in line with the other face.
+  with its end in line with the other face. When the pointer is as near one face as another, the
+  stack goes on the face whose open side the pointer is farther out on, then on the wall's positive
+  side, then on the face with the smaller turn, and last on the face whose nearest point lies
+  farther north, then farther west. The order in which the walls were drawn does not change the
+  result.
 - **The snapped stack turns with the wall.** Its rotation is the direction of the face, kept in
   [0, 180) degrees, so its width runs along the wall.
 
