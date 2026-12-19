@@ -1,7 +1,13 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
 import { render, screen, cleanup, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { RuleError, setSiteGradeElevation, type Site, type UnitSystem } from '../../core'
+import {
+  RuleError,
+  clearSiteGradeElevation,
+  setSiteGradeElevation,
+  type Site,
+  type UnitSystem,
+} from '../../core'
 import { SiteEditor } from './site-editor'
 
 afterEach(cleanup)
@@ -86,6 +92,19 @@ describe('committing the ground level field', () => {
     await user.tab()
 
     expect(dispatch).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('emptying the ground level field', () => {
+  it('dispatches one clear of the stored level and no set command when Enter is pressed', async () => {
+    const dispatch = vi.fn()
+    const user = userEvent.setup()
+    render(<SiteEditor site={{ gradeElevation: -900 }} units="metric" dispatch={dispatch} />)
+
+    await user.clear(screen.getByRole('textbox', { name: 'Ground level' }))
+    await user.keyboard('{Enter}')
+
+    expect(dispatch.mock.calls.map((call) => call[0])).toEqual([clearSiteGradeElevation()])
   })
 })
 
