@@ -2,7 +2,7 @@ import { LENGTH_TOLERANCE_MM } from '../geometry/tolerance'
 import { subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import { alongEdge, valueAt, type AlongEdge } from './along-edge'
-import { eavePlaneHeightAt, eavePlanes, nextEdge, type RoofBody } from './roof-body'
+import { eavePlaneHeightAt, nextEdge, roofBodyPlanes, type RoofBody } from './roof-body'
 
 /** One trapezoid of a gable-end wall, between two distances along the edge from its start. */
 export interface GableWallPiece {
@@ -54,7 +54,7 @@ function nextPiece(
 }
 
 function wallPieces(body: RoofBody, from: Point, to: Point): GableWallPiece[] {
-  const lines = eavePlanes(body.roof).map((plane) =>
+  const lines = roofBodyPlanes(body.roof).map((plane) =>
     alongEdge(from, to, (point) => eavePlaneHeightAt(body, plane, point)),
   )
   const offset = subtract(to, from)
