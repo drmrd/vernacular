@@ -53,3 +53,37 @@ export function gambrelRoof({ overhang = 0 }: TwoPlaneRoofOptions = {}): Roof {
     ),
   }
 }
+
+/** The center line of the 10 m long samples, which the ridge of the cross wing follows. */
+const WING_RIDGE_X_MM = 5000
+const WING_SOUTH_Y_MM = -2000
+const WING_NORTH_Y_MM = 3500
+const WING_HALF_WIDTH_MM = 3000
+const WING_PITCH = 1
+
+export interface CrossWingOptions {
+  halfWidth?: number
+}
+
+/**
+ * A gable wing, id `cross-wing`, that runs north into the south side of a two-plane sample from
+ * 2 m in front of it. It shares the plate height of the sample, has no overhang, and has pitch 1,
+ * so its ridge on x = 5000 is as high above the plate as the wing is half wide.
+ */
+export function crossWingRoof({ halfWidth = WING_HALF_WIDTH_MM }: CrossWingOptions = {}): Roof {
+  const west = WING_RIDGE_X_MM - halfWidth
+  const east = WING_RIDGE_X_MM + halfWidth
+  return createRoof({
+    id: 'cross-wing',
+    edges: [
+      { id: 'south', start: { x: west, y: WING_SOUTH_Y_MM }, kind: 'gable' },
+      { id: 'east', start: { x: east, y: WING_SOUTH_Y_MM }, kind: 'eave' },
+      { id: 'north', start: { x: east, y: WING_NORTH_Y_MM }, kind: 'gable' },
+      { id: 'west', start: { x: west, y: WING_NORTH_Y_MM }, kind: 'eave' },
+    ],
+    pitch: WING_PITCH,
+    overhang: 0,
+    rakeOverhang: 0,
+    plateHeight: MANSARD_PLATE_HEIGHT_MM,
+  })
+}
