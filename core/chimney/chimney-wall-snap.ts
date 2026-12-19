@@ -18,7 +18,7 @@ export interface ChimneyWallSnapQuery {
   readonly toleranceMm: number
 }
 
-interface FaceDistance {
+interface FaceCandidate {
   readonly face: WallFaceLine
   readonly distanceMm: number
   /** How far `raw` lies out from the face on its open side; negative behind the face. */
@@ -34,7 +34,7 @@ function differenceBeyond(first: number, second: number, tolerance: number): num
 }
 
 /** Negative when the foot of `candidate` lies farther north, then farther west, than `best`'s. */
-function footOrder(candidate: FaceDistance, best: FaceDistance): number {
+function footOrder(candidate: FaceCandidate, best: FaceCandidate): number {
   return (
     differenceBeyond(best.foot.y, candidate.foot.y, LENGTH_TOLERANCE_MM) ||
     differenceBeyond(candidate.foot.x, best.foot.x, LENGTH_TOLERANCE_MM)
@@ -44,10 +44,11 @@ function footOrder(candidate: FaceDistance, best: FaceDistance): number {
 /**
  * Negative when `candidate` should win over `best`: the nearer face, then the face `raw` lies
  * farther out from, then the positive side, then the smaller rotation, then the face whose nearest
- * point lies farther north and then farther west, so the face order matters only for faces that
- * share their nearest point, side and direction.
+ * point lies farther north, then farther west. Each key compares within its tolerance, so the face
+ * order does not change the result unless the keys of three or more faces chain within that
+ * tolerance.
  */
-function preference(candidate: FaceDistance, best: FaceDistance): number {
+function comparePreference(candidate: FaceCandidate, best: FaceCandidate): number {
   return (
     differenceBeyond(candidate.distanceMm, best.distanceMm, LENGTH_TOLERANCE_MM) ||
     differenceBeyond(best.openSideOffsetMm, candidate.openSideOffsetMm, LENGTH_TOLERANCE_MM) ||
@@ -61,11 +62,11 @@ function preference(candidate: FaceDistance, best: FaceDistance): number {
   )
 }
 
-function nearerFace(best: FaceDistance | undefined, candidate: FaceDistance): FaceDistance {
-  return best === undefined || preference(candidate, best) < 0 ? candidate : best
+function preferredFace(best: FaceCandidate | undefined, candidate: FaceCandidate): FaceCandidate {
+  return best === undefined || comparePreference(candidate, best) < 0 ? candidate : best
 }
 
-function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly FaceDistance[] {
+function facesWithinTolerance(raw: Point, query: ChimneyWallSnapQuery): readonly FaceCandidate[] {
   return query.faces
     .map((face) => ({
       face,
@@ -82,29 +83,49 @@ function meetsAtAngle(end: Point, face: WallFaceLine, other: WallFaceLine): bool
   return [other.start, other.end].some((otherEnd) => distance(end, otherEnd) <= JOIN_DISTANCE_MM)
 }
 
-/** The end of `face` nearest `raw` within the tolerance where another nearby face turns a corner. */
-function cornerEnd(
-  raw: Point,
-  face: WallFaceLine,
-  nearby: ChimneyWallSnapQuery,
-): Point | undefined {
-  return [face.start, face.end]
-    .filter((end) => distance(raw, end) <= nearby.toleranceMm)
-    .filter((end) => nearby.faces.some((other) => meetsAtAngle(end, face, other)))
-    .reduce<Point | undefined>(
-      (best, end) => (best === undefined || distance(raw, end) < distance(raw, best) ? end : best),
-      undefined,
+/** One end of a face, with the end at the other side of the face. */
+interface FaceEnd {
+  readonly near: Point
+  readonly far: Point
+}
+
+/** The faces around the pointer, and how near an end of one must lie to count as its corner. */
+interface CornerSearch {
+  readonly nearbyFaces: readonly WallFaceLine[]
+  readonly radiusMm: number
+}
+
+/** The end of `face` nearest `raw` within the radius where another nearby face turns a corner. */
+function cornerEnd(raw: Point, face: WallFaceLine, search: CornerSearch): FaceEnd | undefined {
+  const ends: readonly FaceEnd[] = [
+    { near: face.start, far: face.end },
+    { near: face.end, far: face.start },
+  ]
+  return ends
+    .map((end) => ({ end, reachMm: distance(raw, end.near) }))
+    .filter(
+      ({ end, reachMm }) =>
+        reachMm <= search.radiusMm &&
+        search.nearbyFaces.some((other) => meetsAtAngle(end.near, face, other)),
     )
+    .reduce<{ end: FaceEnd; reachMm: number } | undefined>(
+      (best, end) => (best === undefined || end.reachMm < best.reachMm ? end : best),
+      undefined,
+    )?.end
+}
+
+/** The stack flush against `face` on its open side, centered on `pointOnFace`. */
+function poseFlushOn(face: WallFaceLine, pointOnFace: Point): ChimneyPose {
+  return {
+    position: shift(pointOnFace, leftNormal(face.start, face.end), DEFAULT_CHIMNEY_DEPTH_MM / 2),
+    rotation: halfTurnRotation(face),
+  }
 }
 
 /** The stack flush against `face`, with one end at the corner end of that face. */
-function poseInCorner(face: WallFaceLine, corner: Point): ChimneyPose {
-  const farEnd = corner === face.start ? face.end : face.start
-  const endAtCorner = shift(corner, unit(subtract(farEnd, corner)), DEFAULT_CHIMNEY_WIDTH_MM / 2)
-  return {
-    position: shift(endAtCorner, leftNormal(face.start, face.end), DEFAULT_CHIMNEY_DEPTH_MM / 2),
-    rotation: halfTurnRotation(face),
-  }
+function poseInCorner(face: WallFaceLine, corner: FaceEnd): ChimneyPose {
+  const towardFarEnd = unit(subtract(corner.far, corner.near))
+  return poseFlushOn(face, shift(corner.near, towardFarEnd, DEFAULT_CHIMNEY_WIDTH_MM / 2))
 }
 
 /** The face direction as a turn of at least zero and less than a half turn. */
@@ -117,24 +138,20 @@ function halfTurnRotation(face: WallFaceLine): number {
 /**
  * The pose of a stack flush against the wall face nearest `raw`, on that face's open side, set into
  * a corner at an end of that face when the corner lies within the tolerance; undefined when no
- * face lies within the tolerance. The rotation is the face direction folded into at least zero and less than a half turn.
+ * face lies within the tolerance. The rotation is the face direction folded into at least zero and
+ * less than a half turn.
  */
 export function chimneyPoseAgainstWall(
   raw: Point,
   query: ChimneyWallSnapQuery,
 ): ChimneyPose | undefined {
   const nearby = facesWithinTolerance(raw, query)
-  const nearest = nearby.reduce<FaceDistance | undefined>(nearerFace, undefined)
-  if (nearest === undefined) return undefined
-  const { face } = nearest
+  const preferred = nearby.reduce<FaceCandidate | undefined>(preferredFace, undefined)
+  if (preferred === undefined) return undefined
+  const { face, foot } = preferred
   const corner = cornerEnd(raw, face, {
-    faces: nearby.map((entry) => entry.face),
-    toleranceMm: query.toleranceMm,
+    nearbyFaces: nearby.map((entry) => entry.face),
+    radiusMm: query.toleranceMm,
   })
-  if (corner !== undefined) return poseInCorner(face, corner)
-  const foot = nearestPointOnSegment(raw, face.start, face.end)
-  return {
-    position: shift(foot, leftNormal(face.start, face.end), DEFAULT_CHIMNEY_DEPTH_MM / 2),
-    rotation: halfTurnRotation(face),
-  }
+  return corner === undefined ? poseFlushOn(face, foot) : poseInCorner(face, corner)
 }
