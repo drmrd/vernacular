@@ -10,9 +10,9 @@ import {
   type RegionLines,
 } from './keyed-region-clip'
 import {
-  eavePlanes,
   lowestEavePlaneHeightAt,
   outsetHalfPlane,
+  roofBodyPlanes,
   type RoofBody,
   type RoofPoint,
   SUPPORTED_SQUARE,
@@ -23,6 +23,8 @@ import { conformedRegions } from './roof-face-conformance'
 export interface RoofFace {
   roofId: string
   edgeId: string
+  /** The count of breaks below the face; a lower face leaves it out. */
+  tier?: number
   corners: RoofPoint[]
 }
 
@@ -36,7 +38,7 @@ function regionLines(roof: Roof): RegionLines {
   const outsetLines = roof.outline.map((edge, index) => outsetHalfPlane(roof, edge, index))
   return {
     footprintLines: [...squareSides, ...outsetLines],
-    planes: eavePlanes(roof),
+    planes: roofBodyPlanes(roof),
     pointByKey: new Map(),
   }
 }
@@ -100,7 +102,10 @@ function polygonOnSharedCorners(polygon: Point[], shared: Map<Point, Point>): Po
   return distinct.length < MINIMUM_CORNERS ? [] : distinct
 }
 
-/** One face for each eave edge, in outline order, counterclockwise; an empty face is left out. */
+/**
+ * One face for each surface plane: the lower face of each eave edge in outline order, then the
+ * faces above each break in the same order. Corners run counterclockwise; an empty face is left out.
+ */
 export function roofFaces(body: RoofBody): RoofFace[] {
   const lines = regionLines(body.roof)
   const footprint = keyedFootprint(lines)
@@ -119,6 +124,7 @@ export function roofFaces(body: RoofBody): RoofFace[] {
       ...point,
       height: lowestEavePlaneHeightAt(body, lines.planes, point),
     }))
-    return [{ roofId: body.roof.id, edgeId: plane.edgeId, corners }]
+    const tier = plane.tier === undefined ? {} : { tier: plane.tier }
+    return [{ roofId: body.roof.id, edgeId: plane.edgeId, ...tier, corners }]
   })
 }
