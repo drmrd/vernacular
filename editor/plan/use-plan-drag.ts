@@ -38,8 +38,8 @@ export interface PlanDragHandlers {
 export interface PlanDrag<Held> {
   /** What the press took, or null when no drag is in progress. A preview is read from here. */
   held: Held | null
-  /** Replaces what is held, or lets it go with null. */
-  hold: (held: Held | null) => void
+  /** Changes what a press holds. It does nothing when no press holds anything. */
+  update: (change: (held: Held) => Held) => void
   /** Ends the press with no commit. */
   letGo: () => void
   handlers: PlanDragHandlers
@@ -53,7 +53,13 @@ function useHeld<Held>() {
     heldRef.current = next
     setHeld(next)
   }, [])
-  return { held, heldRef, hold }
+  const update = useCallback(
+    (change: (current: Held) => Held) => {
+      if (heldRef.current !== null) hold(change(heldRef.current))
+    },
+    [hold],
+  )
+  return { held, heldRef, hold, update }
 }
 
 /** The gesture's handlers, reporting whether the drag has the pointer. */
@@ -85,7 +91,7 @@ function claimingHandlers(gesture: PlanGestureHandlers, isHeld: () => boolean): 
 /** One drag on the plan. It says what a press takes, how a move previews, and what a release commits. */
 export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held> {
   const { viewport, grab, move, drop, click } = options
-  const { held, heldRef, hold } = useHeld<Held>()
+  const { held, heldRef, hold, update } = useHeld<Held>()
   const gesture = usePlanGesture({ viewport, onInput })
   const { abandon } = gesture
 
@@ -103,5 +109,10 @@ export function usePlanDrag<Held>(options: PlanDragOptions<Held>): PlanDrag<Held
     hold(null)
   }, [abandon, hold])
 
-  return { held, hold, letGo, handlers: claimingHandlers(gesture, () => heldRef.current !== null) }
+  return {
+    held,
+    update,
+    letGo,
+    handlers: claimingHandlers(gesture, () => heldRef.current !== null),
+  }
 }

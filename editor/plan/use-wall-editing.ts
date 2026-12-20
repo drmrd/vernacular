@@ -108,7 +108,7 @@ export function useWallEditing({
     rawCursor,
     preview: { start: drag.preview.start, end: snapping.resolve(rawCursor) },
   })
-  const { held, hold, handlers } = usePlanDrag<EndpointDrag>({
+  const { held, update, handlers } = usePlanDrag<EndpointDrag>({
     viewport,
     grab: (press) => selectedWall && grabEndpoint(selectedWall, press, viewport.scale),
     move: follow,
@@ -121,9 +121,7 @@ export function useWallEditing({
   const freeAngle = useHeldAltKey(selectedWall !== null)
   const snapping = useSnapping({ walls, viewport, origin: held?.preview.start, freeAngle })
   useEffect(() => {
-    if (held?.rawCursor) {
-      hold(follow(held, held.rawCursor))
-    }
+    update((drag) => (drag.rawCursor ? follow(drag, drag.rawCursor) : drag))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect callback is recreated each render, so the drag and snapping are always current; depend only on the modifier toggle
   }, [freeAngle])
   const preview = held?.preview
