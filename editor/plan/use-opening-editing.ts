@@ -6,7 +6,6 @@ import {
   type OpeningSceneNode,
   type Point,
   type Project,
-  type SceneGraph,
   type Wall,
 } from '../../core'
 import type { EditorSession } from '../../bridge'
@@ -19,7 +18,6 @@ interface OpeningEditingDeps {
   session: EditorSession
   // The single editable opening under the select tool, or null when none is.
   selectedOpening: OpeningSceneNode | null
-  graph: SceneGraph
   viewport: Viewport
 }
 
@@ -68,13 +66,8 @@ function dispatchMove(session: EditorSession, node: OpeningSceneNode, world: Poi
 export function useOpeningEditing({
   session,
   selectedOpening,
-  graph,
   viewport,
 }: OpeningEditingDeps): PlanDragHandlers {
-  // The graph is read through `selectedOpening`, which the caller derives from
-  // it; referenced here so the dependency stays explicit and parallel to the
-  // wall-editing hook.
-  void graph
   return usePlanDrag<OpeningSceneNode>({
     viewport,
     grab: (press) =>
