@@ -110,11 +110,9 @@ function slabCapTriangles(boundary: Point[], holeLoops: Point[][]): Triangle[] {
 /**
  * The room's horizontal cap triangulation, shared by the floor slab and the
  * ceiling. `triangles` index into `points` (the outer boundary followed by each
- * hole loop), so any interior void is already cut out. `boundary` separately
- * drives the slab's vertical sides.
+ * hole loop), so any interior void is already cut out.
  */
 interface RoomCapGeometry {
-  boundary: Point[]
   points: Point[]
   triangles: Triangle[]
 }
@@ -123,25 +121,52 @@ function roomCapGeometry(boundary: Point[], holes?: Point[][]): RoomCapGeometry 
   const canonicalBoundary = canonicalOuterLoop(boundary)
   const holeLoops = (holes ?? []).map(canonicalHoleLoop)
   return {
-    boundary: canonicalBoundary,
     points: [...canonicalBoundary, ...holeLoops.flat()],
     triangles: slabCapTriangles(canonicalBoundary, holeLoops),
   }
 }
 
+/**
+ * The caps of the floor slab: one per piece of the cut room's outer footprint, so no cap
+ * lies under a stack, or the room's own cap when no element cuts it.
+ */
+function slabCaps(node: RoomSceneNode): RoomCapGeometry[] {
+  if (node.cut === undefined) {
+    return [roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes)]
+  }
+  return node.cut.outer.map((region) =>
+    roomCapGeometry(
+      [...region.outline],
+      region.holes.map((hole) => [...hole]),
+    ),
+  )
+}
+
 /** The slab's three contiguous sections, in geometry order: top, base, sides. */
-function slabSections(cap: RoomCapGeometry, thickness: number): GeometrySection[] {
+function slabSections(
+  caps: RoomCapGeometry[],
+  boundary: Point[],
+  thickness: number,
+): GeometrySection[] {
   // The axis map is orientation-preserving, so the natural triangulation already
   // winds the caps to face up: the top cap keeps that order to face `+Y` while the
   // downward (base) cap reverses its winding to face `-Y`.
-  const baseTriangles = reverseTriangleWinding(cap.triangles)
   return [
-    { role: 'top', positions: slabCapPositions(cap.points, cap.triangles, FLOOR_DATUM_Y) },
+    {
+      role: 'top',
+      positions: caps.flatMap((cap) => slabCapPositions(cap.points, cap.triangles, FLOOR_DATUM_Y)),
+    },
     {
       role: 'base',
-      positions: slabCapPositions(cap.points, baseTriangles, FLOOR_DATUM_Y - thickness),
+      positions: caps.flatMap((cap) =>
+        slabCapPositions(
+          cap.points,
+          reverseTriangleWinding(cap.triangles),
+          FLOOR_DATUM_Y - thickness,
+        ),
+      ),
     },
-    { role: 'exteriorFace', positions: slabSidePositions(cap.boundary, thickness) },
+    { role: 'exteriorFace', positions: slabSidePositions(boundary, thickness) },
   ]
 }
 
@@ -150,16 +175,20 @@ function slabSections(cap: RoomCapGeometry, thickness: number): GeometrySection[
  * a bottom cap at Y = -thickness, and vertical sides connecting them. Every
  * vertex passes through `planToWorld`, so the slab shares the walls' axis map.
  * Each section draws its own surface role through a per-section material group.
+ * A room that a stack covers whole has no slab.
  */
 function buildSlabMesh(
   node: RoomSceneNode,
   materials: MaterialProvider,
   floorId: string,
-): THREE.Mesh {
+): THREE.Mesh | undefined {
+  const caps = slabCaps(node)
+  if (caps.length === 0) return undefined
   const surface: SurfaceRef = { kind: 'floor', floorId }
   const topPlacement = materials.placement?.(SLAB_IMAGED_ROLE, surface)
   const sections = slabSections(
-    roomCapGeometry(node.outerPolygon ?? node.clearPolygon, node.holes),
+    caps,
+    canonicalOuterLoop(node.outerPolygon ?? node.clearPolygon),
     floorSlabThickness(),
   ).map((section) =>
     section.role === SLAB_IMAGED_ROLE ? withPlanUvs(section, 'up', topPlacement) : section,
@@ -214,7 +243,8 @@ export function buildRoomShell(node: RoomSceneNode, materials: MaterialProvider)
   const group = new THREE.Group()
   group.name = node.id
   group.userData.entityId = node.id
-  group.add(buildSlabMesh(node, materials, floorId))
+  const slab = buildSlabMesh(node, materials, floorId)
+  if (slab !== undefined) group.add(slab)
   if (node.openToSky !== true) group.add(buildCeilingMesh(node, materials, floorId))
   return group
 }
