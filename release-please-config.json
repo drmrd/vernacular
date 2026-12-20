@@ -5,6 +5,7 @@
   "include-v-in-tag": true,
   "draft": false,
   "prerelease": false,
+  "commit-search-depth": 1000,
   "packages": {
     ".": {
       "package-name": "vernacular",
