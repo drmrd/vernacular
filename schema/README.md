@@ -50,7 +50,8 @@ rewrites into records. Each record holds a room's user data and binds it to the 
 faces that bound it and an optional anchor point. Revision 1 adds no field: it rewords the
 description of the surface treatment to cover roofing patterns and the meaning of `scale`.
 Revision 2 adds the optional `profile` of a roof, a list of breaks where the
-slope changes with height.
+slope changes with height. Revision 3 adds no field: it rewords the description of the outline of a
+porch, which may have inside corners when its corners are square.
 
 ## `$id`
 

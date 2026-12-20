@@ -49,7 +49,7 @@ export interface PorchRoof {
 export interface Porch {
   id: string
   name?: string
-  /** Closed convex loop, counterclockwise. */
+  /** Closed loop, counterclockwise: convex, or right-angled with inside corners. */
   outline: PorchEdge[]
   /** How far the deck surface sits below the host floor's finished floor. */
   deckDrop: number
