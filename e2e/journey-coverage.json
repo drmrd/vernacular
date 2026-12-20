@@ -124,6 +124,11 @@
       "id": "set-ground-level",
       "title": "sets the ground level of the site and reads it back after a reload",
       "status": "required"
+    },
+    {
+      "id": "finish-a-chimney-stack",
+      "title": "chooses the finish of a chimney stack, keeps it across a reload, and restores it with the stack",
+      "status": "required"
     }
   ]
 }
