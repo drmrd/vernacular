@@ -259,7 +259,8 @@ describe('buildChimneySegment', () => {
     expect(triangles.length).toBeGreaterThan(0)
     for (const triangle of triangles) expect(triangleArea(triangle)).toBeGreaterThan(0)
     for (const triangle of triangles.filter(isLevel)) {
-      expect([SAMPLE_BOTTOM, SAMPLE_TOP]).toContain(triangle[0]!.position[1])
+      // The bottom face lies a hair above the base, by the inset of ADR-0150.
+      expect([SAMPLE_BOTTOM, SAMPLE_TOP]).toContain(Math.round(triangle[0]!.position[1]))
     }
   })
 })

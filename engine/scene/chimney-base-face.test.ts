@@ -34,6 +34,9 @@ const FOOTPRINT_AREA_MM2 = STACK_WIDTH_MM * STACK_DEPTH_MM
 const TURN_RADIANS = Math.PI / 6
 // How far above its base a bottom face may lie and still count as the face of the base.
 const BASE_BAND_MM = 1
+// The inset of ADR-0150 is 0.1 mm: far above the 32-bit resolution of a height, far below what shows as a gap.
+const LEAST_LIFT_MM = 0.05
+const MOST_LIFT_MM = 0.5
 // Within half a square millimeter: a mesh holds its corners as 32-bit numbers, which moves a turned corner.
 const AREA_PRECISION = 0
 const MASONRY_PLACEMENT: SurfaceImagePlacement = {
@@ -150,4 +153,26 @@ describe('the bottom face of every segment of a stack', () => {
       )
     }
   })
+})
+
+describe('the height of the bottom face of a segment', () => {
+  it.each([
+    ['on the ground floor', GROUND],
+    ['on an upper floor', UPPER],
+  ])(
+    'lies a little above the base %s, so that a ceiling at the same height wins',
+    (_, baseFloorId) => {
+      const [node] = segmentsOf(houseWith([GROUND, UPPER], stack(baseFloorId)))
+
+      const heights = baseFacesOf(node!).flatMap((triangle) =>
+        triangle.map(({ position: [, height] }) => height - node!.bottom),
+      )
+
+      expect(heights.length).toBeGreaterThan(0)
+      for (const lift of heights) {
+        expect(lift).toBeGreaterThanOrEqual(LEAST_LIFT_MM)
+        expect(lift).toBeLessThanOrEqual(MOST_LIFT_MM)
+      }
+    },
+  )
 })
