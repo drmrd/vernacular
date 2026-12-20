@@ -88,7 +88,7 @@ function typesMissingFrom(project: Project): string[] {
 
 /** The registered command types that have no sample parameters. */
 function typesWithoutSamples(types: readonly string[]): string[] {
-  return types.filter((type) => COMMAND_SAMPLES[type] === undefined)
+  return types.filter((type) => !Object.hasOwn(COMMAND_SAMPLES, type))
 }
 
 /** The `extensions` value and the unknown probe key of each named object. */
