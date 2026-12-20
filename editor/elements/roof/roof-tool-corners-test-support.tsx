@@ -117,6 +117,11 @@ export async function setCornersAt(mounted: Mounted, points: readonly Point[]): 
   for (const point of points) await setCornerAt(mounted, point)
 }
 
+/** The points in whole millimeters in the order given, with a rounded -0 turned into 0. */
+export function inOrder(points: readonly Point[]): Point[] {
+  return points.map(({ x, y }) => ({ x: Math.round(x) + 0, y: Math.round(y) + 0 }))
+}
+
 export function pressAll({ pressAt }: Mounted, points: readonly Point[]): void {
   for (const point of points) pressAt(point)
 }

@@ -21,6 +21,7 @@ const TURNS_INWARD = 'A roof outline cannot turn inward'
 const ALREADY_COVERED = 'A roof already covers that outline'
 const NO_ROOF_FITS = 'No roof fits that outline'
 const CORNER_CLEARED = 'Roof corner cleared'
+const STEP_MM = 100
 
 // Every point lies on open ground east of the invented house, where nothing snaps.
 const at = (x: number, y: number): Point => ({ x, y })
@@ -62,17 +63,25 @@ const REFUSALS: readonly Refusal[] = [
   { label: 'a triangle too thin to roof', sentence: NO_ROOF_FITS, corners: THIN_TRIANGLE },
 ]
 
-/** The two ways to set a corner or close the outline: a press of the pointer, and Enter. */
+/**
+ * The two ways to set a corner or close the outline: a press of the pointer, and Enter. Each says
+ * where the corner went. Arrow keys step from the last corner pressed, so Enter sets a corner as
+ * far from the point asked for as that corner is from a whole step of the candidate.
+ */
 const INPUTS = [
   {
     label: 'a press',
-    setCornerAt: async (mounted: Mounted, point: Point) => mounted.pressAt(point),
+    setCornerAt: async (mounted: Mounted, point: Point): Promise<Point> => {
+      mounted.pressAt(point)
+      return point
+    },
   },
   {
     label: 'Enter',
-    setCornerAt: async (mounted: Mounted, point: Point) => {
+    setCornerAt: async (mounted: Mounted, point: Point): Promise<Point> => {
       await moveCandidateTo(mounted, point)
       await press('Enter')
+      return mounted.candidate()!
     },
   },
 ] as const
@@ -113,8 +122,9 @@ describe('an outline the Roof tool in Corners refuses', () => {
       expect(liveRegionText()).toBe(refusal.sentence)
       expect(mounted.roofs()).toEqual(before.roofs)
       expect(mounted.dispatched()).toEqual(before.dispatched)
-      const next = nextToCorner(refusal.corners[0]!)
-      await refusal.input.setCornerAt(mounted, next)
+      const asked = nextToCorner(refusal.corners[0]!)
+      const next = await refusal.input.setCornerAt(mounted, asked)
+      expect(Math.hypot(next.x - asked.x, next.y - asked.y)).toBeLessThan(STEP_MM)
       mounted.moveTo(next)
       expect(rounded(mounted.outlineCorners() ?? [])).toEqual(
         rounded([...refusal.corners, next, next]),
@@ -180,10 +190,11 @@ describe('an outline the Roof tool in Corners refuses', () => {
       expect(planNotice()).toBeNull()
       expect(liveRegionText()).toBe(CORNER_CLEARED)
       expect(mounted.outlineCorners()).toBeNull()
+      const set: Point[] = []
       for (const corner of [...FRESH_TRIANGLE, FRESH_TRIANGLE[0]!])
-        await refusal.input.setCornerAt(mounted, corner)
+        set.push(await refusal.input.setCornerAt(mounted, corner))
       expect(mounted.roofs()).toHaveLength(before.roofs.length + 1)
-      expect(roofCorners(mounted.roofs().at(-1)!)).toEqual(inMillimeters(FRESH_TRIANGLE))
+      expect(roofCorners(mounted.roofs().at(-1)!)).toEqual(inMillimeters(set.slice(0, 3)))
       expect(liveRegionText()).toBe(ROOF_PLACED)
       expect(planNotice()).toBeNull()
     },

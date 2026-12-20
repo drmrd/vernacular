@@ -187,7 +187,7 @@ describe('keyboard and pointer corners in Corners', () => {
     act(() => mounted.session.undo())
     expect(mounted.roofs()).toHaveLength(0)
 
-    await setCornersAt(mounted, [...KEY_BAY_CORNERS, KEY_BAY_BACK_WEST])
+    await setCornersAt(mounted, [...BAY_CORNERS, BAY_BACK_WEST])
 
     expect(mounted.roofs()).toHaveLength(1)
     expect(withoutIds(mounted.roofs()[0]!)).toEqual(withoutIds(pointerRoof))

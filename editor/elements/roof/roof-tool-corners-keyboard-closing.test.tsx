@@ -75,8 +75,9 @@ describe('Enter with the Roof tool in Corners zoomed in on corners set by the po
   it('closes the outline on the step nearest the first corner', async () => {
     const mounted = await mountInCorners()
     await setByPointerWithOffGridFirst(mounted)
-    await press('ArrowRight', OFF_GRID_FIRST.x / STEP_MM)
-    await press('ArrowUp', OFF_GRID_FIRST.y / STEP_MM)
+    // The candidate stands on the last corner pressed, so the arrow keys walk back from there.
+    await press('ArrowLeft', (OPEN_THIRD.x - OPEN_FIRST.x) / STEP_MM)
+    await press('ArrowDown', (OPEN_THIRD.y - OPEN_FIRST.y) / STEP_MM)
 
     await press('Enter')
 
