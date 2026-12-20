@@ -116,6 +116,11 @@
       "status": "required"
     },
     {
+      "id": "draw-a-canted-bay-roof",
+      "title": "draws a hip roof over a canted bay by its corners, against the wall that rises above it",
+      "status": "required"
+    },
+    {
       "id": "place-chimney-stack",
       "title": "places a chimney stack with a press in one undo step, then places one from the keyboard",
       "status": "required"
