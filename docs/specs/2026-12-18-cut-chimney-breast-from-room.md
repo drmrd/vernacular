@@ -9,11 +9,11 @@ Decision record: ADR-0285, which amends sections 8.2 and 17.1 (question 6) of
 
 ## 1. Purpose
 
-A chimney stack today is drawn over the room it stands in. The room keeps its full area, the
-label can sit on top of the stack, and in 3D the floor and ceiling run on under the masonry. In an
-old house a chimney breast can take a real piece of the room. A 610 mm stack takes about 0.37 square
-meters out of every floor it passes through. This spec takes the stack's footprint out of the
-room's outline and area, on every floor the stack crosses, without storing anything new.
+Without a cut, a chimney stack is drawn over the room it stands in. The room keeps its full area,
+the label can sit on top of the stack, and in 3D the floor and ceiling run on under the masonry.
+In an old house a chimney breast takes a real piece of the room: a 610 mm stack takes about 0.37
+square meters out of every floor it passes through. This spec takes the stack's footprint out of
+the room's outline and area, on every floor the stack crosses, and stores nothing new.
 
 ## 2. The rule
 
@@ -36,7 +36,7 @@ step.
 
 ### 2.1 What the cut takes away
 
-The room has three outlines today, and each one is cut on its own. The ceiling gets its own cut of
+The room has three outlines, and each one is cut on its own. The ceiling gets its own cut of
 the clear outline, made only by the stacks that end above the ceiling (section 7):
 
 | Region    | Cut from                                                | Read by                                                            |
@@ -53,13 +53,12 @@ stays one room, with one id, one label, and one area, in every case.
 
 A footprint edge that lies within `LENGTH_TOLERANCE_MM` of a room edge counts as lying on it. A
 stack set flush against the inner face of a wall therefore makes a clean notch in the `clear`
-region with no sliver of floor between the stack and the wall.
+region, with no sliver of floor between the stack and the wall.
 
 ### 2.2 Area
 
-`area` becomes the area of the `clear` region: the sum of each piece's outline area less its
-holes. This is the same measure as today, which takes the clear outline less the room holes. A
-stack that stands only in the wall band, as an exterior chimney often does, leaves the clear
+`area` is the area of the `clear` region: the sum of each piece's outline area less its holes.
+For a room with no cut this is the clear outline less the room holes. A stack that stands only in the wall band, as an exterior chimney often does, leaves the clear
 outline alone and so leaves the area alone. It still notches the `plan` and `outer` regions.
 
 A worked example: a 6000 by 4000 mm room on wall center lines, with 114 mm walls, has a clear area
@@ -74,21 +73,21 @@ of 5886 by 3886, which is 22,872,996 square millimeters.
 
 ### 2.3 What is not cut
 
-- **Room topology.** The planar faces, the room key, the record binding (`roomRecords`), and the
+- Room topology. The planar faces, the room key, the record binding (`roomRecords`), and the
   room's `polygon`, `clearPolygon`, `outerPolygon`, and `holes` stay as the walls derive them. The
   wall sides, the opening sides, the exterior walls, the near-wall fade, the roof cover check, the
   Roof tool's corner snap, and the stack snap of #1654 all read these fields. A stack must never
   feed its own notch back into the snap that placed it.
-- **Walls.** The stack stands against the wall and the wall stays whole. Masonry draws only its
+- Walls. The stack stands against the wall and the wall stays whole. Masonry draws only its
   front faces, so a stack face that lies on a wall face points the other way and does not fight it
   for depth. The harness baselines of section 7 check this.
-- **Roofs.** The stack still passes through the roof, as section 8.2 of the roofs and porches spec
+- Roofs. The stack still passes through the roof, as section 8.2 of the roofs and porches spec
   says.
 
 ## 3. The room node
 
-`RoomSceneNode` gains one optional field. A room that no stack cuts has no `cut` key, so every
-existing node, test, and baseline stays as it is.
+`RoomSceneNode` has one optional field for the cut. A room that no stack cuts has no `cut` key, so every
+node, test, and baseline of an uncut room is the same as without the cut.
 
 ```ts
 /** One piece of a room region: an outline, counterclockwise, with its holes, clockwise. */
@@ -106,7 +105,7 @@ interface RoomCut {
 }
 
 interface RoomSceneNode {
-  // ...existing fields, unchanged
+  // ...the other fields, unchanged
   readonly cut?: RoomCut
 }
 ```
@@ -118,17 +117,17 @@ rule #1311 asks for.
 
 ## 4. The plan view
 
-- **Fill.** A cut room fills the pieces of `cut.plan`, holes included, instead of `polygon`. The
+- Fill. A cut room fills the pieces of `cut.plan`, holes included, instead of `polygon`. The
   selection outline and the hover outline follow the same pieces.
-- **Label.** The label anchor is the centroid of `polygon`, as today, unless the room is cut and
+- Label. The label anchor is the centroid of `polygon` unless the room is cut and
   that point is not inside the `clear` region. Then the anchor is the interior point of the largest
   `clear` piece. The same rule places the label in the plan, in the label layout, in the room
   editor, and in the SVG export.
-- **Area readout.** The label and the inspector read `area`, which is already the cut area. The
+- Area readout. The label and the inspector read `area`, which is already the cut area. The
   inspector adds no clause for the stack.
-- **The stack.** It is drawn as today, a filled rectangle in the wall layer, so its outline sits
+- The stack. It is drawn as a filled rectangle in the wall layer, so its outline sits
   on the edge of the room fill.
-- **Hit testing.** A room is hit as today. The stack's hit priority is above the room's, so a press
+- Hit testing. The room's hit test is unchanged. The stack's hit priority is above the room's, so a press
   on the stack picks the stack.
 
 ## 5. The SVG export
@@ -146,28 +145,30 @@ has no segment either.
 
 ## 7. The 3D view
 
-- **Floor.** The slab builds one top cap, one base cap, and one set of side faces for each piece of
-  `cut.outer`. The side faces keep the 0.1 mm inset of ADR-0150 on each piece's outline. Where the
+- Floor. The slab builds one top cap, one base cap, and one set of side faces for each piece of
+  `cut.outer`, along its outline and its holes. The side faces keep the 0.1 mm inset of ADR-0150.
+  A room that no stack cuts builds as it always has, so the void of an uncut room keeps no side faces. Where the
   stack also stands on the floor below, that segment runs up to this floor's elevation and fills the
   hole that the cut leaves in this floor's slab. Every segment of a stack with height has a bottom
   face that faces down and closes it, because a view of one floor alone or with the underground
   floors hidden does not draw the segment below. The face lies the 0.1 mm inset above the segment's
   base, so a ceiling at the same height wins. On the lowest floor the stack starts at the floor or
   at grade, whichever is lower (section 8.2 of the roofs and porches spec).
-- **Ceiling.** The ceiling builds one cap for each piece of `cut.ceiling`. A stack opens the ceiling
-  only when its top on that floor is above the room's own ceiling height. A stack that ends at the
+- Ceiling. The ceiling builds one cap for each piece of `cut.ceiling`. A stack opens the ceiling
+  only when its top on that floor is above the room's own ceiling height, by more than
+  `LENGTH_TOLERANCE_MM`. A stack that ends at the
   ceiling or below it leaves the ceiling whole, while the floor under it stays cut.
-- **Per-room finishes** follow the cut caps, so a floor or ceiling finish stops at the stack.
-- **The live view** rebuilds a room when its `cut` changes, because the room node equality
+- Per-room finishes follow the cut caps, so a floor or ceiling finish stops at the stack.
+- The live view rebuilds a room when its `cut` changes, because the room node equality
   compares it.
-- **Baselines.** A new harness scene puts one stack in the middle of a room and one flush against
+- Baselines. A new harness scene puts one stack in the middle of a room and one flush against
   the inner face of a wall, viewed from inside. Both platform baselines are captured. The existing
   `chimney` scene has a stack in the middle of its room, so its baselines may change and are
   refreshed with review.
 
 ## 8. Documents, undo, and the schema
 
-Nothing new is stored. A document from before this change opens unchanged and passes
+Nothing new is stored. A document saved before the cut opens unchanged and passes
 `pnpm schema:check`. The add, move, resize, and remove commands of the stack already make one undo
 step each, and the cut follows the stack, so undo restores the outline and the area with no change
 to any command.
@@ -186,8 +187,8 @@ to any command.
 ## 10. Later work
 
 - A fireplace opening in the breast uses the same kind member when the fireplace lands.
-- The SVG export writes no holes for an uncut room with holes today. That gap predates this spec
-  and gets its own issue.
+- The SVG export writes no holes for an uncut room with holes. That gap is independent of
+  the cut and gets its own issue.
 - A marquee drawn wholly inside a stack still crosses the room under it. The stack wins the press,
   so this waits until a user hits it.
 - A stack that stands across two rooms cuts both. A stack that divides a room into two pieces
