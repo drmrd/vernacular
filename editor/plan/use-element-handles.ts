@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
 import {
   distance,
-  LENGTH_TOLERANCE_MM,
   sameElement,
   subtract,
   translatePoint,
-  type Command,
   type ElementRef,
   type Point,
-  type SceneGraph,
 } from '../../core'
 import { useSceneGraph, useSelectedElements, type EditorSession } from '../../bridge'
 import type { ElementHandle, ElementHandles, HandleGesture } from '../elements/element-handles'
 import { useElementEditors } from '../elements/element-editors-context'
 import { DEFAULT_TOOL, type ToolId } from '../tools/active-tool-context'
+import { ownsNewestStep, sendMove, type HandleMove } from './handle-move'
 import { eventToWorld, PRIMARY_BUTTON } from './plan-pointer'
 import { useCornerSnap } from './use-rectangle-corners'
 import type { Viewport } from './viewport'
@@ -39,24 +37,21 @@ export interface ElementHandleEditing {
   onPointerCancel: (event: PointerEvent<HTMLCanvasElement>) => void
   /** The handles to paint, in plan millimeters. */
   readonly points: readonly Point[]
+  /** The element whose handles they are. Absent when no handle is on the plan. */
+  readonly target: HandleTarget | undefined
 }
 
-interface HandleTarget {
+/** An element and its handles. */
+export interface HandleTarget {
   readonly ref: ElementRef
   readonly editing: ElementHandles
   readonly handles: readonly ElementHandle[]
 }
 
-interface HandleDrag {
+interface HandleDrag extends HandleMove {
   readonly pointerId: number
   /** From the press to the handle, so that a press a little way off does not make the handle jump. */
   readonly grabOffset: Point
-  readonly editing: ElementHandles
-  readonly gesture: HandleGesture
-  /** Where the drag last asked the handle to be; the handle's own point at first. */
-  handlePoint: Point
-  /** The scene graph as the drag last left it. Absent until the drag changes the project. */
-  leftGraph?: SceneGraph
 }
 
 /** The one selected element and its handles, under Select, when its editor gives it handles. */
@@ -101,25 +96,6 @@ function dragFrom(
     editing: target.editing,
     gesture: { project, ref: target.ref, handleId: handle.id },
   }
-}
-
-/** Whether the newest undo step is the one this drag made. */
-function ownsNewestStep(session: EditorSession, drag: HandleDrag): boolean {
-  return drag.leftGraph === session.getSceneGraph()
-}
-
-/** The command as a new undo step, whatever came before it. */
-function asNewStep({ type, params, description }: Command): Command {
-  return { type, params, description }
-}
-
-function sendMove(session: EditorSession, drag: HandleDrag, point: Point): void {
-  if (distance(point, drag.handlePoint) <= LENGTH_TOLERANCE_MM) return
-  drag.handlePoint = point
-  const command = drag.editing.moveHandle(drag.gesture, point)
-  if (command === undefined) return
-  session.dispatch(ownsNewestStep(session, drag) ? command : asNewStep(command))
-  drag.leftGraph = session.getSceneGraph()
 }
 
 /** Whether the plan still shows the handle that the drag holds. */
@@ -207,5 +183,5 @@ export function useElementHandles(deps: ElementHandleDeps): ElementHandleEditing
   }
 
   const points = useMemo(() => (target?.handles ?? []).map((handle) => handle.point), [target])
-  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, points }
+  return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, points, target }
 }

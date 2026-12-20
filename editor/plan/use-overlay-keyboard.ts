@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import { pickByKey, type SelectionStore } from '../../bridge'
 import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
 import { nextFocusIndex } from './overlay-keyboard'
@@ -17,6 +25,9 @@ export interface OverlayKeyboard {
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
   /** Replace the selection with one entity, or toggle it into the selection when additive. */
   onSelect: (id: string, additive: boolean) => void
+  /** Container focus: the roving focus follows a proxy that was focused in another way. */
+  onFocus: (event: FocusEvent<HTMLElement>) => void
+  focusProxy: (index: number) => void
 }
 
 /**
@@ -37,6 +48,16 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
     setFocusIndex((current) => Math.min(current, Math.max(0, count - 1)))
   }, [count])
 
+  const focusProxy = useCallback((index: number) => {
+    containerRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR).item(index)?.focus()
+  }, [])
+
+  const onFocus = useCallback((event: FocusEvent<HTMLElement>) => {
+    const proxies = [...event.currentTarget.querySelectorAll(OPTION_SELECTOR)]
+    const index = proxies.indexOf(event.target)
+    if (index >= 0) setFocusIndex(index)
+  }, [])
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (event.key === 'Escape') {
@@ -50,9 +71,9 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
       }
       event.preventDefault()
       setFocusIndex(next)
-      containerRef.current?.querySelectorAll<HTMLElement>(OPTION_SELECTOR).item(next)?.focus()
+      focusProxy(next)
     },
-    [focusIndex, count, selection, armedToolKeepsSelection],
+    [focusIndex, count, selection, armedToolKeepsSelection, focusProxy],
   )
 
   const onSelect = useCallback(
@@ -62,5 +83,5 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
     [selection],
   )
 
-  return { focusIndex, containerRef, onKeyDown, onSelect }
+  return { focusIndex, containerRef, onKeyDown, onFocus, onSelect, focusProxy }
 }

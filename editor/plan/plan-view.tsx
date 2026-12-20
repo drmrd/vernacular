@@ -465,6 +465,7 @@ function buildOverlayProps(layers: PlanLayers, readout: DragReadout | undefined)
     authoringAnnouncement: layers.authoring.announcement,
     wallNotice: layers.authoring.wallNotice,
     northBearing: layers.northBearing,
+    handleTarget: layers.elementHandles.target,
     ...(interaction.preview ? { preview: interaction.preview } : {}),
     ...(readout ? { readout } : {}),
   }

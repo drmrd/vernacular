@@ -18,6 +18,24 @@
 }
 
 /*
+ * The button of one handle of the selected element. It lies over the handle that the Canvas
+ * paints, which is 10 px across, so only the focus ring shows.
+ */
+.plan-overlay__handle {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: 0;
+}
+
+.plan-overlay__handle:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/*
  * The plan stage stacks the Canvas and the overlay. It is the positioned ancestor
  * the overlay's inset:0 resolves against. It fills its pane and clips (never a scroll
  * container), and the size observer measures it; the Canvas is absolutely positioned

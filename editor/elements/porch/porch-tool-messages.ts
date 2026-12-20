@@ -1,4 +1,4 @@
-import type { PorchPlacementRefusal } from '../../../core'
+import { subtract, unit, type Point, type Porch, type PorchPlacementRefusal } from '../../../core'
 import type { RectangleCorner } from '../../plan/rectangle-corners'
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
@@ -26,4 +26,13 @@ export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 /** The sentence for a first corner, which says whether it snapped to a wall face. */
 export function porchCornerSetSentence(corner: RectangleCorner): string {
   return corner.along === undefined ? 'Porch corner set' : 'Porch corner set on a wall face'
+}
+
+/** The size of a rectangle porch; the first number is the side that runs more across the plan. */
+export function porchSizeSentence({ outline }: Porch): string {
+  const [first, second, third] = outline.map((edge) => edge.start) as [Point, Point, Point]
+  const [across, along] = [subtract(second, first), subtract(third, second)]
+    .sort((one, other) => Math.abs(unit(other).x) - Math.abs(unit(one).x))
+    .map((side) => Math.round(Math.hypot(side.x, side.y)))
+  return `Porch ${across} by ${along}`
 }

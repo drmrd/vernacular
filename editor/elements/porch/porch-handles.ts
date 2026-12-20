@@ -7,6 +7,7 @@ import {
   setPorchOutlineAndSteps,
   stepsFittedTo,
   withResizedEdgesMarked,
+  woundStoredPorch,
   type Command,
   type ElementRef,
   type Floor,
@@ -16,6 +17,7 @@ import {
   type Project,
 } from '../../../core'
 import type { ElementHandles } from '../element-handles'
+import { porchSizeSentence } from './porch-tool-messages'
 
 const EIGHTH_TURN = Math.PI / 2 / 2
 
@@ -24,10 +26,15 @@ interface HostedPorch {
   readonly porch: Porch
 }
 
+/**
+ * The porch and its floor. The porch is wound as a resize stores it, so a porch that a file stores
+ * clockwise has the same handles, in the same order, before and after the first resize.
+ */
 function hostedPorch(project: Project, ref: ElementRef): HostedPorch | undefined {
-  return project.floors
+  const hosted = project.floors
     .flatMap((floor) => (floor.porches ?? []).map((porch) => ({ floor, porch })))
     .find(({ porch }) => porch.id === ref.id)
+  return hosted && { floor: hosted.floor, porch: woundStoredPorch(hosted.porch) }
 }
 
 // A porch has one corner handle and one edge handle for each edge.
@@ -79,5 +86,9 @@ export const porchHandleEditing: ElementHandles = {
     const handle = handles.find((candidate) => handleId(candidate) === gesture.handleId)
     const resized = handle && porchResized(hosted.porch, handle, point)
     return resized && resizeCommand(hosted, resized)
+  },
+  sizeSentence: (project, ref) => {
+    const porch = hostedPorch(project, ref)?.porch
+    return porch && porchSizeSentence(porch)
   },
 }

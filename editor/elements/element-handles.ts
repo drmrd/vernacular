@@ -21,4 +21,6 @@ export interface ElementHandles {
    * undefined to send nothing. Each command must coalesce with the one before it in the same gesture.
    */
   readonly moveHandle: (gesture: HandleGesture, point: Point) => Command | undefined
+  /** What is said after a key moved a handle, for example "Porch 6000 by 2500". Absent: nothing. */
+  readonly sizeSentence?: (project: Project, ref: ElementRef) => string | undefined
 }

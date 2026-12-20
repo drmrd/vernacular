@@ -1,6 +1,6 @@
 import './plan-overlay.css'
 import { useState, type ReactElement } from 'react'
-import type { Point, SceneGraph, UnitPreferences } from '../../core'
+import { sameElement, type Point, type SceneGraph, type UnitPreferences } from '../../core'
 import type { SelectionStore } from '../../bridge'
 import type { ToolId } from '../tools/active-tool-context'
 import type { EditLayer } from '../tools/edit-layer-context'
@@ -9,6 +9,7 @@ import { dimensionChips, type DimensionChip } from './dimension-chip'
 import type { DragReadout } from './drag-readout'
 import type { PreviewSegment } from './draw-plan'
 import { formatReadout, segmentReadout } from './draw-readout'
+import { ElementHandleProxies } from './element-handle-proxies'
 import { ProxyListbox } from './proxy-listbox'
 import { useOpeningTool } from './opening-tool-context'
 import type { OverlayEntity } from './overlay-entities'
@@ -24,10 +25,12 @@ import type { SnapResult } from './snap'
 import { CandidateDot } from './candidate-marker'
 import { Compass } from './compass'
 import { scaleBar } from './scale-bar'
+import type { HandleTarget } from './use-element-handles'
+import { useHandleKeys } from './use-handle-keys'
 import type { WallDrawNotice } from './use-plan-authoring'
 import { useOverlayEntities } from './use-overlay-entities'
 import { ToolFeedbackLayer } from './tool-feedback-layer'
-import { useOverlayKeyboard } from './use-overlay-keyboard'
+import { useOverlayKeyboard, type OverlayKeyboard } from './use-overlay-keyboard'
 import { useToolSpeech } from './use-tool-speech'
 import { worldToScreen, type ScreenPoint, type Viewport } from './viewport'
 
@@ -72,6 +75,8 @@ export interface PlanOverlayProps {
   // north), rotating the compass so the mark points at true north. Absent or zero
   // leaves north pointing up, the plan as drawn.
   northBearing?: number | undefined
+  // The selected element whose handles are on the plan, each of which has a button here.
+  handleTarget?: HandleTarget | undefined
 }
 
 // The creative tools that drop free points on the canvas, which the keyboard
@@ -246,6 +251,54 @@ function ScaleBar({
   )
 }
 
+interface TargetHandleProxiesProps {
+  target: HandleTarget
+  entity: OverlayEntity
+  viewport: Viewport
+  onEscape: () => void
+}
+
+function TargetHandleProxies({
+  target,
+  entity,
+  viewport,
+  onEscape,
+}: TargetHandleProxiesProps): ReactElement {
+  const moveByKey = useHandleKeys(target)
+  return (
+    <ElementHandleProxies
+      handles={target.handles}
+      elementLabel={entity.label}
+      viewport={viewport}
+      onMove={moveByKey}
+      onEscape={onEscape}
+    />
+  )
+}
+
+interface HandleLayerProps {
+  overlay: PlanOverlayProps
+  entities: readonly OverlayEntity[]
+  keyboard: OverlayKeyboard
+}
+
+// The buttons of the handles on the plan. They stand next to the listbox in the tab order, and
+// Escape on one returns the focus to the proxy of the element.
+function HandleLayer({ overlay, entities, keyboard }: HandleLayerProps): ReactElement | null {
+  const { handleTarget: target, viewport } = overlay
+  const index = entities.findIndex(({ element }) => target && sameElement(element, target.ref))
+  const entity = entities[index]
+  if (target === undefined || entity === undefined) return null
+  return (
+    <TargetHandleProxies
+      target={target}
+      entity={entity}
+      viewport={viewport}
+      onEscape={() => keyboard.focusProxy(index)}
+    />
+  )
+}
+
 interface StatusLayerProps {
   overlay: PlanOverlayProps
   selected: readonly OverlayEntity[]
@@ -315,6 +368,7 @@ export function PlanOverlay(props: PlanOverlayProps): ReactElement {
         keyboard={keyboard}
         onFocusChange={setFocused}
       />
+      <HandleLayer overlay={props} entities={entities} keyboard={keyboard} />
       <ChipLayer chips={dimensionChips(graph.dimensions, viewport, preferences)} />
       <FocusTooltip entity={focusedEntity} viewport={viewport} visible={focused} />
       <CandidateMarker candidate={authoringCandidate} tool={tool} viewport={viewport} />
