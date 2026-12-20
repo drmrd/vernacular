@@ -1,12 +1,12 @@
-import { cornersOf, nextOf } from '../geometry/convex-loop-rules'
-import { maximalRectangles } from '../geometry/maximal-rectangles'
+import { nextOf } from '../geometry/convex-loop-rules'
 import { overlapLength, spanOf } from '../geometry/rectangle-union'
 import { LENGTH_TOLERANCE_MM, OUTLINE_TOLERANCE_MM } from '../geometry/tolerance'
 import { crossProduct, dot, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge } from '../model/porch'
-import type { Roof, RoofEdge, RoofEdgeKind } from '../model/roof'
+import type { Roof, RoofEdgeKind } from '../model/roof'
 import type { Point } from '../model/types'
 import { porchRoof, porchRoofEdge, porchRoofOn } from './porch-roof'
+import { porchRoofPieces, type OutlineEdge, type RoofPieceSide } from './porch-roof-pieces'
 
 export interface PorchRoofSide {
   /** The open edges that one body side lies along, in outline order. */
@@ -44,32 +44,49 @@ function sharedEdges(side: Stretch, outline: readonly PorchEdge[]): SharedEdge[]
   })
 }
 
-/** The outline edge that the side shares the longest stretch with, the earlier one on a tie. */
-function edgeAlong(side: Stretch, outline: readonly PorchEdge[]): PorchEdge | undefined {
-  const edges = sharedEdges(side, outline)
-  const longest = Math.max(...edges.map(({ shared }) => shared))
-  return edges.find(({ shared }) => shared >= longest - LENGTH_TOLERANCE_MM)?.edge
+/** The edges of one line in the order that a side along them runs, counterclockwise. */
+function inOrderAlongLine(edges: readonly OutlineEdge[]): OutlineEdge[] {
+  return [...edges].sort((first, second) =>
+    dot(subtract(first.start, second.start), subtract(first.end, first.start)),
+  )
 }
 
-function rectangleOutline(corners: readonly Point[], outline: readonly PorchEdge[]): RoofEdge[] {
-  return corners.flatMap((start, index) => {
-    const edge = edgeAlong({ start, end: nextOf(corners, index, start) }, outline)
-    return edge === undefined ? [] : [{ ...porchRoofEdge(edge), start }]
-  })
+/**
+ * The open edges of each roof side: two open edges belong to one roof side when one body side lies
+ * along both.
+ */
+function openEdgesByRoofSide(pieces: readonly (readonly RoofPieceSide[])[]): OutlineEdge[][] {
+  const roofSides = pieces
+    .flat()
+    .filter(({ first }) => first.kind === 'open')
+    .reduce<OutlineEdge[][]>((sides, { edges }) => {
+      const joined = sides.filter((side) => side.some((edge) => edges.includes(edge)))
+      const apart = sides.filter((side) => !joined.includes(side))
+      return [...apart, [...new Set([...joined.flat(), ...edges])]]
+    }, [])
+  return roofSides.map(inOrderAlongLine)
 }
 
 /**
  * The roof bodies of a porch: none with no roof, one for a convex outline, else one for each
- * maximal rectangle of a right-angled outline, largest first (ADR-0281).
+ * maximal rectangle of a right-angled outline, largest first, divided where a wall ends along one
+ * of its sides (ADR-0281). A side along open edges has the kind and the id of the first edge of its
+ * roof side, so the planes of one slope share one id.
  */
 export function porchRoofBodies(porch: Porch): Roof[] {
   const single = porchRoof(porch)
   if (single !== undefined) return [single]
   const values = porch.roof
   if (values === undefined) return []
-  return maximalRectangles([cornersOf(porch.outline)], OUTLINE_TOLERANCE_MM).map((corners) =>
-    porchRoofOn(porch, values, rectangleOutline(corners, porch.outline)),
-  )
+  const pieces = porchRoofPieces(porch.outline)
+  const roofSides = openEdgesByRoofSide(pieces)
+  return pieces.map((piece) => {
+    const outline = piece.map(({ start, first }) => {
+      const [slopeEdge] = roofSides.find((edges) => edges.includes(first)) ?? []
+      return { ...porchRoofEdge(slopeEdge ?? first), start }
+    })
+    return porchRoofOn(porch, values, outline)
+  })
 }
 
 /** For each side of each body of an outline that is not convex, the open edges that it lies along. */
