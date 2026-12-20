@@ -21,6 +21,12 @@ const RING_BARS = [
   rectangle({ x: 7900, y: -100 }, { x: 12100, y: 12100 }),
 ]
 
+function cornerSet(points: readonly Point[]): Point[] {
+  return points
+    .map((point) => ({ x: point.x + 0, y: point.y + 0 }))
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+}
+
 function roofsOf(cover: ReturnType<typeof storyCover>): Roof[] {
   if (!('roofs' in cover)) throw new Error(`expected roofs, got ${cover.refusal}`)
   return cover.roofs
@@ -184,5 +190,96 @@ describe('storyCover with a court on the edge of the story', () => {
         }
       }
     })
+  })
+})
+
+describe('storyCover with a degenerate open area beside a court on the edge', () => {
+  const house = rectangle({ x: -100, y: -100 }, { x: 8100, y: 6100 })
+  const court: OpenRoomArea = {
+    outerPolygon: rectangle({ x: -100, y: 5900 }, { x: 8100, y: 10100 }),
+    clearPolygon: rectangle({ x: 200, y: 6100 }, { x: 7800, y: 9800 }),
+  }
+  const strip: OpenRoomArea = {
+    outerPolygon: rectangle({ x: -100, y: -2100 }, { x: 8100, y: -100 }),
+    clearPolygon: rectangle(
+      { x: 1000, y: -1100 },
+      { x: 5000, y: -1100 + OUTLINE_TOLERANCE_MM / 2 },
+    ),
+  }
+
+  it('roofs the degenerate area as covered and leaves the court bare', () => {
+    const roofs = roofsOf(storyCover([house], VALUES, [court, strip]))
+
+    expect(roofs.map((roof) => shapeOf(roof).corners)).toEqual([
+      rectangle({ x: -100, y: -2100 }, { x: 8100, y: 6100 }),
+    ])
+  })
+
+  it('roofs the same bodies whichever order the open areas come in', () => {
+    const roofs = roofsOf(storyCover([house], VALUES, [strip, court]))
+
+    expect(roofs.map((roof) => shapeOf(roof).corners)).toEqual([
+      rectangle({ x: -100, y: -2100 }, { x: 8100, y: 6100 }),
+    ])
+  })
+})
+
+describe('storyCover dropping the bodies that roof no covered room', () => {
+  type Corners = readonly [Point, Point]
+
+  function placed(turned: boolean, [first, second]: Corners): Point[] {
+    const turn = (point: Point): Point => (turned ? { x: point.y, y: point.x } : point)
+    return rectangle(turn(first), turn(second))
+  }
+
+  const cornersOf = (low: Point, high: Point): Corners => [low, high]
+
+  function openArea(turned: boolean, outer: Corners, clear: Corners): OpenRoomArea {
+    return { outerPolygon: placed(turned, outer), clearPolygon: placed(turned, clear) }
+  }
+
+  // The wing is 4000 by 3000. Open areas on both sides of it leave a band of walls 3200 wide and
+  // 20000 long across it, and one beyond it leaves a body 4400 wide and 15000 long, the larger of
+  // the two. Both bodies reach the wing and nothing else that is covered, so the one tested first
+  // is dropped: the narrower band goes first, and the wider body that holds the wing stays.
+  it.each([false, true])(
+    'keeps the wider body that holds the covered room and drops the narrower band, turned %s',
+    (turned) => {
+      const wing = placed(turned, cornersOf({ x: 0, y: 0 }, { x: 4000, y: 3000 }))
+      const openAreas = [
+        openArea(
+          turned,
+          cornersOf({ x: -8000, y: 0 }, { x: 0, y: 16000 }),
+          cornersOf({ x: -7800, y: 3200 }, { x: -200, y: 15800 }),
+        ),
+        openArea(
+          turned,
+          cornersOf({ x: 4000, y: 0 }, { x: 12000, y: 16000 }),
+          cornersOf({ x: 4200, y: 3200 }, { x: 11800, y: 15800 }),
+        ),
+        openArea(
+          turned,
+          cornersOf({ x: 0, y: 3000 }, { x: 4000, y: 16000 }),
+          cornersOf({ x: 1000, y: 15000 }, { x: 1100, y: 15100 }),
+        ),
+      ]
+
+      const roofs = roofsOf(storyCover([wing], VALUES, openAreas))
+
+      const body = placed(turned, cornersOf({ x: -200, y: 0 }, { x: 4200, y: 15000 }))
+      expect(roofs.map((roof) => cornerSet(shapeOf(roof).corners))).toEqual([cornerSet(body)])
+    },
+  )
+})
+
+describe('storyCover with rooms that have no area', () => {
+  it('gives no rooms when the covered rooms all lie on one line', () => {
+    const line: Point[] = [
+      { x: 0, y: 0 },
+      { x: 5000, y: 0 },
+      { x: 10000, y: 0 },
+    ]
+
+    expect(storyCover([line], VALUES)).toEqual({ refusal: 'no-rooms' })
   })
 })
