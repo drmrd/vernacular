@@ -89,6 +89,19 @@ describe('the placement angle field of the Chimney tool', () => {
     expect(chimneys()[0]!.rotation).toBe(0)
   })
 
+  it('does not turn the stack when Shift+R is typed inside it', async () => {
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    const saidBefore = liveRegionText()
+
+    await userEvent.type(placementField(), '{Shift>}R{/Shift}')
+
+    expect(ghostCorners()).toEqual(stackAround(OPEN_FLOOR))
+    expect(liveRegionText()).toBe(saidBefore)
+    pressAt(OPEN_FLOOR)
+    expect(chimneys()[0]!.rotation).toBe(0)
+  })
+
   it.each([
     ['empty', ''],
     ['not a number', 'abc'],

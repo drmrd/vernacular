@@ -77,3 +77,26 @@ describe('the shared angle field after an edit', () => {
     expect(commit).toHaveBeenCalledWith(45 * DEG_TO_RAD)
   })
 })
+
+describe('the shared angle field in a caller that does not remount it', () => {
+  it('commits once when Enter is followed by a blur', async () => {
+    const { field, commit } = renderField(NOT_A_ROUND_NUMBER_DEGREES)
+
+    await userEvent.clear(field)
+    await userEvent.type(field, '45{Enter}')
+    await userEvent.tab()
+
+    expect(commit).toHaveBeenCalledTimes(1)
+    expect(commit).toHaveBeenCalledWith(45 * DEG_TO_RAD)
+  })
+
+  it('shows a finer angle in its short form after Enter, and commits the angle as typed', async () => {
+    const { field, commit } = renderField(NOT_A_ROUND_NUMBER_DEGREES)
+
+    await userEvent.clear(field)
+    await userEvent.type(field, '30.456{Enter}')
+
+    expect(field).toHaveValue('30.46')
+    expect(commit).toHaveBeenCalledWith(30.456 * DEG_TO_RAD)
+  })
+})
