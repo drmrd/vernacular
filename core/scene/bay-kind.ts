@@ -1,7 +1,7 @@
 import { polygonHitFields } from '../elements/element-hit'
 import type { ElementKind } from '../elements/element-kind'
-import { numberedLabel } from '../elements/element-label'
 import { bayEdit, bayHost } from './bay-edit'
+import { bayLabel } from './bay-label'
 import { createBayNodeCache } from './bay-node-cache'
 import { BAY_KIND_ID } from './bay-node-id'
 import type { BaySceneNode } from './bay-scene-node'
@@ -20,5 +20,5 @@ export const bayKind: ElementKind<BaySceneNode> = {
   ...polygonHitFields((node) => node.outline),
   ...bayEdit,
   ...bayHost,
-  label: (_node, index) => numberedLabel('Bay window', index),
+  label: bayLabel,
 }
