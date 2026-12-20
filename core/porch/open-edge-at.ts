@@ -27,10 +27,11 @@ function edgeUnderPoint(wound: Porch, edge: PorchEdge, point: Point): EdgeUnderP
 }
 
 /**
- * Whether `candidate` is closer than `best`. As close, the one with room for a flight wins, and
- * with room on both or neither, the one that ends at the shared corner.
+ * Whether `candidate` wins over `best`. The nearer edge wins. As near, the one with room for a
+ * flight wins, and with room on both or neither, the one that ends at the shared corner. Edges
+ * that share no corner go to the one whose id sorts first.
  */
-function closerThan(
+function winsOver(
   outline: readonly PorchEdge[],
   candidate: EdgeUnderPoint,
   best: EdgeUnderPoint | undefined,
@@ -38,7 +39,9 @@ function closerThan(
   if (best === undefined) return true
   if (Math.abs(candidate.gap - best.gap) > LENGTH_TOLERANCE_MM) return candidate.gap < best.gap
   if (candidate.hasRoom !== best.hasRoom) return candidate.hasRoom
-  return nextOf(outline, outline.indexOf(candidate.edge), candidate.edge) === best.edge
+  if (nextOf(outline, outline.indexOf(candidate.edge), candidate.edge) === best.edge) return true
+  if (nextOf(outline, outline.indexOf(best.edge), best.edge) === candidate.edge) return false
+  return candidate.edge.id < best.edge.id
 }
 
 /**
@@ -60,7 +63,7 @@ export function openEdgeAt(
     .map((edge) => edgeUnderPoint(wound, edge, point))
     .filter(({ gap }) => gap <= toleranceMm)
     .reduce<EdgeUnderPoint | undefined>(
-      (best, candidate) => (closerThan(outline, candidate, best) ? candidate : best),
+      (best, candidate) => (winsOver(outline, candidate, best) ? candidate : best),
       undefined,
     )
   if (found === undefined) return undefined

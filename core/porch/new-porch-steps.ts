@@ -19,12 +19,18 @@ function longestFreeOpenEdge(porch: Porch): PorchEdge | undefined {
   return longestEdge(porch.outline, free)
 }
 
-function newFlightOn(edge: PorchEdge, position: number, id: string): PorchSteps {
+/** Where a new flight sits on its edge and how wide it is. */
+interface Placement {
+  readonly width: number
+  readonly position: number
+}
+
+function newFlightOn(edge: PorchEdge, placement: Placement, id: string): PorchSteps {
   return {
     id,
     edgeId: edge.id,
-    position,
-    width: NEW_PORCH_STEPS_WIDTH_MM,
+    position: placement.position,
+    width: placement.width,
     treadDepth: NEW_PORCH_STEPS_TREAD_DEPTH_MM,
   }
 }
@@ -47,20 +53,28 @@ function gapsAround(flights: readonly PorchSteps[], length: number): Gap[] {
   return gaps
 }
 
-/** The flight moved the least distance into the gap, or none when the gap is too small for it. */
-function flightWithinGap(flight: PorchSteps, gap: Gap): PorchSteps[] {
-  if (gap.end - gap.start < flight.width - LENGTH_TOLERANCE_MM) return []
-  const halfWidth = flight.width / 2
-  const position = Math.min(Math.max(flight.position, gap.start + halfWidth), gap.end - halfWidth)
-  return [{ ...flight, position }]
+/** The placement moved the least distance into the gap, or none when the gap is too small for it. */
+function placementWithinGap(placement: Placement, gap: Gap): Placement[] {
+  if (gap.end - gap.start < placement.width - LENGTH_TOLERANCE_MM) return []
+  const halfWidth = placement.width / 2
+  const position = Math.min(
+    Math.max(placement.position, gap.start + halfWidth),
+    gap.end - halfWidth,
+  )
+  return [{ width: placement.width, position }]
 }
 
-/** Where a new flight fits on the open edge, one placement per gap that holds it, id left empty. */
-function placementsOn(wound: Porch, edge: PorchEdge, position: number): PorchSteps[] {
+/** Where a new flight fits on the open edge, one placement per gap that holds it. */
+function placementsOn(wound: Porch, edge: PorchEdge, position: number): Placement[] {
   const length = edgeLength(wound.outline, edge)
-  const fitted = flightFittedTo(newFlightOn(edge, position, ''), length)
+  const width = Math.min(NEW_PORCH_STEPS_WIDTH_MM, length)
   const onEdge = wound.steps.filter((flight) => flight.edgeId === edge.id)
-  return gapsAround(onEdge, length).flatMap((gap) => flightWithinGap(fitted, gap))
+  return gapsAround(onEdge, length).flatMap((gap) =>
+    placementWithinGap(
+      { width, position: Math.min(Math.max(position, width / 2), length - width / 2) },
+      gap,
+    ),
+  )
 }
 
 /** Whether a gap on the open edge of the wound porch holds one more flight. */
@@ -75,7 +89,7 @@ export function hasRoomForNewFlight(wound: Porch, edge: PorchEdge): boolean {
 function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] | undefined {
   const edge = wound.outline.find((candidate) => candidate.id === place.edgeId)
   if (edge === undefined || edge.kind !== 'open') return undefined
-  const nearest = placementsOn(wound, edge, place.position).reduce<PorchSteps | undefined>(
+  const nearest = placementsOn(wound, edge, place.position).reduce<Placement | undefined>(
     (best, candidate) =>
       best === undefined ||
       Math.abs(candidate.position - place.position) < Math.abs(best.position - place.position)
@@ -85,7 +99,7 @@ function withNewPorchStepsAt(wound: Porch, place: NewFlightPlace): PorchSteps[] 
   )
   return nearest === undefined
     ? undefined
-    : [...wound.steps, { ...nearest, id: globalThis.crypto.randomUUID() }]
+    : [...wound.steps, newFlightOn(edge, nearest, globalThis.crypto.randomUUID())]
 }
 
 /**
@@ -108,7 +122,11 @@ export function withNewPorchSteps(porch: Porch, at?: NewFlightPlace): PorchSteps
   if (edge === undefined) return undefined
   const length = edgeLength(wound.outline, edge)
   const flight = flightFittedTo(
-    newFlightOn(edge, length / 2, globalThis.crypto.randomUUID()),
+    newFlightOn(
+      edge,
+      { width: NEW_PORCH_STEPS_WIDTH_MM, position: length / 2 },
+      globalThis.crypto.randomUUID(),
+    ),
     length,
   )
   return [...wound.steps, flight]
