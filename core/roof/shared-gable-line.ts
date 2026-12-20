@@ -1,11 +1,17 @@
-import { clipToHalfPlanes, halfPlaneLeftOf } from '../geometry/convex-clip'
-import { onOneLine } from '../geometry/tolerance'
+import { clipToHalfPlanes, halfPlaneLeftOf, insideHalfPlanes } from '../geometry/convex-clip'
+import { cornersOf } from '../geometry/convex-loop-rules'
+import {
+  COINCIDENT_GRADIENT_TOLERANCE,
+  LENGTH_TOLERANCE_MM,
+  onOneLine,
+} from '../geometry/tolerance'
 import { dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { PlacedRoofBody } from './placed-roof-bodies'
 import { eavePlanes, nextEdge, roofFootprint } from './roof-body'
 import {
   clipBelowBody,
+  eaveHeightPlane,
   hiddenRegions,
   type HeightPlane,
   type OwnedSurface,
@@ -27,6 +33,18 @@ export function shareLine(first: GableSide, second: GableSide): boolean {
   return (
     onOneLine(first.start, first.end, second.start, second.end) &&
     dot(subtract(first.end, first.start), subtract(second.end, second.start)) > 0
+  )
+}
+
+function heightPlanesOfEaves(placed: PlacedRoofBody): HeightPlane[] {
+  return eavePlanes(placed.body.roof).map((plane) => eaveHeightPlane(placed, plane))
+}
+
+function isOnePlane(first: HeightPlane, second: HeightPlane): boolean {
+  const slopeDifference = subtract(first.gradient, second.gradient)
+  return (
+    Math.abs(first.base - second.base) <= LENGTH_TOLERANCE_MM &&
+    Math.hypot(slopeDifference.x, slopeDifference.y) < COINCIDENT_GRADIENT_TOLERANCE
   )
 }
 
@@ -58,9 +76,52 @@ function regionsUnderSharedRakes(
     .filter((region) => region.length > 0)
 }
 
+function unsharedGableSides(body: PlacedRoofBody, other: PlacedRoofBody): GableSide[] {
+  const otherSides = gableSides(other)
+  return gableSides(body).filter((side) => !otherSides.some((second) => shareLine(side, second)))
+}
+
+/** The regions past a gable line of the body where a slope of `other` runs on in the same plane. */
+function regionsWhereSlopeRunsOn(
+  surface: OwnedSurface,
+  placed: PlacedRoofBody,
+  other: PlacedRoofBody,
+): Point[][] {
+  return unsharedGableSides(placed, other)
+    .map((side) => rakeStrip(placed, side))
+    .filter((strip) => strip.length > 0)
+    .flatMap((strip) =>
+      hiddenRegions(surface, other).map((region) =>
+        clipToHalfPlanes(region, insideHalfPlanes(strip)),
+      ),
+    )
+    .filter((region) => region.length > 0)
+}
+
+/** Whether a slope of `runner` runs on in one plane past a gable line of the gabled body. */
+function runsOnPastGable(runner: PlacedRoofBody, gabled: PlacedRoofBody): boolean {
+  const runnerPlanes = heightPlanesOfEaves(runner)
+  const planesInCommon = heightPlanesOfEaves(gabled).filter((plane) =>
+    runnerPlanes.some((other) => isOnePlane(plane, other)),
+  )
+  if (planesInCommon.length === 0) return false
+  return unsharedGableSides(gabled, runner).some((side) =>
+    planesInCommon.some((plane) => {
+      const surface = { plane, order: Number.POSITIVE_INFINITY }
+      const pastLine = clipToHalfPlanes(roofFootprint(gabled.body.roof), [
+        halfPlaneLeftOf(side.end, side.start),
+        ...insideHalfPlanes(cornersOf(runner.body.roof.outline)),
+      ])
+      return clipBelowBody(clipBelowBody(pastLine, surface, gabled), surface, runner).length > 0
+    }),
+  )
+}
+
 /**
  * The convex plan regions where a surface plane of the placed body is hidden by `other`: inside its
- * solid, and under its rake past a gable line that the two bodies share.
+ * solid, under its rake past a gable line that the two bodies share, and past a gable line of the
+ * placed body where a slope of `other` runs on in the same plane. A body whose slope runs on past a
+ * gable line of the other keeps the surface they share, whichever comes first.
  */
 export function regionsHiddenFrom(
   placed: PlacedRoofBody,
@@ -68,5 +129,16 @@ export function regionsHiddenFrom(
   other: PlacedRoofBody,
 ): Point[][] {
   const surface = { plane, order: placed.order }
-  return [...hiddenRegions(surface, other), ...regionsUnderSharedRakes(surface, placed, other)]
+  const underSharedRakes = regionsUnderSharedRakes(surface, placed, other)
+  const runsOn = runsOnPastGable(placed, other)
+  if (runsOnPastGable(other, placed)) {
+    const yielding = { plane, order: Number.POSITIVE_INFINITY }
+    return [
+      ...hiddenRegions(runsOn ? surface : yielding, other),
+      ...underSharedRakes,
+      ...regionsWhereSlopeRunsOn(yielding, placed, other),
+    ]
+  }
+  const keeping = { plane, order: Number.NEGATIVE_INFINITY }
+  return [...hiddenRegions(runsOn ? keeping : surface, other), ...underSharedRakes]
 }
