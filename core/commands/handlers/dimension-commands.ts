@@ -1,7 +1,6 @@
 import type { Dimension, Project } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { mapTargetFloor } from './map-target-floor'
 
 export const ADD_DIMENSION = 'floor/add-dimension'
@@ -11,7 +10,10 @@ export interface AddDimensionParams {
   dimension: Dimension
 }
 
-export function addDimension(floorId: string, dimension: Dimension): Command<AddDimensionParams> {
+export function addDimension(
+  floorId: string,
+  dimension: Dimension,
+): CommandOf<DimensionCommands, typeof ADD_DIMENSION> {
   return {
     type: ADD_DIMENSION,
     params: { floorId, dimension },
@@ -38,7 +40,7 @@ export interface RemoveDimensionParams {
 export function removeDimension(
   floorId: string,
   dimensionId: string,
-): Command<RemoveDimensionParams> {
+): CommandOf<DimensionCommands, typeof REMOVE_DIMENSION> {
   return {
     type: REMOVE_DIMENSION,
     params: { floorId, dimensionId },
@@ -55,10 +57,14 @@ const removeDimensionHandler: CommandHandler<Project, RemoveDimensionParams> = {
   },
 }
 
+export interface DimensionCommands {
+  [ADD_DIMENSION]: AddDimensionParams
+  [REMOVE_DIMENSION]: RemoveDimensionParams
+}
+
 export function registerDimensionCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ADD_DIMENSION, addDimensionHandler)
-    .registerUntyped(REMOVE_DIMENSION, removeDimensionHandler)
+  registry: CommandRegistrar<Project, DimensionCommands>,
+): void {
+  registry.register(ADD_DIMENSION, addDimensionHandler)
+  registry.register(REMOVE_DIMENSION, removeDimensionHandler)
 }

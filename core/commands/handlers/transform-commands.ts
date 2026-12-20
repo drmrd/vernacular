@@ -2,9 +2,8 @@ import type { InstantiatedEntities } from '../../clipboard/clipboard'
 import { rotatePoint } from '../../geometry/point'
 import { pathEnd, pathStart, wallPath } from '../../geometry/wall-path'
 import type { Dimension, Floor, Opening, Point, Project, Wall } from '../../model/types'
-import type { Command, CommandHandler } from '../command'
-import type { CommandRegistry } from '../command-registry'
-import type { ProjectCommandMap } from '../project-command-map'
+import type { CommandHandler, CommandOf } from '../command'
+import type { CommandRegistrar } from '../command-registry'
 import { withoutEntranceMark } from '../entrance-rule'
 import { mapTargetFloor } from './map-target-floor'
 
@@ -54,7 +53,7 @@ export function rotateEntities(
   entityIds: string[],
   pivot: Point,
   radians: number,
-): Command<RotateEntitiesParams> {
+): CommandOf<TransformCommands, typeof ROTATE_ENTITIES> {
   return {
     type: ROTATE_ENTITIES,
     params: { floorId, entityIds, pivot, radians },
@@ -76,7 +75,7 @@ const rotateEntitiesHandler: CommandHandler<Project, RotateEntitiesParams> = {
 export function pasteEntities(
   floorId: string,
   entities: InstantiatedEntities,
-): Command<PasteEntitiesParams> {
+): CommandOf<TransformCommands, typeof PASTE_ENTITIES> {
   // Capture the already-instantiated entities in params so redo reuses the same ids
   // rather than minting fresh ones, mirroring addWall.
   return {
@@ -134,10 +133,14 @@ export function selectionCenter(floor: Floor, entityIds: Iterable<string>): Poin
   }
 }
 
+export interface TransformCommands {
+  [ROTATE_ENTITIES]: RotateEntitiesParams
+  [PASTE_ENTITIES]: PasteEntitiesParams
+}
+
 export function registerTransformCommands(
-  registry: CommandRegistry<Project, ProjectCommandMap>,
-): CommandRegistry<Project, ProjectCommandMap> {
-  return registry
-    .registerUntyped(ROTATE_ENTITIES, rotateEntitiesHandler)
-    .registerUntyped(PASTE_ENTITIES, pasteEntitiesHandler)
+  registry: CommandRegistrar<Project, TransformCommands>,
+): void {
+  registry.register(ROTATE_ENTITIES, rotateEntitiesHandler)
+  registry.register(PASTE_ENTITIES, pasteEntitiesHandler)
 }
