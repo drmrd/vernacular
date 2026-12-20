@@ -49,7 +49,7 @@ export function porchStepsListProps({
   const newFlight = withNewPorchSteps(porch)?.at(-1)
   const addFlight = (flight: PorchSteps) => {
     const command = addPorchSteps(floor.id, porch.id, flight)
-    if (placement?.armed) press(command, placement.finish)
+    if (placement?.arm) press(command, placement.finish)
     else press(command)
   }
   return {
