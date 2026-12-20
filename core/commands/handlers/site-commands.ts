@@ -1,7 +1,9 @@
 import type { LatLong, Obstruction, Site } from '../../model/site'
 import type { Project } from '../../model/types'
+import { checkNumber } from '../../model/require-rule'
 import type { Command, CommandHandler } from '../command'
 import type { CommandRegistry } from '../command-registry'
+import { MAX_LENGTH_MM } from '../../units/length-bounds'
 
 export const SET_SITE_LOCATION = 'site/set-location'
 
@@ -58,6 +60,52 @@ const setSiteTimezoneHandler: CommandHandler<Project, SetSiteTimezoneParams> = {
   },
 }
 
+export const SET_SITE_GRADE_ELEVATION = 'site/set-grade-elevation'
+
+export interface SetSiteGradeElevationParams {
+  gradeElevation: number
+}
+
+export function setSiteGradeElevation(
+  gradeElevation: number,
+): Command<SetSiteGradeElevationParams> {
+  return {
+    type: SET_SITE_GRADE_ELEVATION,
+    params: { gradeElevation },
+    description: 'Set site ground level',
+  }
+}
+
+const setSiteGradeElevationHandler: CommandHandler<Project, SetSiteGradeElevationParams> = {
+  apply(state, params) {
+    checkNumber(
+      params.gradeElevation,
+      (value) => Math.abs(value) <= MAX_LENGTH_MM,
+      'The ground level must be a number within 100 m of floor zero.',
+    )
+    state.site = { ...state.site, gradeElevation: params.gradeElevation }
+  },
+}
+
+export const CLEAR_SITE_GRADE_ELEVATION = 'site/clear-grade-elevation'
+
+export function clearSiteGradeElevation(): Command<Record<string, never>> {
+  return {
+    type: CLEAR_SITE_GRADE_ELEVATION,
+    params: {},
+    description: 'Clear site ground level',
+  }
+}
+
+const clearSiteGradeElevationHandler: CommandHandler<Project, Record<string, never>> = {
+  apply(state) {
+    if (!state.site) return
+    const rebuilt: Site = { ...state.site }
+    delete rebuilt.gradeElevation
+    state.site = rebuilt
+  },
+}
+
 export const ADD_OBSTRUCTION = 'site/add-obstruction'
 
 export interface AddObstructionParams {
@@ -110,6 +158,8 @@ export function registerSiteCommands(registry: CommandRegistry<Project>): Comman
     .register(SET_SITE_LOCATION, setSiteLocationHandler)
     .register(SET_SITE_NORTH_BEARING, setSiteNorthBearingHandler)
     .register(SET_SITE_TIMEZONE, setSiteTimezoneHandler)
+    .register(SET_SITE_GRADE_ELEVATION, setSiteGradeElevationHandler)
+    .register(CLEAR_SITE_GRADE_ELEVATION, clearSiteGradeElevationHandler)
     .register(ADD_OBSTRUCTION, addObstructionHandler)
     .register(REMOVE_OBSTRUCTION, removeObstructionHandler)
 }

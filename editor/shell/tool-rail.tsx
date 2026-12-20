@@ -11,6 +11,7 @@ import {
   formatAdaptiveLength,
   preferencesForUnits,
   sceneGraphForFloor,
+  type Command,
   type Project,
 } from '../../core'
 import { EnvironmentPanel } from '../environment/environment-panel'
@@ -53,9 +54,28 @@ function railPeriodLabel(period: string): string | undefined {
 }
 
 // The SiteEditor seeds its inputs at mount, so remount it (via key) whenever the persisted
-// site identity changes, for example after undo, so the fields reflect the model.
+// site identity changes, for example after undo, so the fields reflect the model. The ground
+// level field follows the model through its props, so it stays out of the key: a commit there
+// must not remount the panel and drop focus or the picked unit.
 function siteEditorKey(site: Project['site']): string {
-  return JSON.stringify(site ?? {})
+  return JSON.stringify({ ...site, gradeElevation: undefined })
+}
+
+interface SiteRailSectionProps {
+  site: Project['site']
+  units: Project['meta']['units']
+  dispatch: (command: Command) => void
+}
+
+// The rail's Site section: edits the project's site identity and dispatches the
+// resulting commands.
+function SiteRailSection({ site, units, dispatch }: SiteRailSectionProps) {
+  return (
+    <section aria-label="Site">
+      <SectionLabel>Site</SectionLabel>
+      <SiteEditor key={siteEditorKey(site)} site={site ?? {}} units={units} dispatch={dispatch} />
+    </section>
+  )
 }
 
 // The rail's Edit layer section: wrapped in its own element so the kerf line
@@ -131,17 +151,7 @@ export function ToolRail() {
       <OverallDimensions extent={overall} />
       <LibraryLauncherPanel />
       <UnderlayMenuPanel />
-      {/* Site renders inline, while Environment is its own component so its
-          useEnvironmentSession subscription re-renders only that section rather
-          than the whole rail on every environment change. */}
-      <section aria-label="Site">
-        <SectionLabel>Site</SectionLabel>
-        <SiteEditor
-          key={siteEditorKey(project.site)}
-          site={project.site ?? {}}
-          dispatch={session.dispatch}
-        />
-      </section>
+      <SiteRailSection site={project.site} units={project.meta.units} dispatch={session.dispatch} />
       <EnvironmentRailSection site={project.site} />
     </div>
   )

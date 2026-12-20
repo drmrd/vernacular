@@ -14,18 +14,25 @@ import { SiteEditor } from './site-editor'
 const SITE: Site = { latLong: { latitude: 42.36, longitude: -71.06 } }
 const QUARTER_TURN_RADIANS = Math.PI / 2
 const RADIANS_PER_DEGREE = Math.PI / 180
+const MAX_TAB_STOPS = 50
 
 afterEach(cleanup)
 
 describe('SiteEditor display', () => {
   it('shows the current latitude and longitude', () => {
-    render(<SiteEditor site={SITE} dispatch={vi.fn()} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={vi.fn()} />)
     expect(screen.getByLabelText(/latitude/i)).toHaveValue(42.36)
     expect(screen.getByLabelText(/longitude/i)).toHaveValue(-71.06)
   })
 
   it('shows the current north bearing in degrees', () => {
-    render(<SiteEditor site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }} dispatch={vi.fn()} />)
+    render(
+      <SiteEditor
+        units="metric"
+        site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }}
+        dispatch={vi.fn()}
+      />,
+    )
     expect(screen.getByLabelText(/north bearing/i)).toHaveValue(90)
   })
 })
@@ -34,7 +41,7 @@ describe('SiteEditor location', () => {
   it('dispatches a location update when the coordinates are committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const latitude = screen.getByLabelText(/latitude/i)
     await user.clear(latitude)
@@ -47,7 +54,7 @@ describe('SiteEditor location', () => {
   it('dispatches a location update when the latitude field loses focus', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const latitude = screen.getByLabelText(/latitude/i)
     await user.clear(latitude)
@@ -62,7 +69,7 @@ describe('SiteEditor location', () => {
   it('does not dispatch again when a coordinate field blurs right after Enter already committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const latitude = screen.getByLabelText(/latitude/i)
     await user.clear(latitude)
@@ -75,7 +82,7 @@ describe('SiteEditor location', () => {
   it('dispatches exactly once when an edited latitude tabs through the untouched longitude', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const latitude = screen.getByLabelText(/latitude/i)
     await user.clear(latitude)
@@ -91,7 +98,7 @@ describe('SiteEditor location', () => {
   it('does not dispatch a location update when a coordinate field is cleared', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const latitude = screen.getByLabelText(/latitude/i)
     await user.clear(latitude)
@@ -103,7 +110,7 @@ describe('SiteEditor location', () => {
   it('does not dispatch a location update when the partner coordinate is cleared', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     await user.clear(screen.getByLabelText(/longitude/i))
 
@@ -119,7 +126,7 @@ describe('SiteEditor north bearing', () => {
   it('dispatches a north bearing update in radians when committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const bearing = screen.getByLabelText(/north bearing/i)
     await user.clear(bearing)
@@ -134,7 +141,11 @@ describe('SiteEditor north bearing', () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
     render(
-      <SiteEditor site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }} dispatch={dispatch} />,
+      <SiteEditor
+        units="metric"
+        site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }}
+        dispatch={dispatch}
+      />,
     )
 
     const bearing = screen.getByLabelText(/north bearing/i)
@@ -148,7 +159,11 @@ describe('SiteEditor north bearing', () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
     render(
-      <SiteEditor site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }} dispatch={dispatch} />,
+      <SiteEditor
+        units="metric"
+        site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS }}
+        dispatch={dispatch}
+      />,
     )
 
     const bearing = screen.getByLabelText(/north bearing/i)
@@ -161,7 +176,7 @@ describe('SiteEditor north bearing', () => {
   it('dispatches a north bearing update in radians when the field loses focus', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const bearing = screen.getByLabelText(/north bearing/i)
     await user.clear(bearing)
@@ -177,7 +192,7 @@ describe('SiteEditor north bearing', () => {
   it('does not dispatch again when the bearing field blurs right after Enter already committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={SITE} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={dispatch} />)
 
     const bearing = screen.getByLabelText(/north bearing/i)
     await user.clear(bearing)
@@ -192,16 +207,20 @@ describe('SiteEditor untouched fields', () => {
   it('does not dispatch anything when tabbing through fields without editing them', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(
+    const { container } = render(
       <SiteEditor
+        units="metric"
         site={{ ...SITE, northBearing: QUARTER_TURN_RADIANS, timezone: 'America/New_York' }}
         dispatch={dispatch}
       />,
     )
 
-    const tabsToTraverseEveryField = 5
-    for (let step = 0; step < tabsToTraverseEveryField; step += 1) {
+    let tabStops = 0
+    // The first tab moves focus from the document body into the first field.
+    await user.tab()
+    while (container.contains(document.activeElement) && tabStops < MAX_TAB_STOPS) {
       await user.tab()
+      tabStops += 1
     }
 
     expect(dispatch).not.toHaveBeenCalled()
@@ -212,7 +231,7 @@ describe('SiteEditor timezone', () => {
   it('dispatches setSiteTimezone on commit', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={{}} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={{}} dispatch={dispatch} />)
 
     await user.type(screen.getByLabelText(/timezone/i), 'America/New_York{Enter}')
 
@@ -224,7 +243,7 @@ describe('SiteEditor timezone', () => {
   it('dispatches setSiteTimezone when the timezone field loses focus', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={{}} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={{}} dispatch={dispatch} />)
 
     await user.type(screen.getByLabelText(/timezone/i), 'America/New_York')
     await user.tab()
@@ -238,7 +257,7 @@ describe('SiteEditor timezone', () => {
   it('does not dispatch again when the timezone field blurs right after Enter already committed', async () => {
     const dispatch = vi.fn()
     const user = userEvent.setup()
-    render(<SiteEditor site={{}} dispatch={dispatch} />)
+    render(<SiteEditor units="metric" site={{}} dispatch={dispatch} />)
 
     await user.type(screen.getByLabelText(/timezone/i), 'America/New_York{Enter}')
     await user.tab()
@@ -255,7 +274,7 @@ describe('SiteEditor field names', () => {
   ]
 
   it.each(FIELD_PATTERNS)('gives the %s field an explicit label association', (_name, pattern) => {
-    render(<SiteEditor site={SITE} dispatch={vi.fn()} />)
+    render(<SiteEditor units="metric" site={SITE} dispatch={vi.fn()} />)
 
     const input = screen.getByLabelText(pattern)
     expect(input.id).not.toBe('')

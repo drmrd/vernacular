@@ -25,6 +25,7 @@ import {
 import { useAssetCache, useEditorSession, useSceneGraph, type EditorSession } from '../../bridge'
 import { useNotifications } from '../design-system'
 import { useActiveTool, type ToolId } from '../tools/active-tool-context'
+import { DEFAULT_ENTRY_UNIT } from './default-entry-unit'
 import { eventToWorld } from './plan-pointer'
 import type { PreviewSegment } from './draw-plan'
 import type { DrawableUnderlay } from './draw-underlay'
@@ -144,14 +145,6 @@ export function UnderlayProvider({ children }: UnderlayProviderProps) {
   return createElement(UnderlayContext.Provider, { value }, children)
 }
 
-// The base unit a bare calibration entry assumes, by unit system. A user typing
-// "3" reads as 3 m (metric) or 3 ft (imperial); a unit token in the entry
-// (for example "10'") always overrides this.
-const ASSUMED_UNIT_BY_UNITS: Record<UnitSystem, AssumedUnit> = {
-  metric: 'm',
-  imperial: 'ft',
-}
-
 // Convert a world point into the underlay's source-pixel space using its
 // placement. Rotation is 0 this slice, so the map is a pure offset and scale.
 function worldToPixel(world: Point, placement: UnderlayPlacement): Point {
@@ -213,7 +206,7 @@ export function commitCalibration(segment: PreviewSegment, commit: CalibrationCo
     commit.notify(MISSING_UNDERLAY_MESSAGE)
     return false
   }
-  const knownMm = parseKnownDistance(commit.knownDistanceText, ASSUMED_UNIT_BY_UNITS[commit.units])
+  const knownMm = parseKnownDistance(commit.knownDistanceText, DEFAULT_ENTRY_UNIT[commit.units])
   if (knownMm === undefined) {
     commit.notify(MISSING_KNOWN_DISTANCE_MESSAGE)
     return false

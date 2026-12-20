@@ -119,6 +119,11 @@
       "id": "place-chimney-stack",
       "title": "places a chimney stack with a press in one undo step, then places one from the keyboard",
       "status": "required"
+    },
+    {
+      "id": "set-ground-level",
+      "title": "sets the ground level of the site and reads it back after a reload",
+      "status": "required"
     }
   ]
 }

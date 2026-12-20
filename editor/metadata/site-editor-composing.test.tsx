@@ -57,7 +57,7 @@ const FIELDS: ReadonlyArray<CommittingField> = [
 // composition are fired as raw keydown events with the init that a browser sends.
 function renderEditedField(field: CommittingField) {
   const dispatch = vi.fn()
-  render(<SiteEditor site={field.site} dispatch={dispatch} />)
+  render(<SiteEditor units="metric" site={field.site} dispatch={dispatch} />)
   const input = screen.getByLabelText(field.label)
   input.focus()
   fireEvent.change(input, { target: { value: field.typed } })

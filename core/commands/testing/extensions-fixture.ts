@@ -277,6 +277,7 @@ function site(): Site {
   return {
     latLong: { latitude: SITE_LATITUDE, longitude: SITE_LONGITUDE },
     northBearing: 0,
+    gradeElevation: -600,
     obstructions: [{ id: FIXTURE_IDS.obstruction, footprint, height: OBSTRUCTION_HEIGHT_MM }],
     timezone: 'America/New_York',
   }

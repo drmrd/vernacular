@@ -1,12 +1,18 @@
 import { useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import {
+  preferencesForUnits,
+  clearSiteGradeElevation,
+  resolveGradeElevation,
+  setSiteGradeElevation,
   setSiteLocation,
   setSiteNorthBearing,
   setSiteTimezone,
   type Command,
   type Site,
+  type UnitSystem,
 } from '../../core'
 import { isComposingKey, Stack } from '../design-system'
+import { LengthField } from '../plan/length-field'
 
 // Name the per-degree scalar so the no-magic-numbers lint rule stays quiet.
 const DEGREES_PER_HALF_TURN = 180
@@ -14,6 +20,7 @@ const RADIANS_PER_DEGREE = Math.PI / DEGREES_PER_HALF_TURN
 
 export interface SiteEditorProps {
   site: Site
+  units: UnitSystem
   dispatch: (command: Command) => void
 }
 
@@ -130,13 +137,35 @@ interface LocationControls {
   onCommit: () => void
 }
 
+interface GroundLevelFieldProps {
+  site: Site
+  units: UnitSystem
+  dispatch: (command: Command) => void
+}
+
+function GroundLevelField({ site, units, dispatch }: GroundLevelFieldProps) {
+  const id = useId()
+  return (
+    <LengthField
+      inputId={id}
+      label="Ground level"
+      valueMm={resolveGradeElevation(site)}
+      preferences={preferencesForUnits(units)}
+      notice="Measured from the level of floor zero. Below it is negative."
+      onCommitMm={(mm) => dispatch(setSiteGradeElevation(mm))}
+      onClear={() => dispatch(clearSiteGradeElevation())}
+    />
+  )
+}
+
 interface SiteFieldsProps {
+  groundLevel: GroundLevelFieldProps
   location: LocationControls
   bearing: FieldControl<number>
   timezone: FieldControl<string>
 }
 
-function SiteFields({ location, bearing, timezone }: SiteFieldsProps) {
+function SiteFields({ groundLevel, location, bearing, timezone }: SiteFieldsProps) {
   return (
     <Stack>
       <LabeledNumberInput
@@ -163,11 +192,12 @@ function SiteFields({ location, bearing, timezone }: SiteFieldsProps) {
         onValueChange={timezone.onValueChange}
         onCommit={timezone.onCommit}
       />
+      <GroundLevelField {...groundLevel} />
     </Stack>
   )
 }
 
-export function SiteEditor({ site, dispatch }: SiteEditorProps) {
+export function SiteEditor({ site, units, dispatch }: SiteEditorProps) {
   const [latitude, setLatitude] = useState(site.latLong?.latitude ?? 0)
   const [longitude, setLongitude] = useState(site.latLong?.longitude ?? 0)
   const [bearingDegrees, setBearingDegrees] = useState(
@@ -187,6 +217,7 @@ export function SiteEditor({ site, dispatch }: SiteEditorProps) {
 
   return (
     <SiteFields
+      groundLevel={{ site, units, dispatch }}
       location={{
         latitude,
         longitude,
