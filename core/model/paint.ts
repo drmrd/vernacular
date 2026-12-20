@@ -13,7 +13,8 @@ export type SurfaceRef =
   | { kind: 'wall-face'; wallId: string; side: 'left' | 'right'; region?: string }
   | { kind: 'floor'; floorId: string }
   | { kind: 'ceiling'; floorId: string }
-  | { kind: 'roof-plane'; roofId: string; edgeId?: string }
+  // `tier` names an upper plane above a break (1 is the first) and has meaning only with an `edgeId`.
+  | { kind: 'roof-plane'; roofId: string; edgeId?: string; tier?: number }
   | { kind: 'gable-wall'; roofId: string; edgeId: string; side: 'outside' | 'inside' }
   | { kind: 'roof-trim'; roofId: string }
   | { kind: 'chimney'; chimneyId: string }
@@ -144,7 +145,10 @@ function surfaceKeyParts(ref: SurfaceRef): string[] {
     case 'ceiling':
       return [ref.kind, ref.floorId]
     case 'roof-plane':
-      return withOptionalPart([ref.kind, ref.roofId], ref.edgeId)
+      return withOptionalPart(
+        withOptionalPart([ref.kind, ref.roofId], ref.edgeId),
+        ref.tier === undefined ? undefined : `upper-${ref.tier}`,
+      )
     case 'gable-wall':
       return [ref.kind, ref.roofId, ref.edgeId, ref.side]
     case 'roof-trim':
