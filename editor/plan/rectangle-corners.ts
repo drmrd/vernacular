@@ -21,7 +21,12 @@ export interface RectangleCorners {
   first(): RectangleCorner | undefined
   setFirst(corner: RectangleCorner): void
   candidate(): Point
+  /** Moves the candidate to a point that still has to snap. */
   setCandidate(point: Point): void
+  /** The corner the candidate rests on, or undefined once an arrow key has moved it. */
+  candidateCorner(): RectangleCorner | undefined
+  /** Rests the candidate on a corner just set, which it keeps whole. */
+  setCandidateCorner(corner: RectangleCorner): void
   /** Replaces the feedback with this one and the candidate. */
   show(feedback: ToolFeedback): void
   /** Every corner set so far, in the order set. */
@@ -32,6 +37,17 @@ export interface RectangleCorners {
   removeLast(): void
   /** Forgets every corner and the outline drawn from them, and shows this feedback instead. */
   drop(feedback?: ToolFeedback): void
+}
+
+/**
+ * The corner Enter sets. The corner the candidate rests on has snapped already, and a second snap
+ * could move it to another one, so only a moved candidate snaps.
+ */
+export function cornerAtCandidate(
+  corners: RectangleCorners,
+  snap: (point: Point) => RectangleCorner,
+): RectangleCorner {
+  return corners.candidateCorner() ?? snap(corners.candidate())
 }
 
 /** Sets the first corner when none exists and returns undefined, else returns the rectangle to place. */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
-import { roundToDecimalPlaces, type Point, type RoofRectangle } from '../../../core'
+import type { Point, RoofRectangle } from '../../../core'
 import { useActiveFloorId, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
@@ -15,7 +15,7 @@ import {
 } from '../../plan/rectangle-corners'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
-import { closesOutline, previewOutline, roofOnOutline } from './roof-outline-corners'
+import { closingCorner, previewOutline, roofOnOutline } from './roof-outline-corners'
 import {
   CORNER_CLEARED_SENTENCE,
   cornerSetSentence,
@@ -24,17 +24,6 @@ import {
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import { roofOnRectangle, usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
-
-/** A micrometer: finer than any drawn length, coarse enough to clear the noise of a snap's projection. */
-const CANDIDATE_DECIMAL_PLACES = 3
-
-/** The point with the floating-point noise of a projection onto a wall face rounded away. */
-function withoutProjectionNoise(point: Point): Point {
-  return {
-    x: roundToDecimalPlaces(point.x, CANDIDATE_DECIMAL_PLACES),
-    y: roundToDecimalPlaces(point.y, CANDIDATE_DECIMAL_PLACES),
-  }
-}
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
@@ -76,8 +65,9 @@ function pointerOutline(
 /**
  * Sets a corner of the outline for the pointer and the keyboard alike: adds it and returns true, or
  * closes the outline and returns false when it lies within the caller's distance of the first or
- * last corner. Adding a corner clears the selection, so Backspace removes corners and never the
- * roof the tool just placed and selected.
+ * last corner. The candidate moves to the corner added, or to the corner that closed the outline.
+ * Adding a corner clears the selection, so Backspace removes corners and never the roof the tool
+ * just placed and selected.
  */
 function useSetOutlineCorner(
   corners: RectangleCorners,
@@ -85,7 +75,9 @@ function useSetOutlineCorner(
 ): (corner: RectangleCorner, floorId: string, closeDistanceMm: number) => boolean {
   const selection = useSelection()
   return (corner, targetFloorId, closeDistanceMm) => {
-    if (!closesOutline(corners.all(), corner.point, closeDistanceMm)) {
+    const closing = closingCorner(corners.all(), corner.point, closeDistanceMm)
+    corners.setCandidateCorner(closing ?? corner)
+    if (closing === undefined) {
       corners.add(corner)
       selection.clear()
       return true
@@ -95,7 +87,7 @@ function useSetOutlineCorner(
       {
         build: (values) => roofOnOutline(points, values),
         coveredNotice: COVERED_OUTLINE_SENTENCE,
-        outline: points,
+        outline: [...points, closing.point],
       },
       targetFloorId,
     )
@@ -135,7 +127,6 @@ export function useRoofTool(): ToolPointerHandlers {
   }
 
   function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
-    corners.setCandidate(withoutProjectionNoise(corner.point))
     if (setOutlineCorner(corner, targetFloorId, snapRadiusMm)) corners.show({})
   }
 

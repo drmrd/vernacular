@@ -3,13 +3,13 @@ import type { RectangleCorner } from '../../plan/rectangle-corners'
 import { outlineRefusalSentence } from './roof-tool-messages'
 import type { RoofBuildResult } from './use-place-built-roof'
 
-/** A press at the first or the last corner, within the radius, closes the outline. */
-export function closesOutline(
+/** The first or the last corner when it lies within the radius of the point, which closes the outline. */
+export function closingCorner(
   corners: readonly RectangleCorner[],
   point: Point,
   radius: number,
-): boolean {
-  return [corners[0], corners.at(-1)].some(
+): RectangleCorner | undefined {
+  return [corners[0], corners.at(-1)].find(
     (corner) => corner !== undefined && distance(corner.point, point) <= radius,
   )
 }

@@ -57,19 +57,42 @@ function useDropCornersOnFeedbackShownElsewhere(
   )
 }
 
+/** The keyboard candidate, with the corner it rests on until an arrow key moves it. */
+interface Candidate {
+  readonly point: Point
+  readonly corner?: RectangleCorner
+}
+
+function candidateAccess(
+  candidateRef: RefObject<Candidate>,
+): Pick<RectangleCorners, 'candidate' | 'setCandidate' | 'candidateCorner' | 'setCandidateCorner'> {
+  return {
+    candidate: () => candidateRef.current.point,
+    setCandidate: (point) => {
+      candidateRef.current = { point }
+    },
+    candidateCorner: () => candidateRef.current.corner,
+    setCandidateCorner: (corner) => {
+      candidateRef.current = { point: corner.point, corner }
+    },
+  }
+}
+
 /**
  * The corners set so far, one to place a rectangle or the whole outline of a tool that draws by
  * corners, and the keyboard candidate, which starts at the plan origin. The effect runs at mount,
  * where it replaces the provider's feedback with the candidate before any corner exists, and again
  * on each change of floor, or of the shape of a tool that draws more than one, which drops the
- * corners along with their outline. Feedback shown from elsewhere drops the corners too.
+ * corners along with their outline and leaves the candidate at its point, to snap again. Feedback
+ * shown from elsewhere drops the corners too.
  */
 export function useRectangleCorners(floorId: string | null, shape?: string): RectangleCorners {
   const cornersRef = useRef<RectangleCorner[]>([])
-  const candidateRef = useRef<Point>(PLAN_ORIGIN)
+  const candidateRef = useRef<Candidate>({ point: PLAN_ORIGIN })
   const showRecorded = useDropCornersOnFeedbackShownElsewhere(cornersRef)
   const showWithCandidate = useCallback(
-    (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
+    (feedback: ToolFeedback) =>
+      showRecorded({ ...feedback, candidate: candidateRef.current.point }),
     [showRecorded],
   )
   const drop = useCallback(
@@ -79,7 +102,10 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
     },
     [showWithCandidate],
   )
-  useEffect(drop, [floorId, shape, drop])
+  useEffect(() => {
+    candidateRef.current = { point: candidateRef.current.point }
+    drop()
+  }, [floorId, shape, drop])
   return {
     first: () => cornersRef.current[0],
     setFirst: (corner) => {
@@ -92,10 +118,7 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
     removeLast: () => {
       cornersRef.current = cornersRef.current.slice(0, -1)
     },
-    candidate: () => candidateRef.current,
-    setCandidate: (point) => {
-      candidateRef.current = point
-    },
+    ...candidateAccess(candidateRef),
     show: showWithCandidate,
     drop,
   }

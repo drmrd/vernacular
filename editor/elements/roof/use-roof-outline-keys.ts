@@ -1,6 +1,10 @@
 import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from '../../plan/keyboard-candidate'
 import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from '../../plan/keyboard-guard'
-import type { RectangleCorner, RectangleCorners } from '../../plan/rectangle-corners'
+import {
+  cornerAtCandidate,
+  type RectangleCorner,
+  type RectangleCorners,
+} from '../../plan/rectangle-corners'
 import type { RectangleKeyActions } from '../../plan/use-rectangle-tool-keys'
 import { previewOutline } from './roof-outline-corners'
 import {
@@ -35,7 +39,7 @@ function showOutline(
   actions: RoofOutlineKeyActions,
   announcement: string,
 ): void {
-  const outline = previewOutline(corners.all(), actions.snap(corners.candidate()).point)
+  const outline = previewOutline(corners.all(), cornerAtCandidate(corners, actions.snap).point)
   corners.show({ announcement, ...(outline ? { outline } : {}) })
 }
 
@@ -69,7 +73,7 @@ function setCornerAtCandidate(
   if (floorId === null) return
   event.preventDefault()
   if (event.repeat) return
-  const corner = actions.snap(corners.candidate())
+  const corner = cornerAtCandidate(corners, actions.snap)
   if (actions.setCorner(corner, floorId, KEYBOARD_CLOSE_DISTANCE_MM))
     showOutline(corners, actions, cornerSetSentence(corner))
 }
