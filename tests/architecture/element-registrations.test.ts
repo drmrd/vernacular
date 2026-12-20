@@ -13,9 +13,9 @@ const BUILT_AHEAD_OF_THEIR_DESCRIPTOR: readonly string[] = []
 const DRAWN_IN_THE_PLAN_ONLY = ['dimension', 'stair', 'underlay', 'bay']
 // These kinds have no inspector section. The underlay is edited by its own panel.
 const HAS_NO_INSPECTOR = ['underlay']
-// These kinds get an inspector section from later work (the bay: #1546). A kind leaves this list
-// when its entry joins the editor list.
-const WAITS_FOR_ITS_INSPECTOR: readonly string[] = ['bay']
+// These kinds get an inspector section from later work. A kind leaves this list when its entry
+// joins the editor list. The bay joined it with its editor entry (#1546).
+const WAITS_FOR_ITS_INSPECTOR: readonly string[] = []
 
 const builderKinds = () => BUILTIN_ELEMENT_BUILDERS.builders.map((builder) => builder.kind)
 const coreKinds = () => BUILTIN_ELEMENT_KINDS.kinds.map((kind) => kind.id)
