@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
@@ -149,5 +149,41 @@ describe('the Roof tool option "Cover this story"', () => {
 
     expect(roofs()).toEqual([])
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+function shapeRadio(name: 'Rectangle' | 'Corners'): HTMLElement {
+  return within(screen.getByRole('radiogroup', { name: 'Shape' })).getByRole('radio', { name })
+}
+
+describe('the Roof tool option "Shape"', () => {
+  it('offers Rectangle, chosen by default, and Corners', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    expect(shapeRadio('Rectangle')).toBeChecked()
+    expect(shapeRadio('Corners')).not.toBeChecked()
+  })
+
+  it('checks Corners and unchecks Rectangle when Corners is chosen', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    await userEvent.click(shapeRadio('Corners'))
+
+    expect(shapeRadio('Corners')).toBeChecked()
+    expect(shapeRadio('Rectangle')).not.toBeChecked()
+  })
+
+  it('keeps Corners after the Roof tool is left and armed again', async () => {
+    mountRoofTool()
+    await armRoofTool()
+    await userEvent.click(shapeRadio('Corners'))
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Select' }))
+    await armRoofTool()
+
+    expect(shapeRadio('Corners')).toBeChecked()
+    expect(shapeRadio('Rectangle')).not.toBeChecked()
   })
 })
