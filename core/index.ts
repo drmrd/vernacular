@@ -1206,6 +1206,8 @@ export type { FloorStoryCoverRefusal } from './roof/floor-story-cover'
 export { floorStoryCover } from './roof/floor-story-cover'
 export type { RoofRectangle } from './roof/rectangle-roof'
 export { rectangleRoof, roofRectangleCorners } from './roof/rectangle-roof'
+export type { OutlineRoof, OutlineRoofRefusal } from './roof/outline-roof'
+export { outlineRoof } from './roof/outline-roof'
 export {
   MAXIMUM_ROOF_OVERHANG_MM,
   MAXIMUM_ROOF_PITCH,
