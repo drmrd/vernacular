@@ -25,6 +25,7 @@ export function planWallGeometry(walls: readonly WallSceneNode[]) {
         start: pathStart(path),
         end: pathEnd(path),
         thickness: wall.thickness,
+        openStretches: wall.openStretches,
       }
     }),
   )
