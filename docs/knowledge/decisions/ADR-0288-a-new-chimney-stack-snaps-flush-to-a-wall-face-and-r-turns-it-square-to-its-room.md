@@ -25,9 +25,12 @@ sourceFiles:
     editor/elements/chimney/use-chimney-tool-keys.ts,
     editor/elements/chimney/chimney-snap-bypass.ts,
     editor/elements/chimney/chimney-tool-options.tsx,
+    editor/elements/chimney/chimney-turn-rule.ts,
+    editor/elements/chimney/chimney-selection-turn.ts,
     editor/elements/chimney/chimney-finish-section.tsx,
     editor/elements/element-editor.ts,
-    editor/plan/selection-key-actions.ts,
+    editor/plan/angle-field.tsx,
+    editor/plan/selection-turn-key.ts,
     editor/paint/entity-surface.ts,
   ]
 status: current
@@ -85,9 +88,10 @@ the bypass is held, so the keyboard router of #1512 can take it over without a s
 
 ### The ghost after a tap
 
-A touch tap leaves the ghost at the place of the tap, so R turns it there. A browser reports that the
-pointer leaves the plan when the finger lifts, and the tool ignores that report for a touch. A mouse
-that leaves the plan still sends the ghost back to the keyboard candidate, as in ADR-0275.
+A tap with a finger or a pen leaves the ghost at the place of the tap, so R turns it there. A browser
+reports that the pointer leaves the plan when the finger or the pen lifts, and the tool ignores that
+report for both. A mouse that leaves the plan still sends the ghost back to the keyboard candidate, as
+in ADR-0275. A pointer that reports no type counts as a mouse.
 
 ### The refusal
 
@@ -117,12 +121,15 @@ says "Angle 90 degrees".
 Placing a stack does not change the held rotation, so the next stack starts at the same angle. A
 user who sets several stacks in an angled room turns the ghost once.
 
-The same keys turn a selected stack under the Select tool. A new optional field on an element's
-editor entry returns the command for one turn, so the selection keys name no kind. A run of turns
-on one stack coalesces into one undo step, as other edits to a stack do.
+The same keys turn a selected stack under the Select tool, when it is the only element selected. The
+stops come from the walls of the stack's base floor around its center, by the same rule as for the
+ghost, and the live region says the new angle. A new optional function on an element's editor entry
+returns the command for one turn and the sentence that goes with it, so the selection keys name no
+kind. A run of turns on one stack coalesces into one undo step, as other edits to a stack do. A turn
+may leave a corner of the stack inside a wall, as a typed angle in the inspector may.
 
 The tool's options strip gets a "Placement angle (deg)" field that sets the held rotation by
-typing. The ghost turns at each entry that reads as a number, before Enter, so a press on the plan
+typing. The ghost turns at each entry that reads as an angle, before Enter, so a press on the plan
 places the stack the user sees. That changes only the state of the tool and adds no undo step. The
 field never rewrites the text during the edit, and an empty or invalid entry keeps the last held
 angle. The inspector's "Angle (deg)" field already sets the rotation of a placed stack, and the two
@@ -131,6 +138,13 @@ stays armed. R changes the number in the field wherever the focus is, and Enter 
 the field. An angle field that nobody has edited commits nothing, so a held angle that is not a
 round number (33.69 shown for 33.690067 degrees) stays exact when a user tabs through the field. The
 chimney, stair, and furniture inspectors share that behavior.
+
+Every angle field reads a plain decimal with an optional minus sign, such as "45", "-30", or ".5",
+and ignores spaces around it. It refuses anything else, an empty field and "4,5" included, as the
+roof's pitch field does. On Enter or when the focus leaves, a refused entry changes nothing: the text
+stays, marked invalid, with the hint "Enter an angle in degrees, such as 45" tied to the field. The
+mark goes away as soon as the text reads as an angle, or when the angle changes from outside, for
+example by an undo.
 
 ### The finish
 
