@@ -25,6 +25,7 @@ import {
   type Porch,
   type PorchSteps,
   type Project,
+  type UnitSystem,
   type Wall,
 } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
@@ -114,11 +115,14 @@ export function frontPorchWithItsWestSideFull(): Porch {
   return { ...porch, steps: [...porch.steps, ...westSideFlights(porch)] }
 }
 
-function projectHolding(porch: Porch | undefined, upperFloor: boolean, walls: Wall[]): Project {
+function projectHolding(
+  porch: Porch | undefined,
+  { upperFloor, walls, units }: { upperFloor: boolean; walls: Wall[]; units: UnitSystem },
+): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
-    units: 'metric',
+    units,
     appVersion: '0.0.0',
   })
   const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls })
@@ -236,6 +240,8 @@ export interface MountSelectedPorchOptions {
   readonly collapsibleInspector?: boolean
   /** The walls of the ground floor, by default those of the invented rectangular story. */
   readonly walls?: Wall[]
+  /** The units of the project, by default metric. */
+  readonly units?: UnitSystem
 }
 
 /**
@@ -249,10 +255,11 @@ export function mountSelectedPorch(
     addedByCommand = false,
     collapsibleInspector = false,
     walls = rectangleWalls(),
+    units = 'metric',
   }: MountSelectedPorchOptions = {},
 ) {
   const session = createEditorSession(
-    projectHolding(addedByCommand ? undefined : porch, upperFloor, walls),
+    projectHolding(addedByCommand ? undefined : porch, { upperFloor, walls, units }),
   )
   if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
   const dispatch = vi.spyOn(session, 'dispatch')

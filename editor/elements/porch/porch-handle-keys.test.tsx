@@ -12,7 +12,7 @@ import {
   pressOnHandle,
   releaseOnHandle,
   sizeSentence,
-  sizesNamedIn,
+  sizeSentenceOf,
 } from './porch-handle-keys-test-support'
 import { frontPorch, mountSelectedPorch } from './porch-steps-test-support'
 
@@ -33,7 +33,7 @@ describe('an arrow key on the proxy of a porch handle', () => {
     const farEdge = -2500 - STEP_MM
     expect(sortedCorners(storedPorch()!)).toEqual(frontPorchCorners({ farEdge }))
     expect(liveRegionText()).toBe(sizeSentence({ farEdge }))
-    expect(liveRegionText()).toBe('Porch 6000 by 2500')
+    expect(liveRegionText()).toBe('Porch 6.00 m by 2.50 m')
   })
 
   it('moves it 1000 mm with Shift', async () => {
@@ -43,7 +43,7 @@ describe('an arrow key on the proxy of a porch handle', () => {
 
     const farEdge = -2500 - SHIFT_STEP_MM
     expect(sortedCorners(storedPorch()!)).toEqual(frontPorchCorners({ farEdge }))
-    expect(liveRegionText()).toBe('Porch 6000 by 3400')
+    expect(liveRegionText()).toBe('Porch 6.00 m by 3.40 m')
   })
 
   it('moves the two edges that meet at a corner handle', async () => {
@@ -52,7 +52,7 @@ describe('an arrow key on the proxy of a porch handle', () => {
     await pressOnHandle(SOUTH_EAST_CORNER, 'ArrowRight')
 
     expect(sortedCorners(storedPorch()!)).toEqual(frontPorchCorners({ east: 7000 + STEP_MM }))
-    expect(liveRegionText()).toBe('Porch 6100 by 2400')
+    expect(liveRegionText()).toBe('Porch 6.10 m by 2.40 m')
   })
 
   it('is claimed, so the porch is not also moved as a whole', async () => {
@@ -75,6 +75,18 @@ describe('an arrow key on the proxy of a porch handle', () => {
     expect(storedPorch()).toEqual(before)
     expect(session.canUndo()).toBe(false)
     expect(selection.getSelectedElements().map((element) => element.id)).toEqual([porch.id])
+  })
+})
+
+describe('the size that an arrow key on a handle names in an imperial project', () => {
+  it('is in feet and inches, as the lengths of the app are', async () => {
+    mountSelectedPorch(undefined, { units: 'imperial' })
+
+    await pressOnHandle(SOUTH_EDGE, 'ArrowDown')
+
+    expect(liveRegionText()).toBe(sizeSentence({ farEdge: -2500 - STEP_MM, units: 'imperial' }))
+    expect(liveRegionText()).toMatch(/^Porch \d+'.* by \d+'/)
+    expect(liveRegionText()).not.toContain('mm')
   })
 })
 
@@ -137,8 +149,9 @@ describe('an arrow key on a handle that would turn the porch inside out', () => 
 
     expect(sortedCorners(storedPorch()!)).toEqual(before)
     const [southWest, , , northEast] = before
-    const stored = `${northEast!.x - southWest!.x} by ${northEast!.y - southWest!.y}`
-    expect(sizesNamedIn(liveRegionText()).filter((size) => size !== stored)).toEqual([])
+    const stored = sizeSentenceOf(northEast!.x - southWest!.x, northEast!.y - southWest!.y)
+    expect(liveRegionText()).toContain(stored)
+    expect(liveRegionText().replace(stored, '')).not.toContain(' by ')
   })
 })
 

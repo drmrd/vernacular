@@ -1,6 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Point } from '../../../core'
+import {
+  formatAdaptiveLength,
+  preferencesForUnits,
+  type Point,
+  type UnitSystem,
+} from '../../../core'
 
 // The front porch: its west and east sides are 6000 mm apart, it stands on the face of the wall at
 // y = -100, and its far edge is 2400 mm out from that face.
@@ -76,15 +81,21 @@ export function frontPorchCorners({
   ]
 }
 
-/** The size sentence of a porch whose far edge and east side are at the given places. */
+/** The size sentence of a porch of the given sides, longer side first, in the units of the project. */
+export function sizeSentenceOf(
+  longSideMm: number,
+  shortSideMm: number,
+  units: UnitSystem = 'metric',
+): string {
+  const lengthOf = (mm: number): string => formatAdaptiveLength(mm, preferencesForUnits(units))
+  return `Porch ${lengthOf(longSideMm)} by ${lengthOf(shortSideMm)}`
+}
+
+/** The size sentence of the front porch whose far edge and east side are at the given places. */
 export function sizeSentence({
   farEdge = FAR_EDGE_MM,
   east = EAST_MM,
-}: { farEdge?: number; east?: number } = {}): string {
-  return `Porch ${east - WEST_MM} by ${WALL_FACE_MM - farEdge}`
-}
-
-/** The sizes, as "6000 by 2400", that a sentence names. */
-export function sizesNamedIn(text: string): string[] {
-  return [...text.matchAll(/(\d+) by (\d+)/g)].map((match) => `${match[1]} by ${match[2]}`)
+  units = 'metric',
+}: { farEdge?: number; east?: number; units?: UnitSystem } = {}): string {
+  return sizeSentenceOf(east - WEST_MM, WALL_FACE_MM - farEdge, units)
 }
