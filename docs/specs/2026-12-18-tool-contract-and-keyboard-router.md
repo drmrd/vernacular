@@ -710,7 +710,10 @@ The attachment computes the target facts with today's guards, moved from `keyboa
   and the rest reach the tool, so a user who has just chosen a shape in the options of the Roof
   tool can go on drawing;
 - a focused button owns the arrows, Home, and End, except against the candidate keys;
-- a focused button owns Enter, unless it is the chip of the armed tool.
+- a focused button owns Enter, unless it is the chip of the armed tool;
+- a focused button owns Space and `f` against the two viewport keys. Holding Space to pan and
+  pressing `f` to fit the plan both do nothing while a button has the focus, as today
+  (`isEditableTarget` in `editor/plan/use-viewport-controls.ts`).
 
 The candidate keys are the arrows that move the candidate point of section 6.5. The host registers
 them on the `tool` rung while the tool is at rest and on the `gesture` rung while work is in
@@ -726,9 +729,9 @@ button as the only sound place from which the keyboard can move the candidate. A
 every button its arrows would take that away and leave no sound way to draw there from the
 keyboard.
 
-`KeyBinding` (section 8.3) has no field for this rule or for the radio and checkbox rule. The pull
-request that moves the tool keys (step 3 of section 10.1) adds what resolution needs to tell these
-bindings apart.
+`KeyBinding` (section 8.3) has no field for this rule, for the viewport keys, or for the radio and
+checkbox rule. The pull request that moves the tool keys (step 3 of section 10.1) adds what
+resolution needs to tell these bindings apart.
 
 Issue #1679 makes the plan a focus stop, and in the same change a focused button owns its arrows
 against the candidate keys too. From then on the candidate moves only while the plan itself has
@@ -819,7 +822,7 @@ file.
 
 The tool commands have no key in this work (owner ruling 4, section 12). A tool is armed from the
 palette, the tools panel, or the tool rail, as today. The letters that ADR-0155 reserves arrive
-with the tool rack (#500), the surface that shows them, in a follow-up issue to be filed. That
+with the tool rack (#500), the surface that shows them, in #1687. That
 issue also settles the two reserved letters that are in use: `F` is fit to content, and `R`
 rotates.
 
@@ -963,7 +966,7 @@ Not taken:
 ### Ruling 4: the tool letters arrive with the tool rack
 
 The tool commands exist from #1522 and have no key. The letters of ADR-0155 arrive with the tool
-rack (#500) in a follow-up issue to be filed, which also settles `F` (fit to content today) and
+rack (#500) in #1687, which also settles `F` (fit to content today) and
 `R` (rotate today). Section 9 has the rule that a tool's own key and a selection's key outrank a
 tool letter. Step 4 of the migration then changes no key.
 

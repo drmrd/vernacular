@@ -49,7 +49,7 @@ A tool is one pure state machine behind one host, fed by one gesture primitive a
 7. One decision record, ADR-0283, covers the contract and the router.
 8. A wall run opens no transaction (owner ruling 1). The wall machine returns one `dispatch` for each placed wall and never `begin`. Escape ends the run and keeps its walls. Backspace returns `revert-own-entry` only while `ownsNewestEntry` is true. No cycle joins the entries of a run, and no effect exists for it. This matches decision 13 of the command layer plan.
 9. A handle edit starts from the keyboard at a focusable handle proxy (owner ruling 3). The handle entry on the element editor carries an id, a label, the point of the handle, and the machine. A proxy is a positioned element like `entity-proxy.tsx`, not a native button, so `key-target.ts` needs no new exception.
-10. The tool commands have no key (owner ruling 4). The letters of ADR-0155 and the `F` and `R` collisions belong to a follow-up issue to be filed, with the tool rack (#500). When the letters arrive they register on the `pane` rung, beneath the `selection` and `tool` rungs.
+10. The tool commands have no key (owner ruling 4). The letters of ADR-0155 and the `F` and `R` collisions belong to #1687, with the tool rack (#500). When the letters arrive they register on the `pane` rung, beneath the `selection` and `tool` rungs.
 11. Alt is a modifier on the input and never a binding. A machine reads `input.modifiers.alt`; Enter with Alt held reaches the machine as the same press with the modifier set.
 12. The effects speak the session interface of the command layer (its spec section 9; ADR-0282). A machine with a transaction open sends `replace` with the commands for the whole change since the gesture began, never a step since the last input, and no effect maps to the step-adding `dispatch` of the transaction handle. One command with no transaction open is `dispatch`; a group that is one unit of work is `transact`. The runner asks the port whether its transaction is still open before each step and cancels the machine with cause `interrupted` when another write ended it (spec sections 4, 5.3, and 6.1).
 
@@ -286,7 +286,7 @@ The plan's pull requests match the open issues one to one, with #1521 in two par
 | #1523 | Replace "A wall run is one transaction: Escape discards it, and finishing commits it" with owner ruling 1 (each wall is its own undo entry, Escape keeps the placed walls), and drop the dependency on #1456. |
 | #1525 | Add the Porch tool's own landing as a dependency.                                                                                                                                                             |
 | #1528 | Name the hand-over machines as the chosen shape. Name the focusable handle proxies (owner ruling 3) as the keyboard start in the done condition.                                                              |
-| new   | A follow-up issue to be filed for the tool letter keys and the `F` and `R` collisions, linked from #500 (owner ruling 4).                                                                                     |
+| #1687 | Filed for the tool letter keys and the `F` and `R` collisions, linked from #500 (owner ruling 4).                                                                                                             |
 | new   | One issue for narrowing the viewport and walk keys to the focused pane (rung 7).                                                                                                                              |
 
 ## Review focus
@@ -321,7 +321,7 @@ Each pull request: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm tes
 
 - Typed length and angle entry (#1121). The router reserves its rung and the contract reserves its input.
 - The tool rack, the status rail, and key hints (#500), and the live readout (#502).
-- The tool letter keys of ADR-0155 and the `F` and `R` collisions (a follow-up issue to be filed, with #500).
+- The tool letter keys of ADR-0155 and the `F` and `R` collisions (#1687, with #500).
 - Joining the walls of a run into one undo step. The owner ruled against it.
 - The measure tool (#430), which follows PR 8 as one registry entry.
 - Transactions in the session (#1456) and the live drags (#1457, #1458).

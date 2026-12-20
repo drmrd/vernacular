@@ -139,7 +139,7 @@ gesture primitive, and for one router.
     that move a tool's candidate point. Those keys work from a plain button today, and on an empty
     floor a user without a pointer has no other sound place to press them.
 20. **Tools get their letter keys with the tool rack.** The commands that arm the tools exist and
-    have no key. A follow-up issue to be filed adds the letters that ADR-0155 reserves, together
+    have no key. Issue #1687 adds the letters that ADR-0155 reserves, together
     with the rack (#500) that shows them, and settles `F` and `R`, which fit to content and
     rotate use today. A tool letter registers on the `pane` rung, so a key of the armed tool or of
     the selection outranks it. `R` and `Shift+R` keep turning a chimney stack that is being placed
