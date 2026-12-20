@@ -25,8 +25,8 @@ const GAP_BELOW_TOLERANCE_MM = 0.0004
 const GAP_ABOVE_TOLERANCE_MM = 0.005
 const OVERHANG_MM = 600
 const OVERHANG_OVERLAP_MM = 200
-const GRID_COLUMNS = 3
-const GRID_ROWS = 2
+const GRID_COLUMNS = 5
+const GRID_ROWS = 4
 
 /** A building of the given floors, with the project around it left empty. */
 export function projectOf(building: Pick<Project, 'floors'>): Project {
