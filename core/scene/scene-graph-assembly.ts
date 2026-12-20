@@ -6,7 +6,7 @@ import type {
 } from '../elements/element-kind'
 import type { ElementSceneNode } from '../elements/element-scene-node'
 import { resolveGradeElevation } from '../model/site'
-import type { Floor, FurnitureInstance, Point, Project, Wall } from '../model/types'
+import type { Floor, FurnitureInstance, Project, Wall } from '../model/types'
 import type { FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type {
   DimensionSceneNode,
@@ -32,7 +32,7 @@ export interface SceneNodeDerivations {
   readonly roomNodes: (
     floor: Floor,
     geometry: FloorPlanGeometry,
-    footprints: readonly (readonly Point[])[],
+    cutShapes: readonly RoomCutShape[],
   ) => RoomSceneNode[]
   readonly underlayNodes: (floor: Floor) => UnderlaySceneNode[]
   readonly openingNodes: (
@@ -81,8 +81,8 @@ function roomCutsOf(
   )
 }
 
-function footprintsOn(floor: Floor, cuts: readonly RoomCutShape[]): (readonly Point[])[] {
-  return cuts.filter(({ floorId }) => floorId === floor.id).map(({ footprint }) => footprint)
+function cutShapesOn(floor: Floor, shapes: readonly RoomCutShape[]): RoomCutShape[] {
+  return shapes.filter(({ floorId }) => floorId === floor.id)
 }
 
 /**
@@ -105,7 +105,7 @@ export function assembleSceneGraph(
   const elements = deriveElementsOfKinds(project, kindDerivers, { planGeometry })
   const roomCuts = roomCutsOf(elements, kindDerivers)
   const roomsByFloor = floorsWithGeometry.map(({ floor, geometry }) =>
-    derive.roomNodes(floor, geometry, footprintsOn(floor, roomCuts)),
+    derive.roomNodes(floor, geometry, cutShapesOn(floor, roomCuts)),
   )
   return sceneGraphOf({
     nodes: project.floors.map((floor) => derive.floorNode(floor)),

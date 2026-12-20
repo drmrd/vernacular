@@ -390,8 +390,8 @@ export const PURE_NODE_DERIVATIONS: SceneNodeDerivations = {
   floorNode: deriveFloorNode,
   wallNode: deriveWallNode,
   planGeometry: (floor, records) => deriveFloorPlanGeometry(floor, { records }),
-  roomNodes: (floor, geometry, footprints) =>
-    roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, footprints)),
+  roomNodes: (floor, geometry, cutShapes) =>
+    roomNodesFromPlanGeometry(floor, geometry).map((room) => cutRoomNode(room, cutShapes)),
   underlayNodes: deriveUnderlayNodesForFloor,
   openingNodes: deriveOpeningNodesForFloor,
   dimensionNodes: deriveDimensionNodesForFloor,

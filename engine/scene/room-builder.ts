@@ -154,10 +154,10 @@ function slabCaps(node: RoomSceneNode): RoomCapGeometry[] {
   return regionCaps(node.cut.outer)
 }
 
-/** The caps of the ceiling: one per clear piece of a cut room, or the room's own clear cap. */
+/** The caps of the ceiling: one per ceiling piece of a cut room, or the room's own clear cap. */
 function ceilingCaps(node: RoomSceneNode): RoomCapGeometry[] {
   if (node.cut === undefined) return [roomCapGeometry(node.clearPolygon, node.holes)]
-  return regionCaps(node.cut.clear)
+  return regionCaps(node.cut.ceiling)
 }
 
 /**
@@ -233,7 +233,7 @@ function buildSlabMesh(
 
 /**
  * Builds the ceiling as downward-facing caps at the room's ceiling height, one
- * per clear piece of a cut room. The axis map is orientation-preserving, so the slab's cap triangulation
+ * per ceiling piece of a cut room. The axis map is orientation-preserving, so the slab's cap triangulation
  * faces world `+Y` in its natural order; the ceiling reverses that winding to face
  * world `-Y` (down into the room) and draws the `base` role.
  */

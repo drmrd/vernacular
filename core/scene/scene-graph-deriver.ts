@@ -1,5 +1,5 @@
 import { BUILTIN_ELEMENT_KINDS } from '../elements/builtin-kinds'
-import type { ElementKindRegistry } from '../elements/element-kind'
+import type { ElementKindRegistry, RoomCutShape } from '../elements/element-kind'
 import { openingsWithHosts } from './opening-hosts'
 import { openingRoomSide } from './opening-room-side'
 import { cutRoomNode } from './room-cut'
@@ -14,7 +14,7 @@ import {
 } from './scene-graph'
 import { assembleSceneGraph, createKindNodeDerivers } from './scene-graph-assembly'
 import type { SceneNodeDerivations } from './scene-graph-assembly'
-import type { Floor, FurnitureInstance, Opening, Point, Project, Stair, Wall } from '../model/types'
+import type { Floor, FurnitureInstance, Opening, Project, Stair, Wall } from '../model/types'
 import { getOrCreate } from '../topology/get-or-create'
 import { createPlanGeometryDeriver, type FloorPlanGeometry } from '../topology/floor-plan-geometry'
 import type {
@@ -141,27 +141,28 @@ function roomNodesFor(
   return nodes
 }
 
-/** The room nodes after the cut, plus the key of the footprints that cut them. */
+/** The room nodes after the cut, plus the key of the shapes that cut them. */
 interface CachedCutRoomNodes {
-  footprintsKey: string
+  cutShapesKey: string
   nodes: RoomSceneNode[]
 }
 
 /**
- * Cuts a floor's room nodes, reusing the cut nodes while the uncut nodes and every footprint corner
- * are unchanged. The footprints come in new arrays on each derivation, so they are compared by
- * value. Module-scope so the deriver closure stays under its line cap, like `roomNodesFor`.
+ * Cuts a floor's room nodes, reusing the cut nodes while the uncut nodes, every footprint
+ * corner, and every top are unchanged. The shapes come in new arrays on each derivation, so they are
+ * compared by value. The uncut nodes carry the ceiling heights that the tops are measured against.
+ * Module-scope so the deriver closure stays under its line cap, like `roomNodesFor`.
  */
 function cutRoomNodesFor(
   cutRoomCache: WeakMap<readonly RoomSceneNode[], CachedCutRoomNodes>,
   uncutNodes: readonly RoomSceneNode[],
-  footprints: readonly (readonly Point[])[],
+  cutShapes: readonly RoomCutShape[],
 ): RoomSceneNode[] {
-  const footprintsKey = JSON.stringify(footprints)
+  const cutShapesKey = JSON.stringify(cutShapes)
   const cached = cutRoomCache.get(uncutNodes)
-  if (cached?.footprintsKey === footprintsKey) return cached.nodes
-  const nodes = uncutNodes.map((room) => cutRoomNode(room, footprints))
-  cutRoomCache.set(uncutNodes, { footprintsKey, nodes })
+  if (cached?.cutShapesKey === cutShapesKey) return cached.nodes
+  const nodes = uncutNodes.map((room) => cutRoomNode(room, cutShapes))
+  cutRoomCache.set(uncutNodes, { cutShapesKey, nodes })
   return nodes
 }
 
@@ -245,7 +246,7 @@ function furnitureNodeFor(
  * The floor cache and the stair cache are keyed on the whole source (the `Floor`
  * object, the `project.stairs` array), so they store the node alone and compare
  * nothing. The cut room entry is keyed on the floor's uncut room nodes and compares the
- * footprints that cut them. The other four entries each store every value that their node reads
+ * shapes that cut them. The other four entries each store every value that their node reads
  * and that their key does not capture, and compare it on a hit: the wall entry
  * compares the floor's id and `defaultCeilingHeight`; the room entry, the floor's
  * id, `defaultCeilingHeight`, and the plan geometry's rooms; the opening entry, the floor's id, the host wall reference, the
@@ -272,8 +273,8 @@ export function createSceneGraphDeriver(
     floorNode: (floor) => getOrCreate(floorCache, floor, () => deriveFloorNode(floor)),
     wallNode: (floor, wall) => wallNodeFor(wallCache, floor, wall),
     planGeometry: (floor, records) => planGeometryOfFloor(floor, records),
-    roomNodes: (floor, geometry, footprints) =>
-      cutRoomNodesFor(cutRoomCache, roomNodesFor(roomCache, { floor, geometry }), footprints),
+    roomNodes: (floor, geometry, cutShapes) =>
+      cutRoomNodesFor(cutRoomCache, roomNodesFor(roomCache, { floor, geometry }), cutShapes),
     openingNodes: (floor, rooms, geometry) =>
       openingNodesFor(openingCache, { floor, geometry }, rooms),
     stairNodes: (project) =>

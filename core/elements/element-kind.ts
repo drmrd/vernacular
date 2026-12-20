@@ -29,6 +29,8 @@ export interface RoomCutShape {
   readonly floorId: string
   /** A convex ring of plan corners in millimeters, wound either way. */
   readonly footprint: readonly Point[]
+  /** Where the element ends, in millimeters from that floor's finished floor. */
+  readonly top: number
 }
 
 export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
