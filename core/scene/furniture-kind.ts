@@ -13,6 +13,7 @@ export const FURNITURE_KIND_ID = 'furniture'
  */
 export const furnitureKind: ElementKind<FurnitureSceneNode> = {
   id: FURNITURE_KIND_ID,
+  store: { floorList: 'furniture' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...furnitureHit,

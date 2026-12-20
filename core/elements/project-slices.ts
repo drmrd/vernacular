@@ -8,12 +8,12 @@ export function mapFloors(project: Project, update: (floor: Floor) => Floor): Pr
 }
 
 /** The keys of a floor whose value is always a list of items that carry an id. */
-type FloorListKey = {
+type RequiredFloorListKey = {
   [Key in keyof Floor]-?: Floor[Key] extends { id: string }[] ? Key : never
 }[keyof Floor]
 
 /** The project with one list on each floor run through `update`. A floor whose list came back as the same array stays the same object. */
-export function mapFloorLists<Key extends FloorListKey>(
+export function mapFloorLists<Key extends RequiredFloorListKey>(
   project: Project,
   key: Key,
   update: (items: Floor[Key]) => Floor[Key],

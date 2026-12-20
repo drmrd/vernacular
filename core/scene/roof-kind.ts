@@ -127,6 +127,7 @@ function createRoofNodeDeriver(): NodeDeriver<RoofSceneNode> {
  */
 export const roofKind: ElementKind<RoofSceneNode> = {
   id: ROOF_KIND_ID,
+  store: { floorList: 'roofs' },
   createNodeDeriver: createRoofNodeDeriver,
   planPrimitives: roofPlanPrimitives,
   ...roofHit,

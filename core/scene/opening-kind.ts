@@ -13,6 +13,7 @@ export const OPENING_KIND_ID = 'opening'
  */
 export const openingKind: ElementKind<OpeningSceneNode> = {
   id: OPENING_KIND_ID,
+  store: { floorList: 'openings' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...openingHit,

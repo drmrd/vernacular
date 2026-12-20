@@ -13,6 +13,7 @@ export const WALL_KIND_ID = 'wall'
  */
 export const wallKind: ElementKind<WallSceneNode> = {
   id: WALL_KIND_ID,
+  store: { floorList: 'walls' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...wallHit,

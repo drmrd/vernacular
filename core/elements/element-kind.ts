@@ -7,6 +7,7 @@ import type { LabelContext } from './element-label'
 import type { ElementSceneNode } from './element-scene-node'
 import type { PlanContext, PlanPrimitive } from './plan-primitive'
 import { isValidKindId } from './element-ref'
+import type { ElementStore } from './element-store'
 
 export interface DerivationContext {
   /**
@@ -42,6 +43,8 @@ export interface RoomCutShape {
 export interface ElementKind<Node extends ElementSceneNode = ElementSceneNode>
   extends ElementHitFields<Node>, ElementEditFields {
   readonly id: string
+  /** Absent for a kind that is derived and has no stored elements, such as the rooms. */
+  readonly store?: ElementStore
   createNodeDeriver(): NodeDeriver<Node>
   planPrimitives(node: Node, context: PlanContext): readonly PlanPrimitive[]
   label(node: Node, index: number, context: LabelContext<Node>): string

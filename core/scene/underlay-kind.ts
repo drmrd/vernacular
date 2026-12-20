@@ -13,6 +13,7 @@ export const UNDERLAY_KIND_ID = 'underlay'
  */
 export const underlayKind: ElementKind<UnderlaySceneNode> = {
   id: UNDERLAY_KIND_ID,
+  store: { floorList: 'underlays' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...underlayHit,

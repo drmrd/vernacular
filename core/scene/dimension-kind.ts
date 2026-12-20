@@ -13,6 +13,7 @@ export const DIMENSION_KIND_ID = 'dimension'
  */
 export const dimensionKind: ElementKind<DimensionSceneNode> = {
   id: DIMENSION_KIND_ID,
+  store: { floorList: 'dimensions' },
   createNodeDeriver: derivedByTheSceneGraph,
   planPrimitives: () => [],
   ...dimensionHit,
