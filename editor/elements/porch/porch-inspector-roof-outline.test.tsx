@@ -67,11 +67,12 @@ describe('the roof edge kinds of a porch that the command for its outline sets',
       edge.kind === 'open' ? { ...edge, roofEdge: 'gable' as const } : edge,
     )
 
-    expect(() =>
-      session.dispatch(setPorchOutline(PORCH_FLOOR_ID, 'porch-sample', outline)),
-    ).toThrow(
-      expect.objectContaining({ cause: expect.objectContaining({ message: ONLY_EAVE_REASON }) }),
-    )
+    const outcome = session.dispatch(setPorchOutline(PORCH_FLOOR_ID, 'porch-sample', outline))
+
+    expect(outcome).toMatchObject({
+      status: 'rejected',
+      rejection: { message: ONLY_EAVE_REASON },
+    })
 
     expect(storedPorch(session)).toStrictEqual(samplePorch())
     expect(session.canUndo()).toBe(false)
