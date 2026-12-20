@@ -502,19 +502,23 @@ The session does not throttle. One step for each animation frame is the gesture 
 
 ## 13. How tools use it
 
-The tool contract belongs to #691. A tool's state machine returns, with its next state and its preview, one of these for the host to apply:
+The tool contract belongs to #691, and its specification (`docs/specs/2026-12-18-tool-contract-and-keyboard-router.md`, ADR-0283) names the effects. A tool's state machine returns effects with its next state, and the tool host applies them. Apart from the guarded `undo()` of a wall run (item 3 below), six effects write to the document:
 
-- commands to apply as one step: the host calls `session.transact`;
-- the content of a change in progress: the host opens a transaction if none is open and calls `replace`;
-- commit, or discard.
+- `dispatch`, one command as one step: the host calls `session.dispatch`;
+- `transact`, several commands as one step: the host calls `session.transact`;
+- `begin`, the start of a change in progress: the host calls `beginTransaction` and keeps the handle;
+- `replace`, the content of that change: the host calls `replace` on the handle, with the commands for the whole change since the gesture began;
+- `commit` and `discard`, which end it.
+
+No effect adds a single step to an open transaction, so a tool never calls the handle's `dispatch`. A drag that sent a step for each pointer move would run the handlers through every position on the way and leave a command for each move in the history entry. A `replace` with the whole change gives the document that one command on release gives today (section 2.4).
 
 What the host can rely on:
 
 1. Escape is `discard`. No history entry is left, and every view returns to the committed document in the same notification.
 2. A pointer move and an arrow-key nudge during one drag are both a `replace` with the total so far, so they are one undo step (#1527).
-3. A wall run opens no transaction (owner item 8). Each wall is committed as its own undo entry when its end corner is placed, as ADR-0060 decided, and the wall tool returns it as commands to apply as one step. The committed document holds the wall at once, so autosave sees it and a crash during a run loses no placed wall. After a run, each undo removes one wall, so a room of six walls takes six. Backspace during a run stays what it is today: an `undo()` that the run makes only while the newest history entry is still its own. Escape ends the run and keeps its walls.
-4. A placement is one `transact` (#1524).
-5. A transaction can be ended by another write (section 9.4). A tool checks `isOpen()` before it continues and returns to its idle state when the transaction is gone.
+3. A wall run opens no transaction (owner item 8). Each wall is committed as its own undo entry when its end corner is placed, as ADR-0060 decided, and the wall tool returns it as one `dispatch`. The committed document holds the wall at once, so autosave sees it and a crash during a run loses no placed wall. After a run, each undo removes one wall, so a room of six walls takes six. Backspace during a run stays what it is today: an `undo()` that the run makes only while the newest history entry is still its own. Escape ends the run and keeps its walls.
+4. A placement is one step: one `dispatch` when it is one command, and one `transact` when it needs several (#1524).
+5. A transaction can be ended by another write (section 9.4). A tool's state machine cannot ask the session, so the host checks `isOpen()` before it passes the machine its next input. When the transaction is gone, the host cancels the machine, which returns to its idle state, and ignores the rest of that gesture.
 6. The host ends its transaction when its tool is put away or the active floor changes. A drag that has not finished is discarded.
 
 No transaction in this design stays open for longer than one drag or one field edit, so a run of walls never holds autosave back.

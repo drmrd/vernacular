@@ -257,8 +257,13 @@ For a stored document that breaks a rule:
   when #1462 lands.
 - A stored plan with two roofs on one footprint, or two chimney stacks that overlap on a shared
   floor, is listed when it opens.
-- A tool cannot assume that its transaction is still open. It checks, and a step sent to a
-  transaction that has ended is rejected and changes nothing.
+- A tool cannot assume that its transaction is still open. The tool host checks before each input
+  and cancels the tool when the transaction is gone (ADR-0283). A step sent to a transaction that
+  has ended is rejected and changes nothing.
+- A tool writes through four calls: `dispatch` for one command, `transact` for a group, and
+  `beginTransaction` with `replace` for a drag. A drag replaces the content with its whole change
+  on each move and never adds a step, so its history entry holds the commands of the last
+  replacement.
 - The editor keeps calling the rule functions to clamp and to explain. The handlers are what
   cannot be bypassed.
 
