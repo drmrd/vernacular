@@ -1,7 +1,12 @@
 import { act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Point } from '../../core'
-import { mountRoofsWithTestHandles, SOUTH_CORNER } from './element-handles-test-support'
+import { ROOF_KIND_ID } from '../../core'
+import {
+  mountRoofsWithTestHandles,
+  SECOND_ROOF_ID,
+  SOUTH_CORNER,
+} from './element-handles-test-support'
 
 afterEach(() => {
   cleanup()
@@ -14,7 +19,9 @@ const FIRST_MOVE: Point = { x: -300, y: -200 }
 const SECOND_MOVE: Point = { x: -500, y: -100 }
 const INSIDE_THE_ROOF: Point = { x: 5000, y: 3000 }
 const FINGER = { pointerId: 1 }
-const OTHER_FINGER = { pointerId: 2 }
+const OTHER_FINGER = { pointerId: 2, isPrimary: false }
+const LATER_TAP = { pointerId: 3 }
+const SECOND_ROOF_CENTER: Point = { x: 25000, y: 3000 }
 /** Close enough to the corner handle to grab it, at the fixed zoom of the plan. */
 const NINETY_MM_OUT: Point = { x: 90, y: 0 }
 const TWO_MM_MORE: Point = { x: 92, y: 0 }
@@ -40,6 +47,22 @@ describe('a drag of a handle while a second finger touches the plan', () => {
     act(() => void session.undo())
     expect(roofOutline()).toEqual(before)
     expect(session.canUndo()).toBe(false)
+  })
+})
+
+describe('a drag of a handle whose release never came', () => {
+  it('ends with the primary press of another pointer, which selects what is under it', () => {
+    const { pressDown, dragTo, touchDown, release, selection, roofOutline, session } =
+      mountRoofsWithTestHandles()
+    pressDown(SOUTH_CORNER, FINGER)
+    dragTo(FIRST_MOVE, FINGER)
+
+    touchDown(SECOND_ROOF_CENTER, LATER_TAP)
+    release(SECOND_ROOF_CENTER, LATER_TAP)
+
+    expect(selection.getSelectedElements()).toEqual([{ kind: ROOF_KIND_ID, id: SECOND_ROOF_ID }])
+    expect(roofOutline().find((edge) => edge.id === 'south')?.start).toEqual(FIRST_MOVE)
+    expect(session.canUndo()).toBe(true)
   })
 })
 

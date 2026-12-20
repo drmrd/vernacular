@@ -88,6 +88,8 @@ export interface PressOptions {
   readonly altKey?: boolean
   /** The pointer of a press kept down by `heldPointer`, such as one finger of several; the mouse when absent. */
   readonly pointerId?: number
+  /** Whether the pointer is the primary one of its kind; true when absent, as for a mouse or a lone finger. */
+  readonly isPrimary?: boolean
 }
 
 /** Presses Escape on the window and waits until the keystroke is settled; says if a tool claimed it. */
@@ -142,6 +144,7 @@ interface Held {
   readonly buttons: number
   readonly altKey?: boolean
   readonly pointerId?: number | undefined
+  readonly isPrimary?: boolean | undefined
 }
 
 const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
@@ -249,36 +252,52 @@ function heldMask(button: number): number {
   return button === 1 ? MIDDLE_BIT : SECONDARY_BIT
 }
 
-/**
- * Pointer input that keeps a press down across several events, for a drag the test steers move by
- * move. The plan must already have the fixed viewport that `planPointer` sets.
- */
-export function heldPointer(probed: Probed) {
-  const send = (type: string, point: Point, { button, buttons, pointerId }: Held): void => {
+/** Sends one pointer event on the plan canvas, from the pointer and the buttons that `held` names. */
+function heldSender(probed: Probed) {
+  return (type: string, point: Point, held: Held): void => {
+    const { button, buttons, pointerId, isPrimary = true } = held
     if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
     const at = worldToScreen(point, probed.viewport.viewport)
     const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons }
     const event = new MouseEvent(type, init)
     if (pointerId !== undefined) Object.defineProperty(event, 'pointerId', { value: pointerId })
+    Object.defineProperty(event, 'isPrimary', { value: isPrimary })
     fireEvent(canvasOfPlan(), event)
   }
+}
+
+/** The pointer and button of `options`, with its button held down or, when `down` is false, let go. */
+function heldBy(
+  { button = PRIMARY_BUTTON, pointerId, isPrimary }: PressOptions,
+  down = true,
+): Held {
+  return { button, buttons: down ? heldMask(button) : 0, pointerId, isPrimary }
+}
+
+/**
+ * Pointer input that keeps a press down across several events, for a drag the test steers move by
+ * move. The plan must already have the fixed viewport that `planPointer` sets.
+ */
+export function heldPointer(probed: Probed) {
+  const send = heldSender(probed)
   return {
     /** A move to `point`, then a press there that stays down: the start of a drag. */
-    pressDown(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
-      send('pointermove', point, { ...MOVE, pointerId })
-      send('pointerdown', point, { button, buttons: heldMask(button), pointerId })
+    pressDown(point: Point, options: PressOptions = {}): void {
+      const { pointerId, isPrimary } = options
+      send('pointermove', point, { ...MOVE, pointerId, isPrimary })
+      send('pointerdown', point, heldBy(options))
     },
     /** A press at `point` that stays down with no move before it, as a finger arrives. */
-    touchDown(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
-      send('pointerdown', point, { button, buttons: heldMask(button), pointerId })
+    touchDown(point: Point, options: PressOptions = {}): void {
+      send('pointerdown', point, heldBy(options))
     },
     /** A move to `point` while the button of the press is still held. */
-    dragTo(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
-      send('pointermove', point, { button, buttons: heldMask(button), pointerId })
+    dragTo(point: Point, options: PressOptions = {}): void {
+      send('pointermove', point, heldBy(options))
     },
     /** The release of a press that stayed down. */
-    release(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
-      send('pointerup', point, { button, buttons: 0, pointerId })
+    release(point: Point, options: PressOptions = {}): void {
+      send('pointerup', point, heldBy(options, false))
     },
     /** The system takes the pointer away, as it does when a palm rests on a touch screen. */
     cancelAt(point: Point): void {
