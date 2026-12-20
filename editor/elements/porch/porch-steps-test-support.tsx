@@ -25,6 +25,7 @@ import {
   type Porch,
   type PorchSteps,
   type Project,
+  type Wall,
 } from '../../../core'
 import { createEditorSession } from '../../../session/testing'
 import { ThemeProvider } from '../../design-system'
@@ -41,7 +42,12 @@ import type { ViewMode } from '../../viewport/view-mode'
 import { ActiveToolProvider } from '../../tools/active-tool-provider'
 import { ActiveToolStatus } from '../../tools/active-tool-status-test-support'
 import { EditLayerProvider } from '../../tools/edit-layer-provider'
-import { planPointer, planProbeElement, type Probed } from '../roof/roof-tool-plan-test-support'
+import {
+  heldPointer,
+  planPointer,
+  planProbeElement,
+  type Probed,
+} from '../roof/roof-tool-plan-test-support'
 import { GROUND_FLOOR_ID, rectangleWalls, UPPER_FLOOR_ID } from '../roof/roof-tool-test-support'
 import { EAST_OUT, WEST_ON_FACE } from './porch-tool-test-support'
 
@@ -108,14 +114,14 @@ export function frontPorchWithItsWestSideFull(): Porch {
   return { ...porch, steps: [...porch.steps, ...westSideFlights(porch)] }
 }
 
-function projectHolding(porch: Porch | undefined, upperFloor: boolean): Project {
+function projectHolding(porch: Porch | undefined, upperFloor: boolean, walls: Wall[]): Project {
   const project = createEmptyProject({
     name: 'House',
     period: 'victorian',
     units: 'metric',
     appVersion: '0.0.0',
   })
-  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls: rectangleWalls() })
+  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls })
   project.floors = [porch === undefined ? ground : { ...ground, porches: [porch] }]
   if (upperFloor) {
     const elevation = ground.defaultCeilingHeight
@@ -208,6 +214,19 @@ function shellOver(
   )
 }
 
+/** The segments the plan marks right now, normalized as `normalizedSides` does. */
+function markedSidesOf(probed: Probed): Side[] {
+  const viewport = probed.viewport?.viewport
+  if (viewport === undefined) throw new Error('expected a viewport for the plan')
+  const end = (line: Element, x: string, y: string): Point =>
+    screenToWorld({ x: Number(line.getAttribute(x)), y: Number(line.getAttribute(y)) }, viewport)
+  return normalizedSides(
+    screen
+      .queryAllByTestId('plan-tool-mark')
+      .map((line): Side => [end(line, 'x1', 'y1'), end(line, 'x2', 'y2')]),
+  )
+}
+
 export interface MountSelectedPorchOptions {
   /** Adds an empty floor above the ground floor, for a test that changes the active floor. */
   readonly upperFloor?: boolean
@@ -215,6 +234,8 @@ export interface MountSelectedPorchOptions {
   readonly addedByCommand?: boolean
   /** The inspector sits in a pane of the app frame that unmounts its children when it collapses. */
   readonly collapsibleInspector?: boolean
+  /** The walls of the ground floor, by default those of the invented rectangular story. */
+  readonly walls?: Wall[]
 }
 
 /**
@@ -227,10 +248,11 @@ export function mountSelectedPorch(
     upperFloor = false,
     addedByCommand = false,
     collapsibleInspector = false,
+    walls = rectangleWalls(),
   }: MountSelectedPorchOptions = {},
 ) {
   const session = createEditorSession(
-    projectHolding(addedByCommand ? undefined : porch, upperFloor),
+    projectHolding(addedByCommand ? undefined : porch, upperFloor, walls),
   )
   if (addedByCommand) session.dispatch(addPorch(GROUND_FLOOR_ID, porch))
   const dispatch = vi.spyOn(session, 'dispatch')
@@ -239,17 +261,6 @@ export function mountSelectedPorch(
   const probed: Probed = {}
   render(shellOver({ session, selection, activeFloor }, probed, collapsibleInspector))
   act(() => selection.setSelection([{ kind: PORCH_KIND_ID, id: porch.id }]))
-  const markedSides = (): Side[] => {
-    const viewport = probed.viewport?.viewport
-    if (viewport === undefined) throw new Error('expected a viewport for the plan')
-    const end = (line: Element, x: string, y: string): Point =>
-      screenToWorld({ x: Number(line.getAttribute(x)), y: Number(line.getAttribute(y)) }, viewport)
-    return normalizedSides(
-      screen
-        .queryAllByTestId('plan-tool-mark')
-        .map((line): Side => [end(line, 'x1', 'y1'), end(line, 'x2', 'y2')]),
-    )
-  }
   return {
     session,
     selection,
@@ -260,8 +271,9 @@ export function mountSelectedPorch(
     storedPorch: (): Porch | undefined =>
       session.getProject().floors.find((floor) => floor.id === GROUND_FLOOR_ID)?.porches?.[0],
     /** The segments the plan marks right now, normalized as `normalizedSides` does. */
-    markedSides,
+    markedSides: () => markedSidesOf(probed),
     ...planPointer(probed, activeFloor),
+    ...heldPointer(probed),
   }
 }
 
