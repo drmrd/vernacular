@@ -2,7 +2,7 @@ import { act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { CANDIDATE_STEP_MM } from '../../plan/keyboard-candidate'
-import { focusUnrelatedCheckbox } from '../roof/roof-tool-plan-test-support'
+import { focusUnrelatedCheckbox } from '../../plan/unrelated-checkbox-test-support'
 import { mountArmed } from './chimney-tool-test-support'
 
 const STEPS_RIGHT = 20

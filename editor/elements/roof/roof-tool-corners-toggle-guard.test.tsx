@@ -9,7 +9,8 @@ import {
   mountInCorners,
   setCornersAt,
 } from './roof-tool-corners-test-support'
-import { focusUnrelatedCheckbox, liveRegionText } from './roof-tool-plan-test-support'
+import { focusUnrelatedCheckbox } from '../../plan/unrelated-checkbox-test-support'
+import { liveRegionText } from './roof-tool-plan-test-support'
 
 function toolIsChecked(name: 'Roof' | 'Select'): boolean {
   return screen.getByRole('radio', { name }).getAttribute('aria-checked') === 'true'

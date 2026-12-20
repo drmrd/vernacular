@@ -8,7 +8,8 @@ import {
   mountInCorners,
   setCornersAt,
 } from './roof-tool-corners-test-support'
-import { focusUnrelatedCheckbox, liveRegionText } from './roof-tool-plan-test-support'
+import { focusUnrelatedCheckbox } from '../../plan/unrelated-checkbox-test-support'
+import { liveRegionText } from './roof-tool-plan-test-support'
 
 describe('Escape with the Roof tool in Corners while a checkbox outside the tool options holds focus', () => {
   it('drops the corners and keeps the tool', async () => {
