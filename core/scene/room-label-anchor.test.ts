@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pointInPolygon, polygonCentroid } from '../geometry/polygon'
-import type { PlanRegion } from '../geometry/region-difference'
+import { regionsArea, type PlanRegion } from '../geometry/region-difference'
 import { createChimney } from '../model/factories'
 import type { Chimney, Point } from '../model/types'
 import {
@@ -128,6 +128,23 @@ describe('the label anchor of a room that a stack divides in two', () => {
       expect(anchor.y).toBeGreaterThan(NORTH_PIECE_SOUTH_EDGE_MM)
       expect(anchor.y).toBeLessThan(NORTH_PIECE_NORTH_EDGE_MM)
       expect(insideAPiece(anchor, room.cut!.clear)).toBe(true)
+    },
+  )
+})
+
+describe('the label anchor of a room that a stack divides into two pieces of equal area', () => {
+  const middleDivider = stackOf({ x: 557, y: 2000 }, 1200, 1100)
+
+  it.each(roomWith(NARROW_ROOM, NARROW_ROOM_PROBE, [middleDivider]))(
+    'lies in the first piece, on every call ($name)',
+    ({ room }) => {
+      const [first, second] = room.cut!.clear
+      const anchor = roomLabelAnchor(room)
+
+      expect(room.cut!.clear).toHaveLength(2)
+      expect(regionsArea([first!])).toBe(regionsArea([second!]))
+      expect(insideAPiece(anchor, [first!])).toBe(true)
+      expect(roomLabelAnchor(room)).toEqual(anchor)
     },
   )
 })
