@@ -102,4 +102,18 @@ describe('Segmented', () => {
       expect(screen.getByRole('button', { name })).not.toHaveClass('is-preview')
     }
   })
+
+  it('marks its group as wrapping when it takes the wrap option', () => {
+    // Spread so the test compiles before the option exists on the props.
+    const wrapping = { wrap: true }
+    render(<Segmented options={viewOptions} value="plan" onSelect={() => {}} {...wrapping} />)
+
+    expect(screen.getByRole('group')).toHaveClass('ds-segmented--wrap')
+  })
+
+  it('does not mark its group as wrapping when it takes no wrap option', () => {
+    render(<Segmented options={viewOptions} value="plan" onSelect={() => {}} />)
+
+    expect(screen.getByRole('group')).not.toHaveClass('ds-segmented--wrap')
+  })
 })

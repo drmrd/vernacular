@@ -30,4 +30,12 @@ describe('segmented.css', () => {
     expect(dimmingRule).toMatch(/opacity:\s*0\.5/)
     expect(dimmingRule).toMatch(/cursor:\s*not-allowed/)
   })
+
+  it('lets a wrapping group break its options onto more lines', () => {
+    // The roof form and the roof finish scope list hold up to nine options and sit in a
+    // panel 240px wide, so a group that never wraps pushes its last options out of sight.
+    const wrapping = css.match(/\.ds-segmented--wrap\s*\{[^}]*\}/)?.[0] ?? ''
+    expect(wrapping).not.toBe('')
+    expect(wrapping).toMatch(/flex-wrap:\s*wrap/)
+  })
 })

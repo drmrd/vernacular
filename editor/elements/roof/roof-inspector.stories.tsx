@@ -10,7 +10,10 @@ import {
 import { formatPitch } from '../pitch-entry'
 import { createEditorSession } from '../../../session/testing'
 import { inspectorStoryScene } from '../element-inspector-story-support'
-import { atInspectorPanelWidth } from '../inspector-panel-width-story-support'
+import {
+  atInspectorPanelWidth,
+  expectButtonsInsidePanel,
+} from '../inspector-panel-width-story-support'
 import { RoofInspector } from './roof-inspector'
 
 function sceneOf(roof: Roof) {
@@ -94,6 +97,8 @@ export const Mansard: Story = {
     await expect(screen.getByLabelText('Upper pitch')).toHaveValue(
       formatPitch(MANSARD_UPPER_PITCH, 'imperial'),
     )
+    await expectButtonsInsidePanel(canvasElement, 'Form')
+    await expectButtonsInsidePanel(canvasElement, 'Applies to')
   },
 }
 
@@ -108,5 +113,7 @@ export const MansardWithDeck: Story = {
     )
     await expect(screen.getByLabelText('Break height')).toBeVisible()
     await expect(screen.getByLabelText('Upper pitch')).toHaveValue('0')
+    await expectButtonsInsidePanel(canvasElement, 'Form')
+    await expectButtonsInsidePanel(canvasElement, 'Applies to')
   },
 }
