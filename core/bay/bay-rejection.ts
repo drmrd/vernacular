@@ -11,12 +11,18 @@ const RULE_OF_MESSAGE: { readonly [Key in BayMessageKey]: BayRuleName } = {
   depthTooSmall: 'bay/size',
   sideAngleOutOfRange: 'bay/size',
   frontTooShort: 'bay/size',
+  wallThicknessNotPositive: 'bay/size',
+  headHeightNotPositive: 'bay/size',
+  segmentsNotWhole: 'bay/size',
   acrossAnOpening: 'bay/clear-span',
   acrossAnotherBay: 'bay/clear-span',
   acrossAJunction: 'bay/clear-span',
   windowTooNarrow: 'bay/facet-window',
   windowTooWideForTheFacet: 'bay/facet-window',
   windowOffTheFacet: 'bay/facet-window',
+  windowHeightNotPositive: 'bay/facet-window',
+  sillBelowTheFloor: 'bay/facet-window',
+  jambBelowZero: 'bay/facet-window',
 }
 
 const RULE_BY_MESSAGE = new Map<string, BayRuleName>(

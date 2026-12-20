@@ -4,6 +4,7 @@ import { DEFAULT_BAY_JAMB_MM } from '../registries/bay-types'
 import { MIN_OPENING_WIDTH_MM } from '../topology/openings'
 import { facetLengths } from './bay-facets'
 import { BAY_MESSAGES } from './bay-messages'
+import { checkWindowHeights } from './bay-value-rules'
 
 /** The width of a window on its facet. One with no width of its own leaves a jamb at each end. */
 export function windowWidthOnFacet(
@@ -20,6 +21,8 @@ export function checkFacetWindow(
   facetLength: number,
   jamb: number,
 ): string | undefined {
+  const refusal = checkWindowHeights(window)
+  if (refusal !== undefined) return refusal
   const width = windowWidthOnFacet(window, facetLength, jamb)
   if (!(width >= MIN_OPENING_WIDTH_MM)) return BAY_MESSAGES.windowTooNarrow
   const slack = (facetLength - width) / 2 - jamb + LENGTH_TOLERANCE_MM
