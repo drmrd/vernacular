@@ -105,6 +105,9 @@ as the same loop reversed, a porch needs at least one open edge, a flight stands
 and lies within it, and the outline stays inside the supported extent. The column line rule is
 unchanged in its wording: the outline moved inward by half a pier width keeps every edge at
 least one pier width long. On an L that rule also keeps an arm from being narrower than a pier.
+The column line must also not cross or touch itself, so a neck between two parts of a porch with
+supports must be wider than one pier width. Such a porch is refused with "The column line of a
+porch must not cross or touch itself".
 
 ### 4.3 No stored seam
 
@@ -174,7 +177,8 @@ porch roof of a convex outline is one body, as today, and nothing about it chang
 The porch roof of an outline with inside corners is the union of several bodies: one for each
 maximal rectangle of the outline. A maximal rectangle is a rectangle inside the outline that
 cannot grow on any side. `maximalRectangles` already computes them for "Cover this story"
-(ADR-0274), in the frame of the outline's longest side, so a turned outline works.
+(ADR-0274), in the frame of the outline's longest side, so a turned outline works. A rectangle
+with a side partly along the house and partly in the open gives more than one body (section 6.2).
 
 For a porch 2000 mm deep around the south-west corner of the example building, with the outline
 (-2000, -2000), (10000, -2000), (10000, 0), (0, 0), (0, 6000), (-2000, 6000), the bodies are:
@@ -190,40 +194,54 @@ Every body has the porch's pitch, overhang, and plate height.
 
 ### 6.2 Edge kinds and ids
 
-Every side of a maximal rectangle lies along at least one edge of the outline, since the outline
-is what stops the rectangle from growing on that side. A side takes the roof edge kind and the
-id of the outline edge it lies along. If it lies along more than one, it takes those of the edge
-it shares the longest stretch with, and the earlier edge in outline order on a tie.
+A side of a roof body takes its roof edge kind and its id from the porch outline. An outline
+edge has the roof edge kind in its `roofEdge`, or `abutting` when it is attached and `eave` when
+it is open.
 
-The roof edge kind of an outline edge is what it is today: `roofEdge` when the edge has one,
-else `abutting` for an attached edge and `eave` for an open edge.
+Along a side of a maximal rectangle the outline edges follow each other, with the mouth of an
+arm between any two of them. No side of a body may lie along an attached edge and an open edge,
+because one kind cannot be right for both: an eave would shed water into the house wall and an
+abutting side would leave a lean-to with no wall behind it. A rectangle with such a side is
+divided into one piece for each run of edges of one kind. A piece keeps the depth of the
+rectangle. Along the side it reaches from the end of the run before it to the start of the run
+after it, or to the end of the rectangle, so neighboring pieces overlap across the mouth between
+them. The end of a piece at such a cut takes the id and the roof edge kind of the arm edge that
+leaves the side at that corner. A piece that still has such a side is divided again. A piece
+with a side that lies along no outline edge, other than a cut end, is left out.
 
-So the planes of two bodies that lie along the same outline edge have the same edge id, and the
-porch roof node files them under one `porch-roof` surface reference. Paint on "the west slope"
-covers the west slope of the west arm and the triangle of the same slope that the south arm's
-body contributes at the corner.
+For example, take a wrap-around porch at a house corner whose front arm runs on past the side
+arm. The front rectangle is divided at the house corner. The piece along the wall ends at the
+far side of the side arm and takes that edge's eave, so it is the lean-to of the plain
+wrap-around porch, hip included. The piece along the open back edge starts at the house corner
+with a plain cut that the lean-to covers. It has an eave at its back and a ridge down its
+middle. The two meet in a valley from the inside corner and a hip up to the house corner.
 
-Two open edges can lie on one line under one slope. On a porch with an entry bay, the front
-edge to the left of the bay and the front edge to the right of it are both the eave of the main
-strip. Open edges that one body side lies along form one **roof side**, and the edges of a roof
-side must have the same roof edge kind. A porch that breaks this is refused with "Porch edges
-under one roof slope must have the same roof edge kind". The slope carries the id of the first
-of them, by the rule above. On a convex porch every roof side is one edge.
+A side along attached edges takes the id and the kind of the first of them. The open edges that
+body sides lie along form roof sides: two open edges belong to one roof side when one body side
+lies along both. The edges of one roof side must have the same roof edge kind, and a porch that
+breaks this is refused with "Porch edges under one roof slope must have the same roof edge
+kind". Every body side on a roof side takes that kind and the id of the first edge of the roof
+side, also a body side that lies along only a later edge. "First" is counted counterclockwise
+along the side. It does not change when a length changes or when the outline is stored from
+another corner. The planes of all bodies on one roof side therefore share one id and one
+`porch-roof` surface reference.
 
-Each body must meet the roof rules, as the one body of a rectangle must today. The roof rules
-ask for at least one eave on a body, so a porch whose edge kinds leave an arm with no eave is
-refused with the message of that rule.
+Each body must meet the roof rules. With a roof, every outline edge must have a roof body along
+its whole length, or the porch is refused with "Porch <id> has an edge with no roof body: the
+outline is too thin there to give a roof".
 
 ### 6.3 The bodies go through the joined roof pass
 
 `placedRoofBodies` lists the bodies of a project in pass order: for each floor, its roofs, then
 its porches. A porch now contributes one placed body for each of its roof bodies, in the order
-`maximalRectangles` returns them (largest first). The joined roof pass (ADR-0267, built under
+`maximalRectangles` returns the rectangles (largest first), with the pieces of a divided rectangle
+in its place. The joined roof pass (ADR-0267, built under
 #1554 and on `main`) then treats them as it treats any bodies. It keeps a shared surface once,
 hides what lies inside another body, and derives hips, valleys, and the ends of eaves where
 bodies meet.
 
-The pass itself does not change. One stored porch can now place several bodies, though, so the
+The pass changes in one place. Where two bodies of one porch have gable sides on one line, the
+first body draws the wall that they share. One stored porch can now place several bodies, though, so the
 code that looks up "the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
@@ -307,7 +325,7 @@ Issue #1564 asked which roof corners need the pass that joins several roof bodie
 - A convex porch needs nothing new. Its roof is one body. The pass joins it to the house roof
   where ADR-0279 applies, as today.
 - Every porch with an inside corner uses the pass: for the hip of equal arms, for the valley,
-  and for arms of different depth. The pass needs no change for any of them.
+  and for arms of different depth. None of them needs new roof geometry.
 
 So the hip of #1567 and the valley of #1572 come from the same mechanism, and #1572 no longer
 waits for anything, because the pass is on `main`.
@@ -389,8 +407,9 @@ one `floor/set-porch-outline` command with the fitted steps, so one undo removes
 the tool returns to Select.
 
 An edge of the old outline that survives keeps its id, its roof edge kind, and its flights. When
-the arm splits an edge in two, the longer part keeps the id and the other gets a new id and a
-copy of the roof edge kind. A flight under the new arm is dropped, as `stepsFittedTo` drops a
+the arm splits an edge in two, the part that comes first counterclockwise keeps the id, and the
+other part gets a new id and a copy of the roof edge kind. The first edge of a slope gives the
+slope its id (section 6.2), so the slope keeps its id and its paint. A flight under the new arm is dropped, as `stepsFittedTo` drops a
 flight whose edge is gone.
 
 A rectangle that does not touch the selected porch adds nothing and shows "An arm must touch the
@@ -439,7 +458,7 @@ wall edges are marked again and the flights are fitted, as for a rectangle.
 
 One drag removes an arm. When the end edge of an arm is dragged back until it lies in line with
 the edges on either side of the arm, the arm is gone: its two side edges and the two corners
-vanish, and the three edges in line become one edge that keeps the id of the longest. Because a
+vanish, and the three edges in line become one edge that takes the id of the first of them, counterclockwise. Because a
 handle drag is always computed from the porch as it stood when the drag began, dragging back out
 restores the arm before release.
 
@@ -592,6 +611,10 @@ Each follow-up has its own issue.
   (`porchPlacement`, `startingPorch`, `porchHandles`, `porchResized`, the secondary tool of
   "Add steps"). They have those names in `core/porch/` and `editor/elements/porch/`, and the
   plan's later cycles extend them.
+- **The end of a divided rectangle.** When the arm at a wall end is narrower than half the depth of
+  the divided rectangle (section 6.2), the open piece stands above the lean-to piece at the cut, and
+  nothing closes that end. For a front 2000 deep and an arm 500 wide at pitch 0.25, the step is 125
+  mm high at the ridge (#1704).
 - **Thin bodies.** A short jog in the outline gives maximal rectangles that overlap almost
   entirely. The pass handles overlap, but a stepped outline with many jogs places many bodies.
   The plan measures a ten-corner outline and keeps the node derivation memoized on the porch.

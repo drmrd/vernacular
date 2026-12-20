@@ -185,7 +185,11 @@ surface of the format.
   `width`, and a `treadDepth`. `roof` has a `pitch` and an `overhang`, and a porch with no `roof`
   is an open deck. The roof of a porch with a convex `outline` is the one roof body that these
   fields give. The roof of a porch with inside corners is one roof body for each maximal rectangle
-  of the `outline`, a rectangle inside it that cannot grow on any side. Each body has the porch
+  of the `outline`, a rectangle inside it that cannot grow on any side. A rectangle with a side
+  that lies along an `attached` edge and an `open` edge is divided where the wall ends, into a part
+  along the wall and a part along the open edge, so that no side of a roof body lies along both. A
+  body side along `open` edges takes their roof edge kind and the `id` of the first of them, counted
+  counterclockwise. Each body has the porch
   `id` as its roof id, so its rules are the roof rules. A writer leaves `porches` out of a floor
   with no porch, and the schema refuses unknown keys on a porch (schema version 18, revision 5;
   ADR-0245, ADR-0259). The schema checks the types and keys of a porch and no more. The commands
@@ -203,7 +207,9 @@ surface of the format.
   meet the roof rules, and `open` edges that lie along one side of a roof body must have the same
   roof edge kind. A command that adds a porch or sets its parameters also refuses a pier top at or
   above the bottom of the beam. When `supports` is present, the outline moved inward by half of
-  `pierWidth` keeps every edge at least `pierWidth` long. A Document with a porch that breaks one
+  `pierWidth` keeps every edge at least `pierWidth` long and does not cross or touch itself. With a
+  `roof`, every edge of an outline with inside corners has a roof body along its whole length. A
+  Document with a porch that breaks one
   of these rules still opens. The application keeps the porch in the Document as it is and writes
   it back unchanged, but derives no geometry from it. A command that would leave the porch outside
   the rules is refused. The porch id rule is the exception, because only the command that adds a

@@ -24,11 +24,18 @@ sourceFiles:
     core/model/porch.ts,
     core/porch/porch-rules.ts,
     core/porch/porch-roof.ts,
+    core/porch/porch-roof-bodies.ts,
+    core/porch/porch-roof-pieces.ts,
+    core/porch/porch-roof-cover.ts,
+    core/geometry/right-angle-loop.ts,
+    core/roof/joined-gable-end-walls.ts,
+    core/scene/merged-porch-roof.ts,
+    core/scene/porch-roof-node.ts,
     core/roof/placed-roof-bodies.ts,
     core/geometry/maximal-rectangles.ts,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # ADR-0281: A porch outline may have inside corners, and its roof is one body for each maximal rectangle
@@ -40,7 +47,15 @@ Accepted on 18 December 2026 with the spec
 `docs/plans/2026-12-18-l-shaped-and-wrap-around-porches.md`. It answers issue #1564. On the same
 day the owner ruled on all six decisions listed in section 13 of the spec, and each ruling took
 the option this record states. Decision 9 quotes the ruling on the cut at the walls, and "Add
-arm" is accepted with it. No code has landed.
+arm" is accepted with it.
+
+The document model, the porch rules, the convex parts of the deck and the ceiling, and the joined
+roof in the porch node have landed, which are Parts 1 to 3 of the plan without their scene
+fixtures and baselines. The roof controls in the inspector (Part 4) and the drawing, "Add arm",
+and the handles (Part 5) have not.
+
+On 20 December 2026 decision 6 was extended with the division of a rectangle where a wall ends, the
+slope id, and the rule for an edge with no roof, and decision 2 with the rule for a neck.
 
 It amends
 [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
@@ -91,7 +106,8 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    before, and a right-angled loop with one or more inside corners that does not cross or touch
    itself. Both need at least three edges, no edge under 1 mm, and no straight corner. A
    right-angled loop may be turned to any angle in the plan. The other porch rules carry over
-   unchanged, the column line rule included.
+   unchanged. The column line of a porch with supports must also not cross or touch itself, so a
+   neck between two parts of the porch must be wider than one pier width.
 3. **Schema.** The change adds no field and needs no migration. Only the description of
    `Porch.outline` changes, so it lands as a new revision of schema version 19 under
    [[ADR-0178-schema-version-and-revision]]. An older build opens a file with such a porch, keeps
@@ -103,17 +119,41 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    beams, railing runs, and aprons stay per open edge. One column stands at an inside corner
    between two open edges, where the two column lines cross. Nothing stands at an inside corner
    between two attached edges.
-6. **The roof is one body for each maximal rectangle.** The roof of a convex porch is one roof
-   body, as before. The roof of a porch with inside corners is one body for each maximal
-   rectangle of the outline, from `maximalRectangles`, all with the porch's pitch, overhang,
-   and plate height. A side of a rectangle takes the id and the roof edge kind of the outline
-   edge it lies along, or of the one it shares the longest stretch with. Open edges that one
-   body side lies along must have the same roof edge kind. Each body must meet the roof rules.
+6. **The roof is one body for each maximal rectangle, divided where a wall ends.** The roof of a
+   convex porch is one roof body, as before. The roof of a porch with inside corners starts from
+   the maximal rectangles of the outline, from `maximalRectangles`. Along a side of a rectangle the
+   outline edges follow each other with the mouth of an arm between any two of them. When a side
+   lies along an attached edge and an open edge, the rectangle is divided into one piece for each
+   run of edges of one kind. A piece keeps the depth of the rectangle and reaches from the end of
+   the run before it to the start of the run after it, so two neighboring pieces overlap across the
+   mouth between them. The end of a piece at such a cut takes the id and the roof edge kind of the
+   arm edge that leaves the side at that corner. A piece that still has such a side is divided
+   again, and a piece with a side along no outline edge, other than a cut end, is left out. After
+   this no body side lies along both an attached and an open edge. A side along attached edges
+   takes the id and the roof edge kind of the first of them. The open edges that body sides lie
+   along form roof sides: two open edges belong to one roof side when one body side lies along
+   both. The edges of a roof side must have the same roof edge kind. Every body side on a roof side
+   takes that kind and the id of the first edge of the roof side. "First" is counted
+   counterclockwise along the side, so it depends on no length and not on the corner the outline
+   starts at. All bodies have the porch's pitch, overhang, and plate height, and each must meet the
+   roof rules. With a roof, every outline edge must have a roof body along its whole length.
+
+   The reason for the division is a porch whose front arm runs on past its side arm. The back of
+   the front rectangle then lies partly against the house and partly in the open. One kind for the
+   whole side is wrong on one of the two parts: an eave sheds water into the house wall, and an
+   abutting side leaves a lean-to with no wall behind it and a bare end up to the full rise of the
+   roof. Divided, the part along the wall is the lean-to of a plain wrap-around porch, and the part
+   past the house corner is a double pitch with an eave at its back, joined by a valley from the
+   inside corner and a hip to the house corner.
+
 7. **The bodies join in the existing pass.** `placedRoofBodies` places every body of a porch
-   after the roofs of its floor, largest first. The pass is unchanged. The porch node merges
-   the planes that share an outline edge id into one surface, and keeps an abutment line only
-   where it lies along an outline edge whose roof edge kind is `abutting`. The bodies of a porch
-   with an inside corner do not take the run-on of
+   after the roofs of its floor, the largest rectangle first. The pass has one change: where two
+   bodies of one porch have gable sides on one line, the first body draws the wall that they
+   share, and the other draws only what rises above it. Before, each hid the wall of the other.
+   The porch node merges the planes that share an outline edge id into one surface. It keeps an
+   abutment line only where it lies along an outline edge whose roof edge kind is `abutting`, and
+   over the eave at an end of that edge where the outline turns an outside corner. The bodies of a
+   porch with an inside corner do not take the run-on of
    [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]].
 8. **One pitch and one plate height for a porch.** Arms of different depth meet in a hip that
    leaves the corner of the house, and the deeper arm meets its wall higher. Arms that differ in
@@ -164,6 +204,17 @@ This record explains three edits.
 - **Touching pieces for the roof, one per arm.** Rejected because the corner has to belong to one
   arm, and with unequal depths the wrong choice gives a step. Overlapping maximal rectangles need
   no choice.
+- One kind for a side that lies along a wall and an open edge, taken from the longest stretch or
+  always from the attached edge. Rejected for the reason given in decision 6. The longest stretch
+  also changed the whole roof with a change of 1 mm and with the start corner.
+- Refusing such an outline. Rejected because a front arm that runs past a side arm is a porch
+  people build, and a drag or "Add arm" would stop without a reason the user can see.
+- The slope id from the longest stretch, or from the first edge in stored order. Rejected because
+  the first changes with a length and gives two ids to one slope, and the second changes with the
+  start corner.
+- **A limit on the number of corners.** It would bound the time of the rectangle search, which grows
+  fast with the corners. Rejected because it refuses outlines that decision 2 accepts. A faster
+  search is the better answer (#1703).
 - **A pitch for each arm.** With it, arms of different depth meet the wall at one height and the
   hip lands on the corner of the house. It needs a pitch for each edge in the roof model and its
   rules, and it can be added without changing a stored porch. The owner chose one pitch for now
@@ -184,6 +235,14 @@ This record explains three edits.
 - The bodies of one porch share the porch id as their roof id, and two bodies can each have an
   edge with the same id. Nothing in the pass keys on either, and the node merges by edge id on
   purpose, so paint on one slope covers every plane of that slope.
+- When the arm at a wall end is narrower than half the depth of the divided rectangle, the open
+  piece stands above the lean-to piece at the cut by up to the pitch times the difference, and
+  nothing closes that end. This bare step is a known limit (#1704).
+- Ids of a split edge stay on the part that comes first counterclockwise, so that a slope keeps
+  its id and its paint when an arm is added.
+- The rules find the roof bodies once for each check of a porch, and the cost still grows fast with
+  the number of corners. An earlier measurement of a roofed porch with a stepped outline gave about
+  0.1 s for each check at 62 corners and about half a minute at 242 (#1703).
 - The hip of #1567 and the valley of #1572 come from one mechanism, and neither waits for new
   roof geometry. #1572 keeps only its test scene and baselines, and no longer waits for #1034.
   Arms of different pitch leave #1572 and join the pitch for each edge follow-up.
@@ -210,6 +269,12 @@ Every follow-up has an issue.
   eave (#1677).
 - A check that a flight does not run into another arm or another flight at an inside corner
   (#1678). The porch rules do not see the grade, which sets the length of a flight.
+- The bare step at the end of an open piece beside a narrow arm, described under "Consequences"
+  (#1704).
+- A faster search for the maximal rectangles of an outline with many corners (#1703).
+- A limit with no issue: where walls end at the same place on two opposite sides of one rectangle,
+  two arm edges meet one cut, and only one of them can give it its kind. Which one it is can depend
+  on the corner the outline is stored from.
 - A limit of the check, with no issue: edge kinds other than all eaves were not probed. The plan
   pins a shed arrangement and an entry gable before the inspector offers them.
 
