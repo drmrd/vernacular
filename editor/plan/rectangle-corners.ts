@@ -1,5 +1,6 @@
 import { roofRectangleCorners, type Point, type RoofRectangle } from '../../core'
 import type { ToolFeedback } from '../tools/tool-feedback-context'
+import type { ScreenPoint } from './viewport'
 
 /** A corner of the outline being drawn, with the direction of the wall face it snapped to, if any. */
 export interface RectangleCorner {
@@ -27,8 +28,16 @@ export interface RectangleCorners {
   candidateCorner(): RectangleCorner | undefined
   /** Rests the candidate on a corner just set, which it keeps whole. */
   setCandidateCorner(corner: RectangleCorner): void
+  /** Rests the candidate on the corner under the pointer, which it keeps whole. */
+  followPointer(corner: RectangleCorner): void
+  /** Whether the candidate rests where a pointer move left it. */
+  candidateFollowsPointer(): boolean
+  /** Records where the pointer is, and says whether it moved any distance to get there. */
+  pointerMovedTo(position: ScreenPoint): boolean
   /** Replaces the feedback with this one and the candidate. */
   show(feedback: ToolFeedback): void
+  /** Moves the outline and the candidate and keeps the sentence shown, without saying it again. */
+  moveOutline(outline: readonly Point[] | undefined): void
   /** Every corner set so far, in the order set. */
   all(): readonly RectangleCorner[]
   /** Appends a corner to the outline being drawn. */
@@ -41,7 +50,7 @@ export interface RectangleCorners {
 
 /**
  * The corner Enter sets. The corner the candidate rests on has snapped already, and a second snap
- * could move it to another one, so only a moved candidate snaps.
+ * could move it to another one, so only a candidate that an arrow key moved snaps.
  */
 export function cornerAtCandidate(
   corners: RectangleCorners,

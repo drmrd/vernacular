@@ -27,8 +27,9 @@ export function ToolFeedbackProvider({ children }: { readonly children: ReactNod
   const show = useCallback((feedback: ToolFeedback) => {
     setState((current) => ({ feedback, attempt: current.attempt + 1 }))
   }, [])
-  const moveOutline = useCallback((outline: readonly Point[]) => {
-    setState((current) => ({ ...current, feedback: { ...current.feedback, outline } }))
+  const moveOutline = useCallback((outline: readonly Point[] | undefined, candidate?: Point) => {
+    const moved = { ...(outline ? { outline } : {}), ...(candidate ? { candidate } : {}) }
+    setState((current) => ({ ...current, feedback: { ...current.feedback, ...moved } }))
   }, [])
   const clear = useCallback(() => {
     setState((current) => ({ ...current, feedback: {} }))

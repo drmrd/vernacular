@@ -4,6 +4,7 @@ import { useSceneGraph } from '../../bridge'
 import { useToolFeedback, type ToolFeedback } from '../tools/tool-feedback-context'
 import type { RectangleCorner, RectangleCorners } from './rectangle-corners'
 import { useSnapToleranceMm } from './use-snap-tolerance'
+import type { ScreenPoint } from './viewport'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
@@ -57,15 +58,24 @@ function useDropCornersOnFeedbackShownElsewhere(
   )
 }
 
-/** The keyboard candidate, with the corner it rests on until an arrow key moves it. */
+/** The candidate, where Enter sets a corner, with the corner it rests on until an arrow key moves it. */
 interface Candidate {
   readonly point: Point
   readonly corner?: RectangleCorner
+  readonly followsPointer?: boolean
 }
 
-function candidateAccess(
-  candidateRef: RefObject<Candidate>,
-): Pick<RectangleCorners, 'candidate' | 'setCandidate' | 'candidateCorner' | 'setCandidateCorner'> {
+type CandidateAccess = Pick<
+  RectangleCorners,
+  | 'candidate'
+  | 'setCandidate'
+  | 'candidateCorner'
+  | 'setCandidateCorner'
+  | 'followPointer'
+  | 'candidateFollowsPointer'
+>
+
+function candidateAccess(candidateRef: RefObject<Candidate>): CandidateAccess {
   return {
     candidate: () => candidateRef.current.point,
     setCandidate: (point) => {
@@ -75,6 +85,20 @@ function candidateAccess(
     setCandidateCorner: (corner) => {
       candidateRef.current = { point: corner.point, corner }
     },
+    followPointer: (corner) => {
+      candidateRef.current = { point: corner.point, corner, followsPointer: true }
+    },
+    candidateFollowsPointer: () => candidateRef.current.followsPointer === true,
+  }
+}
+
+/** Tells a move of the pointer from an event that the browser sends while the pointer rests. */
+function usePointerMovedTo(): RectangleCorners['pointerMovedTo'] {
+  const positionRef = useRef<ScreenPoint | undefined>(undefined)
+  return (position) => {
+    const last = positionRef.current
+    positionRef.current = position
+    return last?.x !== position.x || last.y !== position.y
   }
 }
 
@@ -89,6 +113,7 @@ function candidateAccess(
 export function useRectangleCorners(floorId: string | null, shape?: string): RectangleCorners {
   const cornersRef = useRef<RectangleCorner[]>([])
   const candidateRef = useRef<Candidate>({ point: PLAN_ORIGIN })
+  const { moveOutline } = useToolFeedback()
   const showRecorded = useDropCornersOnFeedbackShownElsewhere(cornersRef)
   const showWithCandidate = useCallback(
     (feedback: ToolFeedback) =>
@@ -119,7 +144,9 @@ export function useRectangleCorners(floorId: string | null, shape?: string): Rec
       cornersRef.current = cornersRef.current.slice(0, -1)
     },
     ...candidateAccess(candidateRef),
+    pointerMovedTo: usePointerMovedTo(),
     show: showWithCandidate,
+    moveOutline: (outline) => moveOutline(outline, candidateRef.current.point),
     drop,
   }
 }

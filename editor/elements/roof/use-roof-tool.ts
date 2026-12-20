@@ -1,18 +1,16 @@
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import type { Point, RoofRectangle } from '../../../core'
 import { useActiveFloorId, useSelection } from '../../../bridge'
-import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
-import { useViewport } from '../../plan/viewport-context'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
-import { useToolFeedback } from '../../tools/tool-feedback-context'
 import {
   advanceCorners,
   outlineTo,
   type RectangleCorner,
   type RectangleCorners,
 } from '../../plan/rectangle-corners'
+import { useCornerPointer } from '../../plan/use-corner-pointer'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { closingCorner, previewOutline } from './roof-outline-corners'
@@ -21,8 +19,6 @@ import { CORNER_CLEARED_SENTENCE, cornerSetSentence } from './roof-tool-messages
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import { usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
-
-type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
 const ROOF_KEYS = {
   sentences: { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence },
@@ -39,14 +35,6 @@ function useShowRoofLinesOnArming(): void {
   useEffect(() => {
     overlayRef.current.setShowRoofLines(true)
   }, [])
-}
-
-/** The corner a pointer event sets, snapped. */
-function useCornerAtPointer(
-  snap: (raw: Point) => RectangleCorner,
-): (event: PlanPointerEvent) => RectangleCorner {
-  const { viewport } = useViewport()
-  return (event) => snap(eventToWorld(event, viewport))
 }
 
 function pointerOutline(
@@ -92,7 +80,6 @@ function useSetOutlineCorner(
  */
 export function useRoofTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
-  const { feedback, moveOutline } = useToolFeedback()
   const snapCorner = useCornerSnap(floorId)
   const { shape } = useRoofToolShape()
   const corners = useRectangleCorners(floorId, shape)
@@ -100,7 +87,6 @@ export function useRoofTool(): ToolPointerHandlers {
   const setOutlineCorner = useSetOutlineCorner(corners, placeBuiltRoof)
   const snapRadiusMm = useSnapRadiusMm()
   useShowRoofLinesOnArming()
-  const cornerAt = useCornerAtPointer(snapCorner)
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
     placeBuiltRoof(rectangleRoofRequest(rectangle), targetFloorId)
@@ -108,16 +94,22 @@ export function useRoofTool(): ToolPointerHandlers {
 
   const keys = { ...ROOF_KEYS, floorId, snap: snapCorner }
   useRectangleToolKeys(corners, { ...keys, armed: shape === 'rectangle', place: placeRoof })
-  useRoofOutlineKeys(corners, { ...keys, armed: shape === 'corners', setCorner: setOutlineCorner })
+  useRoofOutlineKeys(corners, {
+    ...keys,
+    armed: shape === 'corners',
+    setCorner: setOutlineCorner,
+    pointerCloseDistanceMm: snapRadiusMm,
+  })
 
-  function onPointerDown(event: PlanPointerEvent): void {
-    if (event.button !== PRIMARY_BUTTON || floorId === null) return
-    if (shape !== 'corners') pressRectangleCorner(cornerAt(event), floorId)
-    else pressOutlineCorner(cornerAt(event), floorId)
+  function pressCorner(corner: RectangleCorner): void {
+    if (floorId === null) return
+    if (shape !== 'corners') pressRectangleCorner(corner, floorId)
+    else pressOutlineCorner(corner, floorId)
   }
 
   function pressOutlineCorner(corner: RectangleCorner, targetFloorId: string): void {
-    if (setOutlineCorner(corner, targetFloorId, snapRadiusMm)) corners.show({})
+    if (!setOutlineCorner(corner, targetFloorId, snapRadiusMm)) return
+    corners.show({ outline: [...corners.all().map(({ point }) => point), corner.point] })
   }
 
   function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {
@@ -126,12 +118,9 @@ export function useRoofTool(): ToolPointerHandlers {
     else placeRoof(rectangle, targetFloorId)
   }
 
-  function onPointerMove(event: PlanPointerEvent): void {
-    // Two pointer moves before a re-render can both clear; the second empty show speaks nothing.
-    if (feedback.transient) corners.show({})
-    const outline = pointerOutline(shape, corners, cornerAt(event))
-    if (outline !== undefined) moveOutline(outline)
-  }
-
-  return { onPointerDown, onPointerMove }
+  return useCornerPointer(corners, {
+    snap: snapCorner,
+    press: pressCorner,
+    outlineTo: (corner) => pointerOutline(shape, corners, corner),
+  })
 }

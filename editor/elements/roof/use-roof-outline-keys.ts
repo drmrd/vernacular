@@ -18,10 +18,10 @@ const ESCAPE_KEY = 'Escape'
 const BACKSPACE_KEY = 'Backspace'
 
 /**
- * How near the last or first corner Enter closes the outline, whatever the zoom: three quarters of
- * `CANDIDATE_STEP_MM`. A candidate a full step from a corner adds a corner; one at the corner, or
- * at a pointer corner between grid points, closes. On a slanted wall face a step can slide the
- * snapped corner only about 71 mm, so there too the outline closes.
+ * How near the last or first corner Enter closes the outline after an arrow key, whatever the zoom:
+ * three quarters of `CANDIDATE_STEP_MM`. A candidate a full step from a corner adds a corner; one
+ * at the corner, or at a pointer corner between grid points, closes. On a slanted wall face a step
+ * can slide the snapped corner only about 71 mm, so there too the outline closes.
  */
 const KEYBOARD_CLOSE_DISTANCE_MM = 75
 
@@ -31,6 +31,8 @@ export interface RoofOutlineKeyActions extends Pick<
 > {
   /** Adds the corner and returns true, or closes the outline when it lies within the distance. */
   readonly setCorner: (corner: RectangleCorner, floorId: string, closeDistanceMm: number) => boolean
+  /** How near the last or first corner a press closes the outline, and Enter after a pointer move. */
+  readonly pointerCloseDistanceMm: number
 }
 
 /** Says the sentence and draws the outline so far, through the corners to the candidate. */
@@ -74,7 +76,10 @@ function setCornerAtCandidate(
   event.preventDefault()
   if (event.repeat) return
   const corner = cornerAtCandidate(corners, actions.snap)
-  if (actions.setCorner(corner, floorId, KEYBOARD_CLOSE_DISTANCE_MM))
+  const closeDistanceMm = corners.candidateFollowsPointer()
+    ? actions.pointerCloseDistanceMm
+    : KEYBOARD_CLOSE_DISTANCE_MM
+  if (actions.setCorner(corner, floorId, closeDistanceMm))
     showOutline(corners, actions, cornerSetSentence(corner))
 }
 

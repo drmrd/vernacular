@@ -27,10 +27,11 @@ export interface ToolFeedbackValue {
    */
   readonly show: (feedback: ToolFeedback) => void
   /**
-   * Moves the outline and keeps the rest of the feedback, the notice and announcement included.
-   * It does not raise `attempt`, so a pointer move follows the shape without speaking again.
+   * Moves the outline, the candidate, or both, and keeps the rest of the feedback, the notice and
+   * announcement included. It does not raise `attempt`, so a pointer move follows the shape without
+   * speaking again.
    */
-  readonly moveOutline: (outline: readonly Point[]) => void
+  readonly moveOutline: (outline: readonly Point[] | undefined, candidate?: Point) => void
   /** Empties the feedback, outline and candidate included. */
   readonly clear: () => void
 }

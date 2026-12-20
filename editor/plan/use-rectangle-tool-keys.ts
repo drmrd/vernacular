@@ -3,6 +3,7 @@ import { candidateSentence, CANDIDATE_STEP_MM, nudgeCandidate } from './keyboard
 import { claimKeystroke, keyBelongsElsewhere, useArmedToolKeydown } from './keyboard-guard'
 import {
   advanceCorners,
+  cornerAtCandidate,
   outlineTo,
   type RectangleCorner,
   type RectangleCorners,
@@ -57,7 +58,8 @@ function setCorner(
   }
   event.preventDefault()
   if (event.repeat) return
-  const corner = actions.snap(corners.candidate())
+  const corner = cornerAtCandidate(corners, actions.snap)
+  corners.setCandidateCorner(corner)
   const rectangle = advanceCorners(corners, corner)
   if (rectangle === undefined) corners.show({ announcement: sentences.cornerSet(corner) })
   else actions.place(rectangle, floorId)
