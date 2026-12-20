@@ -1,7 +1,17 @@
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import {
+  ActiveFloorProvider,
+  EditorSessionProvider,
+  SelectionProvider,
+  createActiveFloorStore,
+  createSelectionStore,
+} from '../../../bridge'
+import { createEditorSession } from '../../../session/testing'
+import { createEmptyProject, elementKey, ROOF_KIND_ID, type Point, type Roof } from '../../../core'
+import { RoofToolOptions } from './roof-tool-options'
+import { RoofToolShapeProvider } from './roof-tool-shape'
 import {
   armRoofTool,
   cantedBayWalls,
@@ -16,6 +26,12 @@ import {
   WALL_THICKNESS_MM,
 } from './roof-tool-test-support'
 
+const PROJECT_OPTIONS = {
+  name: 'House',
+  period: 'victorian',
+  units: 'metric',
+  appVersion: '0.0.0',
+} as const
 const HALF_WALL_MM = WALL_THICKNESS_MM / 2
 const VICTORIAN_PITCH = 0.75
 const VICTORIAN_OVERHANG_MM = 400
@@ -185,5 +201,46 @@ describe('the Roof tool option "Shape"', () => {
 
     expect(shapeRadio('Corners')).toBeChecked()
     expect(shapeRadio('Rectangle')).not.toBeChecked()
+  })
+
+  it('names its radio group with a visible legend reading Shape', async () => {
+    mountRoofTool()
+    await armRoofTool()
+
+    const group = screen.getByRole('radiogroup', { name: 'Shape' })
+
+    expect(group.querySelector('legend')).toHaveTextContent('Shape')
+    expect(within(group).getAllByRole('radio')).toHaveLength(2)
+  })
+
+  it('keeps one panel when another panel chooses Corners', async () => {
+    const session = createEditorSession(createEmptyProject(PROJECT_OPTIONS))
+    const activeFloor = createActiveFloorStore('ground')
+    const selection = createSelectionStore()
+    const panel = (label: string) => (
+      <section aria-label={label}>
+        <RoofToolShapeProvider>
+          <RoofToolOptions />
+        </RoofToolShapeProvider>
+      </section>
+    )
+    render(
+      <EditorSessionProvider session={session}>
+        <ActiveFloorProvider store={activeFloor}>
+          <SelectionProvider store={selection}>
+            {panel('First')}
+            {panel('Second')}
+          </SelectionProvider>
+        </ActiveFloorProvider>
+      </EditorSessionProvider>,
+    )
+    const radio = (panelLabel: string, name: string) =>
+      within(screen.getByRole('region', { name: panelLabel })).getByRole('radio', { name })
+
+    await userEvent.click(radio('Second', 'Corners'))
+
+    expect(radio('Second', 'Corners')).toBeChecked()
+    expect(radio('First', 'Rectangle')).toBeChecked()
+    expect(radio('First', 'Corners')).not.toBeChecked()
   })
 })
