@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react'
 import {
-  asNewUndoStep,
+  asNewStep,
   formatArea,
   porchArea,
   porchPlateHeight,
@@ -128,7 +128,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
   }
   // Outline commands merge in a drag, but every press of a button is an undo step of its own.
   const pressOutline = (outline: PorchEdge[]) =>
-    press(asNewUndoStep(setPorchOutline(floor.id, porch.id, outline)))
+    press(asNewStep(setPorchOutline(floor.id, porch.id, outline)))
   return (
     <Stack gap="space-2">
       <PorchDeckFields {...partProps} plateHeight={porchPlateHeight(porch, floor)} />

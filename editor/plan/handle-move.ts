@@ -1,5 +1,5 @@
 import {
-  asNewUndoStep,
+  asNewStep,
   distance,
   LENGTH_TOLERANCE_MM,
   type ElementRef,
@@ -76,6 +76,6 @@ export function sendMove(session: EditorSession, move: HandleMove, point: Point)
   const undone = move.graphAfterMove !== undefined && !ownsNewestStep(session, move)
   if (parameters === move.shownParameters && !undone) return
   move.shownParameters = parameters
-  session.dispatch(ownsNewestStep(session, move) ? command : asNewUndoStep(command))
+  session.dispatch(ownsNewestStep(session, move) ? command : asNewStep(command))
   move.graphAfterMove = session.getSceneGraph()
 }

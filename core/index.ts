@@ -219,7 +219,7 @@ export {
   defaultCategoryName,
 } from './registries/asset-categories'
 export type { CommandHandler, CommandOf, LegacyCoalescing } from './commands/command'
-export { asNewUndoStep } from './commands/as-new-undo-step'
+export { asNewStep } from './commands/command'
 export { CommandRegistry } from './commands/command-registry'
 export type { CommandRegistrar } from './commands/command-registry'
 export type {
