@@ -100,16 +100,19 @@ function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
 
 /**
  * Sets a corner of the outline for the pointer and the keyboard alike: adds it and returns true, or
- * closes the outline and returns false when it repeats the first or last corner.
+ * closes the outline and returns false when it lies within the caller's distance of the first or
+ * last corner. Adding a corner clears the selection, so Backspace removes corners and never the
+ * roof the tool just placed and selected.
  */
 function useSetOutlineCorner(
   corners: RectangleCorners,
   placeBuiltRoof: PlaceBuiltRoof,
-): (corner: RectangleCorner, floorId: string) => boolean {
-  const closeRadius = useSnapRadiusMm()
-  return (corner, targetFloorId) => {
-    if (!closesOutline(corners.all(), corner.point, closeRadius)) {
+): (corner: RectangleCorner, floorId: string, closeDistanceMm: number) => boolean {
+  const selection = useSelection()
+  return (corner, targetFloorId, closeDistanceMm) => {
+    if (!closesOutline(corners.all(), corner.point, closeDistanceMm)) {
       corners.add(corner)
+      selection.clear()
       return true
     }
     const points = corners.all().map(({ point }) => point)
@@ -131,6 +134,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const corners = useRectangleCorners(floorId, shape)
   const placeBuiltRoof = usePlaceBuiltRoof(corners)
   const setOutlineCorner = useSetOutlineCorner(corners, placeBuiltRoof)
+  const snapRadiusMm = useSnapRadiusMm()
   useShowRoofLinesOnArming()
   const cornerAt = useCornerAtPointer(snapCorner)
 
@@ -150,7 +154,7 @@ export function useRoofTool(): ToolPointerHandlers {
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || floorId === null) return
     if (shape !== 'corners') pressRectangleCorner(cornerAt(event), floorId)
-    else if (setOutlineCorner(cornerAt(event), floorId)) corners.show({})
+    else if (setOutlineCorner(cornerAt(event), floorId, snapRadiusMm)) corners.show({})
   }
 
   function pressRectangleCorner(corner: RectangleCorner, targetFloorId: string): void {

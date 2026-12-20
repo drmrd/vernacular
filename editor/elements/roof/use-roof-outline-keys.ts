@@ -13,12 +13,20 @@ const ENTER_KEY = 'Enter'
 const ESCAPE_KEY = 'Escape'
 const BACKSPACE_KEY = 'Backspace'
 
+/**
+ * How near the last or first corner Enter closes the outline, whatever the zoom: three quarters of
+ * `CANDIDATE_STEP_MM`. It sits below one arrow step and above half a step's diagonal, so a candidate
+ * a step away adds a corner while one at the corner, or at a pointer corner between grid points,
+ * closes.
+ */
+const KEYBOARD_CLOSE_DISTANCE_MM = 75
+
 export interface RoofOutlineKeyActions extends Pick<
   RectangleKeyActions,
   'armed' | 'floorId' | 'snap'
 > {
-  /** Adds the corner and returns true, or closes the outline as a press there would. */
-  readonly setCorner: (corner: RectangleCorner, floorId: string) => boolean
+  /** Adds the corner and returns true, or closes the outline when it lies within the distance. */
+  readonly setCorner: (corner: RectangleCorner, floorId: string, closeDistanceMm: number) => boolean
 }
 
 /** Says the sentence and draws the outline so far, through the corners to the candidate. */
@@ -60,8 +68,10 @@ function setCornerAtCandidate(
   const { floorId } = actions
   if (floorId === null) return
   event.preventDefault()
+  if (event.repeat) return
   const corner = actions.snap(corners.candidate())
-  if (actions.setCorner(corner, floorId)) showOutline(corners, actions, cornerSetSentence(corner))
+  if (actions.setCorner(corner, floorId, KEYBOARD_CLOSE_DISTANCE_MM))
+    showOutline(corners, actions, cornerSetSentence(corner))
 }
 
 /** An arrow key moves the candidate one step and the end of the outline with it. */
