@@ -48,4 +48,13 @@ describe('followSelectedRooms on a change that can move the room', () => {
 
     expect(followed.selection.getSelectedElements()).toEqual([elementRefOf(followed.currentId)])
   })
+
+  it('follows the room once a later change names a wall, after it ignored one that did not matter', () => {
+    const followed = followedRoomWithNewRecord()
+
+    followed.notify({ ...NO_CHANGES, parts: ['meta'] })
+    followed.notify({ ...NO_CHANGES, changed: [elementRefOf('wall:w1')] })
+
+    expect(followed.selection.getSelectedElements()).toEqual([elementRefOf(followed.currentId)])
+  })
 })
