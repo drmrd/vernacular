@@ -11,7 +11,7 @@ import {
   twoPlaneRoofArbitrary,
 } from './roof-arbitraries-test-support'
 import {
-  type EavePlane,
+  type RoofBodyPlane,
   eavePlanes,
   lowestEavePlaneHeightAt,
   roofBodyPlanes,
@@ -31,9 +31,9 @@ interface SolidParts {
   plateOutline: Point[]
   footprint: Point[]
   /** The planes of the roof surface: the lower ones and those above a break. */
-  surfacePlanes: EavePlane[]
+  surfacePlanes: RoofBodyPlane[]
   /** The lower planes alone, whose origin lines are the plate lines that bound the overhang band. */
-  eavePlanes: EavePlane[]
+  eavePlanes: RoofBodyPlane[]
   soffit: number
 }
 

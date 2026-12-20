@@ -8,7 +8,7 @@ import {
   type Labels,
   type RegionLines,
 } from './keyed-region-clip'
-import type { EavePlane } from './roof-body'
+import type { RoofBodyPlane } from './roof-body'
 
 const SIDE_MM = 4000
 const LOWER_RISE_MM = 2000
@@ -21,7 +21,7 @@ const SQUARE: readonly Point[] = [
   { x: 0, y: SIDE_MM },
 ]
 
-function levelPlane(rise: number, origin: Point): EavePlane {
+function levelPlane(rise: number, origin: Point): RoofBodyPlane {
   return { edgeId: 'south', origin, inward: { x: 0, y: 1 }, pitch: 0, rise, tier: 1 }
 }
 
@@ -42,7 +42,7 @@ function squareRegion(): KeyedCorner[] {
   })
 }
 
-function linesAmong(planes: readonly EavePlane[]): RegionLines {
+function linesAmong(planes: readonly RoofBodyPlane[]): RegionLines {
   return {
     footprintLines: SQUARE.map((corner, index) =>
       halfPlaneLeftOf(corner, SQUARE[(index + 1) % SQUARE.length] ?? corner),
@@ -55,7 +55,7 @@ function linesAmong(planes: readonly EavePlane[]): RegionLines {
 const CREASE: Labels = { footprintLines: [], planes: [0, 1] }
 
 /** The square clipped to the side of the crease where `planes[0]` is at most as high as `planes[1]`. */
-function clippedBelow(planes: readonly [EavePlane, EavePlane]): KeyedCorner[] {
+function clippedBelow(planes: readonly [RoofBodyPlane, RoofBodyPlane]): KeyedCorner[] {
   const [plane, other] = planes
   return clipKeyed(
     squareRegion(),

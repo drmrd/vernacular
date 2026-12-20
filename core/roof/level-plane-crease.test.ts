@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { type EavePlane, eavePlaneHeightAt, roofBody } from './roof-body'
+import { type RoofBodyPlane, eavePlaneHeightAt, roofBody } from './roof-body'
 import { halfPlaneBelow } from './keyed-region-clip'
 import { sampleRoof } from './roof-samples-test-support'
 
@@ -15,7 +15,7 @@ const AWAY_MM = 5000
 
 const body = roofBody(sampleRoof({}, { pitch: SLOPED_PITCH, plateHeight: PLATE_HEIGHT_MM }), FLOOR)
 
-function levelPlane(rise: number): EavePlane {
+function levelPlane(rise: number): RoofBodyPlane {
   return {
     edgeId: 'south',
     origin: { x: 0, y: 0 },
@@ -26,16 +26,16 @@ function levelPlane(rise: number): EavePlane {
   }
 }
 
-function slopedPlane(inward: Point): EavePlane {
+function slopedPlane(inward: Point): RoofBodyPlane {
   return { edgeId: 'south', origin: { x: 0, y: 0 }, inward, pitch: SLOPED_PITCH, rise: 0 }
 }
 
-function isBelow(plane: EavePlane, other: EavePlane, point: Point): boolean {
+function isBelow(plane: RoofBodyPlane, other: RoofBodyPlane, point: Point): boolean {
   const { normal, offset } = halfPlaneBelow(plane, other)
   return dot(point, normal) >= offset
 }
 
-function numbersOf(plane: EavePlane, other: EavePlane): number[] {
+function numbersOf(plane: RoofBodyPlane, other: RoofBodyPlane): number[] {
   const { normal, offset } = halfPlaneBelow(plane, other)
   return [normal.x, normal.y, offset]
 }

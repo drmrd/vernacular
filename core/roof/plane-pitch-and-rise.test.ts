@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dot } from '../geometry/vector'
 import type { Point } from '../model/types'
-import { type EavePlane, eavePlaneHeightAt, eavePlanes, roofBody } from './roof-body'
+import { type RoofBodyPlane, eavePlaneHeightAt, eavePlanes, roofBody } from './roof-body'
 import { halfPlaneBelow } from './keyed-region-clip'
 import { sampleRoof } from './roof-samples-test-support'
 
@@ -16,7 +16,7 @@ const INWARD: Point = { x: 0, y: 1 }
 
 const body = roofBody(sampleRoof({}, { pitch: LOWER_PITCH, plateHeight: PLATE_HEIGHT_MM }), FLOOR)
 
-const lowerPlane: EavePlane = {
+const lowerPlane: RoofBodyPlane = {
   edgeId: 'south',
   origin: { x: 0, y: 0 },
   inward: INWARD,
@@ -24,7 +24,7 @@ const lowerPlane: EavePlane = {
   rise: 0,
 }
 
-function upperPlane(pitch: number): EavePlane {
+function upperPlane(pitch: number): RoofBodyPlane {
   return {
     edgeId: 'south',
     origin: { x: 0, y: BREAK_LINE_Y_MM },
@@ -35,7 +35,7 @@ function upperPlane(pitch: number): EavePlane {
   }
 }
 
-function isBelow(plane: EavePlane, other: EavePlane, point: Point): boolean {
+function isBelow(plane: RoofBodyPlane, other: RoofBodyPlane, point: Point): boolean {
   const { normal, offset } = halfPlaneBelow(plane, other)
   return dot(point, normal) >= offset
 }
@@ -129,7 +129,7 @@ describe('halfPlaneBelow for planes of different pitch that face along x or diag
 describe('halfPlaneBelow for an upper pitch far below the lower pitch', () => {
   const TINY_PITCHES = [1e-150, 1e-306, 1e-310]
 
-  function numbersOf(plane: EavePlane, other: EavePlane): number[] {
+  function numbersOf(plane: RoofBodyPlane, other: RoofBodyPlane): number[] {
     const { normal, offset } = halfPlaneBelow(plane, other)
     return [normal.x, normal.y, offset]
   }
@@ -155,7 +155,7 @@ describe('halfPlaneBelow for an upper pitch far below the lower pitch', () => {
 
   it('gives the same crease bits as the equal-pitch formula for two upper planes of one pitch', () => {
     const near = upperPlane(UPPER_PITCH)
-    const far: EavePlane = { ...near, inward: { x: 0, y: -1 }, origin: { x: 0, y: 4000 } }
+    const far: RoofBodyPlane = { ...near, inward: { x: 0, y: -1 }, origin: { x: 0, y: 4000 } }
 
     expect(halfPlaneBelow(near, far)).toStrictEqual({
       normal: { x: far.inward.x - near.inward.x, y: far.inward.y - near.inward.y },
