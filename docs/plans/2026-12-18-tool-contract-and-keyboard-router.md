@@ -16,8 +16,8 @@ A tool is one pure state machine behind one host, fed by one gesture primitive a
 
 - `ToolEntry` (`editor/tools/tool-entry.ts`) has `usePointerHandlers?` and no machine. `ActiveToolPointerHost` (`editor/plan/active-tool-pointer-host.tsx`) is keyed by tool id. Roof, Chimney, and Porch use the hook slot, and so does the Porch's Add steps tool (`editor/elements/porch/porch-steps-tool.ts`), which an element editor lists in `secondaryTools` and which sets `keepsSelection`. Roof and Porch share the corner files `editor/plan/outline-corners.ts`, `use-outline-corners.ts`, `use-corner-tool-keys.ts`, `use-corner-tool-pointer.ts`, and `use-rectangle-tool.ts`, and the Roof tool also has a Corners shape (`editor/elements/roof/use-roof-outline-tool.ts`). A seventh handle edit, `useElementHandles` (`editor/plan/use-element-handles.ts`), serves the handles that `ElementEditor.handles` defines, with keyboard buttons in `editor/plan/element-handle-proxies.tsx` (ADR-0289).
 - `editor/plan/wall-tool.ts` is already a pure reducer. `use-wall-run.ts` wraps it for both inputs. `use-wall-keyboard.ts` is no longer called.
-- `editor/plan/plan-pointer.ts` is the one home of `eventToWorld`, `eventToCanvas`, and `PRIMARY_BUTTON`. Nine production files call `setPointerCapture`: `use-wall-editing.ts`, `use-wall-press-drag.ts`, `use-opening-editing.ts`, `use-opening-resizing.ts`, `use-furniture-editing.ts`, `use-stair-editing.ts`, `use-underlay-move.ts`, `use-plan-selection.ts`, `use-viewport-controls.ts`.
-- Drag thresholds: `WALL_CLICK_THRESHOLD_PX = 4` and `WALL_TOUCH_CLICK_THRESHOLD_PX = 10` in `wall-press-gesture.ts`; `MARQUEE_DRAG_THRESHOLD_MM = 50` in `select-gesture.ts`.
+- `editor/plan/plan-pointer.ts` is the one home of `eventToWorld`, `eventToCanvas`, and `PRIMARY_BUTTON`. Since PR 1 the gesture primitive (`plan-gesture.ts`, `use-plan-gesture.ts`) takes the pointer capture for every plan drag, through `use-plan-drag.ts`. Two other files call `setPointerCapture`: `use-viewport-controls.ts` and `use-element-handles.ts`.
+- Drag thresholds: `WALL_CLICK_THRESHOLD_PX = 4` and `WALL_TOUCH_CLICK_THRESHOLD_PX = 10` in `wall-press-gesture.ts`, for every gesture on the primitive.
 - Window, document, or body key listeners in production: `editor/commands/use-keybindings.ts`, `editor/plan/keyboard-guard.ts`, `use-plan-authoring.ts`, `use-escape-to-select.ts`, `use-selection-keyboard.ts`, `use-furniture-keyboard.ts`, `use-held-alt-key.ts`, `use-viewport-controls.ts`, `underlay-menu.tsx`, `bridge/react/walk-camera-controls.tsx`, `editor/design-system/use-focus-trap.ts`.
 - `useKeybindings` is called from `editor/shell/shell-providers.tsx`. It prevents the default of a bound chord in the capture phase and runs the command in the bubble phase.
 - `isActivationPressAlreadyHandled` (`editor/plan/activation-keys.ts`) treats a default-prevented Enter or Space as handled by an entity proxy (`editor/plan/entity-proxy.tsx`).
@@ -74,6 +74,7 @@ The types are in the spec: `ToolMachine`, `ToolInput`, `ToolEffect`, `ToolContex
 | ------------------------------------------ | ------- | ------------------------------------------------------------------ |
 | `editor/plan/plan-gesture.ts`              | editor  | the pure gesture recognizer                                        |
 | `editor/plan/use-plan-gesture.ts`          | editor  | DOM wiring: mapping, capture, release                              |
+| `editor/plan/use-plan-drag.ts`             | editor  | one drag: what a press takes, a move previews, a release commits   |
 | `session/keyboard/keystroke.ts`            | session | the keystroke grammar, moved                                       |
 | `session/keyboard/key-router.ts`           | session | layers, rungs, resolution                                          |
 | `session/keyboard/key-target.ts`           | session | the text-entry and button rules over plain target facts            |
@@ -125,11 +126,12 @@ Test paths ending in "(retrofit)" exist today. The others are new. Every product
 | 7   | The furniture and stair drags run on the primitive, and a browser cancel ends each                                                | `editor/plan/use-furniture-editing.test.tsx`, `editor/plan/use-stair-editing.test.tsx`           | `use-furniture-editing.ts`, `use-stair-editing.ts`                 | editor |
 | 8   | The selection move and the underlay move run on the primitive                                                                     | `editor/plan/use-selection-move-drag.test.ts` (retrofit), `use-underlay-move.test.ts` (retrofit) | `use-selection-move.ts`, `use-underlay-move.ts`                    | editor |
 | 9   | The marquee starts after the pixel threshold at every zoom                                                                        | `editor/plan/use-plan-selection-marquee.test.ts` (retrofit), `select-gesture.test.ts` (retrofit) | `use-plan-selection.ts`, `select-gesture.ts`                       | editor |
-| 10  | Proof: outside the primitive and the viewport pan, no plan file calls `setPointerCapture`                                         | `tests/architecture/pointer-capture-only-in-the-gesture.test.ts`                                 | none expected                                                      | tests  |
+| 10  | Proof: outside the primitive, the viewport pan, and the element handles, no plan file calls `setPointerCapture`                   | `tests/architecture/pointer-capture-only-in-the-gesture.test.ts`                                 | none expected                                                      | tests  |
 
 - Before the live drags of #1457 and #1458, a drag dispatches once, on release, so a cancel ends the drag and records nothing. From then on a cancel discards the drag's transaction.
 - The viewport pan keeps its own capture. It takes another button and is not a tool gesture.
-- Cycle 9 is the one behavior change of this pull request. Run `marquee-multiselect.spec.ts` after it.
+- The behavior changes of this pull request are the drag threshold, which the marquee had in plan millimeters and most drags did not have, and the cancel. Run `marquee-multiselect.spec.ts` after cycle 9.
+- `use-element-handles.ts` keeps its own capture until PR 11 (#1528). The `double-press` input comes with the tool machines in PR 6.
 
 ### PR 2: the router (#1520)
 
