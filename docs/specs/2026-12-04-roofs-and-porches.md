@@ -548,9 +548,12 @@ rectangle (four for a square ring) and no roof over the court.
 A room whose purpose is open to the sky (Courtyard, Light Well) is never roofed. Its clear polygon
 is left out of the rectangles, so the story gets one body for each rectangle around it, and a room
 of any other purpose inside a larger room is roofed over with it. A rectangle narrower than
-`MINIMUM_COVER_STORY_SIDE_MM` that the wider rectangles do not cover refuses the story, so a court
-on the edge of the story, whose far wall would leave a strip one wall thick, gets the notice for a
-short side and no roof (ADR-0277).
+`MINIMUM_COVER_STORY_SIDE_MM` that the wider rectangles do not cover refuses the story (ADR-0277).
+A court on the edge of the story has garden walls that no covered room touches. Before that check,
+the cover drops each rectangle whose own part, what the other kept rectangles leave of it, has no
+area inside the outer polygon of a covered room. The house then gets its bodies, and the court and
+its garden walls stay open whatever their thickness (ADR-0286). A story whose rooms are all open
+has no rooms to cover.
 
 A story gets bodies only when the rectangles form one connected group, where two rectangles join
 when they overlap with an area above zero, and every side of the outline of their union, courtyard
@@ -791,10 +794,12 @@ goes after the room fills, and the roof lines go above furniture and below dimen
 Note (2026-12-15): the refit notice and "Refit to walls" are open as #1591, and the kind of the
 selected edge is open as #1592.
 
-- **Roof.** Two ways in: "Cover this story", and drawing a rectangle by two corners, which snap
-  to the outer faces of walls. A selected roof shows corner and edge handles. The inspector has
-  the form buttons (hip, gable, shed), "Turn ridge", the kind of the selected edge, pitch, both
-  overhangs, plate height, and the refit notice.
+- **Roof.** Three ways in: "Cover this story", drawing a rectangle by two corners, and drawing a
+  convex outline corner by corner. The corners snap to the outer faces of walls, and the "Shape"
+  option picks the rectangle or the corners (ADR-0286). A selected roof shows corner and edge
+  handles. The inspector has the form buttons (hip, gable, shed), "Turn ridge", the "Against a
+  wall" checkbox for each side, the kind of the selected edge, pitch, both overhangs, plate height,
+  and the refit notice.
   The form buttons and "Turn ridge" leave abutting edges as they are. The gable button puts the
   eaves on the opposite pair of edges that lie closer together, so the ridge runs the long way.
   The shed button puts the eave on the edge that faces away from the abutting edges, or on the
@@ -808,6 +813,13 @@ selected edge is open as #1592.
   corner and the second places a hip roof with the period's pitch and overhang. The tool stays
   armed and the new roof is selected. A rectangle that gives no valid roof, or that existing roofs
   would hide entirely, is refused, and the first corner stays (ADR-0274).
+  With the "Corners" shape each press sets a corner, and a corner set on the first corner or on
+  the last corner again closes the outline and places a hip roof with every edge an eave. An
+  outline with fewer than three corners, one that turns inward, one that existing roofs would hide,
+  and one the roof rules refuse are each refused with their own notice, and the corners stay.
+  Checking a side under "Against a wall" makes it abutting in one undo step, and the only eave left
+  cannot be checked. A canted bay roof is four corners and its back side checked
+  (`docs/specs/2026-12-18-edge-courtyards-and-canted-bay-hips.md`).
 - **Porch.** Draw a rectangle against the house. Edges that lie on a wall face become
   `attached`. The inspector has the deck drop, supports, railing, roof, and the list of steps.
   Steps are placed by clicking an open edge.

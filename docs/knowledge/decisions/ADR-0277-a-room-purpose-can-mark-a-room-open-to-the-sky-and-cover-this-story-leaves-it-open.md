@@ -25,6 +25,10 @@ updated: 2026-12-17
 
 # ADR-0277: A room purpose can mark a room open to the sky, and "Cover this story" leaves it open
 
+> Amended by [[ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners]]
+> (proposed) on 2026-12-18. An edge court no longer refuses the story: the cover drops each
+> rectangle that roofs no covered room, so the house is roofed and the garden walls stay bare.
+
 ## Status
 
 Current. Built for issue #1602, part of #1034. It extends the cover of

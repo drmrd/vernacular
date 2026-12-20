@@ -39,6 +39,10 @@ updated: 2026-12-17
 
 # ADR-0274: The Roof tool covers a story in one step or draws a rectangle by two corners that snap to wall faces
 
+> Amended by [[ADR-0286-an-edge-courtyard-leaves-its-garden-walls-bare-and-the-roof-tool-draws-an-outline-by-its-corners]]
+> (proposed) on 2026-12-18. The tool gains a "Corners" shape that places a convex outline, and the
+> roof inspector gains an "Against a wall" checkbox for each side.
+
 ## Status
 
 Current. Built for issue #1551, the first tool of section 12.1 of the roofs and porches spec. It
