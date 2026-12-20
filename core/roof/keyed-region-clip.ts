@@ -1,6 +1,10 @@
 import type { HalfPlane } from '../geometry/convex-clip'
 import { isDegeneratePolygon } from '../geometry/polygon'
-import { LENGTH_TOLERANCE_MM, snapToDerivedGrid } from '../geometry/tolerance'
+import {
+  LENGTH_TOLERANCE_MM,
+  PARALLEL_LINES_SINE_LIMIT,
+  snapToDerivedGrid,
+} from '../geometry/tolerance'
 import { crossProduct, dot, subtract } from '../geometry/vector'
 import type { Point } from '../model/types'
 import type { EavePlane } from './roof-body'
@@ -100,8 +104,9 @@ function boundaryCrossing(first: HalfPlane, second: HalfPlane): Point {
 /**
  * Where the lines that define the corner meet. Three planes give three creases through one point;
  * the two that cross most nearly square give it with the least rounding. The labels must name at
- * least two non-parallel lines: fewer throw, and exactly parallel lines give NaN. No roof the
- * tests sample reaches either case.
+ * least two lines that are not parallel: fewer throw, and parallel lines give a point that is not
+ * finite or is false. A break at the ridge height gives a turned roof such parallel creases, so
+ * `noisyEnds` keeps `clipKeyed` from solving an edge that is parallel to the cut.
  */
 function solvedPoint(labels: Labels, lines: RegionLines): Point {
   const through = linesThrough(labels, lines)
@@ -170,12 +175,21 @@ function crossesCut(from: MeasuredCorner, to: MeasuredCorner): boolean {
   return leavesCut(from, to) || entersCut(from, to)
 }
 
+/** Whether the edge with these labels runs along the cut's line: the two never meet in one point. */
+function isParallelToCut(edge: Labels, { cut, lines }: ClipStep): boolean {
+  return linesThrough(edge, lines).some(
+    (line) => transversality(line, cut.halfPlane) < PARALLEL_LINES_SINE_LIMIT,
+  )
+}
+
 /**
- * The ends of a crossing edge whose side of the cut is rounding noise. When the edge and the cut
- * are nearly parallel, an end a hair on the wrong side moves the keyed crossing off the edge,
- * before `from` or past `to`; that end lies on the cut.
+ * The ends of a crossing edge whose side of the cut is rounding noise. An edge parallel to the cut
+ * crosses it only by noise, so both its ends lie on the cut. When the two are nearly parallel, an
+ * end a hair on the wrong side moves the keyed crossing off the edge, before `from` or past `to`;
+ * that end lies on the cut.
  */
 function noisyEnds(from: MeasuredCorner, to: MeasuredCorner, step: ClipStep): MeasuredCorner[] {
+  if (isParallelToCut(from.corner.outgoing, step)) return [from, to]
   const crossing = keyedPoint(joinedLabels(from.corner.outgoing, step.cut.line), step.lines)
   const edge = subtract(to.corner.point, from.corner.point)
   const length = Math.hypot(edge.x, edge.y)
