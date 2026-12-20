@@ -7,7 +7,8 @@ export interface RoofsAgainstWalls {
 }
 
 function sidesChanged(before: Roof, after: Roof): number {
-  return after.outline.filter((edge, index) => edge.kind !== before.outline[index]?.kind).length
+  const kindBefore = new Map(before.outline.map((edge) => [edge.id, edge.kind]))
+  return after.outline.filter((edge) => edge.kind !== kindBefore.get(edge.id)).length
 }
 
 /** The one place every way of placing a roof sets its sides along a taller wall against it. */
