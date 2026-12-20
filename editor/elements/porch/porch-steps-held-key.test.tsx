@@ -35,7 +35,7 @@ function holdOnAddSteps(key: HeldKey, presses: number): void {
 }
 
 describe('a held Enter or Space on "Add steps" from Select', () => {
-  it.each([SPACE])('%s adds one flight, however long it is held', (_name, key) => {
+  it.each(EVERY_KEY)('%s adds one flight, however long it is held', (_name, key) => {
     const { dispatched, storedPorch, session } = mountSelectedPorch()
     const flightsBefore = frontPorch().steps.length
 
@@ -51,18 +51,21 @@ describe('a held Enter or Space on "Add steps" from Select', () => {
 })
 
 describe('a held Enter or Space on "Add steps" while the placement is armed', () => {
-  it.each([SPACE])('%s adds one flight and returns to Select, and no more', async (_name, key) => {
-    const { dispatched, storedPorch } = mountSelectedPorch()
-    const flightsBefore = frontPorch().steps.length
-    await clickAddSteps()
-    expect(activeToolName()).toBe('Add steps')
+  it.each(EVERY_KEY)(
+    '%s adds one flight and returns to Select, and no more',
+    async (_name, key) => {
+      const { dispatched, storedPorch } = mountSelectedPorch()
+      const flightsBefore = frontPorch().steps.length
+      await clickAddSteps()
+      expect(activeToolName()).toBe('Add steps')
 
-    holdOnAddSteps(key, HELD_PRESSES)
+      holdOnAddSteps(key, HELD_PRESSES)
 
-    expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch-steps'])
-    expect(storedPorch()?.steps).toHaveLength(flightsBefore + 1)
-    expect(activeToolName()).toBe('Select')
-  })
+      expect(dispatched().map((command) => command.type)).toEqual(['floor/add-porch-steps'])
+      expect(storedPorch()?.steps).toHaveLength(flightsBefore + 1)
+      expect(activeToolName()).toBe('Select')
+    },
+  )
 })
 
 describe('two separate presses of Enter or Space on "Add steps"', () => {
