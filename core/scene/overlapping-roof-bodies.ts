@@ -1,7 +1,7 @@
 import { planBoundsOf, planBoundsOverlap, type PlanBounds } from '../geometry/plan-bounds'
 import { floorAboveOf } from '../model/floor-above'
 import type { Porch } from '../model/porch'
-import type { Roof, RoofEdge } from '../model/roof'
+import type { Roof, RoofBreak, RoofEdge, RoofProfile } from '../model/roof'
 import type { Floor, Project } from '../model/types'
 import { placedRoofBodies, type PlacedRoofBody } from '../roof/placed-roof-bodies'
 import { roofFootprint } from '../roof/roof-body'
@@ -35,12 +35,27 @@ function sameRoofEdge(first: RoofEdge, second: RoofEdge | undefined): boolean {
   )
 }
 
+function sameRoofBreak(first: RoofBreak, second: RoofBreak | undefined): boolean {
+  return (
+    second !== undefined && first.height === second.height && first.pitchAbove === second.pitchAbove
+  )
+}
+
+function sameRoofProfile(first: RoofProfile | undefined, second: RoofProfile | undefined): boolean {
+  if (first === undefined || second === undefined) return first === second
+  return (
+    first.breaks.length === second.breaks.length &&
+    first.breaks.every((roofBreak, index) => sameRoofBreak(roofBreak, second.breaks[index]))
+  )
+}
+
 function sameRoofShape(first: Roof, second: Roof): boolean {
   return (
     first.id === second.id &&
     first.pitch === second.pitch &&
     first.overhang === second.overhang &&
     first.rakeOverhang === second.rakeOverhang &&
+    sameRoofProfile(first.profile, second.profile) &&
     first.outline.length === second.outline.length &&
     first.outline.every((edge, index) => sameRoofEdge(edge, second.outline[index]))
   )
