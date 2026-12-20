@@ -49,7 +49,8 @@ function capitalized(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1)
 }
 
-function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
+/** Throws an Error unless the loop has enough finite corners, unique edge ids, and no short edge. */
+export function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
   requireRule(edges.length >= MINIMUM_LOOP_EDGES, `A ${owner} needs at least three edges`)
   requireRule(
     edges.every((edge) => Number.isFinite(edge.start.x) && Number.isFinite(edge.start.y)),

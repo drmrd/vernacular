@@ -1,4 +1,4 @@
-import { cornersOf, nextOf, previousOf, woundConvexLoop } from '../geometry/convex-loop-rules'
+import { cornersOf, nextOf, previousOf } from '../geometry/convex-loop-rules'
 import { SUPPORTED_EXTENT_MM, withinSupportedExtent } from '../geometry/tolerance'
 import { dot, subtract, unit } from '../geometry/vector'
 import { SURFACE_KEY_SEPARATOR } from '../model/paint'
@@ -9,8 +9,8 @@ import { checkedRoof } from '../roof/roof-rules'
 import { lineCrossing, movedEdgeLine } from './porch-column-line'
 import { edgeLength, flightLiesWithin, flightsOverlap } from './porch-flight-span'
 import { PARAMETER_KEY_FLAGS, PARAMETER_KEYS } from './porch-parameters'
-import { porchRoof } from './porch-roof'
-import { porchOnWoundOutline, woundStoredPorch } from './porch-winding'
+import { porchRoofBodies } from './porch-roof-bodies'
+import { porchOnWoundOutline, woundPorchOutline, woundStoredPorch } from './porch-winding'
 
 /** Porch paint keys join kind, porch id and part id with a colon, so no id may contain one. */
 function checkIdsHaveNoColon(porch: Porch): void {
@@ -126,7 +126,7 @@ function checkSupportedExtent(porch: Porch): void {
 /** The porch wound counterclockwise, flights moved with it. Throws an Error naming the rule. */
 export function checkedPorch(porch: Porch): Porch {
   checkIdsHaveNoColon(porch)
-  const wound = woundConvexLoop(porch.outline, 'porch')
+  const wound = woundPorchOutline(porch.outline)
   const outline = wound.edges
   requireRule(
     outline.some((edge) => edge.kind === 'open'),
@@ -137,8 +137,7 @@ export function checkedPorch(porch: Porch): Porch {
   if (porch.supports !== undefined) checkColumnLine(outline, porch.supports)
   checkSupportedExtent(porch)
   const woundPorch = porchOnWoundOutline(porch, wound)
-  const roof = porchRoof(woundPorch)
-  if (roof !== undefined) checkedRoof(roof)
+  porchRoofBodies(woundPorch).forEach(checkedRoof)
   return woundPorch
 }
 
@@ -150,7 +149,7 @@ export function checkedPorch(porch: Porch): Porch {
 export function porchWithOutline(porch: Porch, outline: readonly PorchEdge[]): Porch {
   return checkedPorch({
     ...woundStoredPorch(porch),
-    outline: woundConvexLoop(outline, 'porch').edges,
+    outline: woundPorchOutline(outline).edges,
   })
 }
 
@@ -165,7 +164,7 @@ export function porchWithOutlineAndSteps(
 ): Porch {
   return checkedPorch({
     ...porch,
-    outline: woundConvexLoop(outline, 'porch').edges,
+    outline: woundPorchOutline(outline).edges,
     steps: [...steps],
   })
 }
