@@ -35,9 +35,17 @@ export function porchRoofFormOf(porch: Porch): RoofForm | 'mixed' {
   return openEdges.every((edge) => porchRoofEdge(edge).kind === 'eave') ? 'hip' : 'mixed'
 }
 
-/** The outline with the roof edge kinds that give the form. Only open edges change. */
+/**
+ * The outline with the roof edge kinds that give the form. Only open edges change. A shed has one
+ * slope, so a porch whose roof is not of one body, as with inside corners, has none: that throws.
+ */
 export function porchOutlineForForm(porch: Porch, form: RoofForm): PorchEdge[] {
   const edges = edgesOfOneBody(porch)
+  if (edges === undefined && form === 'shed') {
+    throw new Error(
+      'A shed roof needs a porch roof of one body, which a porch with inside corners does not have',
+    )
+  }
   const kinds = edges === undefined ? {} : edgeKindsForForm(edges, form)
   return porch.outline.map((edge) =>
     edge.kind === 'open' ? withRoofEdgeKind(edge, kinds[edge.id] ?? 'eave') : edge,
