@@ -128,6 +128,20 @@ function poseInCorner(face: WallFaceLine, corner: FaceEnd): ChimneyPose {
   return poseFlushOn(face, shift(corner.near, towardFarEnd, DEFAULT_CHIMNEY_WIDTH_MM / 2))
 }
 
+/**
+ * The face the snap prefers for `raw` among the faces within `toleranceMm`, by the preference
+ * order of the snap itself; undefined when none lies that near.
+ */
+export function preferredWallFace(
+  raw: Point,
+  query: ChimneyWallSnapQuery,
+): WallFaceLine | undefined {
+  return facesWithinTolerance(raw, query).reduce<FaceCandidate | undefined>(
+    preferredFace,
+    undefined,
+  )?.face
+}
+
 /** The face direction as a turn of at least zero and less than a half turn. */
 function halfTurnRotation(face: WallFaceLine): number {
   const wrapped = directionAngle(subtract(face.end, face.start)) % Math.PI

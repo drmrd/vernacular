@@ -1,10 +1,11 @@
 import { pointInPolygon } from '../geometry/polygon'
-import { distanceToSegment } from '../geometry/segment'
+import { TURN_STOP_TOLERANCE_RAD } from '../geometry/tolerance'
 import { directionAngle, subtract } from '../geometry/vector'
 import type { Point, Wall } from '../model/types'
 import type { Room } from '../topology/rooms'
 import { derivePlanRooms } from '../topology/wall-network'
 import { wallNetworkFor } from '../topology/wall-network-memo'
+import { preferredWallFace } from './chimney-wall-snap'
 import { wallFaceLines } from './wall-face-lines'
 
 /** Which way a turn steps through the stops: 1 is counterclockwise, -1 is clockwise. */
@@ -16,12 +17,6 @@ const QUARTER_TURNS_PER_TURN = Array.from(
   { length: FULL_TURN_RAD / QUARTER_TURN_RAD },
   (_, index) => index,
 )
-
-/**
- * Two turn stops closer than this are the same stop, and a rotation this close to a stop counts as
- * on it. It is far above float noise from rotated plans and far below any angle a person sets.
- */
-const TURN_STOP_TOLERANCE_RAD = 1e-6
 
 /** `angle` reduced into at least zero and less than `turn`; a value within the tolerance below `turn` is zero. */
 function reducedIntoTurn(angle: number, turn: number): number {
@@ -47,18 +42,10 @@ function directionsOfRoom(room: Room): number[] {
   return [room.polygon, ...(room.holes ?? [])].flatMap(ringDirections)
 }
 
-/** The direction of the wall face nearest `point`, or zero when the floor has no wall. */
-function directionOfNearestFace(walls: readonly Wall[], point: Point): number[] {
-  const nearest = wallFaceLines(walls).reduce<{ direction: number; reachMm: number } | undefined>(
-    (best, face) => {
-      const reachMm = distanceToSegment(point, face.start, face.end)
-      return best === undefined || reachMm < best.reachMm
-        ? { direction: directionAngle(subtract(face.end, face.start)), reachMm }
-        : best
-    },
-    undefined,
-  )
-  return [nearest?.direction ?? 0]
+/** The direction of the face the wall snap prefers at `point`, or zero when the floor has no wall. */
+function directionOfPreferredFace(walls: readonly Wall[], point: Point): number {
+  const face = preferredWallFace(point, { faces: wallFaceLines(walls), toleranceMm: Infinity })
+  return face === undefined ? 0 : directionAngle(subtract(face.end, face.start))
 }
 
 /** Each direction with its quarter turns, reduced into one turn, ascending, without repeats. */
@@ -76,14 +63,14 @@ function stopsSquareTo(directions: readonly number[]): number[] {
  * The rotations, in radians from zero up to less than a full turn and ascending, that stand a stack
  * square to the walls around `point`: every side direction of the room that holds the point and of
  * any hole in it, each with its quarter turns. A point in no room takes the directions of the
- * nearest wall face, and a floor with no walls takes the four quarter turns from zero.
+ * wall face the snap prefers there, and a floor with no walls takes the four quarter turns from zero.
  */
 export function chimneyTurnStops(walls: readonly Wall[], point: Point): number[] {
   const room = derivePlanRooms(wallNetworkFor(walls)).find((candidate) =>
     roomHolds(candidate, point),
   )
   return stopsSquareTo(
-    room === undefined ? directionOfNearestFace(walls, point) : directionsOfRoom(room),
+    room === undefined ? [directionOfPreferredFace(walls, point)] : directionsOfRoom(room),
   )
 }
 
