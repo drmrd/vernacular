@@ -1,15 +1,6 @@
 import { useEffect, useRef, type PointerEvent } from 'react'
-import {
-  addRoofs,
-  rectangleRoof,
-  resolvePeriod,
-  roofPresetFor,
-  ROOF_KIND_ID,
-  type Point,
-  type RoofRectangle,
-  type RoofStartingValues,
-} from '../../../core'
-import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
+import type { Point, RoofRectangle } from '../../../core'
+import { useActiveFloorId, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
@@ -24,21 +15,14 @@ import {
 } from '../../plan/rectangle-corners'
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
-import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
-import {
-  closesOutline,
-  previewOutline,
-  roofOnOutline,
-  type BuiltRoof,
-} from './roof-outline-corners'
-import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
+import { closesOutline, previewOutline, roofOnOutline } from './roof-outline-corners'
 import {
   CORNER_CLEARED_SENTENCE,
   cornerSetSentence,
-  COVERED_RECTANGLE_SENTENCE,
-  RECTANGLE_REFUSAL_SENTENCE,
-  ROOF_PLACED_SENTENCE,
+  COVERED_OUTLINE_SENTENCE,
 } from './roof-tool-messages'
+import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
+import { roofOnRectangle, usePlaceBuiltRoof, type PlaceBuiltRoof } from './use-place-built-roof'
 import { useRoofOutlineKeys } from './use-roof-outline-keys'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
@@ -78,38 +62,6 @@ function pointerOutline(
     : outlineTo(corners, corner)
 }
 
-type BuildRoof = (values: RoofStartingValues) => BuiltRoof
-type PlaceBuiltRoof = (build: BuildRoof, floorId: string) => void
-
-function roofOnRectangle(rectangle: RoofRectangle, values: RoofStartingValues): BuiltRoof {
-  const roof = rectangleRoof(rectangle, values)
-  return roof === undefined
-    ? { notice: RECTANGLE_REFUSAL_SENTENCE }
-    : { roof, coveredNotice: COVERED_RECTANGLE_SENTENCE }
-}
-
-/** Places the roof the builder makes from the period's starting values, or shows why it cannot. */
-function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
-  const session = useEditorSession()
-  const selection = useSelection()
-  return (build, targetFloorId) => {
-    const project = session.getProject()
-    const built = build(roofPresetFor(resolvePeriod(project, targetFloorId)))
-    if ('notice' in built) {
-      corners.show({ notice: built.notice })
-      return
-    }
-    const { roof } = built
-    if (isRoofCoveredOnFloor(project, targetFloorId, roof)) {
-      corners.show({ notice: built.coveredNotice })
-      return
-    }
-    session.dispatch(addRoofs(targetFloorId, [roof]))
-    selection.setSelection([{ kind: ROOF_KIND_ID, id: roof.id }])
-    corners.drop({ announcement: ROOF_PLACED_SENTENCE, transient: true })
-  }
-}
-
 /**
  * Sets a corner of the outline for the pointer and the keyboard alike: adds it and returns true, or
  * closes the outline and returns false when it lies within the caller's distance of the first or
@@ -128,7 +80,10 @@ function useSetOutlineCorner(
       return true
     }
     const points = corners.all().map(({ point }) => point)
-    placeBuiltRoof((values) => roofOnOutline(points, values), targetFloorId)
+    placeBuiltRoof(
+      { build: (values) => roofOnOutline(points, values), coveredNotice: COVERED_OUTLINE_SENTENCE },
+      targetFloorId,
+    )
     return false
   }
 }
@@ -151,7 +106,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const cornerAt = useCornerAtPointer(snapCorner)
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
-    placeBuiltRoof((values) => roofOnRectangle(rectangle, values), targetFloorId)
+    placeBuiltRoof(roofOnRectangle(rectangle), targetFloorId)
   }
 
   const keys = { floorId, snap: snapCorner }

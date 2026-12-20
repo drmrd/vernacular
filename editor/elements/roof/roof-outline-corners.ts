@@ -1,12 +1,7 @@
-import {
-  distance,
-  outlineRoof,
-  type Point,
-  type Roof,
-  type RoofStartingValues,
-} from '../../../core'
+import { distance, outlineRoof, type Point, type RoofStartingValues } from '../../../core'
 import type { RectangleCorner } from '../../plan/rectangle-corners'
-import { COVERED_OUTLINE_SENTENCE, outlineRefusalSentence } from './roof-tool-messages'
+import { outlineRefusalSentence } from './roof-tool-messages'
+import type { RoofBuildResult } from './use-place-built-roof'
 
 /** A press at the first or the last corner, within the radius, closes the outline. */
 export function closesOutline(
@@ -27,15 +22,13 @@ export function previewOutline(
   return corners.length === 0 ? undefined : [...corners.map((corner) => corner.point), pointer]
 }
 
-/** A roof to place with its sentence for being hidden by roofs, or the sentence for why none fits. */
-export type BuiltRoof =
-  | { readonly roof: Roof; readonly coveredNotice: string }
-  | { readonly notice: string }
-
 /** The hip roof on the corners, or the sentence for why the corners make none. */
-export function roofOnOutline(corners: readonly Point[], values: RoofStartingValues): BuiltRoof {
+export function roofOnOutline(
+  corners: readonly Point[],
+  values: RoofStartingValues,
+): RoofBuildResult {
   const outline = outlineRoof(corners, values)
   return 'roof' in outline
-    ? { roof: outline.roof, coveredNotice: COVERED_OUTLINE_SENTENCE }
+    ? { roof: outline.roof }
     : { notice: outlineRefusalSentence(outline.refusal) }
 }

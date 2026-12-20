@@ -125,13 +125,19 @@ export function useArmedToolKeydown(
 
 const TOGGLE_INPUT_TYPES: ReadonlySet<string> = new Set(['radio', 'checkbox'])
 
-// A radio or checkbox answers only to the arrows, Home, End and Space; Enter, Escape
-// and Backspace pass through, so the armed tool keeps them while such a control holds focus.
+function isToggleInput(target: EventTarget | null): boolean {
+  return target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)
+}
+
+/**
+ * A radio or checkbox answers only to the arrows, Home, End and Space; Enter, Escape and
+ * Backspace pass through, so the armed tool keeps them while such a control holds focus.
+ */
 function fieldOwnsKey(target: EventTarget | null, key: string): boolean {
   if (!isTextEntry(target)) {
     return false
   }
-  if (target instanceof HTMLInputElement && TOGGLE_INPUT_TYPES.has(target.type)) {
+  if (isToggleInput(target)) {
     return CONTROL_NAVIGATION_KEYS.has(key) || key === ' '
   }
   return true

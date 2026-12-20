@@ -15,9 +15,9 @@ const BACKSPACE_KEY = 'Backspace'
 
 /**
  * How near the last or first corner Enter closes the outline, whatever the zoom: three quarters of
- * `CANDIDATE_STEP_MM`. It sits below one arrow step and above half a step's diagonal, so a candidate
- * a step away adds a corner while one at the corner, or at a pointer corner between grid points,
- * closes.
+ * `CANDIDATE_STEP_MM`. A candidate a full step from a corner adds a corner; one at the corner, or
+ * at a pointer corner between grid points, closes. On a slanted wall face a step can slide the
+ * snapped corner only about 71 mm, so there too the outline closes.
  */
 const KEYBOARD_CLOSE_DISTANCE_MM = 75
 
