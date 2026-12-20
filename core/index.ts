@@ -139,6 +139,12 @@ export {
 } from './registries/surface-patterns'
 export { ROOFING_PATTERN_REGISTRY_VERSION, builtinRoofingPatterns } from './registries/roofing'
 export type { RoofPreset } from './registries/roof-presets'
+export type { TwoPlaneRoofPreset, TwoPlaneRoofPresets } from './registries/two-plane-roof-presets'
+export {
+  TWO_PLANE_ROOF_PRESET_REGISTRY_VERSION,
+  builtinTwoPlaneRoofPresets,
+  twoPlaneRoofPresetFor,
+} from './registries/two-plane-roof-presets'
 export {
   ROOF_PRESET_REGISTRY_VERSION,
   builtinRoofPresets,
