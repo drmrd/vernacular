@@ -34,6 +34,26 @@ export function closedRectangleWalls(turnRadians = 0): Wall[] {
   )
 }
 
+/**
+ * The rectangle with its north-east corner cut off by one side at 45 degrees to the others, walls
+ * 200 mm thick on the center lines, counterclockwise from the origin.
+ */
+export function cantedRoomWalls(): Wall[] {
+  const corners: Point[] = [
+    { x: 0, y: 0 },
+    { x: RECTANGLE_EAST_MM, y: 0 },
+    { x: RECTANGLE_EAST_MM, y: 4000 },
+    { x: 6000, y: RECTANGLE_NORTH_MM },
+    { x: 0, y: RECTANGLE_NORTH_MM },
+  ]
+  return corners.map((corner, index) =>
+    createWall(corner, corners[(index + 1) % corners.length]!, {
+      id: `canted-${index}`,
+      thickness: WALL_THICKNESS_MM,
+    }),
+  )
+}
+
 export function expectPose(pose: ChimneyPose | undefined, position: Point, rotation: number): void {
   expect(pose).toBeDefined()
   expect(pose!.position.x).toBeCloseTo(position.x, PRECISION)

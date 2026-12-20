@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { rotatePoint } from '../geometry/point'
 import { createWall } from '../model/factories'
 import type { Point, Wall } from '../model/types'
-import { closedRectangleWalls, RECTANGLE_EAST_MM } from './chimney-wall-test-support'
+import {
+  cantedRoomWalls,
+  closedRectangleWalls,
+  WALL_THICKNESS_MM,
+} from './chimney-wall-test-support'
 import { chimneyTurnStops, nextTurnStop } from './chimney-turn'
 
 const TOLERANCE_RAD = 1e-9
@@ -11,7 +15,6 @@ const FULL_TURN = 2 * Math.PI
 const QUARTER_TURN = Math.PI / 2
 const EIGHTH_TURN = Math.PI / 4
 const THIRTY_DEGREES = Math.PI / 6
-const WALL_THICKNESS_MM = 200
 const ORIGIN: Point = { x: 0, y: 0 }
 const MIDDLE_OF_RECTANGLE: Point = { x: 4000, y: 3000 }
 
@@ -49,23 +52,6 @@ function ringOfWalls(prefix: string, center: Point, shape: { side: number; turn:
   return corners.map((corner, index) =>
     createWall(corner, corners[(index + 1) % corners.length]!, {
       id: `${prefix}-${index}`,
-      thickness: WALL_THICKNESS_MM,
-    }),
-  )
-}
-
-/** The rectangle with its north-east corner cut off by one side at 45 degrees to the others. */
-function cantedRoomWalls(): Wall[] {
-  const corners: Point[] = [
-    { x: 0, y: 0 },
-    { x: RECTANGLE_EAST_MM, y: 0 },
-    { x: RECTANGLE_EAST_MM, y: 4000 },
-    { x: 6000, y: 6000 },
-    { x: 0, y: 6000 },
-  ]
-  return corners.map((corner, index) =>
-    createWall(corner, corners[(index + 1) % corners.length]!, {
-      id: `canted-${index}`,
       thickness: WALL_THICKNESS_MM,
     }),
   )
