@@ -50,3 +50,19 @@ describe('R with one stack selected, by the view and the camera mode', () => {
     expect(story.rotationOf(STACK_ID)).toBeCloseTo(QUARTER_TURN, PRECISION)
   })
 })
+
+describe('R in the split view while a walk runs in the 3D pane', () => {
+  it('shuts the doors only and leaves the selected stack unturned', async () => {
+    const story = selectedStack()
+    story.setViewMode('split')
+    story.setCameraMode('walk')
+    const saidBefore = liveRegionText()
+
+    await press('r')
+    await press('R', 1, { shiftKey: true })
+
+    expect(story.dispatched()).toEqual([])
+    expect(story.rotationOf(STACK_ID)).toBe(0)
+    expect(liveRegionText()).toBe(saidBefore)
+  })
+})
