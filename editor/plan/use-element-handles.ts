@@ -114,15 +114,15 @@ function useCancelOnEscape(dragRef: RefObject<HandleDrag | null>, cancel: () => 
   }, [dragRef])
 }
 
-/** The drag in progress, if any, and how to take it and its refusal back, which Escape does too. */
+/** The drag in progress, if any, and how to take it back with any refusal that stands, which Escape does too. */
 function useDragInProgress(session: EditorSession) {
   const dragRef = useRef<HandleDrag | null>(null)
-  const { show } = useToolFeedback()
+  const { feedback, show } = useToolFeedback()
 
   function cancel(): void {
     const drag = dragRef.current
     if (drag && ownsNewestStep(session, drag)) session.undo()
-    if (drag?.refusal !== undefined) show({})
+    if (drag && feedback.notice !== undefined) show({})
     dragRef.current = null
   }
   useCancelOnEscape(dragRef, cancel)

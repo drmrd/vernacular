@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react'
 import { sameElement } from '../../core'
+import { useToolFeedback } from '../tools/tool-feedback-context'
 import { ElementHandleProxies } from './element-handle-proxies'
 import type { HandleTarget } from './handle-move'
 import type { OverlayEntity } from './overlay-entities'
@@ -20,13 +21,20 @@ function TargetHandleProxies({
   onEscape,
 }: TargetHandleProxiesProps): ReactElement {
   const moveByKey = useHandleKeys(target)
+  const { feedback, show } = useToolFeedback()
+
+  function leave(): void {
+    if (feedback.notice !== undefined) show({})
+    onEscape()
+  }
+
   return (
     <ElementHandleProxies
       handles={target.handles}
       elementLabel={entity.label}
       viewport={viewport}
       onMove={moveByKey}
-      onEscape={onEscape}
+      onEscape={leave}
     />
   )
 }
@@ -41,7 +49,7 @@ interface HandleLayerProps {
 
 /**
  * The buttons of the handles on the plan. They stand next to the listbox in the tab order, and
- * Escape on one returns the focus to the proxy of the element.
+ * Escape on one takes down a refusal that stands and returns the focus to the proxy of the element.
  */
 export function HandleLayer({
   target,
