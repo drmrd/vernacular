@@ -26,15 +26,16 @@ sourceFiles:
     editor/elements/roof/roof-tool.ts,
     editor/elements/roof/roof-tool-options.tsx,
     editor/elements/roof/roof-tool-messages.ts,
-    editor/elements/roof/roof-corners.ts,
     editor/elements/roof/roof-covered-on-floor.ts,
     editor/elements/roof/use-roof-tool.ts,
+    editor/plan/rectangle-corners.ts,
+    editor/plan/use-rectangle-corners.ts,
     editor/plan/use-rectangle-tool-keys.ts,
     editor/viewport/view-overlay-context.ts,
     e2e/tests/journeys/draw-a-roof.spec.ts,
   ]
 status: current
-updated: 2026-12-19
+updated: 2026-12-20
 ---
 
 # ADR-0274: The Roof tool covers a story in one step or draws a rectangle by two corners that snap to wall faces
@@ -96,9 +97,9 @@ A refused story shows one of six notices, from `editor/elements/roof/roof-tool-m
 `has-roofs` is checked first, on any roof the floor already holds. The other five come from
 `storyCover`. With no active floor the button does nothing.
 
-A sentence shown from the tool rail keeps the keyboard candidate and drops a first corner the plan
-had set (`editor/elements/roof/roof-tool-options.tsx`, and `useDropFirstOnFeedbackShownElsewhere`
-in `use-roof-tool.ts`). The first press that sets a corner clears any standing notice.
+A sentence shown from the tool rail keeps the keyboard candidate and drops the corners the plan
+had set (`editor/elements/roof/roof-tool-options.tsx`, and `useDropCornersOnFeedbackShownElsewhere`
+in `editor/plan/use-rectangle-corners.ts`). The first press that sets a corner clears any standing notice.
 
 ### A rectangle by two corners
 
@@ -114,7 +115,7 @@ are the outer faces of the walls, the same lines "Cover this story" reads. The r
 radius in pixels at the current zoom. The pure function `snapToOutlines`
 (`core/geometry/outline-snap.ts`) picks the nearest corner within the radius, else the nearest
 point on a side. A corner wins over a side, a side is a segment and not a line, and of two equal
-candidates the first in order wins. The Porch tool (#1515) is meant to reuse it.
+candidates the first in order wins. The Porch tool uses it too (ADR-0287).
 
 **Direction.** The rectangle's sides run parallel and square to the side the first corner snapped
 to, else the side the second corner snapped to, else the plan axes (`roofRectangleCorners` in
@@ -148,7 +149,7 @@ The candidate keeps the whole corner, with the direction of the wall face it sna
 arrow key moves it. Enter uses the kept corner as it is. A corner wins over a side when a point
 snaps, so a second snap of a point on a side could pick a corner nearby, and Enter would then add a
 corner that nobody drew. Only a moved candidate snaps again (`cornerAtCandidate` in
-`editor/elements/roof/roof-corners.ts`). A change of floor or shape drops the kept corner and leaves
+`editor/plan/rectangle-corners.ts`). A change of floor or shape drops the kept corner and leaves
 the candidate at its point, because the walls it snapped to may not be on the new floor. Turning
 snapping off keeps the corner.
 

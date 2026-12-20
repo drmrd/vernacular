@@ -105,17 +105,17 @@ transient, so a refusal stays until the tool shows something new or the tool cha
 
 A tool sentence, notice or announcement, hides the selection and the snap in the live region. Under
 an armed tool the tool ends it. Under Select no tool is there to do that, so one rule does it for all:
-the sentence ends at the next change of the selection or of the project, undo and redo included. A
-pointer move does not end it. An ended sentence empties the feedback, so it cannot come back when the
-plan is mounted again.
+the sentence ends at the next change of the selection or of the project, undo and redo included, and
+when the plan is hidden. A pointer move does not end it. An ended sentence empties the feedback, so it
+cannot come back when the plan is mounted again.
 
 `useEndOfToolSentence()` holds the rule, and a layer in the shell's providers mounts it once. It runs
 in the shell and not in the plan because a change made while only the 3D view is open must end the
 sentence too. The rule does not ask which edit said the sentence. The selection store and the session
 call their listeners inside the change, so an edit that speaks makes its change first and calls
 `show()` after it. Its own change ends the sentence before, and the new one stands. An edit that also
-returns to Select waits for the change of tool before it calls `show()`, because that change empties
-the feedback.
+returns to Select calls `returnToSelect(feedback)` instead, because the change of tool empties the
+feedback.
 
 ### What the plan draws
 

@@ -30,8 +30,9 @@ sourceFiles:
     editor/elements/porch/porch-steps-list.tsx,
     editor/elements/porch/use-porch-steps-tool.ts,
     editor/elements/porch/use-steps-placement.ts,
-    editor/elements/roof/roof-corners.ts,
     editor/elements/roof/use-roof-tool.ts,
+    editor/plan/rectangle-corners.ts,
+    editor/plan/use-rectangle-corners.ts,
     editor/plan/use-rectangle-tool-keys.ts,
     editor/tools/builtin-tools.ts,
     editor/tools/tool-feedback-context.ts,
@@ -75,7 +76,8 @@ Roof tool's do. The corners snap to the outer faces of the walls of the active f
 rectangle runs square to the face the first corner snapped to. The roof's corner state, its snap,
 and its keys move to `editor/plan/` under neutral names (`rectangle-corners.ts`,
 `use-rectangle-corners.ts`, `use-rectangle-tool-keys.ts`), and both tools import them. The roof's
-behavior does not change.
+behavior does not change. The Corners shape of the Roof tool (ADR-0286) keeps its list of corners in
+the same state and has its own keys. The Porch tool draws a rectangle only and passes no shape.
 
 The tool hands the four corners to one core function, `porchPlacement(project, floorId, corners)`.
 It takes any list of corners, so the L-shaped and wrap-around input of #1569 can feed the same
