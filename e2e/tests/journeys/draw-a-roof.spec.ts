@@ -15,7 +15,9 @@ import {
 
 // A press lands this far outside the wall's center line, which puts it on the outer face.
 const OUTER_FACE_PX = 4
-// Whole candidate steps; the candidate starts at the plan origin and the plan is empty there.
+// Whole candidate steps. After the two presses the candidate rests on the room's outer corner that
+// the second one set, on the right at the bottom, so the keyboard roof stands in the open ground to
+// the right of the room.
 const ARROW_STEPS_PER_SIDE = 20
 
 const firstRoof = (page: Page) => page.getByRole('option', { name: 'Roof 1' })
