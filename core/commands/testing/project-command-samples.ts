@@ -47,7 +47,7 @@ const OBSTRUCTION_EDGE_MM = 3000
 const OBSTRUCTION_HEIGHT_MM = 6000
 const ROOM_POLYGON_EDGE_MM = 2500
 
-const PROJECT_SAMPLES: CommandSamples<projects.ProjectCommands> = {
+const PROJECT_SAMPLES: CommandSamples<projects.FloorAndProjectCommands> = {
   [projects.RENAME_PROJECT]: () => projects.renameProject('Renamed house').params,
   [projects.SET_UNITS]: () => projects.setUnits('imperial').params,
   [projects.ADD_FLOOR]: () => projects.addFloor('Attic').params,

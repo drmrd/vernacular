@@ -78,7 +78,7 @@ export interface SetProjectStyleParams {
   style: StyleTag | undefined
 }
 
-export interface ProjectCommands {
+export interface FloorAndProjectCommands {
   [RENAME_PROJECT]: RenameProjectParams
   [SET_UNITS]: SetUnitsParams
   [ADD_FLOOR]: AddFloorParams

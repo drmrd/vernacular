@@ -17,7 +17,7 @@ import {
   SET_FLOOR_STYLE,
   SET_PROJECT_PERIOD,
   SET_PROJECT_STYLE,
-  type ProjectCommands,
+  type FloorAndProjectCommands,
   type RenameProjectParams,
   type SetUnitsParams,
   type AddFloorParams,
@@ -30,11 +30,13 @@ import {
   type SetFloorStyleParams,
   type SetProjectPeriodParams,
   type SetProjectStyleParams,
-} from './project-command-types'
+} from './floor-and-project-command-types'
 
-export * from './project-command-types'
+export * from './floor-and-project-command-types'
 
-export function renameProject(name: string): CommandOf<ProjectCommands, typeof RENAME_PROJECT> {
+export function renameProject(
+  name: string,
+): CommandOf<FloorAndProjectCommands, typeof RENAME_PROJECT> {
   return {
     type: RENAME_PROJECT,
     params: { name },
@@ -42,7 +44,7 @@ export function renameProject(name: string): CommandOf<ProjectCommands, typeof R
   }
 }
 
-export function setUnits(units: UnitSystem): CommandOf<ProjectCommands, typeof SET_UNITS> {
+export function setUnits(units: UnitSystem): CommandOf<FloorAndProjectCommands, typeof SET_UNITS> {
   return {
     type: SET_UNITS,
     params: { units },
@@ -53,7 +55,7 @@ export function setUnits(units: UnitSystem): CommandOf<ProjectCommands, typeof S
 export function addFloor(
   name: string,
   options: NewFloorOptions = {},
-): CommandOf<ProjectCommands, typeof ADD_FLOOR> {
+): CommandOf<FloorAndProjectCommands, typeof ADD_FLOOR> {
   // Build the floor eagerly at command-creation time so the floor's id is fixed
   // once and redo reapplies the exact same floor rather than minting a new id.
   // Options seed placement such as a basement's negative elevation.
@@ -64,7 +66,9 @@ export function addFloor(
   }
 }
 
-export function removeFloor(floorId: string): CommandOf<ProjectCommands, typeof REMOVE_FLOOR> {
+export function removeFloor(
+  floorId: string,
+): CommandOf<FloorAndProjectCommands, typeof REMOVE_FLOOR> {
   return {
     type: REMOVE_FLOOR,
     params: { floorId },
@@ -75,7 +79,7 @@ export function removeFloor(floorId: string): CommandOf<ProjectCommands, typeof 
 export function renameFloor(
   floorId: string,
   name: string,
-): CommandOf<ProjectCommands, typeof RENAME_FLOOR> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof RENAME_FLOOR> & LegacyCoalescing {
   return {
     type: RENAME_FLOOR,
     params: { floorId, name },
@@ -87,7 +91,7 @@ export function renameFloor(
 export function reorderFloor(
   floorId: string,
   toIndex: number,
-): CommandOf<ProjectCommands, typeof REORDER_FLOOR> {
+): CommandOf<FloorAndProjectCommands, typeof REORDER_FLOOR> {
   return {
     type: REORDER_FLOOR,
     params: { floorId, toIndex },
@@ -98,7 +102,7 @@ export function reorderFloor(
 export function setFloorCeilingHeight(
   floorId: string,
   height: number,
-): CommandOf<ProjectCommands, typeof SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_CEILING_HEIGHT> & LegacyCoalescing {
   return {
     type: SET_FLOOR_CEILING_HEIGHT,
     params: { floorId, height },
@@ -110,7 +114,7 @@ export function setFloorCeilingHeight(
 export function setFloorElevation(
   floorId: string,
   elevation: number,
-): CommandOf<ProjectCommands, typeof SET_FLOOR_ELEVATION> & LegacyCoalescing {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_ELEVATION> & LegacyCoalescing {
   return {
     type: SET_FLOOR_ELEVATION,
     params: { floorId, elevation },
@@ -122,7 +126,7 @@ export function setFloorElevation(
 export function setFloorPeriod(
   floorId: string,
   period: PeriodId | undefined,
-): CommandOf<ProjectCommands, typeof SET_FLOOR_PERIOD> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_PERIOD> {
   return {
     type: SET_FLOOR_PERIOD,
     params: { floorId, period },
@@ -133,7 +137,7 @@ export function setFloorPeriod(
 export function setFloorStyle(
   floorId: string,
   style: StyleTag | undefined,
-): CommandOf<ProjectCommands, typeof SET_FLOOR_STYLE> {
+): CommandOf<FloorAndProjectCommands, typeof SET_FLOOR_STYLE> {
   return {
     type: SET_FLOOR_STYLE,
     params: { floorId, style },
@@ -143,7 +147,7 @@ export function setFloorStyle(
 
 export function setProjectPeriod(
   period: PeriodId,
-): CommandOf<ProjectCommands, typeof SET_PROJECT_PERIOD> {
+): CommandOf<FloorAndProjectCommands, typeof SET_PROJECT_PERIOD> {
   return {
     type: SET_PROJECT_PERIOD,
     params: { period },
@@ -153,7 +157,7 @@ export function setProjectPeriod(
 
 export function setProjectStyle(
   style: StyleTag | undefined,
-): CommandOf<ProjectCommands, typeof SET_PROJECT_STYLE> {
+): CommandOf<FloorAndProjectCommands, typeof SET_PROJECT_STYLE> {
   return {
     type: SET_PROJECT_STYLE,
     params: { style },
@@ -304,7 +308,7 @@ const setProjectStyleHandler: CommandHandler<Project, SetProjectStyleParams> = {
 }
 
 export function registerProjectCommands(
-  registry: CommandRegistrar<Project, ProjectCommands>,
+  registry: CommandRegistrar<Project, FloorAndProjectCommands>,
 ): void {
   registry.register(RENAME_PROJECT, renameProjectHandler)
   registry.register(SET_UNITS, setUnitsHandler)
