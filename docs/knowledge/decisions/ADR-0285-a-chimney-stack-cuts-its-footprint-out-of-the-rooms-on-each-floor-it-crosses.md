@@ -57,8 +57,10 @@ the same wall faces. Room records bind to the uncut topology by the faces that b
 
 1. **The cut is derived from the chimney segments.** A room on a floor is cut by each chimney
    scene node on that floor whose top is above its bottom and whose footprint overlaps the room
-   with positive area. Touching does not cut. The cut reaches exactly the floors on which the plan
-   draws the stack, so a floor that shares an elevation with an earlier floor is not cut. Nothing
+   with positive area. Touching does not cut. The cut reaches only floors on which the plan
+   draws the stack, so a floor that shares an elevation with an earlier floor is not cut. A stack
+   of no height is still drawn on its base floor, so that a user can select and repair it, and it
+   cuts no room. Nothing
    is stored, and the stack's own commands give the undo step.
 2. **The room topology and the room's existing outlines stay uncut.** `polygon`, `clearPolygon`,
    `outerPolygon`, and `holes` keep the values the walls give them. Room keys, room ids, and the
