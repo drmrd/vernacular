@@ -1,7 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import { createElement } from 'react'
 import { vi } from 'vitest'
-import type { ActiveFloorStore } from '../../../bridge'
+import {
+  useSceneSessionStore,
+  type ActiveFloorStore,
+  type SceneSessionStore,
+} from '../../../bridge'
 import type { Point, Roof } from '../../../core'
 import { wasKeystrokeClaimed } from '../../plan/keyboard-guard'
 import { DEFAULT_SNAP_PREFERENCES } from '../../plan/snap-preferences'
@@ -9,15 +13,18 @@ import { useSnapPreferencesStore } from '../../plan/snap-preferences-context'
 import type { SnapPreferencesStore } from '../../plan/snap-preferences-store'
 import { screenToWorld, worldToScreen, type Viewport } from '../../plan/viewport'
 import { useViewport, type ViewportValue } from '../../plan/viewport-context'
+import { useViewMode, type ViewControls } from '../../viewport/view-mode'
 
 const PLAN_SCALE = 0.08
 const PLAN_OFFSET_PX = { x: 300, y: 400 }
 const PRIMARY_BUTTON = 0
 
-/** What the tests read from inside the shell: the live viewport and the snap preferences. */
+/** What the tests read from inside the shell: the viewport, the snap preferences, and the 3D session and view mode. */
 export interface Probed {
   viewport?: ViewportValue
   snap?: SnapPreferencesStore
+  scene?: SceneSessionStore
+  view?: ViewControls
 }
 
 /**
@@ -25,7 +32,12 @@ export interface Probed {
  * exports no component of the application. It reports the shell's viewport and snap preferences.
  */
 export function PlanProbe({ report }: { report: (probed: Probed) => void }): null {
-  report({ viewport: useViewport(), snap: useSnapPreferencesStore() })
+  report({
+    viewport: useViewport(),
+    snap: useSnapPreferencesStore(),
+    scene: useSceneSessionStore(),
+    view: useViewMode(),
+  })
   return null
 }
 

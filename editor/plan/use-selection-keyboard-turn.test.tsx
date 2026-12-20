@@ -1,15 +1,7 @@
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  SET_CHIMNEY,
-  createChimney,
-  createEmptyProject,
-  createFloor,
-  type Point,
-  type Project,
-  type Wall,
-} from '../../core'
+import { type Point } from '../../core'
 import { elementRefOf } from '../../core/elements/element-ref-test-support'
 import {
   armChimneyTool,
@@ -17,76 +9,29 @@ import {
   press,
 } from '../elements/chimney/chimney-tool-test-support'
 import {
-  GROUND_FLOOR_ID,
   UPPER_FLOOR_ID,
-  mountRoofTool,
-  rectangleWalls,
   turned,
   turnedRectangleWalls,
 } from '../elements/roof/roof-tool-test-support'
+import {
+  OPEN_FLOOR,
+  OTHER_STACK_ID,
+  PRECISION,
+  QUARTER_TURN,
+  STACK_ID,
+  mountStory,
+  stackOf,
+} from './selection-turn-test-support'
 
 afterEach(cleanup)
 
-const STACK_ID = 'c1'
-const OTHER_STACK_ID = 'c2'
-const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
 const FLUSH_ON_SOUTH_OUTER_FACE: Point = { x: 4000, y: -405 }
-const QUARTER_TURN = Math.PI / 2
 const SKEW_DEGREES = 30
 const SKEW = Math.PI / 6
 const SKEW_PLUS_QUARTER = SKEW + QUARTER_TURN
-const PRECISION = 9
 /** Flush on the inner face of the south wall of the turned room: 100 mm of wall and half a stack in. */
 const AGAINST_TURNED_WALL: Point = turned({ x: 4000, y: 405 }, SKEW_DEGREES)
 const TURNED_ROOM_CENTER: Point = turned({ x: 4000, y: 3000 }, SKEW_DEGREES)
-
-function stackOf(id: string, position: Point, rotation: number) {
-  return createChimney({ id, position, rotation, baseFloorId: GROUND_FLOOR_ID })
-}
-
-interface StoryOptions {
-  readonly walls?: Wall[]
-  readonly stacks: ReturnType<typeof stackOf>[]
-  readonly upperFloor?: boolean
-}
-
-function projectOf({
-  walls = rectangleWalls(),
-  stacks,
-  upperFloor = false,
-}: StoryOptions): Project {
-  const project = createEmptyProject({
-    name: 'House',
-    period: 'victorian',
-    units: 'metric',
-    appVersion: '0.0.0',
-  })
-  const ground = createFloor('Ground', { id: GROUND_FLOOR_ID, walls })
-  project.floors = [ground]
-  if (upperFloor) {
-    project.floors.push(
-      createFloor('Upper', { id: UPPER_FLOOR_ID, elevation: ground.defaultCeilingHeight }),
-    )
-  }
-  project.chimneys = stacks
-  return project
-}
-
-function mountStory(options: StoryOptions & { readonly activeFloorId?: string }) {
-  const mounted = mountRoofTool({
-    project: projectOf(options),
-    activeFloorId: options.activeFloorId ?? GROUND_FLOOR_ID,
-    withInspector: true,
-  })
-  return {
-    ...mounted,
-    select: (...ids: string[]): void =>
-      act(() => mounted.selection.setSelection(ids.map((id) => elementRefOf(`chimney:${id}`)))),
-    rotationOf: (id: string): number =>
-      (mounted.session.getProject().chimneys ?? []).find((stack) => stack.id === id)!.rotation,
-    turnCommands: () => mounted.dispatched().filter((command) => command.type === SET_CHIMNEY),
-  }
-}
 
 describe('R and Shift+R with one stack selected under Select', () => {
   it('turns the stack to the next quarter turn of its room with one change and says the angle', async () => {
