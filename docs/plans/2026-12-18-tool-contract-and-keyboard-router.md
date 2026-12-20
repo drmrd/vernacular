@@ -1,0 +1,304 @@
+# Plan: the tool contract and the keyboard router (#1512, for the tool epic #691)
+
+> **Execution:** role-separated red, green, blue cycles, run from the orchestrating session with
+> `/test-first`, `/implement`, `/clean-code-review`, and `/refactor`. The test author never reads
+> implementation source and the implementer never reads test source. Every cycle ends with a
+> `refactor:` commit, empty when the review finds nothing. Eleven pull requests, one per open issue
+> (two for #1521). Each pull request ships alone.
+
+Spec: `docs/specs/2026-12-18-tool-contract-and-keyboard-router.md`. Decision record: ADR-0283. Prior rulings: ADR-0050 (one command registry), ADR-0060 (a wall commits when it is placed), ADR-0106 (focus trap), ADR-0155 (the key ladder), ADR-0177 (transactions), ADR-0243 (one wall run for keys and pointer), ADR-0264 (element editor entries), ADR-0272 (tool registry), ADR-0273 (tool feedback).
+
+## Goal
+
+A tool is one pure state machine behind one host, fed by one gesture primitive and one keyboard router. Every key the editor answers is a labeled binding on a rung of the ADR-0155 ladder. A new tool is one registry entry.
+
+## Facts this plan rests on
+
+- `ToolEntry` (`editor/tools/tool-entry.ts`) has `usePointerHandlers?` and no machine. `ActiveToolPointerHost` (`editor/plan/active-tool-pointer-host.tsx`) is keyed by tool id. Roof and Chimney use the hook slot. `editor/elements/porch/` has no tool file yet; a Porch tool is being built in the hook style in another lane.
+- `editor/plan/wall-tool.ts` is already a pure reducer. `use-wall-run.ts` wraps it for both inputs. `use-wall-keyboard.ts` is no longer called.
+- `editor/plan/plan-pointer.ts` is the one home of `eventToWorld`, `eventToCanvas`, and `PRIMARY_BUTTON`. Nine production files call `setPointerCapture`: `use-wall-editing.ts`, `use-wall-press-drag.ts`, `use-opening-editing.ts`, `use-opening-resizing.ts`, `use-furniture-editing.ts`, `use-stair-editing.ts`, `use-underlay-move.ts`, `use-plan-selection.ts`, `use-viewport-controls.ts`.
+- Drag thresholds: `WALL_CLICK_THRESHOLD_PX = 4` and `WALL_TOUCH_CLICK_THRESHOLD_PX = 10` in `wall-press-gesture.ts`; `MARQUEE_DRAG_THRESHOLD_MM = 50` in `select-gesture.ts`.
+- Window, document, or body key listeners in production: `editor/commands/use-keybindings.ts`, `editor/plan/keyboard-guard.ts`, `use-plan-authoring.ts`, `use-escape-to-select.ts`, `use-selection-keyboard.ts`, `use-furniture-keyboard.ts`, `use-held-alt-key.ts`, `use-viewport-controls.ts`, `underlay-menu.tsx`, `bridge/react/walk-camera-controls.tsx`, `editor/design-system/use-focus-trap.ts`.
+- `useKeybindings` is called from `editor/shell/shell-providers.tsx`. It prevents the default of a bound chord in the capture phase and runs the command in the bubble phase.
+- `isActivationPressAlreadyHandled` (`editor/plan/activation-keys.ts`) treats a default-prevented Enter or Space as handled by an entity proxy (`editor/plan/entity-proxy.tsx`).
+- `EditorSession` (`session/editor-session/editor-session.ts`) has `dispatch`, `undo`, `redo`, `canUndo`, `canRedo`, and readers. It has no transaction. #1456 adds one.
+- The keystroke grammar is in `editor/commands/keybinding.ts` (`parseKeybinding`, `eventToKeystroke`, `keystrokesMatch`, `formatKeybinding`, `isMacPlatform`).
+- About forty comparisons against a tool id literal remain in about two dozen production files.
+- Journeys that pin tool behavior live in `e2e/tests/journeys/`: `cancel-wall.spec.ts`, `chained-polyline.spec.ts`, `draw-wall.spec.ts`, `escape-leaves-placement-tool.spec.ts`, `marquee-multiselect.spec.ts`, `edit-endpoint.spec.ts`, `draw-a-roof.spec.ts`, `place-chimney-stack.spec.ts`, and others.
+
+## Global constraints
+
+- ESLint: functions at most 40 lines, files at most 300 lines, at most 3 parameters, no magic numbers except -1, 0, 1, 2, 100.
+- Layers: `session/` imports no React and uses no DOM global, so the pure router takes a plain record and never a `KeyboardEvent`. `bridge/` cannot import `editor/`. `editor/` reaches the router through the hooks that `bridge/` exports.
+- A machine file imports no React and nothing from the DOM. A machine test mounts nothing.
+- Before a listener or a hook moves, the cycle's RED step pins what it does now. Where an existing test already pins it, the cycle names that file as a retrofit and the RED step adds only what is missing.
+- A tool leaves the pointer chain in the pull request in which its machine arrives. No tool is wired twice.
+- Every new component `.tsx` gets a co-located story or an entry with a reason in `scripts/story-coverage/uncovered-components.ts` (ADR-0111).
+- `tests/architecture/import-cycles.test.ts` and `layer-boundaries.test.ts` stay green after every cycle.
+- US English. No em-dashes. No internal shorthand. No other product names.
+- No schema change and no migration anywhere in this plan.
+
+## Decisions this plan makes
+
+1. The pure router is in `session/keyboard/`; the attachment is in `bridge/react/` (owner decision 2, recommended option).
+2. The runner is a plain object and the host is the only React part of the tool contract.
+3. Keyboard translation is a pure module (`editor/tools/tool-key-inputs.ts`) so that the mixed-input rules are tested without a DOM.
+4. Handle edits are machines that the select tool hands over to, carried by the element editor entry.
+5. The drag threshold is in canvas CSS pixels for every gesture, the marquee included.
+6. Steps 2 to 4 change no key and no reach.
+7. One decision record, ADR-0283, covers the contract and the router.
+
+## Open decisions
+
+The owner rules on these from the brief. Section 12 of the spec has the options.
+
+| #   | Decision                        | Recommended                                                 | First cycle that needs the ruling |
+| --- | ------------------------------- | ----------------------------------------------------------- | --------------------------------- |
+| 1   | The wall run in the history     | Each wall commits; the run merges into one undo step at end | 50                                |
+| 2   | The layer of the router         | Pure part in `session/`, attachment in `bridge/`            | 11                                |
+| 3   | Keyboard start of a handle edit | Focusable handle proxies                                    | 76                                |
+| 4   | When tools get letter keys      | With the tool rack (#500); palette only until then          | 35                                |
+
+If decision 2 goes another way, cycles 11 to 16 keep their behaviors and change their folders. If decision 1 is option A or B, cycle 50 opens a transaction for the run, #1523 keeps its dependency on #1456, and ADR-0283 is updated to supersede ADR-0060 in part before cycle 47 starts.
+
+## Contract
+
+The types are in the spec: `ToolMachine`, `ToolInput`, `ToolEffect`, `ToolContext`, `ToolPreview`, `ToolAction` (section 5), `ToolRunner` and `ToolSessionPort` (section 6.1), `KeyBinding` and the rungs (sections 8.2 and 8.3). New files:
+
+| File                                       | Layer   | Holds                                                              |
+| ------------------------------------------ | ------- | ------------------------------------------------------------------ |
+| `editor/plan/plan-gesture.ts`              | editor  | the pure gesture recognizer                                        |
+| `editor/plan/use-plan-gesture.ts`          | editor  | DOM wiring: mapping, capture, release                              |
+| `session/keyboard/keystroke.ts`            | session | the keystroke grammar, moved                                       |
+| `session/keyboard/key-router.ts`           | session | layers, rungs, resolution                                          |
+| `session/keyboard/key-target.ts`           | session | the text-entry and button rules over plain target facts            |
+| `session/keyboard/key-conflicts.ts`        | session | duplicate refusal, the Tab refusal, the shadow list                |
+| `session/keyboard/held-keys.ts`            | session | held bindings and their release                                    |
+| `bridge/react/key-router-provider.tsx`     | bridge  | the provider and the only window key listeners                     |
+| `bridge/react/key-event-facts.ts`          | bridge  | reads a DOM event into the plain record (the guards, moved)        |
+| `bridge/react/use-key-bindings.ts`         | bridge  | hooks that register bindings and layers                            |
+| `bridge/react/use-held-modifiers.ts`       | bridge  | Shift, Alt, and Mod state                                          |
+| `editor/tools/tool-machine.ts`             | editor  | the contract types                                                 |
+| `editor/tools/tool-runner.ts`              | editor  | the runner                                                         |
+| `editor/tools/tool-session-port.ts`        | editor  | the port type and a recording double under `editor/tools/testing/` |
+| `editor/tools/editor-tool-session-port.ts` | editor  | the adapter over `EditorSession` and the bridge stores             |
+| `editor/tools/tool-key-inputs.ts`          | editor  | keys to inputs: the candidate, Enter, the hold rules               |
+| `editor/tools/tool-host.tsx`               | editor  | the host                                                           |
+
+## Pull requests
+
+| PR  | Issue | Branch                                      | Cycles   | Needs                |
+| --- | ----- | ------------------------------------------- | -------- | -------------------- |
+| 1   | #589  | `feat/plan-gesture-primitive`               | 1 to 10  | nothing              |
+| 2   | #1520 | `feat/keyboard-router`                      | 11 to 19 | nothing              |
+| 3   | #1521 | `feat/plan-keys-on-the-router`              | 20 to 28 | PR 2                 |
+| 4   | #1521 | `feat/viewport-and-walk-keys-on-the-router` | 29 to 33 | PR 3                 |
+| 5   | #1522 | `feat/commands-for-every-key`               | 34 to 39 | PR 4                 |
+| 6   | #1523 | `feat/tool-machines-and-the-wall-tool`      | 40 to 50 | PR 1, PR 3           |
+| 7   | #1524 | `feat/placement-tool-machines`              | 51 to 55 | PR 6                 |
+| 8   | #1526 | `feat/two-point-tool-machines`              | 56 to 59 | PR 6                 |
+| 9   | #1525 | `feat/roof-chimney-and-porch-machines`      | 60 to 64 | PR 7, the Porch tool |
+| 10  | #1527 | `feat/select-tool-machine`                  | 65 to 70 | PR 7, #1458          |
+| 11  | #1528 | `feat/handle-edit-machines`                 | 71 to 79 | PR 8, PR 9, PR 10    |
+
+PR 1 and PR 2 can run in parallel. PR 7 and PR 8 can run in parallel. PR 5 can run beside PR 6.
+
+## Cycles
+
+Test paths ending in "(retrofit)" exist today. The others are new. Every production file is in the layer the row names.
+
+### PR 1: the gesture primitive (#589)
+
+| #   | Behavior                                                                                                                          | Test file                                                                                        | Production files                                                   | Layer  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------ |
+| 1   | A press that stays under the threshold releases as a click; at 4 px (mouse) or 10 px (touch, pen) it becomes a drag and stays one | `editor/plan/plan-gesture.test.ts`                                                               | `editor/plan/plan-gesture.ts`, `wall-press-gesture.ts` (constants) | editor |
+| 2   | A press with another button starts nothing, and a second pointer during a press is ignored                                        | `editor/plan/plan-gesture-guards.test.ts`                                                        | `editor/plan/plan-gesture.ts`                                      | editor |
+| 3   | A pointer cancel or a lost capture yields `cancel` and the recognizer is idle again                                               | `editor/plan/plan-gesture-cancel.test.ts`                                                        | `editor/plan/plan-gesture.ts`                                      | editor |
+| 4   | The hook maps events to plan millimeters, captures the pointer when the press becomes a drag, and releases it at the end          | `editor/plan/use-plan-gesture.test.tsx`                                                          | `editor/plan/use-plan-gesture.ts`                                  | editor |
+| 5   | The wall endpoint drag and the wall press run on the primitive, and a browser cancel ends the drag                                | `editor/plan/use-wall-editing.test.tsx` (retrofit), `editor/plan/use-wall-press-drag.test.tsx`   | `use-wall-editing.ts`, `use-wall-press-drag.ts`                    | editor |
+| 6   | The opening move and the jamb resize run on the primitive, and a browser cancel ends each                                         | `editor/plan/use-opening-editing.test.tsx`, `editor/plan/use-opening-resizing.test.tsx`          | `use-opening-editing.ts`, `use-opening-resizing.ts`                | editor |
+| 7   | The furniture and stair drags run on the primitive, and a browser cancel ends each                                                | `editor/plan/use-furniture-editing.test.tsx`, `editor/plan/use-stair-editing.test.tsx`           | `use-furniture-editing.ts`, `use-stair-editing.ts`                 | editor |
+| 8   | The selection move and the underlay move run on the primitive                                                                     | `editor/plan/use-selection-move-drag.test.ts` (retrofit), `use-underlay-move.test.ts` (retrofit) | `use-selection-move.ts`, `use-underlay-move.ts`                    | editor |
+| 9   | The marquee starts after the pixel threshold at every zoom                                                                        | `editor/plan/use-plan-selection-marquee.test.ts` (retrofit), `select-gesture.test.ts` (retrofit) | `use-plan-selection.ts`, `select-gesture.ts`                       | editor |
+| 10  | Proof: outside the primitive and the viewport pan, no plan file calls `setPointerCapture`                                         | `tests/architecture/pointer-capture-only-in-the-gesture.test.ts`                                 | none expected                                                      | tests  |
+
+- Before transactions exist, a cancel ends the drag and keeps what it dispatched, as a release does. The discard on cancel arrives with #1457 and #1458.
+- The viewport pan keeps its own capture. It takes another button and is not a tool gesture.
+- Cycle 9 is the one behavior change of this pull request. Run `marquee-multiselect.spec.ts` after it.
+
+### PR 2: the router (#1520)
+
+| #   | Behavior                                                                                                                                                                        | Test file                                                                                                              | Production files                                                                                                  | Layer           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------- |
+| 11  | The keystroke grammar parses, matches, and formats from `session/`, and `editor/commands/keybinding.ts` re-exports it                                                           | `session/keyboard/keystroke.test.ts`, `editor/commands/keybinding.test.ts` (retrofit)                                  | `session/keyboard/keystroke.ts`, `session/keyboard/index.ts`, `session/index.ts`, `editor/commands/keybinding.ts` | session, editor |
+| 12  | In one layer, the first enabled binding on the highest rung owns a key, and nothing beneath it runs                                                                             | `session/keyboard/key-router.test.ts`                                                                                  | `session/keyboard/key-router.ts`                                                                                  | session         |
+| 13  | A blocking layer hides every layer beneath it; a pass-through layer is asked first and lets an unbound key fall                                                                 | `session/keyboard/key-layers.test.ts`                                                                                  | `session/keyboard/key-router.ts`                                                                                  | session         |
+| 14  | A text-entry target is asked only on the text-entry rung; a button owns the arrows, Home, End, and Enter, except the armed tool chip's Enter                                    | `session/keyboard/key-target.test.ts`                                                                                  | `session/keyboard/key-target.ts`                                                                                  | session         |
+| 15  | Two live bindings with one keystroke on one rung throw at registration; Tab is refused; the router lists shadowed pairs                                                         | `session/keyboard/key-conflicts.test.ts`                                                                               | `session/keyboard/key-conflicts.ts`                                                                               | session         |
+| 16  | The attachment resolves in the capture phase, prevents the default there, runs in the bubble phase, skips composition keys, and does not run a stopped or already handled press | `bridge/react/key-router-provider.test.tsx`                                                                            | `bridge/react/key-router-provider.tsx`, `key-event-facts.ts`, `use-key-bindings.ts`, `bridge/index.ts`            | bridge          |
+| 17  | The command chords run through the router with today's results                                                                                                                  | `editor/commands/use-keybindings.test.tsx` (retrofit)                                                                  | `editor/commands/use-keybindings.ts`, `editor/shell/shell-providers.tsx`                                          | editor          |
+| 18  | A focus trap pushes a blocking layer, and every modal surface blocks every global binding while its chord's default stays prevented                                             | `editor/design-system/use-focus-trap-blocking-layer.test.tsx`, `editor/commands/modal-blocks-global-bindings.test.tsx` | `editor/design-system/use-focus-trap.ts`                                                                          | editor          |
+| 19  | A bound letter typed in a text field does not run                                                                                                                               | `editor/commands/text-field-keeps-bound-letters.test.tsx`                                                              | none expected                                                                                                     | editor          |
+
+- `isMacPlatform` reads the navigator, so it stays above `session/` and passes a boolean down.
+- Cycle 18's second test finds the modal surfaces by scanning for the components that mount the focus trap, so a new dialog joins the test without an edit.
+- The focus trap keeps its hold-back of keys in this pull request, because the other window listeners still run. Cycle 33 removes it.
+
+### PR 3: the plan's keys move (#1521, first part)
+
+| #   | Behavior                                                                                                               | Test file                                                                                                                        | Production files                                                                                                      | Layer           |
+| --- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- |
+| 20  | A held binding runs on key down and releases on key up, on window blur, and when a blocking layer opens                | `session/keyboard/held-keys.test.ts`, `bridge/react/key-router-held.test.tsx`                                                    | `session/keyboard/held-keys.ts`, `bridge/react/key-router-provider.tsx`                                               | session, bridge |
+| 21  | Modifier state is published by the attachment, and the Alt reader uses it                                              | `bridge/react/use-held-modifiers.test.tsx`, `editor/plan/use-held-alt-key.test.tsx`                                              | `bridge/react/use-held-modifiers.ts`, `editor/plan/use-held-alt-key.ts`                                               | bridge, editor  |
+| 22  | One Escape does one thing in one resolution: a tool in progress cancels, else a selection clears, else Select is armed | `editor/plan/use-escape-to-select.test.ts` (retrofit), `editor/tools/registered-tool-escape.test.tsx` (retrofit)                 | `use-escape-to-select.ts`, `keyboard-guard.ts` (the claim set goes), `wall-key-handler.ts`                            | editor          |
+| 23  | A registered tool's keys register on the tool and gesture rungs                                                        | `editor/tools/registered-tool-keys-on-the-router.test.tsx`                                                                       | `keyboard-guard.ts`, `editor/elements/roof/use-roof-tool-keys.ts`, `editor/elements/chimney/use-chimney-tool-keys.ts` | editor          |
+| 24  | The wall run keys and the placement twins register on the router                                                       | `editor/plan/use-plan-authoring-handled-keys.test.tsx` (retrofit), `use-plan-authoring-focused-button-enter.test.tsx` (retrofit) | `use-plan-authoring.ts`                                                                                               | editor          |
+| 25  | Nudge and clipboard keys register on the selection rung                                                                | `editor/plan/use-selection-keyboard-nudge.test.ts` (retrofit), `use-selection-keyboard-clipboard.test.ts` (retrofit)             | `use-selection-keyboard.ts`                                                                                           | editor          |
+| 26  | The rotate key registers on the router                                                                                 | `editor/plan/use-furniture-keyboard.test.ts` (retrofit)                                                                          | `use-furniture-keyboard.ts`                                                                                           | editor          |
+| 27  | The underlay menu closes on Escape through a pass-through layer                                                        | `editor/plan/underlay-menu.test.tsx` (retrofit)                                                                                  | `underlay-menu.tsx`                                                                                                   | editor          |
+| 28  | A modal blocks the tool keys and the selection keys (one test for each group)                                          | `editor/plan/modal-blocks-plan-keys.test.tsx`                                                                                    | none expected                                                                                                         | editor          |
+
+### PR 4: the viewport and walk keys move (#1521, second part)
+
+| #   | Behavior                                                                                                     | Test file                                                                                             | Production files                         | Layer  |
+| --- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------ |
+| 29  | Space to pan is a held binding and fit to content is a binding, each with today's reach                      | `editor/plan/use-viewport-controls.test.ts` (retrofit)                                                | `use-viewport-controls.ts`               | editor |
+| 30  | The walk keys are held bindings on the pane rung and release on blur                                         | `bridge/react/walk-camera-controls.test.ts` (retrofit)                                                | `bridge/react/walk-camera-controls.tsx`  | bridge |
+| 31  | A modal blocks the viewport keys and the walk keys, and releases a held walk key when it opens               | `editor/plan/modal-blocks-viewport-keys.test.tsx`, `bridge/react/walk-keys-blocked-by-modal.test.tsx` | none expected                            | both   |
+| 32  | Lint refuses a `keydown` or `keyup` listener on the window, the document, or the body outside the attachment | `tests/architecture/key-listeners-only-in-the-router.test.ts`                                         | `eslint.config.js`                       | tests  |
+| 33  | The focus trap wraps Tab and restores focus, and no longer holds keys back itself                            | `editor/design-system/use-focus-trap-closing-key.test.tsx` (retrofit)                                 | `editor/design-system/use-focus-trap.ts` | editor |
+
+### PR 5: a command for every key (#1522)
+
+| #   | Behavior                                                                                                                           | Test file                                                                                                    | Production files                                                                                 | Layer  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------ |
+| 34  | A command names its rung, and its bindings register from the registry                                                              | `editor/commands/command-set.test.ts` (retrofit)                                                             | `command.ts`, `use-keybindings.ts`                                                               | editor |
+| 35  | Each registered tool gets a select command, and a tool in a test registry gets one with no shared edit                             | `editor/commands/tool-commands.test.ts`                                                                      | `editor/commands/tool-commands.ts`, `editor-commands.ts`                                         | editor |
+| 36  | Fit to content and rotate the piece are commands, and the keys run them                                                            | `editor/commands/view-commands.test.ts` (retrofit), `editor/commands/piece-commands.test.ts`                 | `view-commands.ts`, `piece-commands.ts`, `use-viewport-controls.ts`, `use-furniture-keyboard.ts` | editor |
+| 37  | Copy, cut, paste, and the nudges are commands, and the keys run them                                                               | `editor/commands/selection-commands.test.ts`                                                                 | `selection-commands.ts`, `use-selection-keyboard.ts`, `selection-key-actions.ts`                 | editor |
+| 38  | Add, remove, and switch floor are commands                                                                                         | `editor/commands/floor-commands.test.ts`                                                                     | `floor-commands.ts`, `editor-commands.ts`                                                        | editor |
+| 39  | Proof: every binding live outside a text field is a command or a labeled host or held binding, and every command is in the palette | `editor/commands/every-key-has-an-entry.test.tsx`, `command-palette-registered-commands.test.tsx` (retrofit) | none expected                                                                                    | editor |
+
+- Under decision 4's recommended option the tool commands have no key. Under option a, cycle 35 gives them the letters of ADR-0155 and a cycle before it moves fit and rotate to other keys.
+
+### PR 6: the contract, the host, and the wall tool (#1523)
+
+| #   | Behavior                                                                                                                                                 | Test file                                                                                                        | Production files                                                                                                                                                          | Layer  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 40  | The runner steps the machine, applies its effects in order through the port, and notifies                                                                | `editor/tools/tool-runner.test.ts`                                                                               | `tool-machine.ts`, `tool-runner.ts`, `tool-session-port.ts`, `editor/tools/testing/recording-port.ts`                                                                     | editor |
+| 41  | `begin`, `commit`, and `discard` reach the port, and disposing sends `cancel` and then discards what is left open                                        | `editor/tools/tool-runner-transactions.test.ts`                                                                  | `tool-runner.ts`                                                                                                                                                          | editor |
+| 42  | The runner knows whether it recorded the newest entry; `revert-own-entry` undoes it; `merge-own-entries` does nothing where the port cannot merge        | `editor/tools/tool-runner-history.test.ts`                                                                       | `tool-runner.ts`, `tool-session-port.ts`                                                                                                                                  | editor |
+| 43  | Keys become inputs: arrows move the candidate, Enter is a press and a release, and a held press takes arrows as drags and Enter as the release           | `editor/tools/tool-key-inputs.test.ts`                                                                           | `editor/tools/tool-key-inputs.ts`                                                                                                                                         | editor |
+| 44  | A pointer drag can be nudged by arrows and released by Enter, and a keyboard grab can be finished by a click                                             | `editor/tools/tool-mixed-input.test.ts`                                                                          | `tool-key-inputs.ts`, `tool-runner.ts`                                                                                                                                    | editor |
+| 45  | The adapter runs effects on the editor session, the selection store, and the announcer                                                                   | `editor/tools/editor-tool-session-port.test.ts`                                                                  | `editor/tools/editor-tool-session-port.ts`                                                                                                                                | editor |
+| 46  | The host runs only the active entry's machine, feeds it the gesture and the keys, publishes its preview and speech, and lists its actions in the palette | `editor/tools/tool-host.test.tsx`, `editor/tools/tool-entry.test.ts` (retrofit: never both a machine and a hook) | `tool-host.tsx`, `tool-entry.ts`, `active-tool-pointer-host.tsx`, `editor/plan/plan-view.tsx`                                                                             | editor |
+| 47  | The wall machine: first corner, a wall per later corner, close on the first corner, end on the active corner, step back, and cancel keeping placed walls | `editor/plan/wall-machine.test.ts`                                                                               | `editor/plan/wall-machine.ts` (over `wall-tool.ts`)                                                                                                                       | editor |
+| 48  | A wall run started with the pointer is finished from the keyboard, and the reverse                                                                       | `editor/plan/wall-machine-mixed-input.test.ts`                                                                   | `wall-machine.ts`                                                                                                                                                         | editor |
+| 49  | The wall entry carries the machine, the wall hooks are gone, and with another tool armed a pointer move runs no wall code                                | `editor/plan/plan-view-active-tool.test.tsx` (retrofit), `editor/tools/builtin-tools.test.ts` (retrofit)         | `builtin-tools.ts`; delete `use-wall-run.ts`, `use-discard-pointer-wall-run.ts`, `use-wall-keyboard.ts`; wall parts of `use-plan-interaction.ts`, `use-plan-authoring.ts` | editor |
+| 50  | The wall run's history follows the owner's ruling on decision 1                                                                                          | `editor/plan/wall-machine-history.test.ts`                                                                       | `wall-machine.ts`                                                                                                                                                         | editor |
+
+- The adapter implements the transaction calls when #1456 has landed. Until then it throws a named error on `begin`, and cycle 45 pins that. No machine before PR 10 sends `begin` under the recommended option of decision 1.
+- The wall journeys (`cancel-wall`, `chained-polyline`, `draw-wall`, `draw-over-a-wall`, `immediate-commit-rooms`) pass unchanged under options C and D.
+
+### PR 7: placement machines (#1524)
+
+| #   | Behavior                                                                                        | Test file                                          | Production files                                                                                                                                                                       | Layer  |
+| --- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 51  | The opening machine previews on a host wall, refuses off a wall, and places on a click or Enter | `editor/plan/opening-placement-machine.test.ts`    | `editor/plan/opening-placement-machine.ts`                                                                                                                                             | editor |
+| 52  | The furniture machine previews the piece, rotates it by an action, and places it                | `editor/plan/furniture-placement-machine.test.ts`  | `editor/plan/furniture-placement-machine.ts`                                                                                                                                           | editor |
+| 53  | The stair machine previews and places a stair                                                   | `editor/plan/stair-placement-machine.test.ts`      | `editor/plan/stair-placement-machine.ts`                                                                                                                                               | editor |
+| 54  | The three entries carry machines, a placement is one history entry, and Escape leaves none      | `editor/tools/placement-tools-acceptance.test.tsx` | `builtin-tools.ts`; delete `use-opening-placement.ts`, `use-furniture-placement.ts`, `use-stair-placement.ts`, `use-furniture-keyboard.ts`; placement parts of `use-plan-authoring.ts` | editor |
+| 55  | No production file compares against the ids of these three tools or of the wall tool            | `tests/architecture/tool-id-comparisons.test.ts`   | the files the test names                                                                                                                                                               | tests  |
+
+### PR 8: two-point machines (#1526)
+
+| #   | Behavior                                                                                  | Test file                                          | Production files                                                                                    | Layer  |
+| --- | ----------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------ |
+| 56  | A two-point machine takes a first point, previews to the second, and cancels back to rest | `editor/tools/two-point-machine.test.ts`           | `editor/tools/two-point-machine.ts`                                                                 | editor |
+| 57  | The dimension machine places one dimension at the second point                            | `editor/plan/dimension-machine.test.ts`            | `editor/plan/dimension-machine.ts`; delete `use-dimension-tool.ts`                                  | editor |
+| 58  | The calibration machine hands its two points to the calibration step                      | `editor/plan/calibration-machine.test.ts`          | `editor/plan/calibration-machine.ts`, `editor/tools/calibrate-tool.ts`, `use-calibration-arming.ts` | editor |
+| 59  | Both entries carry machines and both tools work from the keyboard                         | `editor/tools/two-point-tools-acceptance.test.tsx` | `builtin-tools.ts`                                                                                  | editor |
+
+### PR 9: Roof, Chimney, and Porch machines (#1525)
+
+| #   | Behavior                                                                                                     | Test file                                                                                         | Production files                                                                                                 | Layer  |
+| --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ |
+| 60  | The roof machine places a roof on the second press, refuses with a notice, and covers the story by an action | `editor/elements/roof/roof-machine.test.ts`                                                       | `editor/elements/roof/roof-machine.ts` (from `roof-tool.ts`); delete `use-roof-tool.ts`, `use-roof-tool-keys.ts` | editor |
+| 61  | The roof options send the action and no longer write feedback themselves                                     | `editor/elements/roof/roof-tool-options.test.tsx`                                                 | `roof-tool-options.tsx`                                                                                          | editor |
+| 62  | The chimney machine places one stack per press                                                               | `editor/elements/chimney/chimney-machine.test.ts`                                                 | `editor/elements/chimney/chimney-machine.ts`; delete `use-chimney-tool.ts`, `use-chimney-tool-keys.ts`           | editor |
+| 63  | The porch machine places a porch as the Porch tool does when this cycle starts                               | `editor/elements/porch/porch-machine.test.ts`                                                     | `editor/elements/porch/porch-machine.ts`; delete the Porch tool's hooks                                          | editor |
+| 64  | Every registered entry but Select has a machine, and the hook slot and `useArmedToolKeydown` are gone        | `editor/tools/builtin-tools.test.ts` (retrofit), `registered-tool-acceptance.test.tsx` (retrofit) | `tool-entry.ts`, `keyboard-guard.ts`; delete `active-tool-pointer-host.tsx`                                      | editor |
+
+- The journeys `draw-a-roof`, `finish-a-roof`, and `place-chimney-stack` pass unchanged.
+
+### PR 10: the select machine (#1527)
+
+| #   | Behavior                                                                                        | Test file                                                    | Production files                                                                       | Layer  |
+| --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------ |
+| 65  | A click selects, a click with Shift toggles, and a click on nothing clears                      | `editor/plan/select-machine.test.ts`                         | `editor/plan/select-machine.ts`                                                        | editor |
+| 66  | A drag from empty space is a marquee that selects what it covers                                | `editor/plan/select-machine-marquee.test.ts`                 | `select-machine.ts`                                                                    | editor |
+| 67  | A drag from a selected element moves the selection in one transaction, and a cancel discards it | `editor/plan/select-machine-move.test.ts`                    | `select-machine.ts`                                                                    | editor |
+| 68  | A move started with the pointer and nudged with the arrows before release is one undo step      | `editor/plan/select-machine-mixed-input.test.ts`             | `select-machine.ts`, `editor/tools/editor-tool-session-port.ts`                        | editor |
+| 69  | A selection made from the keyboard is moved with the pointer                                    | `editor/plan/select-machine-keyboard-selection.test.tsx`     | none expected                                                                          | editor |
+| 70  | The Select entry carries the machine, its hooks are gone, and hover stays a plain reading       | `editor/plan/plan-view-selected-element.test.tsx` (retrofit) | `editor/tools/select-tool.ts`; delete `use-plan-selection.ts`, `use-selection-move.ts` | editor |
+
+### PR 11: handle edits (#1528)
+
+| #   | Behavior                                                                                                            | Test file                                                                                                    | Production files                                                                                     | Layer  |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- | ------ |
+| 71  | A `hand-over` effect runs the inner machine until it is at rest, then the outer machine resumes                     | `editor/tools/tool-runner-hand-over.test.ts`                                                                 | `tool-runner.ts`                                                                                     | editor |
+| 72  | An element editor carries its handle machines, and the select machine hands over a press on a handle                | `editor/elements/element-editor-handles.test.ts`, `editor/plan/select-machine-handles.test.ts`               | `editor/elements/element-editor.ts`, `select-machine.ts`                                             | editor |
+| 73  | The wall endpoint and the wall drag are machines, each one transaction                                              | `editor/plan/wall-handle-machines.test.ts`                                                                   | `editor/plan/wall-handle-machines.ts`; delete `use-wall-editing.ts`, `use-wall-press-drag.ts`        | editor |
+| 74  | The opening move and the jamb resize are machines, each one transaction                                             | `editor/plan/opening-handle-machines.test.ts`                                                                | `editor/plan/opening-handle-machines.ts`; delete `use-opening-editing.ts`, `use-opening-resizing.ts` | editor |
+| 75  | The furniture and stair handles are machines, each one transaction                                                  | `editor/plan/furniture-handle-machine.test.ts`, `editor/plan/stair-handle-machine.test.ts`                   | the two machine files; delete `use-furniture-editing.ts`, `use-stair-editing.ts`                     | editor |
+| 76  | A handle edit starts from the keyboard as the owner ruled on decision 3                                             | `editor/plan/handle-proxy.test.tsx`                                                                          | `editor/plan/handle-proxy.tsx`, `entity-proxy.tsx`                                                   | editor |
+| 77  | A wall endpoint and an opening jamb can be started with the pointer and finished from the keyboard, and the reverse | `editor/plan/handle-edit-mixed-input.test.ts`                                                                | none expected                                                                                        | editor |
+| 78  | With Select active the plan has one tool pointer-move handler and one viewport handler                              | `editor/plan/compose-pointer-handlers.test.ts` (retrofit), `editor/plan/plan-view-pointer-handlers.test.tsx` | `compose-pointer-handlers.ts`, `plan-view.tsx`, `use-plan-interaction.ts`                            | editor |
+| 79  | Lint refuses a comparison against a tool id literal outside a tool entry                                            | `tests/architecture/no-tool-id-comparisons.test.ts`                                                          | `eslint.config.js`; delete `tests/architecture/tool-id-comparisons.test.ts`                          | tests  |
+
+## Proposed edits to the sub-issues
+
+The plan's pull requests match the open issues one to one, with #1521 in two parts as its text allows. These edits make the issues match the spec. They are proposals: nothing was written to GitHub.
+
+| Issue | Edit                                                                                                                                                                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #589  | The mapping is already in one place (`plan-pointer.ts`). Restate the scope as the recognizer, the capture, the cancel, and one threshold. Add: it lands before #1457 and #1458. |
+| #1522 | The coverage test accepts a labeled host or held binding (candidate arrows, Space to pan, walk keys) as well as a command.                                                      |
+| #1523 | If decision 1 is C or D: replace "A wall run is one transaction: Escape discards it, and finishing commits it" with the ruling, and drop the dependency on #1456.               |
+| #1525 | Add the Porch tool's own landing as a dependency.                                                                                                                               |
+| #1528 | Name the hand-over machines as the chosen shape. Name the keyboard start from decision 3 in the done condition.                                                                 |
+| new   | If decision 4 is b: one issue for the tool letter keys and the two collisions, linked from #500.                                                                                |
+| new   | One issue for narrowing the viewport and walk keys to the focused pane (rung 7).                                                                                                |
+
+## Review focus
+
+- Purity: a machine or a file under `session/keyboard/` that reads a DOM global, a clock, or React is a must-fix.
+- One owner per key: a binding that checks whether another binding ran is a must-fix.
+- No behavior change hidden in a move: in PR 2 to PR 5, a retrofit test whose expected value changed needs a reason in the commit body.
+- No tool wired twice: a hook that still runs for a tool whose entry has a machine is a must-fix.
+- The effect list stays small. A new effect type needs a line in the spec.
+
+## Baselines
+
+No visual baseline is expected to change. The plan overlay draws the same preview, and the tools panel keeps its look. If a story baseline moves in PR 6 to PR 11, treat it as a defect first.
+
+## Records
+
+- ADR-0283 lands with the spec. Update it with the owner's rulings before PR 6 starts.
+- `ARCHITECTURE.md` gets `session/keyboard/` in PR 2 and the tool contract in PR 6.
+- `session/README.md` and `bridge/README.md` name the router in PR 2. `editor/README.md` names the host in PR 6.
+- ADR-0272 and ADR-0273 get an update note in PR 9, when the hook slot goes.
+- ADR-0155 gets an update note in PR 3, when the claim set goes.
+
+## Gate
+
+Each pull request: `pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`, the journeys the pull request names, `pnpm rgb:audit`, `/clean-code-review`, and `/review`. `pnpm green:proof --commit HEAD` runs from the main thread during each blue review (ADR-0225).
+
+## Not in this plan
+
+- Typed length and angle entry (#1121). The router reserves its rung and the contract reserves its input.
+- The tool rack, the status rail, and key hints (#500), and the live readout (#502).
+- The measure tool (#430), which follows PR 8 as one registry entry.
+- Transactions in the session (#1456) and the live drags (#1457, #1458).
+- A setting for rebinding keys.
+- Any change to direct manipulation in the 3D view.
