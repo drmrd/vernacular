@@ -86,6 +86,8 @@ export interface PressOptions {
   readonly button?: number
   /** Whether Alt (Option on a Mac) is held on the press; it is not when absent. */
   readonly altKey?: boolean
+  /** The pointer of a press kept down by `heldPointer`, such as one finger of several; the mouse when absent. */
+  readonly pointerId?: number
 }
 
 /** Presses Escape on the window and waits until the keystroke is settled; says if a tool claimed it. */
@@ -139,6 +141,7 @@ interface Held {
   readonly button: number
   readonly buttons: number
   readonly altKey?: boolean
+  readonly pointerId?: number | undefined
 }
 
 const MOVE: Held = { button: PRIMARY_BUTTON, buttons: 0 }
@@ -251,25 +254,31 @@ function heldMask(button: number): number {
  * move. The plan must already have the fixed viewport that `planPointer` sets.
  */
 export function heldPointer(probed: Probed) {
-  const send = (type: string, point: Point, { button, buttons }: Held): void => {
+  const send = (type: string, point: Point, { button, buttons, pointerId }: Held): void => {
     if (probed.viewport === undefined) throw new Error('expected a viewport for the plan')
     const at = worldToScreen(point, probed.viewport.viewport)
     const init = { bubbles: true, clientX: at.x, clientY: at.y, button, buttons }
-    fireEvent(canvasOfPlan(), new MouseEvent(type, init))
+    const event = new MouseEvent(type, init)
+    if (pointerId !== undefined) Object.defineProperty(event, 'pointerId', { value: pointerId })
+    fireEvent(canvasOfPlan(), event)
   }
   return {
     /** A move to `point`, then a press there that stays down: the start of a drag. */
-    pressDown(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
-      send('pointermove', point, MOVE)
-      send('pointerdown', point, { button, buttons: heldMask(button) })
+    pressDown(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
+      send('pointermove', point, { ...MOVE, pointerId })
+      send('pointerdown', point, { button, buttons: heldMask(button), pointerId })
+    },
+    /** A press at `point` that stays down with no move before it, as a finger arrives. */
+    touchDown(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
+      send('pointerdown', point, { button, buttons: heldMask(button), pointerId })
     },
     /** A move to `point` while the button of the press is still held. */
-    dragTo(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
-      send('pointermove', point, { button, buttons: heldMask(button) })
+    dragTo(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
+      send('pointermove', point, { button, buttons: heldMask(button), pointerId })
     },
     /** The release of a press that stayed down. */
-    release(point: Point, { button = PRIMARY_BUTTON }: PressOptions = {}): void {
-      send('pointerup', point, { button, buttons: 0 })
+    release(point: Point, { button = PRIMARY_BUTTON, pointerId }: PressOptions = {}): void {
+      send('pointerup', point, { button, buttons: 0, pointerId })
     },
     /** The system takes the pointer away, as it does when a palm rests on a touch screen. */
     cancelAt(point: Point): void {
