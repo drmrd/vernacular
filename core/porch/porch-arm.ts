@@ -6,7 +6,7 @@ import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
 import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
-import { withAttachedEdges } from './porch-attachment'
+import { withAttachedEdges, withDefaultKindsWhereChanged } from './porch-attachment'
 import { edgeEnd } from './porch-flight-span'
 import { houseOutlines } from './porch-house-overlap'
 import { porchOutlineCarriedOver } from './porch-outline-carried-over'
@@ -64,7 +64,7 @@ function cornersWithArm(
 
 function porchWithArm(porch: Porch, corners: readonly Point[], walls: Floor['walls']): Porch {
   const carried = porchOutlineCarriedOver(porch.outline, corners)
-  const outline = withAttachedEdges(carried, walls)
+  const outline = withDefaultKindsWhereChanged(withAttachedEdges(carried, walls), carried)
   return { ...porch, outline, steps: flightsLeftBy(porch, outline) }
 }
 

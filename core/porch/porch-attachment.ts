@@ -39,3 +39,21 @@ export function withAttachedEdges(
     return { ...edge, kind: attached ? 'attached' : 'open' }
   })
 }
+
+function withoutRoofEdgeKind({ id, start, kind }: PorchEdge): PorchEdge {
+  return { id, start, kind }
+}
+
+/**
+ * The marked edges, without the roof edge kind of each edge that changed between open and attached.
+ * That kind was stored for the other state, such as an eave for an edge that now stands against the
+ * house, so the edge takes the default of its new one.
+ */
+export function withDefaultKindsWhereChanged(
+  marked: readonly PorchEdge[],
+  unmarked: readonly PorchEdge[],
+): PorchEdge[] {
+  return marked.map((edge, index) =>
+    edge.kind === unmarked[index]?.kind ? edge : withoutRoofEdgeKind(edge),
+  )
+}
