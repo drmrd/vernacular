@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactElement } from 'react'
+import { useState, type KeyboardEvent, type ReactElement } from 'react'
 import { Field, isComposingKey } from '../design-system'
 import { useFollowingText } from '../elements/use-following-text'
 import { DEG_TO_RAD, formatDegrees } from './angles'
@@ -12,34 +12,53 @@ export interface AngleFieldProps {
   /** Receives the committed angle in radians, on Enter or on blur. */
   onCommit: (rotation: number) => void
   /**
-   * Receives the angle in radians at each edit that leaves a finite one in the text. For a caller
+   * Receives the angle in radians at each edit that leaves a plain decimal in the text. For a caller
    * that shows the angle while the user types it; the text stays as typed.
    */
   onTypedAngle?: (rotation: number) => void
 }
 
+const REFUSED_ANGLE_HINT = 'Enter an angle in degrees, such as 45'
+const SIGNED_PLAIN_DECIMAL = /^-?(\d+\.?\d*|\.\d+)$/
+
+/** The angle in radians for the typed degrees, or undefined when the text is no plain decimal. */
 function angleOf(text: string): number | undefined {
-  const angle = Number.parseFloat(text) * DEG_TO_RAD
+  const trimmed = text.trim()
+  const angle = SIGNED_PLAIN_DECIMAL.test(trimmed) ? Number(trimmed) * DEG_TO_RAD : NaN
   return Number.isFinite(angle) ? angle : undefined
 }
 
+// A refused entry is settled on blur, so the next outside change shows the stored angle; the hint
+// stays until then, or until the text reads as an angle.
 function useAngleEntry({
   rotation,
   onCommit,
   onTypedAngle,
 }: Pick<AngleFieldProps, 'rotation' | 'onCommit' | 'onTypedAngle'>) {
   const shown = formatDegrees(rotation)
-  const { text, edited, typeText, settle } = useFollowingText(shown)
+  const { text, edited, followCount, typeText, settle } = useFollowingText(shown)
+  const [refused, setRefused] = useState(false)
+  const [seenFollowCount, setSeenFollowCount] = useState(followCount)
+  if (seenFollowCount !== followCount) {
+    setSeenFollowCount(followCount)
+    setRefused(false)
+  }
 
   function type(typed: string): void {
     typeText(typed)
     const angle = angleOf(typed)
-    if (angle !== undefined) onTypedAngle?.(angle)
+    if (angle === undefined) return
+    setRefused(false)
+    onTypedAngle?.(angle)
   }
 
   function commit(): void {
+    if (!edited) return
     const angle = angleOf(text)
-    if (!edited || angle === undefined) return
+    if (angle === undefined) {
+      setRefused(true)
+      return
+    }
     const committedText = formatDegrees(angle)
     typeText(committedText)
     settle()
@@ -51,18 +70,19 @@ function useAngleEntry({
     settle()
   }
 
-  return { text, type, commit, blur }
+  return { text, refused, type, commit, blur }
 }
 
 /**
  * The shared free-angle entry field for an inspector: it renders an angle in
  * degrees, since that is what people type, and commits it back in radians, the
- * unit the model and the rotation commands carry. An entry that does not parse
- * as a finite number commits nothing, leaving the last good angle standing. An
- * entry that reads as the angle shown commits nothing either: the text is
- * rounded, so committing it would shift a finer angle (30.46 typed over a shown
- * 30.46 leaves 30.456 alone). The text follows a new `rotation` unless an edit
- * is pending, so a half-typed entry survives an unrelated re-render.
+ * unit the model and the rotation commands carry. An entry that is no plain
+ * decimal, an empty one included, commits nothing: the text stays, marked
+ * invalid with a hint, and the last good angle stands. An entry that reads as
+ * the angle shown commits nothing either: the text is rounded, so committing it
+ * would shift a finer angle (30.46 typed over a shown 30.46 leaves 30.456
+ * alone). The text follows a new `rotation` unless an edit is pending, so a
+ * half-typed entry survives an unrelated re-render.
  */
 export function AngleField(props: AngleFieldProps): ReactElement {
   const { inputId, label = 'Angle (deg)' } = props
@@ -75,11 +95,12 @@ export function AngleField(props: AngleFieldProps): ReactElement {
   }
 
   return (
-    <Field htmlFor={inputId} label={label}>
+    <Field htmlFor={inputId} label={label} hint={entry.refused ? REFUSED_ANGLE_HINT : undefined}>
       <input
         id={inputId}
         type="text"
         value={entry.text}
+        aria-invalid={entry.refused ? 'true' : undefined}
         onChange={(event) => entry.type(event.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={entry.blur}
