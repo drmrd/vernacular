@@ -4,7 +4,7 @@ import { candidateSentence } from '../../plan/keyboard-candidate'
 import { useHeldAltKey } from '../../plan/use-held-alt-key'
 import { useToolFeedback, type ToolFeedback } from '../../tools/tool-feedback-context'
 import { snapBypassed } from './chimney-snap-bypass'
-import type { ChimneyPoseAt } from './use-chimney-pose'
+import type { ChimneyPoseAt, ChimneyToolPose } from './use-chimney-pose'
 
 const PLAN_ORIGIN: Point = { x: 0, y: 0 }
 
@@ -19,6 +19,8 @@ export interface ChimneyGhost {
   readonly announce: (sentence: string) => void
   /** The raw point the ghost follows: the pointer's, or else the candidate. */
   readonly followedPoint: () => Point
+  /** The pose the ghost shows at the point it follows. */
+  readonly followedPose: () => ChimneyToolPose
   readonly followPointer: (raw: Point) => void
   /** Gives the ghost back to the candidate, from its next redraw until the pointer moves. */
   readonly forgetPointer: () => void
@@ -30,7 +32,7 @@ export interface ChimneyGhost {
  * The pose the ghost shows for a raw point. Its identity changes whenever the pose rules change:
  * Alt, the snap radius (zoom or the snap setting), the active floor, or the rotation the tool holds.
  */
-function useGhostPoseAt(poseAt: ChimneyPoseAt): (raw: Point) => ChimneyPose {
+function useGhostPoseAt(poseAt: ChimneyPoseAt): (raw: Point) => ChimneyToolPose {
   const altHeld = useHeldAltKey(true)
   return useCallback((raw) => poseAt(raw, snapBypassed({ altKey: altHeld })), [altHeld, poseAt])
 }
@@ -58,9 +60,14 @@ function useGhostDrawing(poseAt: ChimneyPoseAt, { candidateRef, followedPoint }:
     show({ candidate: candidateRef.current })
   }, [candidateRef, show])
 
+  const followedPose = useCallback(
+    (): ChimneyToolPose => ghostPoseAt(followedPoint()),
+    [followedPoint, ghostPoseAt],
+  )
+
   const redraw = useCallback((): void => {
-    moveOutline(placedChimneyFootprint(ghostPoseAt(followedPoint())))
-  }, [followedPoint, ghostPoseAt, moveOutline])
+    moveOutline(placedChimneyFootprint(followedPose()))
+  }, [followedPose, moveOutline])
 
   // `show` replaces the feedback, outline included, so on arming it has to run before the redraw.
   useEffect(showCandidateOnly, [showCandidateOnly])
@@ -71,10 +78,10 @@ function useGhostDrawing(poseAt: ChimneyPoseAt, { candidateRef, followedPoint }:
   }
 
   function announce(announcement: string): void {
-    showAt(ghostPoseAt(followedPoint()), { announcement })
+    showAt(followedPose(), { announcement })
   }
 
-  return { showCandidateOnly, redraw, showAt, announce }
+  return { followedPose, showCandidateOnly, redraw, showAt, announce }
 }
 
 /**
@@ -87,7 +94,8 @@ export function useChimneyGhost(poseAt: ChimneyPoseAt): ChimneyGhost {
   const { feedback } = useToolFeedback()
   const followed = useFollowedPoint()
   const { candidateRef, pointerRef, followedPoint } = followed
-  const { showCandidateOnly, redraw, showAt, announce } = useGhostDrawing(poseAt, followed)
+  const drawing = useGhostDrawing(poseAt, followed)
+  const { followedPose, showCandidateOnly, redraw, showAt, announce } = drawing
 
   function forgetPointer(): void {
     pointerRef.current = null
@@ -116,6 +124,7 @@ export function useChimneyGhost(poseAt: ChimneyPoseAt): ChimneyGhost {
     showAt,
     announce,
     followedPoint,
+    followedPose,
     followPointer,
     forgetPointer,
     leavePlan,

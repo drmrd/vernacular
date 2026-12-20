@@ -16,7 +16,12 @@ interface FaceLineCache {
   faces: readonly WallFaceLine[]
 }
 
-export type ChimneyPoseAt = (raw: Point, bypassed: boolean) => ChimneyPose
+export interface ChimneyToolPose extends ChimneyPose {
+  /** Whether a wall sets this pose, so the rotation the tool holds does not apply. */
+  readonly snapped: boolean
+}
+
+export type ChimneyPoseAt = (raw: Point, bypassed: boolean) => ChimneyToolPose
 
 /**
  * A function from a raw plan point to the pose a stack takes there: flush against the nearest wall
@@ -38,9 +43,10 @@ export function useChimneyPose(): ChimneyPoseAt {
 
   return useCallback(
     (raw, bypassed) => {
-      const unsnapped: ChimneyPose = { position: raw, rotation }
+      const unsnapped: ChimneyToolPose = { position: raw, rotation, snapped: false }
       if (bypassed || toleranceMm === undefined) return unsnapped
-      return chimneyPoseAgainstWall(raw, { faces: faceLines(), toleranceMm }) ?? unsnapped
+      const snapped = chimneyPoseAgainstWall(raw, { faces: faceLines(), toleranceMm })
+      return snapped === undefined ? unsnapped : { ...snapped, snapped: true }
     },
     [toleranceMm, faceLines, rotation],
   )

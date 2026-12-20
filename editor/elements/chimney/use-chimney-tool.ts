@@ -23,7 +23,6 @@ export function useChimneyTool(): ToolPointerHandlers {
   const { viewport } = useViewport()
   const poseAt = useChimneyPose()
   const ghost = useChimneyGhost(poseAt)
-  const turn = useChimneyTurn(ghost)
 
   function placeAt(point: Point, bypassed: boolean): void {
     if (floorId === null) return
@@ -45,13 +44,14 @@ export function useChimneyTool(): ToolPointerHandlers {
       ghost.forgetPointer()
       placeAt(point, bypassed)
     },
-    turn,
+    turn: useChimneyTurn(ghost),
     canPlace: floorId !== null,
   })
 
   function onPointerDown(event: PointerEvent<HTMLCanvasElement>): void {
     if (event.button !== PRIMARY_BUTTON) return
-    placeAt(eventToWorld(event, viewport), snapBypassed(event))
+    ghost.followPointer(eventToWorld(event, viewport))
+    placeAt(ghost.followedPoint(), snapBypassed(event))
   }
 
   return {

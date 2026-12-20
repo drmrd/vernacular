@@ -40,6 +40,7 @@ export function useChimneyToolKeys(actions: ChimneyKeyActions): void {
     }
     const direction = turnDirectionOf(event)
     if (direction !== null) {
+      event.preventDefault()
       turn(direction)
       return
     }

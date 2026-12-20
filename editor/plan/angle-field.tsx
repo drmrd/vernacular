@@ -16,7 +16,9 @@ export interface AngleFieldProps {
  * The shared free-angle entry field for an inspector: it renders an angle in
  * degrees, since that is what people type, and commits it back in radians, the
  * unit the model and the rotation commands carry. An entry that does not parse
- * as a finite number commits nothing, leaving the last good angle standing.
+ * as a finite number commits nothing, leaving the last good angle standing. An
+ * entry that still reads as the field seeded or last committed it commits nothing
+ * either: the text is rounded, so committing it would shift a finer angle.
  *
  * Seed-once contract, which both the stair and furniture inspectors depend on:
  * the text seeds from `rotation` at mount and never re-seeds, so a half-typed
@@ -31,12 +33,16 @@ export function AngleField({
   onCommit,
 }: AngleFieldProps): ReactElement {
   const [text, setText] = useState(formatDegrees(rotation))
+  const [settledText, setSettledText] = useState(text)
 
   function commit(): void {
-    const parsed = Number.parseFloat(text)
-    if (Number.isFinite(parsed)) {
-      onCommit(parsed * DEG_TO_RAD)
-    }
+    if (text === settledText) return
+    const committed = Number.parseFloat(text) * DEG_TO_RAD
+    if (!Number.isFinite(committed)) return
+    const committedText = formatDegrees(committed)
+    setText(committedText)
+    setSettledText(committedText)
+    onCommit(committed)
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {

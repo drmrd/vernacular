@@ -1,17 +1,25 @@
-import { useId, type ReactElement } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 import { AngleField } from '../../plan/angle-field'
 import { useChimneyToolRotation } from './chimney-tool-rotation'
 
 export function ChimneyToolOptions(): ReactElement {
   const { rotation, setRotation } = useChimneyToolRotation()
-  // The key reseeds the field when R turns the held rotation, since the field seeds once.
+  const [field, setField] = useState({ rotation, seeding: 0 })
+  if (field.rotation !== rotation) setField({ rotation, seeding: field.seeding + 1 })
+
+  function commit(typed: number): void {
+    setField({ ...field, rotation: typed })
+    setRotation(typed)
+  }
+
+  // The field seeds once, so a turn with R remounts it. A typed angle does not, which keeps its focus.
   return (
     <AngleField
-      key={rotation}
+      key={field.seeding}
       inputId={useId()}
       label="Placement angle (deg)"
       rotation={rotation}
-      onCommit={setRotation}
+      onCommit={commit}
     />
   )
 }
