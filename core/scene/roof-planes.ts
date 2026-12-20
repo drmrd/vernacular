@@ -39,23 +39,27 @@ function planeFrame(roof: Roof, edgeId: string, plateHeight: number): SurfaceFra
   }
 }
 
+type PlaneFaces = [RoofFace, ...RoofFace[]]
+
+/** The faces of each plane, one plane for each edge and tier, in the order each plane's first face appears. */
+function groupFacesByPlane(faces: readonly RoofFace[]): PlaneFaces[] {
+  const planes = new Map<string, PlaneFaces>()
+  for (const face of faces) {
+    const key = `${face.edgeId}:${face.tier ?? 0}`
+    const plane = planes.get(key)
+    if (plane === undefined) planes.set(key, [face])
+    else plane.push(face)
+  }
+  return [...planes.values()]
+}
+
 /** One plane for each edge and tier that keeps a face, in the order of the faces; sliver faces are dropped. */
 export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[] {
   const woundRoof = acceptedRoof(roof)
   if (woundRoof === undefined) return []
-  const faces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
-  const groups = new Map<string, { edgeId: string; tier?: number; faces: RoofFace[] }>()
-  for (const face of faces) {
-    const key = `${face.edgeId}:${face.tier ?? 0}`
-    const group = groups.get(key) ?? {
-      edgeId: face.edgeId,
-      ...(face.tier === undefined ? {} : { tier: face.tier }),
-      faces: [],
-    }
-    group.faces.push(face)
-    groups.set(key, group)
-  }
-  return [...groups.values()].map(({ edgeId, tier, faces: groupFaces }) => {
+  const solidFaces = geometry.faces.filter((face) => !isDegeneratePolygon(face.corners))
+  return groupFacesByPlane(solidFaces).map((planeFaces) => {
+    const { edgeId, tier } = planeFaces[0]
     const tierPart = tier === undefined ? {} : { tier }
     return {
       edgeId,
@@ -63,7 +67,7 @@ export function roofPlanesOf(roof: Roof, geometry: RoofGeometry): RoofPlaneNode[
       surface: { kind: 'roof-plane', roofId: roof.id, edgeId, ...tierPart },
       fallbackSurface: { kind: 'roof-plane', roofId: roof.id },
       frame: planeFrame(woundRoof, edgeId, geometry.plateHeight),
-      pieces: groupFaces.map((face) => face.corners.map(snappedRoofPoint)),
+      pieces: planeFaces.map((face) => face.corners.map(snappedRoofPoint)),
     }
   })
 }
