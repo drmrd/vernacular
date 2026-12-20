@@ -39,7 +39,7 @@ function meshesOf(group: THREE.Object3D): THREE.Mesh[] {
 }
 
 /** The meshes that carry the floor surface: the slab, and not the ceiling, whose material is `base` too. */
-function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
+export function floorMeshesOf(group: THREE.Object3D): THREE.Mesh[] {
   return meshesOf(group).filter((mesh) => mesh.userData.surface?.kind === 'floor')
 }
 
