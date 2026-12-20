@@ -123,7 +123,8 @@ The refusal "This story has a slanted side. Draw its roof by corners" now names 
 `outlineRoof(corners, values)` in `core/roof/outline-roof.ts` returns `{ roof }` or
 `{ refusal }`, where the refusal is `'too-few-corners'`, `'turns-inward'`, or `'roof-rule'`. It
 accepts either winding. The editor keeps the check for a roof that other roofs hide, as it does for
-the rectangle.
+the rectangle, and runs it on the roof with its sides already set against the walls, since a side
+that abuts a wall has no overhang there.
 
 ## 4. Sides against a wall
 

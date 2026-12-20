@@ -78,6 +78,7 @@ eaves on every edge, and no control makes an edge abutting.
    `outlineRoof(corners, values)` in core drops repeated and in-line corners and returns a hip roof
    with every edge an eave, or one of the refusals `too-few-corners`, `turns-inward`, and
    `roof-rule`. The editor checks whether other roofs hide the roof, as it does for a rectangle.
+   It reads the roof with its sides already set against the walls (decision 5).
 4. **The inspector sets a side against a wall.** "Against a wall" lists one checkbox for each side,
    named for the compass point it faces (ADR-0269). Checking a side dispatches
    `floor/set-roof-edge-kind` with `abutting`, and unchecking it sets `eave`. The only eave left
@@ -122,6 +123,9 @@ eaves on every edge, and no control makes an edge abutting.
   house with every roof shape draws the bay and the wing with the tools and sets no side by hand.
 - A ground-floor roof drawn against the wall of an upper story now gets that side abutting. Tool
   tests that expected eaves there change with the rule.
+- A level between the roof's floor and the next story can leave a side as an eave, because that
+  level then counts as the lowest higher level and the story above does not. The checkbox sets the
+  side.
 
 ## The owner's rulings
 
