@@ -9,7 +9,7 @@ import type {
 } from '../../model/types'
 import { bindingOfRoom } from '../../topology/room-records-rebind'
 import { derivePlanRooms } from '../../topology/wall-network'
-import { wallNetworkFor } from '../../topology/wall-network-memo'
+import { floorNetworkFor } from '../../topology/wall-network-memo'
 import type { CommandHandler, CommandOf } from '../command'
 import type { CommandRegistrar } from '../command-registry'
 import { newRoomRecordId } from '../room-record-binding'
@@ -89,7 +89,7 @@ function holdsAnyField(record: RoomOverridePatch): boolean {
 /** A record with the target's id and no fields, bound to the room the target names. */
 function newRoomRecord(state: Project, target: RoomTarget): RoomRecord {
   const [found] = state.floors.flatMap((floor) =>
-    derivePlanRooms(wallNetworkFor(floor.walls))
+    derivePlanRooms(floorNetworkFor(floor))
       .filter((room) => room.id === target.roomId)
       .map((room) => ({ floorId: floor.id, room })),
   )

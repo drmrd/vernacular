@@ -1,8 +1,8 @@
 import type { Project, RoomFaceRef, RoomRecord } from '../model/types'
-import { bindRoomRecords, holdsAnchor, roomAnchor } from './room-records'
+import { bindRoomRecords, facetHostsOf, holdsAnchor, roomAnchor } from './room-records'
 import type { PlanRoom } from './wall-face-records'
 import { derivePlanRooms } from './wall-network'
-import { wallNetworkFor } from './wall-network-memo'
+import { floorNetworkFor } from './wall-network-memo'
 
 /** The faces of a room as record faces, each with its side. */
 function boundaryOf(room: PlanRoom): RoomFaceRef[] {
@@ -28,12 +28,15 @@ function sameBoundary(first: readonly RoomFaceRef[], second: readonly RoomFaceRe
 function roomsOfBoundRecords(project: Project, floorIds: readonly string[]): Map<string, PlanRoom> {
   const roomByRecord = new Map<string, PlanRoom>()
   for (const floor of project.floors.filter((candidate) => floorIds.includes(candidate.id))) {
-    const rooms = derivePlanRooms(wallNetworkFor(floor.walls))
+    const network = floorNetworkFor(floor)
+    const rooms = derivePlanRooms(network)
     const records = (project.roomRecords ?? []).filter((record) => record.floorId === floor.id)
-    bindRoomRecords(rooms, records).recordByRoom.forEach((recordId, roomIndex) => {
-      const room = rooms[roomIndex]
-      if (room !== undefined) roomByRecord.set(recordId, room)
-    })
+    bindRoomRecords(rooms, records, facetHostsOf(network)).recordByRoom.forEach(
+      (recordId, roomIndex) => {
+        const room = rooms[roomIndex]
+        if (room !== undefined) roomByRecord.set(recordId, room)
+      },
+    )
   }
   return roomByRecord
 }
@@ -67,7 +70,7 @@ function rebindRecord(record: RoomRecord, room: PlanRoom): RoomRecord {
 
 /**
  * Rewrites the faces and, when it left the room, the anchor of each bound record of these floors.
- * Reads networks through wallNetworkFor.
+ * Reads networks through floorNetworkFor, so the drawing after an edit reuses them.
  */
 export function rebindRoomRecords(project: Project, floorIds: readonly string[]): Project {
   return updateBoundRecords(project, floorIds, rebindRecord)
