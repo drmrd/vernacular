@@ -10,6 +10,7 @@ import {
   setFloorCeilingHeight,
   type Floor,
   type Project,
+  floorIdOf,
   type SceneGraph,
 } from '../../core'
 import { createEditorSession } from './editor-session'
@@ -94,10 +95,17 @@ function expectSameObjects(actual: readonly object[], expected: readonly object[
 function expectOtherObjects(actual: readonly object[], expected: readonly object[]): void {
   expect(expected.length).toBeGreaterThan(0)
   expect(actual).toHaveLength(expected.length)
-  actual.forEach((node, index) => {
-    expect(node).not.toBe(expected[index])
-    expect(node).toEqual(expected[index])
-  })
+  actual.forEach((node, index) => expect(node).not.toBe(expected[index]))
+}
+
+/** The nodes of a floor that read neither its ceiling height nor anything else it can change. */
+function expectGroundOpeningsAndFurnitureKept(next: SceneGraph, previous: SceneGraph): void {
+  expectSameObjects(nodesOn(next, 'opening', GROUND), nodesOn(previous, 'opening', GROUND))
+  expectSameObjects(nodesOn(next, 'furniture', GROUND), nodesOn(previous, 'furniture', GROUND))
+}
+
+function groundFloorName(graph: SceneGraph): string | undefined {
+  return graph.nodes.find((node) => floorIdOf(node) === GROUND)?.name
 }
 
 function wallHeights(graph: SceneGraph, floorId: string): Array<number | undefined> {
@@ -115,6 +123,33 @@ describe('the scene graph of a session after a ceiling height command', () => {
     expect(new Set(wallHeights(after, GROUND))).toEqual(new Set([NEW_CEILING_HEIGHT_MM]))
     expectSameObjects(nodesOn(after, 'wall', UPPER), nodesOn(before, 'wall', UPPER))
     expect(wallHeights(after, UPPER)).toEqual(wallHeights(before, UPPER))
+  })
+
+  it('keeps the opening and furniture nodes of the floor and derives its room nodes again', () => {
+    const session = createEditorSession(twoFloorProject())
+    const before = session.getSceneGraph()
+
+    session.dispatch(setFloorCeilingHeight(GROUND, NEW_CEILING_HEIGHT_MM))
+    const after = session.getSceneGraph()
+
+    expectGroundOpeningsAndFurnitureKept(after, before)
+    expectOtherObjects(nodesOn(after, 'room', GROUND), nodesOn(before, 'room', GROUND))
+  })
+
+  it('does the same after an undo and after a redo', () => {
+    const session = createEditorSession(twoFloorProject())
+    session.dispatch(setFloorCeilingHeight(GROUND, NEW_CEILING_HEIGHT_MM))
+    const raised = session.getSceneGraph()
+
+    session.undo()
+    const undone = session.getSceneGraph()
+    session.redo()
+    const redone = session.getSceneGraph()
+
+    expectGroundOpeningsAndFurnitureKept(undone, raised)
+    expectOtherObjects(nodesOn(undone, 'room', GROUND), nodesOn(raised, 'room', GROUND))
+    expectGroundOpeningsAndFurnitureKept(redone, undone)
+    expectOtherObjects(nodesOn(redone, 'room', GROUND), nodesOn(undone, 'room', GROUND))
   })
 
   it('gives the old height back after an undo and the new height again after a redo', () => {
@@ -156,19 +191,16 @@ describe('the scene graph of a session after an edit that adds a wall to one flo
 })
 
 describe('the scene graph of a session after a floor is renamed, a field that no node reads', () => {
-  it.each(NODE_KINDS)(
-    'derives the %s nodes of that floor again and keeps those of the other floor',
-    (kind) => {
-      const session = createEditorSession(twoFloorProject())
-      const before = session.getSceneGraph()
+  it.each(NODE_KINDS)('keeps the %s nodes of both floors', (kind) => {
+    const session = createEditorSession(twoFloorProject())
+    const before = session.getSceneGraph()
 
-      session.dispatch(renameFloor(GROUND, 'Parlor floor'))
-      const after = session.getSceneGraph()
+    session.dispatch(renameFloor(GROUND, 'Parlor floor'))
+    const after = session.getSceneGraph()
 
-      expectOtherObjects(nodesOn(after, kind, GROUND), nodesOn(before, kind, GROUND))
-      expectSameObjects(nodesOn(after, kind, UPPER), nodesOn(before, kind, UPPER))
-    },
-  )
+    expectSameObjects(nodesOn(after, kind, GROUND), nodesOn(before, kind, GROUND))
+    expectSameObjects(nodesOn(after, kind, UPPER), nodesOn(before, kind, UPPER))
+  })
 
   it.each(NODE_KINDS)('does the same for the %s nodes after an undo and after a redo', (kind) => {
     const session = createEditorSession(twoFloorProject())
@@ -180,9 +212,22 @@ describe('the scene graph of a session after a floor is renamed, a field that no
     session.redo()
     const redone = session.getSceneGraph()
 
-    expectOtherObjects(nodesOn(undone, kind, GROUND), nodesOn(renamed, kind, GROUND))
-    expectSameObjects(nodesOn(undone, kind, UPPER), nodesOn(renamed, kind, UPPER))
-    expectOtherObjects(nodesOn(redone, kind, GROUND), nodesOn(undone, kind, GROUND))
-    expectSameObjects(nodesOn(redone, kind, UPPER), nodesOn(undone, kind, UPPER))
+    for (const floorId of [GROUND, UPPER]) {
+      expectSameObjects(nodesOn(undone, kind, floorId), nodesOn(renamed, kind, floorId))
+      expectSameObjects(nodesOn(redone, kind, floorId), nodesOn(undone, kind, floorId))
+    }
+  })
+
+  it('gives the floor node the name the document has, after the rename, an undo, and a redo', () => {
+    const session = createEditorSession(twoFloorProject())
+
+    session.dispatch(renameFloor(GROUND, 'Parlor floor'))
+    const renamed = groundFloorName(session.getSceneGraph())
+    session.undo()
+    const undone = groundFloorName(session.getSceneGraph())
+    session.redo()
+    const redone = groundFloorName(session.getSceneGraph())
+
+    expect([renamed, undone, redone]).toEqual(['Parlor floor', 'Ground', 'Parlor floor'])
   })
 })
