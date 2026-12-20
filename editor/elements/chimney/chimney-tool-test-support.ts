@@ -20,11 +20,14 @@ import {
 export { liveRegionText, pressEscape } from '../roof/roof-tool-plan-test-support'
 export { GROUND_FLOOR_ID, UPPER_FLOOR_ID, planNotice } from '../roof/roof-tool-test-support'
 
-export type TapPointerType = 'touch' | 'mouse'
+/** `unreported` is a pointer event that carries no `pointerType` at all. */
+export type TapPointerType = 'touch' | 'pen' | 'mouse' | 'unreported'
 
 function pointerEvent(type: string, init: MouseEventInit, pointerType: TapPointerType): MouseEvent {
   const event = new MouseEvent(type, init)
-  Object.defineProperty(event, 'pointerType', { value: pointerType })
+  if (pointerType !== 'unreported') {
+    Object.defineProperty(event, 'pointerType', { value: pointerType })
+  }
   return event
 }
 

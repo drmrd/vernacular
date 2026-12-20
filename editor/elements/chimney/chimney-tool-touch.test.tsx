@@ -63,3 +63,16 @@ describe('a tap with the Chimney tool, as a mouse sends it', () => {
     expect(ghostCorners()).not.toEqual(stackAround(TAPPED_SPOT))
   })
 })
+
+describe('a tap with the Chimney tool, from a pointer that reports no type', () => {
+  it('sends the ghost back to the keyboard candidate, as for a mouse', async () => {
+    const { moveTo, tapAt, ghostCorners, candidate, stackWhereItSnaps } = await mountArmed()
+    moveTo(OPEN_FLOOR)
+    await press('ArrowLeft')
+
+    tapAt(TAPPED_SPOT, 'unreported')
+
+    expect(ghostCorners()).toEqual(stackWhereItSnaps(candidate()!))
+    expect(ghostCorners()).not.toEqual(stackAround(TAPPED_SPOT))
+  })
+})
