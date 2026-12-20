@@ -7,6 +7,7 @@ import {
   assignSurfacePaint,
   builtinPalettes,
   colorFromHex,
+  patternTreatment,
   readableTextColor,
   solidTreatment,
   tiledImageTreatment,
@@ -175,6 +176,11 @@ describe('ColorPicker chosen color among the recent colors', () => {
     const treatment = tiledImageTreatment(GRASS.reference, { tint: HARBOR })
     render(renderWith(treatment))
     expect(chip('Harbor')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('presses no chip for a pattern, even when its first color is a palette color', () => {
+    render(renderWith(patternTreatment('herringbone', 1, [FIRST_COLOR.color, HARBOR])))
+    expect(screen.queryAllByRole('button', { pressed: true })).toHaveLength(0)
   })
 
   it('presses no recent chip while no color is stored', () => {

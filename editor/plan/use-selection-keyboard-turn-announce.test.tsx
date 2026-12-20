@@ -7,6 +7,7 @@ import {
   liveRegionText,
   press,
 } from '../elements/chimney/chimney-tool-test-support'
+import { armRoofTool } from '../elements/roof/roof-tool-test-support'
 import { OPEN_FLOOR, STACK_ID, mountStory, stackOf } from './selection-turn-test-support'
 
 afterEach(cleanup)
@@ -97,5 +98,24 @@ describe('the angle sentence after R under Select ends with what the user does n
     await userEvent.type(field, '45{Enter}')
 
     expect(liveRegionText()).toMatch(/^Selected Chimney/)
+  })
+})
+
+describe('an armed tool keeps its own sentence when the project changes under it', () => {
+  it('keeps the candidate of the Roof tool after an undo of a turn made earlier under Select', async () => {
+    const story = mountStory({ stacks: [stackOf(STACK_ID, OPEN_FLOOR, 0)] })
+    story.select(STACK_ID)
+    await press('r')
+    await armRoofTool()
+    act(() => (document.activeElement as HTMLElement).blur())
+    await press('Enter')
+    await press('ArrowRight')
+    await press('ArrowUp')
+    const saidByTheTool = liveRegionText()
+    expect(saidByTheTool).toMatch(/^Candidate at /)
+
+    act(() => story.session.undo())
+
+    expect(liveRegionText()).toBe(saidByTheTool)
   })
 })

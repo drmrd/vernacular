@@ -52,7 +52,7 @@ describe('R with one stack selected, by the view and the camera mode', () => {
 })
 
 describe('R in the split view while a walk runs in the 3D pane', () => {
-  it('shuts the doors only and leaves the selected stack unturned', async () => {
+  it('leaves the selected stack unturned and says nothing', async () => {
     const story = selectedStack()
     story.setViewMode('split')
     story.setCameraMode('walk')

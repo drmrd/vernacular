@@ -48,6 +48,23 @@ describe('ChimneyFinishSection', () => {
     expect(sent.params).toEqual(expected.params)
   })
 
+  it('keeps the finish of the stored treatment when another color is chosen', async () => {
+    const user = userEvent.setup()
+    const dispatch = vi.fn()
+
+    renderSection({
+      chimney: { ...stack(), id: 'c7' },
+      treatment: solidTreatment(FIRST.color, 'satin'),
+      dispatch,
+    })
+    await user.click(screen.getByRole('button', { name: SECOND.name }))
+
+    const expected = assignSurfacePaint({ kind: 'chimney', chimneyId: 'c7' }, SECOND.color, 'satin')
+    const sent = dispatch.mock.calls[0]?.[0] as Command
+    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(sent.params).toEqual(expected.params)
+  })
+
   it('shows the swatch of the treatment as chosen and no other', () => {
     renderSection({ treatment: solidTreatment(SECOND.color, 'matte') })
 
