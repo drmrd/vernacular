@@ -2,8 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { isRoofPaintKey, surfaceKey, surfaceKeyOwnerId, wholeSurfaceOf } from '../index'
 import type { SurfaceRef } from '../index'
-
-type RoofSurfaceRef = Extract<SurfaceRef, { roofId: string }>
+import type { RoofSurfaceRef } from './paint'
 
 const DECK: SurfaceRef = { kind: 'roof-deck', roofId: 'r' }
 

@@ -93,6 +93,18 @@ describe('Roof editor inspector form buttons', () => {
     expect(screen.getByText('Mixed')).toBeInTheDocument()
   })
 
+  it('presses no button and says "Mixed" for a two-plane roof whose edges read as no form', () => {
+    renderRoof(
+      sampleRoof(
+        { north: 'gable', west: 'gable' },
+        { profile: { breaks: [{ height: 1000, pitchAbove: 0.25 }] } },
+      ),
+    )
+
+    expect(pressedForms()).toEqual([])
+    expect(screen.getByText('Mixed')).toBeInTheDocument()
+  })
+
   it('offers no form that the outline cannot take with its abutting edges', () => {
     const roof = sampleRoof({ south: 'abutting', west: 'abutting' })
     expect(roofFormsFor(roof.outline)).toEqual(['hip', 'shed'])
@@ -117,6 +129,15 @@ describe('Roof editor inspector form buttons', () => {
     act(() => session.undo())
     expect(storedKinds(session.getProject())).toEqual(['eave', 'eave', 'eave', 'eave'])
     expect(session.canUndo()).toBe(false)
+  })
+
+  it('keeps the pitch of a plain roof when it takes another plain form', async () => {
+    const user = userEvent.setup()
+    const { session } = renderRoof(sampleRoof())
+
+    await user.click(within(formGroup()).getByRole('button', { name: 'Gable' }))
+
+    expect(session.getProject().floors[1]?.roofs?.[0]?.pitch).toBe(SAMPLE_PITCH)
   })
 
   it('dispatches nothing when the pressed form is chosen again', async () => {
@@ -160,6 +181,18 @@ describe('Roof editor inspector ridge turn', () => {
     act(() => session.undo())
     expect(storedKinds(session.getProject())).toEqual(['eave', 'gable', 'eave', 'gable'])
     expect(session.canUndo()).toBe(false)
+  })
+
+  it('keeps the profile of a two-plane gable roof through a turn', async () => {
+    const user = userEvent.setup()
+    const profile = { breaks: [{ height: 1000, pitchAbove: 0.25 }] }
+    const { session } = renderRoof(sampleRoof(GABLE_KINDS, { profile }))
+
+    await user.click(turnRidgeButton())
+
+    const stored = session.getProject().floors[1]?.roofs?.[0]
+    expect(stored?.outline.map((edge) => edge.kind)).toEqual(['gable', 'eave', 'gable', 'eave'])
+    expect(stored?.profile).toEqual(profile)
   })
 
   it('moves the eave of a shed roof to the next free edge', async () => {
