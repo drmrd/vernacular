@@ -159,6 +159,15 @@ describe('porchOutlineForForm', () => {
   )
 })
 
+describe('porchOutlineForForm for a shed on an outline with inside corners', () => {
+  it.each(WITH_INSIDE_CORNERS)(
+    'throws an error that names the shed, as there is no shed for %s',
+    (_name, porch) => {
+      expect(() => porchOutlineForForm(porch, 'shed')).toThrow(/shed/)
+    },
+  )
+})
+
 describe('porchOutlineWithSideKind', () => {
   it('sets the kind on every edge of a side that has two, and on no other edge', () => {
     const porch = entryBayPorch()
