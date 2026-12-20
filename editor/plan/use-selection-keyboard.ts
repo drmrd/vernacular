@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type { ClipboardStore, EditorSession, SelectionStore } from '../../bridge'
 import { useElementEditors } from '../elements/element-editors-context'
 import type { ToolId } from '../tools/active-tool-context'
@@ -21,16 +21,20 @@ interface SelectionKeyboardDeps {
 }
 
 /**
- * Drops the selection whenever the editor leaves the select tool for one that does not keep it.
+ * Drops the selection whenever the editor changes to a tool other than Select that does not keep it.
  * Delete and Escape are editor-wide commands gated only on a non-empty selection, so a selection
  * that outlived the tool left them armed under the wall tool, where Backspace and Escape already
  * mean step back a segment and cancel the run. A tool that works on the selection says so in its
  * registry entry. Under any other, clearing the selection costs the user nothing.
  */
-function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore): void {
+export function useSelectionScopedToSelectTool(tool: ToolId, selection: SelectionStore): void {
   const keepsSelection = useToolRegistry().tool(tool)?.keepsSelection === true
+  // The plan mounts again when it comes back from the 3D view, which changes no tool.
+  const toolRef = useRef(tool)
   useEffect(() => {
-    if (tool !== 'select' && !keepsSelection) {
+    const isLeft = toolRef.current !== tool
+    toolRef.current = tool
+    if (isLeft && tool !== 'select' && !keepsSelection) {
       selection.clear()
     }
   }, [tool, keepsSelection, selection])

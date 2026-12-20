@@ -38,6 +38,7 @@ import {
 import { useSnapPreferencesStore } from '../plan/snap-preferences-context'
 import { SnapPreferencesProvider } from '../plan/snap-preferences-provider'
 import { useEndOfToolSentence } from '../plan/use-end-of-tool-sentence'
+import { useSelectionScopedToSelectTool } from '../plan/use-selection-keyboard'
 import { UnderlayProvider } from '../plan/use-underlay'
 import { useElementKinds } from '../plan/element-kinds-context'
 import { planFitBounds } from '../plan/fit'
@@ -96,6 +97,14 @@ function HiddenPlanToolDisarmer() {
   return null
 }
 
+// A render-nothing layer that drops the selection when a tool that does not keep it is armed, also
+// while the plan is hidden.
+function SelectionScopeKeeper() {
+  const { tool } = useActiveTool()
+  useSelectionScopedToSelectTool(tool, useSelection())
+  return null
+}
+
 // A render-nothing layer that sets the active paint surface from the selection, so clicking
 // a piece on the plan also chooses what to paint (see `paintTargetForSelection`).
 function EntitySurfaceBridge() {
@@ -150,6 +159,7 @@ function SessionStateProviders({ onSave, onOpenSettings, children }: ProviderLay
         <EntitySurfaceBridge />
         <FloorSwitchSelectionClearer />
         <HiddenPlanToolDisarmer />
+        <SelectionScopeKeeper />
         <ToolSentenceEnder />
         <PerceivedColorProvider store={perceivedColor}>
           <EnvironmentSessionProvider store={environmentSession}>
