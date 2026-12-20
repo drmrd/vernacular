@@ -34,3 +34,9 @@ export function useViewMode(): ViewControls {
   }
   return value
 }
+
+/** Whether the plan is on screen. True outside a provider, where nothing can hide it. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook reads this provider's context and ships beside it.
+export function usePlanShown(): boolean {
+  return useContext(ViewModeContext)?.mode !== 'preview'
+}

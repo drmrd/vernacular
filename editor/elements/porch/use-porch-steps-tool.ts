@@ -1,5 +1,4 @@
 import { useEffect, type PointerEvent } from 'react'
-import { flushSync } from 'react-dom'
 import {
   addPorchSteps,
   openEdgeAt,
@@ -20,11 +19,8 @@ import { useViewport } from '../../plan/viewport-context'
 import { DEFAULT_TOOL, useActiveTool } from '../../tools/active-tool-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import {
-  PORCH_STEPS_ADDED_SENTENCE,
-  PORCH_STEPS_ARMED_SENTENCE,
-  PORCH_STEPS_REFUSED_SENTENCE,
-} from './porch-tool-messages'
+import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
+import { useFinishStepsPlacement } from './use-finish-steps-placement'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
 
@@ -71,6 +67,7 @@ export function usePorchStepsTool(): ToolPointerHandlers {
   const session = useEditorSession()
   const { setTool } = useActiveTool()
   const { show } = useToolFeedback()
+  const finishPlacement = useFinishStepsPlacement()
   const selected = useSelectedPorch()
   const flightAtPress = useFlightAtPress()
   const porchIsSelected = selected !== undefined
@@ -88,9 +85,7 @@ export function usePorchStepsTool(): ToolPointerHandlers {
     const flight = flightAtPress(selected.porch, event)
     if (flight === undefined) return show({ notice: PORCH_STEPS_REFUSED_SENTENCE })
     session.dispatch(addPorchSteps(selected.floorId, selected.porch.id, flight))
-    // A change of tool empties the feedback, so the sentence is shown once the change is done.
-    flushSync(() => setTool(DEFAULT_TOOL))
-    show({ announcement: PORCH_STEPS_ADDED_SENTENCE, transient: true })
+    finishPlacement()
   }
 
   return { onPointerDown }
