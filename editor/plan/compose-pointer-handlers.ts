@@ -240,6 +240,8 @@ export function oneDragAtATime(sources: PointerSources): ComposedPointerHandlers
   return {
     ...composed,
     onPointerDown: (event) => {
+      // A press from the pointer that a drag holds proves that the drag's release was lost.
+      planDrags(sources).forEach((drag) => drag.onPointerCancel(event))
       if (!isDragHeld()) composed.onPointerDown(event)
     },
   }
