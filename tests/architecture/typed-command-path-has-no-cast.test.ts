@@ -7,10 +7,12 @@ import { describe, expect, it } from 'vitest'
 
 const repositoryRoot = fileURLToPath(new URL('../..', import.meta.url))
 
-/** The files that carry a command from its dispatch to its handler. */
+/** The files that carry a command from its dispatch to its handler and into the history. */
 const COMMAND_PATH_FILES = [
+  'core/commands/command.ts',
   'core/commands/command-registry.ts',
   'core/commands/dispatcher.ts',
+  'core/commands/history.ts',
   'core/commands/room-record-binding.ts',
 ]
 
