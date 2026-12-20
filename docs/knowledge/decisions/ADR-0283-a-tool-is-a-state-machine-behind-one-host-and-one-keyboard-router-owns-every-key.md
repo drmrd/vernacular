@@ -24,7 +24,7 @@ sourceFiles:
     editor/commands/use-keybindings.ts,
   ]
 status: current
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # ADR-0283: A tool is a state machine behind one host, and one keyboard router owns every key
@@ -135,20 +135,28 @@ gesture primitive, and for one router.
     rung may shadow a lower one, and a test pins the list of shadowed pairs.
 18. **No binding claims Tab** until issue #497 is answered.
 19. **The first router steps change no key.** Each listener that moves keeps what it does and
-    how far it reaches.
+    how far it reaches. A focused button owns the arrows against every binding except the keys
+    that move a tool's candidate point. Those keys work from a plain button today, and on an empty
+    floor a user without a pointer has no other sound place to press them.
 20. **Tools get their letter keys with the tool rack.** The commands that arm the tools exist and
     have no key. A follow-up issue to be filed adds the letters that ADR-0155 reserves, together
     with the rack (#500) that shows them, and settles `F` and `R`, which fit to content and
     rotate use today. A tool letter registers on the `pane` rung, so a key of the armed tool or of
     the selection outranks it. `R` and `Shift+R` keep turning a chimney stack that is being placed
     or is selected (ADR-0288).
+21. **The candidate keys narrow to the plan in one separate change.** Issue #1679 makes the plan a
+    focus stop. From then on the candidate moves only while the plan itself has the focus, and the
+    exception of decision 19 ends in the same change. The owner's decision on #910 lands with it:
+    with a drawing tool active, an arrow key on a focused plan entity moves neither the focus nor
+    the candidate. Until then it moves both.
 
 ### What changes in earlier records
 
 - ADR-0272: `ToolEntry` gains `machine`. An entry carries a machine or `usePointerHandlers`,
   never both. The hook slot is removed when Roof, Chimney, and Porch have moved.
 - ADR-0273: `ToolFeedbackContext` becomes the output of the host. A tool stops calling
-  `useArmedToolKeydown`, as that record said it would once this router landed.
+  `useArmedToolKeydown`, as that record said it would once this router landed. A change of
+  selection still ends a tool's sentence, and the host applies that rule for every tool.
 - ADR-0155: the ladder and the Escape order are unchanged. The layer stack is new. Single
   resolution replaces `claimKeystroke`, `wasKeystrokeClaimed`, and the `setTimeout(0)` return to
   Select.
@@ -223,6 +231,8 @@ full.
 - The handles of the selected element become one more focus stop in the plan, and each handle
   needs a label.
 - `F` and `R` keep what they do, and the tools have no letter keys until the rack lands.
+- Until #1679 lands, drawing from the keyboard on an empty floor means moving the candidate from a
+  button that has nothing to do with the tool. It works, and few people will find it.
 
 ## References
 
@@ -230,4 +240,5 @@ full.
 - Plan: `docs/plans/2026-12-18-tool-contract-and-keyboard-router.md`.
 - Round specification: `docs/specs/2026-11-14-architecture-refactor-round.md`, section 5.7.
 - Keyboard model: `docs/specs/2026-07-06-keyboard-and-command-model.md`, section 2.
-- Issues #1512, #691, #589, #1520 to #1528, #430, #497, #500, #1121, #1456.
+- Issues #1512, #691, #589, #1520 to #1528, #430, #497, #500, #910, #1121, #1456,
+  #1679.

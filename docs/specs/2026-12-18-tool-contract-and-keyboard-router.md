@@ -96,8 +96,9 @@ body:
 Three mechanisms keep these from answering the same key:
 
 1. The guards `ownsKeystroke`, `buttonOwnsEnter`, and `keyBelongsElsewhere` in
-   `keyboard-guard.ts` read the event target. A text field owns every key. A button owns the
-   arrows, Home, and End, and owns Enter unless it is the chip of the armed tool.
+   `keyboard-guard.ts` read the event target. A text field owns every key. A button owns
+   Enter unless it is the chip of the armed tool. `ownsKeystroke` also gives a button the arrows,
+   Home, and End, but the keys that move a tool's candidate point do not ask it (section 8.5).
 2. A tool that answers Escape claims it: the tool calls `claimKeystroke`, and the later listeners
    read `wasKeystrokeClaimed`. The return to Select runs in a `setTimeout(0)` task so that it reads
    the claim after every listener has run (ADR-0155).
@@ -304,7 +305,10 @@ export type ToolEffect =
 - `hand-over` runs another machine inside this tool, starting with the input `first`. When that
   machine is back at rest, the outer machine resumes. The select tool uses it for handle edits
   (section 6.7).
-- `announce` speaks through the live region. `refuse` shows the notice of ADR-0273 and speaks it.
+- `announce` speaks through the live region. A `transient` sentence ends at the next pointer move.
+  Every sentence, transient or not, ends when the selection on the plan changes after it was
+  spoken, so that the new selection is heard (section 8.9).
+- `refuse` shows the notice of ADR-0273 and speaks it. A change of selection does not end a notice.
 
 A machine returns effects. It never runs one, so a test reads the effect list and needs no
 session.
@@ -431,7 +435,8 @@ It does four things:
 1. creates the runner for the active entry's machine;
 2. feeds it from the gesture primitive (section 7) and from the router (section 8);
 3. publishes the preview and the announcements through `ToolFeedbackContext`, which becomes the
-   host's output channel and stops being something a tool writes to;
+   host's output channel and stops being something a tool writes to. The context keeps its rule
+   for when a sentence ends (section 5.3);
 4. renders the entry's `Options` with `send`.
 
 ### 6.3 Lifecycle
@@ -467,7 +472,8 @@ The host turns keys into the same inputs. A tool gets its keyboard path from the
 writing one.
 
 - For a machine with `candidate: true` the host keeps a candidate point. A pointer move sets it. An
-  arrow key moves it one step (`CANDIDATE_STEP_MM`) and sends `move`.
+  arrow key moves it one step (`CANDIDATE_STEP_MM`) and sends `move`. Where the focus has to be
+  for that is in section 8.5. It is wider today than it will be once the plan is a focus stop.
 - Enter with nothing held sends `press` at the candidate. If the status is then `holding`,
   the host stops there: the tool has been grabbed from the keyboard. Otherwise it sends
   `release` with `dragged: false`. The two inputs together are a click.
@@ -699,8 +705,38 @@ The attachment computes the target facts with today's guards, moved from `keyboa
 
 - a text field, a select, or an editable region owns every key. Only bindings on the
   `text-entry` rung are asked: what the field registers itself, such as Enter to commit;
-- a focused button owns the arrows, Home, and End;
+- a focused radio or checkbox input counts as a text field, with one exception. For the keys of the
+  Roof and Chimney tools it owns only the arrows, Home, End, and Space. Enter, Escape, Backspace,
+  and the rest reach the tool, so a user who has just chosen a shape in the options of the Roof
+  tool can go on drawing;
+- a focused button owns the arrows, Home, and End, except against the candidate keys;
 - a focused button owns Enter, unless it is the chip of the armed tool.
+
+The candidate keys are the arrows that move the candidate point of section 6.5. The host registers
+them on the `tool` rung while the tool is at rest and on the `gesture` rung while work is in
+progress, and the button gives way to them on both. No drawing tool gives its arrows up to a plain
+button today: the built-in tools check only for a text field, and the registered tools use
+`keyBelongsElsewhere`, which leaves a button nothing but Enter. The command chords, the selection
+keys, the return to Select, and the Enter, Backspace, and Escape of a wall run do ask
+`ownsKeystroke`, and for them a button owns its arrows.
+
+The button gives way for the sake of people who draw without a pointer. The plan takes no focus of
+its own, and an arrow on a tool chip moves to the next chip. On an empty floor that leaves a plain
+button as the only sound place from which the keyboard can move the candidate. A router that gave
+every button its arrows would take that away and leave no sound way to draw there from the
+keyboard.
+
+`KeyBinding` (section 8.3) has no field for this rule or for the radio and checkbox rule. The pull
+request that moves the tool keys (step 3 of section 10.1) adds what resolution needs to tell these
+bindings apart.
+
+Issue #1679 makes the plan a focus stop, and in the same change a focused button owns its arrows
+against the candidate keys too. From then on the candidate moves only while the plan itself has
+the focus. An arrow on a button or on the resize handle of a pane moves no candidate, whichever
+tool is armed. The same change carries the owner's decision on #910: with a drawing tool active,
+an arrow key on a focused plan entity does neither of the two things it does today. It does not
+move the focus to another entity, and it does not move the candidate. Until #1679 lands, it still
+does both.
 
 A binding can later declare that it also runs in a text field. A save chord is the likely
 first case. This document does not change which keys do, and the first router step keeps today's
@@ -755,6 +791,10 @@ first Escape in a wall run ends the run and keeps its walls, and the second retu
   actions are in the palette.
 - A machine's `announce` and `refuse` effects go to the live region through the host. A tool
   cannot forget to speak, and it cannot speak twice.
+- A tool's sentence gives way to the selection. A person who works from the keyboard never moves
+  the pointer, so "Porch placed" would otherwise hide the name of the next element they select. The
+  selection that a placement makes arrives together with its sentence and does not end it. The host
+  applies this rule for every tool, and no machine handles it.
 - A modal surface owns the keyboard while it is open, as a screen reader user expects from a
   dialog.
 
@@ -820,6 +860,12 @@ Each step is one pull request unless noted, and each matches one open issue.
 Steps 1 and 2 do not depend on each other and can run in parallel. Step 1 also serves the live
 drags of the command layer (#1457, #1458), which need one cancel rule before a drag can discard.
 
+The plan's own focus stop (#1679) is a separate change outside this order. It is the one step that
+narrows where the candidate keys work (section 8.5), and it has to add the focus stop and give
+buttons and plan entities their new rules together. Nothing in the table waits for it. If it lands
+before step 3, the candidate keys move onto the router with the narrower rule. If it lands later,
+they move with the rule of today, and #1679 changes the target facts of the router.
+
 ### 10.2 Living together
 
 During the migration three kinds of tool coexist: chain-wired built-ins, hook-style entries, and
@@ -843,7 +889,9 @@ series.
 
 ### 10.4 What stays the same
 
-No key changes what it does in steps 2 to 4. The viewport and walk keys keep today's reach.
+No key changes what it does in steps 2 to 4. That includes an arrow pressed while a plain button has
+the focus, which moves the candidate until #1679 lands. A test of that press for the Roof tool and
+the Porch tool guards the router steps. The viewport and walk keys keep today's reach.
 Narrowing them to the focused pane, which rung 7 allows, is later work with its own issue. The
 pointer behavior of each tool is pinned by its present tests and journeys before its machine
 replaces its hooks. The one named change is the marquee threshold (section 7). The wall run keeps
@@ -959,7 +1007,8 @@ decisions:
 - ADR-0272: the entry gains a machine, and the `usePointerHandlers` slot retires when the
   last hook-style tool has moved.
 - ADR-0273: the feedback context becomes the host's output. A tool no longer owns a key
-  listener, as that record said would happen when this router landed.
+  listener, as that record said would happen when this router landed. Its rule that a change of
+  selection ends a tool's sentence stays, and the host applies it.
 - ADR-0155: the ladder is unchanged. The layer stack is added above it, and the claim set
   and the deferred return to Select are replaced by single resolution.
 
@@ -977,5 +1026,5 @@ line of #1523 that reads "a wall run is one transaction" is replaced by the rule
 - `docs/plans/2026-12-17-tool-registry.md`.
 - ADR-0050, ADR-0055, ADR-0060, ADR-0106, ADR-0115, ADR-0155, ADR-0177, ADR-0243, ADR-0264,
   ADR-0272, ADR-0273, ADR-0282, ADR-0288.
-- Issues #430, #497, #498, #500, #502, #589, #690, #691, #1121, #1450, #1456 to #1458, #1512,
-  #1520 to #1528.
+- Issues #430, #497, #498, #500, #502, #589, #690, #691, #910, #1121, #1450, #1456 to #1458, #1512,
+  #1520 to #1528, #1679.
