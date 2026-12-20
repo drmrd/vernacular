@@ -6,7 +6,6 @@ import {
   roofPresetFor,
   ROOF_KIND_ID,
   type Point,
-  type Roof,
   type RoofRectangle,
   type RoofStartingValues,
 } from '../../../core'
@@ -26,7 +25,12 @@ import {
 import { useRectangleToolKeys } from '../../plan/use-rectangle-tool-keys'
 import { useCornerSnap, useRectangleCorners } from '../../plan/use-rectangle-corners'
 import { isRoofCoveredOnFloor } from './roof-covered-on-floor'
-import { closesOutline, previewOutline, roofOnOutline } from './roof-outline-corners'
+import {
+  closesOutline,
+  previewOutline,
+  roofOnOutline,
+  type BuiltRoof,
+} from './roof-outline-corners'
 import { useRoofToolShape, type RoofToolShape } from './roof-tool-shape-context'
 import {
   CORNER_CLEARED_SENTENCE,
@@ -74,8 +78,15 @@ function pointerOutline(
     : outlineTo(corners, corner)
 }
 
-type BuildRoof = (values: RoofStartingValues) => Roof | undefined
+type BuildRoof = (values: RoofStartingValues) => BuiltRoof
 type PlaceBuiltRoof = (build: BuildRoof, floorId: string) => void
+
+function roofOnRectangle(rectangle: RoofRectangle, values: RoofStartingValues): BuiltRoof {
+  const roof = rectangleRoof(rectangle, values)
+  return roof === undefined
+    ? { notice: RECTANGLE_REFUSAL_SENTENCE }
+    : { roof, coveredNotice: COVERED_RECTANGLE_SENTENCE }
+}
 
 /** Places the roof the builder makes from the period's starting values, or shows why it cannot. */
 function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
@@ -83,13 +94,14 @@ function usePlaceBuiltRoof(corners: RectangleCorners): PlaceBuiltRoof {
   const selection = useSelection()
   return (build, targetFloorId) => {
     const project = session.getProject()
-    const roof = build(roofPresetFor(resolvePeriod(project, targetFloorId)))
-    if (roof === undefined) {
-      corners.show({ notice: RECTANGLE_REFUSAL_SENTENCE })
+    const built = build(roofPresetFor(resolvePeriod(project, targetFloorId)))
+    if ('notice' in built) {
+      corners.show({ notice: built.notice })
       return
     }
+    const { roof } = built
     if (isRoofCoveredOnFloor(project, targetFloorId, roof)) {
-      corners.show({ notice: COVERED_RECTANGLE_SENTENCE })
+      corners.show({ notice: built.coveredNotice })
       return
     }
     session.dispatch(addRoofs(targetFloorId, [roof]))
@@ -139,7 +151,7 @@ export function useRoofTool(): ToolPointerHandlers {
   const cornerAt = useCornerAtPointer(snapCorner)
 
   function placeRoof(rectangle: RoofRectangle, targetFloorId: string): void {
-    placeBuiltRoof((values) => rectangleRoof(rectangle, values), targetFloorId)
+    placeBuiltRoof((values) => roofOnRectangle(rectangle, values), targetFloorId)
   }
 
   const keys = { floorId, snap: snapCorner }

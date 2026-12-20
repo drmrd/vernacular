@@ -1,4 +1,4 @@
-import type { FloorStoryCoverRefusal } from '../../../core'
+import type { FloorStoryCoverRefusal, OutlineRoofRefusal } from '../../../core'
 import type { RectangleCorner } from '../../plan/rectangle-corners'
 
 /* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
@@ -19,6 +19,20 @@ export function coverRefusalSentence(refusal: FloorStoryCoverRefusal): string {
 export const RECTANGLE_REFUSAL_SENTENCE = 'No roof fits that rectangle'
 
 export const COVERED_RECTANGLE_SENTENCE = 'A roof already covers that rectangle'
+
+/* eslint-disable @typescript-eslint/naming-convention -- the keys are refusal reasons, which are data. */
+const OUTLINE_REFUSAL_SENTENCES: Record<OutlineRoofRefusal, string> = {
+  'too-few-corners': 'A roof needs at least three corners',
+  'turns-inward': 'A roof outline cannot turn inward',
+  'roof-rule': 'No roof fits that outline',
+}
+/* eslint-enable @typescript-eslint/naming-convention */
+
+export function outlineRefusalSentence(refusal: OutlineRoofRefusal): string {
+  return OUTLINE_REFUSAL_SENTENCES[refusal]
+}
+
+export const COVERED_OUTLINE_SENTENCE = 'A roof already covers that outline'
 
 export const ROOF_PLACED_SENTENCE = 'Roof placed'
 
