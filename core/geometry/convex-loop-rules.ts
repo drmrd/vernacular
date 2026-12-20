@@ -51,13 +51,19 @@ function capitalized(word: string): string {
 
 /** Throws an Error unless the loop has enough finite corners, unique edge ids, and no short edge. */
 export function checkLoopShape(edges: readonly LoopEdge[], owner: string): void {
-  requireRule(edges.length >= MINIMUM_LOOP_EDGES, `A ${owner} needs at least three edges`)
+  requireRule(
+    edges.length >= MINIMUM_LOOP_EDGES,
+    'loop/minimum-edges',
+    `A ${owner} needs at least three edges`,
+  )
   requireRule(
     edges.every((edge) => Number.isFinite(edge.start.x) && Number.isFinite(edge.start.y)),
+    'loop/finite-corners',
     `Every ${owner} corner must be a finite point`,
   )
   requireRule(
     new Set(edges.map((edge) => edge.id)).size === edges.length,
+    'loop/unique-edge-ids',
     `${capitalized(owner)} edge ids must be unique within a ${owner}`,
   )
   const corners = cornersOf(edges)
@@ -66,6 +72,7 @@ export function checkLoopShape(edges: readonly LoopEdge[], owner: string): void 
       (corner, index) =>
         distance(corner, nextOf(corners, index, corner)) >= MINIMUM_LOOP_EDGE_LENGTH_MM,
     ),
+    'loop/edge-length',
     `Every ${owner} edge must be at least ${MINIMUM_LOOP_EDGE_LENGTH_MM} mm long`,
   )
 }
@@ -101,6 +108,7 @@ export function isStrictlyConvex(edges: readonly LoopEdge[]): boolean {
 function checkConvex(edges: readonly LoopEdge[], owner: string): void {
   requireRule(
     isStrictlyConvex(edges),
+    'loop/convex',
     `A ${owner} outline must be strictly convex and go around once`,
   )
 }

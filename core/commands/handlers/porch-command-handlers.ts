@@ -39,10 +39,12 @@ function requireNoPorchIdTaken(state: Project, porchId: string): void {
   for (const floor of state.floors) {
     requireRule(
       !floor.porches?.some((existing) => existing.id === porchId),
+      'porch/id-taken',
       `Porch id ${porchId} is already on floor ${floor.id}`,
     )
     requireRule(
       !floor.roofs?.some((roof) => roof.id === porchId),
+      'porch/id-taken',
       `Porch id ${porchId} is already a roof on floor ${floor.id}`,
     )
   }
@@ -54,6 +56,7 @@ function requirePierBelowBeam(floor: Floor, porch: Porch): void {
   const pierTop = porchPierTop(porch.supports.pierHeight, porch)
   requireRule(
     pierTop < porchBeamBottom(porch, floor),
+    'porch/pier-below-beam',
     'Porch pier top is at or above the bottom of the porch beam',
   )
 }
@@ -76,6 +79,7 @@ function requirePorchOnFloor(state: Project, floorId: string, porchId: string): 
   const floor = requireFloor(state, floorId)
   requireRule(
     floor.porches?.some((porch) => porch.id === porchId) === true,
+    'porch/not-on-floor',
     `Porch ${porchId} is not on floor ${floorId}`,
   )
 }
@@ -147,6 +151,7 @@ const addPorchStepsHandler: CommandHandler<Project, AddPorchStepsParams> = {
     replacePorchOnFloor(state, params, (porch) => {
       requireRule(
         !hasFlight(porch, params.steps.id),
+        'porch/steps-id-taken',
         `Porch ${porch.id} already has steps ${params.steps.id}`,
       )
       return porchWithSteps(porch, [...woundStoredPorch(porch).steps, params.steps])
@@ -159,6 +164,7 @@ const removePorchStepsHandler: CommandHandler<Project, RemovePorchStepsParams> =
     replacePorchOnFloor(state, params, (porch) => {
       requireRule(
         hasFlight(porch, params.stepsId),
+        'porch/no-such-steps',
         `Porch ${porch.id} has no steps ${params.stepsId}`,
       )
       return porchWithSteps(

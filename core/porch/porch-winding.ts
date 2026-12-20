@@ -45,9 +45,14 @@ export function woundPorchOutline(outline: readonly PorchEdge[]): WoundLoop<Porc
   if (!hasInsideCorner(corners)) return woundConvexLoop(outline, 'porch')
   checkLoopShape(outline, 'porch')
   const fault = rightAngleLoopFault(corners)
-  requireRule(fault !== 'crosses-itself', 'A porch outline must not cross itself')
+  requireRule(
+    fault !== 'crosses-itself',
+    'porch/outline-crossing',
+    'A porch outline must not cross itself',
+  )
   requireRule(
     fault !== 'not-square',
+    'porch/outline-square-corners',
     'A porch outline with an inside corner must have square corners',
   )
   return woundByArea(outline)

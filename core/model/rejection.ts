@@ -1,5 +1,5 @@
 /** The names of the rules that add nothing to their message. */
-export type RuleNameWithoutDetail = RoofRuleName | 'rule/unnamed'
+export type RuleNameWithoutDetail = RoofRuleName | LoopRuleName | PorchRuleName | 'rule/unnamed'
 
 type RoofRuleName =
   | 'roof/id-separator'
@@ -17,6 +17,43 @@ type RoofRuleName =
   | 'roof/upper-pitch'
   | 'roof/supported-extent'
   | 'roof/has-face'
+
+type LoopRuleName =
+  | 'loop/minimum-edges'
+  | 'loop/finite-corners'
+  | 'loop/unique-edge-ids'
+  | 'loop/edge-length'
+  | 'loop/convex'
+
+type PorchRuleName =
+  | 'porch/id-separator'
+  | 'porch/id-taken'
+  | 'porch/not-on-floor'
+  | 'porch/needs-open-edge'
+  | 'porch/deck-drop'
+  | 'porch/plate-height'
+  | 'porch/column-width'
+  | 'porch/maximum-spacing'
+  | 'porch/pier-height'
+  | 'porch/pier-width'
+  | 'porch/pier-below-beam'
+  | 'porch/railing-height'
+  | 'porch/steps-width'
+  | 'porch/steps-tread-depth'
+  | 'porch/steps-position'
+  | 'porch/steps-open-edge'
+  | 'porch/steps-within-edge'
+  | 'porch/steps-unique-ids'
+  | 'porch/steps-overlap'
+  | 'porch/steps-id-taken'
+  | 'porch/no-such-steps'
+  | 'porch/column-line'
+  | 'porch/column-line-crossing'
+  | 'porch/outline-crossing'
+  | 'porch/outline-square-corners'
+  | 'porch/roof-side-kind'
+  | 'porch/roof-cover'
+  | 'porch/supported-extent'
 
 type LengthRuleName = 'length/positive' | 'length/non-negative'
 
