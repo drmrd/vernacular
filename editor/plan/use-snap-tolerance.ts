@@ -1,12 +1,11 @@
 import { useOptionalSnapPreferences } from './snap-preferences-context'
-import { useViewport } from './viewport-context'
+import { useSnapRadiusMm } from './use-snap-radius'
 
 /**
- * How far from the cursor, in millimeters, a snap target may lie to catch it: the preference radius
- * in screen pixels at the current zoom. Undefined when snapping is turned off.
+ * How far from the cursor, in millimeters, a snap target may lie to catch it: the snap radius at the
+ * current zoom. Undefined when snapping is turned off.
  */
 export function useSnapToleranceMm(): number | undefined {
-  const { viewport } = useViewport()
-  const preferences = useOptionalSnapPreferences()
-  return preferences.enabled ? preferences.pixelRadius / viewport.scale : undefined
+  const radiusMm = useSnapRadiusMm()
+  return useOptionalSnapPreferences().enabled ? radiusMm : undefined
 }

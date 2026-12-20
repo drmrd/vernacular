@@ -31,12 +31,12 @@ export function useCornerSnap(floorId: string | null): (raw: Point) => Rectangle
 
 /**
  * A sentence shown from outside the plan, such as by "Cover this story" in the tool rail, drops the
- * first corner. The returned `show` records what the plan hook shows, so a raised attempt with other
+ * corners set. The returned `show` records what the plan hook shows, so a raised attempt with other
  * feedback came from elsewhere. Only a raised attempt counts, because `moveOutline` replaces the
  * feedback without one. The check runs in the layout phase of the commit, before any event can
  * change what the hook last showed.
  */
-function useDropFirstCornerOnFeedbackShownElsewhere(
+function useDropCornersOnFeedbackShownElsewhere(
   cornersRef: RefObject<RectangleCorner[]>,
 ): (feedback: ToolFeedback) => void {
   const { feedback, attempt, show } = useToolFeedback()
@@ -44,7 +44,7 @@ function useDropFirstCornerOnFeedbackShownElsewhere(
   const feedbackRef = useRef(feedback)
   feedbackRef.current = feedback
   useLayoutEffect(() => {
-    // Transient feedback never stands while a first corner is set, so a `show({})` batched with
+    // Transient feedback never stands while a corner is set, so a `show({})` batched with
     // `moveOutline` cannot drop a corner.
     if (feedbackRef.current !== shownRef.current) cornersRef.current = []
   }, [attempt, cornersRef])
@@ -58,15 +58,16 @@ function useDropFirstCornerOnFeedbackShownElsewhere(
 }
 
 /**
- * The first corner and the keyboard candidate, which starts at the plan origin. The effect runs at
- * mount, where it replaces the provider's feedback with the candidate before any corner exists,
- * and again on each change of floor, or of the shape of a tool that draws more than one, which drops
- * the first corner along with its outline. Feedback shown from elsewhere drops the first corner too.
+ * The corners set so far, one to place a rectangle or the whole outline of a tool that draws by
+ * corners, and the keyboard candidate, which starts at the plan origin. The effect runs at mount,
+ * where it replaces the provider's feedback with the candidate before any corner exists, and again
+ * on each change of floor, or of the shape of a tool that draws more than one, which drops the
+ * corners along with their outline. Feedback shown from elsewhere drops the corners too.
  */
 export function useRectangleCorners(floorId: string | null, shape?: string): RectangleCorners {
   const cornersRef = useRef<RectangleCorner[]>([])
   const candidateRef = useRef<Point>(PLAN_ORIGIN)
-  const showRecorded = useDropFirstCornerOnFeedbackShownElsewhere(cornersRef)
+  const showRecorded = useDropCornersOnFeedbackShownElsewhere(cornersRef)
   const showWithCandidate = useCallback(
     (feedback: ToolFeedback) => showRecorded({ ...feedback, candidate: candidateRef.current }),
     [showRecorded],

@@ -12,7 +12,7 @@ import {
 } from '../../../core'
 import { useActiveFloorId, useEditorSession, useSelection } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
-import { useOptionalSnapPreferences } from '../../plan/snap-preferences-context'
+import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
 import { useViewOverlay } from '../../viewport/view-overlay-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
@@ -42,13 +42,6 @@ const ROOF_KEYS = {
   sentences: { cleared: CORNER_CLEARED_SENTENCE, cornerSet: cornerSetSentence },
 }
 
-/** The snap radius, in millimeters: a press this near the first or last corner closes the outline. */
-function useCloseRadius(): number {
-  const { viewport } = useViewport()
-  const preferences = useOptionalSnapPreferences()
-  return preferences.pixelRadius / viewport.scale
-}
-
 /**
  * Roof lines go on when the tool mounts, which is when it is chosen; a later toggle off is kept.
  * Setting rather than toggling keeps the effect idempotent when StrictMode runs it twice.
@@ -70,7 +63,11 @@ function useCornerAtPointer(
   return (event) => snap(eventToWorld(event, viewport))
 }
 
-function pointerOutline(shape: RoofToolShape, corners: RectangleCorners, corner: RectangleCorner) {
+function pointerOutline(
+  shape: RoofToolShape,
+  corners: RectangleCorners,
+  corner: RectangleCorner,
+): Point[] | undefined {
   return shape === 'corners'
     ? previewOutline(corners.all(), corner.point)
     : outlineTo(corners, corner)
@@ -99,14 +96,18 @@ function usePlaceBuiltRoof(corners: RectangleCorners): (build: BuildRoof, floorI
   }
 }
 
-/** Two primary presses, or two Enters at the keyboard candidate, draw a hip roof on their rectangle. */
+/**
+ * In Rectangle, two primary presses, or two Enters at the keyboard candidate, draw a hip roof on
+ * their rectangle. In Corners, presses set the outline's corners and a press on the first or last
+ * corner closes the outline into a hip roof.
+ */
 export function useRoofTool(): ToolPointerHandlers {
   const floorId = useActiveFloorId()
   const { feedback, moveOutline } = useToolFeedback()
   const snapCorner = useCornerSnap(floorId)
   const { shape } = useRoofToolShape()
   const corners = useRectangleCorners(floorId, shape)
-  const closeRadius = useCloseRadius()
+  const closeRadius = useSnapRadiusMm()
   const placeBuiltRoof = usePlaceBuiltRoof(corners)
   useShowRoofLinesOnArming()
   const cornerAt = useCornerAtPointer(snapCorner)
@@ -135,7 +136,7 @@ export function useRoofTool(): ToolPointerHandlers {
       corners.show({})
       return
     }
-    const points = corners.all().map((set) => set.point)
+    const points = corners.all().map(({ point }) => point)
     placeBuiltRoof((values) => roofOnOutline(points, values), targetFloorId)
   }
 

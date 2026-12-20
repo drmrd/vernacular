@@ -2,6 +2,7 @@ import type { Point } from '../../core'
 import type { DrawPlanOptions } from './draw-plan'
 import { DEFAULT_SNAP_GRID_MM, type SnapContext, type SnapKind } from './snap'
 import { TOGGLABLE_SNAP_KINDS, type SnapPreferences } from './snap-preferences'
+import { snapRadiusMm } from './snap-radius'
 import type { Viewport } from './viewport'
 
 export interface SnappingInputs {
@@ -38,7 +39,7 @@ export function buildSnapContext(
   return {
     walls,
     gridSpacingMm: DEFAULT_SNAP_GRID_MM,
-    toleranceMm: preferences.pixelRadius / viewport.scale,
+    toleranceMm: snapRadiusMm(preferences, viewport),
     enabled: preferences.enabled,
     disabledKinds: disabledKindsFor(preferences),
     ...(origin ? { origin } : {}),
