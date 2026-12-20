@@ -3,7 +3,6 @@ import type { ElementKindRegistry } from '../../elements/element-kind'
 import type { PlacedPlanPrimitive, PlanLayer } from '../../elements/plan-primitive'
 import { dimensionGeometry } from '../../geometry/dimension'
 import type { DimensionGeometry } from '../../geometry/dimension'
-import { polygonCentroid } from '../../geometry/polygon'
 import { dot, subtract } from '../../geometry/vector'
 import { wallFaceGeometry } from '../../geometry/wall-face'
 import type { WallFaceGap, WallFaceRun, WallFaceStretch } from '../../geometry/wall-face'
@@ -14,6 +13,7 @@ import type { UnitPreferences } from '../../units'
 import { formatArea, formatLength, lengthFormatOptions, preferencesForUnits } from '../../units'
 import { effectiveWallThickness } from '../../scene/construction-profile'
 import { deriveSceneGraph } from '../../scene/scene-graph'
+import { roomLabelAnchor } from '../../scene/room-label-anchor'
 import { sceneGraphOf } from '../../scene/scene-graph-of'
 import { scopeSceneGraph } from '../../scene/scene-scope'
 import type {
@@ -27,9 +27,10 @@ import { planPrimitivesWithoutLayer } from '../../elements/plan-primitive'
 import { rawWallId } from '../../scene/wall-id'
 import type { Exporter, ExportResult } from '../exporter'
 import { DIMENSION_INK, dimensionArrowheads } from './svg-arrowheads'
-import { svgDocument, svgGroup, svgLine, svgPolygon, svgText } from './svg-document'
+import { svgDocument, svgGroup, svgLine, svgText } from './svg-document'
 import { SVG_PLAN_PALETTE } from './svg-plan-palette'
 import { collectDrawnPrimitives, renderPlanPrimitiveLayer } from './svg-plan-primitives'
+import { svgRoomShape } from './svg-room-shape'
 import { createSvgView, planContentBounds } from './svg-view'
 import type { SvgView } from './svg-view'
 
@@ -310,16 +311,11 @@ function translate(origin: Point, direction: Point, distance: number): Point {
   return { x: origin.x + direction.x * distance, y: origin.y + direction.y * distance }
 }
 
-/** Render every room as a projected fill `<polygon>`, wrapped in a rooms layer group. */
+/** Render every room as its projected fill shape, wrapped in a rooms layer group. */
 function renderRooms(graph: SceneGraph, context: SvgPlanContext): string {
-  /* eslint-disable @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
-  const polygons = graph.rooms.map((room) => {
-    const projected = room.polygon.map((point) => context.view.project(point))
-    // room.id already carries the `room:` scene-node prefix (see scene-graph).
-    return svgPolygon(projected, { fill: SVG_PLAN_PALETTE.roomFill, 'data-node-id': room.id })
-  })
-  return svgGroup(polygons, { 'data-layer': 'rooms' })
-  /* eslint-enable @typescript-eslint/naming-convention */
+  const shapes = graph.rooms.map((room) => svgRoomShape(room, context.view))
+  /* eslint-disable-next-line @typescript-eslint/naming-convention -- SVG attribute names are kebab-case per the SVG specification. */
+  return svgGroup(shapes, { 'data-layer': 'rooms' })
 }
 
 /** Render every room's name and area labels, wrapped in a labels layer group painted last. */
@@ -331,7 +327,7 @@ function renderRoomLabels(graph: SceneGraph, context: SvgPlanContext): string {
 
 /** Render one room's label: its name above its area, or just the area when unnamed. */
 function renderRoomLabel(room: RoomSceneNode, context: SvgPlanContext): string[] {
-  const anchor = context.view.project(polygonCentroid(room.polygon))
+  const anchor = context.view.project(roomLabelAnchor(room))
   const areaText = formatArea(room.area, context.preferences)
   if (room.name === undefined) {
     return [labelText(areaText, anchor)]
