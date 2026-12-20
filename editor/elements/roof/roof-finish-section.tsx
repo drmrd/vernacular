@@ -1,4 +1,4 @@
-import type { Color, Command, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
+import type { Color, Command, EavePlane, Roof, SurfaceRef, SurfaceTreatment } from '../../../core'
 import { clearSurfacePaint, eavePlanes, roofBodyPlanes, surfaceKey } from '../../../core'
 import { useActiveSurface, useSurfaceSelection } from '../../../bridge'
 import { Button, SectionLabel, Segmented } from '../../design-system'
@@ -30,21 +30,21 @@ function planeLabel(roof: Roof, number: number, tier: number | undefined): strin
   return `Plane ${number} (${tier === undefined ? 'lower' : 'upper'})`
 }
 
+function planeOption(roof: Roof, edgeIds: readonly string[], plane: EavePlane): ScopeOption {
+  const { edgeId, tier } = plane
+  const surface: SurfaceRef =
+    edgeId === undefined
+      ? { kind: 'roof-deck', roofId: roof.id }
+      : { kind: 'roof-plane', roofId: roof.id, edgeId, ...(tier === undefined ? {} : { tier }) }
+  const label = edgeId === undefined ? 'Deck' : planeLabel(roof, edgeIds.indexOf(edgeId) + 1, tier)
+  return { value: surfaceKey(surface), label, surface }
+}
+
 // One option for the whole roof, then the lower planes in outline order, then the planes above
-// each break.
+// each break, which end in the deck when the roof has one.
 function scopeOptions(roof: Roof): ScopeOptions {
   const edgeIds = eavePlanes(roof).map(({ edgeId }) => edgeId)
-  const planes = roofBodyPlanes(roof).flatMap(({ edgeId, tier }) => {
-    if (edgeId === undefined) return []
-    const surface = {
-      kind: 'roof-plane',
-      roofId: roof.id,
-      edgeId,
-      ...(tier === undefined ? {} : { tier }),
-    } satisfies SurfaceRef
-    const label = planeLabel(roof, edgeIds.indexOf(edgeId) + 1, tier)
-    return [{ value: surfaceKey(surface), label, surface }]
-  })
+  const planes = roofBodyPlanes(roof).map((plane) => planeOption(roof, edgeIds, plane))
   const whole = {
     value: WHOLE_ROOF_VALUE,
     label: 'Whole roof',
@@ -62,8 +62,11 @@ function selectedOption(options: ScopeOptions, active: SurfaceRef | null): Scope
   return options.find((option) => option !== whole && surfaceKey(option.surface) === key) ?? whole
 }
 
+// A plane of the roof: an eave plane, a plane above a break, or the deck. The whole roof is none.
 function isPlane(surface: SurfaceRef): boolean {
-  return surface.kind === 'roof-plane' && surface.edgeId !== undefined
+  return (
+    (surface.kind === 'roof-plane' && surface.edgeId !== undefined) || surface.kind === 'roof-deck'
+  )
 }
 
 // A plane without its own treatment shows the roof's, since that is what it renders with.

@@ -53,7 +53,8 @@ function keepOwnOrSelect(activeIsOwn: boolean, surface: SurfaceRef): PaintTarget
 }
 
 function roofPaintTarget(roofId: string, active: SurfaceRef | null): PaintTargetChange {
-  const activeIsOwn = active?.kind === 'roof-plane' && active.roofId === roofId
+  const isPlaneOfRoof = active?.kind === 'roof-plane' || active?.kind === 'roof-deck'
+  const activeIsOwn = isPlaneOfRoof && active.roofId === roofId
   return keepOwnOrSelect(activeIsOwn, { kind: 'roof-plane', roofId })
 }
 
