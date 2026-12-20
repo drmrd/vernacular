@@ -27,9 +27,12 @@ sourceFiles:
     core/porch/porch-roof-bodies.ts,
     core/porch/porch-roof-pieces.ts,
     core/porch/porch-roof-cover.ts,
+    core/porch/porch-roof-form.ts,
     core/geometry/right-angle-loop.ts,
     core/roof/joined-gable-end-walls.ts,
+    core/roof/shared-gable-line.ts,
     core/scene/merged-porch-roof.ts,
+    core/scene/porch-eave-boards.ts,
     core/scene/porch-roof-node.ts,
     core/roof/placed-roof-bodies.ts,
     core/geometry/maximal-rectangles.ts,
@@ -49,13 +52,15 @@ day the owner ruled on all six decisions listed in section 13 of the spec, and e
 the option this record states. Decision 9 quotes the ruling on the cut at the walls, and "Add
 arm" is accepted with it.
 
-The document model, the porch rules, the convex parts of the deck and the ceiling, and the joined
-roof in the porch node have landed, which are Parts 1 to 3 of the plan without their scene
-fixtures and baselines. The roof controls in the inspector (Part 4) and the drawing, "Add arm",
-and the handles (Part 5) have not.
+The document model, the porch rules, the convex parts of the deck and the ceiling, the joined roof
+in the porch node, and the roof controls in the inspector have landed, which are Parts 1 to 4 of
+the plan without the scene fixtures and baselines of Parts 2 and 3. The drawing, "Add arm", and
+the handles (Part 5) have not.
 
 On 20 December 2026 decision 6 was extended with the division of a rectangle where a wall ends, the
 slope id, and the rule for an edge with no roof, and decision 2 with the rule for a neck.
+Decision 7 was corrected on the same day: the rule for the abutment lines, one board and one line
+along each straight edge, and one rake along a gable line that two bodies share.
 
 It amends
 [[ADR-0245-roofs-are-authored-convex-bodies-and-a-porch-is-one-parametric-entity]] and
@@ -146,15 +151,26 @@ give one deck, one set of fields, one selection, or a plan without a line on the
    past the house corner is a double pitch with an eave at its back, joined by a valley from the
    inside corner and a hip to the house corner.
 
-7. **The bodies join in the existing pass.** `placedRoofBodies` places every body of a porch
-   after the roofs of its floor, the largest rectangle first. The pass has one change: where two
-   bodies of one porch have gable sides on one line, the first body draws the wall that they
-   share, and the other draws only what rises above it. Before, each hid the wall of the other.
-   The porch node merges the planes that share an outline edge id into one surface. It keeps an
-   abutment line only where it lies along an outline edge whose roof edge kind is `abutting`, and
-   over the eave at an end of that edge where the outline turns an outside corner. The bodies of a
-   porch with an inside corner do not take the run-on of
+7. **The bodies join in the existing pass.** `placedRoofBodies` places every body of a porch after
+   the roofs of its floor, the largest rectangle first. The pass changes for gable sides that lie
+   on one line and face one way. Past such a line the two rakes cover the same strip, and the
+   higher roof draws it alone, so the side has one rake and no small gable with its own eave box
+   below it. This holds for two house roofs too. The wall below is shared as well: of two bodies
+   of one porch, the first draws it, and the other draws only what rises above it. Before, each
+   hid the wall of the other. Two house roofs on one gable line still do.
+
+   The porch node merges the planes that share an outline edge id into one surface. It joins the
+   fascias, the soffits, and the roof lines that run straight on from one body to the next, so a
+   straight eave has one board and one line. Of an abutment line it drops the part where another
+   body of the porch carries the roof on from the other side, at the same height. It keeps every
+   other part: along a wall, and where the porch roof ends against the roof of the house or of the
+   floor above. An earlier version of this decision kept an abutment line only along an outline
+   edge whose roof edge kind is `abutting`, and that left two valleys with open ends under the
+   overhang of a roof above.
+
+   The bodies of a porch with an inside corner do not take the run-on of
    [[ADR-0279-a-porch-roof-above-the-eave-runs-on-into-the-roof-of-its-floor]].
+
 8. **One pitch and one plate height for a porch.** Arms of different depth meet in a hip that
    leaves the corner of the house, and the deeper arm meets its wall higher. Arms that differ in
    pitch, plate height, or deck height are two porches that touch.
@@ -170,12 +186,14 @@ give one deck, one set of fields, one selection, or a plan without a line on the
     corners included. A drag keeps the corners square and stops at the last outline the rules
     accept. Folding an arm flat removes it. A drag never adds a corner.
 11. **Inspector.** The roof group gains the form buttons of the roof inspector and a roof edge
-    kind for each roof side, stored in `PorchEdge.roofEdge`. On a convex porch a roof side is
-    one open edge. A porch with an inside corner offers "Hip" as its one named form.
+    kind for each roof side, stored in `PorchEdge.roofEdge`. On a convex porch a roof side is one
+    open edge. A porch with an inside corner offers "Hip" as its one named form. Each press is an
+    undo step of its own. The outline command merges with the one before it, because a drag sends
+    many, so the inspector sends it as a new step.
 
 ## Changes to existing specs
 
-This record explains three edits.
+This record explains four edits.
 
 - **`docs/specs/2026-12-04-roofs-and-porches.md`, section 4.2.** The sentence "A porch that
   wraps a corner is two porches that touch" is replaced by a pointer to the new spec. It lands
@@ -188,6 +206,9 @@ This record explains three edits.
   outline follows the roof outline rules. Issue #1565 rewords it to the rule of decision 2 in
   the same change that makes the rules accept such an outline, so the format text never
   describes what the code refuses.
+- **`docs/specs/2026-12-04-roofs-and-porches.md`, section 6.2.** It said that a body hides nothing
+  under a rake overhang. It gains the one exception of decision 7, a gable line that two bodies
+  share.
 
 ## Alternatives considered
 
@@ -229,6 +250,8 @@ This record explains three edits.
 
 - Every existing porch is convex and derives exactly as before: one roof body, one deck part,
   the same stations. Existing baselines do not change.
+- Two house roofs with gable sides on one line change where one rake lay over or under the other.
+  Every other house roof derives as before. None of the scenes with a baseline has such a pair.
 - One stored porch can place several roof bodies. Code that looks up the single body of a porch
   (`placedRoofBodies`, the lookup of a source's joined body, the surroundings a porch node is
   keyed on) has to handle a list.
@@ -275,8 +298,9 @@ Every follow-up has an issue.
 - A limit (#1705): where walls end at the same place on two opposite sides of one rectangle,
   two arm edges meet one cut, and only one of them can give it its kind. Which one it is can depend
   on the corner the outline is stored from.
-- A limit of the check, with no issue: edge kinds other than all eaves were not probed. The plan
-  pins a shed arrangement and an entry gable before the inspector offers them.
+- A limit of the check, with no issue: section 7 of the spec probed all eaves only. Tests pin
+  gables at the ends of the arms, the entry gable, the open back of a front that runs on, and two
+  gable sides on one line.
 
 ## References
 

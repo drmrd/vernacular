@@ -240,9 +240,11 @@ in its place. The joined roof pass (ADR-0267, built under
 hides what lies inside another body, and derives hips, valleys, and the ends of eaves where
 bodies meet.
 
-The pass changes in one place. Where two bodies of one porch have gable sides on one line, the
-first body draws the wall that they share. One stored porch can now place several bodies, though, so the
-code that looks up "the body of this porch" gets a list.
+The pass changes for gable sides on one line that face one way. Past that line the rakes of two
+bodies cover the same strip, and the higher roof draws it alone, so the side has one rake. This
+holds for two house roofs too. Of two bodies of one porch, the first also draws the wall below
+that they share. One stored porch can now place several bodies, though, so the code that looks up
+"the body of this porch" gets a list.
 
 Every body carries the porch id as its roof id, as the single body does today. The pass does not
 key on roof ids, and no derived id is stored, used as a node id, or used in a paint key.
@@ -257,16 +259,21 @@ Closing it is a follow-up (#1677).
 
 ### 6.4 One roof node, and no seam lines
 
-The porch node still carries one `RoofSceneNode`. It is the bodies' joined geometry put
-together: planes merged by outline edge id, and the gable walls, soffits, fascias, eave ends,
-and roof lines of every body in one list each. "Show roof" hides it as a whole, with the
-ceiling, through the roof cover tag of ADR-0260.
+The porch node still carries one `RoofSceneNode`. It is the bodies' joined geometry put together:
+planes merged by outline edge id, and the gable walls, soffits, fascias, eave ends, and roof lines
+of every body in one list each. Fascias, soffits, and lines that run straight on from one body to
+the next are joined, so a straight eave has one board and one line, whichever side of the house
+the porch is on. "Show roof" hides the roof as a whole, with the ceiling, through the roof cover
+tag of ADR-0260.
 
 One kind of line is dropped when the node is put together. A body's abutting side can run past the
 end of the attached edge it lies along and on across the porch. The south arm's north side, for
 example, lies along the house from x = 0 to 10000 and along the seam from x = -2000 to 0. The pass
-reports an abutment line along the whole side. The node drops the part on the seam: it keeps an
-abutment line only where it lies along an outline edge whose roof edge kind is `abutting`.
+reports an abutment line along the whole side. The node drops the part on the seam, because there
+another body of the porch carries the roof on from the other side of the line, at the same height.
+It keeps every other part of an abutment line. The line along a wall stays, and so do the lines
+where the porch roof ends against the house roof, for example under the overhang of a roof on the
+floor above.
 
 ### 6.5 A hip at an outside corner of the house
 
@@ -485,13 +492,15 @@ The roof group of the porch inspector gains two controls. Both serve a plain rec
   not offered, and the group shows the form it reads from the edges or "Mixed". A form button
   never changes an attached edge. For a porch with an inside corner the only named form is
   "Hip", which makes every open edge an eave. Any other arrangement reads "Mixed".
-- **Edge kinds.** A list of the roof sides (section 6.2), named by compass side as the flights
-  are, each with a choice of "Eave", "Gable", or "Against a wall" (stored as `abutting`). On a
-  convex porch that is one row for each open edge. The choice is stored in `PorchEdge.roofEdge`
-  on every edge of the roof side. A kind equal to the edge's default is stored as no `roofEdge`.
+- **Edge kinds.** A list of the roof sides (section 6.2), named by compass side as the flights are
+  ("South edge", or "South edge 1" and "South edge 2" where two sides face south), each with a
+  choice of "Eave", "Gable", or "Against a wall" (stored as `abutting`). On a convex porch that is
+  one row for each open edge. The choice is stored in `PorchEdge.roofEdge` on every edge of the
+  roof side. A kind equal to the edge's default is stored as no `roofEdge`.
 
-Both controls send `floor/set-porch-outline`, so one undo reverses each change. A choice that the
-roof rules refuse leaves the porch as it was and shows the message of the rule.
+Both controls send `floor/set-porch-outline`. That command merges with the one before it, as a
+drag needs, so each press sends it as a new undo step, and one undo reverses one press. A choice
+that the roof rules refuse leaves the porch as it was and shows the message of the rule.
 
 "Add arm" sits with "Add steps" (section 8.2). No other field is new. The deck drop, supports,
 railing, pitch, and overhang fields edit the whole porch.
@@ -600,10 +609,10 @@ Each follow-up has its own issue.
 
 ## 16. Risks
 
-- **Edge kinds the bodies cannot take.** The probes ran with every open edge an eave. A body
-  with a gable on one end and an eave on another has not been probed. The plan pins the shed
-  arrangement of section 8.4 and the entry gable of section 6.6 before the inspector exposes
-  the choice.
+- **Edge kinds the bodies cannot take.** The probes of section 7 ran with every open edge an eave.
+  Tests now pin the shed arrangement of section 8.4, the entry gable of section 6.6, and two gable
+  sides on one line. Where a gable side lies across a slope that runs on into another body, the
+  rake of one body still lies over the same plane of the other.
 - **Baselines.** Every existing porch is convex and must draw exactly as before. The plan keeps
   the convex path through the same functions with one body and one deck part, and the existing
   scene baselines are the check.

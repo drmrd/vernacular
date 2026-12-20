@@ -406,7 +406,8 @@ Each body is treated as a solid:
 - inside its plate outline, everything below its roof surface, down to the ground;
 - in the overhang band of each eave edge, the wedge between the level soffit and the roof
   surface;
-- nothing under a rake overhang.
+- nothing under a rake overhang, with one exception: where two bodies have gable sides on one line
+  that face one way, everything below the higher rake along that line (ADR-0281).
 
 A point of one body's roof plane is hidden when it lies inside the solid of another body. The
 visible roof is each body's faces with the hidden parts removed. The same solids cut the soffits
@@ -420,7 +421,10 @@ sets:
 
 1. inside B's plate outline, where `q` is below B's surface;
 2. for each eave edge of B, inside B's footprint and outside that edge's line, where `q` is
-   below B's surface and at or above B's soffit.
+   below B's surface and at or above B's soffit;
+3. for each gable edge of B on one line with a gable edge of A that faces the same way, inside B's
+   footprint and outside that line, between the plate lines of B's eaves, where `q` is below B's
+   surface.
 
 "`q` is below B's surface" means `q` is below every eave plane of B, and each of those conditions
 is a half-plane. "`q` is at or above the soffit" is a half-plane too. A surface of A that is parallel to one of B's and within `LENGTH_TOLERANCE_MM`

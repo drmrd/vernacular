@@ -277,7 +277,7 @@ Layer: core. Serves #1567 and #1572.
   - **A front that runs on.** `teePorch` has one plane for each of `front`, `east-end`, `rear-open`, `side-open`, `side-end`, and `west-end`. A valley runs from the inside corner at (5000, 0, 2400) to (4000, -1000, 2650), a hip from there to the house corner at (3000, 0, 2900), and a ridge along y = -1000 at 2650. No abutment line lies on y = 0 east of x = 3000.
   - **The roof cover tag.** The node's roof and ceiling carry the tag that "Show roof" hides, as the rectangle's do.
   - **Unchanged.** The rectangle sample's roof node deep-equals the node built before this cycle. The test of cycle 2 that expects no roof on `wrapAroundPorch` is replaced by these.
-- **Implementer.** `core/scene/porch-roof-node.ts` (build one roof node per body with its joined geometry, then merge: planes by edge id into one plane with the pieces of all; gable walls, soffits, fascias, eave ends, and lines in one list each; drop an `abutment` line unless it lies along an outline edge whose resolved roof edge kind is `abutting`), `core/scene/overlapping-roof-bodies.ts` (`joinedBodiesOf` and `roofSurroundingsOf` return every placed body of a source), `core/scene/porch-kind.ts`, `core/scene/roof-kind.ts` if the shared lookup changes shape. If the shed or the entry gable arrangement fails inside the joined pass itself (`core/roof/`), stop and report: that is new roof geometry, outside this plan.
+- **Implementer.** `core/scene/porch-roof-node.ts` (build one roof node per body with its joined geometry, then merge: planes by edge id into one plane with the pieces of all; gable walls, soffits, fascias, eave ends, and lines in one list each; join the fascias, soffits, and lines that run straight on from one body to the next; drop the part of an `abutment` line where another body of the porch carries the roof on from the other side at the same height, and keep the rest), `core/scene/overlapping-roof-bodies.ts` (`joinedBodiesOf` and `roofSurroundingsOf` return every placed body of a source), `core/scene/porch-kind.ts`, `core/scene/roof-kind.ts` if the shared lookup changes shape. If the shed or the entry gable arrangement fails inside the joined pass itself (`core/roof/`), stop and report: that is new roof geometry, outside this plan.
 
 ### Cycle 9: A porch node with several roof bodies is rebuilt when a body it joins changes, and only then
 
@@ -312,7 +312,7 @@ Layer: editor. Serves #1571.
 
 - **Tests.** `editor/elements/porch/porch-roof-form.test.tsx` and `porch-roof-form.stories.tsx` (new), with `editor/elements/porch/porch-inspector-test-support.tsx`:
   - A roofed rectangle porch shows a group labeled "Roof form" with "Hip", "Gable", and "Shed"; the current form is pressed; "Mixed" shows as text when no button is pressed. A form `porchRoofForms` leaves out has no button.
-  - Pressing "Gable" dispatches one `floor/set-porch-outline` with `porchOutlineForForm(porch, 'gable')`, and one undo restores the edges.
+  - Pressing "Gable" dispatches one `floor/set-porch-outline` with `porchOutlineForForm(porch, 'gable')`, and one undo restores the edges. Two presses in a row are two undo steps, so the inspector sends the command as a new step.
   - A porch with an inside corner shows "Hip" only.
   - A porch with no roof shows no form group.
   - A press that the rules refuse leaves the porch as it was and shows the rule's sentence in an alert.
@@ -324,7 +324,7 @@ Layer: editor. Serves #1571.
 
 - **Tests.** `editor/elements/porch/porch-roof-sides.test.tsx` and `porch-roof-sides.stories.tsx` (new), and `editor/elements/porch/porch-roof-side-names.test.ts` (new):
   - A roofed rectangle porch lists three rows, "South edge", "East edge", and "West edge", each with "Eave", "Gable", and "Against a wall". Attached edges have no row.
-  - Two sides that face the same way are numbered in outline order ("South edge", "South edge 2"), by the rule of `porchFlightNames`. A side of two edges has one row, keyed by the first of its `edgeIds`.
+  - Two sides that face the same way are numbered in outline order ("South edge 1", "South edge 2"), by the rule of `porchFlightNames`. A side of two edges has one row, keyed by the first of its `edgeIds`.
   - `teePorch` shows a row for `rear-open`, and "Gable" on it changes the roof body behind the house corner.
   - Choosing "Gable" on a row dispatches one `floor/set-porch-outline` with `porchOutlineWithSideKind`; the form group then reads the new form or "Mixed".
   - Choosing a kind that leaves a body with no eave shows "A roof needs at least one eave edge" in an alert, and the row keeps its old value.
@@ -466,7 +466,7 @@ Layer: editor. Serves #1569.
 1. **Convex porches are untouched.** Cycles 1, 5, 6, 7, and 8 each pin equality with today's result for the rectangle sample. The reviewer checks that the convex branch calls the same functions as before.
 2. **Shared roof ids.** The bodies of one porch share a roof id, and two bodies can each have a side with the same edge id. Confirm that nothing in `core/roof/` or the roof node keys a map on roof id or on edge id across bodies (cycles 7 to 9).
 3. **Paint keys.** A plane's key is `porch-roof:<porchId>:<edgeId>`. After cycle 8 one key covers every piece of a slope. On `entryBayPorch` the front slope is keyed by `front-west` and no plane is keyed by `front-east`; confirm the paint picker never offers a key with no plane.
-4. **The abutment filter.** It must keep the abutment line of a rectangle porch exactly (cycle 8).
+4. **The abutment filter.** It must keep the abutment line of a rectangle porch exactly, and every part of an abutment line where the porch roof ends against another roof (cycle 8).
 5. **The interim state.** Between cycle 2 and cycle 8 a roofed porch with an inside corner has no roof node. Confirm that nothing reads `porchRoof` and treats undefined as "the porch has no roof" in a way that hides the roof fields in the inspector.
 6. **Tolerances.** One tolerance, `OUTLINE_TOLERANCE_MM`, for the square corner check, `maximalRectangles`, and the region outline, so a loop the rules accept always has bodies and a region the tool builds is always accepted.
 7. **The Porch tool's refusals.** Cycle 16 changes a result that #1515 pinned, by the owner's ruling of 18 December 2026 (cut at the walls, stored as the wrap-around outline). The reviewer checks that the retrofit is the one test named there, that a rectangle wholly inside the house is still refused, and that no code path stores the drawn rectangle.
