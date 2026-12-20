@@ -110,6 +110,14 @@ test.describe('Three-dimensional scene visual baseline', () => {
     await captureShell(page, '&scene=canted-bay-roof', 'scene-canted-bay-roof-webgl.png')
   })
 
+  // The edge courtyard fixture is an invented one-story house with a walled yard behind it.
+  // The house rooms are roofed and the garden walls stand bare, with no roof over the yard.
+  test('renders a house roofed beside a walled yard whose garden walls stay bare to a stable canvas', async ({
+    page,
+  }) => {
+    await captureShell(page, '&scene=edge-courtyard-roof', 'scene-edge-courtyard-roof-webgl.png')
+  })
+
   // The chimney fixtures render a bare 610 mm stack above the wall top, and the same stack
   // passing through the south plane of the hip roof, where the stack and the plane meet
   // without a gap.
