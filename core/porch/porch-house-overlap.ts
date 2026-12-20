@@ -10,9 +10,14 @@ import { edgeLength } from './porch-flight-span'
 // Keeps the rooms of a floor, because a drag of a porch handle asks for them on each pointer move.
 const planGeometryOf = createPlanGeometryDeriver()
 
-/** The outer outlines of the rooms of the floor, which together cover the house out to its outer faces. */
+/**
+ * The outer outlines of the rooms of the floor, which together cover the house out to its outer
+ * faces. A porch may stand across a bay, so the rooms are the ones inside the drawn walls.
+ */
 export function houseOutlines(project: Project, floor: Floor): Point[][] {
-  return planGeometryOf(floor, project.roomRecords).rooms.map((room) => room.outerPolygon)
+  return planGeometryOf({ ...floor, bays: [] }, project.roomRecords).rooms.map(
+    (room) => room.outerPolygon,
+  )
 }
 
 function trianglesFromFirstCorner([first, ...others]: readonly Point[]): Point[][] {
@@ -32,7 +37,7 @@ function signedOverlap(room: readonly Point[], triangle: readonly Point[]): numb
 
 /**
  * The area, in square millimeters, of the porch inside the outer outlines of the floor's rooms,
- * summed over the rooms.
+ * summed over the rooms inside the drawn walls.
  */
 export function porchAreaInsideTheHouse(project: Project, floorId: string, porch: Porch): number {
   const floor = project.floors.find((candidate) => candidate.id === floorId)

@@ -21,7 +21,7 @@ import {
   type PlanGeometryRegistries,
   type WallNetwork,
 } from './wall-network'
-import { wallNetworkFor } from './wall-network-memo'
+import { floorNetworkFor } from './wall-network-memo'
 
 export { derivePlanRooms, deriveWallNetwork }
 export type {
@@ -199,7 +199,7 @@ export function deriveFloorPlanGeometry(
   floor: Floor,
   inputs: FloorPlanGeometryInputs = {},
 ): FloorPlanGeometry {
-  const network = wallNetworkFor(floor.walls, inputs.registries)
+  const network = floorNetworkFor(floor, inputs.registries)
   const geometry = geometryOf(floor, network, deriveOpeningSpans(network, floor.openings))
   return inputs.records === undefined ? geometry : withRecords(geometry, inputs.records)
 }
@@ -266,7 +266,7 @@ export function createPlanGeometryDeriver(): PlanGeometryDeriver {
   return (floor, records = NO_RECORDS) => {
     const kept = geometryByFloor.get(floor)
     if (kept?.records === records) return kept.geometry
-    const network = wallNetworkFor(floor.walls)
+    const network = floorNetworkFor(floor)
     const plain = geometryOf(floor, network, spansFor(network, floor.openings))
     const geometry = bindRecords(plain, records)
     geometryByFloor.set(floor, { records, geometry })
