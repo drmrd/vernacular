@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { CHIMNEY_KIND_ID, type Point } from '../../../core'
+import { cantedBayWalls } from '../roof/roof-tool-test-support'
 import {
   liveRegionText,
   mountArmed,
@@ -11,7 +12,7 @@ import {
 } from './chimney-tool-test-support'
 
 const OPEN_FLOOR: Point = { x: 2000, y: 3000 }
-const QUARTER_TURN = Math.PI / 2
+const EIGHTH_TURN = Math.PI / 4
 const THIRTY_DEGREES = Math.PI / 6
 const FIELD_LABEL = 'Placement angle (deg)'
 
@@ -63,7 +64,7 @@ describe('the placement angle field of the Chimney tool', () => {
 
     await userEvent.tab()
 
-    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, Math.PI / 4))
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
   })
 
   it('reads the angle that R turned to', async () => {
@@ -92,15 +93,17 @@ describe('the placement angle field of the Chimney tool', () => {
     ['empty', ''],
     ['not a number', 'abc'],
   ])('keeps the last angle when the entry is %s', async (_name, entry) => {
-    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed()
+    const { moveTo, pressAt, ghostCorners, chimneys } = await mountArmed({
+      walls: cantedBayWalls(),
+    })
     moveTo(OPEN_FLOOR)
     await press('r')
 
     await enterAngle(entry)
 
-    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, QUARTER_TURN))
+    expect(ghostCorners()).toEqual(stackTurnedAt(OPEN_FLOOR, EIGHTH_TURN))
     pressAt(OPEN_FLOOR)
-    expect(chimneys()[0]!.rotation).toBeCloseTo(QUARTER_TURN, 9)
+    expect(chimneys()[0]!.rotation).toBeCloseTo(EIGHTH_TURN, 9)
   })
 })
 
