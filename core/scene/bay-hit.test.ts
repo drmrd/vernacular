@@ -9,7 +9,7 @@ const TOLERANCE_MM = 50
 // The house wall is 150 thick, so the open stretch of the sample bay is the strip from
 // (2800, -75) to (5200, 75) where the wall is left out.
 const [placed] = bayNodesOfHouse(southBay())
-// Wider than the wall can take, so the bay is set aside with its mark from x = -500 to x = 8500.
+// Wider than its wall, so the bay is set aside with its mark from end to end of the wall.
 const [setAside] = bayNodesOfHouse(southBay({ width: 9000 }))
 
 function rectAround(center: Point, halfWidth: number, halfHeight: number): PlanBounds {
@@ -77,8 +77,10 @@ describe('the plan hit of a bay that is set aside', () => {
   it('has bounds that hold its mark', () => {
     const bounds = bayKind.bounds(setAside!)
 
-    expect(bounds.min.x).toBeLessThanOrEqual(-500)
-    expect(bounds.max.x).toBeGreaterThanOrEqual(8500)
+    expect(bounds.min.x).toBeLessThanOrEqual(0)
+    expect(bounds.max.x).toBeGreaterThanOrEqual(8000)
+    expect(bounds.min.x).toBeGreaterThanOrEqual(-150)
+    expect(bounds.max.x).toBeLessThanOrEqual(8150)
   })
 
   it('is not on the floor away from its mark', () => {
