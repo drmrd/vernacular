@@ -1,0 +1,5 @@
+.roof-wall-side input[aria-disabled='true'],
+.roof-wall-side:has(input[aria-disabled='true']) {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

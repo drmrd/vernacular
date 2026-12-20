@@ -9,6 +9,7 @@ import {
 } from '../../../core'
 import { SectionLabel, Stack } from '../../design-system'
 import type { ElementInspectorProps } from '../element-editor'
+import './roof-wall-sides.css'
 
 const LAST_EAVE_REASON = 'A roof needs at least one eave'
 
@@ -40,7 +41,7 @@ function WallSideCheckbox({ name, edge, onlyEave, onChange }: WallSideCheckboxPr
   const reasonId = useId()
   return (
     <div>
-      <label>
+      <label className="roof-wall-side">
         <input
           type="checkbox"
           checked={edge.kind === 'abutting'}
@@ -52,7 +53,11 @@ function WallSideCheckbox({ name, edge, onlyEave, onChange }: WallSideCheckboxPr
         />
         {name}
       </label>
-      {onlyEave ? <p id={reasonId}>{LAST_EAVE_REASON}</p> : null}
+      {onlyEave ? (
+        <p id={reasonId} className="ds-field__hint">
+          {LAST_EAVE_REASON}
+        </p>
+      ) : null}
     </div>
   )
 }
