@@ -1,8 +1,8 @@
 import { useContext } from 'react'
 import { ActiveToolContext } from '../../tools/active-tool-context'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
-import { usePlanShown } from '../../viewport/view-mode'
 import { PLACE_PORCH_STEPS_TOOL_ID } from './porch-steps-tool'
+import { useArmPorchTool } from './use-arm-porch-tool'
 import { STEPS_ADDED, useFinishStepsPlacement } from './use-finish-steps-placement'
 
 export interface StepsPlacement {
@@ -15,13 +15,12 @@ export interface StepsPlacement {
 /** The placement of steps as the inspector of the selected porch sees it. */
 export function useStepsPlacement(): StepsPlacement {
   const activeTool = useContext(ActiveToolContext)
-  const setTool = activeTool?.setTool
-  const planShown = usePlanShown()
+  const arm = useArmPorchTool(PLACE_PORCH_STEPS_TOOL_ID)
   const finishPlacement = useFinishStepsPlacement()
   const { show } = useToolFeedback()
 
   return {
-    arm: planShown && setTool ? () => setTool(PLACE_PORCH_STEPS_TOOL_ID) : undefined,
+    arm,
     finish:
       activeTool?.tool === PLACE_PORCH_STEPS_TOOL_ID ? finishPlacement : () => show(STEPS_ADDED),
   }

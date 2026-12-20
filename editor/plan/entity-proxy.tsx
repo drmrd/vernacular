@@ -8,7 +8,8 @@ export interface EntityProxyProps {
   entity: OverlayEntity
   screen: ScreenPoint
   tabIndex: 0 | -1
-  onSelect: (id: string, additive: boolean) => void
+  /** Enter or Space on the proxy. Absent: the armed tool takes these keys. */
+  onSelect: ((id: string, additive: boolean) => void) | undefined
 }
 
 export function EntityProxy({
@@ -18,7 +19,7 @@ export function EntityProxy({
   onSelect,
 }: EntityProxyProps): ReactElement {
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (isActivationKey(event)) {
+    if (onSelect && isActivationKey(event)) {
       event.preventDefault()
       onSelect(entity.id, event.shiftKey)
     }

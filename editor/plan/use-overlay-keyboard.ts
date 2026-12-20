@@ -8,7 +8,10 @@ import {
   type RefObject,
 } from 'react'
 import { pickByKey, type SelectionStore } from '../../bridge'
-import { useArmedToolKeepsSelection } from '../tools/use-armed-tool-keeps-selection'
+import {
+  useArmedToolKeepsSelection,
+  useArmedToolTakesPlanKeys,
+} from '../tools/use-armed-tool-keeps-selection'
 import { nextFocusIndex } from './overlay-keyboard'
 
 const OPTION_SELECTOR = '[role="option"]'
@@ -20,27 +23,22 @@ export interface OverlayKeyboard {
   containerRef: RefObject<HTMLDivElement | null>
   /**
    * Container keydown: arrow/Home/End move the roving focus; Escape clears the selection,
-   * unless the armed tool works on it.
+   * unless the armed tool works on it. An armed tool that takes the keys of the plan gets the others.
    */
   onKeyDown: (event: KeyboardEvent<HTMLElement>) => void
-  /** Replace the selection with one entity, or toggle it into the selection when additive. */
-  onSelect: (id: string, additive: boolean) => void
+  /**
+   * Replace the selection with one entity, or toggle it into the selection when additive. Absent
+   * while the armed tool takes the keys of the plan.
+   */
+  onSelect: ((id: string, additive: boolean) => void) | undefined
   /** Container focus: the roving focus follows a proxy that was focused in another way. */
   onFocus: (event: FocusEvent<HTMLElement>) => void
   focusProxy: (index: number) => void
 }
 
-/**
- * Roving-tabindex focus management for the plan overlay proxies. Holds the focused
- * index, moves DOM focus on arrow/Home/End via nextFocusIndex, and clears the
- * selection on Escape, unless the armed tool works on it. Composed alongside (not
- * replacing) use-selection-keyboard, which still owns the select-tool editing
- * keystrokes on the window; Enter and Space selection is handled by the focused
- * EntityProxy itself.
- */
-export function useOverlayKeyboard(count: number, selection: SelectionStore): OverlayKeyboard {
+/** The focused proxy, by its place among the proxies of the container, and how to move the focus. */
+function useProxyFocus(count: number) {
   const [focusIndex, setFocusIndex] = useState(0)
-  const armedToolKeepsSelection = useArmedToolKeepsSelection()
   const containerRef = useRef<HTMLDivElement | null>(null)
 
   // Keep the roving index in range as proxies appear and disappear.
@@ -58,6 +56,33 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
     if (index >= 0) setFocusIndex(index)
   }, [])
 
+  const moveFocus = useCallback(
+    (key: string): boolean => {
+      const next = nextFocusIndex(focusIndex, key, count)
+      if (next === focusIndex) return false
+      setFocusIndex(next)
+      focusProxy(next)
+      return true
+    },
+    [focusIndex, count, focusProxy],
+  )
+
+  return { focusIndex, containerRef, focusProxy, onFocus, moveFocus }
+}
+
+/**
+ * Roving-tabindex focus management for the plan overlay proxies. Holds the focused
+ * index, moves DOM focus on arrow/Home/End via nextFocusIndex, and clears the
+ * selection on Escape, unless the armed tool works on it. Composed alongside (not
+ * replacing) use-selection-keyboard, which still owns the select-tool editing
+ * keystrokes on the window; Enter and Space selection is handled by the focused
+ * EntityProxy itself.
+ */
+export function useOverlayKeyboard(count: number, selection: SelectionStore): OverlayKeyboard {
+  const { moveFocus, ...proxyFocus } = useProxyFocus(count)
+  const armedToolKeepsSelection = useArmedToolKeepsSelection()
+  const armedToolTakesKeys = useArmedToolTakesPlanKeys()
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       if (event.key === 'Escape') {
@@ -65,15 +90,9 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
         if (!armedToolKeepsSelection) selection.clear()
         return
       }
-      const next = nextFocusIndex(focusIndex, event.key, count)
-      if (next === focusIndex) {
-        return
-      }
-      event.preventDefault()
-      setFocusIndex(next)
-      focusProxy(next)
+      if (!armedToolTakesKeys && moveFocus(event.key)) event.preventDefault()
     },
-    [focusIndex, count, selection, armedToolKeepsSelection, focusProxy],
+    [selection, armedToolKeepsSelection, armedToolTakesKeys, moveFocus],
   )
 
   const onSelect = useCallback(
@@ -83,5 +102,5 @@ export function useOverlayKeyboard(count: number, selection: SelectionStore): Ov
     [selection],
   )
 
-  return { focusIndex, containerRef, onKeyDown, onFocus, onSelect, focusProxy }
+  return { ...proxyFocus, onKeyDown, onSelect: armedToolTakesKeys ? undefined : onSelect }
 }

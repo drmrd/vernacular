@@ -1308,7 +1308,7 @@ export {
 export { porchOutlineCarriedOver } from './porch/porch-outline-carried-over'
 export { porchHandleChangeRefusal } from './porch/porch-house-overlap'
 export type { PorchArmPlacement, PorchArmRefusal } from './porch/porch-arm'
-export { porchArmPlacement } from './porch/porch-arm'
+export { middleOfLongestOpenEdge, porchArmPlacement } from './porch/porch-arm'
 export type { PorchPlacement, PorchPlacementRefusal } from './porch/porch-placement'
 export { porchPlacement } from './porch/porch-placement'
 export { acceptedPorch, checkedPorch } from './porch/porch-rules'

@@ -70,33 +70,63 @@ function PorchFlightGroup({
 // Enter and Space click a button with no click count; a pointer click counts from one.
 const KEYBOARD_CLICK_COUNT = 0
 
-function AddStepsButton({
-  canAdd,
-  onAdd,
-  onArmPlacement,
+export interface AddPorchPartButtonProps {
+  label: string
+  /** Why nothing can be added now, which makes the button unavailable. */
+  unavailableReason: string | undefined
+  onClick: () => void
+  /** A press from the keyboard. */
+  onKeyPress: () => void
+  buttonRef?: RefObject<HTMLButtonElement | null>
+}
+
+/** A button that adds a part to the porch. It stays in the tab order, with the reason, while it cannot. */
+export function AddPorchPartButton({
+  label,
+  unavailableReason,
+  onClick,
+  onKeyPress,
   buttonRef,
-}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
-  buttonRef: RefObject<HTMLButtonElement | null>
-}) {
-  const unavailableReasonId = useId()
+}: AddPorchPartButtonProps): ReactElement {
+  const reasonId = useId()
+  const isUnavailable = unavailableReason !== undefined
   return (
     <>
       <Button
         ref={buttonRef}
-        aria-disabled={canAdd ? undefined : true}
-        aria-describedby={canAdd ? undefined : unavailableReasonId}
+        aria-disabled={isUnavailable ? true : undefined}
+        aria-describedby={isUnavailable ? reasonId : undefined}
         // A held Enter clicks once for each repeat; stopping the repeat keeps it from adding more.
         onKeyDown={(event) => event.repeat && event.key === 'Enter' && event.preventDefault()}
         onClick={(event) => {
-          if (!canAdd) return
-          if (event.detail === KEYBOARD_CLICK_COUNT || !onArmPlacement) onAdd()
-          else onArmPlacement()
+          if (isUnavailable) return
+          if (event.detail === KEYBOARD_CLICK_COUNT) onKeyPress()
+          else onClick()
         }}
       >
-        Add steps
+        {label}
       </Button>
-      {canAdd ? null : <p id={unavailableReasonId}>Every open side has steps</p>}
+      {isUnavailable && <p id={reasonId}>{unavailableReason}</p>}
     </>
+  )
+}
+
+function AddStepsButton({
+  canAdd,
+  onAdd,
+  onArmPlacement = onAdd,
+  buttonRef,
+}: Pick<PorchStepsListProps, 'canAdd' | 'onAdd' | 'onArmPlacement'> & {
+  buttonRef: RefObject<HTMLButtonElement | null>
+}) {
+  return (
+    <AddPorchPartButton
+      label="Add steps"
+      unavailableReason={canAdd ? undefined : 'Every open side has steps'}
+      onClick={onArmPlacement}
+      onKeyPress={onAdd}
+      buttonRef={buttonRef}
+    />
   )
 }
 

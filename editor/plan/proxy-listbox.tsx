@@ -9,7 +9,7 @@ interface ProxyLayerProps {
   entities: readonly OverlayEntity[]
   viewport: Viewport
   focusIndex: number
-  onSelect: (id: string, additive: boolean) => void
+  onSelect: OverlayKeyboard['onSelect']
 }
 
 // One keyboard/AT proxy per selectable entity, positioned in screen space, with the

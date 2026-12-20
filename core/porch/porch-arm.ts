@@ -1,5 +1,5 @@
 import { cornersOf } from '../geometry/convex-loop-rules'
-import { distance } from '../geometry/point'
+import { distance, midpoint } from '../geometry/point'
 import { rightAngleRegionOutline } from '../geometry/right-angle-region'
 import { pointOnSegment } from '../geometry/segment'
 import { JOIN_DISTANCE_MM } from '../geometry/tolerance'
@@ -7,7 +7,7 @@ import { shift, subtract, unit } from '../geometry/vector'
 import type { Porch, PorchEdge, PorchSteps } from '../model/porch'
 import type { Floor, Point, Project } from '../model/types'
 import { withAttachedEdges, withDefaultKindsWhereChanged } from './porch-attachment'
-import { edgeEnd } from './porch-flight-span'
+import { edgeEnd, longestEdge } from './porch-flight-span'
 import { houseOutlines } from './porch-house-overlap'
 import { porchOutlineCarriedOver } from './porch-outline-carried-over'
 import { isWithinAJoin } from './porch-placement'
@@ -20,6 +20,14 @@ export type PorchArmRefusal = 'no-floor' | 'no-porch' | 'does-not-touch' | 'no-p
 export type PorchArmPlacement =
   | { outline: PorchEdge[]; steps: PorchSteps[] }
   | { refusal: PorchArmRefusal }
+
+/** Where the keyboard starts an arm: the middle of the longest open edge, or undefined with none. */
+export function middleOfLongestOpenEdge(porch: Porch): Point | undefined {
+  const { outline } = woundStoredPorch(porch)
+  const open = outline.filter(({ kind }) => kind === 'open')
+  const longest = longestEdge(outline, open)
+  return longest && midpoint(longest.start, edgeEnd(outline, longest))
+}
 
 /** Where the middle of a flight stands in plan. */
 function flightCenter({ outline }: Porch, flight: PorchSteps): Point | undefined {

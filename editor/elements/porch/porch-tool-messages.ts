@@ -5,6 +5,7 @@ import {
   unit,
   type Point,
   type Porch,
+  type PorchArmRefusal,
   type PorchPlacementRefusal,
   type UnitSystem,
 } from '../../../core'
@@ -16,10 +17,21 @@ const REFUSAL_SENTENCES: Record<PorchPlacementRefusal, string> = {
   'no-porch-fits': 'No porch fits that rectangle',
   'inside-the-house': 'A porch cannot stand inside the house',
 }
+
+const ARM_REFUSAL_SENTENCES: Record<PorchArmRefusal, string> = {
+  'no-floor': REFUSAL_SENTENCES['no-floor'],
+  'no-porch': REFUSAL_SENTENCES['no-porch-fits'],
+  'does-not-touch': 'An arm must touch the porch',
+  'no-porch-fits': REFUSAL_SENTENCES['no-porch-fits'],
+}
 /* eslint-enable @typescript-eslint/naming-convention */
 
 export function porchRefusalSentence(refusal: PorchPlacementRefusal): string {
   return REFUSAL_SENTENCES[refusal]
+}
+
+export function porchArmRefusalSentence(refusal: PorchArmRefusal): string {
+  return ARM_REFUSAL_SENTENCES[refusal]
 }
 
 export const PORCH_CORNER_CLEARED_SENTENCE = 'Porch corner cleared'
@@ -32,9 +44,21 @@ export const PORCH_STEPS_REFUSED_SENTENCE = 'Steps go on an open side'
 
 export const PORCH_STEPS_ADDED_SENTENCE = 'Steps added'
 
+export const PORCH_ARM_ARMED_SENTENCE = 'Draw a rectangle that touches the porch'
+
+export const PORCH_ARM_ADDED_SENTENCE = 'Arm added'
+
 /** The sentence for a first corner, which says whether it snapped to a wall face. */
+function cornerSetSentence(part: string, { along }: OutlineCorner): string {
+  return along === undefined ? `${part} corner set` : `${part} corner set on a wall face`
+}
+
 export function porchCornerSetSentence(corner: OutlineCorner): string {
-  return corner.along === undefined ? 'Porch corner set' : 'Porch corner set on a wall face'
+  return cornerSetSentence('Porch', corner)
+}
+
+export function porchArmCornerSetSentence(corner: OutlineCorner): string {
+  return cornerSetSentence('Arm', corner)
 }
 
 /**

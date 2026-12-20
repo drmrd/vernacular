@@ -16,7 +16,9 @@ import {
   type UnitSystem,
 } from '../../../core'
 import { Stack } from '../../design-system'
+import { focusSelectedProxy } from '../../plan/focus-selected-proxy'
 import { lengthRejectionMessage } from '../../plan/length-rejection-message'
+import { usePlanShown } from '../../viewport/view-mode'
 import type { ElementInspectorProps } from '../element-editor'
 import { nodeForFloor } from '../selected-element'
 import { PorchDeckFields } from './porch-deck-fields'
@@ -24,9 +26,11 @@ import type { PorchPartProps } from './porch-part-props'
 import { PorchRefusalNotice } from './porch-refusal-notice'
 import { PorchRailingGroup } from './porch-railing-group'
 import { PorchRoofGroup } from './porch-roof-group'
-import { PorchStepsList } from './porch-steps-list'
+import { ADD_PORCH_ARM_TOOL_ID } from './porch-arm-tool'
+import { AddPorchPartButton, PorchStepsList } from './porch-steps-list'
 import { porchStepsListProps } from './porch-steps-props'
 import { PorchSupportsGroup } from './porch-supports-group'
+import { useArmPorchTool } from './use-arm-porch-tool'
 import { useStepsPlacement } from './use-steps-placement'
 
 function hostedPorch({ element, nodes, activeFloorId, project }: ElementInspectorProps) {
@@ -80,6 +84,27 @@ function usePressRefusal(
   return { refusal: stands ? refused.message : null, commit, press }
 }
 
+/**
+ * Arms the placement of an arm on the plan. A press from the keyboard also moves the focus to the
+ * plan, where the arrow keys and Enter set the two corners.
+ */
+function AddArmButton(): ReactElement {
+  const armTool = useArmPorchTool(ADD_PORCH_ARM_TOOL_ID)
+  const arm = () => armTool?.()
+  const planShown = usePlanShown()
+  return (
+    <AddPorchPartButton
+      label="Add arm"
+      unavailableReason={planShown ? undefined : 'Show the plan to add an arm'}
+      onClick={arm}
+      onKeyPress={() => {
+        arm()
+        focusSelectedProxy()
+      }}
+    />
+  )
+}
+
 interface PorchInspectorBodyProps {
   floor: Floor
   porch: Porch
@@ -116,6 +141,7 @@ function PorchInspectorBody({ floor, porch, units, site, dispatch }: PorchInspec
       <PorchStepsList
         {...porchStepsListProps({ floor, porch, units, site, commit, press, placement })}
       />
+      <AddArmButton />
       {refusal === null ? null : <PorchRefusalNotice message={refusal} />}
       <p>Area: {formatArea(porchArea(porch), preferencesForUnits(units))}</p>
     </Stack>

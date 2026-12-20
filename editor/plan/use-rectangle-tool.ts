@@ -16,8 +16,8 @@ export interface RectangleToolSentences {
   readonly noFloor: string
   /** What a first corner says once it is set. */
   readonly cornerSet: (corner: OutlineCorner) => string
-  /** What Escape says after it drops a first corner. */
-  readonly cleared: string
+  /** What Escape says after it drops a first corner. Absent: Escape ends the tool, corner or not. */
+  readonly cleared?: string
 }
 
 export interface RectangleToolOptions {
@@ -25,8 +25,11 @@ export interface RectangleToolOptions {
   readonly armed: boolean
   readonly floorId: string | null
   readonly sentences: RectangleToolSentences
-  /** Places the shape on the rectangle that the two corners span, on the floor. */
-  readonly place: (rectangle: RoofRectangle, floorId: string) => PlacementResult
+  /**
+   * Places the shape on the rectangle that the two corners span, on the floor. It gives undefined
+   * when the tool ended with the placement and has said so itself.
+   */
+  readonly place: (rectangle: RoofRectangle, floorId: string) => PlacementResult | undefined
   /**
    * The outline that a second corner at the pointer would place, or undefined where nothing fits. It
    * is drawn while the corner moves. Absent, or undefined for the rectangle: the rectangle is drawn.
@@ -59,7 +62,8 @@ export function useRectangleTool(
       return
     }
     const rectangle = rectangleFromCorners(first, corner)
-    showPlacement(corners, place(rectangle, floorId), roofRectangleCorners(rectangle))
+    const result = place(rectangle, floorId)
+    if (result !== undefined) showPlacement(corners, result, roofRectangleCorners(rectangle))
   }
 
   function outlineTo(corner: OutlineCorner) {

@@ -3,48 +3,21 @@ import {
   addPorchSteps,
   freeOpenEdgeSegments,
   openEdgeAt,
-  PORCH_KIND_ID,
   withNewPorchSteps,
   type Porch,
   type PorchSteps,
 } from '../../../core'
-import {
-  useActiveFloorId,
-  useEditorSession,
-  useSceneGraph,
-  useSelectedElements,
-} from '../../../bridge'
+import { useEditorSession } from '../../../bridge'
 import { eventToWorld, PRIMARY_BUTTON } from '../../plan/plan-pointer'
 import { useSnapRadiusMm } from '../../plan/use-snap-radius'
 import { useViewport } from '../../plan/viewport-context'
-import { DEFAULT_TOOL, useActiveTool } from '../../tools/active-tool-context'
 import type { ToolPointerHandlers } from '../../tools/tool-entry'
 import { useToolFeedback } from '../../tools/tool-feedback-context'
 import { PORCH_STEPS_ARMED_SENTENCE, PORCH_STEPS_REFUSED_SENTENCE } from './porch-tool-messages'
 import { useFinishStepsPlacement } from './use-finish-steps-placement'
+import { usePorchOfTool } from './use-selected-porch'
 
 type PlanPointerEvent = PointerEvent<HTMLCanvasElement>
-
-interface PorchOnFloor {
-  readonly floorId: string
-  readonly porch: Porch
-}
-
-/**
- * The porch of the active floor that is the whole selection. It is read from the project, because
- * an undo can take the porch away and leave its reference in the selection.
- */
-function useSelectedPorch(): PorchOnFloor | undefined {
-  const session = useEditorSession()
-  const floorId = useActiveFloorId()
-  const [element, ...others] = useSelectedElements()
-  // Subscribes to the changes of the project, which the session does not announce by itself.
-  useSceneGraph()
-  if (element?.kind !== PORCH_KIND_ID || others.length > 0) return undefined
-  const floor = session.getProject().floors.find((candidate) => candidate.id === floorId)
-  const porch = floor?.porches?.find((candidate) => candidate.id === element.id)
-  return floor && porch && { floorId: floor.id, porch }
-}
 
 /**
  * The flight a press adds to the porch, if the press is on an open side with room. The snap radius
@@ -66,12 +39,10 @@ function useFlightAtPress(): (porch: Porch, event: PlanPointerEvent) => PorchSte
  */
 export function usePorchStepsTool(): ToolPointerHandlers {
   const session = useEditorSession()
-  const { setTool } = useActiveTool()
   const { show } = useToolFeedback()
   const finishPlacement = useFinishStepsPlacement()
-  const selected = useSelectedPorch()
+  const selected = usePorchOfTool()
   const flightAtPress = useFlightAtPress()
-  const porchIsSelected = selected !== undefined
 
   const porch = selected?.porch
   useEffect(() => {
@@ -81,10 +52,6 @@ export function usePorchStepsTool(): ToolPointerHandlers {
       ...(porch && { marks: freeOpenEdgeSegments(porch) }),
     })
   }, [show, porch])
-
-  useEffect(() => {
-    if (!porchIsSelected) setTool(DEFAULT_TOOL)
-  }, [porchIsSelected, setTool])
 
   function onPointerDown(event: PlanPointerEvent): void {
     if (event.button !== PRIMARY_BUTTON || selected === undefined) return
