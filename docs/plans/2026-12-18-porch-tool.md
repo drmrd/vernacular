@@ -40,7 +40,7 @@ Each was read on this branch at e98dea8ab.
 - Handle edits today are always-mounted hooks in `editor/plan/` (`use-wall-editing.ts`, `use-opening-resizing.ts`, `use-furniture-editing.ts`, `use-stair-editing.ts`), composed in `entityPointerDown` of `editor/plan/compose-pointer-handlers.ts` ahead of the selection move. Each dispatches once on release. `draw-plan.ts` paints a handle with `drawEndpointHandle` (radius 5 px). #1528 moves these into the select tool machine later.
 - A porch is already moved by the shared `translate` (`porchKind` in `core/scene/porch-kind.ts`), already has a proxy option named "Porch N" in the accessible overlay, and its deck and steps are drawn below the walls, so "Roof lines" hides only its roof lines.
 - `coalesceMatchingParams` merges any two outline commands for the same porch, as `moveStair` does. A handle drag opens its own undo step (decision 9), so two drags in a row stay two steps.
-- "Add steps" (`editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`) dispatches `addPorchSteps` at once for the pointer and the keyboard alike, and is unavailable with the reason "Every open side has steps" when no open edge is free.
+- "Add steps" (`editor/elements/porch/porch-steps-list.tsx`, `porch-steps-props.ts`) dispatches `addPorchSteps` at once for the pointer and the keyboard alike, and is unavailable with the reason "No open side has room for steps" when no open edge has room for one more flight. An open edge can hold more than one flight wherever a free stretch has room (owner decision for 0.5.0).
 - Test support: `mountRoofTool` (`editor/elements/roof/roof-tool-test-support.tsx`) mounts the tool rail and the plan over an invented story 8000 by 6000 mm and returns the session, the selection, `dispatched()`, and the plan pointer (`moveTo`, `pressAt`, `tapAt`, `holdSpace`, `changeActiveFloor`, `outlineCorners`, `candidate`). `liveRegionText`, `pressEscape`, and `planNotice` are in the roof support too. `editor/elements/porch/porch-inspector-test-support.tsx` mounts the inspector. `e2e/tests/journeys/support.ts` has `gotoEditor`, `armTool`, `drawClosedRoom`, `CLOSED_ROOM`, and `selectors`.
 - The highest ADR on this branch is ADR-0279. This plan has no ADR number assigned to it.
 
@@ -256,7 +256,7 @@ Text the tests pin:
 | Candidate moved by an arrow key, for example     | `Candidate at 100, 0`                                  |
 | Proxy of the first porch                         | `Porch 1`                                              |
 
-"Open side" in the user's text follows the existing button reason "Every open side has steps".
+"Open side" in the user's text follows the button reason "No open side has room for steps".
 
 ## Cycles
 
@@ -347,7 +347,7 @@ Shared test support: in cycle 6 the test author may move `mountRoofTool` and the
 - **Tests**, with the porch inspector and plan mounted and one porch selected:
   - A pointer click on "Add steps" dispatches nothing, makes the plan's live region say "Click an open side of the porch to add steps", and arms the tool `place-porch-steps` (the status bar names "Add steps"). No chip for it appears in the tools panel.
   - Enter or Space on the focused button adds a flight at once, as today (asserted, already true).
-  - With no free open edge, the button stays unavailable with "Every open side has steps".
+  - With no room for a flight on any open edge, the button stays unavailable with "No open side has room for steps". An edge that holds a flight still takes another where a free stretch has room.
   - Retrofits: `editor/tools/builtin-tools.test.ts` (the order ends `draw-porch`, `place-porch-steps`, `calibrate`), the tool-id reader test (eleven ids).
 - **Implementer.** `secondaryTools` on `ElementEditor`, read by `BUILTIN_TOOLS` right after each editor's `tool`. `porchStepsTool` with no chip. The button tells pointer from keyboard by the click's `detail`, and `porch-steps-props.ts` calls `setTool(PLACE_PORCH_STEPS_TOOL_ID)` for the pointer. Text in `porch-tool-messages.ts`.
 
