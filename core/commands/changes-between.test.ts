@@ -132,7 +132,7 @@ describe('changesBetween on the lists of a floor', () => {
     })
   })
 
-  it('finds the lists through the kinds it is given', () => {
+  it('finds the lists through the kinds it is given and reports a list that no kind names as a field of its floor', () => {
     const marks = createElementKindRegistry([
       testElementKind({ id: 'mark', store: { floorList: 'dimensions' } }),
       testElementKind({ id: 'derived' }),
@@ -142,6 +142,7 @@ describe('changesBetween on the lists of a floor', () => {
     expect(changesBetween({ floors: [GROUND] }, { floors: [after] }, marks)).toEqual({
       ...NO_CHANGES,
       created: [{ kind: 'mark', id: 'width' }],
+      floors: { ...NO_CHANGES.floors, changed: ['ground'] },
     })
   })
 
